@@ -4,7 +4,9 @@ namespace App\Domain\Audit\Services;
 
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Models\AuditEvent;
+use App\Domain\Audit\Models\AuditEventChange;
 use App\Domain\Identity\Models\User;
+use App\Support\Database\RunMemo;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use DateTimeInterface;
@@ -84,7 +86,8 @@ final class AuditRecorder
             'tenant_id' => $tenantId,
             'actor_id' => $actor?->getKey(),
             'actor_name' => $actor?->name,
-            'actor_roles' => $actor?->roleSlugs(),
+            // Inside a bulk run (an import) the actor's roles are read once, as they stood when the run started.
+            'actor_roles' => $actor === null ? null : RunMemo::remember('audit.actor_roles:'.$actor->getKey(), fn () => $actor->roleSlugs()),
             'action' => $action->value,
             'module' => $module,
             'entity_type' => $entity ? $entity::class : null,
@@ -145,8 +148,15 @@ final class AuditRecorder
             $event = new AuditEvent($attributes);
             $event->save();
 
+            // One insert for all the changed fields (in their order, so the ids keep it), not one per field.
             if ($normalisedChanges !== []) {
-                $event->fieldChanges()->createMany($normalisedChanges);
+                AuditEventChange::query()->insert(array_map(fn (array $change) => [
+                    'audit_event_id' => $event->getKey(),
+                    'field' => $change['field'],
+                    'before' => $change['before'],
+                    'after' => $change['after'],
+                    'is_sensitive' => (int) $change['is_sensitive'],
+                ], $normalisedChanges));
             }
 
             return $event;

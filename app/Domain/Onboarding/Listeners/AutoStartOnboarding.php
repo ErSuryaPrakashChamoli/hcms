@@ -23,11 +23,8 @@ final class AutoStartOnboarding
         // HROne setup parity 08.2: the onboarding checklist and the induction programme each start once, from the best
         // matching template of their kind; a template that starts N days before joining waits for peopleos:onboarding:start-due.
         foreach (array_keys((array) config('peopleos.onboarding.kinds', ['onboarding' => 'Onboarding'])) as $kind) {
-            if ($employee->onboardingPlans()->where('kind', $kind)->exists()) {
-                continue;
-            }
             $template = $this->onboarding->templateFor($employee, $kind);
-            if ($template === null || ! $this->onboarding->startsNow($template, $employee)) {
+            if ($template === null || $employee->onboardingPlans()->where('kind', $kind)->exists() || ! $this->onboarding->startsNow($template, $employee)) {
                 continue;
             }
 

@@ -23,6 +23,7 @@ use App\Domain\Onboarding\Models\OnboardingTask;
 use App\Domain\Onboarding\Models\OnboardingTemplate;
 use App\Domain\Onboarding\Models\OnboardingTemplateItem;
 use App\Domain\Onboarding\Support\ProfileSections;
+use App\Support\Database\RunMemo;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -48,15 +49,19 @@ final class Onboarding
     /** The best matching active template of a kind (onboarding checklist or induction programme) by priority, or null. */
     public function templateFor(Employee $employee, string $kind = 'onboarding'): ?OnboardingTemplate
     {
-        $context = $this->context->build($employee);
-
-        return OnboardingTemplate::query()
+        // The templates first (once per bulk run, RunMemo); the employee's rule context only when there is one to match.
+        $templates = RunMemo::remember('onboarding.templates:'.$kind, fn () => OnboardingTemplate::query()
             ->where('status', 'active')
             ->where('kind', $kind)
             ->orderBy('priority')->orderBy('id')
-            ->get()
-            // Configuration applicability: a template limited to some companies is never picked for another company.
-            ->first(fn (OnboardingTemplate $t) => app(EntityApplicability::class)->allowsContext($t, $context) && $this->rules->matches($t->conditions ?? [], $context, 'all'));
+            ->get());
+        if ($templates->isEmpty()) {
+            return null;
+        }
+        $context = $this->context->build($employee);
+
+        // Configuration applicability: a template limited to some companies is never picked for another company.
+        return $templates->first(fn (OnboardingTemplate $t) => app(EntityApplicability::class)->allowsContext($t, $context) && $this->rules->matches($t->conditions ?? [], $context, 'all'));
     }
 
     public function start(Employee $employee, ?OnboardingTemplate $template = null, ?string $reason = null): OnboardingPlan

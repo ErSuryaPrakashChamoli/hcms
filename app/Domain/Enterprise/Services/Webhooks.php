@@ -13,6 +13,7 @@ use App\Domain\Entitlements\Services\Entitlements;
 use App\Domain\Identity\Models\User;
 use App\Domain\Integration\Support\PayloadGuard;
 use App\Domain\Integration\Support\Signature;
+use App\Support\Database\RunMemo;
 use App\Support\Http\SafeHttp;
 use App\Support\Http\UnsafeOutboundUrl;
 use App\Support\Tenancy\TenantContext;
@@ -66,7 +67,8 @@ final class Webhooks
         ];
         $queued = 0;
 
-        foreach (WebhookEndpoint::query()->where('status', 'active')->get() as $endpoint) {
+        // The active endpoints are read once per bulk run (RunMemo), not once per event.
+        foreach (RunMemo::remember('webhooks.endpoints', fn () => WebhookEndpoint::query()->where('status', 'active')->get()) as $endpoint) {
             if (! $endpoint->subscribedTo($event)) {
                 continue;
             }

@@ -27,6 +27,7 @@ use App\Domain\Platform\Services\SettingsRepository;
 use App\Domain\ServiceDesk\Events\ServiceDeskEvent;
 use App\Domain\Workflow\Models\Workflow;
 use App\Domain\Workflow\Services\WorkflowEngine;
+use App\Support\Database\RunMemo;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Events\Dispatcher;
 
@@ -201,14 +202,15 @@ final class WorkflowTrigger
     {
         $firstOnly = (bool) app(SettingsRepository::class)->get('workflow.first_match_only', false);
 
-        Workflow::query()
+        // The workflows listening for the trigger are read once per bulk run (RunMemo), not once per event.
+        RunMemo::remember('workflows.listening:'.$trigger.':'.$subject::class.':'.($firstOnly ? 'first' : 'all'), fn () => Workflow::query()
             ->where('trigger_event', $trigger)
             ->where('status', 'active')
             ->whereHas('published')
             ->where(fn ($q) => $q->whereNull('subject_type')->orWhere('subject_type', $subject::class))
             ->when($firstOnly, fn ($q) => $q->orderBy('priority'))
             ->orderBy('id')
-            ->get()
+            ->get())
             ->each(function (Workflow $workflow) use ($subject, $context, $trigger, $firstOnly) {
                 if (! empty($workflow->start_conditions) && ! $this->rules->matches($workflow->start_conditions, $this->contextFor($subject, $context), 'all')) {
                     return true;

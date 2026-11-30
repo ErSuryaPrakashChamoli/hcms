@@ -38,6 +38,7 @@ use App\Domain\People\Services\PersonMatcher;
 use App\Domain\People\Support\PhoneNumbers;
 use App\Domain\Platform\Services\FeatureFlags;
 use App\Support\Csv\SpreadsheetCell;
+use App\Support\Database\RunMemo;
 use App\Support\Imports\ReferenceGuide;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
@@ -587,7 +588,8 @@ final class EmployeeImports
         $references->begin($import, checking: false);
 
         try {
-            $operationId = $this->runRows($import, $mapping, $result, $lookups);
+            // Settings read by every hire (notification rules, policies, workflows, webhooks) are read once per run.
+            $operationId = RunMemo::during(fn () => $this->runRows($import, $mapping, $result, $lookups));
         } finally {
             $references->end();
         }
