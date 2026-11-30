@@ -8,6 +8,8 @@ use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Compensation\Services\SalaryAssignments;
 use App\Domain\Compensation\Services\SalaryRevisions;
 use App\Domain\Compensation\Support\CompensationSnapshot;
+use App\Domain\Compliance\Support\StateLevies;
+use App\Domain\Compliance\Support\StatutoryContext;
 use App\Domain\Employment\Actions\ChangeStatutoryApplicabilityAction;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Services\SensitiveAccessAuditor;
@@ -195,33 +197,128 @@ final class SalaryChangeWizard
         };
     }
 
-    /** @return list<mixed> step 1: the statutory details as Employee 360 shows them, changed through its action */
+    /**
+     * Step 1: the statutory details as Employee 360 shows them, changed through its action. Owner, 2026-11-28: the
+     * employee's state is chosen from the list (it decides professional tax and LWF alike; each state says what it
+     * levies, and a state without PT or LWF shows them as not applicable); LWF is on the employee as PF and PT are; ESI
+     * cannot be switched on while the employee's wages under the Labour Codes are above the ESI ceiling (checked here on
+     * the salary in force, and again on the proposed salary when it is proposed).
+     *
+     * @return list<mixed>
+     */
     public static function statutorySchema(Employee $record): array
     {
         $user = auth()->user();
         if (! $user->can('viewSensitive', $record)) {
-            return [Text::make('Statutory details need employee.sensitive.view. Payroll applies what Employee 360 holds (PF, ESI, PT and the tax regime); ask HR to check them before the salary takes effect.')];
+            return [Text::make('Statutory details need employee.sensitive.view. Payroll applies what Employee 360 holds (PF, ESI, PT, LWF and the tax regime); ask HR to check them before the salary takes effect.')];
         }
         $detail = $record->statutoryDetail()->first();
         $html = '<dl class="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2" data-statutory-summary>'
-            .collect(self::statutoryFacts($record))->map(fn ($v, $k) => '<div class="flex justify-between"><dt class="text-gray-500 dark:text-gray-400">'.e($k).'</dt><dd>'.e($v).'</dd></div>')->implode('')
-            .'</dl>'.($detail === null ? '<p class="mt-2 text-sm text-warning-600">No statutory details on file: payroll applies PF and PT by default.</p>' : '');
+            .collect(self::statutoryFacts($record))->map(fn ($v, $k) => '<div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">'.e($k).'</dt><dd class="text-end">'.e($v).'</dd></div>')->implode('')
+            .'</dl>'.($detail === null ? '<p class="mt-2 text-sm text-warning-600">No statutory details on file: payroll applies PF, PT and LWF by default (PT and LWF where the state has them).</p>' : '');
         $schema = [Text::make(new HtmlString($html))];
         if (! $user->can('updateSensitive', $record)) {
             return [...$schema, Text::make('Changing statutory details needs employee.sensitive.update.')];
         }
+        $levies = app(StateLevies::class);
+        $context = self::statutoryContext($record);
+        $esi = self::esiInForce($record);
+        $esiBlocked = $esi !== null && ! $esi['eligible'];
+        $stateName = fn (Get $get): string => $levies->name($get('pt_state_code')) ?? (string) $get('pt_state_code');
 
         return [...$schema,
             Toggle::make('change_statutory')->label('Change statutory details')->default(false)->live(),
             Grid::make(['default' => 1, 'md' => 2])->visible(fn (Get $get) => (bool) $get('change_statutory'))->schema([
+                Select::make('pt_state_code')->label('State (decides professional tax and LWF)')->searchable()->live()
+                    // A code recorded earlier that is not in the list stays selectable.
+                    ->options(fn (mixed $state) => $levies->options() + (filled($state) && is_string($state) && ! array_key_exists($state, (array) config('peopleos.compliance.states')) ? [$state => $state] : []))
+                    ->default($detail?->pt_state_code ?: $context?->ptState)
+                    ->helperText(fn (Get $get) => self::stateHelp($get('pt_state_code'), $context))
+                    ->columnSpanFull(),
                 Toggle::make('pf_applicable')->label('PF applicable')->default($detail?->pf_applicable ?? true),
-                Toggle::make('esic_applicable')->label('ESI applicable')->default((bool) ($detail?->esic_applicable ?? false)),
-                Toggle::make('pt_applicable')->label('PT applicable')->default($detail?->pt_applicable ?? true),
+                Toggle::make('esic_applicable')->label('ESI applicable')
+                    ->default($esiBlocked ? false : (bool) ($detail?->esic_applicable ?? false))
+                    ->disabled($esiBlocked)->dehydrated()
+                    ->helperText(self::esiHelp($esi)),
+                Toggle::make('pt_applicable')->label('PT applicable')->default($detail?->pt_applicable ?? true)
+                    ->visible(fn (Get $get) => $levies->pt($get('pt_state_code')) !== false),
+                Text::make(fn (Get $get) => new HtmlString('<span class="text-sm"><strong>Professional tax: not applicable.</strong> '.e($stateName($get)).' has no professional tax on salaries.</span>'))
+                    ->visible(fn (Get $get) => $levies->pt($get('pt_state_code')) === false),
+                Toggle::make('lwf_applicable')->label('LWF applicable')->default($detail?->lwf_applicable ?? true)
+                    ->helperText('Switch off for supervisory or managerial staff the state\'s labour welfare fund Act leaves out.')
+                    ->visible(fn (Get $get) => $levies->lwf($get('pt_state_code')) !== false),
+                Text::make(fn (Get $get) => new HtmlString('<span class="text-sm"><strong>Labour welfare fund: not applicable.</strong> '.e($stateName($get)).' has no labour welfare fund contribution.</span>'))
+                    ->visible(fn (Get $get) => $levies->lwf($get('pt_state_code')) === false),
                 Select::make('tax_regime')->label('Tax regime')->options(['old' => 'Old regime', 'new' => 'New regime'])->default($detail?->tax_regime),
-                TextInput::make('pt_state_code')->label('PT state')->maxLength(16)->default($detail?->pt_state_code),
                 Textarea::make('statutory_reason')->label('Reason for change')->required(fn (Get $get) => (bool) $get('change_statutory'))->maxLength(1000)->columnSpanFull(),
             ]),
         ];
+    }
+
+    /** Where payroll finds the employee's statutory obligations today (null when it cannot be worked out). */
+    private static function statutoryContext(Employee $record): ?StatutoryContext
+    {
+        try {
+            return app(SalaryProposalPreview::class)->contextOn($record, today());
+        } catch (Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /** The ESI test on the salary in force today (null: no salary in force, or its breakup cannot be worked out). */
+    private static function esiInForce(Employee $record): ?array
+    {
+        try {
+            $segment = app(SalaryRevisions::class)->inForce($record, today());
+
+            return $segment !== null ? app(SalaryProposalPreview::class)->esiEligibility($record, $segment) : null;
+        } catch (Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /** @param  array{wages: float, ceiling: ?float, eligible: bool, code: bool}|null  $esi */
+    private static function esiHelp(?array $esi): string
+    {
+        $money = fn (?float $v) => SalaryFormat::money($v, 'INR');
+        if ($esi === null || $esi['ceiling'] === null) {
+            return 'Checked against the salary when it is proposed: ESI covers wages (basic, DA and retaining allowance, plus allowances above half of pay) up to the ESI ceiling a month.';
+        }
+        $wages = $esi['code'] ? 'wages under the Labour Codes' : 'ESI wages';
+
+        return $esi['eligible']
+            ? 'The salary in force gives '.$wages.' of '.$money($esi['wages']).' a month, within the '.$money($esi['ceiling']).' ESI ceiling. The proposed salary is checked again.'
+            : 'Cannot be switched on: the salary in force gives '.$wages.' of '.$money($esi['wages']).' a month, above the '.$money($esi['ceiling']).' ESI ceiling (basic, DA and retaining allowance, plus allowances above half of pay).';
+    }
+
+    /** What the chosen state levies, and when the establishment's state overrides it. */
+    private static function stateHelp(?string $state, ?StatutoryContext $context): string
+    {
+        $levies = app(StateLevies::class);
+        $out = [];
+        if (filled($state)) {
+            $pt = $levies->pt($state);
+            $lwf = $levies->lwf($state);
+            $name = $levies->name($state) ?? $state;
+            $out[] = match (true) {
+                $pt === null && $lwf === null => $name.': not a state PeopleOS has statutory rules for.',
+                $pt && $lwf => $name.' levies professional tax and has a labour welfare fund.',
+                (bool) $pt => $name.' levies professional tax; it has no labour welfare fund.',
+                (bool) $lwf => $name.' has a labour welfare fund; it levies no professional tax.',
+                default => $name.' has neither professional tax nor a labour welfare fund: both are not applicable.',
+            };
+        } else {
+            $out[] = 'Choose the state the employee works in: professional tax and LWF are worked out only once it is known.';
+        }
+        if ($context !== null && $context->ptStateSource === 'establishment' && $context->establishmentSource === 'assignment' && filled($context->ptState)) {
+            $out[] = 'While the employee is assigned to '.($context->establishment?->name ?? 'an establishment').', payroll uses its state ('.($levies->name($context->ptState) ?? $context->ptState).').';
+        }
+
+        return implode(' ', $out);
     }
 
     /**
@@ -234,34 +331,75 @@ final class SalaryChangeWizard
         $detail = $record->statutoryDetail()->first();
         $yes = fn (?bool $value) => $value === null ? '—' : ($value ? 'Yes' : 'No');
         $onFile = fn (?string $value) => filled($value) ? 'On file' : 'Missing';
+        $state = self::stateSummary($record);
 
         return [
             'PF applicable' => $detail === null ? 'Yes (default)' : $yes($detail->pf_applicable), 'ESI applicable' => $yes($detail?->esic_applicable),
             'PT applicable' => $detail === null ? 'Yes (default)' : $yes($detail->pt_applicable),
-            'PT state' => $detail?->pt_state_code ?: '—', 'Tax regime (statutory details)' => $detail?->tax_regime ? ucfirst((string) $detail->tax_regime) : '—',
+            'LWF applicable' => ($detail?->lwf_applicable ?? null) === null ? 'Yes (default)' : $yes($detail->lwf_applicable),
+            'State (PT and LWF)' => $state['label'] ?? '—', 'Tax regime (statutory details)' => $detail?->tax_regime ? ucfirst((string) $detail->tax_regime) : '—',
             'PAN' => $onFile($detail?->pan), 'UAN' => $onFile($detail?->uan), 'ESI number' => $onFile($detail?->esic_number),
         ];
     }
 
     /**
-     * The statutory details as states for the Current salary card: whether PF, ESI and PT apply (yes / no / not set, and
-     * whether that is payroll's default), the PT state and tax regime, and which numbers are on file (never the numbers).
+     * The state payroll uses for PT and LWF today, what it levies and where it comes from.
      *
-     * @return array{applies: array<string, array{state: string, default: bool}>, pt_state: ?string, regime: ?string, ids: array<string, bool>, recorded: bool}
+     * @return array{code: ?string, label: ?string, levies: ?string, source: ?string}
+     */
+    public static function stateSummary(Employee $record): array
+    {
+        $context = self::statutoryContext($record);
+        $code = $context?->ptState ?: $record->statutoryDetail()->value('pt_state_code');
+        if (blank($code)) {
+            return ['code' => null, 'label' => null, 'levies' => null, 'source' => null];
+        }
+        $levies = app(StateLevies::class);
+        $pt = $levies->pt($code);
+        $lwf = $levies->lwf($code);
+        $what = match (true) {
+            $pt === null && $lwf === null => null,
+            $pt && $lwf => 'PT and LWF',
+            (bool) $pt => 'PT, no LWF',
+            (bool) $lwf => 'LWF, no PT',
+            default => 'no PT, no LWF',
+        };
+        $source = match ($context?->ptStateSource) {
+            'establishment' => 'from the establishment', 'employee_override' => 'chosen on the employee', 'legacy_company_profile' => 'from the company statutory profile', default => null,
+        };
+
+        return ['code' => $code, 'label' => ($levies->name($code) ?? $code).($what ? ' — '.$what : ''), 'levies' => $what, 'source' => $source];
+    }
+
+    /**
+     * The statutory details as states for the Current salary card: whether PF, ESI, PT and LWF apply (yes / no / not set,
+     * and whether that is payroll's default), the state for PT and LWF with what it levies, the tax regime, whether the
+     * company keeps gratuity inside CTC, and which numbers are on file (never the numbers).
+     *
+     * @return array{applies: array<string, array{state: string, default: bool}>, pt_state: ?string, state_source: ?string, regime: ?string, gratuity: string, ids: array<string, bool>, recorded: bool}
      */
     public static function statutoryDetails(Employee $record): array
     {
         $detail = $record->statutoryDetail()->first();
         $state = fn (?bool $value) => $value === null ? 'unset' : ($value ? 'yes' : 'no');
+        $summary = self::stateSummary($record);
+        $context = self::statutoryContext($record);
+        $levies = app(StateLevies::class);
+        // PT and LWF in a state without them are "not applicable", whatever the employee's switch says.
+        $levied = fn (string $levy) => $summary['code'] === null ? null : ($levy === 'PT' ? $levies->pt($summary['code']) : $levies->lwf($summary['code']));
+        $lwf = $detail?->lwf_applicable ?? null;
 
         return [
             'applies' => [
                 'PF' => ['state' => $detail === null ? 'yes' : $state($detail->pf_applicable), 'default' => $detail === null],
                 'ESI' => ['state' => $state($detail?->esic_applicable), 'default' => false],
-                'PT' => ['state' => $detail === null ? 'yes' : $state($detail->pt_applicable), 'default' => $detail === null],
+                'PT' => $levied('PT') === false ? ['state' => 'na', 'default' => false] : ['state' => $detail === null ? 'yes' : $state($detail->pt_applicable), 'default' => $detail === null],
+                'LWF' => $levied('LWF') === false ? ['state' => 'na', 'default' => false] : ['state' => $lwf === null ? 'yes' : $state($lwf), 'default' => $lwf === null],
             ],
-            'pt_state' => $detail?->pt_state_code ?: null,
+            'pt_state' => $summary['label'],
+            'state_source' => $summary['source'],
             'regime' => $detail?->tax_regime ? ucfirst((string) $detail->tax_regime).' regime' : null,
+            'gratuity' => ($context?->legacy->getAttributes()['gratuity_in_ctc'] ?? false) ? 'Part of CTC' : 'Over and above CTC',
             'ids' => ['PAN' => filled($detail?->pan), 'UAN' => filled($detail?->uan), 'ESI number' => filled($detail?->esic_number)],
             'recorded' => $detail !== null,
         ];
@@ -550,6 +688,10 @@ final class SalaryChangeWizard
                     app(ChangeStatutoryApplicabilityAction::class)->handle($record, array_intersect_key($data, array_flip(ChangeStatutoryApplicabilityAction::FIELDS)), $user, (string) ($data['statutory_reason'] ?? ''));
                 }
                 $resolved = app(SalaryRevisions::class)->resolve($record, $data);
+                // Owner, 2026-11-28: ESI switched on here only for wages within the ESI ceiling, on the proposed salary.
+                if ((bool) ($data['change_statutory'] ?? false) && (bool) ($data['esic_applicable'] ?? false)) {
+                    self::refuseEsiAboveCeiling($record, $resolved['input'], $user);
+                }
 
                 return app(SalaryAssignments::class)->propose($record, $resolved['input'], $user, (bool) ($data['submit'] ?? true));
             });
@@ -564,6 +706,25 @@ final class SalaryChangeWizard
             Notification::make()->danger()->title('Salary not proposed')->body($e->getMessage())->persistent()->send();
 
             return null;
+        }
+    }
+
+    /**
+     * Refuse switching ESI on when the proposed salary's wages (under the Labour Codes) are above the ESI ceiling.
+     *
+     * @param  array<string, mixed>  $input  the resolved proposal input
+     */
+    private static function refuseEsiAboveCeiling(Employee $record, array $input, mixed $user): void
+    {
+        $assignments = app(SalaryAssignments::class);
+        $segment = $assignments->segment($record, $assignments->check($record, $input, $user));
+        if ($segment === null) {
+            return; // the proposal itself is refused with its own reason
+        }
+        $esi = app(SalaryProposalPreview::class)->esiEligibility($record->refresh(), $segment);
+        if (! $esi['eligible']) {
+            throw new RuntimeException('ESI cannot be switched on for this salary: '.($esi['code'] ? 'wages under the Labour Codes' : 'ESI wages').' come to '
+                .SalaryFormat::money($esi['wages'], 'INR').' a month, above the '.SalaryFormat::money($esi['ceiling'], 'INR').' ESI ceiling. Leave ESI off, or change the salary.');
         }
     }
 

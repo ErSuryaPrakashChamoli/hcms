@@ -92,6 +92,10 @@ enum AuditAction: string
     case StatutoryRuleVerified = 'STATUTORY_RULE_VERIFIED';
     case StatutoryRuleRejected = 'STATUTORY_RULE_REJECTED';
     case StatutoryRuleSuperseded = 'STATUTORY_RULE_SUPERSEDED';
+    // Owner, 2026-11-29: a proposed version put in force from its date (Compliance rules → Manage → Put in force).
+    case StatutoryRulePutInForce = 'STATUTORY_RULE_PUT_IN_FORCE';
+    // Owner, 2026-11-29: a state starting or stopping PT / LWF from a date (Compliance → State PT & LWF).
+    case StatutoryStateLevyChanged = 'STATUTORY_STATE_LEVY_CHANGED';
     case StatutoryRegistrationCreated = 'STATUTORY_REGISTRATION_CREATED';
     case StatutoryRegistrationUpdated = 'STATUTORY_REGISTRATION_UPDATED';
     case StatutoryOutputCreated = 'STATUTORY_OUTPUT_CREATED';

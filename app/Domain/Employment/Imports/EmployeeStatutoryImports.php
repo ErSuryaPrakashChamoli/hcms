@@ -26,7 +26,7 @@ final class EmployeeStatutoryImports extends RowImports
 
     public const TYPE = 'employee_statutory';
 
-    private const APPLICABILITY = ['pf_applicable' => 'PF applicable', 'esi_applicable' => 'ESI applicable', 'pt_applicable' => 'PT applicable'];
+    private const APPLICABILITY = ['pf_applicable' => 'PF applicable', 'esi_applicable' => 'ESI applicable', 'pt_applicable' => 'PT applicable', 'lwf_applicable' => 'LWF applicable'];
 
     /** Upload field => statutory detail column, where they differ. */
     private const COLUMNS = ['esi_applicable' => 'esic_applicable', 'pt_state' => 'pt_state_code'];
@@ -42,8 +42,11 @@ final class EmployeeStatutoryImports extends RowImports
     {
         return [
             'employee_code' => ['Employee code', true], 'pf_applicable' => ['PF applicable (yes/no)', false], 'esi_applicable' => ['ESI applicable (yes/no)', false],
-            'pt_applicable' => ['PT applicable (yes/no)', false], 'pt_state' => ['PT state', false], 'tax_regime' => ['Tax regime', false], 'pan' => ['PAN', false],
+            'pt_applicable' => ['PT applicable (yes/no)', false], 'lwf_applicable' => ['LWF applicable (yes/no)', false], 'pt_state' => ['PT state', false], 'tax_regime' => ['Tax regime', false], 'pan' => ['PAN', false],
             'aadhaar_reference' => ['Aadhaar reference', false], 'uan' => ['UAN', false], 'pf_number' => ['PF number', false], 'esi_number' => ['ESI number', false],
+            // 2026-11-29 statutory audit (AUD-02, R1): ESI for a person with disability.
+            'disability_category' => ['Person with disability for ESI (rpwd / national_trust / no)', false], 'disability_from' => ['Person with disability from (YYYY-MM-DD)', false],
+            'esi_relief_from' => ['ESI employer relief from (YYYY-MM-DD)', false],
         ];
     }
 
@@ -64,7 +67,7 @@ final class EmployeeStatutoryImports extends RowImports
 
     protected function aliases(): array
     {
-        return ['pf' => 'pf_applicable', 'esi' => 'esi_applicable', 'esic_applicable' => 'esi_applicable', 'pt' => 'pt_applicable', 'pt_state_code' => 'pt_state',
+        return ['pf' => 'pf_applicable', 'esi' => 'esi_applicable', 'esic_applicable' => 'esi_applicable', 'pt' => 'pt_applicable', 'lwf' => 'lwf_applicable', 'pt_state_code' => 'pt_state', 'state' => 'pt_state',
             'regime' => 'tax_regime', 'pan_number' => 'pan', 'aadhaar' => 'aadhaar_reference', 'uan_number' => 'uan', 'esic_number' => 'esi_number', 'esi_ip_number' => 'esi_number'];
     }
 
@@ -168,6 +171,25 @@ final class EmployeeStatutoryImports extends RowImports
                 $errors[] = 'Tax regime must be old or new.';
             }
         }
+        if (isset($r['disability_category'])) {
+            $category = str_replace([' ', '-'], '_', mb_strtolower(trim($r['disability_category'])));
+            $category = ['yes' => 'rpwd', 'no' => null, 'none' => null, '' => null][$category] ?? $category;
+            if ($category === null || array_key_exists($category, EmployeeStatutoryDetail::DISABILITY_CATEGORIES)) {
+                $applicability['disability_category'] = $category;
+            } else {
+                $errors[] = 'Person with disability must be rpwd, national_trust or no.';
+            }
+        }
+        foreach (['disability_from' => 'Person with disability from', 'esi_relief_from' => 'ESI employer relief from'] as $field => $label) {
+            if (isset($r[$field])) {
+                $date = trim($r[$field]);
+                if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) && strtotime($date) !== false) {
+                    $applicability[$field] = $date;
+                } else {
+                    $errors[] = "{$label} must be a date as YYYY-MM-DD.";
+                }
+            }
+        }
         $rules = ['pan' => ['/^[A-Z]{5}[0-9]{4}[A-Z]$/', 'PAN must look like ABCDE1234F.'], 'aadhaar_reference' => ['/^[0-9A-Za-z]{4,16}$/', 'Aadhaar reference must be 4 to 16 letters or digits.'],
             'uan' => ['/^[0-9]{12}$/', 'UAN must be 12 digits.'], 'pf_number' => ['/^[A-Za-z0-9\/ -]{1,32}$/', 'PF number must be up to 32 letters, digits, spaces, / or -.'],
             'esi_number' => ['/^[0-9A-Za-z -]{1,32}$/', 'ESI number must be up to 32 letters, digits, spaces or -.']];
@@ -192,7 +214,12 @@ final class EmployeeStatutoryImports extends RowImports
         foreach ($applicability as $field => $value) {
             $column = self::COLUMNS[$field] ?? $field;
             $current = $detail?->getAttribute($column);
-            if ($detail === null || (is_bool($value) ? (bool) $current !== $value || $current === null : (string) $current !== $value)) {
+            $current = $current instanceof \DateTimeInterface ? $current->format('Y-m-d') : $current;
+            if ($detail === null || match (true) {
+                $value === null => $current !== null,
+                is_bool($value) => (bool) $current !== $value || $current === null,
+                default => (string) $current !== $value,
+            }) {
                 $changed[] = $field;
             }
         }
@@ -215,19 +242,23 @@ final class EmployeeStatutoryImports extends RowImports
                 ['PF applicable (yes/no)', 'No', 'Whether provident fund applies to the employee; blank leaves it.', 'yes'],
                 ['ESI applicable (yes/no)', 'No', 'Whether ESI applies; blank leaves it.', 'no'],
                 ['PT applicable (yes/no)', 'No', 'Whether professional tax applies; blank leaves it.', 'yes'],
-                ['PT state', 'No', 'State code PT is paid in when it differs from the establishment\'s (e.g. KA).', 'KA'],
+                ['LWF applicable (yes/no)', 'No', 'Whether labour welfare fund applies (no for supervisory or managerial staff the state\'s Act leaves out); blank leaves it.', 'yes'],
+                ['PT state', 'No', 'State code for professional tax and LWF when it differs from the establishment\'s (e.g. KA). A state with neither deducts nothing.', 'KA'],
                 ['Tax regime', 'No', 'old or new: the regime on the employee\'s statutory details.', 'new'],
                 ['PAN', 'No', 'ABCDE1234F.', 'ABCPE1234K'],
                 ['Aadhaar reference', 'No', 'The Aadhaar reference kept on file (4 to 16 letters or digits).', ''],
                 ['UAN', 'No', 'Universal account number, 12 digits.', '100200300400'],
                 ['PF number', 'No', 'PF member id.', 'KN/BNG/0012345/000/0000123'],
                 ['ESI number', 'No', 'ESI insurance (IP) number.', '3100123456'],
+                ['Person with disability for ESI (rpwd / national_trust / no)', 'No', 'rpwd (Rights of Persons with Disabilities Act, 2016) or national_trust (National Trust Act, 1999) raises the ESI wage ceiling to ₹25,000; no clears it; blank leaves it.', ''],
+                ['Person with disability from (YYYY-MM-DD)', 'No', 'The date the disability applies from (the ESI ceiling follows it).', ''],
+                ['ESI employer relief from (YYYY-MM-DD)', 'No', 'Start of the employer-share relief the Central Government bears for a person with disability (3 years under the ESI rule).', ''],
             ],
             'notes' => [
                 'One row per employee; only the cells filled in change, the rest stay as they are. Values already on file are skipped.',
                 'Needs employee.sensitive.update for employees in your scope. Numbers are encrypted at rest, masked in the audit trail and never shown in check results.',
                 'A number your organisation requires a document with (Setup → Document rules) needs that document on the employee first.',
-                'LWF applicability is not set per employee: it follows the establishment\'s statutory profile.',
+                'LWF is deducted where the employee\'s state has a labour welfare fund; switch it off per employee for the staff the state\'s Act leaves out.',
             ],
         ];
     }
@@ -237,8 +268,8 @@ final class EmployeeStatutoryImports extends RowImports
         [$first, $second] = $this->sampleCodes(2);
 
         return [
-            [$first, 'yes', 'no', 'yes', 'KA', 'new', '', '', '100200300400', 'KN/BNG/0012345/000/0000123', ''],
-            [$second, 'yes', 'yes', 'yes', '', 'old', '', '', '100200300401', 'KN/BNG/0012345/000/0000124', '3100123456'],
+            [$first, 'yes', 'no', 'yes', 'yes', 'KA', 'new', '', '', '100200300400', 'KN/BNG/0012345/000/0000123', ''],
+            [$second, 'yes', 'yes', 'yes', 'no', '', 'old', '', '', '100200300401', 'KN/BNG/0012345/000/0000124', '3100123456'],
         ];
     }
 }

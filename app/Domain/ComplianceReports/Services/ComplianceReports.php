@@ -7,6 +7,7 @@ use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Compliance\Services\GratuityEntitlements;
 use App\Domain\Compliance\Services\StatutoryContexts;
 use App\Domain\Compliance\Services\StatutoryProfileCorrections;
+use App\Domain\Compliance\Support\StateLevies;
 use App\Domain\ComplianceReports\Jobs\GenerateComplianceReportPack;
 use App\Domain\ComplianceReports\Models\ComplianceReportPack;
 use App\Domain\ComplianceReports\Support\ReportCatalogue;
@@ -496,7 +497,12 @@ final class ComplianceReports
             'frequency' => 'Frequency', 'due' => 'Due', 'effective' => 'In force', 'sources' => 'Sources', 'confidence' => 'Source confidence', 'verified_on' => 'Last verified',
             'configured' => 'Configured in PeopleOS', 'filing' => 'External filing (by the employer)', 'review' => 'Outstanding legal review', 'notes' => 'Notes'];
         $all = $this->catalogue->all();
-        $summary = fn (string $part, array $fields) => collect($states)->map(fn ($name, $code) => ['state' => "{$name} ({$code})"] + collect($fields)->mapWithKeys(fn ($label, $key) => [$key => (string) (is_bool($v = $this->catalogue->state($code)[$part][$key] ?? '') ? ($v ? 'Yes' : 'No') : (is_array($v) ? implode(', ', $v) : $v))])->all())->values()->all();
+        // Owner, 2026-11-29: whether a state charges PT / LWF today follows the changes recorded on State PT & LWF.
+        $levies = app(StateLevies::class);
+        $flag = fn (string $part, string $key, string $code) => match ("{$part}.{$key}") {
+            'pt.levied' => $levies->pt($code), 'lwf.applies' => $levies->lwf($code), default => null,
+        } ?? ($this->catalogue->state($code)[$part][$key] ?? '');
+        $summary = fn (string $part, array $fields) => collect($states)->map(fn ($name, $code) => ['state' => "{$name} ({$code})"] + collect($fields)->mapWithKeys(fn ($label, $key) => [$key => (string) (is_bool($v = $flag($part, $key, $code)) ? ($v ? 'Yes' : 'No') : (is_array($v) ? implode(', ', $v) : $v))])->all())->values()->all();
         $ptFields = ['levied' => 'Levied', 'act' => 'Act', 'frequency' => 'Return / payment', 'due' => 'Due', 'form' => 'Form', 'confidence' => 'Confidence', 'note' => 'Note'];
         $lwfFields = ['applies' => 'Applies', 'act' => 'Act', 'employee' => 'Employee', 'employer' => 'Employer', 'frequency' => 'Frequency', 'due' => 'Due', 'form' => 'Form', 'confidence' => 'Confidence', 'note' => 'Note'];
         $shopFields = ['act' => 'Act', 'registers' => 'Registers', 'returns' => 'Returns', 'note' => 'Note'];

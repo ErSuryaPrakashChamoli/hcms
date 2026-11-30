@@ -6,6 +6,8 @@ use App\Domain\Compensation\Support\CompensationSegment;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Domain\Payroll\Models\SalaryComponent;
+use App\Domain\Payroll\Support\CodeWages;
+use Carbon\CarbonInterface;
 
 /** Mutable working state for one employee in one period; the calculator and statutory engine append lines. */
 final class PayrollComputation
@@ -117,14 +119,63 @@ final class PayrollComputation
         return $this->sum(fn ($l) => $l['type'] === 'earning' && ($l['lwf_wages'] ?? $l['include_in_gross']));
     }
 
-    public function pfWages(): float
+    /**
+     * PF wages. Owner, 2026-11-28: from 21 Nov 2025 (the Labour Codes) they are wages as the Codes define them — the core
+     * (basic, DA, retaining allowance, and any earning the organisation marks "PF applicable") in full, plus the rest of
+     * gross pay above half of it (CodeWages; EPFO wage-ceiling FAQ Q25). Before then, the earnings marked PF applicable.
+     */
+    public function pfWages(bool $fullMonth = false): float
     {
-        return $this->sum(fn ($l) => $l['type'] === 'earning' && $l['pf_applicable']);
+        if (CodeWages::inForce($this->period->end_date)) {
+            return $this->codeWages(self::pfCounted(...), $fullMonth, fn (array $line) => self::pfCore($line, $this->period->end_date));
+        }
+
+        return $fullMonth
+            ? round(collect($this->lines)->filter(fn ($l) => $l['type'] === 'earning' && $l['pf_applicable'])->sum(fn ($l) => (float) ($l['basis']['full_month'] ?? $l['amount'])), 2)
+            : $this->sum(fn ($l) => $l['type'] === 'earning' && $l['pf_applicable']);
+    }
+
+    /** The remuneration PF wages are measured against: earnings in gross pay, and any earning marked PF applicable. */
+    public static function pfCounted(array $line): bool
+    {
+        return (bool) (($line['include_in_gross'] ?? false) || ($line['pf_applicable'] ?? false));
+    }
+
+    /** PF wages in full: the Codes' core heads and the earnings the organisation marks PF applicable. */
+    public static function pfCore(array $line, CarbonInterface|string|null $on = null): bool
+    {
+        return (bool) ($line['pf_applicable'] ?? false) || CodeWages::isCore($line['classification'] ?? null, $on);
     }
 
     public function esiWages(): float
     {
         return $this->sum(fn ($l) => $l['type'] === 'earning' && $l['esi_applicable']);
+    }
+
+    /**
+     * Wages under the Labour Codes (CodeWages) over the earnings a statute counts: the core heads (basic, DA, retaining
+     * allowance) in full, the rest only above half of the total. $fullMonth reads each line's full-month amount (the
+     * eligibility tests), otherwise what is paid this month (the contribution base).
+     *
+     * @param  callable(array<string, mixed>): bool  $counted
+     * @param  (callable(array<string, mixed>): bool)|null  $isCore  what counts in full (default: the Codes' core heads)
+     */
+    public function codeWages(callable $counted, bool $fullMonth = false, ?callable $isCore = null): float
+    {
+        $core = 0.0;
+        $total = 0.0;
+        foreach ($this->lines as $line) {
+            if ($line['type'] !== 'earning' || ! $counted($line)) {
+                continue;
+            }
+            $amount = $fullMonth ? (float) ($line['basis']['full_month'] ?? $line['amount']) : (float) $line['amount'];
+            $total += $amount;
+            if ($isCore !== null ? $isCore($line) : CodeWages::isCore($line['classification'] ?? null, $this->period->end_date)) {
+                $core += $amount;
+            }
+        }
+
+        return CodeWages::of(round($core, 2), round($total, 2), $this->period->end_date);
     }
 
     public function taxableEarnings(): float

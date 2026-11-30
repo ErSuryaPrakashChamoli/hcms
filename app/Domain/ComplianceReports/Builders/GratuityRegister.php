@@ -86,7 +86,9 @@ final class GratuityRegister extends Builder
         foreach ($context->period->months() as $month) {
             foreach ($context->data->payrollFor($context, $month) as $entry) {
                 /** @var PayrollEntry $entry */
-                $wage = $this->rate($entry, ['basic', 'da']);
+                // AUD-05 (R4): the core of wages under the Codes (basic, DA, retaining allowance); GratuityEntitlements adds
+                // the other remuneration above the share under the Code.
+                $wage = $this->rate($entry, ['basic', 'da', 'retaining']);
                 if ($wage > 0) {
                     $out[(int) $entry->employee_id] = [$wage, round($this->rate($entry) - $this->rate($entry, ['bonus']), 2)];
                 }

@@ -58,7 +58,7 @@ it('offers every Profile area as an upload of its own and in a master workbook, 
     $payroll = array_column(WorkbookCatalogue::sheets('payroll'), 'process', null);
     expect(collect($people)->pluck('key')->all())->toContain('workforce.addresses', 'workforce.emergency_contacts', 'workforce.government_ids', 'workforce.bank', 'workforce.family')
         ->and(collect($payroll)->pluck('key')->all())->toContain('payroll.employee_statutory')
-        ->and(ImportCatalogue::find('payroll.employee_statutory')['about'])->toContain('PAN')->toContain('Aadhaar')->not->toContain('LWF')
+        ->and(ImportCatalogue::find('payroll.employee_statutory')['about'])->toContain('PAN')->toContain('Aadhaar')->toContain('LWF') // per employee since 2026-11-28
         ->and(array_keys(ImportCatalogue::fields(ImportCatalogue::find('workforce.personal_details'))))->toContain('person.blood_group', 'person.birthday', 'person.wedding_anniversary');
 
     // The sample files are valid uploads.

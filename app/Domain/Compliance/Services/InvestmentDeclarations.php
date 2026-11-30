@@ -101,7 +101,12 @@ final class InvestmentDeclarations
             'HRA_RENT' => ['allowed' => (bool) ($params['hra_exempt'] ?? false), 'limit' => null],
             'OTHER_INCOME' => ['allowed' => true, 'limit' => null],
             '24B' => ['allowed' => isset($params['house_property_interest_limit']), 'limit' => isset($params['house_property_interest_limit']) ? (float) $params['house_property_interest_limit'] : null],
-            default => ['allowed' => in_array($key, $allowed, true), 'limit' => isset($limits[$key]) ? (float) $limits[$key] : null],
+            // AUD-07 (R5): a structured limit (80D self + parents) shows as its total for the usual (non-senior) case.
+            default => ['allowed' => in_array($key, $allowed, true), 'limit' => match (true) {
+                ! isset($limits[$key]) => null,
+                is_array($limits[$key]) => (float) (($limits[$key]['self_family'] ?? 0) + ($limits[$key]['parents'] ?? 0)) ?: null,
+                default => (float) $limits[$key],
+            }],
         }])->all();
     }
 

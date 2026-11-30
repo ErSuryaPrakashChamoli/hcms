@@ -33,18 +33,21 @@
         foreach ($split as $i => $part) {
             $split[$i]['share'] = round($part['amount'] / $whole * 100, 1);
         }
-        $ctcParts = round($pay['gross'] + $reimbursements + $pay['employer_total'], 2);
         $equation = [
             'net' => [['Gross pay', $pay['gross']], ['−'], ['Deductions', $pay['deductions_total']], ['='], ['Take-home', $pay['net'], true]],
             'ctc' => array_values(array_filter([['Gross pay', $pay['gross']], $reimbursements > 0 ? ['+'] : null, $reimbursements > 0 ? ['Reimbursements', $reimbursements] : null,
                 ['+'], ['Employer contributions', $pay['employer_total']], ['='], ['CTC a month', $pay['ctc_monthly'], true]])),
-            'gap' => round($pay['ctc_monthly'] - $ctcParts, 2),
         ];
         $grossBase = max(0.01, $pay['gross']);
     }
 
-    // The statutory estimate in one sentence per state, rather than a line per scheme.
-    $byState = collect($s['figures']['estimate']['schemes'] ?? [])->groupBy('state')->map(fn ($group) => $group->pluck('label')->all())->all();
+    // The statutory estimate in one sentence per state, rather than a line per scheme (estimates from verified and from
+    // draft rule versions apart; a state without PT or LWF, no state, and ESI above its ceiling each in its own words).
+    $schemes = collect($s['figures']['estimate']['schemes'] ?? []);
+    $byState = $schemes->groupBy(fn ($scheme) => $scheme['state'] === 'estimated' ? (($scheme['verified'] ?? false) ? 'estimated' : 'draft') : $scheme['state'])
+        ->map(fn ($group) => $group->pluck('label')->all())->all();
+    $ownWords = $schemes->filter(fn ($scheme) => in_array($scheme['state'], ['not_levied', 'no_state', 'not_covered', 'not_due'], true))->pluck('text')->all();
+    $gratuity = $pay['gratuity'] ?? null;
     $checkTitles = ['guardrail' => 'Wage share', 'wage_share' => 'Code on Wages', 'minimum_wage' => 'Minimum wage', 'salary' => 'Salary checks'];
     $checkIcon = ['attention' => 'heroicon-m-exclamation-triangle', 'ok' => 'heroicon-m-check-circle'];
 @endphp
@@ -184,7 +187,7 @@
                         @if ($pay['deductions'] === [])
                             <div class="pos-paybox-empty">
                                 <p class="pos-paybox-empty-title">Nothing deducted yet</p>
-                                <p class="pos-caption">{{ $pay['complete'] ? 'No deduction applies to this salary.' : 'PF, ESI, PT and LWF appear here once their statutory rules are verified.' }}</p>
+                                <p class="pos-caption">{{ $pay['complete'] ? 'No deduction applies to this salary.' : 'Some statutory deductions could not be worked out yet: see Statutory below.' }}</p>
                             </div>
                         @else
                             <ul class="pos-paybox-list">
@@ -211,29 +214,44 @@
                                 @endforeach
                             </ul>
                         @endif
-                        <footer class="pos-paybox-foot"><span>Total employer contributions</span><strong>{{ $money($pay['employer_total']) }}</strong></footer>
+                        @if (($pay['employer_over'] ?? []) !== [])
+                            {{-- Owner, 2026-11-28: the employer's cost the CTC does not hold (PF admin and EDLI, employer ESI and LWF, gratuity outside CTC) --}}
+                            <p class="pos-caption" data-employer-over>Over and above CTC · {{ $money($pay['employer_over_total']) }} a month</p>
+                            <ul class="pos-paybox-list" data-employer-over-list>
+                                @foreach ($pay['employer_over'] as $code => $line)
+                                    <li data-line="{{ $code }}"><span class="pos-paybox-name">{{ $line['name'] }}</span><span class="pos-paybox-amount">{{ $money($line['amount']) }}</span></li>
+                                @endforeach
+                            </ul>
+                        @endif
+                        <footer class="pos-paybox-foot"><span>{{ ($pay['employer_over'] ?? []) !== [] ? 'Employer contributions in CTC' : 'Total employer contributions' }}</span><strong>{{ $money($pay['employer_total']) }}</strong></footer>
                     </section>
                 </div>
 
                 {{-- The month spelt out --}}
                 <div class="pos-payequation" aria-label="How the month adds up">
-                    @foreach (['net', 'ctc'] as $row)
-                        <div class="pos-payequation-row" data-equation="{{ $row }}">
-                            @foreach ($equation[$row] as $term)
-                                @if (count($term) === 1)
-                                    <span class="pos-payequation-op" aria-hidden="true">{{ $term[0] }}</span>
-                                @else
-                                    <span @class(['pos-payequation-term', 'is-key' => $term[2] ?? false])><em>{{ $term[0] }}</em><strong>{{ $money($term[1]) }}</strong></span>
-                                @endif
-                            @endforeach
-                        </div>
-                    @endforeach
-                    @if (abs($equation['gap']) >= 1)
-                        <p class="pos-caption pos-payequation-note">The structure leaves {{ $money(abs($equation['gap'])) }} {{ $equation['gap'] > 0 ? 'of the CTC unallocated' : 'more than the CTC' }}: check its balancing component.</p>
-                    @endif
+                    {{-- Take-home on the left, CTC on the right, a rule between (the CTC sum wraps under only when both can't fit) --}}
+                    <div class="pos-payequation-pair"><div class="pos-payequation-flow">
+                        @foreach (['net', 'ctc'] as $row)
+                            <div class="pos-payequation-row" data-equation="{{ $row }}">
+                                @foreach ($equation[$row] as $term)
+                                    @if (count($term) === 1)
+                                        <span class="pos-payequation-op" aria-hidden="true">{{ $term[0] }}</span>
+                                    @else
+                                        <span @class(['pos-payequation-term', 'is-key' => $term[2] ?? false])><em>{{ $term[0] }}</em><strong>{{ $money($term[1]) }}</strong></span>
+                                    @endif
+                                @endforeach
+                            </div>
+                        @endforeach
+                    </div></div>
                     @unless ($pay['complete'])
-                        <p class="pos-caption pos-payequation-note">Take-home is before PF, ESI, PT and LWF until their statutory rules are verified.</p>
+                        <p class="pos-caption pos-payequation-note">Take-home is before the statutory deductions that could not be worked out yet (see Statutory).</p>
                     @endunless
+                    @if ($pay['provisional'] ?? false)
+                        <p class="pos-caption pos-payequation-note">PF, ESI, PT and LWF are estimated from statutory rule versions still waiting for verification; payroll checks them again before a month is finalised.</p>
+                    @endif
+                    @if ($gratuity)
+                        <p class="pos-caption pos-payequation-note" data-gratuity-note>Gratuity provision {{ $money($gratuity['amount']) }} a month — 15/26 of a month's wages under the Labour Codes ({{ $money($gratuity['wages']) }}) for each year of service — {{ $gratuity['in_ctc'] ? 'part of the CTC' : 'over and above the CTC' }} (the company's choice). Payable after five years' service (one year on a fixed-term contract), up to ₹20 lakh.</p>
+                    @endif
                 </div>
 
                 <details class="pos-sal-details">
@@ -261,13 +279,14 @@
                                 <span class="pos-statchip" data-state="{{ $apply['state'] }}" data-statutory-chip="{{ $scheme }}">
                                     <x-filament::icon :icon="match ($apply['state']) { 'yes' => 'heroicon-m-check-circle', 'no' => 'heroicon-m-x-circle', default => 'heroicon-m-minus-circle' }" class="size-4" />
                                     <strong>{{ $scheme }}</strong>
-                                    <span>{{ match ($apply['state']) { 'yes' => 'Applies', 'no' => 'Does not apply', default => 'Not set' } }}{{ $apply['default'] ? ' (default)' : '' }}</span>
+                                    <span>{{ match ($apply['state']) { 'yes' => 'Applies', 'no' => 'Does not apply', 'na' => 'Not in this state', default => 'Not set' } }}{{ $apply['default'] ? ' (default)' : '' }}</span>
                                 </span>
                             @endforeach
                         </div>
                         <dl class="pos-statfacts">
-                            <div><dt>PT state</dt><dd>{{ $st['pt_state'] ?? 'Not set' }}</dd></div>
+                            <div><dt>State (PT and LWF)</dt><dd>{{ $st['pt_state'] ?? 'Not set' }}@if ($st['state_source'] ?? null) <em class="pos-caption">({{ $st['state_source'] }})</em>@endif</dd></div>
                             <div><dt>Tax regime</dt><dd>{{ $st['regime'] ?? 'Not set' }}</dd></div>
+                            <div><dt>Gratuity</dt><dd>{{ $st['gratuity'] }}</dd></div>
                             @foreach ($st['ids'] as $label => $onFile)
                                 <div><dt>{{ $label }}</dt><dd><span class="pos-statbadge" data-on-file="{{ $onFile ? 'yes' : 'no' }}">{{ $onFile ? 'On file' : 'Missing' }}</span></dd></div>
                             @endforeach
@@ -279,12 +298,15 @@
                         @if (! empty($byState['estimated']))
                             <p data-tone="ok"><x-filament::icon icon="heroicon-m-check-circle" class="size-4" /><span>Estimated from verified rules: {{ implode(', ', $byState['estimated']) }}.</span></p>
                         @endif
+                        @if (! empty($byState['draft']))
+                            <p data-tone="ok"><x-filament::icon icon="heroicon-m-check-circle" class="size-4" /><span>Estimated from draft rules (not yet verified): {{ implode(', ', $byState['draft']) }}.</span></p>
+                        @endif
                         @if (! empty($byState['no_rule']))
-                            <p data-tone="warning"><x-filament::icon icon="heroicon-m-information-circle" class="size-4" /><span>Not estimated yet (no verified rule): {{ implode(', ', $byState['no_rule']) }}.</span></p>
+                            <p data-tone="warning"><x-filament::icon icon="heroicon-m-information-circle" class="size-4" /><span>Not estimated yet (no rule version): {{ implode(', ', $byState['no_rule']) }}.</span></p>
                         @endif
-                        @if (! empty($byState['not_due']))
-                            <p data-tone="muted"><x-filament::icon icon="heroicon-m-calendar" class="size-4" /><span>Not due this month: {{ implode(', ', $byState['not_due']) }}.</span></p>
-                        @endif
+                        @foreach ($ownWords as $text)
+                            <p data-tone="muted"><x-filament::icon icon="heroicon-m-information-circle" class="size-4" /><span>{{ $text }}</span></p>
+                        @endforeach
                         @if (! empty($byState['not_applicable']))
                             <p data-tone="muted"><x-filament::icon icon="heroicon-m-minus-circle" class="size-4" /><span>Does not apply: {{ implode(', ', $byState['not_applicable']) }}.</span></p>
                         @endif

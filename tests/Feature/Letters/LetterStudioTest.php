@@ -108,8 +108,9 @@ it('fills every catalogue variable for an employee, with the salary annexure mon
         ->and(Arr::get($context, 'salary.ctc.monthly'))->toBe('50,000.00')
         ->and(Arr::get($context, 'salary.ctc.annual_words'))->toBe('Six lakh rupees only')
         ->and(Arr::get($context, 'salary.basic'))->toBe(['name' => 'Basic', 'monthly' => '20,000.00', 'annual' => '240,000.00'])
-        ->and(Arr::get($context, 'salary.gross'))->toBe(['monthly' => '47,600.00', 'annual' => '571,200.00'])
-        ->and(Arr::get($context, 'salary.employer_contributions'))->toBe(['monthly' => '2,400.00', 'annual' => '28,800.00'])
+        // Owner, 2026-11-28: employer PF on wages under the Labour Codes (half of gross, 23,585): 2,830 a month.
+        ->and(Arr::get($context, 'salary.gross'))->toBe(['monthly' => '47,170.00', 'annual' => '566,040.00'])
+        ->and(Arr::get($context, 'salary.employer_contributions'))->toBe(['monthly' => '2,830.00', 'annual' => '33,960.00'])
         ->and(Arr::get($context, 'employee.father_name'))->toBe('Ravi Rao')
         ->and(Arr::get($context, 'employee.ctc_annual'))->toBe('600,000.00')
         ->and(Arr::get($context, 'signatory.name'))->toBe('Neha Kapoor');
@@ -117,8 +118,8 @@ it('fills every catalogue variable for an employee, with the salary annexure mon
     $annexure = Arr::get($context, 'salary.annexure');
     expect($annexure)->toBeInstanceOf(SalaryAnnexure::class)
         ->and(collect($annexure->rows)->where('kind', '!=', 'heading')->mapWithKeys(fn (array $row) => [$row['label'] => [$row['monthly'], $row['annual']]])->all())->toBe([
-            'Basic' => [20000.0, 240000.0], 'House rent allowance' => [10000.0, 120000.0], 'Conveyance allowance' => [1600.0, 19200.0], 'Special allowance' => [16000.0, 192000.0],
-            'Gross salary' => [47600.0, 571200.0], 'Employer PF' => [2400.0, 28800.0], 'Total employer contributions' => [2400.0, 28800.0], 'Cost to company (CTC)' => [50000.0, 600000.0],
+            'Basic' => [20000.0, 240000.0], 'House rent allowance' => [10000.0, 120000.0], 'Conveyance allowance' => [1600.0, 19200.0], 'Special allowance' => [15570.0, 186840.0],
+            'Gross salary' => [47170.0, 566040.0], 'Employer PF' => [2830.0, 33960.0], 'Total employer contributions' => [2830.0, 33960.0], 'Cost to company (CTC)' => [50000.0, 600000.0],
         ]);
 });
 
@@ -132,7 +133,7 @@ it('renders a written template: variable chips and typed variables, escaped valu
 
     expect($letter->format)->toBe('html')
         ->and($letter->body)->toContain('Dear Asha&lt;script&gt;alert(1)&lt;/script&gt;, your CTC is <strong>600,000.00</strong>')
-        ->toContain('<table class="salary-annexure"')->toContain('571,200.00')->toContain('<img class="signature"')->toContain('data:image/png;base64,')->toContain('Neha Kapoor')
+        ->toContain('<table class="salary-annexure"')->toContain('566,040.00')->toContain('<img class="signature"')->toContain('data:image/png;base64,')->toContain('Neha Kapoor')
         ->not->toContain('<script>')->not->toContain('<p><table')
         ->and($letter->signatory->name)->toBe('Neha Kapoor')
         // The snapshot keeps what was printed, never the signature image, and only the variables the template used.
@@ -165,7 +166,7 @@ it('fills an uploaded Word template, joining the runs Word split a variable over
     $parts = docxParts($this->letters->draft($letter, $this->hr)['content']);
     $document = $parts['word/document.xml'];
     expect($document)->toContain('<w:t xml:space="preserve">Dear </w:t></w:r><w:r><w:t xml:space="preserve">'.$first.'</w:t>')
-        ->toContain('<w:tbl>')->toContain('Cost to company (CTC)')->toContain('571,200.00')
+        ->toContain('<w:tbl>')->toContain('Cost to company (CTC)')->toContain('566,040.00')
         ->toContain('r:embed="rIdPeopleOSSignature"')->toContain('Neha Kapoor, Head of HR &amp; a visa')
         ->not->toContain('{{')
         ->and($parts['word/header1.xml'])->toContain($this->company->legal_name ?: $this->company->name)

@@ -14,6 +14,7 @@ use App\Domain\Payroll\Inputs\PayrollInputs;
 use App\Domain\Payroll\Models\PayrollAdjustment;
 use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Domain\Payroll\Models\SalaryComponent;
+use App\Domain\Payroll\Support\CodeWages;
 use App\Domain\Payroll\Support\FormulaVariables;
 use App\Domain\Platform\Services\SettingsRepository;
 use Illuminate\Support\Carbon;
@@ -60,6 +61,7 @@ class PayrollCalculator
         private readonly SettingsRepository $settings,
         private readonly AttendanceOutput $attendance,
         private readonly LeaveOutput $leave,
+        private readonly StructureFormulas $structures,
     ) {}
 
     public function calculate(Employee $employee, PayrollPeriod $period): PayrollComputation
@@ -165,11 +167,40 @@ class PayrollCalculator
             $segmentInputs[] = ['assignment_id' => $pay->assignmentId, 'structure' => $pay->structureCode, 'ctc_annual' => $pay->ctcAnnual, 'from' => $segment->from->toDateString(), 'to' => $segment->to->toDateString(), 'units' => $units, 'lop' => round($segLop, 2), 'paid_units' => round($segPaid, 2), 'proration' => round($proration, 6)];
 
             $full = [];
+            // Owner, 2026-11-28: two amounts the balancing component depends on are settled on the full-month structure, as the
+            // breakup preview shows them (StructureFormulas::preview): employer PF on PF wages under the Labour Codes (from
+            // 21 Nov 2025 they include the part of gross above half, which depends on the balancing component), and — when
+            // the company keeps gratuity inside CTC — the gratuity provision, taken off the balancing component (found the
+            // same way there and here).
+            $gratuityInCtc = (bool) ($this->statutory->context($c)->legacy->getAttributes()['gratuity_in_ctc'] ?? false) && $segment->ctcMode !== 'components';
+            $pfOnCodeWages = CodeWages::inForce($period->end_date);
+            $segmentLines = $gratuityInCtc || $pfOnCodeWages ? SalaryProposalPreview::lines($segment) : [];
+            $balancing = $gratuityInCtc ? $this->structures->balancingCode($segmentLines) : null;
+            $settled = null;
+            $settledTotals = function () use (&$settled, &$attributes, $gratuityInCtc, $segment, $segmentLines, $employee, $end, $period, $c): array {
+                return $settled ??= (array) ($this->structures->preview($segmentLines, $segment->parameters, [
+                    'ctc_annual' => $segment->compensation->ctcAnnual, 'variable_target_annual' => $segment->compensation->variableTargetAnnual,
+                    'values' => $segment->compensation->componentValues, 'ctc_mode' => $segment->ctcMode,
+                    'attributes' => $attributes ??= FormulaVariables::employeeAttributes($employee, $end), 'days' => 30,
+                    'pf_applies' => $this->statutory->pfApplies($c), 'pf_restrict_to_ceiling' => $this->statutory->restrictsPf($c),
+                    'on' => $period->end_date, 'gratuity_in_ctc' => $gratuityInCtc,
+                ])['totals'] ?? []);
+            };
+            // AUD-01 (R2): inside CTC the gratuity rate shapes gross pay, so its version is gated and recorded like any rule.
+            $gratuityFor = function () use ($gratuityInCtc, $settledTotals, $c, $period): float {
+                $amount = $gratuityInCtc ? (float) ($settledTotals()['gratuity'] ?? 0.0) : 0.0;
+                if ($amount > 0) {
+                    $this->statutory->consultIfAny($c, 'GRATUITY', $period->end_date);
+                }
+
+                return $amount;
+            };
+            $pfEmployerFor = fn (): ?float => $pfOnCodeWages ? (float) ($settledTotals()['pf_employer'] ?? 0.0) : null;
             // HROne setup parity BP-2: input components (CTC formula tags) are values on the compensation that formulas
             // read by their lowercase code wherever they sit in the structure; they are never paid. None = as before.
             $inputValues = $items->filter(fn ($line) => $line->component->isInput())
                 ->mapWithKeys(fn ($line) => [$line->component->variableName() => $pay->valueFor($line->component->code)])->all();
-            $variables = function (string $name) use (&$full, &$attributes, $pay, $segment, $items, $c, $employee, $end, $overtimeMinutes, &$overtimeUsed, $inputValues) {
+            $variables = function (string $name) use (&$full, &$attributes, $pay, $segment, $items, $c, $employee, $end, $overtimeMinutes, &$overtimeUsed, $inputValues, $gratuityFor, $pfEmployerFor) {
                 if (str_starts_with($name, 'overtime_')) {
                     $overtimeUsed = true;
                 }
@@ -184,7 +215,8 @@ class PayrollCalculator
                     $name === 'days_in_period' => (float) $c->daysInPeriod,
                     $name === 'overtime_minutes' => (float) $overtimeMinutes,
                     $name === 'overtime_hours' => round($overtimeMinutes / 60, 4),
-                    $name === 'pf_employer' => $this->statutory->estimateEmployerPf($c, array_sum(array_intersect_key($full, array_flip($this->pfVariables($items))))),
+                    $name === 'pf_employer' => $pfEmployerFor() ?? $this->statutory->estimateEmployerPf($c, array_sum(array_intersect_key($full, array_flip($this->pfVariables($items))))),
+                    $name === 'gratuity_ctc' => $gratuityFor(),
                     $name === 'variable_target_annual' => (float) ($pay->variableTargetAnnual ?? 0),
                     isset(FormulaVariables::EMPLOYEE[$name]) => ($attributes ??= FormulaVariables::employeeAttributes($employee, $end))[$name],
                     array_key_exists($name, $segment->parameters) => (float) $segment->parameters[$name],
@@ -213,6 +245,9 @@ class PayrollCalculator
                 }
 
                 $amount = max(0, round($amount, 2));
+                if ($component->code === $balancing && $formula !== null && ! str_contains($formula, 'gratuity_ctc') && ($provision = $gratuityFor()) > 0) {
+                    $amount = max(0, round($amount - $provision, 2));
+                }
                 $full[$component->variableName()] = $amount;
                 // Prorated components are paid per segment; fixed monthly amounts and overtime-driven
                 // components (already period quantities) are paid once, on the current (last) salary.

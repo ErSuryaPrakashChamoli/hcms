@@ -227,7 +227,7 @@ it('previews the breakup exactly as StructureFormulas::preview works it out for 
     expect($refused['failure'])->toContain('This proposal would be refused: A compensation change is already pending');
 });
 
-it('estimates statutory deductions read-only, only from verified rules, and says "No verified rule" otherwise', function () {
+it('estimates statutory deductions read-only, from the rule in force, marking drafts and verified versions', function () {
     $counts = fn () => [PayrollRun::query()->count(), PayrollEntry::query()->count(), PayrollPeriod::query()->count(), CompensationChange::query()->count(),
         EmployeeSalaryAssignment::query()->count(), DB::table('employee_statutory_details')->count()];
     $before = $counts();
@@ -235,34 +235,42 @@ it('estimates statutory deductions read-only, only from verified rules, and says
     $proposal = $assignments->check($this->assigned, po2Assign(['ctc_mode' => 'percent', 'increase_percent' => 10]), $this->hr);
     $segment = $assignments->segment($this->assigned, $proposal);
 
-    // Today no rule version is verified: nothing is estimated, and each scheme says so.
+    // Owner, 2026-11-28: no rule version is verified yet, so the draft in force is estimated and marked as a draft — employee
+    // PF beside employer PF.
     $result = app(SalaryProposalPreview::class)->for($this->assigned, $segment);
     $estimate = $result['estimate'];
+    $pfWages = (float) $result['preview']['totals']['pf_wages']; // wages under the Labour Codes (owner, 2026-11-28)
+    $draft = app(StatutoryEngine::class)->contributionsOn($pfWages, 0, '2026-11-30', true)['pf'];
     expect($estimate['month'])->toBe('Nov 2026')
-        ->and(collect($estimate['schemes'])->only(['EPF', 'PT'])->pluck('state')->unique()->values()->all())->toBe(['no_rule'])
-        ->and($estimate['schemes']['EPF']['text'])->toBe('No verified rule: not estimated.')
-        ->and($estimate['schemes']['PT']['text'])->toBe('No verified rule for KA: not estimated.')
-        ->and($estimate['employee'])->toBe([])->and($estimate['employer'])->toBe([])->and($estimate['complete'])->toBeFalse()
-        ->and($estimate['take_home'])->toBe(round($result['preview']['totals']['gross'] - $result['preview']['totals']['deductions'], 2))
+        ->and(collect($estimate['schemes'])->only(['EPF', 'PT'])->pluck('state')->unique()->values()->all())->toBe(['estimated'])
+        ->and(collect($estimate['schemes'])->only(['EPF', 'PT'])->pluck('verified')->unique()->values()->all())->toBe([false])
+        ->and($estimate['schemes']['EPF']['text'])->toContain('a draft not yet verified')
+        ->and($estimate['schemes']['PT']['text'])->toContain('Professional tax – Karnataka v1')
+        ->and(collect($estimate['employee'])->firstWhere('code', 'PF_EE')['amount'])->toBe($draft['employee'])
+        ->and(collect($estimate['employer'])->firstWhere('code', 'PF_ER')['amount'])->toBe($draft['employer'])
+        ->and($estimate['provisional'])->toBeTrue()
+        ->and($estimate['take_home'])->toBe(round($result['preview']['totals']['gross'] - $result['preview']['totals']['deductions'] - $estimate['employee_total'], 2))
         ->and(collect($result['checks'])->firstWhere('check', 'wage_share')['state'])->toBe('no_rule')
         ->and(collect($result['checks'])->firstWhere('check', 'minimum_wage')['text'])->toContain('No verified minimum wage rule');
 
-    // A verified EPF rule version (a new one: the open notices on the September 2026 ceiling change name v1 and v2):
+    // A verified EPF rule version (a new one: the open notices on the September 2026 ceiling change name v1, v2 and v3):
     // provident fund is estimated by the statutory engine with that rule's figures.
     $v2 = ComplianceRule::query()->where('code', 'EPF')->where('version', 2)->firstOrFail();
-    $v3 = ComplianceRule::query()->create(['jurisdiction' => 'IN', 'code' => 'EPF', 'state' => null, 'name' => 'EPF test version', 'version' => 3, 'effective_from' => '2026-10-01',
+    // (The next free number: the pack holds EPF v1–v3 since the 2026-11-29 audit's correction.)
+    $v3 = ComplianceRule::query()->create(['jurisdiction' => 'IN', 'code' => 'EPF', 'state' => null, 'name' => 'EPF test version', 'version' => (int) ComplianceRule::query()->where('code', 'EPF')->max('version') + 1, 'effective_from' => '2026-10-01',
         'parameters' => $v2->parameters, 'status' => ComplianceRule::ACTIVE]);
     DB::table('compliance_rules')->where('id', $v3->id)->update(['verification_status' => ComplianceRule::VERIFIED]);
     app(ComplianceRules::class)->forget();
     $result = app(SalaryProposalPreview::class)->for($this->assigned, $segment);
     $estimate = $result['estimate'];
-    $pfWages = (float) collect($result['preview']['rows'])->firstWhere('code', 'BASIC')['monthly'];
+    $pfWages = (float) $result['preview']['totals']['pf_wages']; // wages under the Labour Codes (owner, 2026-11-28)
     $expected = app(StatutoryEngine::class)->contributionsOn($pfWages, 0, '2026-11-30', true)['pf'];
     expect($estimate['schemes']['EPF']['state'])->toBe('estimated')->and($estimate['schemes']['EPF']['rule'])->toBe($v3->refresh()->label())
+        ->and($estimate['schemes']['EPF']['verified'])->toBeTrue()->and($estimate['schemes']['EPF']['text'])->toEndWith('(verified).')
         ->and(collect($estimate['employee'])->firstWhere('code', 'PF_EE')['amount'])->toBe($expected['employee'])
         ->and(collect($estimate['employer'])->firstWhere('code', 'PF_ER')['amount'])->toBe($expected['employer'])
-        ->and($estimate['schemes']['PT']['state'])->toBe('no_rule')->and($estimate['complete'])->toBeFalse()
-        ->and(collect($estimate['employee'])->pluck('code')->all())->not->toContain('PT')->not->toContain('TDS');
+        ->and($estimate['schemes']['PT']['verified'])->toBeFalse()->and($estimate['provisional'])->toBeTrue()
+        ->and(collect($estimate['employee'])->pluck('code')->all())->not->toContain('TDS');
 
     // Nothing was written: no run, entry, period (the month is an unsaved stand-in), change, compensation or statutory row.
     expect($counts())->toBe($before)->and(PayrollPeriod::query()->where('year', 2026)->where('month', 11)->exists())->toBeFalse();

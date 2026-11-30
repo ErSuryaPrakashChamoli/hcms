@@ -4,7 +4,10 @@ namespace App\Domain\Compliance\Services;
 
 use App\Domain\Claims\Services\ReimbursementBills;
 use App\Domain\Compliance\Models\ComplianceRule;
+use App\Domain\Compliance\Models\TdsEmployeeInvestment;
+use App\Domain\Employment\Models\Employee;
 use App\Domain\Payroll\Services\PayrollComputation;
+use Carbon\CarbonInterface;
 
 /**
  * Salary TDS by annual projection: (YTD actuals + this month + projected remaining months)
@@ -98,33 +101,17 @@ final class TaxComputer
                 + ($ytd['vpf'] ?? 0) + $c->amount('VPF') * $remaining + ($ytd['nps_employee'] ?? 0) + $classified('nps_employee') * $remaining
                 + $outside['outside_pf'] + (float) ($declaration?->previousEmployer('pf') ?? 0);
         }
+        // AUD-07 (R5): employer NPS (80CCD(2) / s.124) is deductible only up to the rule's share of basic + DA.
+        $age = self::ageAtYearEnd($c->employee, $this->fy->end($paid));
+        $basicDa = round(($ytd['basic'] ?? 0) + $classified('basic') * $remaining + $classified('da') * $remaining, 2);
         foreach ($allowed as $section) {
-            $amount = (float) ($declared[$section] ?? 0);
-            $chapterVia += isset($limits[$section]) ? min($amount, (float) $limits[$section]) : $amount;
+            $chapterVia += $this->sectionDeduction($section, (float) ($declared[$section] ?? 0), $limits, [
+                'employee_id' => $c->employee->id, 'financial_year' => $fyLabel, 'verified' => $amountsBasis !== 'declared', 'age' => $age, 'basic_da' => $basicDa,
+            ]);
         }
 
         $taxable = max(0, floor(($incomeFromSalary + $otherIncome - $housePropertyLoss - $chapterVia) / 10) * 10);
-        $tax = $this->slabTax($params['slabs'], $taxable);
-
-        // Rebate u/s 87A (+ marginal relief in the new regime).
-        $rebate = 0.0;
-        if ($taxable <= ($params['rebate_income_limit'] ?? 0)) {
-            $rebate = min($tax, (float) ($params['rebate_max'] ?? 0));
-        } elseif (($params['marginal_relief'] ?? false)) {
-            $excess = $taxable - $params['rebate_income_limit'];
-            if ($tax > $excess) {
-                $rebate = $tax - $excess;
-            }
-        }
-        $tax = max(0, $tax - $rebate);
-
-        $surchargeRate = StatutoryEngine::slab($rule->param('surcharge', []), $taxable);
-        if ($regime === 'new') {
-            $surchargeRate = min($surchargeRate, (float) $rule->param('surcharge_new_regime_cap', $surchargeRate));
-        }
-        $surcharge = round($tax * $surchargeRate, 2);
-        $cess = round(($tax + $surcharge) * (float) $rule->param('cess_rate', 0), 2);
-        $annualTax = round($tax + $surcharge + $cess);
+        ['tax' => $tax, 'rebate' => $rebate, 'surcharge' => $surcharge, 'cess' => $cess, 'annual_tax' => $annualTax] = $this->annualTax($rule, $regime, $taxable, $age);
 
         $panMissing = blank($c->employee->statutoryDetail?->pan);
         if ($panMissing && $taxable > 0) {
@@ -177,6 +164,139 @@ final class TaxComputer
                 'previous_exemptions' => $priorExemptions ?: null,
             ], fn ($v) => $v !== null),
         ];
+    }
+
+    /**
+     * The year's tax on a taxable income under a regime of the TDS rule: slab tax, the rebate (with marginal relief where
+     * the regime has it), surcharge (capped in the new regime) and cess, rounded to the rupee. The one place this
+     * arithmetic lives: payroll TDS (monthlyTds) and the employee's regime comparison (TaxEstimator) both call it, so
+     * they can never disagree (2026-11-29 statutory audit: the comparison had left out marginal relief and surcharge).
+     *
+     * @return array{tax: float, rebate: float, surcharge: float, cess: float, annual_tax: float}
+     */
+    public function annualTax(ComplianceRule $rule, string $regime, float $taxable, ?int $age = null): array
+    {
+        // As monthlyTds: a rule without the regime's own figures falls back to the new regime's.
+        $params = (array) ($rule->param($regime) ?? $rule->param('new') ?? []);
+        $slabs = self::slabsFor($params, $age);
+        $tax = $this->slabTax($slabs, $taxable);
+
+        // Rebate u/s 87A (+ marginal relief in the new regime).
+        $rebate = 0.0;
+        if ($taxable <= ($params['rebate_income_limit'] ?? 0)) {
+            $rebate = min($tax, (float) ($params['rebate_max'] ?? 0));
+        } elseif (($params['marginal_relief'] ?? false)) {
+            $excess = $taxable - $params['rebate_income_limit'];
+            if ($tax > $excess) {
+                $rebate = $tax - $excess;
+            }
+        }
+        $tax = max(0, $tax - $rebate);
+
+        $rateAt = function (float $income) use ($rule, $regime): float {
+            $rate = StatutoryEngine::slab($rule->param('surcharge', []), $income);
+
+            return $regime === 'new' ? min($rate, (float) $rule->param('surcharge_new_regime_cap', $rate)) : $rate;
+        };
+        $surchargeRate = $rateAt($taxable);
+        $surcharge = round($tax * $surchargeRate, 2);
+
+        // AUD-07 (R5): marginal relief on surcharge (Finance Acts, Part III "Surcharge", the provisos): crossing a surcharge
+        // threshold T may not cost more in tax + surcharge than the income above T. Applies unless a rule version says
+        // `surcharge_marginal_relief: false`.
+        if ($surcharge > 0 && $rule->param('surcharge_marginal_relief', true) !== false) {
+            $threshold = null;
+            foreach ((array) $rule->param('surcharge', []) as [$upper]) {
+                if ($upper !== null && $taxable > (float) $upper) {
+                    $threshold = (float) $upper;
+                }
+            }
+            if ($threshold !== null && $surchargeRate > $rateAt($threshold)) {
+                $taxAtThreshold = $this->slabTax($slabs, $threshold);
+                $allowed = $taxAtThreshold * (1 + $rateAt($threshold)) + ($taxable - $threshold);
+                if ($tax + $surcharge > $allowed) {
+                    $surcharge = round(max(0, $allowed - $tax), 2);
+                }
+            }
+        }
+        $cess = round(($tax + $surcharge) * (float) $rule->param('cess_rate', 0), 2);
+
+        return ['tax' => $tax, 'rebate' => $rebate, 'surcharge' => $surcharge, 'cess' => $cess, 'annual_tax' => round($tax + $surcharge + $cess)];
+    }
+
+    /**
+     * AUD-07 (R5): the slabs for the person's age in a regime that has age bands (the old regime: 60–79 `slabs_senior`,
+     * 80 and over `slabs_super_senior`); the general slabs otherwise or when the age is not known.
+     *
+     * @param  array<string, mixed>  $params
+     */
+    public static function slabsFor(array $params, ?int $age): array
+    {
+        return match (true) {
+            $age !== null && $age >= 80 && isset($params['slabs_super_senior']) => $params['slabs_super_senior'],
+            $age !== null && $age >= 60 && isset($params['slabs_senior']) => $params['slabs_senior'],
+            default => $params['slabs'] ?? [],
+        };
+    }
+
+    /** The age reached by the end of the tax year (a resident is "60 or more at any time during the year"), or null. */
+    public static function ageAtYearEnd(?Employee $employee, CarbonInterface $yearEnd): ?int
+    {
+        $born = $employee?->person?->date_of_birth;
+
+        return $born === null ? null : (int) $born->diffInYears($yearEnd);
+    }
+
+    /**
+     * A Chapter VI-A deduction under the regime's limits (AUD-07, R5). A plain number caps the section. Structured limits:
+     * - 80D: `self_family` / `self_family_senior` and `parents` / `parents_senior` (₹25,000 / ₹50,000 each; s.80D,
+     *   s.126), the preventive check-up within them up to `checkup`; worked out from the declared (or verified) items —
+     *   a declaration without items counts all of it under self and family;
+     * - `80CCD2_rate`: employer NPS up to that share of basic + DA (10% / 14%; s.80CCD(2), s.124).
+     *
+     * @param  array<string, mixed>  $limits
+     * @param  array{employee_id: int, financial_year: string, verified: bool, age: ?int, basic_da: float}  $context
+     */
+    public function sectionDeduction(string $section, float $amount, array $limits, array $context): float
+    {
+        if ($amount <= 0) {
+            return 0.0;
+        }
+        if ($section === '80CCD2' && isset($limits['80CCD2_rate'])) {
+            return round(min($amount, max(0, $context['basic_da']) * (float) $limits['80CCD2_rate']), 2);
+        }
+        $limit = $limits[$section] ?? null;
+        if ($limit === null) {
+            return $amount;
+        }
+        if (! is_array($limit)) {
+            return min($amount, (float) $limit);
+        }
+        if ($section !== '80D') {
+            return min($amount, (float) array_sum(array_filter($limit, 'is_numeric')));
+        }
+
+        $items = TdsEmployeeInvestment::query()->where('employee_id', $context['employee_id'])->where('financial_year', $context['financial_year'])
+            ->where('section', '80D')->whereNotNull('item_key')
+            ->when($context['verified'], fn ($q) => $q->where('proof_status', 'verified'))->get()
+            // Item keys are stored as "80D.self_family" (InvestmentCatalogue section.item).
+            ->groupBy(fn ($r) => str_contains((string) $r->item_key, '.') ? substr((string) $r->item_key, strrpos((string) $r->item_key, '.') + 1) : (string) $r->item_key)
+            ->map(fn ($rows) => (float) $rows->sum(fn ($r) => (float) ($context['verified'] ? $r->proof_amount : $r->declared_amount)));
+        $senior = ($context['age'] ?? 0) >= 60;
+        $selfLimit = (float) ($senior ? ($limit['self_family_senior'] ?? $limit['self_family'] ?? 0) : ($limit['self_family'] ?? 0));
+        if ($items->isEmpty()) {
+            return min($amount, $selfLimit);
+        }
+        // Medical bills of uninsured senior-citizen parents mean the parents are senior citizens.
+        $parentsSenior = ($items['senior_parents_medical'] ?? 0) > 0;
+        $parentsLimit = (float) ($parentsSenior ? ($limit['parents_senior'] ?? $limit['parents'] ?? 0) : ($limit['parents'] ?? 0));
+        $checkup = min((float) ($items['checkup'] ?? 0), (float) ($limit['checkup'] ?? PHP_FLOAT_MAX));
+        $self = (float) ($items['self_family'] ?? 0);
+        $selfRoom = max(0, $selfLimit - $self);
+        $checkupSelf = min($checkup, $selfRoom);
+        $parents = (float) ($items['parents'] ?? 0) + (float) ($items['senior_parents_medical'] ?? 0) + ($checkup - $checkupSelf);
+
+        return round(min($self + $checkupSelf, $selfLimit) + min($parents, $parentsLimit), 2);
     }
 
     /** @param  array<int, array{0: float|null, 1: float}>  $slabs */

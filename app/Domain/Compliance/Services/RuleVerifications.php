@@ -9,8 +9,14 @@ use App\Domain\Compliance\Models\ComplianceRule;
 use App\Domain\Compliance\Models\ComplianceRuleNotice;
 use App\Domain\Compliance\Models\ComplianceRuleParameter;
 use App\Domain\Compliance\Models\ComplianceRuleVerification;
+use App\Domain\Compliance\Support\RuleParameters;
+use App\Domain\Compliance\Support\StateLevies;
+use App\Domain\ComplianceReports\Support\ReportCatalogue;
 use App\Domain\Identity\Models\User;
+use App\Domain\Website\Support\CalculatorRules;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -109,7 +115,8 @@ final class RuleVerifications
             throw new RuntimeException("An open regulatory notice affects this version: {$notice->title}. Resolve it with a new version first.");
         }
 
-        return DB::transaction(function () use ($rule, $reviewer, $notes, $submission) {
+        $wasProposed = $rule->isProposed();
+        $verified = DB::transaction(function () use ($rule, $reviewer, $notes, $submission) {
             // A proposed version comes into force only through its verification by a second platform administrator.
             $rule->update([
                 'verification_status' => ComplianceRule::VERIFIED,
@@ -138,6 +145,60 @@ final class RuleVerifications
 
             return $rule;
         });
+        // Owner, 2026-11-29: a state's first PT / LWF rule that waited for verification switches the state on with it.
+        if ($wasProposed) {
+            // Verified by the second administrator, so the switch is verified with it (AUD-01, R2).
+            $this->switchStateOn($verified, $reviewer, 'Rule '.$verified->label().' verified', verifiedWith: 'Verified with '.$verified->label());
+        }
+        $this->changed();
+
+        return $verified;
+    }
+
+    /**
+     * Owner, 2026-11-29 ("gratuity still uses the old Act — fix it"): a proposed version made the one payroll uses from
+     * its start date, before its verification — as a law change published "right away" is. Nothing about the version
+     * changes but its status: it keeps its figures, evidence and verification status, and still needs a second platform
+     * administrator's verification; while verified rules are enforced (always in production), payroll that uses it can
+     * be calculated but not finalized until then. Months before its start date keep the version that applied then.
+     * By a platform administrator on screen, or by the pack (an entry marked active over a proposed version).
+     */
+    public function putInForce(ComplianceRule $rule, ?User $actor, string $reason, ?string $actorLabel = null): ComplianceRule
+    {
+        if ($actor !== null && ! $actor->isPlatformAdmin()) {
+            throw new RuntimeException('Only platform administrators put statutory rule versions in force.');
+        }
+        if ($actor === null && blank($actorLabel)) {
+            throw new RuntimeException('Say who puts the version in force.');
+        }
+        if (! $rule->isProposed()) {
+            throw new RuntimeException("{$rule->label()} is already used by payroll from its dates.");
+        }
+        if (! $rule->isResolvable()) {
+            throw new RuntimeException("{$rule->label()} is {$rule->verification_status} and can never be used.");
+        }
+        if (blank($reason)) {
+            throw new RuntimeException('Say why the version is put in force before its verification.');
+        }
+        if ($notice = $this->openNoticeFor($rule)) {
+            throw new RuntimeException("An open regulatory notice affects this version: {$notice->title}. Resolve it with a new version first.");
+        }
+
+        $rule = DB::transaction(function () use ($rule, $actor, $reason, $actorLabel) {
+            $rule->update(['status' => ComplianceRule::ACTIVE]);
+            $note = 'Put in force from '.$rule->effective_from->format('j M Y').' before verification: '.trim($reason);
+            $this->history($rule, 'put_in_force', $rule->verification_status, $rule->verification_status, [], $actor, $actorLabel, $note);
+            $this->auditRule($rule, AuditAction::StatutoryRulePutInForce, $note, $actor);
+
+            return $rule;
+        });
+        if ($actor !== null) {
+            // A state's first PT / LWF rule switches the state on with it, as at verification.
+            $this->switchStateOn($rule, $actor, 'Rule '.$rule->label().' put in force');
+        }
+        $this->changed();
+
+        return $rule;
     }
 
     public function reject(ComplianceRule $rule, User $reviewer, string $reason): ComplianceRule
@@ -157,6 +218,7 @@ final class RuleVerifications
             $rule->update(['verification_status' => ComplianceRule::REJECTED, 'verification_notes' => $reason]);
             $this->history($rule, 'rejected', $from, ComplianceRule::REJECTED, [], $reviewer, null, $reason);
             $this->auditRule($rule, AuditAction::StatutoryRuleRejected, $reason, $reviewer);
+            $this->changed();
 
             return $rule;
         });
@@ -243,8 +305,12 @@ final class RuleVerifications
         if (blank(trim($reason))) {
             throw new RuntimeException('A correction needs a reason.');
         }
+        // 2026-11-29 statutory audit: the same checks as a law change (rates 0–100%, amounts not negative, rising slabs).
+        if (($problems = RuleParameters::problems($of->code, $payload)) !== []) {
+            throw new RuntimeException(implode(' ', $problems));
+        }
 
-        return DB::transaction(function () use ($of, $payload, $effectiveFrom, $effectiveTo, $reason, $actor, $name) {
+        return $this->publishing(fn () => DB::transaction(function () use ($of, $payload, $effectiveFrom, $effectiveTo, $reason, $actor, $name) {
             $version = (int) ComplianceRule::query()->where('jurisdiction', $of->jurisdiction)->where('code', $of->code)
                 ->when($of->state === null, fn ($q) => $q->whereNull('state'), fn ($q) => $q->where('state', $of->state))->max('version') + 1;
 
@@ -256,9 +322,180 @@ final class RuleVerifications
             ]);
             $this->history($rule, 'created', null, ComplianceRule::DRAFT, [], $actor, null, "Correction of {$of->label()}: {$reason}");
             $this->auditRule($rule, AuditAction::StatutoryRuleCreated, "Correction of {$of->label()}: {$reason}", $actor);
+            $this->changed();
 
             return $rule;
-        });
+        }));
+    }
+
+    /**
+     * Owner, 2026-11-29 ("what if the law changes"): a change in the law from a date, as a new version of the rule
+     * that takes effect then. The version it follows is never touched — payroll resolves the version with the latest
+     * effective date in force, so months before the date keep the old figures and back-dated reruns stay right. Starts
+     * as a DRAFT needing evidence and a second platform administrator's verification; with $afterVerification it is
+     * PROPOSED and payroll ignores it until then.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function publishLawChange(ComplianceRule $current, array $payload, CarbonInterface|string $effectiveFrom, string $reason, User $actor, ?string $sourceUrl = null, ?string $name = null, bool $afterVerification = false): ComplianceRule
+    {
+        if (! $actor->isPlatformAdmin()) {
+            throw new RuntimeException('Only platform administrators publish statutory rule versions.');
+        }
+        if (! $current->isResolvable()) {
+            throw new RuntimeException("{$current->label()} is {$current->verification_status}: start the law change from the version in use.");
+        }
+        $this->guardChange($current->code, $payload, $reason, $sourceUrl);
+        $from = Carbon::parse($effectiveFrom)->toDateString();
+        if ($from <= $current->effective_from->toDateString()) {
+            throw new RuntimeException("A law change takes effect after the version it follows ({$current->label()} applies from {$current->effective_from->format('j M Y')}). To fix that version's own figures, use Correct this version.");
+        }
+        if (RuleParameters::same($payload, $current->payload())) {
+            throw new RuntimeException('Nothing has changed: change at least one value.');
+        }
+        $clash = $this->versions($current->jurisdiction, $current->code, $current->state)->whereDate('effective_from', $from)
+            ->whereNotIn('verification_status', [ComplianceRule::SUPERSEDED, ComplianceRule::REJECTED])->first();
+        if ($clash !== null) {
+            throw new RuntimeException("{$clash->label()} already takes effect on ".Carbon::parse($from)->format('j M Y').': change that version instead.');
+        }
+
+        return $this->publishing(fn () => DB::transaction(function () use ($current, $payload, $from, $reason, $actor, $sourceUrl, $name, $afterVerification) {
+            $rule = ComplianceRule::query()->create([
+                'jurisdiction' => $current->jurisdiction, 'code' => $current->code, 'state' => $current->state, 'authority' => $current->authority,
+                'name' => filled($name) ? trim((string) $name) : $current->name, 'version' => $this->nextVersion($current->jurisdiction, $current->code, $current->state),
+                'effective_from' => $from, 'parameters' => $payload, 'source' => trim($reason), 'source_url' => filled($sourceUrl) ? $sourceUrl : null,
+                'status' => $afterVerification ? ComplianceRule::PROPOSED : ComplianceRule::ACTIVE, 'verification_status' => ComplianceRule::DRAFT,
+            ]);
+            $note = "Law change from {$from} (follows {$current->label()}): {$reason}";
+            $this->history($rule, 'created', null, ComplianceRule::DRAFT, ['source_url' => $sourceUrl], $actor, null, $note);
+            $this->auditRule($rule, AuditAction::StatutoryRuleCreated, $note, $actor);
+            $this->changed();
+
+            return $rule;
+        }));
+    }
+
+    /**
+     * Owner, 2026-11-29: the first professional tax or labour welfare fund rule for a state that has none (a state
+     * that brings one in, or one PeopleOS did not hold yet). If the state is marked as not charging it on that date,
+     * the state is switched on from the same date (State PT & LWF) — at once for an active version, at verification for
+     * one that waits for it.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function publishStateRule(string $code, string $state, array $payload, CarbonInterface|string $effectiveFrom, string $name, string $reason, User $actor, ?string $sourceUrl = null, bool $afterVerification = false): ComplianceRule
+    {
+        if (! $actor->isPlatformAdmin()) {
+            throw new RuntimeException('Only platform administrators publish statutory rule versions.');
+        }
+        $code = strtoupper($code);
+        if (! in_array($code, ['PT', 'LWF'], true)) {
+            throw new RuntimeException('A state rule is professional tax or labour welfare fund.');
+        }
+        $state = (string) ReportCatalogue::canonicalState($state);
+        if (! array_key_exists($state, (array) config('peopleos.compliance.states'))) {
+            throw new RuntimeException('Choose a state or union territory.');
+        }
+        if (blank(trim($name))) {
+            throw new RuntimeException('Give the rule a name.');
+        }
+        $this->guardChange($code, $payload, $reason, $sourceUrl);
+        $existing = $this->versions('IN', $code, $state)->whereNotIn('verification_status', [ComplianceRule::SUPERSEDED, ComplianceRule::REJECTED])->orderByDesc('effective_from')->first();
+        if ($existing !== null) {
+            throw new RuntimeException(config("peopleos.compliance.states.{$state}")." already has {$existing->label()}: use Law change on it.");
+        }
+        $from = Carbon::parse($effectiveFrom)->toDateString();
+
+        $rule = $this->publishing(fn () => DB::transaction(function () use ($code, $state, $payload, $from, $name, $reason, $actor, $sourceUrl, $afterVerification) {
+            $rule = ComplianceRule::query()->create([
+                'jurisdiction' => 'IN', 'code' => $code, 'state' => $state, 'authority' => $code === 'PT' ? 'STATE_PT' : 'STATE_LWF',
+                'name' => trim($name), 'version' => $this->nextVersion('IN', $code, $state), 'effective_from' => $from, 'parameters' => $payload,
+                'source' => trim($reason), 'source_url' => filled($sourceUrl) ? $sourceUrl : null,
+                'status' => $afterVerification ? ComplianceRule::PROPOSED : ComplianceRule::ACTIVE, 'verification_status' => ComplianceRule::DRAFT,
+            ]);
+            $note = "New state rule from {$from}: {$reason}";
+            $this->history($rule, 'created', null, ComplianceRule::DRAFT, ['source_url' => $sourceUrl], $actor, null, $note);
+            $this->auditRule($rule, AuditAction::StatutoryRuleCreated, $note, $actor);
+
+            return $rule;
+        }));
+        if (! $afterVerification) {
+            $this->switchStateOn($rule, $actor, "Rule {$rule->label()} added: {$reason}", $sourceUrl);
+        }
+        $this->changed();
+
+        return $rule;
+    }
+
+    /**
+     * Publish a version, turning a clash on the version number (two administrators publishing the same rule at the same
+     * moment: the database's unique (jurisdiction, code, state, version) refuses the second) into a plain refusal.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $publish
+     * @return T
+     */
+    private function publishing(callable $publish): mixed
+    {
+        try {
+            return $publish();
+        } catch (UniqueConstraintViolationException) {
+            throw new RuntimeException('Another version of this rule was published at the same moment. Reload the page: nothing was saved.');
+        }
+    }
+
+    /** The checks every version published on screen passes: a reason, a web address for the source, sound values. */
+    private function guardChange(string $code, array $payload, string $reason, ?string $sourceUrl): void
+    {
+        if (blank(trim($reason))) {
+            throw new RuntimeException('Say what changed and under which Act, amendment or notification.');
+        }
+        if (filled($sourceUrl) && filter_var($sourceUrl, FILTER_VALIDATE_URL) === false) {
+            throw new RuntimeException('The official source must be a web address.');
+        }
+        if ($payload === []) {
+            throw new RuntimeException('The rule needs its values.');
+        }
+        if (($problems = RuleParameters::problems($code, $payload)) !== []) {
+            throw new RuntimeException(implode(' ', $problems));
+        }
+    }
+
+    /** @return Builder<ComplianceRule> */
+    private function versions(string $jurisdiction, string $code, ?string $state): Builder
+    {
+        return ComplianceRule::query()->where('jurisdiction', $jurisdiction)->where('code', $code)
+            ->when($state === null, fn ($q) => $q->whereNull('state'), fn ($q) => $q->where('state', $state));
+    }
+
+    private function nextVersion(string $jurisdiction, string $code, ?string $state): int
+    {
+        return (int) $this->versions($jurisdiction, $code, $state)->max('version') + 1;
+    }
+
+    /** A state PT / LWF rule now in force where the state is marked as not charging it: switch the state on from its date. */
+    /**
+     * The switch waits for a second platform administrator (StateLevyChanges, AUD-01 / R2) unless it follows a rule a
+     * second administrator has just verified ($verifiedWith).
+     */
+    private function switchStateOn(ComplianceRule $rule, User $actor, string $reason, ?string $sourceUrl = null, ?string $verifiedWith = null): void
+    {
+        if (! in_array($rule->code, ['PT', 'LWF'], true) || $rule->state === null || $rule->status !== ComplianceRule::ACTIVE) {
+            return;
+        }
+        $levies = app(StateLevies::class);
+        $from = $rule->effective_from->toDateString();
+        if ($levies->{strtolower($rule->code)}($rule->state, $from) === false && $levies->pending($rule->state, $rule->code) === null) {
+            app(StateLevyChanges::class)->record($rule->state, $rule->code, true, $from, $reason, $sourceUrl ?? $rule->source_url, $actor, $verifiedWith);
+        }
+    }
+
+    /** A version was published, verified or rejected: payroll's rule cache and the website calculator read again. */
+    private function changed(): void
+    {
+        app(ComplianceRules::class)->forget();
+        CalculatorRules::forget();
     }
 
     /** Close a regulatory notice by linking the version that addresses it (it still needs its own verification). */

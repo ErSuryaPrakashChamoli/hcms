@@ -118,7 +118,7 @@
             <ul class="list-disc space-y-1.5 pl-5">
                 <li>Each row uses only what is above it: {{ $rows->skip(1)->first()['name'] ?? '' }} uses <code class="{{ $code }}">{{ strtolower($first['code']) }}</code> because {{ $first['name'] }} comes first. The last row takes everything above it away from monthly CTC, so the breakup adds up to CTC exactly.</li>
                 @if ($pf)
-                    <li><code class="{{ $code }}">pf_employer</code> is {{ $percent($pf['employer_rate']) }} of the PF wages ({{ implode(', ', $example['pf_components']) ?: 'none' }}: {{ $money($pf['wages']) }}){{ $pf['wages'] > $pf['base'] ? ', capped at the '.$money($pf['wage_ceiling']).' wage ceiling' : ', which is within the '.$money($pf['wage_ceiling']).' wage ceiling' }}: {{ $percent($pf['employer_rate']) }} × {{ $money($pf['base']) }} = {{ $money($pf['employer']) }}.</li>
+                    <li><code class="{{ $code }}">pf_employer</code> is {{ $percent($pf['employer_rate']) }} of the PF wages — under the Labour Codes, {{ implode(', ', $example['pf_components']) ?: 'the core' }} in full plus the part of gross pay above half of it, settled on the whole breakup: {{ $money($pf['wages']) }}{{ $pf['wages'] > $pf['base'] ? ', capped at the '.$money($pf['wage_ceiling']).' wage ceiling' : ', which is within the '.$money($pf['wage_ceiling']).' wage ceiling' }}: {{ $percent($pf['employer_rate']) }} × {{ $money($pf['base']) }} = {{ $money($pf['employer']) }}.</li>
                 @else
                     <li>No EPF rule is in force on {{ $example['on']->format('j M Y') }}, so <code class="{{ $code }}">pf_employer</code> is 0 here.</li>
                 @endif

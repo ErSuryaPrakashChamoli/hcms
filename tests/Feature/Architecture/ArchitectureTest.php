@@ -22,6 +22,7 @@ use App\Domain\Compliance\Models\ComplianceRuleNotice;
 use App\Domain\Compliance\Models\ComplianceRuleParameter;
 use App\Domain\Compliance\Models\ComplianceRuleVerification;
 use App\Domain\Compliance\Models\ProfessionalTaxRuleVersion;
+use App\Domain\Compliance\Models\StateLevyChange;
 use App\Domain\Compliance\Models\StatutoryExportLayout;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Entitlements\Enums\Capability;
@@ -42,6 +43,8 @@ use App\Domain\Platform\Models\Tenant;
 use App\Domain\Signup\Models\SignupApplication;
 use App\Domain\Tax\Models\TaxRule;
 use App\Domain\Website\Models\WebsiteEnquiry;
+use App\Domain\Website\Models\WebsiteMedia;
+use App\Domain\Website\Models\WebsitePost;
 use App\Domain\Website\Models\WebsiteRevision;
 use App\Filament\Support\Pages\PeopleCreateRecord;
 use App\Filament\Support\Pages\PeopleEditRecord;
@@ -99,6 +102,7 @@ it('scopes every domain model to a tenant except the documented platform-level m
         ComplianceRuleParameter::class,
         ComplianceRuleNotice::class,
         StatutoryExportLayout::class, // Phase 6.2: platform export layouts
+        StateLevyChange::class, // 2026-11-29: a state starting or stopping PT / LWF from a date (platform statutory configuration)
         // SaaS.4: Markedge's commercial plan catalogue (no tenant). A tenant's plan assignment is tenant-scoped.
         Plan::class, PlanVersion::class, PlanEntitlement::class,
         // SaaS.7: Markedge's billing catalogue (markets, prices and their versions, selling entities, tax rules, invoice
@@ -123,7 +127,7 @@ it('scopes every domain model to a tenant except the documented platform-level m
         // (no tenant). A tenant's copy of a holiday is a tenant-scoped Holiday.
         HolidayLibraryList::class, HolidayLibraryEntry::class, CountryRegion::class,
         // Public website: Markedge's marketing site revisions and the prospects' enquiries (no tenant).
-        WebsiteRevision::class, WebsiteEnquiry::class,
+        WebsiteRevision::class, WebsiteEnquiry::class, WebsiteMedia::class, WebsitePost::class,
     ];
 
     $unscoped = collect(domainModelClasses())
@@ -172,6 +176,8 @@ it('audits every domain model except the documented append-only or derived table
         'Compliance\Models\TdsQuarterlyReturnEntry', 'Compliance\Models\TdsCertificate',
         // Phase 6 platform evidence records: append-only, audited through AuditRecorder platform events.
         'Compliance\Models\ComplianceEvidenceDocument', 'Compliance\Models\ComplianceRuleParameter', 'Compliance\Models\ComplianceRuleNotice', 'Compliance\Models\StatutoryExportLayout',
+        // 2026-11-29: state PT / LWF changes are append-only, audited through AuditRecorder platform events.
+        'Compliance\Models\StateLevyChange',
         'Compliance\Models\ParallelPayrollLine', // compared values; reviews audited on the parallel run
         // Phase 7: calibration history is itself the append-only record (each change is also audited
         // on the appraisal); reminder logs are derived de-duplication rows.
@@ -284,6 +290,9 @@ it('audits every domain model except the documented append-only or derived table
         // Public website: audited explicitly by Website and Enquiries on the platform chain (module website: each draft
         // change with its area, publish, discard, restore, enquiry status). A visitor's enquiry is anonymous until handled.
         'Website\Models\WebsiteRevision', 'Website\Models\WebsiteEnquiry',
+        // The website's media library and blog posts: audited explicitly by MediaLibrary and Posts on the platform chain
+        // (upload, details, delete; post create, update, publish / unpublish, delete).
+        'Website\Models\WebsiteMedia', 'Website\Models\WebsitePost',
         // HROne parity PO-13: a TDS challan's per-employee allocation is written once with the challan (never changed) and
         // audited on the challan (its CREATE event and an ASSIGN event listing the employees and the amount).
         'Compliance\Models\StatutoryChallanAllocation',

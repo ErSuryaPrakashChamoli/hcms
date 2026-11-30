@@ -615,3 +615,68 @@ return is not built — see the Data import note on *PF arrear*); an employee wh
 adjustment in that month, which the full and final settlement does not read yet. Tests:
 `tests/Feature/Compensation/SalaryArrearsTest.php`, `SalaryUploadTest` (CTC-only file, hike % on CTC / gross / net, impact), `CompensationOwnershipTest` #14 and
 `PayrollFoundationTest` (refusal with the setting off).
+
+## 21. Statutory deductions state-wise, ESI and gratuity on wages under the Labour Codes (2026-11-28)
+
+The owner reported that employee PF was missing from the salary breakup while employer PF showed. They also asked for:
+
+- gratuity, with the company choosing whether it is part of CTC or over and above it;
+- LWF and PT by state ("a state without it: not applicable");
+- a state picker in the salary change wizard;
+- ESI on wages up to ₹21,000 rather than gross, and no switching ESI on above that;
+- the same rules in the public CTC calculator, which must not deduct PT or LWF until a state is chosen.
+
+The statutory positions behind these changes were researched first; see
+`docs/compliance-research/2026-11-28-statutory-review/`.
+
+- **Why employee PF was missing.** `SalaryProposalPreview::estimate` estimated only VERIFIED rule versions, and none
+  are verified yet. Employer PF still showed because the structure works it out for balancing to CTC (`pf_employer`)
+  from the same draft rule. The estimate now uses the version in force. Each scheme carries `verified` and the estimate
+  carries `provisional`; screens say "estimated from draft rules (not yet verified)". Scheme states are `estimated`,
+  `not_applicable`, `not_due`, `not_levied` (a state without PT or LWF), `no_state`, `not_covered` (ESI above the
+  ceiling) and `no_rule`. `complete` holds when no scheme is `no_state` or `no_rule`.
+- **Code wages.** `App\Domain\Payroll\Support\CodeWages` returns the greater of basic + DA + retaining allowance and
+  half of the counted pay (config `peopleos.payroll.code_wages`, from 21 Nov 2025; new classification `retaining`).
+  ESI coverage and contributions use it (`PayrollComputation::codeWages`), as do the gratuity provision and PF wages.
+  For PF, the owner decided the same day ("apply PF on code wages too"). `PayrollComputation::pfWages` counts the core
+  heads and the earnings marked PF applicable in full, plus the rest of gross above half of it. Employer PF depends on
+  the balancing component it is taken from, so `StructureFormulas::preview` re-evaluates until `pf_employer` settles on
+  the whole breakup (totals `pf_employer`, `pf_wages`). `PayrollCalculator` then reads the settled `pf_employer` for the
+  segment, so payroll pays the special allowance the breakup shows. Before 21 Nov 2025 the old basis applies.
+- **Gratuity.** The provision is 15/26 of a month's Code wages a year, a twelfth a month. The rate comes from the
+  GRATUITY rule: `StatutoryEngine::gratuityRateOn`.
+  - `company_statutory_profiles.gratuity_in_ctc` defaults to false (over and above CTC), so existing salaries keep
+    their breakup. It is set on Statutory profiles → Gratuity.
+  - When it is true, the provision comes out of the structure's balancing component.
+    `StructureFormulas::balancingCode` picks the last CTC earning worked out from CTC less other components. The
+    provision is taken off it, unless its formula already uses the new variable `gratuity_ctc` (0 when over and above
+    CTC). The preview iterates until the provision settles, since it depends on the gross it reduces.
+    `PayrollCalculator` takes the same provision off the same line.
+  - Preview totals carry `gratuity`, `gratuity_in_ctc` and `gratuity_wages`. The Current salary card shows
+    "Gratuity (part of CTC)" under employer contributions, or a note "over and above CTC". The Compare step lists it.
+  - No gratuity line is posted in payroll: the accounting provision stays actuarial.
+- **Employer costs in and over CTC.** `SalaryRevisions::side` splits employer contributions into two groups, so gross
+  pay plus the contributions in CTC still come to the CTC:
+  - `employer` (in CTC): employer PF when the structure balances against it, and the gratuity provision when the
+    company keeps it inside CTC.
+  - `employer_over` (over and above CTC): PF admin and EDLI charges, the employer's ESI and LWF, and the gratuity
+    provision when it is outside CTC. The Current salary card lists them under "Over and above CTC", and the comparison
+    adds an "Employer cost over and above CTC" section.
+- **PT and LWF by state.** `StateLevies` and `StatutoryEngine::professionalTax` / `labourWelfareFund` apply; see
+  `docs/compliance/pt-lwf.md`. The employee's chosen state (`pt_state_code`) is the LWF state too.
+  `employee_statutory_details.lwf_applicable` (null = applies) is the LWF switch on the employee. Company statutory
+  settings now default LWF to on.
+- **Salary change wizard, step 1.**
+  - The state is a list in which each state says what it levies ("Uttar Pradesh — no PT, no LWF"), and it decides PT
+    and LWF.
+  - PT and LWF toggles give way to "not applicable" for a state without them.
+  - The ESI toggle is disabled (off) when the salary in force gives Code wages above the ESI ceiling. Submitting with
+    ESI switched on is refused when the proposed salary does (`SalaryProposalPreview::esiEligibility`).
+- **Public CTC calculator.**
+  - A state list; PT and LWF come from that state's rule version in force (`CalculatorRules::states()`, cached an hour).
+    They are left out until a state is chosen.
+  - ESI and gratuity are on Code wages. The gross is settled by iteration, because the employer's ESI and an in-CTC
+    gratuity come out of CTC.
+  - The take-home is a typical month (April); PT and LWF list their other months.
+  - The gratuity calculator follows the Code: Code wages, and one year pro rata for fixed-term staff.
+- **Tests:** `tests/Feature/Compliance/StatutoryStateWiseTest.php`.

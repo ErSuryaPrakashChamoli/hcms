@@ -46,7 +46,8 @@ it('keeps EPF v1 (₹15,000) before 17 Sep 2026 and resolves EPF v2 (₹25,000) 
         ->and($v2->verification_status)->toBe('review')
         ->and($v2->evidenceDocuments()->pluck('sha256')->all())->toContain('a31038ee4fbc5541515336ebb245ab94194d224c9807a4dc7bdd3968e46e0677');
 
-    foreach (['2026-09-16' => 1, '2026-09-17' => 2, '2026-09-30' => 2, '2026-10-01' => 2] as $day => $version) {
+    // Statutory audit 2026-11-29 (R3): v3 corrects v2 from 17 Sep 2026 (EDLI ceiling, administration minimum).
+    foreach (['2026-09-16' => 1, '2026-09-17' => 3, '2026-09-30' => 3, '2026-10-01' => 3] as $day => $version) {
         expect($this->rules->resolve('EPF', $day)->version)->toBe($version);
     }
 });
@@ -58,12 +59,14 @@ it('binds historical payroll to the old rule and new payroll to the new rule, fl
 
     expect(($this->line)($august, 'PF_EE')['basis']['rule_version'])->toBe(1)
         ->and(($this->line)($august, 'PF_EE')['amount'])->toBe(1800.0)              // 12% of the ₹15,000 ceiling
-        // August is not touched by the EPF change; it is flagged only by the Phase 8 TDS v3 notice (from 1 Apr 2026).
-        ->and(collect($august->exceptions)->where('type', 'statutory_change_pending')->pluck('message')->implode(' '))->not->toContain('EPF')->toContain('TDS v3')
-        ->and(($this->line)($september, 'PF_EE')['basis']['rule_version'])->toBe(2)
-        ->and(($this->line)($september, 'PF_EE')['amount'])->toBe(2400.0)           // basic 20,000 within ₹25,000
+        // August is not touched by the EPF change; it is flagged only by the TDS notice (from 1 Apr 2026) — since the
+        // 2026-11-29 audit the one carried to TDS v4.
+        ->and(collect($august->exceptions)->where('type', 'statutory_change_pending')->pluck('message')->implode(' '))->not->toContain('EPF')->toContain('TDS v4')
+        ->and(($this->line)($september, 'PF_EE')['basis']['rule_version'])->toBe(3)
+        // Owner, 2026-11-28: PF wages under the Labour Codes — half of gross (47,170) = 23,585, within ₹25,000.
+        ->and(($this->line)($september, 'PF_EE')['amount'])->toBe(2830.0)
         ->and(collect($september->exceptions)->where('type', 'statutory_change_pending')->pluck('message')->implode(' '))->toContain('September 2026 intra-month treatment')
-        ->and(($this->line)($october, 'PF_EE')['basis']['rule_version'])->toBe(2)
+        ->and(($this->line)($october, 'PF_EE')['basis']['rule_version'])->toBe(3)
         ->and(collect($october->exceptions)->pluck('type'))->toContain('statutory_change_pending', 'unverified_statutory_rule');
 
     // A finalized August run keeps v1 after v2 exists; it cannot be recalculated.
@@ -81,7 +84,8 @@ it('blocks EPF verification: carried-forward parameters are not confirmed and th
     // Phase 8: the wage ceiling is covered by S.O. 5109(E) itself. Phase 9: the 2026 Schemes cover the
     // rates and rounding; the EDLI ceiling, administrative charges and the EPS rate wording stay open.
     expect($gaps)->toContain('edli_wage_ceiling not confirmed', 'admin_minimum not confirmed', 'admin_rate not confirmed', 'eps_rate not confirmed')->not->toContain('wage_ceiling not confirmed', 'round not confirmed')
-        ->and(ComplianceRuleNotice::query()->where('code', 'EPF')->where('status', 'open')->count())->toBe(3);
+        // Statutory audit 2026-11-29: a fourth notice carries the September 2026 question to EPF v3.
+        ->and(ComplianceRuleNotice::query()->where('code', 'EPF')->where('status', 'open')->count())->toBe(4);
     expect(fn () => app(RuleVerifications::class)->verify($v2, platformAdmin(), 'Looks right'))->toThrow(RuntimeException::class, 'Parameter coverage is incomplete');
 
     config(['peopleos.payroll.enforce_verified_rules' => true]);
@@ -94,7 +98,7 @@ it('corrects a rule by a new version, never by editing it', function () {
     expect(fn () => $v2->update(['parameters' => ['wage_ceiling' => 30000] + $v2->payload()]))->toThrow(RuntimeException::class, 'immutable');
 
     $v3 = app(TenantContext::class)->bypass(fn () => app(RuleVerifications::class)->publishCorrection($v2, ['edli_wage_ceiling' => 25000] + $v2->payload(), '2026-09-17', null, 'EDLI ceiling per the gazette text', platformAdmin()));
-    expect($v3->version)->toBe(3)->and($v3->corrects_rule_id)->toBe($v2->id)->and($v2->refresh()->checksumIntact())->toBeTrue()
+    expect($v3->version)->toBe(4)->and($v3->corrects_rule_id)->toBe($v2->id) // the pack's v3 (2026-11-29 audit) took number 3->and($v2->refresh()->checksumIntact())->toBeTrue()
         ->and($v2->param('edli_wage_ceiling'))->toBe(15000);
 });
 
@@ -107,13 +111,13 @@ it('applies the Income-tax Act by salary payment date (cases A–D)', function (
 
     // B: March 2026 salary paid 01-Apr-2026 → Income-tax Act, 2025, s.392(1), tax year 2026-27.
     $paidLate = ($this->calc)(2026, 3, '2026-04-01');
-    expect($tds($paidLate)['rule_version'])->toBe(3)->and($tds($paidLate)['financial_year'])->toBe('2026-27')
+    expect($tds($paidLate)['rule_version'])->toBe(4)->and($tds($paidLate)['financial_year'])->toBe('2026-27') // v4 corrects v3 (2026-11-29 audit)
         ->and($tds($paidLate)['legal_basis']['act'])->toBe('Income-tax Act, 2025')->and($tds($paidLate)['legal_basis']['section'])->toBe('392(1)')
         ->and($tds($paidLate)['months_remaining'])->toBe(12);   // computation reset for the new tax year
 
     // D: April 2026 salary paid 30-Apr-2026 → new Act.
     $april = ($this->calc)(2026, 4, '2026-04-30');
-    expect($tds($april)['rule_version'])->toBe(3)->and($tds($april)['payment_date'])->toBe('2026-04-30');
+    expect($tds($april)['rule_version'])->toBe(4)->and($tds($april)['payment_date'])->toBe('2026-04-30');
 });
 
 it('keeps historical TDS reproducible and corrects the tax rule only by a new version (cases E–F)', function () {

@@ -287,8 +287,9 @@ it('reports professional tax and labour welfare fund state by state, each on its
     $row = collect($lwf)->first(fn ($r) => in_array($this->pun->employee_code, $r, true));
     expect($row)->toContain('Jun 2026')->and(in_array(25, $row))->toBeTrue()->and(in_array(75, $row))->toBeTrue();
 
-    // A state with no rule in the pack says so instead of an unexplained empty statement.
-    Establishment::query()->create(['legal_entity_id' => $this->entity->id, 'code' => 'PAT', 'name' => 'Patna', 'state' => 'BR', 'effective_from' => '2020-01-01']);
-    $bihar = xlsxSheets($this->reports->single($this->company, ReportPeriod::fromKey('FY:2025'), 'pt_statement:BR|state|BR', $this->hr)['content']);
-    expect(sheetHas($bihar['PT deducted'], 'The statutory rule pack has no professional tax rule for Bihar, so payroll does not deduct it there yet.'))->toBeTrue();
+    // A state with no rule in the pack says so instead of an unexplained empty statement (Meghalaya: its notified schedule
+    // was not found in the review of 28 Nov 2026; Bihar has had a rule version since).
+    Establishment::query()->create(['legal_entity_id' => $this->entity->id, 'code' => 'SHL', 'name' => 'Shillong', 'state' => 'ML', 'effective_from' => '2020-01-01']);
+    $meghalaya = xlsxSheets($this->reports->single($this->company, ReportPeriod::fromKey('FY:2025'), 'pt_statement:ML|state|ML', $this->hr)['content']);
+    expect(sheetHas($meghalaya['PT deducted'], 'The statutory rule pack has no professional tax rule for Meghalaya, so payroll does not deduct it there yet.'))->toBeTrue();
 });

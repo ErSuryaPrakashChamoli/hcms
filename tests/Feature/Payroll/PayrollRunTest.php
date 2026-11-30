@@ -127,9 +127,9 @@ it('prorates by attendance LOP, manual LOP, mid-month joining and exit', functio
         ->and($c->inputs['lop_by_date'])->toBe(['2026-09-02' => 1.0, '2026-09-03' => 1.0])
         ->and($c->amount('BASIC'))->toBe(round(20000 * 27 / 30, 2))
         ->and($c->amount('ADJ1'))->toBe(5000.0)->and($c->amount('ADJ2'))->toBe(300.0)
-        // Phase 7: September 2026 uses draft EPF v2 (ceiling 25,000), so the CTC-balancing special
-        // allowance is 600 lower (employer PF 2,400 instead of 1,800): monthly gross 47,600.
-        ->and($c->earnings())->toEqualWithDelta(47600 * 27 / 30 + 5000, 0.05);
+        // Phase 7: September 2026 uses draft EPF v2 (ceiling 25,000). Owner, 2026-11-28: PF wages under the Labour Codes
+        // (half of gross), so the CTC-balancing special allowance gives up employer PF of 2,830: monthly gross 47,170.
+        ->and($c->earnings())->toEqualWithDelta(47170 * 27 / 30 + 5000, 0.05);
 
     $joiner = salariedEmployee(600000);
     $joiner->update(['joining_date' => '2026-09-16']);

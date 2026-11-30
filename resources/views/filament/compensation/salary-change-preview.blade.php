@@ -1,8 +1,9 @@
 {{--
     Owner, 2026-11-27: the Compare step of a salary change (SalaryChangeWizard::previewData). What the proposal comes to in
     a few figures (CTC, gross and net pay, each with its change), how a gross or net target was met, every line before →
-    after, the read-only statutory estimate (verified rules only), the salary checks and the payment mode. Nothing here is
-    saved.
+    after, the read-only statutory estimate (owner, 2026-11-28: from the rule version in force, drafts marked; PT and LWF
+    by the employee's state; ESI on wages under the Labour Codes; the gratuity provision), the salary checks and the
+    payment mode. Nothing here is saved.
 --}}
 @php
     $money = fn ($value) => $value === null ? '—' : number_format((float) $value, 2);
@@ -64,14 +65,20 @@
         <div class="pos-sal-cols">
             <section class="pos-sal-card" aria-labelledby="pp-statutory">
                 <h4 id="pp-statutory" class="pos-sal-card-title">Statutory deductions (estimate for {{ $est['month'] }})</h4>
-                <p class="pos-caption">From verified rules only, nothing stored. Income tax (TDS) is not estimated.</p>
+                <p class="pos-caption">From the statutory rule versions in force{{ ($est['provisional'] ?? false) ? ' (some still waiting for verification)' : '' }}, nothing stored. Income tax (TDS) is not estimated.</p>
                 @if ($est['note'])<p class="pos-caption">{{ $est['note'] }}</p>@endif
                 <ul class="pos-sal-checks" data-estimate>
                     @foreach ($est['schemes'] as $code => $scheme)
-                        <li data-scheme="{{ $code }}" data-scheme-state="{{ $scheme['state'] }}" data-tone="{{ $scheme['state'] === 'no_rule' ? 'warning' : ($scheme['state'] === 'estimated' ? 'ok' : 'muted') }}">
+                        <li data-scheme="{{ $code }}" data-scheme-state="{{ $scheme['state'] }}" data-tone="{{ in_array($scheme['state'], ['no_rule', 'no_state'], true) ? 'warning' : ($scheme['state'] === 'estimated' ? 'ok' : 'muted') }}">
                             <span class="pos-sal-check-label">{{ $scheme['label'] }}</span><span>{{ $scheme['text'] }}</span>
                         </li>
                     @endforeach
+                    @if ($est['gratuity'] ?? null)
+                        <li data-scheme="GRATUITY" data-tone="ok">
+                            <span class="pos-sal-check-label">Gratuity provision</span>
+                            <span>{{ $money($est['gratuity']['amount']) }} a month — 15/26 of a month's wages under the Labour Codes ({{ $money($est['gratuity']['wages']) }}) a year, set aside monthly; {{ $est['gratuity']['in_ctc'] ? 'part of the CTC' : 'over and above the CTC' }} (the company's choice).</span>
+                        </li>
+                    @endif
                 </ul>
             </section>
             <section class="pos-sal-card" aria-labelledby="pp-checks">

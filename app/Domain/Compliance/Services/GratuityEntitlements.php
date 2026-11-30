@@ -12,6 +12,7 @@ use App\Domain\Organisation\Models\EmployeeEstablishmentAssignment;
 use App\Domain\Organisation\Models\Establishment;
 use App\Domain\Organisation\Models\Location;
 use App\Domain\Organisation\Services\EstablishmentAssignments;
+use App\Domain\Payroll\Support\CodeWages;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -95,8 +96,9 @@ final class GratuityEntitlements
         $accrual = $exitType === null;
         [$rule, $decisive, $notDecisive] = $this->version($day, $accrual);
         $fixedTerm = (bool) preg_match('/fixed/i', (string) $employmentType);
-        $result = fn (string $status, string $reason, array $more = []) => new GratuityDetermination(...['status' => $status, 'reason' => $reason, 'accrual' => $accrual,
-            'rule' => $rule, 'decisive' => $decisive, 'fixedTerm' => $fixedTerm, 'wages' => $wages] + ($coverage === null ? [] : ['coverage' => $coverage]) + $more);
+        // $more first: it carries the wages actually used (under the Code, Code wages — AUD-05).
+        $result = fn (string $status, string $reason, array $more = []) => new GratuityDetermination(...$more + ['status' => $status, 'reason' => $reason, 'accrual' => $accrual,
+            'rule' => $rule, 'decisive' => $decisive, 'fixedTerm' => $fixedTerm, 'wages' => $wages] + ($coverage === null ? [] : ['coverage' => $coverage]));
 
         if ($rule === null) {
             return $result(GratuityDetermination::LEGALLY_UNVERIFIED, "No GRATUITY rule version applies on {$day->toDateString()}.");
@@ -121,13 +123,21 @@ final class GratuityEntitlements
         $service = "{$completed} y ".(int) floor($anniversary->diffInMonths($end)).' m';
         $waived = in_array($exitType, self::WAIVED, true);
         $minimum = $fixedTerm && $underCode ? $rule->param('fixed_term_minimum_years') : (int) $rule->param('minimum_years', 0);
+        // 2026-11-29 statutory audit (AUD-05; owner decision C6, approved R4): under the Code gratuity is on wages as
+        // s.2(88) defines them — the core (basic, DA, retaining allowance) plus the other remuneration above the share —
+        // for every exit from 21 Nov 2025, the same CodeWages the monthly provision uses. $wages arrives as the core and
+        // $remuneration as the total remuneration.
+        $codeWages = $underCode && $wages !== null && $remuneration !== null && CodeWages::inForce($day);
+        if ($codeWages) {
+            $wages = CodeWages::of($wages, $remuneration, $day);
+        }
         $qualifies = $waived || ($minimum !== null && $completed >= (int) $minimum);
         $amount = $wages === null ? null : round($wages * (float) $rule->param('rate') * 12 * $years, 2);
         $ceiling = $rule->param('ceiling');
         $capped = $amount !== null && $ceiling !== null && $amount > (float) $ceiling;
         $amount = $capped ? (float) $ceiling : $amount;
         $section = $underCode ? 'Code on Social Security, 2020 s.54' : 'Payment of Gratuity Act, 1972 s.2A';
-        $more = ['serviceText' => $service, 'yearsCounted' => $years, 'minimumYears' => $minimum === null ? null : (int) $minimum, 'amount' => $amount, 'capped' => $capped,
+        $more = ['wages' => $wages, 'serviceText' => $service, 'yearsCounted' => $years, 'minimumYears' => $minimum === null ? null : (int) $minimum, 'amount' => $amount, 'capped' => $capped,
             'paymentDue' => $accrual ? null : 'Within 30 days of becoming payable ('.($underCode ? 'Code on Social Security, 2020 s.56(3)' : 'Payment of Gratuity Act, 1972 s.7(3)').'), with interest if late.'];
 
         if ($wages === null && ($qualifies || $accrual)) {
@@ -144,7 +154,7 @@ final class GratuityEntitlements
             ! $qualifies && $minimum !== null && $completed === (int) $minimum - 1 && $partDays >= 240
                 ? "{$completed} years and {$partDays} days: a year in which 240 days were actually worked can count as a year of continuous service ({$section}); check attendance." : null,
             ! $accrual && $fixedTerm && $underCode && $exitType !== 'contract_expiry' ? 'Fixed-term employee leaving before the term ends: whether the fixed-term provision applies needs legal review.' : null,
-            $this->wageShareReview($underCode, $wages, $remuneration, $rule, $years, $ceiling),
+            $codeWages ? null : $this->wageShareReview($underCode, $wages, $remuneration, $rule, $years, $ceiling),
         ]));
 
         $counted = "{$years} year(s) counted, ".($waived ? 'qualifying service waived on death' : "{$minimum} needed").($fixedTerm ? ', fixed-term' : '');

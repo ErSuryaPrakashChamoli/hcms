@@ -16,7 +16,17 @@ namespace App\Domain\Website\Support;
  *  footer       blurb, columns[] {heading, links[] {label, url}}, legal, legal_links[] {label, url}, social[] {network, url}
  *  sign_in      headline, highlight, text, notice_enabled, notice_tone, notice_text, help_label, help_url, apps_enabled,
  *               play_store_url, app_store_url
- *  seo          title, description, allow_indexing
+ *  seo          title, description, allow_indexing, share_image (media key), x_handle, org_name, lang, verify_google,
+ *               verify_bing, verify_yandex, verify_pinterest, verify_facebook
+ *  marketing    ga4_id, gtm_id, google_ads_id, meta_pixel_id, linkedin_partner_id, clarity_id, consent (ask|notice|off),
+ *               consent_text, consent_accept, consent_reject, consent_link_label, consent_link_url
+ *  blog         enabled, base, eyebrow, title, intro, per_page, show_author, cta_heading, cta_text, cta_label, cta_url
+ *  redirects[]  {from, to, code (301|302), note}
+ *  legal        company, cin, registered_office, city, office_address, email, privacy_email, grievance_name,
+ *               grievance_designation, grievance_email, grievance_phone, hosting (SiteLegal::DETAILS; read by the legal pages)
+ *
+ * Pages also carry share_image, canonical, noindex and hide_from_sitemap; site carries logo, logo_on_dark, logo_name,
+ * favicon, not_found_title, not_found_text (2026-11-29 CMS pass: SEO, marketing, media, blog, redirects).
  */
 final class SiteDefaults
 {
@@ -36,6 +46,11 @@ final class SiteDefaults
         'letter' => 'Letter generator',
         'calculator' => 'Calculator',
         'cta' => 'Call to action',
+        'image' => 'Picture',
+        'video' => 'Video',
+        'posts' => 'Latest blog posts',
+        'gallery' => 'Logo wall',
+        'legal' => 'Legal document',
     ];
 
     /** Calculators a calculator block can show (worked out in the visitor's browser by resources/js/site.js). */
@@ -44,7 +59,13 @@ final class SiteDefaults
         'ctc' => 'CTC to in-hand salary',
         'leave_encashment' => 'Leave encashment',
         'notice' => 'Notice period and recovery',
+        'income_tax' => 'Income tax: new and old regime',
+        'pf' => 'Provident fund (PF)',
+        'bonus' => 'Statutory bonus',
     ];
+
+    /** Library pages a release added (Website → Pages → Add from library offers them ticked). */
+    public const NEW_IN_LIBRARY = ['tools/income-tax-calculator', 'tools/pf-calculator', 'tools/bonus-calculator', SiteLegal::TERMS, SiteLegal::PRIVACY];
 
     /** Illustrations a hero, spotlight or menu feature card can show (drawn in HTML, no image files). */
     public const VISUALS = [
@@ -78,6 +99,12 @@ final class SiteDefaults
                 'tagline' => 'The employee operating system',
                 'contact_email' => '',
                 'contact_phone' => '',
+                'logo' => '',
+                'logo_on_dark' => '',
+                'logo_name' => true,
+                'favicon' => '',
+                'not_found_title' => 'We could not find that page',
+                'not_found_text' => 'The address may be mistyped, or the page has moved. Try one of these instead.',
             ],
             'announcement' => [
                 'enabled' => true,
@@ -111,7 +138,45 @@ final class SiteDefaults
                 'title' => 'PeopleOS — HR, payroll and people operations in one place',
                 'description' => 'PeopleOS brings core HR, attendance, leave, payroll, compliance, performance and self-service into one connected workspace.',
                 'allow_indexing' => false,
+                'share_image' => '',
+                'x_handle' => '',
+                'org_name' => '',
+                'lang' => 'en',
+                'verify_google' => '',
+                'verify_bing' => '',
+                'verify_yandex' => '',
+                'verify_pinterest' => '',
+                'verify_facebook' => '',
             ],
+            'marketing' => [
+                'ga4_id' => '',
+                'gtm_id' => '',
+                'google_ads_id' => '',
+                'meta_pixel_id' => '',
+                'linkedin_partner_id' => '',
+                'clarity_id' => '',
+                'consent' => 'ask',
+                'consent_text' => 'We use cookies to see how the site is used and to measure our advertising. Nothing loads until you say yes.',
+                'consent_accept' => 'Accept',
+                'consent_reject' => 'No thanks',
+                'consent_link_label' => 'Privacy Policy',
+                'consent_link_url' => '/privacy-policy#cookies',
+            ],
+            'blog' => [
+                'enabled' => false,
+                'base' => 'blog',
+                'eyebrow' => 'Blog',
+                'title' => 'Ideas for people teams',
+                'intro' => 'Practical notes on payroll, attendance, compliance and running HR well.',
+                'per_page' => 9,
+                'show_author' => true,
+                'cta_heading' => 'See PeopleOS with your own policies',
+                'cta_text' => 'A 30-minute walkthrough with someone who has run payroll.',
+                'cta_label' => 'Book a demo',
+                'cta_url' => '/contact',
+            ],
+            'redirects' => [],
+            'legal' => SiteLegal::DETAILS,
         ];
     }
 
@@ -213,9 +278,16 @@ final class SiteDefaults
                 ['heading' => 'Resources', 'links' => [$link('HR glossary', '/resources/glossary'), $link('Payroll run checklist', '/resources/payroll-checklist'), $link('HR policy template', '/resources/hr-policy-template'), $link('Security & privacy', '/platform/security'), $link('Integrations & API', '/platform/integrations')]],
                 ['heading' => 'Company', 'links' => [$link('About us', '/about'), $link('Pricing', '/pricing'), $link('Talk to sales', '/contact'), $link('Log in', '/admin/login')]],
             ],
-            'legal' => '© {year} PeopleOS. All rights reserved.',
-            'legal_links' => [],
-            'social' => [],
+            'legal' => '© {year} {company}. All rights reserved.',
+            'legal_links' => [$link('Terms & Conditions', '/'.SiteLegal::TERMS), $link('Privacy Policy', '/'.SiteLegal::PRIVACY)],
+            // The company's own profiles, as listed on markedgetechnologies.com (owner, 2026-11-29); editable in Footer.
+            'social' => [
+                ['network' => 'linkedin', 'url' => 'https://www.linkedin.com/company/markedge-technologies-private-limited/home/'],
+                ['network' => 'x', 'url' => 'https://x.com/MarkedgeTech'],
+                ['network' => 'youtube', 'url' => 'https://www.youtube.com/@MARKEDGE-TECHNO'],
+                ['network' => 'instagram', 'url' => 'https://www.instagram.com/markedgetechnologies/'],
+                ['network' => 'facebook', 'url' => 'https://www.facebook.com/markedgetechnologies'],
+            ],
         ];
     }
 
@@ -242,6 +314,7 @@ final class SiteDefaults
         foreach (SiteCatalogue::solutions() as $slug => $solution) {
             $pages[] = self::solutionPage($slug, $solution);
         }
+        array_push($pages, ...SiteLegal::pages());
 
         return $pages;
     }
@@ -530,14 +603,14 @@ final class SiteDefaults
         return self::page('tools', 'Free HR tools', [
             self::block('hero', [
                 'eyebrow' => 'Free HR tools', 'title' => 'Letters and calculators,', 'highlight' => 'ready in a minute.',
-                'text' => 'Generate common HR letters and work out gratuity, take-home pay, leave encashment and notice periods. Free, with nothing to sign up for — and nothing you type leaves your browser.',
+                'text' => 'Generate common HR letters and work out income tax, PF, statutory bonus, gratuity, take-home pay, leave encashment and notice periods. Free, with nothing to sign up for — and nothing you type leaves your browser.',
                 'primary_label' => '', 'primary_url' => '', 'secondary_label' => '', 'secondary_url' => '',
                 'visual' => 'none', 'tone' => 'light', 'chips' => [],
             ]),
             self::block('features', ['eyebrow' => 'Letter generators', 'heading' => 'HR letters', 'text' => 'Fill in the details, then copy, print or save as PDF.', 'columns' => '4', 'tone' => 'light', 'items' => $letters]),
             self::block('features', ['eyebrow' => 'Calculators', 'heading' => 'Pay calculators', 'text' => 'Quick estimates with the working shown.', 'columns' => '4', 'tone' => 'tint', 'items' => $calculators]),
             self::block('cta', ['heading' => 'Letters for every employee, automatically', 'text' => 'PeopleOS fills letters from employee records, routes them for approval and keeps a copy on the profile.', 'primary_label' => 'See core HR', 'primary_url' => '/product/core-hr', 'secondary_label' => 'Book a demo', 'secondary_url' => '/contact']),
-        ], 'Free HR tools', 'Free HR letter generators and pay calculators: offer, appointment, experience and relieving letters; gratuity, CTC, leave encashment and notice period calculators.');
+        ], 'Free HR tools', 'Free HR letter generators and pay calculators: offer, appointment, experience and relieving letters; income tax, PF, statutory bonus, gratuity, CTC, leave encashment and notice period calculators.');
     }
 
     /** @param array<string, string> $letter */
@@ -561,7 +634,13 @@ final class SiteDefaults
             self::block('calculator', [
                 'kind' => $calculator['kind'], 'eyebrow' => 'Free HR tool', 'heading' => $calculator['title'], 'text' => $calculator['intro'],
                 'note' => $calculator['note'], 'ceiling' => $calculator['kind'] === 'gratuity' ? '2000000' : '',
-            ]),
+            ] + match ($calculator['kind']) {
+                // Owner, 2026-11-29: the rules in force unless an administrator sets the figures on the page.
+                'income_tax' => ['figures' => 'rules'],
+                'pf' => ['figures' => 'rules', 'interest_rate' => (string) CalculatorRules::PF_INTEREST_RATE],
+                'bonus' => ['figures' => 'rules', 'wages' => 'peopleos'],
+                default => [],
+            }),
             self::block('cta', [
                 'heading' => 'Let payroll do the maths', 'text' => 'PeopleOS works these out from real records inside every payroll run and settlement.',
                 'primary_label' => 'See payroll', 'primary_url' => '/product/payroll', 'secondary_label' => 'All free tools', 'secondary_url' => '/tools',

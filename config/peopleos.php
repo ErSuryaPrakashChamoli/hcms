@@ -963,6 +963,13 @@ return [
         // signup: Account Owner). Used to find a first administrator still waiting for an invitation.
         'first_administrator_roles' => ['tenant-super-admin', 'account-owner'],
     ],
+    /*
+    | Public website team (Platform → Public website → Team): SEO, marketing and content people who sign in to the Website
+    | studio (/studio) only. An authenticator app is required for them unless this is turned off.
+    */
+    'website' => [
+        'team_mfa_required' => (bool) env('PEOPLEOS_WEBSITE_TEAM_MFA_REQUIRED', true),
+    ],
     'platform' => [
         // How long one controlled operator access to a tenant lasts before it ends on its own.
         'tenant_access_minutes' => max(5, (int) env('PEOPLEOS_PLATFORM_TENANT_ACCESS_MINUTES', 60)),
@@ -3682,6 +3689,8 @@ return [
             'nps_employee' => 'NPS (employee)', 'nps_employer' => 'NPS (employer)',
             // HROne parity PO-22: ex gratia paid with a bonus run — never counted as statutory bonus paid.
             'ex_gratia' => 'Ex gratia',
+            // Owner, 2026-11-28: the third head of "wages" under the Labour Codes (s.2(88) SS Code; s.2(y) Code on Wages).
+            'retaining' => 'Retaining allowance',
         ],
         'run_statuses' => ['draft' => 'Draft', 'calculated' => 'Calculated', 'validated' => 'Validated', 'approved' => 'Approved', 'finalized' => 'Finalized', 'paid' => 'Paid'],
         'exception_types' => ['no_salary' => 'No salary assignment', 'no_bank' => 'No primary bank account', 'no_pan' => 'PAN missing (TDS applies)', 'negative_net' => 'Negative net pay', 'attendance_missing' => 'Attendance not processed', 'no_structure' => 'Salary structure has no components', 'formula_error' => 'Formula error', 'statutory_override' => 'Statutory amount overridden', 'paid_days_adjusted_twice' => 'Paid days adjusted in attendance and loss of pay adjusted in payroll'],
@@ -3691,6 +3700,17 @@ return [
         'guardrails' => [
             'wage_share' => ['min_percent' => 50, 'classifications' => ['basic', 'da']],
         ],
+        // Owner, 2026-11-28 ("ESI is on wages up to ₹21,000, not gross"): the Labour Codes' single definition of wages
+        // (SS Code s.2(88); Code on Wages s.2(y)), in force from 21 Nov 2025 — basic + DA + retaining allowance, plus the
+        // part of the other remuneration above `share` % of all remuneration, i.e. the greater of the core and `share` %
+        // of the total (App\Domain\Payroll\Support\CodeWages). ESI coverage and contributions (SS (Central) Rules 2026
+        // r.19; ESIC HQ letter 11 Dec 2025; S.O. 6339(E)), PF wages (EPFO wage-ceiling FAQ Q25; owner, 2026-11-28: the
+        // components marked "PF applicable" count in full with the core) and the gratuity provision (MoLE FAQs, 25 Oct 2026,
+        // FAQ 2, 98) read it. Every allowance other than the core counts only through the add-back, as the Ministry, EPFO
+        // and ESIC apply it. Owner, 2026-11-29: the live definition is the dated CODE_WAGES statutory rule (pack
+        // database/data/compliance/in.php; changed on Compliance rules → Law change); this is only the default before the
+        // rule packs are loaded.
+        'code_wages' => ['from' => '2025-11-21', 'core' => ['basic', 'da', 'retaining'], 'share' => 50],
         'defaults' => [
             ['code' => 'BASIC', 'name' => 'Basic', 'type' => 'earning', 'classification' => 'basic', 'calculation_method' => 'formula', 'formula' => 'ctc_monthly * 0.40', 'taxable' => true, 'pf_applicable' => true, 'esi_applicable' => true, 'include_in_ctc' => true, 'include_in_gross' => true, 'is_proratable' => true, 'sort_order' => 10],
             ['code' => 'HRA', 'name' => 'House rent allowance', 'type' => 'earning', 'classification' => 'hra', 'calculation_method' => 'formula', 'formula' => 'basic * 0.50', 'taxable' => true, 'pf_applicable' => false, 'esi_applicable' => true, 'include_in_ctc' => true, 'include_in_gross' => true, 'is_proratable' => true, 'sort_order' => 20],
@@ -3964,7 +3984,8 @@ return [
             ['keywords' => 'payslip design template format layout salary slip word print pdf', 'label' => 'Payslip designs', 'url' => '/admin/payslip-designs', 'module' => 'pay'],
             ['keywords' => 'pf esi pt lwf statutory establishment', 'label' => 'Statutory profiles', 'url' => '/admin/establishment-statutory-profiles', 'module' => 'compliance'],
             ['keywords' => 'statutory registration pf esi pt number code', 'label' => 'Statutory registrations', 'url' => '/admin/statutory-registrations', 'module' => 'compliance'],
-            ['keywords' => 'statutory rules compliance rates', 'label' => 'Statutory rules', 'url' => '/admin/compliance-rules', 'module' => 'compliance'],
+            ['keywords' => 'statutory rules compliance rates law change labour code wages pf esi gratuity', 'label' => 'Statutory rules', 'url' => '/admin/compliance-rules', 'module' => 'compliance'],
+            ['keywords' => 'professional tax labour welfare fund state pt lwf levy applicable', 'label' => 'State PT & LWF', 'url' => '/admin/state-pt-lwf', 'module' => 'compliance'],
             ['keywords' => 'tds tan deductor income tax', 'label' => 'TDS deductor profiles', 'url' => '/admin/tds-profiles', 'module' => 'compliance'],
             ['keywords' => 'export layout file format bank return', 'label' => 'Export layouts', 'url' => '/admin/export-layouts', 'module' => 'compliance'],
             ['keywords' => 'pf esi pt tds statutory registration', 'label' => 'Company statutory profiles (legacy)', 'url' => '/admin/statutory-profiles', 'module' => 'compliance'],
@@ -4672,7 +4693,7 @@ return [
 
         // Phase 5 Part B: extensible registration catalogue. level = establishment (required) or
         // entity (establishment optional). Adding a type needs no schema change.
-        'authorities' => ['EPFO' => 'Employees\' Provident Fund Organisation', 'ESIC' => 'Employees\' State Insurance Corporation', 'INCOME_TAX' => 'Income Tax Department', 'STATE_PT' => 'State professional tax authority', 'STATE_LWF' => 'State labour welfare board', 'STATE_LABOUR' => 'State labour department', 'GST' => 'Goods and Services Tax Network'],
+        'authorities' => ['MOLE' => 'Ministry of Labour and Employment', 'EPFO' => 'Employees\' Provident Fund Organisation', 'ESIC' => 'Employees\' State Insurance Corporation', 'INCOME_TAX' => 'Income Tax Department', 'STATE_PT' => 'State professional tax authority', 'STATE_LWF' => 'State labour welfare board', 'STATE_LABOUR' => 'State labour department', 'GST' => 'Goods and Services Tax Network'],
         'registration_types' => [
             'epf_establishment_code' => ['label' => 'EPF establishment code', 'authority' => 'EPFO', 'level' => 'establishment', 'statute' => 'EPF'],
             'epf_exemption' => ['label' => 'EPF exemption (exempted establishment)', 'authority' => 'EPFO', 'level' => 'establishment', 'statute' => 'EPF'],

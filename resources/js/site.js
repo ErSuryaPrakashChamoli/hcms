@@ -3,6 +3,8 @@
  * intent on a mouse, click and keyboard everywhere, Escape and outside clicks close), the phone menu sheet, the
  * dismissible announcement and gentle reveals. Everything works without it: links stay links and nothing is hidden.
  */
+import { BONUS_DEFAULTS, PF_DEFAULTS, RULE_DEFAULTS, bonusFor, lwfFor, pfMonth, pfProjection, ptFor, settleCtc, taxFor } from './statutory-math.js';
+
 const root = document.documentElement;
 
 const header = document.querySelector('[data-ps-header]');
@@ -229,7 +231,204 @@ document.querySelectorAll('[data-ps-letter]').forEach((box) => {
     });
 });
 
-/* Calculators: gratuity, CTC to in-hand, leave encashment, notice period. */
+/* Picker: a long <select data-ps-picker> becomes a searchable list that opens below the field (above it when there is
+ * more room there), never over it. A browser's own list for a long select is drawn over the field when it does not fit
+ * below, so a plain click's release lands on an option and picks it. The select stays the value (and the fallback):
+ * choosing sets it and fires `change`. Options may carry data-name and data-tags ("PT,LWF") to show as chips. */
+let pickerSeq = 0;
+document.querySelectorAll('select[data-ps-picker]').forEach((select) => {
+    const uid = `${select.id || `ps-picker-${++pickerSeq}`}-picker`;
+    const make = (tag, className, text) => {
+        const el = document.createElement(tag);
+        if (className) el.className = className;
+        if (text !== undefined) el.textContent = text;
+        return el;
+    };
+    const chips = (tags, none) => {
+        const wrap = make('span', 'ps-picker-tags');
+        if (tags.length) tags.forEach((t) => wrap.append(make('span', 'ps-picker-tag', t)));
+        else if (none) wrap.append(make('span', 'ps-picker-tag is-none', none));
+        return wrap;
+    };
+    const options = [...select.options].map((o, i) => ({
+        value: o.value,
+        name: o.dataset.name || o.textContent.trim(),
+        tags: o.dataset.tags ? o.dataset.tags.split(',').filter(Boolean) : [],
+        hasTags: 'tags' in o.dataset,
+        id: `${uid}-o${i}`,
+    }));
+    const placeholder = options.find((o) => o.value === '')?.name || 'Choose';
+
+    const picker = make('div', 'ps-picker');
+    const trigger = make('button', 'ps-picker-trigger');
+    trigger.type = 'button';
+    trigger.id = uid;
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-controls', `${uid}-panel`);
+    const shown = make('span', 'ps-picker-value');
+    trigger.append(shown);
+    trigger.insertAdjacentHTML('beforeend', '<svg class="ps-picker-caret" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>');
+
+    const panel = make('div', 'ps-picker-panel');
+    panel.id = `${uid}-panel`;
+    panel.hidden = true;
+    const search = make('input', 'ps-picker-search');
+    search.type = 'search';
+    search.autocomplete = 'off';
+    search.placeholder = select.dataset.search || 'Type to find';
+    search.setAttribute('aria-label', select.dataset.search || 'Type to find');
+    search.setAttribute('role', 'combobox');
+    search.setAttribute('aria-autocomplete', 'list');
+    search.setAttribute('aria-expanded', 'true');
+    search.setAttribute('aria-controls', `${uid}-list`);
+    const list = make('ul', 'ps-picker-list');
+    list.id = `${uid}-list`;
+    list.setAttribute('role', 'listbox');
+    const label = select.id ? document.querySelector(`label[for="${select.id}"]`) : null;
+    list.setAttribute('aria-label', label?.textContent.trim() || 'Options');
+    const empty = make('p', 'ps-picker-empty');
+    empty.hidden = true;
+    panel.append(search, list, empty);
+    if (select.dataset.legend) panel.append(make('p', 'ps-picker-legend', select.dataset.legend));
+
+    const rows = options.map((o) => {
+        const li = make('li', o.value === '' ? 'ps-picker-option is-clear' : 'ps-picker-option');
+        li.id = o.id;
+        li.dataset.value = o.value;
+        li.setAttribute('role', 'option');
+        li.append(make('span', 'ps-picker-name', o.value === '' ? select.dataset.clear || o.name : o.name));
+        if (o.value !== '' && o.hasTags) li.append(chips(o.tags, 'No PT or LWF'));
+        list.append(li);
+        return li;
+    });
+
+    picker.append(trigger, panel);
+    select.after(picker);
+    select.hidden = true;
+    select.tabIndex = -1;
+    if (label) label.htmlFor = uid;
+
+    let active = -1;
+    const visible = () => rows.filter((r) => !r.hidden);
+    const setActive = (row, { scroll = true } = {}) => {
+        rows.forEach((r) => r.classList.toggle('is-active', r === row));
+        active = row ? rows.indexOf(row) : -1;
+        if (row) search.setAttribute('aria-activedescendant', row.id);
+        else search.removeAttribute('aria-activedescendant');
+        if (row && scroll) {
+            // Scroll the list only (scrollIntoView would also move the page).
+            const top = row.offsetTop - list.offsetTop;
+            if (top < list.scrollTop) list.scrollTop = top;
+            else if (top + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + row.offsetHeight - list.clientHeight;
+        }
+    };
+    const sync = () => {
+        const current = options.find((o) => o.value === select.value) || options[0];
+        shown.replaceChildren(make('span', 'ps-picker-name', current.value === '' ? placeholder : current.name));
+        if (current.value !== '' && current.hasTags) shown.append(chips(current.tags, 'No PT or LWF'));
+        trigger.classList.toggle('is-placeholder', current.value === '');
+        rows.forEach((r) => r.setAttribute('aria-selected', r.dataset.value === select.value ? 'true' : 'false'));
+    };
+    const filter = () => {
+        const q = search.value.trim().toLowerCase();
+        rows.forEach((r, i) => {
+            const o = options[i];
+            r.hidden = q !== '' && (o.value === '' || !(o.name.toLowerCase().includes(q) || o.value.toLowerCase() === q));
+        });
+        const first = visible()[0] || null;
+        empty.hidden = Boolean(first);
+        empty.textContent = first ? '' : `Nothing matches “${search.value.trim()}”.`;
+        setActive(q ? first : rows.find((r) => r.dataset.value === select.value) || first);
+    };
+    // Below the field when it fits (or has more room), otherwise above it; never over it and never under the header.
+    const place = () => {
+        const rect = trigger.getBoundingClientRect();
+        const headerBottom = Math.max(0, header?.getBoundingClientRect().bottom || 0);
+        const below = window.innerHeight - rect.bottom - 12;
+        const above = rect.top - headerBottom - 12;
+        const up = below < 300 && above > below;
+        picker.classList.toggle('is-up', up);
+        panel.style.maxHeight = `${Math.max(180, Math.min(440, up ? above : below))}px`;
+    };
+    const open = ({ focusSearch = true, seed = '' } = {}) => {
+        if (!panel.hidden) return;
+        panel.hidden = false;
+        picker.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+        search.value = seed;
+        place();
+        filter();
+        if (focusSearch) search.focus({ preventScroll: true });
+    };
+    const close = ({ focus = false } = {}) => {
+        if (panel.hidden) return;
+        panel.hidden = true;
+        picker.classList.remove('is-open', 'is-up');
+        trigger.setAttribute('aria-expanded', 'false');
+        if (focus) trigger.focus({ preventScroll: true });
+    };
+    const choose = (row) => {
+        if (!row) return;
+        const changed = select.value !== row.dataset.value;
+        select.value = row.dataset.value;
+        sync();
+        close({ focus: true });
+        if (changed) select.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    const step = (by) => {
+        const shownRows = visible();
+        if (!shownRows.length) return;
+        const at = shownRows.indexOf(rows[active]);
+        const next = at === -1 ? (by > 0 ? 0 : shownRows.length - 1) : Math.min(shownRows.length - 1, Math.max(0, at + by));
+        setActive(shownRows[next]);
+    };
+
+    // Touch: keep the on-screen keyboard closed until the search box is tapped.
+    let lastPointer = 'mouse';
+    trigger.addEventListener('pointerdown', (e) => (lastPointer = e.pointerType || 'mouse'));
+    trigger.addEventListener('click', () => (panel.hidden ? open({ focusSearch: lastPointer !== 'touch' }) : close()));
+    trigger.addEventListener('keydown', (e) => {
+        if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
+            e.preventDefault();
+            open();
+        } else if (e.key.length === 1 && /\S/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            open({ seed: e.key });
+        } else if (e.key === 'Escape') close();
+    });
+    search.addEventListener('input', filter);
+    search.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            step(e.key === 'ArrowDown' ? 1 : -1);
+        } else if (e.key === 'PageDown' || e.key === 'PageUp') {
+            e.preventDefault();
+            step(e.key === 'PageDown' ? 8 : -8);
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            choose(rows[active] && !rows[active].hidden ? rows[active] : visible()[0]);
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            close({ focus: true });
+        }
+    });
+    list.addEventListener('pointermove', (e) => {
+        const row = e.target.closest('.ps-picker-option');
+        if (row && row !== rows[active]) setActive(row, { scroll: false });
+    });
+    // Keep focus in the search box while a row is pressed, so the panel does not close before the click lands.
+    list.addEventListener('mousedown', (e) => e.preventDefault());
+    list.addEventListener('click', (e) => choose(e.target.closest('.ps-picker-option')));
+    picker.addEventListener('focusout', (e) => !picker.contains(e.relatedTarget) && close());
+    document.addEventListener('pointerdown', (e) => !picker.contains(e.target) && close());
+    window.addEventListener('resize', () => !panel.hidden && place());
+    window.addEventListener('scroll', () => !panel.hidden && place(), { passive: true });
+    select.addEventListener('change', sync);
+    sync();
+});
+
+/* Calculators: gratuity, CTC to in-hand, leave encashment, notice period, income tax, PF, statutory bonus. */
 document.querySelectorAll('[data-ps-calc]').forEach((box) => {
     const kind = box.dataset.psCalc;
     const ceiling = Number(box.dataset.ceiling || 0);
@@ -245,13 +444,24 @@ document.querySelectorAll('[data-ps-calc]').forEach((box) => {
     const valueEl = box.querySelector('[data-ps-result-value]');
     const labelEl = box.querySelector('[data-ps-result-label]');
     const rowsEl = box.querySelector('[data-ps-result-rows]');
+    // The pinned panel never outgrows the window (site.css .ps-result), so a long breakdown scrolls inside it: fade the
+    // bottom edge while rows are still hidden below, and make the list a keyboard stop only when it can scroll.
+    const edge = () => {
+        const more = rowsEl.scrollHeight - rowsEl.clientHeight;
+        rowsEl.classList.toggle('is-more', more - rowsEl.scrollTop > 2);
+        if (more > 2) rowsEl.tabIndex = 0;
+        else rowsEl.removeAttribute('tabindex');
+    };
+    rowsEl.addEventListener('scroll', edge, { passive: true });
+    window.addEventListener('resize', edge);
     const show = (label, value, rows) => {
         labelEl.textContent = label;
         valueEl.textContent = value;
         rowsEl.replaceChildren();
+        // A row is [label, value, strong]; strong 'head' makes it a heading for the rows below it.
         rows.forEach(([k, v, strong]) => {
             const wrap = document.createElement('div');
-            if (strong) wrap.className = 'is-strong';
+            if (strong) wrap.className = strong === 'head' ? 'is-head' : 'is-strong';
             const dt = document.createElement('dt');
             dt.textContent = k;
             const dd = document.createElement('dd');
@@ -259,39 +469,57 @@ document.querySelectorAll('[data-ps-calc]').forEach((box) => {
             wrap.append(dt, dd);
             rowsEl.append(wrap);
         });
+        edge();
     };
 
     const calculators = {
         gratuity() {
+            // Code on Social Security, 2020 Chapter V: 15/26 of the last month's wages a year; five years' service for a
+            // permanent employee, one year (pro rata) on a fixed-term contract.
             const salary = num('salary');
             const covered = field('covered')?.value !== '0';
+            const fixedTerm = field('term')?.value === 'fixed';
             const fullYears = Math.floor(num('years'));
             const months = Math.min(11, Math.floor(num('months')));
-            const years = covered ? fullYears + (months >= 6 ? 1 : 0) : fullYears;
+            const years = fixedTerm ? fullYears + months / 12 : covered ? fullYears + (months >= 6 ? 1 : 0) : fullYears;
             const divisor = covered ? 26 : 30;
             let amount = (15 / divisor) * salary * years;
             const capped = ceiling > 0 && amount > ceiling;
             if (capped) amount = ceiling;
-            const eligible = fullYears >= 5;
+            const eligible = fixedTerm ? fullYears >= 1 : fullYears >= 5;
+            const shown = Math.round(years * 100) / 100;
             show(eligible ? 'Estimated gratuity' : 'Usually not yet eligible', inr(amount), [
-                ['Formula', `15 ÷ ${divisor} × ${inr(salary)} × ${years} years`],
-                ['Years counted', `${years} (${fullYears} years ${months} months of service)`],
+                ['Formula', `15 ÷ ${divisor} × ${inr(salary)} × ${shown} years`],
+                ['Years counted', `${shown} (${fullYears} years ${months} months of service${fixedTerm ? ', pro rata' : ''})`],
                 ...(capped ? [['Limited to the ceiling', inr(ceiling)]] : []),
-                ['Eligibility', eligible ? 'Five years of continuous service met (check your policy)' : 'Needs five years of continuous service, except on death or disablement'],
+                ['Eligibility', eligible
+                    ? (fixedTerm ? 'One year on a fixed-term contract met' : 'Five years of continuous service met (check your policy)')
+                    : (fixedTerm ? 'Needs one year on the fixed-term contract' : 'Needs five years of continuous service, except on death or disablement')],
             ]);
         },
         ctc() {
-            // Statutory figures come from App\Domain\Website\Support\CalculatorRules (data-rules); these are fallbacks.
-            const r = { pf_rate: 0.12, pf_ceiling: 25000, esi_employee: 0.0075, esi_employer: 0.0325, esi_ceiling: 21000, esi_ceiling_disability: 25000, esi_exempt_daily: 176, gratuity: 0.0481, ...rules };
+            // Statutory figures come from App\Domain\Website\Support\CalculatorRules (data-rules, data-states): the rule
+            // versions in force today. The arithmetic is resources/js/statutory-math.js, tested against the payroll engine.
+            const r = { ...RULE_DEFAULTS, ...rules };
+            r.pf_employer_rate ??= r.pf_rate;
             const pct = (rate) => `${+(rate * 100).toFixed(2)}%`;
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
             const monthly = num('ctc') / 12;
             const basic = (monthly * num('basic_pct')) / 100;
             const hra = (basic * num('hra_pct')) / 100;
 
+            // Wages under the Labour Codes: basic + DA, plus the allowances above half of all pay. PF, ESI and the gratuity
+            // provision are on them; employer PF and (inside CTC) the gratuity come out of CTC, employer ESI is over and above
+            // it, as in the application (statutory-math.js settleCtc).
+            const gratuityInCtc = Boolean(field('gratuity_in_ctc')?.checked);
+            const input = { monthly, basic, cap: Boolean(field('pf_cap')?.checked), gratuityInCtc, esiOn: Boolean(field('esi_on')?.checked), disability: Boolean(field('esi_disability')?.checked) };
+            const capBox = field('pf_cap');
+
             // PF is compulsory up to the wage ceiling; only an employee whose PF wages are above it at joining (an
-            // "excluded employee") may stay out. The basic stands in for PF wages (basic + DA).
+            // "excluded employee") may stay out.
+            const asMember = settleCtc({ ...input, member: true }, r);
             const optOutBox = field('pf_opt_out');
-            const canOptOut = basic > r.pf_ceiling;
+            const canOptOut = asMember.wages > r.pf_ceiling;
             if (optOutBox) {
                 optOutBox.disabled = !canOptOut;
                 if (!canOptOut) optOutBox.checked = false;
@@ -299,45 +527,80 @@ document.querySelectorAll('[data-ps-calc]').forEach((box) => {
             const hint = box.querySelector('[data-ps-hint="pf_opt_out"]');
             if (hint) {
                 hint.dataset.text ??= hint.textContent;
-                hint.textContent = canOptOut ? hint.dataset.text : `Not available: PF wages of ${inr(basic)} are within the ${inr(r.pf_ceiling)} ceiling, so PF is compulsory.`;
+                hint.textContent = canOptOut ? hint.dataset.text : `Not available: PF wages of ${inr(asMember.wages)} are within the ${inr(r.pf_ceiling)} ceiling, so PF is compulsory.`;
             }
             const optedOut = canOptOut && Boolean(optOutBox?.checked);
-            const capBox = field('pf_cap');
             if (capBox) capBox.disabled = optedOut;
-            const pfWage = optedOut ? 0 : capBox?.checked ? Math.min(basic, r.pf_ceiling) : basic;
-            const pf = Math.round(pfWage * r.pf_rate);
-            const gratuity = field('gratuity_in_ctc')?.checked ? basic * r.gratuity : 0;
-
-            // ESI is on gross pay and the employer's share comes out of CTC, so a covered gross is what is left ÷ 1.0325.
-            // Coverage needs gross within the limit; the employee share is nil at a daily average wage within the floor.
-            const beforeEsi = Math.max(0, monthly - pf - gratuity);
-            const esiOn = Boolean(field('esi_on')?.checked);
-            const esiLimit = field('esi_disability')?.checked ? r.esi_ceiling_disability : r.esi_ceiling;
-            const covered = esiOn && beforeEsi > 0 && beforeEsi / (1 + r.esi_employer) <= esiLimit;
-            const esiEmployer = covered ? Math.ceil((beforeEsi / (1 + r.esi_employer)) * r.esi_employer) : 0;
-            const gross = beforeEsi - esiEmployer;
-            const esiExempt = covered && gross / 30 <= r.esi_exempt_daily;
-            const esiEmployee = covered && !esiExempt ? Math.ceil(gross * r.esi_employee) : 0;
-
+            const { gross, wages, pfWage, pf, pfEmployer, gratuity, covered, esiEmployer, esiEmployee, esiExempt, esiLimit } = optedOut ? settleCtc({ ...input, member: false }, r) : asMember;
             const special = Math.max(0, gross - basic - hra);
-            const pt = num('pt');
-            const inHand = Math.max(0, gross - pf - esiEmployee - pt);
+
+            // Professional tax and LWF: only once the state is chosen, from that state's rule version (as payroll works them out).
+            const states = (() => {
+                try {
+                    return JSON.parse(box.dataset.states || '{}');
+                } catch {
+                    return {};
+                }
+            })();
+            const code = field('state')?.value || '';
+            const state = code ? states[code] : null;
+            // A typical month is April (no special February or March amounts); the year's total shows the rest.
+            const typical = 4;
+            const year = [...Array(12).keys()].map((i) => i + 1);
+            let pt = 0;
+            let ptRow = ['Professional tax', 'Choose the state to include it'];
+            let ptYearRow = null;
+            let lwfEmployee = 0;
+            let lwfEmployer = 0;
+            let lwfRows = [['Labour welfare fund', 'Choose the state to include it']];
+            if (state) {
+                if (state.pt === false) ptRow = ['Professional tax', `None in ${state.name}`];
+                else if (!state.pt) ptRow = ['Professional tax', `${state.name} levies it; no rule version is held yet`];
+                else {
+                    const months = year.map((m) => ptFor(state.pt, gross, m));
+                    const total = months.reduce((a, b) => a + b, 0);
+                    pt = months[typical - 1];
+                    ptRow = [`Professional tax (${state.name})`, '− ' + inr(pt)];
+                    const special = year.filter((m) => months[m - 1] !== pt && months[m - 1] > 0).map((m) => `${inr(months[m - 1])} in ${monthNames[m - 1]}`);
+                    if (total > 0 && (pt === 0 || special.length)) ptYearRow = ['Professional tax in the year', `${inr(total)}${special.length ? ` (${special.join(', ')})` : ''}`];
+                }
+                if (state.lwf === false) lwfRows = [['Labour welfare fund', `None in ${state.name}`]];
+                else if (!state.lwf) lwfRows = [['Labour welfare fund', `${state.name} has one; no rule version is held yet`]];
+                else {
+                    const due = year.map((m) => ({ m, lwf: lwfFor(state.lwf, gross, m) })).filter((x) => x.lwf);
+                    const inTypical = due.find((x) => x.m === typical);
+                    lwfEmployee = inTypical ? inTypical.lwf.ee : 0;
+                    lwfEmployer = inTypical ? inTypical.lwf.er : 0;
+                    if (!due.length) lwfRows = [['Labour welfare fund', 'Nothing due at this pay']];
+                    else if (inTypical) lwfRows = [[`Labour welfare fund (${state.name})`, '− ' + inr(lwfEmployee)]];
+                    else {
+                        const when = due.map((x) => monthNames[x.m - 1]).join(' and ');
+                        lwfRows = [[`Labour welfare fund (${state.name})`, `${inr(due[0].lwf.ee)} in ${when} (employer ${inr(due[0].lwf.er)})`]];
+                    }
+                }
+            }
+
+            const inHand = Math.max(0, gross - pf - esiEmployee - pt - lwfEmployee);
             const rows = [
                 ['Basic', inr(basic)],
                 ['HRA', inr(hra)],
                 ['Special allowance', inr(special)],
                 ['Gross pay', inr(gross), true],
+                ['Wages under the Labour Codes', inr(wages)],
                 optedOut ? ['PF', 'Opted out (not a member)'] : [`Employee PF (${pct(r.pf_rate)} of ${inr(pfWage)})`, '− ' + inr(pf)],
             ];
-            if (!covered) rows.push(['ESI', esiOn ? `Not covered: gross above ${inr(esiLimit)}` : 'Establishment not covered']);
+            if (!covered) rows.push(['ESI', input.esiOn ? `Not covered: wages of ${inr(wages)} are above ${inr(esiLimit)}` : 'Establishment not covered']);
             else if (esiExempt) rows.push([`Employee ESI (nil up to ₹${r.esi_exempt_daily} a day)`, inr(0)]);
-            else rows.push([`Employee ESI (${pct(r.esi_employee)})`, '− ' + inr(esiEmployee)]);
-            rows.push(['Professional tax', '− ' + inr(pt)]);
-            if (!optedOut) rows.push([`Employer PF in CTC (${pct(r.pf_rate)})`, inr(pf)]);
-            if (covered) rows.push([`Employer ESI in CTC (${pct(r.esi_employer)})`, inr(esiEmployer)]);
-            if (gratuity) rows.push(['Gratuity in CTC', inr(gratuity)]);
+            else rows.push([`Employee ESI (${pct(r.esi_employee)} of ${inr(wages)})`, '− ' + inr(esiEmployee)]);
+            rows.push(ptRow);
+            if (ptYearRow) rows.push(ptYearRow);
+            rows.push(...lwfRows);
+            if (!optedOut) rows.push([`Employer PF in CTC (${pct(r.pf_employer_rate)})`, inr(pfEmployer)]);
+            if (covered) rows.push([`Employer ESI over and above CTC (${pct(r.esi_employer)})`, inr(esiEmployer)]);
+            if (lwfEmployer) rows.push(['Employer LWF over and above CTC', inr(lwfEmployer)]);
+            rows.push(gratuityInCtc ? [`Gratuity in CTC (${pct(r.gratuity)} of wages)`, inr(gratuity)] : [`Gratuity over and above CTC (${pct(r.gratuity)} of wages)`, inr(gratuity)]);
             rows.push(['Monthly CTC', inr(monthly), true]);
-            show('Monthly take-home before income tax', inr(inHand), rows);
+            show(state ? 'Monthly take-home before income tax (a typical month)' : 'Monthly take-home before income tax, PT and LWF', inr(inHand), rows);
         },
         leave_encashment() {
             const divisor = Number(field('divisor')?.value || 30);
@@ -365,6 +628,138 @@ document.querySelectorAll('[data-ps-calc]').forEach((box) => {
             show('Last working day', longDate(iso), rows);
         },
     };
+    // Owner, 2026-11-29: income tax, PF and statutory bonus "as per latest compliance". The figures are the rule versions
+    // in force (CalculatorRules::forBlock → data-rules) or those an administrator set on the page; the arithmetic is
+    // resources/js/statutory-math.js, held to payroll by CalculatorParityTest.
+    const pct = (rate) => `${+(Number(rate) * 100).toFixed(2)}%`;
+    const json = (value) => {
+        try {
+            return JSON.parse(value || '{}');
+        } catch {
+            return {};
+        }
+    };
+    Object.assign(calculators, {
+        income_tax() {
+            const ages = { below60: 30, senior: 65, super_senior: 85 };
+            const age = ages[field('age')?.value] ?? 30;
+            const input = {
+                salary: num('salary'), basicDa: num('basic'), other: num('other'), npsEmployer: num('nps_employer'), government: Boolean(field('government')?.checked),
+                hra: num('hra'), rent: num('rent'), metro: Boolean(field('metro')?.checked), pt: num('pt'),
+                c80: num('c80'), nps1b: num('nps1b'), health: num('health'), healthParents: num('health_parents'),
+                parentsSenior: Boolean(field('parents_senior')?.checked), homeLoan: num('home_loan'), otherDeductions: num('other_deductions'), age,
+            };
+            const regimes = { new: taxFor(input, rules, 'new'), old: taxFor(input, rules, 'old') };
+            const names = { new: 'New regime', old: 'Old regime' };
+            const sections = { '80C': 'Section 80C', '80CCD1B': 'Own NPS, 80CCD(1B)', '80D': 'Health insurance, 80D', '80CCD2': 'Employer NPS, 80CCD(2)', '80E': 'Other deductions (80E, 80G, 80TTA)' };
+            const lower = regimes.new.annual_tax <= regimes.old.annual_tax ? 'new' : 'old';
+            const saving = Math.abs(regimes.new.annual_tax - regimes.old.annual_tax);
+            const detail = (key) => {
+                const t = regimes[key];
+                const p = rules[key] || {};
+                const rebateLimit = Number(p.rebate_income_limit || 0);
+                return [
+                    [names[key], '', 'head'],
+                    [t.gross > input.salary ? 'Salary with employer NPS' : 'Salary', inr(t.gross)],
+                    ...(t.hraExempt ? [['HRA exemption', '− ' + inr(t.hraExempt)]] : []),
+                    ['Standard deduction', '− ' + inr(t.standard)],
+                    ...(t.pt ? [['Professional tax', '− ' + inr(t.pt)]] : []),
+                    ...(t.other ? [['Other income', '+ ' + inr(t.other)]] : []),
+                    ...(t.housePropertyLoss ? [['Home-loan interest', '− ' + inr(t.housePropertyLoss)]] : []),
+                    ...Object.entries(t.deductions).map(([section, amount]) => [sections[section] || section, '− ' + inr(amount)]),
+                    ['Taxable income', inr(t.taxable), true],
+                    ['Tax on the slabs', inr(t.tax + t.rebate)],
+                    ...(t.rebate ? [[t.taxable > rebateLimit ? 'Marginal relief on the rebate' : `Rebate (income up to ${inr(rebateLimit)})`, '− ' + inr(t.rebate)]] : []),
+                    ...(t.surcharge ? [['Surcharge', '+ ' + inr(t.surcharge)]] : []),
+                    ...(t.cess ? [[`Health and education cess (${pct(rules.cess_rate)})`, '+ ' + inr(t.cess)]] : []),
+                    ['Tax for the year', inr(t.annual_tax), true],
+                    ['A month, spread over 12', inr(t.annual_tax / 12)],
+                ];
+            };
+            const year = box.dataset.taxYear ? `Tax year ${box.dataset.taxYear}: ` : '';
+            show(saving === 0 ? `${year}the same tax in both regimes` : `${year}lower tax in the ${lower} regime, ${inr(saving)} a year less`, inr(regimes[lower].annual_tax), [
+                ['New regime', inr(regimes.new.annual_tax), lower === 'new' && saving > 0],
+                ['Old regime', inr(regimes.old.annual_tax), lower === 'old' && saving > 0],
+                ...detail(lower),
+                ...detail(lower === 'new' ? 'old' : 'new'),
+            ]);
+        },
+        pf() {
+            const r = { ...PF_DEFAULTS, ...rules };
+            const wages = num('wages');
+            const age = num('age');
+            const retire = Math.max(age, num('retire_age'));
+            const cap = Boolean(field('pf_cap')?.checked);
+            const vpfRate = Math.min(100, num('vpf'));
+            const rate = num('interest');
+            const epsMember = field('eps_member')?.checked !== false;
+            const month = pfMonth({ wages, cap, age, epsMember }, r);
+            const vpf = Math.round(wages * vpfRate) / 100;
+            const p = pfProjection({ wages, age, retireAge: retire, balance: num('balance'), increase: num('increase'), rate, cap, vpfRate, epsMember }, r);
+            const years = Math.floor(p.months / 12);
+            const months = p.months % 12;
+            show(p.months ? `Estimated PF balance at ${retire}` : 'PF balance today', inr(p.balance), [
+                ['This month', '', 'head'],
+                [cap && wages > r.wage_ceiling ? `PF wages, restricted to the ${inr(r.wage_ceiling)} ceiling` : 'PF wages', inr(month.base)],
+                [`Employee PF (${pct(r.employee_rate)})`, inr(month.employee)],
+                ...(vpf ? [[`Voluntary PF (${vpfRate}% of wages)`, inr(vpf)]] : []),
+                [`Employer PF (${pct(r.employer_rate)})`, inr(month.employer)],
+                [!epsMember ? 'Pension (EPS): not a member' : age >= 58 ? 'Pension (EPS): none from age 58' : `Of which pension, EPS (${pct(r.eps_rate)} of wages up to ${inr(r.eps_wage_ceiling)})`, inr(month.eps)],
+                ['Of which to the PF account', inr(month.epf)],
+                ['Into the PF account each month', inr(month.employee + month.epf + vpf), true],
+                [`EDLI insurance (${pct(r.edli_rate)}), the employer's cost`, inr(month.edli)],
+                [`Administration charge (${pct(r.admin_rate)}), the employer's cost`, inr(month.admin)],
+                ...(p.months ? [
+                    [`From now to ${retire}`, '', 'head'],
+                    ['Time to retirement', `${years} years${months ? ` ${months} months` : ''}`],
+                    ['Balance today', inr(num('balance'))],
+                    ['Your contributions', inr(p.employee + p.vpf)],
+                    ["The employer's contributions to the account", inr(p.employer)],
+                    [`Interest at ${rate}% a year`, inr(p.interest)],
+                    [`PF balance at ${retire}`, inr(p.balance), true],
+                    ['Pension (EPS) contributions, kept in the pension fund', inr(p.eps)],
+                ] : []),
+            ]);
+        },
+        bonus() {
+            const r = { ...BONUS_DEFAULTS, ...rules };
+            const table = json(box.dataset.wages);
+            const code = field('mw_state')?.value || '';
+            const skill = field('mw_skill')?.value || 'unskilled';
+            const wageBox = field('minimum_wage');
+            const hint = box.querySelector('[data-ps-hint="minimum_wage"]');
+            const held = code ? table[code] : null;
+            // Choosing a state or skill fills in its minimum wage; the visitor may still type their own.
+            const key = `${code}|${skill}`;
+            if (wageBox && box.dataset.wageKey !== key) {
+                box.dataset.wageKey = key;
+                wageBox.value = held && held[skill] ? String(held[skill]) : '';
+            }
+            if (hint) {
+                hint.dataset.text ??= hint.textContent;
+                hint.textContent = !code ? hint.dataset.text
+                    : !held || !held[skill] ? `No ${skill.replace('_', '-')} minimum wage is held for ${held?.name || 'this state'}: type it from the state's latest notification.`
+                    : `${held.name}, ${skill.replace('_', '-')}: ${inr(held[skill])} a month${held.from ? ` from ${longDate(held.from)}` : ''}${held.category ? ` (${held.category})` : ''}. `
+                        + (held.basis === 'secondary' ? 'From a secondary source: check it against the notification before paying.' : 'Check the latest notification before paying.');
+            }
+            const wages = num('wages');
+            const months = Math.min(12, num('months'));
+            const rate = Math.min(Number(r.maximum_rate), Math.max(Number(r.minimum_rate), num('rate') / 100));
+            const res = bonusFor({ wages, months, worked: Boolean(field('worked')?.checked), rate, minimumWage: num('minimum_wage') }, r);
+            const why = !res.eligible
+                ? (wages > r.eligibility_ceiling ? `Wages above ${inr(r.eligibility_ceiling)} a month` : `Fewer than ${r.minimum_days} days' work in the year`)
+                : null;
+            show(res.eligible ? 'Statutory bonus for the year' : 'Not eligible for statutory bonus', res.eligible ? inr(res.bonus) : '—', [
+                ['Eligibility', why || `Wages up to ${inr(r.eligibility_ceiling)} a month and ${r.minimum_days} days' work: met`],
+                ['Bonus worked out on', `${inr(res.monthly)} a month (wages, at most ${inr(res.cap)}${res.raisedByMinimumWage ? ', the minimum wage' : ''})`],
+                ['Wages for bonus in the year', `${inr(res.monthly)} × ${months} = ${inr(res.bonusWages)}`],
+                [`Minimum bonus (${pct(r.minimum_rate)}, at least ${inr(r.minimum_amount)})`, inr(res.minimum)],
+                [`Maximum bonus (${pct(r.maximum_rate)})`, inr(res.maximum)],
+                ...(res.eligible ? [[`Bonus at ${pct(rate)}`, inr(res.bonus), true]] : []),
+                ['Pay by', `Within ${r.payment_within_months} months of the accounting year's close`],
+            ]);
+        },
+    });
     const run = () => (calculators[kind] || calculators.gratuity)();
     box.querySelectorAll('[data-field]').forEach((i) => i.addEventListener('input', run));
     box.querySelectorAll('select[data-field], input[type="checkbox"]').forEach((i) => i.addEventListener('change', run));
@@ -537,6 +932,10 @@ document.querySelectorAll('[data-ps-enquiry][data-phone-mode="verify"]').forEach
 });
 
 /* ------------------------------------------------------------------ Contact form: work e-mail only (the server checks too) */
+/*
+ * No hint under the field (owner, 2026-11-29): a personal address (Gmail, Yahoo, …) raises a notification instead,
+ * a bubble under the box, and the box turns red until the visitor types a company address.
+ */
 document.querySelectorAll('[data-ps-enquiry][data-work-email]').forEach((form) => {
     let rule;
     try {
@@ -545,8 +944,7 @@ document.querySelectorAll('[data-ps-enquiry][data-work-email]').forEach((form) =
         return;
     }
     const input = form.querySelector('input[name="email"]');
-    const error = form.querySelector('[data-ps-email-error]');
-    if (!input || !error) return;
+    if (!input) return;
     const personal = (value) => {
         const at = value.lastIndexOf('@');
         if (at < 0) return false;
@@ -555,20 +953,183 @@ document.querySelectorAll('[data-ps-enquiry][data-work-email]').forEach((form) =
         if (rule.domains.includes(domain)) return true;
         return rule.families.includes(domain.split('.')[0]) && domain.split('.').length - 1 <= 2;
     };
-    const check = () => {
+
+    // The notification: a bubble under the e-mail box (over the form, so nothing below moves).
+    const note = document.createElement('div');
+    note.className = 'ps-email-note';
+    note.id = 'enq-email-note';
+    note.setAttribute('role', 'alert');
+    note.hidden = true;
+    note.innerHTML = '<span class="ps-email-note-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 4a2 2 0 0 0-2 2v1.16l8.55 4.28a1 1 0 0 0 .9 0L19 7.16V6a2 2 0 0 0-2-2H3Z"/><path d="m19 8.84-7.67 3.84a3 3 0 0 1-2.66 0L1 8.84V14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.84Z"/></svg></span>'
+        + '<p><b>Use your official e-mail ID</b><span></span></p>'
+        + '<button type="button" class="ps-email-note-close" aria-label="Dismiss"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/></svg></button>';
+    note.querySelector('p span').textContent = rule.notice || rule.message;
+    (input.closest('[data-ps-email-field]') || input.parentElement).appendChild(note);
+    const describedBy = (input.getAttribute('aria-describedby') || '').trim();
+    let timer;
+    const hide = () => {
+        clearTimeout(timer);
+        note.classList.remove('is-on');
+        input.setAttribute('aria-describedby', describedBy);
+        timer = setTimeout(() => { note.hidden = true; }, 200);
+    };
+    const show = () => {
+        clearTimeout(timer);
+        note.hidden = false;
+        input.setAttribute('aria-describedby', `${describedBy} enq-email-note`.trim());
+        requestAnimationFrame(() => note.classList.add('is-on'));
+        timer = setTimeout(hide, 8000);
+    };
+    note.querySelector('.ps-email-note-close').addEventListener('click', () => {
+        hide();
+        input.focus();
+    });
+
+    let flagged = false;
+    const check = (notify) => {
         const bad = personal(input.value);
-        error.hidden = !bad;
-        if (bad) error.textContent = rule.message;
         input.setAttribute('aria-invalid', bad ? 'true' : 'false');
+        if (bad && notify) show();
+        if (!bad && flagged) hide();
+        flagged = bad;
         return !bad;
     };
-    input.addEventListener('blur', check);
-    input.addEventListener('input', () => !error.hidden && check());
+    input.addEventListener('blur', () => check(true));
+    input.addEventListener('input', () => flagged && check(false));
     form.addEventListener('submit', (e) => {
-        if (!check()) {
+        if (!check(true)) {
             e.preventDefault();
             e.stopImmediatePropagation();
             input.focus();
         }
     }, true);
+});
+
+/* ------------------------------------------------------------------ Marketing (CMS pass, 2026-11-29) */
+
+/*
+ * Where a visitor came from: campaign tags (utm_*), ad click ids and the outside referrer, kept from the first page of
+ * the visit (sessionStorage; localStorage too once cookies are accepted, so a lead that converts on a later visit keeps
+ * its source). Only sent with the contact form (the hidden attribution field) — never on its own.
+ */
+const ATTR_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid', 'msclkid', 'li_fat_id'];
+const ATTR_STORE = 'ps-attribution';
+const consentKey = 'ps-consent';
+const readConsent = () => { try { return localStorage.getItem(consentKey); } catch { return null; } };
+const readAttr = () => {
+    for (const store of [sessionStorage, localStorage]) {
+        try { const v = store.getItem(ATTR_STORE); if (v) return JSON.parse(v); } catch { /* storage off */ }
+    }
+    return null;
+};
+const writeAttr = (data, durable) => {
+    try { sessionStorage.setItem(ATTR_STORE, JSON.stringify(data)); } catch { /* storage off */ }
+    if (durable) { try { localStorage.setItem(ATTR_STORE, JSON.stringify(data)); } catch { /* storage off */ } }
+};
+(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tagged = ATTR_KEYS.some((k) => params.get(k));
+    let referrer = '';
+    try { referrer = document.referrer && new URL(document.referrer).host !== window.location.host ? document.referrer : ''; } catch { referrer = ''; }
+    const existing = readAttr();
+    if (existing && !tagged) return;
+    const data = { landing: window.location.pathname, first_seen: new Date().toISOString().slice(0, 16) };
+    ATTR_KEYS.forEach((k) => { const v = params.get(k); if (v) data[k] = v.slice(0, 150); });
+    if (referrer) data.referrer = referrer.slice(0, 300);
+    writeAttr(data, readConsent() === 'yes');
+})();
+document.querySelectorAll('[data-ps-enquiry]').forEach((form) => {
+    form.addEventListener('submit', () => {
+        const field = form.querySelector('[data-ps-attribution]');
+        const data = readAttr();
+        if (field && data) field.value = JSON.stringify(data).slice(0, 3900);
+    });
+});
+
+/*
+ * Tracking tools (Tracking and consent): only identifiers come from the page (#ps-track); the code below is ours. With
+ * the banner in "ask" mode nothing loads until the visitor accepts; "notice" loads straight away and the banner informs;
+ * "off" loads with no banner. A sent contact form (data-ps-lead) is reported as a lead.
+ */
+const trackConfig = (() => { try { return JSON.parse(document.getElementById('ps-track')?.textContent || 'null'); } catch { return null; } })();
+const addScript = (src) => { const s = document.createElement('script'); s.async = true; s.src = src; document.head.appendChild(s); };
+let trackersLoaded = false;
+function loadTrackers() {
+    if (trackersLoaded || !trackConfig) return;
+    trackersLoaded = true;
+    const ids = trackConfig.ids || {};
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = window.gtag || function gtag() { window.dataLayer.push(arguments); };
+    if (ids.gtm_id) {
+        window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+        addScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(ids.gtm_id));
+    }
+    const gtagId = ids.ga4_id || ids.google_ads_id;
+    if (gtagId) {
+        addScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(gtagId));
+        window.gtag('js', new Date());
+        if (ids.ga4_id) window.gtag('config', ids.ga4_id);
+        if (ids.google_ads_id) window.gtag('config', ids.google_ads_id);
+    }
+    if (ids.meta_pixel_id && !window.fbq) {
+        const fbq = function fbq() { fbq.callMethod ? fbq.callMethod.apply(fbq, arguments) : fbq.queue.push(arguments); };
+        fbq.push = fbq; fbq.loaded = true; fbq.version = '2.0'; fbq.queue = [];
+        window.fbq = fbq; window._fbq = fbq;
+        addScript('https://connect.facebook.net/en_US/fbevents.js');
+        window.fbq('init', ids.meta_pixel_id);
+        window.fbq('track', 'PageView');
+    }
+    if (ids.linkedin_partner_id) {
+        window._linkedin_data_partner_ids = window._linkedin_data_partner_ids || [];
+        window._linkedin_data_partner_ids.push(ids.linkedin_partner_id);
+        addScript('https://snap.licdn.com/li.lms-analytics/insight.min.js');
+    }
+    if (ids.clarity_id && !window.clarity) {
+        window.clarity = function clarity() { (window.clarity.q = window.clarity.q || []).push(arguments); };
+        addScript('https://www.clarity.ms/tag/' + encodeURIComponent(ids.clarity_id));
+    }
+    if (document.querySelector('[data-ps-lead]')) {
+        window.dataLayer.push({ event: 'generate_lead' });
+        if (ids.ga4_id || ids.google_ads_id) window.gtag('event', 'generate_lead');
+        if (window.fbq) window.fbq('track', 'Lead');
+    }
+}
+const banner = document.querySelector('[data-ps-consent]');
+function setConsent(choice) {
+    try { localStorage.setItem(consentKey, choice); } catch { /* storage off */ }
+    if (choice === 'yes') {
+        const data = readAttr();
+        if (data) writeAttr(data, true);
+        loadTrackers();
+    }
+    if (banner) banner.hidden = true;
+}
+if (trackConfig) {
+    const mode = trackConfig.consent || 'ask';
+    const choice = readConsent();
+    if (mode === 'off' || mode === 'notice' || choice === 'yes') loadTrackers();
+    if (banner && mode !== 'off' && !choice) banner.hidden = false;
+    banner?.querySelectorAll('[data-ps-consent-choice]').forEach((button) => button.addEventListener('click', () => setConsent(button.dataset.psConsentChoice === 'yes' ? 'yes' : 'no')));
+    document.querySelectorAll('[data-ps-consent-open]').forEach((button) => button.addEventListener('click', () => {
+        if (!banner) return;
+        banner.hidden = false;
+        banner.querySelector('button')?.focus();
+    }));
+}
+
+/* Video sections: the player (youtube-nocookie / Vimeo with do-not-track) loads only when the visitor presses play. */
+document.querySelectorAll('[data-ps-video]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+        const src = link.dataset.psVideo || '';
+        if (!/^https:\/\/(www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/)/.test(src)) return;
+        event.preventDefault();
+        const frame = document.createElement('iframe');
+        frame.src = src;
+        frame.title = link.dataset.title || 'Video';
+        frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+        frame.allowFullscreen = true;
+        frame.referrerPolicy = 'strict-origin-when-cross-origin';
+        frame.className = 'ps-video-player';
+        link.replaceWith(frame);
+    });
 });

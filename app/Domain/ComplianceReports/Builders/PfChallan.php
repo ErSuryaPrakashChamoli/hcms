@@ -65,6 +65,17 @@ final class PfChallan extends Builder
         $totals = ReportSheet::sum($columns, $rows, [...$money, 'ncp']);
         $edli = round($edli, 2);
         $admin = round(max(0, $adminTotal - $edli), 2);
+        // AUD-04 (R3): a rule version that puts the administration minimum on the establishment (₹500 a month with a
+        // contributing member, ₹75 without) applies it here, once for the establishment, not per employee.
+        $rule = $this->rule($entries->first()?->lines->firstWhere('code', 'PF_EE')?->basis['rule_id'] ?? null);
+        $minimumNote = null;
+        if ($rule?->param('admin_minimum_scope') === 'establishment') {
+            $minimum = (float) ($rows === [] ? $rule->param('admin_minimum_without_members', 0) : $rule->param('admin_minimum', 0));
+            if ($admin < $minimum) {
+                $minimumNote = 'A/c 2 is the establishment minimum of ₹'.number_format($minimum).' a month ('.$rule->label().'); the 0.5% charge came to ₹'.number_format($admin, 2).'.';
+                $admin = $minimum;
+            }
+        }
         $accounts = [
             ['account' => 'A/c 1', 'head' => 'EPF — employee share + employer EPF difference', 'amount' => round($totals['ee'] + $totals['er'], 2)],
             ['account' => 'A/c 2', 'head' => 'EPF administrative charges', 'amount' => $admin],
@@ -80,7 +91,7 @@ final class PfChallan extends Builder
                 'rules' => $this->rules($context, $entries, ['PF_EE', 'PF_ER', 'PF_ADMIN'])]),
             $this->sheet($context, ['account' => 'Account', 'head' => 'Head', 'amount' => 'Amount (₹)'], $accounts, [
                 'title' => 'PF challan summary', 'sheet' => 'Challan', 'money' => ['amount'], 'registration' => 'epf_establishment_code',
-                'notes' => ['Administrative and EDLI charges are what payroll charged (line PF_ADMIN), split with the EDLI rate of the rule version used. Round each account as the EPFO portal does before paying; the ECR is generated and approved under Compliance → EPF returns.'],
+                'notes' => array_values(array_filter(['Administrative and EDLI charges are what payroll charged (line PF_ADMIN), split with the EDLI rate of the rule version used. Round each account as the EPFO portal does before paying; the ECR is generated and approved under Compliance → EPF returns.', $minimumNote])),
             ]),
         ];
     }

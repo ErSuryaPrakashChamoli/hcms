@@ -27,7 +27,7 @@ require_once __DIR__.'/../Compliance/ComplianceTestHelpers.php';
 
 /*
 | HROne parity PO-22 (matrix 25 §25.9.3 #1–#4, #7): the bonus run per accounting year. Statutory figures only from a
-| VERIFIED BONUS rule version (the shipped versions are proposed: refused); with a verified fixture: eligibility (wages
+| VERIFIED BONUS rule version (the shipped versions are in force but not verified: refused); with a verified fixture: eligibility (wages
 | and minimum days), the calculation ceiling and its minimum-wage limb (pay-rate override with a reason), the employer's
 | percentage within the rule's range, the minimum amount, ex gratia classified apart, second-person approval, BonusInput
 | paying once and settling on finalization, and unprocessing lines not yet paid. CTC 2,40,000 on the STANDARD structure is
@@ -68,26 +68,29 @@ function po22FixedCeilingRule(array $parameters = []): ComplianceRule
     return $rule;
 }
 
-it('refuses to calculate while only a proposed BONUS version applies, and shows the year as awaiting verification', function () {
+it('refuses to calculate while the BONUS version is not verified (in force or proposed), and shows the year as awaiting verification', function () {
     statutoryEmployee(240000, $this->establishment, '100200300601');
     ($this->payroll)(2026, 9);
 
+    // Owner, 2026-11-29: the shipped versions are in force from their dates but not verified — refused, whatever the
+    // enforcement switch says (it is off in tests).
     $state = $this->runs->ruleState('2026-27');
     expect($state['ready'])->toBeFalse()
-        ->and($state['problems'][0])->toBe('Statutory bonus — Code on Wages, 2019 (central sphere) v2 is proposed and awaits verification (the whole year).')
+        ->and($state['problems'][0])->toBe('Statutory bonus — Code on Wages, 2019 (central sphere) v2 is review, not verified against an official source (the whole year).')
+        ->and(ComplianceRules::enforced())->toBeFalse()
         ->and(fn () => $this->runs->prepare($this->company, '2026-27', $this->hr))->toThrow(RuntimeException::class, 'Awaiting verification of the BONUS rule')
         ->and(BonusRun::query()->count())->toBe(0)
-        // The shipped rule data is untouched: both versions stay proposed.
-        ->and(ComplianceRule::query()->where('code', 'BONUS')->pluck('status')->unique()->all())->toBe([ComplianceRule::PROPOSED]);
+        ->and(ComplianceRule::query()->where('code', 'BONUS')->pluck('status')->unique()->all())->toBe([ComplianceRule::ACTIVE]);
 
-    // An active version that is not verified is refused too, whatever the enforcement switch says (it is off in tests).
-    DB::table('compliance_rules')->where('code', 'BONUS')->where('version', 2)->update(['status' => ComplianceRule::ACTIVE, 'verification_status' => ComplianceRule::REVIEW]);
+    // FY 2025-26 straddles the Payment of Bonus Act (v1) and the Code (v2): each month is named.
+    expect($this->runs->ruleState('2025-26')['problems'][0])->toContain('Payment of Bonus Act, 1965 v1 is review, not verified against an official source (Apr 2025, May 2025');
+
+    // A version still proposed is refused as well.
+    DB::table('compliance_rules')->where('code', 'BONUS')->where('version', 2)->update(['status' => ComplianceRule::PROPOSED]);
     app(ComplianceRules::class)->forget();
-    expect(ComplianceRules::enforced())->toBeFalse()
-        ->and(fn () => $this->runs->prepare($this->company, '2026-27', $this->hr))->toThrow(RuntimeException::class, 'v2 is review, not verified against an official source');
-
-    // FY 2025-26 straddles the Payment of Bonus Act (v1, proposed) and the Code (v2): each month is named.
-    expect($this->runs->ruleState('2025-26')['problems'][0])->toContain('Payment of Bonus Act, 1965 v1 is proposed and awaits verification (Apr 2025, May 2025');
+    expect($this->runs->ruleState('2026-27')['problems'][0])->toBe('Statutory bonus — Code on Wages, 2019 (central sphere) v2 is proposed and awaits verification (the whole year).');
+    DB::table('compliance_rules')->where('code', 'BONUS')->where('version', 2)->update(['status' => ComplianceRule::ACTIVE]);
+    app(ComplianceRules::class)->forget();
 
     $this->get(BonusProcessing::getUrl(['year' => '2026-27']))->assertOk()->assertSee('Awaiting verification of the BONUS rule')
         ->assertSee('v2 is review, not verified against an official source');

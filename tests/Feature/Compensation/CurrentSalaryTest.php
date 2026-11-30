@@ -143,15 +143,19 @@ it('compares every line before and after with its change and percentage', functi
     $compare = $data['compare'];
     $rows = collect($compare['sections'])->flatMap(fn ($s) => collect($s['rows'])->map(fn ($r) => $r + ['section' => $s['key']]))->keyBy(fn ($r) => $r['code'] ?? $r['label']);
 
-    expect($compare['first'])->toBeFalse()->and(collect($compare['sections'])->pluck('key')->all())->toBe(['earnings', 'deductions', 'employer', 'ctc'])
+    // Owner, 2026-11-28: PF admin and the employer's ESI and LWF and gratuity outside CTC are the employer's cost over and
+    // above CTC, apart from the contributions the CTC holds.
+    expect($compare['first'])->toBeFalse()->and(collect($compare['sections'])->pluck('key')->all())->toBe(['earnings', 'deductions', 'employer', 'ctc', 'employer_over'])
         ->and($rows['BASIC']['before'])->toBe(20000.0)
         ->and($rows['BASIC']['percent'])->toBe(SalaryRevisions::percent(20000, $rows['BASIC']['after']))
         ->and($rows['CONV']['change'])->toBe(0.0)
         ->and(abs($rows['Gross pay']['percent'] - 10))->toBeLessThan(0.01)
         ->and($compare['headline']['ctc'])->toBe($rows['CTC a year']['percent'])
         ->and($rows->has('Net pay (take-home, before TDS)'))->toBeTrue()
-        // No verified rule today: net pay is said to be before the statutory deductions.
-        ->and($compare['complete'])->toBeFalse()->and($compare['notes'])->toContain('Statutory deductions with no verified rule are not estimated; net pay is shown before them.');
+        // Owner, 2026-11-28: employee PF shows beside employer PF, estimated from the draft rule and said to be so.
+        ->and($rows['PF_EE']['after'])->toBeGreaterThan(0)->and($rows['PF_ER']['after'])->toBe($rows['PF_EE']['after'])
+        ->and($compare['complete'])->toBeTrue()->and($compare['provisional'])->toBeTrue()
+        ->and($compare['notes'])->toContain('Statutory amounts come from rule versions still waiting for verification: payroll checks them again before a month is finalised.');
 });
 
 it('shows the salary in force and the new one right under the hike, as it is typed', function () {
@@ -228,7 +232,9 @@ it('tells the salary story since joining: each change, who approved it, and the 
 it('shows the salary in force with its breakup, statutory details and the analysis, as an audited read', function () {
     $panel = Livewire::test(CurrentSalary::class, ['ownerRecord' => $this->employee, 'pageClass' => ViewEmployee::class])->assertOk()
         ->assertSee('Salary assigned')->assertSee('Standard structure')->assertSee('₹6,00,000')->assertSee('₹50,000')->assertSee('Breakup a month')->assertSee('Basic')
-        ->assertSee('Gross pay')->assertSee('Take-home')->assertSee('Total employer contributions')->assertSee('Where ₹50,000 a month goes')
+        // Owner, 2026-11-28: PF admin and the gratuity provision are listed apart, over and above CTC.
+        ->assertSee('Gross pay')->assertSee('Take-home')->assertSee('Employer contributions in CTC')->assertSee('Over and above CTC')->assertSee('Where ₹50,000 a month goes')
+        ->assertSee('Provident fund (employee)')
         ->assertSee('data-statutory-chip="PF"', false)->assertSee('Provident fund')->assertSee('Revisions since joining')->assertSee('Not revised yet')
         ->assertActionVisible('reviseSalary')->assertActionVisible('correctSalary')->assertActionVisible('printBreakup')->assertActionHidden('assignSalary');
     expect($panel->instance()->salary['breakup']['headline']['ctc_annual'])->toBe(600000.0)

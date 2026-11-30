@@ -84,9 +84,9 @@ it("refuses to delete an establishment's last profile when that would hand a fin
     expect(($this->codes)($run))->not->toContain('PF_EE')->not->toContain('ESI_EE')->not->toContain('PT');
 
     // The profile's own window (to June) holds no finalised payroll, but without any profile the company settings
-    // (EPF, ESI, PT and TDS on) would decide September.
+    // (EPF, ESI, PT, LWF and TDS on — LWF by default since 2026-11-28) would decide September.
     expect($this->epf->fresh()->usedByLockedPayroll())->toBeFalse()
-        ->and(fn () => $this->epf->fresh()->delete())->toThrow(RuntimeException::class, 'This would change whether EPF, ESI, PT, TDS applied in Sep 2026')
+        ->and(fn () => $this->epf->fresh()->delete())->toThrow(RuntimeException::class, 'This would change whether EPF, ESI, PT, LWF, TDS applied in Sep 2026')
         ->and(EstablishmentStatutoryProfile::query()->whereKey($this->epf->id)->exists())->toBeTrue();
 });
 

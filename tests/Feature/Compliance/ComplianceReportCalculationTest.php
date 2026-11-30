@@ -34,7 +34,7 @@ beforeEach(function () {
     };
 });
 
-it('computes bonus under the proposed Code on Wages version and marks every result legally unverified', function () {
+it('computes bonus under the Code on Wages version in force, not yet verified, and marks every result legally unverified', function () {
     $standard = statutoryEmployee(240000, $this->establishment, '100200300501');
     $high = statutoryEmployee(900000, $this->establishment, '100200300502');
     $crossing = statutoryEmployee(240000, $this->establishment, '100200300503');
@@ -69,7 +69,7 @@ it('computes bonus under the proposed Code on Wages version and marks every resu
         ->and($c['Reason'])->toContain('crossed the ₹21,000 eligibility ceiling during the year (1 month(s) above)')
         ->and((float) $c['Wages for bonus (after ceiling)'])->toBe(21000.0);
 
-    expect(sheetHas($sheet, 'Calculated with: Statutory bonus — Code on Wages, 2019 (central sphere) v2 (proposed, not in force)'))->toBeTrue()
+    expect(sheetHas($sheet, 'Calculated with: Statutory bonus — Code on Wages, 2019 (central sphere) v2 (review)'))->toBeTrue()
         ->and(collect($sheet)->flatten()->contains(fn ($c) => str_contains((string) $c, 'every determination is legally unverified')))->toBeTrue();
 });
 
@@ -86,13 +86,13 @@ it('measures each month of a year that straddles the change of law under the ver
         ->toContain('needs legal review');
 });
 
-it('refuses to bring the proposed bonus version into force while a parameter is not confirmed from an official source', function () {
+it('refuses to verify the bonus version while a parameter is not confirmed from an official source', function () {
     $rule = ComplianceRule::query()->where('code', 'BONUS')->where('version', 2)->sole();
     $verifications = app(RuleVerifications::class);
     $verifications->attachEvidence($rule, '%PDF-1.4 gazette copy', 'so-4710.pdf', '2026-10-01', 'https://egazette.gov.in/x.pdf', platformAdmin());
 
     expect(fn () => $verifications->verify($rule, platformAdmin(), 'Looks right'))->toThrow(RuntimeException::class, 'eligibility_ceiling')
-        ->and($rule->refresh()->status)->toBe(ComplianceRule::PROPOSED);
+        ->and($rule->refresh()->verification_status)->toBe(ComplianceRule::REVIEW)->and($rule->status)->toBe(ComplianceRule::ACTIVE);
 });
 
 it('decides bonus eligibility outright only under a verified version in force', function () {
@@ -117,16 +117,18 @@ it('applies the fixed-term qualifying service only from the version that states 
     ($this->payroll)(2026, 3);
     ($this->payroll)(2026, 9);
 
-    // FY 2025-26 ends on 31 Mar 2026: GRATUITY v2 (the Code alone) sets no fixed-term minimum, so it is not decided.
+    // FY 2025-26 ends on 31 Mar 2026: GRATUITY v4 (statutory audit R4: IRC s.2(o)(c)) qualifies one year of fixed-term
+    // service; joined 1 Jan 2025, 1 year 3 months by then.
     $before = ($this->rows)('gratuity_register', 'FY:2025')['rows'];
-    expect($before[$fixedTerm->employee_code]['Status'])->toBe('Pending determination')
-        ->and($before[$fixedTerm->employee_code]['Reason'])->toContain('does not state the fixed-term qualifying service');
+    expect($before[$fixedTerm->employee_code]['Status'])->toBe('Legally unverified')
+        ->and($before[$fixedTerm->employee_code]['Reason'])->toContain('Provisionally qualifies (1 year(s) counted, 1 needed, fixed-term)');
 
     // FY 2026-27 ends on 31 Mar 2027: v3 (SS (Central) Rules r.33) qualifies fixed-term service of one year.
-    // Joined 1 Jan 2025: 2 years 3 months, so 2 years counted; 8,000 × 15/26 × 2 = 9,230.77.
+    // Joined 1 Jan 2025: 2 years 3 months, so 2 years counted. On wages under the Code (R4): basic ₹8,000 of ₹18,868
+    // gross → ₹9,434; 9,434 × 15/26 × 2 = 10,885.38.
     $after = ($this->rows)('gratuity_register', 'FY:2026')['rows'];
     expect($after[$fixedTerm->employee_code]['Status'])->toBe('Legally unverified')
         ->and($after[$fixedTerm->employee_code]['Reason'])->toContain('Provisionally qualifies (2 year(s) counted, 1 needed, fixed-term)')
-        ->and((float) $after[$fixedTerm->employee_code]['Gratuity on service so far'])->toBe(9230.77)
+        ->and((float) $after[$fixedTerm->employee_code]['Gratuity on service so far'])->toBe(10885.38)
         ->and($after[$permanent->employee_code]['Reason'])->toContain('Provisionally not yet qualified (2 year(s) counted, 5 needed)');
 });

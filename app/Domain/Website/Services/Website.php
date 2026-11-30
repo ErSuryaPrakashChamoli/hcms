@@ -9,6 +9,7 @@ use App\Domain\Website\Enums\RevisionStatus;
 use App\Domain\Website\Models\WebsiteRevision;
 use App\Domain\Website\Support\SiteContent;
 use App\Domain\Website\Support\SiteDefaults;
+use App\Domain\Website\Support\SiteLink;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +36,10 @@ final class Website
         'footer' => 'Footer',
         'sign_in' => 'Sign-in page',
         'seo' => 'Search engines and sharing',
+        'marketing' => 'Tracking and consent',
+        'blog' => 'Blog settings',
+        'redirects' => 'Redirects',
+        'legal' => 'Legal details',
     ];
 
     /** Files and folders served from public/ that a page slug must never shadow. */
@@ -111,9 +116,36 @@ final class Website
         if (! array_key_exists($area, self::AREAS)) {
             throw new InvalidArgumentException("Unknown website area {$area}.");
         }
+        if ($area === 'blog') {
+            $this->assertBlogBase(trim(mb_strtolower((string) ($value['base'] ?? 'blog')), '/'));
+            $value['base'] = trim(mb_strtolower((string) ($value['base'] ?? 'blog')), '/');
+            $value['per_page'] = max(3, min(24, (int) ($value['per_page'] ?? 9)));
+        }
+        if ($area === 'marketing') {
+            foreach (SiteContent::TRACKERS as $key => $meta) {
+                $id = trim((string) ($value[$key] ?? ''));
+                $id = $key === 'clarity_id' ? mb_strtolower($id) : mb_strtoupper($id);
+                if ($id !== '' && ! preg_match($meta['pattern'], $id)) {
+                    throw new InvalidArgumentException("{$meta['label']}: that does not look like an identifier (e.g. {$meta['example']}).");
+                }
+                if (array_key_exists($key, $value)) {
+                    $value[$key] = $id;
+                }
+            }
+        }
+        if ($area === 'seo') {
+            foreach (array_keys(SiteContent::VERIFICATIONS) as $key) {
+                if (array_key_exists($key, $value)) {
+                    $value[$key] = SiteContent::verificationToken((string) $value[$key]);
+                }
+            }
+            if (array_key_exists('x_handle', $value)) {
+                $value['x_handle'] = ltrim(trim((string) $value['x_handle']), '@');
+            }
+        }
         $this->mutateDraft($actor, function (array $content) use ($area, $value): array {
-            if ($area === 'pages') {
-                $content['pages'] = array_values($value);
+            if ($area === 'pages' || $area === 'redirects') {
+                $content[$area] = array_values($value);
             } else {
                 $content[$area] = $value + ($content[$area] ?? []);
             }
@@ -162,13 +194,20 @@ final class Website
      *
      * @throws InvalidArgumentException with a message for the operator
      */
-    public function savePage(?string $originalSlug, array $page, User $actor): void
+    public function savePage(?string $originalSlug, array $page, User $actor, bool $redirectOld = false): void
     {
         $slug = trim(mb_strtolower((string) ($page['slug'] ?? '')), '/');
         $page['slug'] = $slug;
         $this->assertSlugAllowed($slug);
+        $old = $originalSlug === null ? null : trim($originalSlug, '/');
 
-        $this->mutateDraft($actor, function (array $content) use ($originalSlug, $page, $slug): array {
+        $this->mutateDraft($actor, function (array $content) use ($originalSlug, $page, $slug, $old, $redirectOld): array {
+            // A page now lives here, so a redirect away from this address would never run.
+            $content['redirects'] = array_values(array_filter((array) ($content['redirects'] ?? []),
+                fn ($r) => SiteContent::redirectPath((string) ($r['from'] ?? '')) !== '/'.$slug));
+            if ($redirectOld && $old !== null && $old !== '' && $old !== $slug) {
+                $content['redirects'] = $this->withRedirect($content['redirects'], '/'.$old, '/'.$slug, 'Page moved');
+            }
             $pages = $content['pages'];
             $at = null;
             foreach ($pages as $i => $existing) {
@@ -190,16 +229,253 @@ final class Website
         }, 'pages', 'Page "'.($page['title'] ?? $slug).'"');
     }
 
-    public function deletePage(string $slug, User $actor): void
+    /**
+     * Pages PeopleOS ships with (SiteDefaults) that the draft does not have — tools a release added since the site was
+     * first saved, or default pages an operator removed — as slug => title. Owner, 2026-11-29: the income tax, PF and
+     * statutory bonus calculators reach a site saved before them this way (Website → Pages → Add from library).
+     *
+     * @return array<string, string>
+     */
+    public function libraryPages(): array
+    {
+        $have = array_flip(array_map(fn (array $p) => trim((string) ($p['slug'] ?? ''), '/'), $this->draft()->pages()));
+        $out = [];
+        foreach (SiteDefaults::content()['pages'] as $page) {
+            $slug = trim((string) ($page['slug'] ?? ''), '/');
+            if (! isset($have[$slug])) {
+                $out[$slug] = (string) ($page['title'] ?? $slug);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Add library pages to the draft. With $links, each one is also linked where the default site lists its siblings: in
+     * the header menu column and the feature grid (the Free tools page) that hold pages of its kind — found by the other
+     * links of that column or grid, so a renamed column still gets it; a column or grid the operator removed gets nothing.
+     *
+     * @param  list<string>  $slugs
+     * @return int how many pages were added
+     */
+    public function addLibraryPages(array $slugs, User $actor, bool $links = true): int
+    {
+        $library = collect(SiteDefaults::content()['pages'])->keyBy(fn (array $p) => trim((string) ($p['slug'] ?? ''), '/'));
+        $wanted = array_values(array_intersect(array_map(fn ($s) => trim((string) $s, '/'), $slugs), array_keys($this->libraryPages())));
+        if ($wanted === []) {
+            throw new InvalidArgumentException('Those pages are already on the site.');
+        }
+        $this->mutateDraft($actor, function (array $content) use ($wanted, $library, $links): array {
+            $defaults = SiteDefaults::content();
+            foreach ($wanted as $slug) {
+                $content['pages'][] = $library[$slug];
+                $url = '/'.$slug;
+                // A page now lives here, so a redirect away from this address would never run.
+                $content['redirects'] = array_values(array_filter((array) ($content['redirects'] ?? []), fn ($r) => SiteContent::redirectPath((string) ($r['from'] ?? '')) !== $url));
+                if ($links) {
+                    $content = $this->linkLibraryPage($content, $defaults, $url);
+                }
+            }
+
+            return $content;
+        }, 'pages', 'Added from the library: '.implode(', ', array_map(fn ($s) => '/'.$s, $wanted)));
+
+        return count($wanted);
+    }
+
+    /**
+     * Link $url in the draft's menu column and feature grid that hold its siblings in the default site, and in the
+     * footer's legal links when the default footer lists it there (the Terms & Conditions and Privacy Policy pages).
+     */
+    private function linkLibraryPage(array $content, array $defaults, string $url): array
+    {
+        $urls = fn (array $items) => array_map(fn ($i) => (string) ($i['url'] ?? ''), $items);
+        $legal = collect((array) ($defaults['footer']['legal_links'] ?? []))->firstWhere('url', $url);
+        $stored = array_values(array_filter((array) ($content['footer']['legal_links'] ?? []), 'is_array'));
+        if ($legal !== null && ! in_array($url, $urls($stored), true)) {
+            $content['footer']['legal_links'] = [...$stored, $legal];
+        }
+        foreach ((array) $defaults['header']['menus'] as $menu) {
+            foreach ((array) ($menu['columns'] ?? []) as $column) {
+                $link = collect((array) ($column['links'] ?? []))->firstWhere('url', $url);
+                if ($link === null) {
+                    continue;
+                }
+                $siblings = array_diff($urls((array) $column['links']), [$url]);
+                foreach ($content['header']['menus'] as $m => $stored) {
+                    foreach ((array) ($stored['columns'] ?? []) as $c => $storedColumn) {
+                        $have = $urls((array) ($storedColumn['links'] ?? []));
+                        if (array_intersect($have, $siblings) !== [] && ! in_array($url, $have, true)) {
+                            $content['header']['menus'][$m]['columns'][$c]['links'][] = $link;
+
+                            break 2;
+                        }
+                    }
+                }
+            }
+        }
+        foreach ((array) $defaults['pages'] as $page) {
+            foreach ((array) ($page['blocks'] ?? []) as $block) {
+                if (($block['type'] ?? null) !== 'features' || ($item = collect((array) ($block['data']['items'] ?? []))->firstWhere('url', $url)) === null) {
+                    continue;
+                }
+                $siblings = array_diff($urls((array) $block['data']['items']), [$url]);
+                foreach ($content['pages'] as $p => $stored) {
+                    foreach ((array) ($stored['blocks'] ?? []) as $b => $storedBlock) {
+                        $have = $urls((array) ($storedBlock['data']['items'] ?? []));
+                        if (($storedBlock['type'] ?? null) === 'features' && array_intersect($have, $siblings) !== [] && ! in_array($url, $have, true)) {
+                            $content['pages'][$p]['blocks'][$b]['data']['items'][] = $item;
+
+                            break 2;
+                        }
+                    }
+                }
+            }
+        }
+
+        return $content;
+    }
+
+    public function deletePage(string $slug, User $actor, ?string $redirectTo = null): void
     {
         if (trim($slug, '/') === '') {
             throw new InvalidArgumentException('The home page cannot be removed; hide the site instead (Site and brand).');
         }
-        $this->mutateDraft($actor, function (array $content) use ($slug): array {
+        $redirectTo = filled($redirectTo) ? trim((string) $redirectTo) : null;
+        if ($redirectTo !== null && (! SiteLink::isAllowed($redirectTo) || ! preg_match('~^(/|https?://)~i', $redirectTo))) {
+            throw new InvalidArgumentException('Send visitors to a site path such as /pricing or a full https:// address.');
+        }
+        $this->mutateDraft($actor, function (array $content) use ($slug, $redirectTo): array {
             $content['pages'] = array_values(array_filter($content['pages'], fn (array $p) => trim((string) ($p['slug'] ?? ''), '/') !== trim($slug, '/')));
+            if ($redirectTo !== null && SiteContent::redirectPath($redirectTo) !== '/'.trim($slug, '/')) {
+                $content['redirects'] = $this->withRedirect((array) ($content['redirects'] ?? []), '/'.trim($slug, '/'), $redirectTo, 'Page removed');
+            }
 
             return $content;
-        }, 'pages', "Page /{$slug} removed");
+        }, 'pages', "Page /{$slug} removed".($redirectTo !== null ? " (redirected to {$redirectTo})" : ''));
+    }
+
+    /**
+     * Add (null index) or replace one redirect.
+     *
+     * @param  array{from?: string, to?: string, code?: int|string, note?: string}  $redirect
+     *
+     * @throws InvalidArgumentException with a message for the operator
+     */
+    public function saveRedirect(?int $index, array $redirect, User $actor): void
+    {
+        $from = '/'.trim(trim((string) ($redirect['from'] ?? '')), '/');
+        $to = trim((string) ($redirect['to'] ?? ''));
+        $code = (int) ($redirect['code'] ?? 301) === 302 ? 302 : 301;
+        $note = mb_substr(trim((string) ($redirect['note'] ?? '')), 0, 120);
+        $this->assertRedirect($from, $to, $index);
+
+        $this->mutateDraft($actor, function (array $content) use ($index, $from, $to, $code, $note): array {
+            $list = array_values((array) ($content['redirects'] ?? []));
+            $item = ['from' => $from, 'to' => $to, 'code' => $code, 'note' => $note];
+            if ($index === null || ! array_key_exists($index, $list)) {
+                $list[] = $item;
+            } else {
+                $list[$index] = $item;
+            }
+            $content['redirects'] = $list;
+
+            return $content;
+        }, 'redirects', "{$from} → {$to} ({$code})");
+    }
+
+    public function deleteRedirect(int $index, User $actor): void
+    {
+        $this->mutateDraft($actor, function (array $content) use ($index): array {
+            unset($content['redirects'][$index]);
+            $content['redirects'] = array_values((array) $content['redirects']);
+
+            return $content;
+        }, 'redirects', 'Redirect removed');
+    }
+
+    /** @throws InvalidArgumentException */
+    public function assertRedirect(string $from, string $to, ?int $ignoreIndex = null): void
+    {
+        if ($from === '/' || mb_strlen($from) > 300 || preg_match('/[\s<>"\'`\\\\]/', $from)) {
+            throw new InvalidArgumentException('Type the old address as a path, e.g. /old-page or /blog/2019/hello.html (not the home page).');
+        }
+        $first = explode('/', trim($from, '/'))[0];
+        if (in_array(mb_strtolower($first), $this->reservedSlugs(), true)) {
+            throw new InvalidArgumentException("/{$first} belongs to the workspace and cannot be redirected.");
+        }
+        if ($to === '' || ! SiteLink::isAllowed($to) || ! preg_match('~^(/|https?://)~i', $to)) {
+            throw new InvalidArgumentException('Send visitors to a site path such as /pricing or a full https:// address.');
+        }
+        $draft = $this->draft();
+        $path = SiteContent::redirectPath($from);
+        if ($path === SiteContent::redirectPath($to) && str_starts_with($to, '/')) {
+            throw new InvalidArgumentException('A redirect cannot send an address to itself.');
+        }
+        foreach ($draft->pages() as $page) {
+            if ('/'.trim((string) ($page['slug'] ?? ''), '/') === $path) {
+                throw new InvalidArgumentException('The page “'.($page['title'] ?? '')."” is at {$from}. Move or remove the page first; a page always wins over a redirect.");
+            }
+        }
+        $list = $draft->redirects();
+        foreach ($list as $i => $existing) {
+            if ($i !== $ignoreIndex && SiteContent::redirectPath((string) $existing['from']) === $path) {
+                throw new InvalidArgumentException("{$from} is already redirected (to {$existing['to']}).");
+            }
+        }
+        // Follow the chain from the target: it must never come back to this address.
+        $map = [];
+        foreach ($list as $i => $existing) {
+            if ($i !== $ignoreIndex) {
+                $map[SiteContent::redirectPath((string) $existing['from'])] = (string) $existing['to'];
+            }
+        }
+        $next = $to;
+        for ($hop = 0; $hop < 12 && str_starts_with($next, '/'); $hop++) {
+            $key = SiteContent::redirectPath($next);
+            if ($key === $path) {
+                throw new InvalidArgumentException('That would make a loop: visitors would be sent round in circles.');
+            }
+            if (! array_key_exists($key, $map)) {
+                break;
+            }
+            $next = $map[$key];
+        }
+    }
+
+    /** @throws InvalidArgumentException */
+    public function assertBlogBase(string $base): void
+    {
+        if (! preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $base)) {
+            throw new InvalidArgumentException('The blog address is one word or hyphenated words in lower case, e.g. blog or insights.');
+        }
+        if (in_array($base, $this->reservedSlugs(), true)) {
+            throw new InvalidArgumentException("/{$base} is used by the workspace; choose another blog address.");
+        }
+        foreach ($this->draft()->pages() as $page) {
+            if (explode('/', trim((string) ($page['slug'] ?? ''), '/'))[0] === $base) {
+                throw new InvalidArgumentException('The page “'.($page['title'] ?? '')."” already uses /{$base}; choose another blog address or move that page.");
+            }
+        }
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $list
+     * @return list<array<string, mixed>>
+     */
+    private function withRedirect(array $list, string $from, string $to, string $note): array
+    {
+        $path = SiteContent::redirectPath($from);
+        $list = array_values(array_filter($list, fn ($r) => SiteContent::redirectPath((string) ($r['from'] ?? '')) !== $path));
+        // Anything that pointed at the old address now goes straight to the new one (no chains).
+        foreach ($list as $i => $r) {
+            if (str_starts_with((string) ($r['to'] ?? ''), '/') && SiteContent::redirectPath((string) $r['to']) === $path) {
+                $list[$i]['to'] = $to;
+            }
+        }
+        $list[] = ['from' => $from, 'to' => $to, 'code' => 301, 'note' => $note];
+
+        return $list;
     }
 
     /**
@@ -293,6 +569,10 @@ final class Website
         $first = explode('/', $slug)[0];
         if (in_array($first, $this->reservedSlugs(), true)) {
             throw new InvalidArgumentException("/{$first} is used by the workspace; choose another address.");
+        }
+        $draft = $this->draft();
+        if ($draft->blogEnabled() && $first === $draft->blogBase()) {
+            throw new InvalidArgumentException("/{$first} is the blog's address (Blog settings); choose another address.");
         }
     }
 

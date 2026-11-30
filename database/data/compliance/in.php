@@ -321,11 +321,17 @@ return [
      | (ComplianceRules::resolve() reads active versions only); compliance reports show it, labelled provisional.
      | Each carries the official evidence found and goes to REVIEW; it comes into force only when a second platform
      | administrator verifies it (RuleVerifications::verify() activates it) after attaching the official document.
+     | Owner, 2026-11-29: or a platform administrator puts it in force from its date before that (Compliance rules →
+     | Manage → Put in force), or its entry here is changed to 'active' with an 'in_force_reason' (the sync then puts the
+     | loaded version in force: RuleVerifications::putInForce()). Gratuity v2–v3 and bonus v1–v2 are in force that way.
      | Research: docs/compliance-research/statutory-rule-change-register.md.
      */
     [
+        // Owner, 2026-11-29 ("put bonus in force as well"): in force for its dates, before verification (a database that
+        // loaded it as proposed has it put in force by the sync). Bonus runs still wait for a VERIFIED version.
         'code' => 'BONUS', 'state' => null, 'name' => 'Statutory bonus — Payment of Bonus Act, 1965', 'version' => 1, 'effective_from' => '2014-04-01', 'effective_to' => '2025-11-20',
-        'status' => 'proposed', 'authority' => 'MOLE',
+        'status' => 'active', 'authority' => 'MOLE',
+        'in_force_reason' => 'Owner, 2026-11-29: the Payment of Bonus Act, 1965 governed bonus until 20 Nov 2025 (ceilings ₹21,000 and ₹7,000 from 1 Apr 2014, Act 6 of 2016). Still needs a second platform administrator’s verification.',
         'source' => 'Payment of Bonus Act, 1965 ss.2(13), 8, 10, 11, 12, 19 (as amended by Act 6 of 2016, w.e.f. 1 Apr 2014); repealed by the Code on Wages s.69 from 21 Nov 2025',
         'parameters' => ['eligibility_ceiling' => 21000, 'calculation_ceiling' => 7000, 'calculation_ceiling_rule' => 'max_with_minimum_wage', 'minimum_wage_authority' => 'appropriate_government_scheduled_employment',
             'minimum_rate' => 1 / 12, 'minimum_amount' => 100, 'maximum_rate' => 0.2, 'minimum_days' => 30, 'payment_within_months' => 8, 'applicability_min_persons' => 20],
@@ -355,7 +361,8 @@ return [
     ],
     [
         'code' => 'BONUS', 'state' => null, 'name' => 'Statutory bonus — Code on Wages, 2019 (central sphere)', 'version' => 2, 'effective_from' => '2025-11-21',
-        'status' => 'proposed', 'authority' => 'MOLE',
+        'status' => 'active', 'authority' => 'MOLE',
+        'in_force_reason' => 'Owner, 2026-11-29: the Code on Wages, 2019 replaced the Payment of Bonus Act from 21 Nov 2025 (s.69); S.O. 4711(E) of 25 Aug 2026 sets the ₹21,000 eligibility limit and S.O. 4710(E) the ₹7,000 calculation base, both from 21 Nov 2025. Still needs a second platform administrator’s verification (the eligibility limit is to be read on an official host).',
         'source' => 'Code on Wages, 2019 ss.26–41 (in force 21 Nov 2025, S.O. 5322(E)); S.O. 4711(E) and S.O. 4710(E) of 25 Aug 2026, deemed from 21 Nov 2025; Wages (Central) Rules, 2026 rr.21–28',
         'parameters' => ['eligibility_ceiling' => 21000, 'calculation_ceiling' => 7000, 'calculation_ceiling_rule' => 'max_with_minimum_wage', 'minimum_wage_authority' => 'central_government',
             'minimum_rate' => 1 / 12, 'minimum_amount' => 100, 'maximum_rate' => 0.2, 'minimum_days' => 30, 'payment_within_months' => 8, 'applicability_min_persons' => 20],
@@ -384,8 +391,11 @@ return [
         ],
     ],
     [
+        // Owner, 2026-11-29 ("gratuity still uses the old Act — fix it"): in force from its date, before verification
+        // (a database that loaded it as proposed has it put in force by the sync: RuleVerifications::putInForce()).
         'code' => 'GRATUITY', 'state' => null, 'name' => 'Gratuity — Code on Social Security, 2020', 'version' => 2, 'effective_from' => '2025-11-21',
-        'status' => 'proposed', 'authority' => 'MOLE',
+        'status' => 'active', 'authority' => 'MOLE',
+        'in_force_reason' => 'Owner, 2026-11-29: the Code on Social Security, 2020 has been in force since 21 Nov 2025 (S.O. 5319(E)) and repealed the Payment of Gratuity Act, 1972; payroll and exits follow it from its date. Still needs a second platform administrator’s verification.',
         'source' => 'Code on Social Security, 2020 ss.53–58 (in force 21 Nov 2025, S.O. 5319(E)); ceiling ₹20 lakh saved from the 2018 notification under the Payment of Gratuity Act (s.164(2)(a))',
         'parameters' => ['rate' => 15 / 26 / 12, 'minimum_years' => 5, 'fixed_term_minimum_years' => null, 'ceiling' => 2000000],
         'evidence' => [
@@ -407,8 +417,10 @@ return [
         ],
     ],
     [
+        // Owner, 2026-11-29: in force from its date, before verification (see version 2).
         'code' => 'GRATUITY', 'state' => null, 'name' => 'Gratuity — Code on Social Security with the SS (Central) Rules, 2026', 'version' => 3, 'effective_from' => '2026-05-08',
-        'status' => 'proposed', 'authority' => 'MOLE',
+        'status' => 'active', 'authority' => 'MOLE',
+        'in_force_reason' => 'Owner, 2026-11-29: the Social Security (Central) Rules, 2026 (G.S.R. 344(E), 8 May 2026) apply from their date: fixed-term employees qualify after one year (r.33(1)(a)). Still needs a second platform administrator’s verification.',
         'source' => 'Code on Social Security, 2020 ss.53–58; Social Security (Central) Rules, 2026 (G.S.R. 344(E), 8 May 2026) r.33(1)(a) 2nd proviso',
         'parameters' => ['rate' => 15 / 26 / 12, 'minimum_years' => 5, 'fixed_term_minimum_years' => 1, 'ceiling' => 2000000],
         'evidence' => [
@@ -431,7 +443,7 @@ return [
     ],
     [
         'code' => 'LWF', 'state' => 'KA', 'name' => 'Labour welfare fund – Karnataka (Act 05 of 2025)', 'version' => 2, 'effective_from' => '2025-01-10',
-        'status' => 'proposed', 'authority' => 'KLWB',
+        'status' => 'active', 'in_force_reason' => 'Owner, 2026-11-29 (statutory audit R7, AUD-22): confirmed on 29 Nov 2026 against the Karnataka Gazette of 10-01-2025 (Karnataka Labour Welfare Fund (Amendment) Act 05 of 2025): ₹50 employee and ₹100 employer a year. In force from its date before verification; still needs a second platform administrator’s verification.', 'authority' => 'KLWB',
         'source' => 'Karnataka Labour Welfare Fund (Amendment) Act, 2024 (Karnataka Act 05 of 2025), DPAL 60 SHASANA 2024 dated 10-01-2025, amending s.7A(2)',
         'parameters' => ['months' => [12], 'employee_amount' => 50, 'employer_amount' => 100, 'wage_ceiling' => null],
         'evidence' => [
@@ -454,26 +466,26 @@ return [
     ],
     [
         'code' => 'LWF', 'state' => 'HR', 'name' => 'Labour welfare fund – Haryana (0.2% up to ₹25)', 'version' => 2, 'effective_from' => '2020-01-01', 'effective_to' => '2022-12-31',
-        'status' => 'proposed', 'authority' => 'HLWB', 'corrects_version' => 1,
+        'status' => 'active', 'in_force_reason' => 'Owner, 2026-11-29 (statutory audit R7, AUD-22): confirmed on 29 Nov 2026 against the Haryana Labour Welfare Board rate table (hrylabour.gov.in) and Haryana Act 18 of 2019: 0.2% of wages up to the cap, employer twice the employee. The law applies from 1 Apr 2019 (this version from 2020). In force before verification; still needs a second platform administrator’s verification.', 'authority' => 'HLWB', 'corrects_version' => 1,
         'correction_reason' => 'v1 stores flat ₹31 / ₹62; the Act (s.9A(1) as substituted by Haryana Act 18 of 2019) levies 0.2% of wages up to a limit (₹25 from April 2019), the employer paying twice.',
         'source' => 'Punjab Labour Welfare Fund Act, 1965 (Haryana) s.9A(1), as substituted by Haryana Act No. 18 of 2019',
         'parameters' => ['months' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 'employee_rate' => 0.002, 'employee_cap' => 25, 'employer_multiplier' => 2, 'wage_ceiling' => null],
     ],
     [
         'code' => 'LWF', 'state' => 'HR', 'name' => 'Labour welfare fund – Haryana (0.2% up to ₹31)', 'version' => 3, 'effective_from' => '2023-01-01', 'effective_to' => '2024-12-31',
-        'status' => 'proposed', 'authority' => 'HLWB',
+        'status' => 'active', 'in_force_reason' => 'Owner, 2026-11-29 (statutory audit R7, AUD-22): confirmed on 29 Nov 2026 against the Haryana Labour Welfare Board rate table: 0.2% of wages up to ₹31, employer twice. In force before verification; still needs a second platform administrator’s verification.', 'authority' => 'HLWB',
         'source' => 'Punjab LWF Act, 1965 (Haryana) s.9A(1); limit ₹31 from January 2023 (HLWB/REV/2023/2733-2982 dated 27-06-2023)',
         'parameters' => ['months' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 'employee_rate' => 0.002, 'employee_cap' => 31, 'employer_multiplier' => 2, 'wage_ceiling' => null],
     ],
     [
         'code' => 'LWF', 'state' => 'HR', 'name' => 'Labour welfare fund – Haryana (0.2% up to ₹34)', 'version' => 4, 'effective_from' => '2025-01-01', 'effective_to' => '2025-12-31',
-        'status' => 'proposed', 'authority' => 'HLWB',
+        'status' => 'active', 'in_force_reason' => 'Owner, 2026-11-29 (statutory audit R7, AUD-22): confirmed on 29 Nov 2026 against the Haryana Labour Welfare Board rate table: 0.2% of wages up to ₹34, employer twice. In force before verification; still needs a second platform administrator’s verification.', 'authority' => 'HLWB',
         'source' => 'Punjab LWF Act, 1965 (Haryana) s.9A(1); limit ₹34 from January 2025 (HLWB/REV/2025/1306-1530 dated 07-03-2025)',
         'parameters' => ['months' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 'employee_rate' => 0.002, 'employee_cap' => 34, 'employer_multiplier' => 2, 'wage_ceiling' => null],
     ],
     [
         'code' => 'LWF', 'state' => 'HR', 'name' => 'Labour welfare fund – Haryana (0.2% up to ₹35)', 'version' => 5, 'effective_from' => '2026-01-01',
-        'status' => 'proposed', 'authority' => 'HLWB',
+        'status' => 'active', 'in_force_reason' => 'Owner, 2026-11-29 (statutory audit R7, AUD-22): confirmed on 29 Nov 2026 against the Haryana Labour Welfare Board rate table: 0.2% of wages up to ₹35 from January 2026, employer twice. In force before verification; still needs a second platform administrator’s verification.', 'authority' => 'HLWB',
         'source' => 'Punjab LWF Act, 1965 (Haryana) s.9A(1) and (2); limit ₹35 from 01-01-2026 (HLWB/REV/2026/3436 dated 08-05-2026)',
         'parameters' => ['months' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 'employee_rate' => 0.002, 'employee_cap' => 35, 'employer_multiplier' => 2, 'wage_ceiling' => null],
         'evidence' => [
@@ -497,7 +509,7 @@ return [
     ],
     [
         'code' => 'PT', 'state' => 'WB', 'name' => 'Professional tax – West Bengal (slabs from 1 October 2026)', 'version' => 2, 'effective_from' => '2026-10-01',
-        'status' => 'proposed', 'authority' => 'WB_COMTAX',
+        'status' => 'active', 'in_force_reason' => 'Owner, 2026-11-29 (statutory audit R7, AUD-23): notification 1406-F.T. (comtax.wb.gov.in) brought the new s.3(2) schedule into force on 1 Oct 2026, so the 2013 table has no legal basis after 30 Sep 2026; the slabs follow draft 1407-F.T. (final 1607-F.T. read from secondary sources only — attach its gazette copy at verification). In force before verification; still needs a second platform administrator’s verification.', 'authority' => 'WB_COMTAX',
         'source' => 'WB State Tax on Professions, Trades, Callings and Employments Act, 1979 s.3(2A) (WB Finance Act, 2026, notification 756-L of 07-08-2026); draft Schedule 1407-F.T. of 18-08-2026; final 1607-F.T. of 16-09-2026 (not retrieved)',
         'parameters' => ['slabs' => [[20000, 0], [30000, 100], [50000, 140], [100000, 170], [null, 208]]],
         'evidence' => [
@@ -517,7 +529,7 @@ return [
     ],
     [
         'code' => 'PT', 'state' => 'KL', 'name' => 'Professional tax – Kerala (half-yearly slabs from 1 October 2024, monthly equivalent)', 'version' => 2, 'effective_from' => '2024-10-01',
-        'status' => 'proposed', 'authority' => 'KL_LSGD',
+        'status' => 'active', 'in_force_reason' => 'Owner, 2026-11-29 (statutory audit R7, AUD-23): confirmed on 29 Nov 2026 against G.O.(Rt) 1149/2024/LSGD (rates from 1 Oct 2024). In force before verification; still needs a second platform administrator’s verification.', 'authority' => 'KL_LSGD',
         'source' => 'G.O.(Rt) No. 1149/2024/LSGD dated 27-06-2024 (Kerala Panchayat Raj Act, 1994 s.204; Kerala Municipality Act, 1994); half-yearly income bands and tax shown per month (÷ 6)',
         'parameters' => ['slabs' => [[1999, 0], [2999, 53.33], [4999, 75], [7499, 100], [16666, 125], [20833, 166.67], [null, 208.33]]],
         'evidence' => [
@@ -535,4 +547,156 @@ return [
             'notes' => 'Aggregate income excludes HRA, CCA, conveyance and travelling allowance (s.204(3)); payroll applies the slabs to gross — legal review. Payment before the end of August and February (panchayats).',
         ],
     ],
+    /*
+     | 2026-11-28 (owner: "PT as per the latest rules, state-wise; a state without it is not applicable"). Research of
+     | 28 Nov 2026 (every state and UT; sources in docs/compliance/pt-lwf.md): 20 states levy professional tax on
+     | salaries. These are the ten that had NO rule version, so payroll deducted nothing there and raised a missing-rule
+     | exception. Published `active` like every other first version (DRAFT: production finalisation stays blocked until a
+     | second platform administrator verifies each). Meghalaya is left out: its notified schedule is not found and the
+     | sources conflict. `basis` / `deduction_months` / `month_slabs` / `min_annual_salary`: StatutoryEngine::professionalTax.
+     */
+    ['code' => 'PT', 'state' => 'AS', 'name' => 'Professional tax – Assam', 'version' => 1, 'effective_from' => '2025-04-02', 'authority' => 'STATE_PT',
+        'source' => 'Assam Professions, Trades, Callings and Employments Taxation Act, 1947 Schedule entry 1; notification eCF No.169350/124 (Assam Gazette Ex. No.139, 02-04-2025)',
+        'notes' => 'Official gazette read 28-11-2026 (tax.assam.gov.in). Persons above 60 exempt per notification FTX.76/2006/2 (title only): not modelled — switch PT off for them.',
+        'parameters' => ['slabs' => [[15000, 0], [24999.99, 180], [null, 208]]]],
+    ['code' => 'PT', 'state' => 'BR', 'name' => 'Professional tax – Bihar (annual, from the September salary)', 'version' => 1, 'effective_from' => '2011-05-27', 'authority' => 'STATE_PT',
+        'source' => 'Bihar Tax on Professions, Trades, Callings and Employments Act, 2011 s.4 and Schedule; Bihar Professional Tax Rules, 2011 r.5 (deduct from the September salary)',
+        'notes' => 'Secondary sources for the Schedule. Annual salary bands; the whole year\'s tax is deducted from the September salary (r.5(1)). A liability arising after September or an increase is deducted from the February salary (r.5(4)): not automated — add it as a payroll adjustment.',
+        'parameters' => ['basis' => 'annual', 'slabs' => [[300000, 0], [500000, 1000], [1000000, 2000], [null, 2500]], 'deduction_months' => [9]]],
+    ['code' => 'PT', 'state' => 'JH', 'name' => 'Professional tax – Jharkhand (annual, spread monthly)', 'version' => 1, 'effective_from' => '2012-02-01', 'authority' => 'STATE_PT',
+        'source' => 'Jharkhand Tax on Professions, Trades, Callings and Employments Act, 2011 Schedule entry 1 (annual salary); Rules, 2012',
+        'notes' => 'Secondary sources for the slabs. The Act fixes quarterly deposit and no deduction month, so the annual tax is spread over the months.',
+        'parameters' => ['basis' => 'annual', 'slabs' => [[300000, 0], [500000, 1200], [800000, 1800], [1000000, 2100], [null, 2500]]]],
+    ['code' => 'PT', 'state' => 'MN', 'name' => 'Professional tax – Manipur (annual, monthly instalments)', 'version' => 1, 'effective_from' => '2012-08-31', 'authority' => 'STATE_PT',
+        'source' => 'Manipur Professions, Trades, Callings and Employments Taxation Act, 1981 (Eighth Amendment, 2012) Schedule; Rules, 1982',
+        'notes' => 'Secondary sources. Deducted in equal monthly instalments. A Ninth Amendment Act (gazette 06-03-2020) has not been read: check before verifying.',
+        'parameters' => ['basis' => 'annual', 'slabs' => [[50000, 0], [75000, 1200], [100000, 2000], [125000, 2400], [null, 2500]]]],
+    ['code' => 'PT', 'state' => 'MZ', 'name' => 'Professional tax – Mizoram', 'version' => 1, 'effective_from' => '2024-07-11', 'authority' => 'STATE_PT',
+        'source' => 'Mizoram Professions, Trades, Callings and Employments Taxation Act, 1995; notification J.17011/1/2017-TAX dated 11-07-2024 (schedule)',
+        'notes' => 'Official schedule (2024). The commencement is taken as the notification date.',
+        'parameters' => ['slabs' => [[5000, 0], [8000, 75], [10000, 120], [12000, 150], [15000, 180], [20000, 195], [null, 208]]]],
+    ['code' => 'PT', 'state' => 'NL', 'name' => 'Professional tax – Nagaland', 'version' => 1, 'effective_from' => '2013-01-09', 'authority' => 'STATE_PT',
+        'source' => 'Nagaland Professions, Trades, Callings and Employments Taxation Act, 1968 (4th Amendment 2012, gazette 09-01-2013); Commissioner of Taxes rate sheet',
+        'notes' => 'Secondary sources; bands "below 4,000 / 4,000–4,999 / … / 12,000 and above".',
+        'parameters' => ['slabs' => [[3999.99, 0], [4999.99, 35], [6999.99, 75], [8999.99, 110], [11999.99, 180], [null, 208]]]],
+    ['code' => 'PT', 'state' => 'PB', 'name' => 'Punjab State Development Tax (in place of professional tax)', 'version' => 1, 'effective_from' => '2025-04-01', 'authority' => 'STATE_PT',
+        'source' => 'Punjab State Development Tax Act, 2018 s.4 and Schedule S.No.1 (₹200 a month on salaried persons); PSDT (Amendment) Act, 2025',
+        'notes' => 'Secondary sources; legal review. Payable only where the year\'s taxable income exceeds the income-tax exemption limit: approximated as a year\'s salary above ₹4,75,000 (new regime: ₹4,00,000 + ₹75,000 standard deduction) or ₹3,00,000 (old regime: ₹2,50,000 + ₹50,000). Senior citizens exempt (2025): switch PT off for them.',
+        'parameters' => ['slabs' => [[null, 200]], 'min_annual_salary' => ['new' => 475000, 'old' => 300000]]],
+    ['code' => 'PT', 'state' => 'PY', 'name' => 'Professional tax – Puducherry (half-yearly)', 'version' => 1, 'effective_from' => '2017-05-17', 'authority' => 'STATE_PT',
+        'source' => 'Puducherry Municipalities Act, 1973 ss.144–151 (Schedule IV as substituted 2017); Profession Tax Rules, 1976; G.O.Ms.No.24/F3/2017 dated 04-07-2017',
+        'notes' => 'Official G.O. (finance.py.gov.in). Half-year income bands (minimum rates; the local body may levy more within ₹2,500 a year), one deduction per half-year: September and March.',
+        'parameters' => ['basis' => 'half_yearly', 'slabs' => [[99999, 0], [200000, 250], [300000, 500], [400000, 750], [500000, 1000], [null, 1250]], 'deduction_months' => [9, 3]]],
+    ['code' => 'PT', 'state' => 'SK', 'name' => 'Professional tax – Sikkim', 'version' => 1, 'effective_from' => '2006-04-01', 'authority' => 'STATE_PT',
+        'source' => 'Sikkim Tax on Professions, Trades, Callings and Employments Act, 2006 Schedule; Rules, 2006',
+        'notes' => 'The gazette column is headed "Rate of tax (Proposal)"; secondary sources confirm the rates.',
+        'parameters' => ['slabs' => [[20000, 0], [30000, 125], [40000, 150], [null, 200]]]],
+    ['code' => 'PT', 'state' => 'TR', 'name' => 'Professional tax – Tripura', 'version' => 1, 'effective_from' => '2018-07-25', 'authority' => 'STATE_PT',
+        'source' => 'Tripura Professions, Trades, Callings and Employments Taxation Act, 1997; Rules, 1998; notification on revision of rate (salary and wage earners), 2018',
+        'notes' => 'Official notification (taxes.tripura.gov.in).',
+        'parameters' => ['slabs' => [[7500, 0], [15000, 150], [null, 208]]]],
+    /*
+     | 2026-11-28: corrections of versions in force, PREPARED FOR REVIEW (`proposed`, as the 2026-10-26 block above):
+     | payroll keeps the version in force until a second platform administrator verifies these.
+     */
+    ['code' => 'PT', 'state' => 'TN', 'name' => 'Professional tax – Tamil Nadu (Greater Chennai rates from 1 October 2024, half-yearly)', 'version' => 2, 'effective_from' => '2024-10-01',
+        'status' => 'active', 'in_force_reason' => 'Owner, 2026-11-29 (statutory audit R7, AUD-23): confirmed on 29 Nov 2026 against the Greater Chennai Corporation release of 04-08-2026: half-yearly ₹180 / 425 / 930 / 1,025 / 1,250 from October 2024, deducted with the August and January pay. Other local bodies may differ. In force before verification; still needs a second platform administrator’s verification.', 'authority' => 'STATE_PT',
+        'source' => 'TN Urban Local Bodies Act, 1998 ss.117-B, 117-C; TN Urban Local Bodies Rules, 2023 rr.277–278; Greater Chennai Corporation revised rates (council resolution No.574/2024)',
+        'notes' => 'Secondary sources. Half-year income: nil to ₹21,000; ₹180; ₹425; ₹930; ₹1,025; ₹1,250 above ₹75,000 (were 135 / 315 / 690). Deducted from the August and January pay bills (r.277). Chennai rates: other local bodies notify their own within ₹1,250 a half-year.',
+        'parameters' => ['basis' => 'half_yearly', 'slabs' => [[21000, 0], [30000, 180], [45000, 425], [60000, 930], [75000, 1025], [null, 1250]], 'deduction_months' => [8, 1]]],
+    ['code' => 'PT', 'state' => 'MP', 'name' => 'Professional tax – Madhya Pradesh (12th-month amounts per band)', 'version' => 2, 'effective_from' => '2018-04-01',
+        'status' => 'active', 'in_force_reason' => 'Owner, 2026-11-29 (statutory audit R7, AUD-23): confirmed on 29 Nov 2026 against the MP Vritti Kar Adhiniyam schedule as amended by MP Act 20 of 2018: ₹2,000 a year in the band, i.e. ₹166 a month and ₹174 in March (v1\'s ₹167 a month came to ₹2,004). In force before verification; still needs a second platform administrator’s verification.', 'authority' => 'STATE_PT', 'corrects_version' => 1,
+        'correction_reason' => 'v1 deducts ₹167 a month in the ₹3–4 lakh band (₹2,004 a year, above the ₹2,000 in the Schedule); the law is ₹166 with ₹174 in the 12th month, and ₹208 with ₹212 in the top band.',
+        'source' => 'MP Vritti Kar Adhiniyam, 1995 Schedule entry 1 as substituted by Act 20 of 2018; Vritti Kar Niyam, 1995',
+        'parameters' => ['slabs' => [[18750, 0], [25000, 125], [33333.33, 166], [null, 208]], 'month_slabs' => [3 => [[18750, 0], [25000, 125], [33333.33, 174], [null, 212]]]]],
+    /*
+     | 2026-11-28 (owner: "add LWF as per the latest rules, state-wise; a state without it is not applicable"). Research of
+     | 28 Nov 2026: 16 states and UTs have a payroll labour welfare fund contribution; these nine had NO rule version, so
+     | nothing was deducted there. Published `active` like the other first versions (DRAFT until verified). No state has a
+     | general wage ceiling: supervisory and managerial staff are excluded by their role — switch LWF off on the employee.
+     | Months = the wage months the contribution is deducted from.
+     */
+    ['code' => 'LWF', 'state' => 'AP', 'name' => 'Labour welfare fund – Andhra Pradesh', 'version' => 1, 'effective_from' => '2015-04-23', 'authority' => 'STATE_LWF',
+        'source' => 'A.P. Labour Welfare Fund Act, 1987 s.10(1) as amended by A.P. Act 7 of 2015 (₹30 employee, ₹70 employer a year); G.O.Ms. No. 7 of 22-04-2015',
+        'notes' => 'Act text official; commencement date from a secondary source. Annual, employees on the register on 31 December, paid by 31 January (Form F).',
+        'parameters' => ['months' => [12], 'employee_amount' => 30, 'employer_amount' => 70, 'wage_ceiling' => null]],
+    ['code' => 'LWF', 'state' => 'CH', 'name' => 'Labour welfare fund – Chandigarh', 'version' => 1, 'effective_from' => '2018-04-10', 'authority' => 'STATE_LWF',
+        'source' => 'Punjab Labour Welfare Fund Act, 1965 as extended to Chandigarh by MHA G.S.R. 353(E), 10-04-2018 (Punjab Act 32 of 2014: ₹5 / ₹20 a month)',
+        'notes' => 'Secondary source for the extension. Deducted monthly, paid by 15 October and 15 April. A Punjab amendment reaches Chandigarh only through a separate MHA notification.',
+        'parameters' => ['months' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 'employee_amount' => 5, 'employer_amount' => 20, 'wage_ceiling' => null]],
+    ['code' => 'LWF', 'state' => 'CG', 'name' => 'Labour welfare fund – Chhattisgarh', 'version' => 1, 'effective_from' => '2015-01-01', 'authority' => 'STATE_LWF',
+        'source' => 'Chhattisgarh Shram Kalyan Nidhi Adhiniyam, 1982 s.9; Rules, 1984 (₹15 employee, ₹45 employer a half-year)',
+        'notes' => 'Secondary sources (all agree on ₹15 / ₹45); the rate notification and its date were not found — the effective date is a placeholder. Registers on 30 June and 31 December; paid before 15 July and 15 January.',
+        'parameters' => ['months' => [6, 12], 'employee_amount' => 15, 'employer_amount' => 45, 'wage_ceiling' => null]],
+    ['code' => 'LWF', 'state' => 'GA', 'name' => 'Labour welfare fund – Goa', 'version' => 1, 'effective_from' => '2015-08-28', 'authority' => 'STATE_LWF',
+        'source' => 'Goa Labour Welfare Fund Act, 1986 s.14(1) as substituted by the Goa LWF (Amendment) Act, 2015 (Gazette Series I No. 22, 28-08-2015); Goa LWF Rules, 1990 r.4',
+        'notes' => 'Official Act: ₹120 employee and ₹360 employer a year, in two halves. The Labour Department page still shows ₹10 / ₹30 a half-year (stale). Due 31 July and 31 January.',
+        'parameters' => ['months' => [6, 12], 'employee_amount' => 60, 'employer_amount' => 180, 'wage_ceiling' => null]],
+    ['code' => 'LWF', 'state' => 'KL', 'name' => 'Labour welfare fund – Kerala (shops and commercial establishments fund)', 'version' => 1, 'effective_from' => '2022-09-01', 'authority' => 'STATE_LWF',
+        'source' => 'Kerala Shops and Commercial Establishments Workers\' Welfare Fund Act, 2006; GO(P) No. 41/2022/LBR dated 19-05-2022 (₹50 each a month from 01-09-2022)',
+        'notes' => 'Secondary source. Kerala runs two funds: this one covers shops and commercial establishments (offices, IT); factories, plantations and motor transport fall under the Kerala LWF Act, 1975 (₹45 each a half-year, June and December, official). One rule per state: establishments under the 1975 Act need a separate decision.',
+        'parameters' => ['months' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 'employee_amount' => 50, 'employer_amount' => 50, 'wage_ceiling' => null]],
+    ['code' => 'LWF', 'state' => 'MP', 'name' => 'Labour welfare fund – Madhya Pradesh (₹10 / ₹30)', 'version' => 1, 'effective_from' => '2015-01-01', 'effective_to' => '2026-01-29', 'authority' => 'STATE_LWF',
+        'source' => 'M.P. Shram Kalyan Nidhi Adhiniyam, 1982 s.9 (₹10 employee, ₹30 employer a half-year)',
+        'notes' => 'Secondary sources; the earlier rate, until the notification of 28-01-2026. The effective date is a placeholder.',
+        'parameters' => ['months' => [6, 12], 'employee_amount' => 10, 'employer_amount' => 30, 'wage_ceiling' => null]],
+    ['code' => 'LWF', 'state' => 'MP', 'name' => 'Labour welfare fund – Madhya Pradesh (₹10 / ₹50 from 30 January 2026)', 'version' => 2, 'effective_from' => '2026-01-30', 'authority' => 'STATE_LWF',
+        'source' => 'M.P. Shram Kalyan Nidhi Adhiniyam, 1982 s.9; notification F. LAB-8-0003-2025-Sec-1-XVI (LAB), 28-01-2026, MP Rajpatra Part 1, 30-01-2026',
+        'notes' => 'Secondary source (read from the Rajpatra). Employer at least ₹2,500 a half-year per establishment: a return-level top-up, not on the employee. Paid before 15 July and 15 January.',
+        'parameters' => ['months' => [6, 12], 'employee_amount' => 10, 'employer_amount' => 50, 'wage_ceiling' => null]],
+    ['code' => 'LWF', 'state' => 'OD', 'name' => 'Labour welfare fund – Odisha', 'version' => 1, 'effective_from' => '2015-01-01', 'authority' => 'STATE_LWF',
+        'source' => 'Odisha Labour Welfare Fund Act, 1996 s.10; Odisha LWF Rules, 2015 r.6 (₹20 employee, ₹40 employer a year; paid before 15 January and 15 July)',
+        'notes' => 'Annual amounts confirmed (Odisha I&PR release 23-06-2025); the half-yearly split (₹10 / ₹20 in June and December) follows the two payment dates — no Board circular confirms it. The effective date is a placeholder.',
+        'parameters' => ['months' => [6, 12], 'employee_amount' => 10, 'employer_amount' => 20, 'wage_ceiling' => null]],
+    ['code' => 'LWF', 'state' => 'PB', 'name' => 'Labour welfare fund – Punjab', 'version' => 1, 'effective_from' => '2015-01-01', 'authority' => 'STATE_LWF',
+        'source' => 'Punjab Labour Welfare Fund Act, 1965 s.9-A(1) as amended by Punjab Act 32 of 2014 (₹5 employee, ₹20 employer a month)',
+        'notes' => 'The effective date is a placeholder. The Punjab LWF (Amendment) Bill, 2025 (₹10 / ₹40) passed the Assembly in July 2025; no assent or gazette found by 28-11-2026 — publish it as a new version when notified.',
+        'parameters' => ['months' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 'employee_amount' => 5, 'employer_amount' => 20, 'wage_ceiling' => null]],
+    ['code' => 'LWF', 'state' => 'WB', 'name' => 'Labour welfare fund – West Bengal', 'version' => 1, 'effective_from' => '2024-11-19', 'authority' => 'STATE_LWF',
+        'source' => 'West Bengal Labour Welfare Fund Act, 1974 s.9; notification No. Labr/576641/2024/LC-LW/MW dated 19-11-2024 (employer ₹30, employee ₹3 a half-year)',
+        'notes' => 'Official notification (labour.wb.gov.in). Employee share only from the June and December wages (s.9(4)); paid before 15 July and 15 January. Some sources date the change from 1 Jan 2024.',
+        'parameters' => ['months' => [6, 12], 'employee_amount' => 3, 'employer_amount' => 30, 'wage_ceiling' => null]],
+    // Owner, 2026-11-29 ("what if the law changes"): the Labour Codes' definition of wages as a dated rule, so a change
+    // to it is a new version (Compliance rules → Law change) instead of a release. Read by App\Domain\Payroll\Support\CodeWages
+    // for PF wages, ESI coverage and contributions and the gratuity provision. Same values as peopleos.payroll.code_wages.
+    ['code' => 'CODE_WAGES', 'state' => null, 'name' => 'Wages under the Labour Codes', 'version' => 1, 'effective_from' => '2025-11-21', 'authority' => 'MOLE',
+        'source' => 'Code on Social Security, 2020 s.2(88) and Code on Wages, 2019 s.2(y), in force 21-11-2025 (S.O. 5319(E) of 21-11-2025); MoLE FAQs 30-12-2025 Q2/Q4/Q7; EPFO wage-ceiling FAQ Q25-Q26',
+        'notes' => 'Wages = basic pay + dearness allowance + retaining allowance, plus the other remuneration above one-half of all remuneration: the greater of the core and half of the total. The administrative reading (MoLE, EPFO, ESIC) counts every other allowance only through the add-back.',
+        'parameters' => ['core' => ['basic', 'da', 'retaining'], 'share' => 0.5]],
+    // 2026-11-29 statutory audit (owner-approved R1, R3, R4, R5): corrected versions. Each is in force from its date
+    // before verification, like every version payroll uses today, and still needs a second platform administrator's
+    // verification against the official text. Research: docs/compliance-research/2026-11-29-baseline-audit/.
+    ['code' => 'EPF', 'state' => null, 'name' => 'Employees Provident Fund — wage ceiling ₹25,000 (EDLI ceiling and administration minimum corrected)', 'version' => 3,
+        'effective_from' => '2026-09-17', 'authority' => 'EPFO', 'corrects_version' => 2,
+        'correction_reason' => 'Statutory audit 29 Nov 2026 (AUD-03, AUD-04; owner-approved R3): EDLI contributions are on wages up to the s.2(89) ceiling, ₹25,000 from 17 Sep 2026 (EDLI Scheme 2026 para 5(1) with S.O. 5109(E); EPFO wage-ceiling FAQ Q5, Q13), not ₹15,000; the administration charges minimum is ₹500 a month per establishment with at least one contributing member (₹75 without), not per employee (EPFO FAQ Q13; S.O. 2011(E) of 2018).',
+        'source' => 'Code on Social Security, 2020 s.2(89); S.O. 5109(E) of 17 Sep 2026; EPF Scheme 2026 para 18; EDLI Scheme 2026 para 5; S.O. 2011(E) of 2018 (administration charges)',
+        'parameters' => ['employee_rate' => 0.12, 'employer_rate' => 0.12, 'eps_rate' => 0.0833, 'eps_wage_ceiling' => 25000, 'wage_ceiling' => 25000, 'edli_rate' => 0.005, 'edli_wage_ceiling' => 25000,
+            'admin_rate' => 0.005, 'admin_minimum' => 500, 'admin_minimum_without_members' => 75, 'admin_minimum_scope' => 'establishment', 'round' => 'nearest']],
+    ['code' => 'ESI', 'state' => null, 'name' => 'Employees State Insurance (with persons with disability, the ₹176 exemption and contribution periods)', 'version' => 2,
+        'effective_from' => '2019-07-01', 'authority' => 'ESIC', 'corrects_version' => 1,
+        'correction_reason' => 'Statutory audit 29 Nov 2026 (AUD-02; owner-approved R1): v1 left out provisions in force — coverage up to ₹25,000 for a person with disability (second proviso to r.50 of the ESI (Central) Rules 1950; S.O. 6339(E) from 21 Nov 2026); no employee share at an average daily wage up to ₹176 (r.52; S.O. 6338(E)), the daily wage being the month\'s rate ÷ 26 (SS (Central) Rules 2026 r.2(1)(h)); contributions continuing to the end of the contribution period once covered (old r.50 first proviso; MoLE FAQ 124 — guidance after 21 Nov 2026); no employer share for three years for a person with disability, borne by the Central Government (SS (Central) Rules 2026 r.19(2)–(3)).',
+        'source' => 'SS (Central) Rules 2026 r.19 (rates, rounding, disability relief), r.2(1)(h); S.O. 6339(E) and S.O. 6338(E) of 20 Nov 2026; ESI (General) Regulations 2026 reg 5 (contribution periods); MoLE FAQs (25 Oct 2026) 124',
+        'parameters' => ['employee_rate' => 0.0075, 'employer_rate' => 0.0325, 'wage_ceiling' => 21000, 'round' => 'ceil', 'contribution_periods' => [[4, 9], [10, 3]],
+            'disability_wage_ceiling' => 25000, 'employee_exempt_daily_average_wage' => 176, 'daily_wage_divisor' => 26, 'continue_to_period_end' => true, 'disability_employer_relief_years' => 3]],
+    ['code' => 'GRATUITY', 'state' => null, 'name' => 'Gratuity — Code on Social Security, 2020 (fixed-term after one year)', 'version' => 4,
+        'effective_from' => '2025-11-21', 'authority' => 'MOLE', 'corrects_version' => 2,
+        'correction_reason' => 'Statutory audit 29 Nov 2026 (AUD-06; owner-approved R4): a fixed-term employee is eligible for gratuity after one year of service, pro rata (Industrial Relations Code s.2(o)(c), in force 21 Nov 2025; Code on Social Security s.53(1) second proviso; MoLE FAQs 75, 76, 127); v2 left the minimum blank.',
+        'source' => 'Code on Social Security, 2020 ss.53–58 (in force 21 Nov 2025, S.O. 5319(E)); Industrial Relations Code, 2020 s.2(o)(c) (S.O. 5320(E)); ceiling ₹20 lakh (S.O. 1420(E) of 2018, saved by s.164(2)(a))',
+        'parameters' => ['rate' => 15 / 26 / 12, 'minimum_years' => 5, 'fixed_term_minimum_years' => 1, 'ceiling' => 2000000]],
+    ['code' => 'TDS', 'state' => null, 'name' => 'Income tax on salary – Tax Year 2026-27 (Income-tax Act, 2025, s.392(1); age slabs, 80D and 80CCD(2) limits, surcharge relief)', 'version' => 4,
+        'effective_from' => '2026-04-01', 'authority' => 'INCOME_TAX', 'corrects_version' => 3,
+        'correction_reason' => 'Statutory audit 29 Nov 2026 (AUD-07; owner-approved R5): marginal relief on surcharge (Finance Act 2026 Part III Para F, Table 2); old-regime slabs for ages 60–79 and 80+ (Part III Para A (II), (III)); 80D / s.126 ₹25,000 for self and family plus ₹25,000 for parents, ₹50,000 each for senior citizens, check-up ₹5,000 within; employer NPS 80CCD(2) / s.124 up to 10% of basic + DA in the old regime (private employers) and 14% in the new; citations: s.3(10)(ii) and s.3(16) of the Finance Act 2026, new-regime rates in s.202(1) of the 2025 Act.',
+        'source' => 'Income-tax Act, 2025 ss.392(1), 202, 124, 126; Finance Act, 2026 s.3(10)(ii), s.3(16) and First Schedule Part III',
+        'parameters' => [
+            'legal_basis' => ['act' => 'Income-tax Act, 2025', 'section' => '392(1)', 'tax_year' => '2026-27', 'rates' => 'Income-tax Act, 2025 s.202(1) (new regime); Finance Act, 2026, Part III of the First Schedule (old regime)'],
+            'deduction_trigger' => 'payment_date',
+            'new' => ['slabs' => [[400000, 0], [800000, 0.05], [1200000, 0.1], [1600000, 0.15], [2000000, 0.2], [2400000, 0.25], [null, 0.3]], 'standard_deduction' => 75000,
+                'rebate_income_limit' => 1200000, 'rebate_max' => 60000, 'marginal_relief' => true, 'allow_chapter_via' => ['80CCD2'], 'limits' => ['80CCD2_rate' => 0.14]],
+            'old' => ['slabs' => [[250000, 0], [500000, 0.05], [1000000, 0.2], [null, 0.3]], 'slabs_senior' => [[300000, 0], [500000, 0.05], [1000000, 0.2], [null, 0.3]],
+                'slabs_super_senior' => [[500000, 0], [1000000, 0.2], [null, 0.3]], 'standard_deduction' => 50000, 'rebate_income_limit' => 500000, 'rebate_max' => 12500, 'marginal_relief' => false,
+                'allow_chapter_via' => ['80C', '80CCD1B', '80D', '80E', '80G', '80TTA', '80CCD2'],
+                'limits' => ['80C' => 150000, '80CCD1B' => 50000, '80D' => ['self_family' => 25000, 'self_family_senior' => 50000, 'parents' => 25000, 'parents_senior' => 50000, 'checkup' => 5000], '80TTA' => 10000, '80CCD2_rate' => 0.10],
+                'hra_exempt' => true],
+            'cess_rate' => 0.04, 'surcharge' => [[5000000, 0], [10000000, 0.1], [20000000, 0.15], [50000000, 0.25], [null, 0.37]], 'surcharge_new_regime_cap' => 0.25, 'surcharge_marginal_relief' => true,
+        ]],
 ];

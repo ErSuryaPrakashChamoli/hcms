@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Website\Services\MediaLibrary;
 use App\Domain\Website\Services\Website;
 use App\Http\Controllers\AnnouncementAttachmentController;
 use App\Http\Controllers\DocumentDownloadController;
@@ -172,8 +173,11 @@ Route::get('/sso/{connection}/callback', [SsoController::class, 'callback'])->mi
 Route::redirect('/login', '/admin/login')->name('login');
 Route::get('/robots.txt', [SiteController::class, 'robots'])->name('website.robots');
 Route::get('/sitemap.xml', [SiteController::class, 'sitemap'])->name('website.sitemap');
+// The draft preview is for platform operators and the website team (SiteController::preview checks WebsiteAccess). Team
+// members have no organisation and sign in to the Website studio, so the workspace's tenant and account-security steps
+// (which send people to /admin pages) are not run here; the session checks are.
 Route::get('/site-preview/{slug?}', [SiteController::class, 'preview'])
-    ->middleware($protected)
+    ->middleware(['web', 'auth', 'auth.session', EnsureSessionIsValid::class])
     ->where('slug', Website::SLUG_PATTERN)
     ->name('website.preview');
 Route::post('/enquiry', [SiteController::class, 'enquire'])
@@ -187,8 +191,16 @@ Route::post('/enquiry/code', [SiteController::class, 'sendCode'])
 Route::post('/enquiry/code/verify', [SiteController::class, 'verifyCode'])
     ->middleware(['web', 'throttle:30,1'])
     ->name('website.enquiry.verify');
+// Pictures from the website's media library (public marketing images under random, never-reused names) and the blog feed.
+Route::get('/media/{key}', [SiteController::class, 'media'])
+    ->where('key', MediaLibrary::KEY_PATTERN)
+    ->middleware('throttle:240,1')
+    ->name('website.media');
+Route::get('/feed.xml', [SiteController::class, 'feed'])->name('website.feed');
+// Any other path: a site page, the blog, a redirect from an old address, or the site's 404 (SiteController::resolve). A
+// path that starts like a workspace route keeps the plain 404.
 Route::get('/{slug}', [SiteController::class, 'page'])
     ->middleware('web')
-    ->where('slug', Website::SLUG_PATTERN)
+    ->where('slug', '.*')
     ->fallback()
     ->name('website.page');

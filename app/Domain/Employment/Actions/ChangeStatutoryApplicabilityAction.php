@@ -12,15 +12,15 @@ use App\Domain\Identity\Scopes\AccessScope;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Phase 12: the one write path for an employee's statutory applicability — PF / ESIC / PT applicable,
- * PT state and tax regime on EmployeeStatutoryDetail. HR maintains these (they drive Payroll's
+ * Phase 12: the one write path for an employee's statutory applicability — PF / ESIC / PT / LWF applicable,
+ * the state for PT and LWF and tax regime on EmployeeStatutoryDetail. HR maintains these (they drive Payroll's
  * statutory treatment, which stays Payroll's); they are not offered as an employee service.
  */
 final class ChangeStatutoryApplicabilityAction
 {
     use ChangesProfileData;
 
-    public const FIELDS = ['pf_applicable', 'esic_applicable', 'pt_applicable', 'tax_regime', 'pt_state_code'];
+    public const FIELDS = ['pf_applicable', 'esic_applicable', 'pt_applicable', 'lwf_applicable', 'tax_regime', 'pt_state_code', 'disability_category', 'disability_from', 'esi_relief_from'];
 
     public function __construct(private readonly ProfileChangeGuard $guard) {}
 
@@ -30,8 +30,11 @@ final class ChangeStatutoryApplicabilityAction
         $this->guard->authorize($actor, $employee, 'employee.sensitive.update');
         $data = array_intersect_key($data, array_flip(self::FIELDS));
         $clean = $this->validated($data, [
-            'pf_applicable' => ['nullable', 'boolean'], 'esic_applicable' => ['nullable', 'boolean'], 'pt_applicable' => ['nullable', 'boolean'],
+            'pf_applicable' => ['nullable', 'boolean'], 'esic_applicable' => ['nullable', 'boolean'], 'pt_applicable' => ['nullable', 'boolean'], 'lwf_applicable' => ['nullable', 'boolean'],
             'tax_regime' => ['nullable', 'in:old,new'], 'pt_state_code' => ['nullable', 'string', 'max:16'],
+            // AUD-02 (R1): ESI for a person with disability.
+            'disability_category' => ['nullable', 'in:'.implode(',', array_keys(EmployeeStatutoryDetail::DISABILITY_CATEGORIES))],
+            'disability_from' => ['nullable', 'date'], 'esi_relief_from' => ['nullable', 'date'],
         ]);
 
         return DB::transaction(function () use ($employee, $clean, $reason, $origin) {

@@ -13,7 +13,7 @@ function syncComplianceRules(): void
     app(TenantContext::class)->bypass(fn () => app(ComplianceRules::class)->sync());
 }
 
-/** The tenant's first company with a statutory profile (Karnataka PT, no LWF by default). */
+/** The tenant's first company with a statutory profile (Karnataka PT; LWF on by default since 2026-11-28, in December). */
 function payrollCompany(array $profile = []): Company
 {
     $company = Company::query()->first() ?? Company::factory()->create();

@@ -7,6 +7,7 @@ use App\Domain\ComplianceReports\Services\ComplianceReports;
 use App\Domain\ComplianceReports\Support\ReportPeriod;
 use App\Domain\Organisation\Models\Establishment;
 use App\Domain\Organisation\Services\EstablishmentAssignments;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 require_once __DIR__.'/ComplianceTestHelpers.php';
@@ -169,7 +170,7 @@ it('reports an employee in each state for the months worked there, and figures u
         ->and(sheetHas($register($this->bengaluru, 7), $code))->toBeTrue()
         ->and(sheetHas($register($this->pune, 7), $code))->toBeFalse();
 
-    // The EPF wage ceiling changed on 17 Sep 2026 (EPF v1 → v2): August's ECR uses ₹15,000, October's ₹25,000, and each
+    // The EPF wage ceiling changed on 17 Sep 2026 (EPF v1 → v2, corrected by v3): August's ECR uses ₹15,000, October's ₹25,000, and each
     // names the rule version it was calculated with.
     $pf = fn (int $month) => $sheet('pf_challan|establishment|'.$this->bengaluru->id, ReportPeriod::month(2026, $month))['ECR working'];
     $row = fn (array $rows) => collect($rows)->first(fn ($r) => in_array($this->highEarner->employee_code, $r, true));
@@ -178,19 +179,28 @@ it('reports an employee in each state for the months worked there, and figures u
     expect((float) $row($pf(8))[$col])->toBe(15000.0)
         ->and((float) $row($pf(10))[$col])->toBe(25000.0)
         ->and(sheetHas($pf(8), 'Calculated with: Employees Provident Fund v1 (draft)'))->toBeTrue()
-        ->and(sheetHas($pf(10), 'Calculated with: Employees Provident Fund — wage ceiling ₹25,000 v2 (review)'))->toBeTrue();
+        // Statutory audit 2026-11-29 (R3): v3 corrects v2 from 17 Sep 2026 (EDLI ceiling, administration minimum).
+        ->and(sheetHas($pf(10), 'Calculated with: Employees Provident Fund — wage ceiling ₹25,000 (EDLI ceiling and administration minimum corrected) v3 (draft)'))->toBeTrue();
 
     // A year pack records both versions.
     $pack = $this->reports->request($this->company, ReportPeriod::fromKey('FY:2026:Q3'), $this->hr);
     $versions = collect($pack->metadata['rules'])->where('code', 'EPF')->pluck('version')->sort()->values()->all();
-    expect($pack->status)->toBe('completed')->and($versions)->toBe([2]);
+    expect($pack->status)->toBe('completed')->and($versions)->toBe([3]);
     $q2 = $this->reports->request($this->company, ReportPeriod::fromKey('FY:2026:Q2'), $this->hr);
     expect(collect($q2->metadata['rules'])->where('code', 'EPF')->pluck('version')->sort()->values()->all())->toBe([1]);
 });
 
 it('never uses a proposed rule version in payroll, and uses it in reports only as provisional', function () {
+    // The statutory audit (2026-11-29, R7) put Haryana LWF v5 and West Bengal PT v2 in force; loaded as proposed here, as
+    // a database from before that release has them.
+    DB::table('compliance_rules')->where('code', 'LWF')->where('state', 'HR')->where('version', 5)->update(['status' => ComplianceRule::PROPOSED]);
+    DB::table('compliance_rules')->where('code', 'PT')->where('state', 'WB')->where('version', 2)->update(['status' => ComplianceRule::PROPOSED]);
+    app(ComplianceRules::class)->forget();
     $resolver = app(ComplianceRules::class);
-    expect($resolver->resolve('BONUS', '2026-03-31'))->toBeNull()
+    // Bonus has been in force since the owner put it in force on 2026-11-29 (before verification): BONUS v2 (Code on
+    // Wages) from 21 Nov 2025; v1 (Payment of Bonus Act) covers to 20 Nov 2025.
+    expect($resolver->resolve('BONUS', '2026-03-31')->version)->toBe(2)
+        ->and($resolver->resolve('BONUS', '2025-10-31')->version)->toBe(1)
         ->and($resolver->resolve('LWF', '2026-06-30', 'HR')->version)->toBe(1)           // in force: v1
         ->and($resolver->resolveWithProposed('LWF', '2026-06-30', 'HR')['proposed']->version)->toBe(5) // prepared: v5 (₹35 cap)
         ->and($resolver->resolveWithProposed('PT', '2026-09-30', 'WB')['proposed'])->toBeNull()     // not before its date

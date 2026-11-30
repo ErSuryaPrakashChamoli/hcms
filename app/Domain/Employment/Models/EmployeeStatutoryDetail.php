@@ -5,13 +5,15 @@ namespace App\Domain\Employment\Models;
 use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Identity\Concerns\ScopedByEmployee;
 use App\Support\Tenancy\BelongsToTenant;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /** Sensitive (blueprint §80): identifiers encrypted at rest, masked in audit, viewing audited. */
-#[Fillable(['tenant_id', 'employee_id', 'pan', 'aadhaar_reference', 'uan', 'pf_number', 'esic_number', 'pf_applicable', 'esic_applicable', 'pt_applicable', 'tax_regime', 'pt_state_code', 'metadata'])]
+#[Fillable(['tenant_id', 'employee_id', 'pan', 'aadhaar_reference', 'uan', 'pf_number', 'esic_number', 'pf_applicable', 'esic_applicable', 'pt_applicable', 'lwf_applicable', 'tax_regime', 'pt_state_code', 'metadata', 'disability_category', 'disability_from', 'esi_relief_from'])]
 #[Hidden(['pan', 'aadhaar_reference', 'uan', 'pf_number', 'esic_number', 'pan_hash', 'aadhaar_hash'])]
 class EmployeeStatutoryDetail extends Model
 {
@@ -19,6 +21,9 @@ class EmployeeStatutoryDetail extends Model
     use ScopedByEmployee;
 
     public const SENSITIVE = ['pan', 'aadhaar_reference', 'uan', 'pf_number', 'esic_number'];
+
+    /** Owner, 2026-11-28: LWF follows the employee's state unless switched off (null = applies where the state has one). */
+    protected $attributes = ['lwf_applicable' => null];
 
     /**
      * HROne parity WO-3: an Aadhaar reference shorter than this (a "last four digits" reference) is too short to identify
@@ -39,6 +44,19 @@ class EmployeeStatutoryDetail extends Model
         });
     }
 
+    /** Disability categories ESI recognises (S.O. 6339(E)): the Acts a person with disability is one under. */
+    public const DISABILITY_CATEGORIES = ['rpwd' => 'Person with disability (Rights of Persons with Disabilities Act, 2016)', 'national_trust' => 'National Trust Act, 1999'];
+
+    /** Whether the employee counts as a person with disability for ESI on the date. */
+    public function isPersonWithDisability(CarbonInterface|string|null $on = null): bool
+    {
+        if (! array_key_exists((string) $this->disability_category, self::DISABILITY_CATEGORIES)) {
+            return false;
+        }
+
+        return $this->disability_from === null || $this->disability_from->toDateString() <= Carbon::parse($on ?? now())->toDateString();
+    }
+
     protected function casts(): array
     {
         return [
@@ -50,6 +68,10 @@ class EmployeeStatutoryDetail extends Model
             'pf_applicable' => 'boolean',
             'esic_applicable' => 'boolean',
             'pt_applicable' => 'boolean',
+            'lwf_applicable' => 'boolean',
+            // AUD-02 (R1): ESI for a person with disability.
+            'disability_from' => 'date',
+            'esi_relief_from' => 'date',
             'metadata' => 'array',
         ];
     }

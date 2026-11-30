@@ -314,7 +314,7 @@ it('changes the last working day within the policy and recovers the shortfall le
     $settlement = app(FinalSettlements::class)->calculate($case->refresh(), $this->hr);
     $line = $settlement->lines->firstWhere('code', 'NOTICE_RECOVERY');
     expect($line->basis['served_days'])->toBe(10)->and($line->basis['relaxation_days'])->toBe(5)
-        ->and((float) $line->amount)->toBe(round(15 * round(47600 / 30, 2), 2));
+        ->and((float) $line->amount)->toBe(round(15 * round(47170 / 30, 2), 2)); // gross 47,170: PF on wages under the Labour Codes
 
     // The exit policy's own rule: basic ÷ a fixed 30 days, through the settlement source; then "do not recover".
     sdExitPolicy(['hr_backdate_days' => 5, 'notice_recovery_rule' => 'policy', 'notice_recovery_basis' => 'basic', 'notice_recovery_divisor' => 'fixed', 'notice_recovery_days' => 30], '2026-09-01');

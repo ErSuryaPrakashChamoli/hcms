@@ -94,45 +94,60 @@ it('caps at the ceiling and never treats missing wages as ineligibility', functi
     expect($unknown->status)->toBe(GratuityDetermination::INSUFFICIENT_DATA)->and($unknown->amount)->toBeNull()->and($unknown->payable())->toBeFalse();
 });
 
-it('uses the version for the date: Code versions prepared for review are provisional, and enforcement needs a verified one', function () {
+it('uses the version for the date: the Code versions are in force from their dates, a newer proposed one is provisional, and enforcement needs a verified one', function () {
     $employee = ($this->joined)('2018-04-01');
 
+    // Owner, 2026-11-29: the Code on Social Security versions are in force from their dates (verification still due).
+    // Statutory audit 2026-11-29 (R4): v4 corrects v2 from 21 Nov 2025 (fixed-term after one year).
     $v2 = ($this->onExit)($employee, '2026-01-31');
-    expect($v2->status)->toBe(GratuityDetermination::LEGALLY_UNVERIFIED)->and($v2->rule->version)->toBe(2)
-        ->and($v2->reason)->toContain('Provisionally eligible')->toContain('prepared for review and not in force')
-        ->and($v2->amount)->toBe(92307.69)->and($v2->payable())->toBeFalse()
-        ->and($v2->toArray())->toHaveKey('provisional_amount')->not->toHaveKey('amount');
+    expect($v2->rule->version)->toBe(4)->and($v2->status)->toBe(GratuityDetermination::ELIGIBLE)
+        ->and($v2->amount)->toBe(92307.69)->and($v2->payable())->toBeTrue()
+        ->and($v2->paymentDue)->toContain('Code on Social Security, 2020 s.56(3)');
     expect(($this->onExit)($employee, '2026-10-27')->rule->version)->toBe(3);
 
+    // A version prepared for review that would follow the one in force governs its dates provisionally.
+    DB::table('compliance_rules')->where('code', 'GRATUITY')->where('version', 3)->update(['status' => ComplianceRule::PROPOSED]);
+    app(ComplianceRules::class)->forget();
+    $proposed = ($this->onExit)($employee, '2026-10-27');
+    expect($proposed->status)->toBe(GratuityDetermination::LEGALLY_UNVERIFIED)->and($proposed->rule->version)->toBe(3)
+        ->and($proposed->reason)->toContain('Provisionally eligible')->toContain('prepared for review and not in force')
+        ->toContain('the version in force is Gratuity — Code on Social Security, 2020 (fixed-term after one year) v4')
+        ->and($proposed->payable())->toBeFalse()
+        ->and($proposed->toArray())->toHaveKey('provisional_amount')->not->toHaveKey('amount');
+
     config(['peopleos.payroll.enforce_verified_rules' => true]);
-    $enforced = ($this->onExit)($employee, '2025-10-31');
+    $enforced = ($this->onExit)($employee, '2026-01-31');
     expect($enforced->status)->toBe(GratuityDetermination::LEGALLY_UNVERIFIED)->and($enforced->reason)->toContain('not verified against an official source')->and($enforced->payable())->toBeFalse();
 });
 
 it('applies the fixed-term qualifying service only from the version that states it', function () {
     $fixed = ($this->joined)('2025-03-01', null, 'FIXED_TERM');
 
+    // Statutory audit 2026-11-29 (R4): from 21 Nov 2025 one year qualifies (GRATUITY v4, IRC s.2(o)(c)). At 11 months
+    // the year is not complete; the 240-day rule is left to a person.
     $v2 = ($this->onExit)($fixed, '2026-01-31', 'contract_expiry');
-    expect($v2->status)->toBe(GratuityDetermination::PENDING)->and($v2->reason)->toContain('does not state the fixed-term qualifying service');
+    expect($v2->rule->version)->toBe(4)->and($v2->status)->toBe(GratuityDetermination::PENDING)
+        ->and($v2->reason)->toContain('Not eligible on the service (1 year(s) counted, 1 needed, fixed-term)')->toContain('0 years and 337 days');
 
     // v3 (SS (Central) Rules r.33): one year; 1 year 7 months counts as 2.
     $v3 = ($this->onExit)($fixed, '2026-10-27', 'contract_expiry');
-    expect($v3->status)->toBe(GratuityDetermination::LEGALLY_UNVERIFIED)->and($v3->reason)->toContain('Provisionally eligible (2 year(s) counted, 1 needed, fixed-term)')
-        ->and($v3->amount)->toBe(23076.92);
+    expect($v3->status)->toBe(GratuityDetermination::ELIGIBLE)->and($v3->reason)->toContain('2 year(s) counted, 1 needed, fixed-term')
+        ->and($v3->amount)->toBe(23076.92)->and($v3->payable())->toBeTrue();
     expect(($this->onExit)($fixed, '2026-10-27', 'resignation')->reviews)->toContain('Fixed-term employee leaving before the term ends: whether the fixed-term provision applies needs legal review.');
 });
 
-it('shows, never applies, the Code\'s 50% wage rule once a Code version is in force', function () {
+it('applies the Code\'s 50% wage rule once a Code version is in force (owner decision C6, statutory audit R4)', function () {
     // Stand v3 up as verified and in force (in production only RuleVerifications::verify() does this).
     DB::table('compliance_rules')->where('code', 'GRATUITY')->where('version', 3)->update(['status' => ComplianceRule::ACTIVE, 'verification_status' => ComplianceRule::VERIFIED]);
     app(ComplianceRules::class)->forget();
     $employee = ($this->joined)('2018-04-01');
 
+    // Basic + DA ₹20,000 of ₹50,000: the wages are ₹25,000 (half of all pay); 9 years.
     $low = ($this->onExit)($employee, '2026-10-27', 'resignation', 20000, 50000);
-    expect($low->status)->toBe(GratuityDetermination::PENDING)->and($low->decisive)->toBeTrue()
-        ->and($low->amount)->toBe(103846.15) // 9 years on ₹20,000
-        ->and($low->reason)->toContain('wages would be at least 25,000.00, giving 129,807.69')->toContain('owner decision C6')
-        ->and($low->payable())->toBeFalse();
+    expect($low->status)->toBe(GratuityDetermination::ELIGIBLE)->and($low->decisive)->toBeTrue()
+        ->and($low->wages)->toBe(25000.0)->and($low->amount)->toBe(129807.69)
+        ->and($low->reason)->not->toContain('owner decision C6')
+        ->and($low->payable())->toBeTrue();
 
     $even = ($this->onExit)($employee, '2026-10-27', 'resignation', 20000, 30000);
     expect($even->status)->toBe(GratuityDetermination::ELIGIBLE)->and($even->payable())->toBeTrue()
@@ -158,7 +173,7 @@ it('requires a covered establishment, counted on its busiest day and covered onc
     forceLifecycle($tenth, LifecycleState::Exited, ['exit_date' => '2025-08-31']);
     expect($this->gratuity->coverage($office, '2026-10-27'))->toMatchArray(['status' => 'covered', 'headcount_max' => 10, 'headcount_preceding_12_months' => 9])
         ->and($this->gratuity->coverage($office, '2025-04-30')['status'])->toBe('not_covered')
-        ->and(($this->onExit)($subject, '2026-10-27')->status)->toBe(GratuityDetermination::LEGALLY_UNVERIFIED);
+        ->and(($this->onExit)($subject, '2026-10-27')->status)->toBe(GratuityDetermination::ELIGIBLE);
 
     // No establishment recorded: never the company's primary one.
     $unassigned = forceLifecycle(activeEmployee(), LifecycleState::Active, ['joining_date' => '2018-04-01']);
@@ -188,6 +203,9 @@ it('adds gratuity to the full and final only when the determination is decisive,
 });
 
 it('shows a provisional amount but adds no line when the version for the date is not in force', function () {
+    // The version for the date not in force: v3 stands as prepared for review (as before 29 Nov 2026).
+    DB::table('compliance_rules')->where('code', 'GRATUITY')->where('version', 3)->update(['status' => ComplianceRule::PROPOSED]);
+    app(ComplianceRules::class)->forget();
     $employee = salariedEmployee(600000);
     forceLifecycle($employee, LifecycleState::Active, ['joining_date' => '2018-04-01']);
     app(EstablishmentAssignments::class)->assign($employee, $this->establishment, '2020-01-01', 'Test assignment');
@@ -196,6 +214,7 @@ it('shows a provisional amount but adds no line when the version for the date is
     $settlement = app(FinalSettlements::class)->calculate($case, $this->hr);
     expect($settlement->lines->where('code', 'GRATUITY'))->toHaveCount(0)
         ->and($settlement->inputs['gratuity']['status'])->toBe(GratuityDetermination::LEGALLY_UNVERIFIED)
-        ->and($settlement->inputs['gratuity']['provisional_amount'])->toBe(103846.15)
-        ->and(implode(' ', GratuityDetermination::describe($settlement->inputs['gratuity'])))->toContain('Provisional amount (not paid automatically): 103,846.15')->toContain('Gratuity — Code on Social Security with the SS (Central) Rules, 2026 v3');
+        // On wages under the Code (R4): ₹6 lakh CTC → basic ₹20,000, Code wages ₹23,585; 9 years.
+        ->and($settlement->inputs['gratuity']['provisional_amount'])->toBe(122460.58)
+        ->and(implode(' ', GratuityDetermination::describe($settlement->inputs['gratuity'])))->toContain('Provisional amount (not paid automatically): 122,460.58')->toContain('Gratuity — Code on Social Security with the SS (Central) Rules, 2026 v3');
 });

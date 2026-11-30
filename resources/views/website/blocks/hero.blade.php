@@ -2,7 +2,8 @@
     use App\Domain\Website\Support\SiteLink;
     $tone = ($d['tone'] ?? 'ink') === 'light' ? 'light' : 'ink';
     $visual = $d['visual'] ?? 'none';
-    $hasVisual = $visual !== 'none' && array_key_exists((string) $visual, \App\Domain\Website\Support\SiteDefaults::VISUALS);
+    $picture = app(\App\Domain\Website\Services\MediaLibrary::class)->find($d['image'] ?? null);
+    $hasVisual = $picture !== null || ($visual !== 'none' && array_key_exists((string) $visual, \App\Domain\Website\Support\SiteDefaults::VISUALS));
     $chips = array_values(array_filter((array) ($d['chips'] ?? []), fn ($c) => is_array($c) && filled($c['text'] ?? null)));
     $tag = $index === 0 ? 'h1' : 'h2';
 @endphp
@@ -30,7 +31,9 @@
                 </ul>
             @endif
         </div>
-        @if ($hasVisual)
+        @if ($picture !== null)
+            <div class="ps-hero-visual is-picture"><img src="{{ $picture->url() }}" alt="{{ ($d['image_alt'] ?? '') ?: ($picture->alt ?? '') }}" width="{{ $picture->width }}" height="{{ $picture->height }}" @if ($index === 0) fetchpriority="high" @else loading="lazy" @endif></div>
+        @elseif ($hasVisual)
             <div class="ps-hero-visual" aria-hidden="true">@include('website.visuals.'.$visual, ['onInk' => $tone === 'ink'])</div>
         @endif
     </div>

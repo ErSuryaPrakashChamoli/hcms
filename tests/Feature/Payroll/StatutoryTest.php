@@ -31,11 +31,11 @@ it('loads versioned statutory rules from the platform pack and resolves by date 
         ->and($rules->resolve('PT', '2026-09-30', 'KA')->param('slabs'))->toBe([[24999, 0], [null, 200]])
         ->and($rules->resolve('PT', '2026-09-30', 'XX'))->toBeNull()
         ->and($rules->resolve('TDS', '2026-03-31')->version)->toBe(1)
-        ->and($rules->resolve('TDS', '2026-04-01')->version)->toBe(3); // Phase 7: v3 corrects v2 (Income-tax Act, 2025)
+        ->and($rules->resolve('TDS', '2026-04-01')->version)->toBe(4); // Phase 7: v3 corrects v2 (Income-tax Act, 2025); the 2026-11-29 audit's v4 corrects v3
 
     // Re-syncing is idempotent.
     syncComplianceRules();
-    expect(ComplianceRule::query()->where('code', 'EPF')->count())->toBe(2); // v1 (2014) and v2 (17 Sep 2026)
+    expect(ComplianceRule::query()->where('code', 'EPF')->count())->toBe(3); // v1 (2014), v2 (17 Sep 2026) and its correction v3 (2026-11-29 audit)
 });
 
 it('splits CTC into components and applies EPF at the wage ceiling, PT by state slab and TDS by projection', function () {
@@ -62,16 +62,21 @@ it('applies ESI on low wages, exempts EPF above the ceiling when configured, and
     $low = salariedEmployee(240000); // 20,000 monthly
     $c = ($this->calc)($low);
 
-    expect($c->gross())->toBe(19040.0) // 8,000 + 4,000 + 1,600 + special 5,440 (CTC less employer PF 960)
-        ->and($c->amount('ESI_EE'))->toBe(ceil(19040 * 0.0075))
-        ->and($c->amount('ESI_ER'))->toBe(ceil(19040 * 0.0325))
+    // Owner, 2026-11-28: from 21 Nov 2025 PF and ESI are on wages under the Labour Codes — the greater of basic (8,000) and
+    // half of gross — not on basic or gross. Employer PF settles at 1,132 (12% of half of 20,000 − 1,132): gross 18,868,
+    // wages 9,434.
+    expect($c->gross())->toBe(18868.0) // 8,000 + 4,000 + 1,600 + special 5,268 (CTC less employer PF 1,132)
+        ->and($c->amount('PF_EE'))->toBe(1132.0)
+        ->and($c->amount('ESI_EE'))->toBe(ceil(9434 * 0.0075))
+        ->and($c->amount('ESI_ER'))->toBe(ceil(9434 * 0.0325))
         ->and($c->amount('PT'))->toBe(0.0); // Karnataka: below 25,000
 
     payrollCompany(['pf_restrict_to_ceiling' => false, 'esi_applicable' => false, 'pt_applicable' => false, 'tds_applicable' => false]);
     $high = salariedEmployee(1200000);
     $c = ($this->calc)($high);
 
-    expect($c->amount('PF_EE'))->toBe(round(40000 * 0.12))
+    // Not restricted to the ceiling: 12% of wages under the Codes (half of 1,00,000 − 5,660 = 47,170).
+    expect($c->amount('PF_EE'))->toBe(5660.0)
         ->and($c->has('ESI_EE'))->toBeFalse()->and($c->has('PT'))->toBeFalse()->and($c->has('TDS'))->toBeFalse();
 });
 

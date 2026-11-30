@@ -123,16 +123,28 @@ verification of the version it names until a new version resolves it.
 
 | Rule | Why inactive |
 |---|---|
-| BONUS v1, v2 | Eligibility ceiling not read on an official host; state-sphere application of central S.O.s and the minimum-wage ceiling need legal review; minimum wages not held |
-| GRATUITY v2, v3 | Ceiling under s.53(3) not notified (or not found). While inactive, gratuity at exit from 21 Nov 2025 is provisional and never paid automatically |
 | LWF KA v2 | Primary-verified, but activation is an owner decision through second-admin verification. Not activated automatically |
 | LWF HR v2–v5 | v2 primary-verified; v3–v4 on board letters; v5 on a vendor scan |
 | PT WB v2 | Final schedule not read officially (commencement now found) |
 | PT KL v2 | Rates are maximums subject to local-body resolutions; the version's structure does not match the law |
 
-**GRATUITY v1** (Payment of Gratuity Act) stays active with no end date although the Act was repealed on
-21 Nov 2025. Rule versions are immutable, so its end cannot be added; the gratuity calculator and the register prefer
-the proposed Code version for dates from 21 Nov 2025 and label the result provisional.
+**GRATUITY v2 and v3 are in force (owner, 2026-11-29: "gratuity still uses the old Act — fix it").** The Code on
+Social Security, 2020 applies from 21 Nov 2025 (v2) and the Social Security (Central) Rules, 2026 from 8 May 2026 (v3,
+fixed-term minimum one year, r.33(1)(a)); re-checked that day: no notification under s.53(3) found, so ₹20 lakh stays
+(the 2018 S.O. 1420(E), saved by s.164(2)(a)). Their pack entries say `active` and the sync put the loaded versions in
+force (`RuleVerifications::putInForce`, history action `put_in_force`, audit `STATUTORY_RULE_PUT_IN_FORCE`). They
+remain *in review*: a second platform administrator still verifies them, and while verified rules are enforced payroll
+using them can be calculated but not finalized. **GRATUITY v1** (Payment of Gratuity Act) keeps covering dates before
+21 Nov 2025 (versions are immutable, so it has no end date; payroll picks the latest version in force for each date).
+Other proposed versions can be put in force on screen: Compliance rules → the row → **Manage → Put in force**.
+
+**BONUS v1 and v2 are in force too (owner, 2026-11-29: "put bonus in force as well").** v1 (Payment of Bonus Act) for
+1 Apr 2014–20 Nov 2025, v2 (Code on Wages, central sphere) from 21 Nov 2025; re-checked that day: S.O. 4711(E) of 25 Aug
+2026 sets ₹21,000 (deemed from 21 Nov 2025) and S.O. 4710(E) ₹7,000 or the minimum wage, as v2 holds. Still open, so
+they stay *in review*: the ₹21,000 limit read only from a mirror copy (verification refuses until it is read on an
+official host), state-sphere application and the minimum-wage limb (legal review). **Bonus runs (Payroll → Bonus
+processing) still need a VERIFIED version**, so nothing is paid until a second platform administrator verifies v2; the
+bonus register computes with them, every result marked legally unverified.
 
 ## 6. Not researched or not stored
 

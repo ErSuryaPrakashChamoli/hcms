@@ -28,14 +28,19 @@ beforeEach(function () {
     $this->coverage = fn (ComplianceRule $rule) => ComplianceRuleParameter::query()->where('compliance_rule_verification_id', ($this->phase9)($rule)->id)->get()->keyBy('parameter');
 });
 
-it('keeps the statutory status: 24 versions in force, none verified, the same 5 open notices, enforcement untouched', function () {
-    // 2026-10-26: 11 further versions are prepared for review as `proposed` (payroll never resolves them); the 24 in
-    // force are unchanged.
-    expect(ComplianceRule::query()->where('status', ComplianceRule::ACTIVE)->count())->toBe(24)
-        ->and(ComplianceRule::query()->where('status', ComplianceRule::PROPOSED)->count())->toBe(11)
+it('keeps the statutory status: 62 versions in force, none verified, 7 open notices, enforcement untouched', function () {
+    // 2026-10-26: 11 further versions are prepared for review as `proposed` (payroll never resolves them). 2026-11-28: 20
+    // first versions for states that had no PT or LWF rule (10 PT, 10 LWF) join the 24 in force, as drafts; the
+    // corrections of TN and MP professional tax are proposed. 2026-11-29: the Labour Code wage definition (CODE_WAGES v1),
+    // and the owner put gratuity v2–v3 and bonus v1–v2 in force (still not verified). Statutory audit 2026-11-29 (owner-
+    // approved R1, R3–R5, R7): the PT (WB, TN, KL, MP v2) and LWF (KA v2, HR v2–v5) versions confirmed against official
+    // sources are in force too, and EPF v3, ESI v2, GRATUITY v4 and TDS v4 correct their predecessors: none is proposed.
+    expect(ComplianceRule::query()->where('status', ComplianceRule::ACTIVE)->count())->toBe(62)
+        ->and(ComplianceRule::query()->where('status', ComplianceRule::PROPOSED)->count())->toBe(0)
         ->and(ComplianceRule::query()->where('status', ComplianceRule::PROPOSED)->where('verification_status', ComplianceRule::VERIFIED)->count())->toBe(0)
         ->and(ComplianceRule::query()->where('verification_status', ComplianceRule::VERIFIED)->count())->toBe(0)
-        ->and(ComplianceRuleNotice::query()->where('status', ComplianceRuleNotice::OPEN)->count())->toBe(5)
+        // + the two the 2026-11-29 audit carried to EPF v3 (September 2026) and TDS v4 (2025-Act section labels).
+        ->and(ComplianceRuleNotice::query()->where('status', ComplianceRuleNotice::OPEN)->count())->toBe(7)
         ->and($this->epf->refresh()->verification_status)->toBe(ComplianceRule::REVIEW)
         ->and($this->tds->refresh()->verification_status)->toBe(ComplianceRule::REVIEW);
 
@@ -73,7 +78,7 @@ it('records what the 2026 Schemes establish for EPF v2 without changing its valu
         );
 
     // The September split-period notice stays open, and payroll still applies one version per month.
-    expect(ComplianceRuleNotice::query()->where('code', 'EPF')->where('status', 'open')->count())->toBe(3)
+    expect(ComplianceRuleNotice::query()->where('code', 'EPF')->where('status', 'open')->count())->toBe(4)
         ->and(($this->phase9)($this->epf)->requirement_text)->toContain('wages actually drawn or payable during the month')
         ->and(($this->phase9)($this->epf)->source_url)->toStartWith('https://egazette.gov.in/');
 });
@@ -88,8 +93,10 @@ it('attaches the Income-tax Rules, 2026 to TDS v3 and leaves the three open ques
         ->and($coverage['surcharge_new_regime_cap']->note)->toContain('Surcharge, wherever applicable')
         ->and(app(RuleVerifications::class)->coverageGaps($this->tds))->toEqualCanonicalizing(['new not confirmed', 'old not confirmed', 'surcharge_new_regime_cap not confirmed'])
         ->and($this->tds->evidenceDocuments()->pluck('sha256')->all())->toContain('f565e0f5ff3bf8f717daeb507f5e8569e720abc3309e6719f6f085889c9b802f')
-        ->and(ComplianceRule::query()->where('code', 'TDS')->count())->toBe(3) // no new version
-        ->and(app(ComplianceRules::class)->resolve('TDS', '2026-04-01')->version)->toBe(3);
+        // Statutory audit 2026-11-29 (R5): v4 corrects v3 (age slabs, 80D / 80CCD(2) limits, surcharge relief); v3 keeps
+        // its evidence and gaps.
+        ->and(ComplianceRule::query()->where('code', 'TDS')->count())->toBe(4)
+        ->and(app(ComplianceRules::class)->resolve('TDS', '2026-04-01')->version)->toBe(4);
 });
 
 it('ships evidence files whose bytes match their recorded SHA-256', function () {

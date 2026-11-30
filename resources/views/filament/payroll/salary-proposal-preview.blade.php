@@ -1,5 +1,5 @@
 {{-- HROne parity PO-2 (matrix 25 §25.2.2 #12, #22, #23): the proposal's breakup for this employee (StructureFormulas::preview),
-     the read-only statutory estimate (verified rules only), the salary checks and the payment mode. Nothing here is saved. --}}
+     the read-only statutory estimate (rule versions in force, drafts marked), the salary checks and the payment mode. Nothing here is saved. --}}
 @php($money = fn ($value) => $value === null ? '—' : number_format((float) $value, 2))
 <div class="space-y-4" data-proposal-preview>
     @if ($failure)
@@ -20,7 +20,7 @@
         </x-filament::section>
 
         @php($est = $result['estimate'])
-        <x-filament::section heading="Statutory deductions (estimate)" :description="'For '.$est['month'].'. Read-only: worked out by the statutory engine from verified rules only, nothing stored. Income tax (TDS) is not estimated.'">
+        <x-filament::section heading="Statutory deductions (estimate)" :description="'For '.$est['month'].'. Read-only: worked out by the statutory engine from the rule versions in force'.(($est['provisional'] ?? false) ? ' (drafts still waiting for verification are marked)' : '').', nothing stored. Income tax (TDS) is not estimated.'">
             <div class="space-y-3 text-sm" data-estimate>
                 @if ($est['note'])
                     <p class="text-gray-500">{{ $est['note'] }}</p>
@@ -28,7 +28,7 @@
                 <ul class="space-y-1">
                     @foreach ($est['schemes'] as $code => $scheme)
                         <li data-scheme="{{ $code }}" data-scheme-state="{{ $scheme['state'] }}"><span class="font-medium">{{ $scheme['label'] }}:</span>
-                            <span class="{{ $scheme['state'] === 'no_rule' ? 'text-warning-600' : 'text-gray-500' }}">{{ $scheme['text'] }}</span></li>
+                            <span class="{{ in_array($scheme['state'], ['no_rule', 'no_state'], true) ? 'text-warning-600' : 'text-gray-500' }}">{{ $scheme['text'] }}</span></li>
                     @endforeach
                 </ul>
                 @if ($est['employee'] !== [] || $est['employer'] !== [])

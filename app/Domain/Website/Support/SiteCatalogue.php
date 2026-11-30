@@ -456,8 +456,8 @@ final class SiteCatalogue
     {
         return [
             'gratuity-calculator' => ['kind' => 'gratuity', 'title' => 'Gratuity calculator', 'menu' => 'Estimate gratuity at exit', 'icon' => 'calculator',
-                'intro' => 'Estimate gratuity from the last drawn basic salary and dearness allowance and the years of service.',
-                'note' => 'An estimate using the commonly applied formula: 15 days\' wages for each year of service (wages ÷ 26) for organisations covered by the Payment of Gratuity Act, and wages ÷ 30 for those that are not. Service of more than six months in the final year counts as a full year under the Act. Eligibility usually needs five years of continuous service (except on death or disablement). Check the current ceiling and your own policy before paying.'],
+                'intro' => 'Estimate gratuity from the last drawn wages (basic and dearness allowance, plus allowances above half of pay) and the years of service.',
+                'note' => self::GRATUITY_NOTE],
             'ctc-calculator' => ['kind' => 'ctc', 'title' => 'CTC to in-hand salary calculator', 'menu' => 'See the monthly take-home', 'icon' => 'currency-rupee',
                 'intro' => 'Split an annual CTC into a monthly breakup and see the take-home before income tax.',
                 'note' => self::ctcNote()],
@@ -467,6 +467,16 @@ final class SiteCatalogue
             'notice-period-calculator' => ['kind' => 'notice', 'title' => 'Notice period calculator', 'menu' => 'Find the last working day', 'icon' => 'clock',
                 'intro' => 'Find the last working day from the resignation date and notice period, and the recovery for any days not served.',
                 'note' => 'An estimate: notice is counted in calendar days from the day after resignation. Recovery for days not served is worked out on monthly basic ÷ 30 unless your policy says otherwise.'],
+            // Owner, 2026-11-29: income tax, PF and statutory bonus "as per latest compliance" (CalculatorRules::RULES).
+            'income-tax-calculator' => ['kind' => 'income_tax', 'title' => 'Income tax calculator', 'menu' => 'Compare the new and old regimes', 'icon' => 'receipt-percent',
+                'intro' => 'Work out the year\'s tax on a salary under the new and the old regime, side by side, with the deductions each allows.',
+                'note' => self::taxNote(CalculatorRules::figures('income_tax'))],
+            'pf-calculator' => ['kind' => 'pf', 'title' => 'PF calculator', 'menu' => 'Contributions and balance at retirement', 'icon' => 'banknotes',
+                'intro' => 'See this month\'s provident fund split between you, your employer and the pension scheme, and the balance you could retire with.',
+                'note' => self::pfNote(CalculatorRules::figures('pf'))],
+            'bonus-calculator' => ['kind' => 'bonus', 'title' => 'Statutory bonus calculator', 'menu' => 'Bonus with state minimum wages', 'icon' => 'sparkles',
+                'intro' => 'Check eligibility and work out the year\'s statutory bonus under the Code on Wages, with the minimum wage of your state.',
+                'note' => self::bonusNote(CalculatorRules::figures('bonus'))],
         ];
     }
 
@@ -475,16 +485,46 @@ final class SiteCatalogue
      * PF was capped at ₹15,000). A published page still carrying one word for word shows the current note instead;
      * a note an operator rewrote is left alone.
      */
+    /** How the seeded CTC note opens (calculatorNote recognises a seeded note by it). */
+    private const CTC_NOTE_OPENING = 'An illustration only. PF, ESI and gratuity are worked out on wages as the Labour Codes define them, not on gross';
+
     private const SUPERSEDED_NOTES = [
         'ctc' => [
             'An illustration only. Employer and employee PF are 12% of basic (optionally on a basic capped at ₹15,000 a month); gratuity, when included in CTC, is taken as 4.81% of basic. Professional tax varies by state. Income tax is not deducted here: it depends on the employee\'s regime and declarations.',
+            // Until 28 Nov 2026: ESI on gross pay, professional tax typed in (owner: ESI is on wages under the Codes; PT and
+            // LWF only once the state is chosen).
+            'An illustration only. PF is 12% from the employee and 12% from the employer on PF wages (basic + DA; the basic here). PF is compulsory when PF wages are ₹25,000 a month or less, the EPFO wage ceiling from 17 September 2026, and contributions may be restricted to that ceiling. An employee can opt out only if their PF wages are above ₹25,000 when they join and they have never been a PF member. ESI covers gross pay of ₹21,000 a month or less (₹25,000 for a person with a disability): 0.75% from the employee (nil at a daily average wage of ₹176 or less) and 3.25% from the employer. Once covered, an employee stays in ESI until the end of the contribution period (April–September or October–March). PF administration and EDLI charges are left out. Gratuity, when included in CTC, is taken as 4.81% of basic. Professional tax varies by state. Income tax is not deducted here: it depends on the employee\'s regime and declarations.',
+        ],
+        'gratuity' => [
+            // Until 28 Nov 2026: under the Payment of Gratuity Act; the Code on Social Security replaced it on 21 Nov 2025.
+            'An estimate using the commonly applied formula: 15 days\' wages for each year of service (wages ÷ 26) for organisations covered by the Payment of Gratuity Act, and wages ÷ 30 for those that are not. Service of more than six months in the final year counts as a full year under the Act. Eligibility usually needs five years of continuous service (except on death or disablement). Check the current ceiling and your own policy before paying.',
         ],
     ];
 
-    /** The assumptions to show under a calculator's result: the stored note, or the current one if it is outdated. */
-    public static function calculatorNote(string $kind, ?string $note): ?string
+    /** The gratuity calculator's assumptions (Code on Social Security, 2020 Chapter V; MoLE FAQs of 25 Oct 2026). */
+    private const GRATUITY_NOTE = 'An estimate: 15 days\' wages for each year of service (wages ÷ 26) where the Code on Social Security, 2020 covers the organisation (10 or more employees), and wages ÷ 30 where it does not. Wages are those of the Labour Codes: basic and dearness allowance, plus the allowances above half of all pay. More than six months in the final year counts as a full year. Gratuity is due after five years of continuous service — one year on a fixed-term contract, and without a minimum on death or disablement — up to ₹20 lakh. Check your own policy before paying.';
+
+    /**
+     * The assumptions to show under a calculator's result: the stored note, or the current one if it is outdated. The
+     * income tax, PF and bonus notes quote the figures the block uses ($figures, CalculatorRules::forBlock): a note still
+     * opening with the seeded sentence is written again from them, so it follows a law change or the page's own figures.
+     *
+     * @param  array<string, mixed>|null  $figures
+     */
+    public static function calculatorNote(string $kind, ?string $note, ?array $figures = null): ?string
     {
-        if (! in_array(trim((string) $note), self::SUPERSEDED_NOTES[$kind] ?? [], true)) {
+        $opening = self::NOTE_OPENINGS[$kind] ?? null;
+        if ($opening !== null && $figures !== null && str_starts_with(trim((string) $note), $opening)) {
+            return match ($kind) {
+                'income_tax' => self::taxNote($figures),
+                'pf' => self::pfNote($figures),
+                'bonus' => self::bonusNote($figures),
+            };
+        }
+        // Owner, 2026-11-29: the CTC note quotes the rule versions in force, so a note seeded with earlier figures (it
+        // still opens with the seeded sentence) shows today's.
+        $seeded = $kind === 'ctc' && str_starts_with(trim((string) $note), self::CTC_NOTE_OPENING);
+        if (! $seeded && ! in_array(trim((string) $note), self::SUPERSEDED_NOTES[$kind] ?? [], true)) {
             return $note;
         }
         foreach (self::calculators() as $calculator) {
@@ -496,18 +536,123 @@ final class SiteCatalogue
         return $note;
     }
 
+    /** How each seeded note opens (calculatorNote recognises a seeded note by it and writes it again from the figures). */
+    private const NOTE_OPENINGS = [
+        'income_tax' => 'An estimate for a salaried resident individual',
+        'pf' => 'An estimate of the employees\' provident fund',
+        'bonus' => 'An estimate of statutory bonus under the Code on Wages, 2019',
+    ];
+
+    /** "₹4 lakh", "₹12.5 lakh", "₹1 crore", "₹75,000" — amounts as people say them in India. */
+    public static function lakh(float $amount): string
+    {
+        return match (true) {
+            $amount >= 10000000 => '₹'.rtrim(rtrim(number_format($amount / 10000000, 2, '.', ''), '0'), '.').' crore',
+            $amount >= 100000 => '₹'.rtrim(rtrim(number_format($amount / 100000, 2, '.', ''), '0'), '.').' lakh',
+            default => CalculatorRules::inr((int) round($amount)),
+        };
+    }
+
+    /** "nil up to ₹4 lakh, 5% to ₹8 lakh, …, 30% above ₹24 lakh" */
+    private static function slabWords(array $slabs): string
+    {
+        $parts = [];
+        $lower = 0.0;
+        foreach ($slabs as [$upper, $rate]) {
+            $rate = (float) $rate;
+            $parts[] = match (true) {
+                $upper === null => CalculatorRules::percent($rate).' above '.self::lakh($lower),
+                $rate == 0.0 => 'nil up to '.self::lakh((float) $upper),
+                default => CalculatorRules::percent($rate).' to '.self::lakh((float) $upper),
+            };
+            $lower = (float) ($upper ?? $lower);
+        }
+
+        return implode(', ', $parts);
+    }
+
+    /** The income tax calculator's assumptions, from the figures it uses. */
+    private static function taxNote(array $figures): string
+    {
+        $p = $figures['params'];
+        [$new, $old] = [(array) ($p['new'] ?? []), (array) ($p['old'] ?? [])];
+        $money = fn ($v) => is_numeric($v) ? self::lakh((float) $v) : 'no limit';
+        $limits = (array) ($old['limits'] ?? []);
+        $year = $figures['tax_year'] ?? null;
+        $surcharge = collect((array) ($p['surcharge'] ?? []))->first(fn ($row) => (float) $row[1] > 0);
+        $from = collect((array) ($p['surcharge'] ?? []))->filter(fn ($row) => (float) $row[1] == 0.0 && $row[0] !== null)->max(fn ($row) => (float) $row[0]);
+        $ages = trim(implode(' and ', array_filter([isset($old['slabs_senior']) ? self::slabWords($old['slabs_senior']).' at 60 to 79' : null,
+            isset($old['slabs_super_senior']) ? self::slabWords($old['slabs_super_senior']).' at 80 or more' : null])));
+
+        return self::NOTE_OPENINGS['income_tax'].($year ? " for tax year {$year}" : '').' under the Income-tax Act, 2025, from the rates in force. '
+            .'New regime (the default): '.self::slabWords((array) ($new['slabs'] ?? [])).'; a standard deduction of '.$money($new['standard_deduction'] ?? null)
+            .'; no tax up to a taxable income of '.$money($new['rebate_income_limit'] ?? null).' (a rebate of up to '.$money($new['rebate_max'] ?? null).(! empty($new['marginal_relief']) ? ', with marginal relief just above' : '').'). '
+            .'Old regime: '.self::slabWords((array) ($old['slabs'] ?? [])).($ages !== '' ? " ({$ages})" : '').'; a standard deduction of '.$money($old['standard_deduction'] ?? null)
+            .'; a rebate of up to '.$money($old['rebate_max'] ?? null).' up to '.$money($old['rebate_income_limit'] ?? null).'; and the deductions it alone allows: '
+            .'HRA (the least of the HRA received, rent less 10% of basic + DA, and 50% of basic + DA in Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad, Pune and Ahmedabad or 40% elsewhere — Income-tax Rules, 2026 r.279), '
+            .'professional tax, section 80C up to '.$money($limits['80C'] ?? null).', own NPS up to '.$money($limits['80CCD1B'] ?? null).', health insurance (80D) and home-loan interest on a self-occupied house up to '.$money($old['house_property_interest_limit'] ?? null).'. '
+            .'Employer NPS is salary and is deducted in both regimes up to '.(isset($new['limits']['80CCD2_rate']) ? CalculatorRules::percent((float) $new['limits']['80CCD2_rate']) : 'a share').' (new) and '
+            .(isset($limits['80CCD2_rate']) ? CalculatorRules::percent((float) $limits['80CCD2_rate']) : 'a share').' (old; 14% for government employers) of basic + DA. '
+            .($surcharge ? 'Surcharge from '.self::lakh((float) $from).(isset($p['surcharge_new_regime_cap']) ? ', at most '.CalculatorRules::percent((float) $p['surcharge_new_regime_cap']).' in the new regime' : '').', with marginal relief; ' : '')
+            .'health and education cess '.CalculatorRules::percent((float) ($p['cess_rate'] ?? 0)).'. '
+            .'Deductions carry the familiar section numbers of the 1961 Act. Capital gains and other income taxed at special rates are left out; the tax deducted each month also depends on what has been deducted so far.';
+    }
+
+    /** The PF calculator's assumptions, from the figures it uses. */
+    private static function pfNote(array $figures): string
+    {
+        $p = $figures['params'];
+        $pct = fn (string $key) => CalculatorRules::percent((float) ($p[$key] ?? 0));
+        $money = fn (string $key) => CalculatorRules::inr((int) ($p[$key] ?? 0));
+        $from = $figures['rule']['from'] ?? null;
+
+        return self::NOTE_OPENINGS['pf'].', from the rates in force. '
+            ."PF is {$pct('employee_rate')} from the employee and {$pct('employer_rate')} from the employer on PF wages — basic + DA, plus the allowances above half of all pay under the Labour Codes — "
+            ."restricted to {$money('wage_ceiling')} a month where the employer does so (the EPFO wage ceiling".($from ? " from {$from}" : '').'). '
+            ."Of the employer's share, {$pct('eps_rate')} of wages up to {$money('eps_wage_ceiling')} goes to the pension scheme (EPS) until the member is ".CalculatorRules::EPS_STOP_AGE
+            .', and the rest to the PF account; someone whose PF wages were above the ceiling when they first joined is not in the pension scheme, so all of it goes to the PF account. '
+            ."EDLI insurance ({$pct('edli_rate')} of wages up to {$money('edli_wage_ceiling')}) and administration charges ({$pct('admin_rate')}) are the employer's cost, not credited to the member. "
+            .'Interest is worked out on the monthly running balance and credited at the end of each year at the rate entered (8.25% was declared for 2024-25 and for 2025-26); pay rises once a year. '
+            .'The balance is before any withdrawal. The pension itself depends on pensionable wages and service (wages × years ÷ 70).';
+    }
+
+    /** The bonus calculator's assumptions, from the figures it uses. */
+    private static function bonusNote(array $figures): string
+    {
+        $p = $figures['params'];
+        $money = fn (string $key) => CalculatorRules::inr((int) ($p[$key] ?? 0));
+        $withMinimumWage = ($p['calculation_ceiling_rule'] ?? null) === 'max_with_minimum_wage';
+
+        return self::NOTE_OPENINGS['bonus'].' (in force from 21 November 2025, in place of the Payment of Bonus Act). '
+            ."Bonus is due to an employee whose wages are {$money('eligibility_ceiling')} a month or less and who worked at least ".(int) ($p['minimum_days'] ?? 30).' days in the accounting year, '
+            .'in an establishment where 20 or more people work. '
+            ."It is worked out on wages of at most {$money('calculation_ceiling')} a month".($withMinimumWage ? ', or the minimum wage for the employment if that is higher' : '').': '
+            .'at least '.CalculatorRules::percent((float) ($p['minimum_rate'] ?? 0)).' (or '.$money('minimum_amount').', if more) and at most '.CalculatorRules::percent((float) ($p['maximum_rate'] ?? 0))
+            .', the rate within that range following the allocable surplus. Wages are basic + DA + retaining allowance, plus the allowances above half of all pay. '
+            .'These limits are the Central Government\'s (S.O. 4710(E) and 4711(E)); where a state is the appropriate government, its own notification governs once issued. '
+            .'The minimum wages offered are one general rate per state and skill from the latest notification held, with its date; states fix different rates by employment and zone, so check yours (or type it). '
+            .'Bonus is paid within '.(int) ($p['payment_within_months'] ?? 8).' months of the close of the accounting year.';
+    }
+
+    /** The CTC calculator's assumptions, with the figures of the rule versions in force today (CalculatorRules::ctc). */
     private static function ctcNote(): string
     {
-        $pf = CalculatorRules::inr(CalculatorRules::PF_WAGE_CEILING);
+        $r = CalculatorRules::ctc();
+        $pf = CalculatorRules::inr((int) $r['pf_ceiling']);
+        $pct = fn (string $key) => CalculatorRules::percent((float) $r[$key]);
+        $share = (float) $r['code_share'];
+        $half = CalculatorRules::percent($share) === '50%' ? 'half' : CalculatorRules::percent($share);
+        $kept = CalculatorRules::percent(1 - $share) === '50%' ? 'half' : CalculatorRules::percent(1 - $share);
 
-        return 'An illustration only. PF is 12% from the employee and 12% from the employer on PF wages (basic + DA; the basic here). '
-            ."PF is compulsory when PF wages are {$pf} a month or less, the EPFO wage ceiling from ".CalculatorRules::PF_CEILING_FROM.', and contributions may be restricted to that ceiling. '
+        return self::CTC_NOTE_OPENING.": basic + DA, plus the allowances above {$half} of gross pay (here the greater of the basic and {$kept} of gross). "
+            ."PF is {$pct('pf_rate')} from the employee and {$pct('pf_employer_rate')} from the employer on those wages. "
+            ."PF is compulsory when PF wages are {$pf} a month or less, the EPFO wage ceiling from {$r['pf_from']}, and contributions may be restricted to that ceiling. "
             ."An employee can opt out only if their PF wages are above {$pf} when they join and they have never been a PF member. "
-            .'ESI covers gross pay of '.CalculatorRules::inr(CalculatorRules::ESI_WAGE_CEILING).' a month or less ('.CalculatorRules::inr(CalculatorRules::ESI_WAGE_CEILING_DISABILITY).' for a person with a disability): '
-            .'0.75% from the employee (nil at a daily average wage of ₹'.CalculatorRules::ESI_EXEMPT_DAILY_WAGE.' or less) and 3.25% from the employer. '
-            .'Once covered, an employee stays in ESI until the end of the contribution period (April–September or October–March). '
-            .'PF administration and EDLI charges are left out. Gratuity, when included in CTC, is taken as 4.81% of basic. '
-            .'Professional tax varies by state. Income tax is not deducted here: it depends on the employee\'s regime and declarations.';
+            .'ESI covers such wages of '.CalculatorRules::inr((int) $r['esi_ceiling']).' a month or less ('.CalculatorRules::inr((int) $r['esi_ceiling_disability']).' for a person with a disability): '
+            ."{$pct('esi_employee')} from the employee (nil at a daily average wage of ₹".$r['esi_exempt_daily']." or less) and {$pct('esi_employer')} from the employer, over and above CTC as PeopleOS shows it. "
+            ."Gratuity is {$pct('gratuity')} a month of the same wages (15/26 of a month's wages a year), inside CTC or over and above it as the employer chooses. "
+            .'Professional tax and labour welfare fund depend on the state the employee works in: choose it to include them (a state without them deducts nothing); the take-home is a typical month, with the months the state collects them. '
+            .'PF administration and EDLI charges are left out. Income tax is not deducted here: it depends on the employee\'s regime and declarations.';
     }
 
     /** @return list<array{0: string, 1: string}> HR glossary terms and plain definitions */

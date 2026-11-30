@@ -85,4 +85,31 @@ return [
         ],
         'retrieved_at' => '2026-10-01',
     ],
+    // Statutory audit 2026-11-29 (R3): EPF v3 corrects v2's EDLI ceiling and administration minimum (the concerns of the
+    // notice on v2) but not the September 2026 intra-month treatment, which stays unsettled: the notice carries it to v3,
+    // so a new version cannot slip past it. Resolve it on screen once EPFO's instruction is recorded.
+    [
+        'jurisdiction' => 'IN', 'code' => 'EPF', 'state' => null, 'affects_versions' => [3], 'effective_date' => '2026-09-17',
+        'title' => 'EPF v3: September 2026 intra-month treatment still not established',
+        'summary' => 'EPF v3 (17 Sep 2026) corrects the EDLI wage ceiling (₹25,000) and puts the administration minimum on the establishment, but the September 2026 wage month remains unsettled: EPFO\'s wage-ceiling FAQs describe a day-proportionate split (₹15,000 for 1–16 Sep, ₹25,000 for 17–30 Sep) in Q7 and contradict it in the Q9 table, and no gazette instruction states the method. Until it is recorded, payroll on or after 17 Sep 2026 under v3 is flagged, as it was under v2.',
+        'references' => [
+            ['title' => 'EPFO Wage Ceiling FAQs, 24 Sep 2026 (Q7, Q9)', 'url' => null],
+            ['title' => 'S.O. 5109(E), 17 Sep 2026', 'url' => null],
+            ['title' => 'Statutory audit research, docs/compliance-research/2026-11-29-baseline-audit/pf-esi-gratuity-codewages.md §4.2', 'url' => null],
+        ],
+        'retrieved_at' => '2026-11-29',
+    ],
+    // Statutory audit 2026-11-29 (R5): TDS v4 settles the rate citations of the notice on v3 (new-regime rates in s.202(1)
+    // of the 2025 Act) but still labels deductions by their 1961-Act sections; the notice carries that to v4.
+    [
+        'jurisdiction' => 'IN', 'code' => 'TDS', 'state' => null, 'affects_versions' => [4], 'effective_date' => '2026-04-01',
+        'title' => 'TDS v4: deduction sections still labelled under the Income-tax Act, 1961',
+        'summary' => 'TDS v4 (tax year 2026-27) cites the Income-tax Act, 2025 for the rates and adds marginal relief on surcharge, the age slabs and the 80D / employer-NPS limits, but its deductions are still named by their 1961-Act sections (80C, 80D, 80CCD(2) …) where the 2025 Act numbers them ss.123, 126, 124 and so on; the Income Tax Department\'s transition FAQ (Q6.24) asks payroll to use the new numbers. Amounts are unchanged. Payroll from 1 Apr 2026 under v4 is flagged until the labels follow the 2025 Act.',
+        'references' => [
+            ['title' => 'Income-tax Act, 2025 ss.123, 124, 126, 129, 133, 153', 'url' => null],
+            ['title' => 'Income Tax Department transition FAQs (Q6.24)', 'url' => null],
+            ['title' => 'Statutory audit research, docs/compliance-research/2026-11-29-baseline-audit/income-tax.md (D8)', 'url' => null],
+        ],
+        'retrieved_at' => '2026-11-29',
+    ],
 ];

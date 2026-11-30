@@ -126,7 +126,14 @@ final class EsiReturns extends PayrollLineReturns
 
             $rule = $entry->compliance_rule_id ? ComplianceRule::query()->find($entry->compliance_rule_id) : null;
             $threshold = $rule?->param('employee_exempt_daily_average_wage');
-            if ($threshold === null) {
+            // AUD-02 (R1): payroll records its own exemption decision (the full-month rate ÷ the rule's divisor); the
+            // return checks that decision instead of working out a different average.
+            $decided = $entry->payroll_entry_id ? PayrollEntry::query()->with('lines')->find($entry->payroll_entry_id)?->lines->firstWhere('code', 'ESI_EE')?->basis : null;
+            if (is_array($decided) && array_key_exists('employee_exempt', $decided)) {
+                if ($decided['employee_exempt'] && (float) $entry->calc_ee_contribution > 0) {
+                    $flag($entry, 'low_wage_exemption', 'blocking', 'payroll found the daily average wage within the exemption threshold, but an employee contribution is reported.');
+                }
+            } elseif ($threshold === null) {
                 $flag($entry, 'low_wage_exemption_not_checked', 'warning', 'the ESI rule version carries no daily-average-wage exemption threshold, so the employee-contribution exemption was not checked.');
             } elseif ((float) $entry->calc_days > 0 && (float) $entry->calc_wages / (float) $entry->calc_days <= (float) $threshold && (float) $entry->calc_ee_contribution > 0) {
                 $flag($entry, 'low_wage_exemption', 'blocking', 'daily average wage is within the exemption threshold, but an employee contribution was deducted.');

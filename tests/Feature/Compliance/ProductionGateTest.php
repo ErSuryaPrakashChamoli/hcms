@@ -126,9 +126,11 @@ it('blocks on each missing condition on its own', function (string $break, strin
 it('scopes required rules to the tenant\'s active establishments, profiles and states', function () {
     $required = app(RequiredRules::class)->on('2026-09-30');
 
-    expect($required->pluck('statute')->sort()->values()->all())->toBe(['EPF', 'ESI', 'PT', 'TDS'])  // legacy profile: no LWF
+    // Owner, 2026-11-28: LWF applies by default (the state decides whether it has one); Karnataka has.
+    expect($required->pluck('statute')->sort()->values()->all())->toBe(['EPF', 'ESI', 'LWF', 'PT', 'TDS'])
         ->and($required->firstWhere('statute', 'PT')['state'])->toBe('KA')
         ->and($required->firstWhere('statute', 'EPF')['status'])->toBe('notice_open')
-        ->and($required->firstWhere('statute', 'ESI')['status'])->toBe('review')
+        // Statutory audit 2026-11-29 (R1): ESI v2 (a draft correction of v1, which is in review) is the version in force.
+        ->and($required->firstWhere('statute', 'ESI')['status'])->toBe('draft')
         ->and($required->firstWhere('statute', 'PT')['status'])->toBe('draft');
 });

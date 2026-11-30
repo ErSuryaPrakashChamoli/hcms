@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\Employees\Schemas;
 
+use App\Domain\Compliance\Support\StateLevies;
 use App\Domain\Configuration\Services\OptionLists;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Identity\Enums\UserKind;
 use App\Domain\People\Models\Person;
 use App\Domain\People\Support\PhoneNumbers;
@@ -165,10 +167,22 @@ class EmployeeForm
             TextInput::make('pf_number')->label('PF number')->maxLength(32),
             Toggle::make('esic_applicable')->label('ESIC applicable')->inline(false),
             TextInput::make('esic_number')->label('ESIC number')->maxLength(32),
+            // 2026-11-29 statutory audit (AUD-02, R1): ESI covers a person with disability up to ₹25,000 of wages, and for up
+            // to three years the employer's share is borne by the Central Government.
+            Select::make('disability_category')->label('Person with disability (for ESI)')->options(EmployeeStatutoryDetail::DISABILITY_CATEGORIES)->placeholder('No')->live()
+                ->helperText('ESI then covers wages up to the higher ceiling for persons with disability (₹25,000 a month).'),
+            DatePicker::make('disability_from')->label('Person with disability from')->visible(fn (Get $get) => filled($get('disability_category')))
+                ->helperText('Leave blank if it has always applied.'),
+            DatePicker::make('esi_relief_from')->label('ESI employer relief from')->visible(fn (Get $get) => filled($get('disability_category')))
+                ->helperText('When ESIC\'s relief starts: for three years from then the employer\'s share is not paid (it is borne by the Central Government). Leave blank if not granted.'),
             Toggle::make('pt_applicable')->label('Professional tax applicable')->inline(false),
-            // A state code the statutory rules use; a code recorded earlier that is not in the list stays selectable.
-            Select::make('pt_state_code')->label('Professional tax state')->searchable()
-                ->options(fn (mixed $state) => (array) config('peopleos.compliance.states') + (filled($state) && is_string($state) ? [$state => $state] : [])),
+            // Owner, 2026-11-28: LWF on the employee too; off for the supervisory or managerial staff a state's Act leaves out.
+            Toggle::make('lwf_applicable')->label('Labour welfare fund applicable')->inline(false)->default(true)
+                ->helperText('Deducted where the state has a labour welfare fund. Off for supervisory or managerial staff the state\'s Act leaves out.'),
+            // A state code the statutory rules use, each saying what it levies; a code recorded earlier that is not in the list
+            // stays selectable. It decides professional tax and LWF alike.
+            Select::make('pt_state_code')->label('State (decides professional tax and LWF)')->searchable()
+                ->options(fn (mixed $state) => app(StateLevies::class)->options() + (filled($state) && is_string($state) && ! array_key_exists($state, (array) config('peopleos.compliance.states')) ? [$state => $state] : [])),
         ];
     }
 

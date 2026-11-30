@@ -109,6 +109,7 @@ use App\Domain\Compliance\Policies\TaxDeclarationPolicy;
 use App\Domain\Compliance\Policies\TdsPolicy;
 use App\Domain\Compliance\Services\ComplianceRules;
 use App\Domain\Compliance\Services\FinancialYear;
+use App\Domain\Compliance\Support\StateLevies;
 use App\Domain\ComplianceReports\Models\ComplianceReportPack;
 use App\Domain\ComplianceReports\Policies\ComplianceReportPackPolicy;
 use App\Domain\ComplianceReports\Support\ReportCatalogue;
@@ -384,6 +385,7 @@ use App\Domain\Talent\Models\TalentReviewSession;
 use App\Domain\Talent\Policies\TalentConfigPolicy;
 use App\Domain\Talent\Policies\TalentRecordPolicy;
 use App\Domain\Talent\Policies\TalentReviewPolicy;
+use App\Domain\Website\Services\WebsiteTeam;
 use App\Domain\Workflow\Events\WorkflowCompleted;
 use App\Domain\Workflow\Listeners\WorkflowTrigger;
 use App\Domain\Workflow\Models\Workflow;
@@ -415,6 +417,7 @@ use App\Support\Tenancy\TenantContext;
 use Filament\Forms\Components\FileUpload;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
@@ -502,6 +505,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(HostResolver::class, DnsHostResolver::class);
         // Phase 5: one statutory rule cache per request / job, cleared at the start of each run calculation.
         $this->app->scoped(ComplianceRules::class);
+        // Owner, 2026-11-29: the state PT / LWF changes recorded on screen load once per request / job.
+        $this->app->scoped(StateLevies::class);
         // One tenant context per request / job / command execution.
         $this->app->bind(FinancialYear::class, fn () => FinancialYear::make());
         $this->app->bind(AiProvider::class, fn () => match (config('peopleos.ai.provider')) {
@@ -573,6 +578,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Login::class, SecureNewSession::class);
         // Branded sign-in: the browser remembers the organisation, so its sign-in page shows the organisation's look.
         Event::listen(Login::class, RememberSignInWorkspace::class);
+        // A website team member who chose a password from the invitation becomes active (App\Domain\Website\Services\WebsiteTeam).
+        Event::listen(PasswordReset::class, fn (PasswordReset $event) => $event->user instanceof User ? app(WebsiteTeam::class)->activated($event->user) : null);
         Event::listen(Logout::class, EndPlatformAccessOnLogout::class);
         Event::listen(EmployeeLifecycleChanged::class, AutoStartOnboarding::class);
         Event::listen(WorkflowCompleted::class, LeaveWorkflowBridge::class);

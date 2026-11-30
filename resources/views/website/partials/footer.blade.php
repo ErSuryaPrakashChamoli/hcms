@@ -2,7 +2,8 @@
     The site footer, in three bands on the ink background:
       lead    the wordmark, blurb and social profiles on the left; the sales e-mail and phone as contact cards on the right
       links   the link columns across the full width (their own row, so a long e-mail address can never run into them)
-      bottom  the copyright line and legal links
+      bottom  the copyright line ({year} and {company} filled in) and the legal links (a nav labelled "Legal": Terms &
+              Conditions and Privacy Policy by default, plus "Cookie settings" when the cookie banner asks first)
     Contact details come from Website → Site (contact_email, contact_phone); social profiles from Website → Footer.
 --}}
 @php
@@ -79,13 +80,18 @@
         @endif
         <div class="ps-footer-bottom">
             <span>{{ $site->legal() }}</span>
-            @if (! empty($footer['legal_links']))
-                <ul>
-                    @foreach ((array) $footer['legal_links'] as $link)
-                        @continue(! is_array($link) || blank($link['label'] ?? null))
-                        <li><a href="{{ SiteLink::href($link['url'] ?? '') }}">{{ $link['label'] }}</a></li>
-                    @endforeach
-                </ul>
+            @if (! empty($footer['legal_links']) || ($cookieSettings ?? false))
+                <nav class="ps-footer-legal" aria-label="Legal">
+                    <ul>
+                        @foreach ((array) $footer['legal_links'] as $link)
+                            @continue(! is_array($link) || blank($link['label'] ?? null))
+                            <li><a href="{{ SiteLink::href($link['url'] ?? '') }}">{{ $link['label'] }}</a></li>
+                        @endforeach
+                        @if ($cookieSettings ?? false)
+                            <li><button type="button" class="ps-footer-cookie" data-ps-consent-open>Cookie settings</button></li>
+                        @endif
+                    </ul>
+                </nav>
             @endif
         </div>
     </div>

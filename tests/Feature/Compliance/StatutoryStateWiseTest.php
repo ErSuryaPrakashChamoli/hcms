@@ -1,0 +1,254 @@
+<?php
+
+use App\Domain\Compensation\Models\CompensationChange;
+use App\Domain\Compensation\Services\SalaryRevisions;
+use App\Domain\Compliance\Models\CompanyStatutoryProfile;
+use App\Domain\Compliance\Services\StatutoryEngine;
+use App\Domain\Compliance\Support\StateLevies;
+use App\Domain\Employment\Models\EmployeeStatutoryDetail;
+use App\Domain\Payroll\Models\PayrollPeriod;
+use App\Domain\Payroll\Services\PayrollCalculator;
+use App\Domain\Payroll\Services\SalaryProposalPreview;
+use App\Domain\Payroll\Support\CodeWages;
+use App\Filament\Resources\Employees\Pages\ViewEmployee;
+use App\Filament\Support\Compensation\SalaryChangeWizard;
+use App\Livewire\Compensation\CurrentSalary;
+use Filament\Facades\Filament;
+use Livewire\Livewire;
+
+require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
+require_once __DIR__.'/../Payroll/PayrollTestHelpers.php';
+
+/*
+| Owner, 2026-11-28, after a review of the Acts and the Labour Codes as of 28 Nov 2026:
+| - employee PF shows beside employer PF in the salary breakup (draft rule versions are estimated, marked as drafts);
+| - professional tax and LWF state-wise, "not applicable" in a state without them, never a missing rule;
+| - ESI coverage (₹21,000) and contributions on wages under the Labour Codes, not gross;
+| - gratuity on the same wages, inside CTC or over and above it as the company chooses;
+| - ESI cannot be switched on for wages above the ceiling.
+*/
+
+beforeEach(function () {
+    $this->travelTo('2026-11-28 09:00:00');
+    syncComplianceRules();
+    $this->tenant = provisionTenant();
+    actAsTenant($this->tenant);
+    $this->hr = tenantUser($this->tenant, ['*']);
+    $this->actingAs($this->hr);
+    $this->company = payrollCompany();
+    $this->calc = fn ($employee, int $year = 2026, int $month = 11) => app(PayrollCalculator::class)->calculate($employee, PayrollPeriod::for($this->company, $year, $month));
+});
+
+it('knows which states levy professional tax and LWF, including Odisha\'s repeal from April 2026', function () {
+    $levies = app(StateLevies::class);
+
+    expect($levies->pt('UP'))->toBeFalse()->and($levies->lwf('UP'))->toBeFalse()
+        ->and($levies->pt('KA'))->toBeTrue()->and($levies->lwf('KA'))->toBeTrue()
+        ->and($levies->pt('DL'))->toBeFalse()->and($levies->lwf('DL'))->toBeTrue()
+        ->and($levies->pt('AS'))->toBeTrue()->and($levies->lwf('AS'))->toBeFalse()
+        ->and($levies->pt('OD', '2026-03-31'))->toBeTrue()->and($levies->pt('OD', '2026-04-01'))->toBeFalse()
+        ->and($levies->lwf('TS'))->toBeTrue()->and($levies->name('TS'))->toBe('Telangana')
+        ->and($levies->pt('XX'))->toBeNull()
+        ->and($levies->options()['UP'])->toBe('Uttar Pradesh — no PT, no LWF')
+        ->and($levies->options()['KA'])->toBe('Karnataka — PT and LWF');
+
+    // 20 states and UTs levy PT on salaries (Odisha's repealed), 16 have a payroll LWF.
+    $codes = array_keys((array) config('peopleos.compliance.states'));
+    expect(collect($codes)->filter(fn ($c) => $levies->pt($c))->count())->toBe(20)
+        ->and(collect($codes)->filter(fn ($c) => $levies->lwf($c))->count())->toBe(16);
+});
+
+it('works out wages under the Labour Codes as the greater of the core and half of all pay', function () {
+    expect(CodeWages::of(16000, 38080))->toBe(19040.0)   // allowances above half of pay are added back
+        ->and(CodeWages::of(20000, 30000))->toBe(20000.0) // basic already more than half
+        ->and(CodeWages::of(0, 0))->toBe(0.0)
+        ->and(CodeWages::addBack(16000, 38080))->toBe(3040.0)
+        ->and(CodeWages::isCore('retaining'))->toBeTrue()->and(CodeWages::isCore('hra'))->toBeFalse()
+        ->and(CodeWages::inForce('2025-11-20'))->toBeFalse()->and(CodeWages::inForce('2025-11-21'))->toBeTrue();
+});
+
+it('works out professional tax on each state\'s own basis, months and special amounts', function () {
+    $pt = fn (array $p, float $wages, int $month, ?string $gender = null, ?string $regime = null) => StatutoryEngine::professionalTax($p, $wages, $month, $gender, $regime)['amount'];
+    $mh = ['slabs' => [[7500, 0], [10000, 175], [null, 200]], 'february_amount' => 300, 'female_exempt_upto' => 25000];
+    $mp = ['slabs' => [[18750, 0], [25000, 125], [33333.33, 166], [null, 208]], 'month_slabs' => [3 => [[18750, 0], [25000, 125], [33333.33, 174], [null, 212]]]];
+    $bihar = ['basis' => 'annual', 'slabs' => [[300000, 0], [500000, 1000], [1000000, 2000], [null, 2500]], 'deduction_months' => [9]];
+    $jharkhand = ['basis' => 'annual', 'slabs' => [[300000, 0], [500000, 1200], [800000, 1800], [1000000, 2100], [null, 2500]]];
+    $puducherry = ['basis' => 'half_yearly', 'slabs' => [[99999, 0], [200000, 250], [300000, 500], [400000, 750], [500000, 1000], [null, 1250]], 'deduction_months' => [9, 3]];
+    $punjab = ['slabs' => [[null, 200]], 'min_annual_salary' => ['new' => 475000, 'old' => 300000]];
+
+    expect($pt($mh, 30000, 9))->toBe(200.0)->and($pt($mh, 30000, 2))->toBe(300.0)->and($pt($mh, 9000, 2))->toBe(175.0)
+        ->and($pt($mh, 20000, 9, 'female'))->toBe(0.0)
+        // Madhya Pradesh: ₹166 a month and ₹174 in the 12th month in the ₹3–4 lakh band (₹2,000 a year).
+        ->and($pt($mp, 30000, 9))->toBe(166.0)->and($pt($mp, 30000, 3))->toBe(174.0)->and($pt($mp, 40000, 3))->toBe(212.0)
+        // Bihar: the year's tax from the September salary only.
+        ->and($pt($bihar, 38080, 9))->toBe(1000.0)->and($pt($bihar, 38080, 11))->toBe(0.0)
+        // Jharkhand: the annual tax spread over the months.
+        ->and($pt($jharkhand, 38080, 11))->toBe(100.0)
+        // Puducherry: the half-year's tax in September and March.
+        ->and($pt($puducherry, 40000, 9))->toBe(500.0)->and($pt($puducherry, 40000, 10))->toBe(0.0)
+        // Punjab's State Development Tax only above the income-tax exemption limit (by regime).
+        ->and($pt($punjab, 30000, 9, null, 'new'))->toBe(0.0)->and($pt($punjab, 30000, 9, null, 'old'))->toBe(200.0)->and($pt($punjab, 50000, 9))->toBe(200.0);
+});
+
+it('works out LWF as flat amounts in the contribution months or as a capped rate', function () {
+    $lwf = fn (array $p, float $wages, int $month) => StatutoryEngine::labourWelfareFund($p, $wages, $month);
+
+    expect($lwf(['months' => [6, 12], 'employee_amount' => 25, 'employer_amount' => 75], 30000, 6))->toMatchArray(['employee' => 25.0, 'employer' => 75.0])
+        ->and($lwf(['months' => [6, 12], 'employee_amount' => 25, 'employer_amount' => 75], 30000, 9))->toBeNull()
+        ->and($lwf(['months' => range(1, 12), 'employee_rate' => 0.002, 'employee_cap' => 35, 'employer_multiplier' => 2], 40000, 4))->toMatchArray(['employee' => 35.0, 'employer' => 70.0])
+        ->and($lwf(['months' => range(1, 12), 'employee_rate' => 0.002, 'employee_cap' => 35, 'employer_multiplier' => 2], 10000, 4))->toMatchArray(['employee' => 20.0, 'employer' => 40.0])
+        ->and($lwf(['months' => [12], 'slabs' => [[3000, 6, 18], [null, 12, 36]]], 2500, 12))->toMatchArray(['employee' => 6.0, 'employer' => 18.0])
+        ->and($lwf(['months' => [12], 'employee_amount' => 20, 'employer_amount' => 40, 'wage_ceiling' => 10000], 30000, 12))->toBeNull();
+});
+
+it('takes PF and ESI on wages under the Labour Codes, not on basic or gross, from 21 Nov 2025', function () {
+    // 40,000 a month: basic 16,000. PF wages under the Codes are half of gross (gross = CTC less employer PF), so employer PF
+    // settles at 12% of (40,000 − PF) ÷ 2: PF 2,264, gross 37,736, wages 18,868.
+    $employee = salariedEmployee(480000);
+    $c = ($this->calc)($employee);
+
+    expect($c->gross())->toBe(37736.0)->and($c->amount('SPECIAL'))->toBe(12136.0)
+        ->and($c->amount('PF_EE'))->toBe(2264.0)->and($c->amount('PF_ER'))->toBe(2264.0)
+        ->and(collect($c->lines)->firstWhere('code', 'PF_EE')['basis'])->toMatchArray(['wage_definition' => 'code_wages', 'wages' => 18868.0, 'base' => 18868.0])
+        // Gross is above ₹21,000, but wages under the Codes are within it: ESI covered, on those wages.
+        ->and($c->amount('ESI_EE'))->toBe(ceil(18868 * 0.0075))
+        ->and($c->amount('ESI_ER'))->toBe(ceil(18868 * 0.0325))
+        ->and(collect($c->lines)->firstWhere('code', 'ESI_EE')['basis'])->toMatchArray(['wage_definition' => 'code_wages', 'eligibility_wages' => 18868.0, 'wages' => 18868.0]);
+
+    // Before the Codes (October 2025): PF on the basic (capped at ₹15,000), ESI tested on gross — above ₹21,000, not covered.
+    $before = ($this->calc)($employee, 2025, 10);
+    expect($before->has('ESI_EE'))->toBeFalse()->and($before->amount('PF_EE'))->toBe(1800.0)
+        ->and(collect($before->lines)->firstWhere('code', 'PF_EE')['basis']['wage_definition'])->toBe('pf_components');
+
+    // Wages under the Codes above the ceiling: not covered, and the reason is recorded.
+    $higher = salariedEmployee(600000); // basic 20,000, PF 2,830, gross 47,170 → wages 23,585
+    $c = ($this->calc)($higher);
+    expect($c->amount('PF_EE'))->toBe(2830.0)
+        ->and($c->has('ESI_EE'))->toBeFalse()->and($c->inputs['esi_not_covered'])->toMatchArray(['eligibility_wages' => 23585.0, 'wage_ceiling' => 21000.0]);
+});
+
+it('treats a state without professional tax or LWF as not applicable and deducts them by the state\'s rules where it has them', function () {
+    $employee = salariedEmployee(480000);
+
+    // Uttar Pradesh: no PT, no LWF — and no missing-rule exception.
+    payrollCompany(['pt_state' => 'UP']);
+    $c = ($this->calc)($employee, 2026, 12);
+    expect($c->has('PT'))->toBeFalse()->and($c->has('LWF_EE'))->toBeFalse()
+        ->and(collect($c->exceptions)->pluck('type')->all())->not->toContain('statutory_rule_missing', 'statutory_state_missing')
+        ->and($c->inputs['statutory_not_levied'])->toBe(['PT' => 'UP', 'LWF' => 'UP']);
+
+    // Andhra Pradesh (new rule versions): PT ₹200 a month, LWF ₹30 / ₹70 in December.
+    payrollCompany(['pt_state' => 'AP']);
+    $c = ($this->calc)($employee, 2026, 12);
+    expect($c->amount('PT'))->toBe(200.0)->and($c->amount('LWF_EE'))->toBe(30.0)->and($c->amount('LWF_ER'))->toBe(70.0);
+
+    // Assam: ₹208 above ₹25,000; Bihar: the year's ₹1,000 from the September salary.
+    payrollCompany(['pt_state' => 'AS']);
+    expect(($this->calc)($employee)->amount('PT'))->toBe(208.0);
+    payrollCompany(['pt_state' => 'BR']);
+    expect(($this->calc)($employee, 2026, 9)->amount('PT'))->toBe(1000.0)->and(($this->calc)($employee)->has('PT'))->toBeFalse();
+
+    // The state chosen on the employee decides LWF as well as PT; LWF can be switched off on the employee.
+    payrollCompany(['pt_state' => 'UP']);
+    EmployeeStatutoryDetail::query()->create(['employee_id' => $employee->id, 'pt_state_code' => 'MH']);
+    $c = ($this->calc)($employee->refresh(), 2026, 12);
+    expect($c->amount('PT'))->toBe(200.0)->and($c->amount('LWF_EE'))->toBe(25.0)->and($c->amount('LWF_ER'))->toBe(75.0);
+    EmployeeStatutoryDetail::query()->where('employee_id', $employee->id)->update(['lwf_applicable' => false]);
+    expect(($this->calc)($employee->refresh(), 2026, 12)->has('LWF_EE'))->toBeFalse();
+});
+
+it('estimates employee PF beside employer PF from the draft rule, marked as a draft, and says when a state has no PT or LWF', function () {
+    $employee = salariedEmployee(480000);
+    $segment = app(SalaryRevisions::class)->inForce($employee, today());
+    $estimate = app(SalaryProposalPreview::class)->for($employee, $segment)['estimate'];
+
+    expect(collect($estimate['employee'])->firstWhere('code', 'PF_EE')['amount'])->toBe(2264.0)
+        ->and(collect($estimate['employer'])->firstWhere('code', 'PF_ER')['amount'])->toBe(2264.0)
+        ->and($estimate['schemes']['EPF'])->toMatchArray(['state' => 'estimated', 'verified' => false])
+        ->and($estimate['schemes']['EPF']['text'])->toContain('a draft not yet verified')
+        ->and($estimate['schemes']['PT']['state'])->toBe('estimated')
+        ->and(collect($estimate['employee'])->firstWhere('code', 'PT')['amount'])->toBe(200.0)
+        ->and($estimate['schemes']['LWF']['state'])->toBe('not_due')
+        ->and($estimate['provisional'])->toBeTrue()->and($estimate['complete'])->toBeTrue();
+
+    payrollCompany(['pt_state' => 'UP']);
+    $estimate = app(SalaryProposalPreview::class)->for($employee->refresh(), $segment)['estimate'];
+    expect($estimate['schemes']['PT'])->toMatchArray(['state' => 'not_levied', 'text' => 'Uttar Pradesh has no professional tax: not applicable.'])
+        ->and($estimate['schemes']['LWF'])->toMatchArray(['state' => 'not_levied', 'text' => 'Uttar Pradesh has no labour welfare fund: not applicable.'])
+        ->and($estimate['complete'])->toBeTrue();
+
+    // ESI above the ceiling says so.
+    $higher = salariedEmployee(600000);
+    $estimate = app(SalaryProposalPreview::class)->for($higher, app(SalaryRevisions::class)->inForce($higher, today()))['estimate'];
+    expect($estimate['schemes']['ESI']['state'])->toBe('not_covered')->and($estimate['schemes']['ESI']['text'])->toContain('above the 21,000 ESI ceiling');
+
+    // The breakup the Current salary card shows: both PF lines, and take-home after them.
+    $pay = app(SalaryRevisions::class)->breakup($segment, app(SalaryProposalPreview::class)->for($employee->refresh(), $segment));
+    expect($pay['deductions'])->toHaveKey('PF_EE')->and($pay['employer'])->toHaveKey('PF_ER')->and($pay['provisional'])->toBeTrue();
+});
+
+it('shows the gratuity provision over and above CTC by default, and takes it out of the balancing component when the company keeps it inside CTC', function () {
+    $employee = salariedEmployee(480000);
+    $segment = app(SalaryRevisions::class)->inForce($employee, today());
+    $rate = 15 / 26 / 12;
+
+    // Over and above CTC (the default): the breakup is unchanged; the provision is 4.81% of wages under the Codes.
+    $figures = app(SalaryProposalPreview::class)->figures($employee, $segment);
+    $special = (float) collect($figures['preview']['rows'])->firstWhere('code', 'SPECIAL')['monthly'];
+    expect($special)->toBe(12136.0)
+        ->and($figures['preview']['totals'])->toMatchArray(['gratuity_in_ctc' => false, 'gratuity_wages' => 18868.0, 'gratuity' => round(18868 * $rate, 2), 'pf_employer' => 2264.0, 'pf_wages' => 18868.0])
+        ->and($figures['estimate']['gratuity'])->toMatchArray(['in_ctc' => false, 'amount' => round(18868 * $rate, 2)]);
+
+    // Part of CTC: the special allowance gives up the provision, the breakup still comes to the CTC, payroll pays the same.
+    CompanyStatutoryProfile::query()->where('company_id', $this->company->id)->update(['gratuity_in_ctc' => true]);
+    $figures = app(SalaryProposalPreview::class)->figures($employee->refresh(), $segment);
+    $totals = $figures['preview']['totals'];
+    $inCtc = (float) collect($figures['preview']['rows'])->firstWhere('code', 'SPECIAL')['monthly'];
+    // CTC = gross + employer PF + gratuity: the special allowance gives up the provision (and the PF it no longer bears).
+    expect($totals['gratuity_in_ctc'])->toBeTrue()
+        ->and($inCtc)->toBeLessThan(12136.0 - $totals['gratuity'] + 60)->toBeGreaterThan(12136.0 - $totals['gratuity'])
+        ->and(abs($totals['gratuity'] - round($totals['gross'] / 2 * $rate, 2)))->toBeLessThan(0.02)
+        ->and(abs($totals['gross'] + $totals['pf_employer'] + $totals['gratuity'] - 40000))->toBeLessThan(1.0)
+        ->and(abs($totals['difference']))->toBeLessThan(1.0);
+    $pay = app(SalaryRevisions::class)->breakup($segment, $figures);
+    expect($pay['employer'])->toHaveKey('GRATUITY')->and($pay['employer']['GRATUITY']['amount'])->toBe($totals['gratuity']);
+
+    $c = ($this->calc)($employee->refresh());
+    expect(abs($c->amount('SPECIAL') - $inCtc))->toBeLessThan(0.05);
+});
+
+it('will not switch ESI on for a salary whose wages under the Codes are above the ceiling', function () {
+    $within = salariedEmployee(480000);
+    $above = salariedEmployee(600000);
+    $preview = app(SalaryProposalPreview::class);
+
+    expect($preview->esiEligibility($within, app(SalaryRevisions::class)->inForce($within, today())))->toMatchArray(['wages' => 18868.0, 'ceiling' => 21000.0, 'eligible' => true, 'code' => true])
+        ->and($preview->esiEligibility($above, app(SalaryRevisions::class)->inForce($above, today())))->toMatchArray(['wages' => 23585.0, 'eligible' => false]);
+
+    $changes = CompensationChange::query()->count();
+    $result = SalaryChangeWizard::submit($above, ['change_type' => 'revision', 'effective_from' => '2026-12-01', 'salary_structure_id' => 'keep', 'basis' => 'ctc', 'ctc_mode' => 'percent',
+        'increase_percent' => 5, 'currency' => 'INR', 'reason' => 'Annual increment', 'submit' => true,
+        'change_statutory' => true, 'pf_applicable' => true, 'esic_applicable' => true, 'pt_applicable' => true, 'lwf_applicable' => true, 'pt_state_code' => 'KA', 'statutory_reason' => 'Forms'], 'revise');
+
+    expect($result)->toBeNull()->and(CompensationChange::query()->count())->toBe($changes)
+        ->and(EmployeeStatutoryDetail::query()->where('employee_id', $above->id)->value('esic_applicable'))->not->toBeTrue();
+    expect(collect(session()->get('filament.notifications', []))->pluck('title')->all())->toContain('Salary not proposed')
+        ->and(collect(session()->get('filament.notifications', []))->pluck('body')->implode(' '))->toContain('ESI cannot be switched on for this salary');
+});
+
+it('lets the salary change wizard pick the state from a list, shows PT and LWF as not applicable where the state has none, and locks ESI above the ceiling', function () {
+    Filament::getPanel('admin')->boot();
+    $employee = salariedEmployee(600000); // wages under the Codes 23,585: above the ESI ceiling
+
+    Livewire::test(CurrentSalary::class, ['ownerRecord' => $employee, 'pageClass' => ViewEmployee::class])
+        ->mountAction('reviseSalary')
+        ->assertMountedActionModalSee('LWF applicable')
+        ->fillForm(['change_statutory' => true, 'pt_state_code' => 'KA'])
+        ->assertMountedActionModalSee('Karnataka levies professional tax and has a labour welfare fund.')
+        ->assertMountedActionModalSee('Cannot be switched on: the salary in force gives wages under the Labour Codes of ₹23,585 a month, above the ₹21,000 ESI ceiling')
+        ->fillForm(['pt_state_code' => 'UP'])
+        ->assertMountedActionModalSee('Professional tax: not applicable.')
+        ->assertMountedActionModalSee('Uttar Pradesh has no professional tax on salaries.')
+        ->assertMountedActionModalSee('Labour welfare fund: not applicable.')
+        ->assertMountedActionModalSee('Uttar Pradesh has no labour welfare fund contribution.');
+});

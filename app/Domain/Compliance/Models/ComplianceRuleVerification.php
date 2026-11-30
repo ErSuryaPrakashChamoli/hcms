@@ -18,7 +18,8 @@ class ComplianceRuleVerification extends Model
 {
     public const UPDATED_AT = null;
 
-    public const ACTIONS = ['created', 'submitted', 'verified', 'rejected', 'superseded'];
+    /** put_in_force (owner, 2026-11-29): a proposed version made the one payroll uses from its date, before its verification. */
+    public const ACTIONS = ['created', 'submitted', 'verified', 'rejected', 'superseded', 'put_in_force'];
 
     protected static function booted(): void
     {

@@ -4,10 +4,12 @@ namespace App\Domain\Payroll\Services;
 
 use App\Domain\Compensation\Support\CompensationComponentLine;
 use App\Domain\Compensation\Support\CompensationSegment;
+use App\Domain\Compliance\Services\ComplianceRules;
 use App\Domain\Compliance\Services\PfOptions;
 use App\Domain\Compliance\Services\StatutoryContexts;
 use App\Domain\Compliance\Services\StatutoryEngine;
 use App\Domain\Compliance\Services\VerifiedThresholds;
+use App\Domain\Compliance\Support\StateLevies;
 use App\Domain\Compliance\Support\StatutoryContext;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeePosition;
@@ -18,6 +20,7 @@ use App\Domain\Organisation\Services\EstablishmentAssignments;
 use App\Domain\Payroll\Models\EmployeePaymentMode;
 use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Domain\Payroll\Models\SalaryComponent;
+use App\Domain\Payroll\Support\CodeWages;
 use App\Domain\Payroll\Support\FormulaVariables;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -31,9 +34,11 @@ use Throwable;
  *   inputs, attributes and PF options (wage basis), for a full month of the effective date — the structure preview, for
  *   this employee.
  * - Statutory deductions estimate ((D) contributions, (E) recurring deductions, net take home excluding TDS): the
- *   statutory engine on an in-memory computation of that month (StatutoryEngine::apply; never saved). Only schemes whose
- *   rule version is VERIFIED, intact and free of an open notice (VerifiedThresholds) are shown; for the others the estimate
- *   says "No verified rule" instead of a number. TDS is not estimated (HROne's take home excludes it too).
+ *   statutory engine on an in-memory computation of that month (StatutoryEngine::apply; never saved), from the rule
+ *   version in force — owner, 2026-11-28: a version still waiting for verification is estimated and marked as a draft
+ *   (before, only VERIFIED versions were, so employer PF showed and employee PF did not). PT and LWF follow the
+ *   employee's state (StateLevies: a state without the levy is "not applicable"). The gratuity provision and whether it
+ *   is inside CTC come with it. TDS is not estimated (HROne's take home excludes it too).
  * - Salary insights: the structure preview's advisory wage-share guardrail, and the Code on Wages share and minimum wage
  *   only from verified WAGES / MIN_WAGE rule versions (else "No verified rule", as the salary letter checks say).
  * - Payment mode: how the employee is paid on the effective date (read-only; changed on Payroll → Payment modes).
@@ -60,6 +65,8 @@ final class SalaryProposalPreview
         private readonly PaymentModes $modes,
         private readonly PfOptions $pfOptions,
         private readonly EstablishmentAssignments $establishments,
+        private readonly ComplianceRules $rules,
+        private readonly StateLevies $levies,
     ) {}
 
     /**
@@ -126,6 +133,52 @@ final class SalaryProposalPreview
     /** @var array<string, array{attributes: array<string, mixed>, pf_restrict_to_ceiling: bool}> employee id|date => formula values */
     private array $employeeInputs = [];
 
+    /**
+     * Where the employee's statutory obligations sit on a date, as payroll would resolve them for that month: the
+     * establishment, the state for PT and LWF and where it comes from, and the company's settings.
+     */
+    public function contextOn(Employee $employee, CarbonInterface $on): StatutoryContext
+    {
+        $employee->loadMissing('statutoryDetail');
+
+        return $this->monthOf($employee, $on->copy()->startOfDay())[1];
+    }
+
+    /**
+     * Owner, 2026-11-28: "if ESI does not meet the norms, it cannot be switched on". The employee's wages for the ESI
+     * ceiling on a salary — under the Labour Codes from 21 Nov 2025 (CodeWages: basic, DA and retaining allowance in full,
+     * the rest of the ESI-counted earnings above half of them added back), before then the ESI-counted earnings — against
+     * the ceiling of the ESI rule in force (₹21,000 a month). Eligible when the wages are within the ceiling.
+     *
+     * @param  array<string, mixed>|null  $figures  figures() of the segment, when already worked out
+     * @return array{wages: float, ceiling: ?float, eligible: bool, code: bool, rule: ?string}
+     */
+    public function esiEligibility(Employee $employee, CompensationSegment $segment, ?array $figures = null): array
+    {
+        $figures ??= $this->figures($employee, $segment);
+        $on = $segment->from->copy()->startOfDay();
+        $byCode = $segment->components->mapWithKeys(fn (CompensationComponentLine $line) => [$line->component->code => $line->component]);
+        $core = 0.0;
+        $total = 0.0;
+        foreach ($figures['preview']['rows'] ?? [] as $row) {
+            $component = $byCode[$row['code']] ?? null;
+            if ($component === null || $row['monthly'] === null || ! $component->isEarning() || ! StructureFormulas::calculated($component)) {
+                continue;
+            }
+            if (! (bool) ($component->esi_eligibility_wages ?? $component->esi_applicable)) {
+                continue;
+            }
+            $total += (float) $row['monthly'];
+            $core += CodeWages::isCore($component->classification, $on) ? (float) $row['monthly'] : 0.0;
+        }
+        $code = CodeWages::inForce($on);
+        $wages = $code ? CodeWages::of(round($core, 2), round($total, 2), $on) : round($total, 2);
+        $rule = $this->rules->resolve('ESI', $on);
+        $ceiling = is_numeric($rule?->param('wage_ceiling')) ? (float) $rule->param('wage_ceiling') : null;
+
+        return ['wages' => $wages, 'ceiling' => $ceiling, 'eligible' => $ceiling === null || ($wages > 0 && $wages <= $ceiling), 'code' => $code, 'rule' => $rule?->label()];
+    }
+
     /** @return array{0: PayrollPeriod, 1: StatutoryContext} */
     private function monthOf(Employee $employee, CarbonInterface $on): array
     {
@@ -162,6 +215,8 @@ final class SalaryProposalPreview
             'attributes' => $this->employeeInputs[$key]['attributes'], 'days' => 30,
             'pf_applies' => $employee->statutoryDetail?->pf_applicable ?? true,
             'pf_restrict_to_ceiling' => $this->employeeInputs[$key]['pf_restrict_to_ceiling'],
+            // Owner, 2026-11-28: the company decides whether gratuity is part of CTC or over and above it.
+            'gratuity_in_ctc' => (bool) ($context->legacy->getAttributes()['gratuity_in_ctc'] ?? false),
             'on' => $on,
         ];
     }
@@ -173,7 +228,12 @@ final class SalaryProposalPreview
     }
 
     /**
-     * The statutory deductions and contributions of the month, from verified rules only.
+     * The statutory deductions and contributions of the month: the statutory engine on an in-memory computation of the
+     * breakup (nothing is saved), from the rule version in force on the month's last day. Owner, 2026-11-28 ("employee PF
+     * is not showing though PF is on"): a rule version still waiting for verification is estimated too, marked as a draft
+     * — the employer's PF the structure balances against already came from it, so both sides now show. Professional tax
+     * and LWF follow the employee's state: a state without the levy says so (not applicable); no state, no estimate. ESI
+     * says when the employee's wages under the Code are above the ceiling.
      *
      * @param  array<string, mixed>  $preview
      * @return array<string, mixed>
@@ -184,7 +244,8 @@ final class SalaryProposalPreview
         $gross = (float) ($preview['totals']['gross'] ?? 0);
         $otherDeductions = (float) ($preview['totals']['deductions'] ?? 0);
         $out = ['month' => Carbon::create((int) $period->year, (int) $period->month, 1)->format('M Y'), 'schemes' => [], 'employee' => [], 'employer' => [],
-            'employee_total' => 0.0, 'employer_total' => 0.0, 'gross' => $gross, 'other_deductions' => $otherDeductions, 'take_home' => null, 'complete' => false, 'note' => null];
+            'employee_total' => 0.0, 'employer_total' => 0.0, 'gross' => $gross, 'other_deductions' => $otherDeductions, 'take_home' => null, 'complete' => false,
+            'provisional' => false, 'note' => null, 'gratuity' => $this->gratuity($preview, $on)];
 
         if (($preview['errors'] ?? []) !== []) {
             $out['note'] = 'The breakup has errors, so no deductions are estimated.';
@@ -202,37 +263,57 @@ final class SalaryProposalPreview
             'EPF' => $context->applies('EPF') && ($detail?->pf_applicable ?? true),
             'ESI' => $context->applies('ESI') && ($detail?->esic_applicable ?? true),
             'PT' => $context->applies('PT') && ($detail?->pt_applicable ?? true),
-            'LWF' => $context->applies('LWF') && $context->lwfState !== null,
+            'LWF' => $context->applies('LWF') && ($detail?->lwf_applicable ?? true),
         ];
         $states = ['PT' => $context->ptState, 'LWF' => $context->lwfState];
-        $verified = [];
+        $levy = ['PT' => 'professional tax', 'LWF' => 'labour welfare fund'];
+        $used = [];
         foreach (self::SCHEMES as $scheme => [$label, $code, $parameter]) {
             $state = $states[$scheme] ?? null;
+            $where = $state !== null ? ($this->levies->name($state) ?? $state) : null;
             if (! $applies[$scheme]) {
-                $out['schemes'][$scheme] = ['label' => $label, 'state' => 'not_applicable', 'rule' => null, 'text' => 'Does not apply to this employee.'];
+                $out['schemes'][$scheme] = ['label' => $label, 'state' => 'not_applicable', 'rule' => null, 'verified' => null, 'text' => 'Does not apply to this employee.'];
 
                 continue;
             }
-            if (in_array($scheme, ['PT', 'LWF'], true) && $state === null) {
-                $out['schemes'][$scheme] = ['label' => $label, 'state' => 'no_rule', 'rule' => null, 'text' => 'No state is known for the employee\'s establishment: not estimated.'];
+            if (array_key_exists($scheme, $states) && $state === null) {
+                $out['schemes'][$scheme] = ['label' => $label, 'state' => 'no_state', 'rule' => null, 'verified' => null, 'text' => 'No state is known for the employee: choose their state (it decides professional tax and LWF). Not estimated.'];
 
                 continue;
             }
-            $rule = $this->thresholds->rule($code, $parameter, $on, $state);
+            if (array_key_exists($scheme, $states)) {
+                $levied = $scheme === 'PT' ? $this->levies->pt($state, $on) : $this->levies->lwf($state, $on);
+                if ($levied === false) {
+                    $out['schemes'][$scheme] = ['label' => $label, 'state' => 'not_levied', 'rule' => null, 'verified' => null, 'text' => "{$where} has no {$levy[$scheme]}: not applicable."];
+
+                    continue;
+                }
+            }
+            $rule = $this->rules->resolve($code, $on, $state);
             if ($rule === null) {
-                $out['schemes'][$scheme] = ['label' => $label, 'state' => 'no_rule', 'rule' => null, 'text' => 'No verified rule'.($state ? ' for '.$state : '').': not estimated.'];
+                $out['schemes'][$scheme] = ['label' => $label, 'state' => 'no_rule', 'rule' => null, 'verified' => null,
+                    'text' => 'No '.mb_strtolower($label).' rule version'.($where ? ' for '.$where : '').' is in force yet: not estimated.'];
 
                 continue;
             }
-            $verified[$scheme] = (int) $rule->id;
-            $out['schemes'][$scheme] = ['label' => $label, 'state' => 'estimated', 'rule' => $rule->label(), 'text' => 'Estimated from '.$rule->label().'.'];
-            if ($scheme === 'LWF' && ! in_array((int) $period->month, array_map('intval', (array) $rule->param('months', [])), true)) {
+            $verified = $this->thresholds->rule($code, $parameter, $on, $state) !== null;
+            $used[$scheme] = (int) $rule->id;
+            $out['schemes'][$scheme] = ['label' => $label, 'state' => 'estimated', 'rule' => $rule->label(), 'verified' => $verified,
+                'text' => $verified ? 'Estimated from '.$rule->label().' (verified).' : 'Estimated from '.$rule->label().', a draft not yet verified: payroll checks it again before a month is finalised.'];
+            $out['provisional'] = $out['provisional'] || ! $verified;
+            $month = (int) $period->month;
+            $months = match ($scheme) {
+                'LWF' => array_map('intval', (array) $rule->param('months', [])),
+                'PT' => $rule->param('deduction_months') !== null ? array_map('intval', (array) $rule->param('deduction_months')) : null,
+                default => null,
+            };
+            if ($months !== null && ! in_array($month, $months, true)) {
                 $out['schemes'][$scheme]['state'] = 'not_due';
-                $out['schemes'][$scheme]['text'] = 'Deducted only in '.collect((array) $rule->param('months', []))->map(fn ($m) => Carbon::create(2000, (int) $m, 1)->format('M'))->implode(', ').' ('.$rule->label().').';
+                $out['schemes'][$scheme]['text'] = 'Deducted only in '.collect($months)->map(fn ($m) => Carbon::create(2000, $m, 1)->format('M'))->implode(', ').' ('.$rule->label().($verified ? '' : ', a draft').').';
             }
         }
 
-        if ($verified !== []) {
+        if ($used !== []) {
             // The engine on an in-memory month: the breakup's lines, then the statutory blocks. Nothing is saved.
             $computation = new PayrollComputation($employee, $period, $segment);
             $byCode = $segment->components->mapWithKeys(fn (CompensationComponentLine $line) => [$line->component->code => $line->component]);
@@ -252,12 +333,12 @@ final class SalaryProposalPreview
             }
             foreach ($computation->lines as $line) {
                 $scheme = self::LINES[$line['code']] ?? null;
-                if ($scheme === null || ! isset($verified[$scheme]) || (float) $line['amount'] <= 0) {
+                if ($scheme === null || ! isset($used[$scheme]) || (float) $line['amount'] <= 0) {
                     continue;
                 }
-                // Only lines worked out from the verified rule version (VPF is the employee's own choice under that rule).
+                // Only lines worked out from the rule version named above (VPF is the employee's own choice under it).
                 $ruleId = $line['basis']['rule_id'] ?? null;
-                if ($line['code'] !== 'VPF' && (int) $ruleId !== $verified[$scheme]) {
+                if ($line['code'] !== 'VPF' && (int) $ruleId !== $used[$scheme]) {
                     continue;
                 }
                 $entry = ['code' => $line['code'], 'name' => $line['name'], 'scheme' => $scheme, 'amount' => round((float) $line['amount'], 2)];
@@ -267,14 +348,43 @@ final class SalaryProposalPreview
                     $out['employer'][] = $entry;
                 }
             }
+            // ESI: covered or not by the employee's wages under the Code against the ceiling.
+            if (($out['schemes']['ESI']['state'] ?? null) === 'estimated' && ($missed = $computation->inputs['esi_not_covered'] ?? null) !== null) {
+                $out['schemes']['ESI']['state'] = 'not_covered';
+                $out['schemes']['ESI']['text'] = 'Not covered: '.($missed['wage_definition'] === 'code_wages' ? 'wages under the Labour Codes' : 'ESI wages').' of '
+                    .number_format((float) $missed['eligibility_wages'], 0).' a month are above the '.number_format((float) $missed['wage_ceiling'], 0).' ESI ceiling.';
+            }
+            $out['esi_wages'] = isset($computation->inputs['esi_not_covered']) ? (float) $computation->inputs['esi_not_covered']['eligibility_wages']
+                : collect($computation->lines)->firstWhere('code', 'ESI_EE')['basis']['eligibility_wages'] ?? null;
         }
 
         $out['employee_total'] = round(array_sum(array_column($out['employee'], 'amount')), 2);
         $out['employer_total'] = round(array_sum(array_column($out['employer'], 'amount')), 2);
-        $out['complete'] = collect($out['schemes'])->every(fn (array $s) => in_array($s['state'], ['estimated', 'not_applicable', 'not_due'], true));
+        $out['complete'] = collect($out['schemes'])->every(fn (array $s) => in_array($s['state'], self::SETTLED, true));
         $out['take_home'] = round($gross - $otherDeductions - $out['employee_total'], 2);
 
         return $out;
+    }
+
+    /** Scheme states that leave nothing unknown about the month's deductions. */
+    public const SETTLED = ['estimated', 'not_applicable', 'not_due', 'not_levied', 'not_covered'];
+
+    /**
+     * The gratuity provision of the breakup (StructureFormulas: 15/26 of a month's wages under the Code, a twelfth of it
+     * a month) and whether the company keeps it inside CTC or over and above it.
+     *
+     * @param  array<string, mixed>  $preview
+     * @return array{amount: float, in_ctc: bool, wages: ?float, rule: ?string}|null
+     */
+    private function gratuity(array $preview, CarbonInterface $on): ?array
+    {
+        $amount = (float) ($preview['totals']['gratuity'] ?? 0);
+        if ($amount <= 0) {
+            return null;
+        }
+
+        return ['amount' => round($amount, 2), 'in_ctc' => (bool) ($preview['totals']['gratuity_in_ctc'] ?? false), 'wages' => $preview['totals']['gratuity_wages'] ?? null,
+            'rule' => $this->rules->resolve('GRATUITY', $on)?->label()];
     }
 
     /**

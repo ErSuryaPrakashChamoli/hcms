@@ -41,7 +41,7 @@ it('records creation history and a checksum for every published version', functi
         ->and($this->epf->checksumIntact())->toBeTrue()
         ->and($this->epf->verifications()->where('action', 'created')->exists())->toBeTrue()
         ->and(ComplianceRuleVerification::query()->where('action', 'submitted')->count())->toBe(15) // ESI, EPF v2 and TDS v3 (Phase 7) plus the Phase 8 and Phase 9 evidence revisions of EPF v2 and TDS v3 …
-        ->and(ComplianceRuleVerification::query()->where('action', 'submitted')->whereIn('compliance_rule_id', ComplianceRule::query()->where('status', ComplianceRule::PROPOSED)->select('id'))->count())->toBe(8); // … and the evidence of 8 versions prepared for review on 2026-10-26 (BONUS v1, v2; GRATUITY v2, v3; LWF KA v2, HR v5; PT WB v2, KL v2)
+        ->and(ComplianceRuleVerification::query()->where('action', 'submitted')->whereIn('compliance_rule_id', ComplianceRule::query()->where('status', ComplianceRule::PROPOSED)->select('id'))->count())->toBe(0); // … none of them still proposed: BONUS v1–v2 and GRATUITY v2–v3 were put in force on 2026-11-29, and the statutory audit the same day (R7) put LWF KA v2, HR v2–v5 and PT WB v2, KL v2 in force with their evidence
 });
 
 it('keeps rule versions immutable: no payload edits, no deletion, no pack rewrite', function () {
@@ -107,9 +107,9 @@ it('rejects, supersedes corrections and never falls back to an older or rejected
     $this->workflow->verify($this->epf, $this->reviewer, 'ok');
 
     // A newer draft correction is what resolution returns (flagged as unverified), not the verified v1.
-    // (August 2026: before the pack's EPF v2 of 17 Sep 2026; test versions start at 3.)
+    // (August 2026: before the pack's EPF v2 of 17 Sep 2026 and its correction v3; test versions start at 4.)
     expect(fn () => ($this->bypass)(fn () => ComplianceRule::query()->create(['jurisdiction' => 'IN', 'code' => 'EPF', 'name' => 'Duplicate', 'version' => 2, 'effective_from' => '2014-09-01', 'parameters' => $this->epf->parameters])))->toThrow(UniqueConstraintViolationException::class);
-    $v2 = ($this->bypass)(fn () => ComplianceRule::query()->create(['jurisdiction' => 'IN', 'code' => 'EPF', 'name' => 'Employees Provident Fund', 'version' => 3, 'effective_from' => '2014-09-01', 'parameters' => ['employee_rate' => 0.12] + $this->epf->parameters]));
+    $v2 = ($this->bypass)(fn () => ComplianceRule::query()->create(['jurisdiction' => 'IN', 'code' => 'EPF', 'name' => 'Employees Provident Fund', 'version' => 4, 'effective_from' => '2014-09-01', 'parameters' => ['employee_rate' => 0.12] + $this->epf->parameters]));
     $rules->forget();
     expect($rules->resolve('EPF', '2026-08-30')->id)->toBe($v2->id);
 
@@ -121,7 +121,7 @@ it('rejects, supersedes corrections and never falls back to an older or rejected
     expect(fn () => $this->workflow->reject($v2, $this->reviewer, 'again'))->toThrow(RuntimeException::class, 'draft or in-review');
 
     // A verified correction supersedes the earlier version from the same date.
-    $v3 = ($this->bypass)(fn () => ComplianceRule::query()->create(['jurisdiction' => 'IN', 'code' => 'EPF', 'name' => 'Employees Provident Fund', 'version' => 4, 'effective_from' => '2014-09-01', 'parameters' => $this->epf->parameters]));
+    $v3 = ($this->bypass)(fn () => ComplianceRule::query()->create(['jurisdiction' => 'IN', 'code' => 'EPF', 'name' => 'Employees Provident Fund', 'version' => 5, 'effective_from' => '2014-09-01', 'parameters' => $this->epf->parameters]));
     $this->workflow->submit($v3, ($this->evidence)($v3), $this->submitter);
     ($this->attach)($v3);
     $this->workflow->verify($v3, $this->reviewer, 'Correction');
@@ -130,5 +130,5 @@ it('rejects, supersedes corrections and never falls back to an older or rejected
         ->and($this->epf->superseded_by_id)->toBe($v3->id)
         ->and($rules->resolve('EPF', '2026-08-30')->id)->toBe($v3->id)
         // From 17 Sep 2026 the pack's EPF v2 (the later legal change) wins over the 2014 correction.
-        ->and($rules->resolve('EPF', '2026-09-30')->version)->toBe(2);
+        ->and($rules->resolve('EPF', '2026-09-30')->version)->toBe(3); // the pack's v3 corrects v2 from 17 Sep 2026
 });

@@ -268,6 +268,8 @@ final class DataInventory
         'tenants', // the tombstone: kept, so retained records and certificates keep their tenant
         'migrations', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs',
         'permissions', 'compliance_rules', 'compliance_rule_verifications', 'compliance_rule_parameters', 'compliance_rule_notices', 'compliance_evidence_documents', 'statutory_export_layouts',
+        // Owner, 2026-11-29: a state starting or stopping PT / LWF from a date (platform statutory configuration).
+        'compliance_state_levies',
         'plans', 'plan_versions', 'plan_entitlements', 'plan_prices', 'plan_price_versions', 'billing_markets', 'billing_supplier_profiles', 'invoice_number_series', 'tax_rules', 'configuration_versions',
         'financial_approvals', 'payment_provider_events', // Markedge's records (subject_tenant_id / resolved_tenant_id)
         'audit_verification_runs', 'audit_chain_locks', 'retention_policies',
@@ -280,6 +282,8 @@ final class DataInventory
         // The public website (Platform → Public website): Markedge's marketing site revisions and the prospects' "talk to
         // sales" enquiries. No tenant data; a tenant deletion never touches them.
         'website_revisions', 'website_enquiries',
+        // 2026-11-29 CMS pass: the website's image library (files on the private disk under website-media/) and its blog posts.
+        'website_media', 'website_posts',
     ];
 
     /**

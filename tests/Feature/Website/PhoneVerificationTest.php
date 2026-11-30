@@ -155,7 +155,8 @@ it('accepts only work e-mail addresses unless the operator allows personal ones'
         ->and(PersonalEmailDomains::isPersonal('asha@gmail.com'))->toBeTrue()
         ->and(PersonalEmailDomains::isPersonal('asha@live.com'))->toBeTrue()
         ->and(PersonalEmailDomains::parse('Acme-Mail.com, @other.in; not a domain'))->toBe(['acme-mail.com', 'other.in']);
-    $this->get('/contact')->assertOk()->assertSee('data-work-email', false)->assertSee('personal e-mail such as Gmail is not accepted');
+    $this->get('/contact')->assertOk()->assertSee('data-work-email', false)->assertSee('Gmail, Yahoo or Outlook are not accepted', false)
+        ->assertDontSee('enq-email-hint', false);
 
     // The operator can block more domains, or turn the rule off.
     $website = app(Website::class);

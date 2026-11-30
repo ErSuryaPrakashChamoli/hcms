@@ -29,7 +29,7 @@ use Throwable;
  *   balances to CTC is passed through as before (SalaryAssignments' percent / amount). Gross or net pay — and CTC on a
  *   structure built from component amounts — is solved: the CTC (or the scale of the component amounts) is searched until
  *   the structure's own formulas give the target, so the breakup is always the structure's, never typed in. Net pay is the
- *   take-home of the read-only statutory estimate (verified rules only, TDS excluded), as the breakup preview shows it.
+ *   take-home of the read-only statutory estimate (rule versions in force, drafts marked; TDS excluded), as the breakup preview shows it.
  * - Before → after (`compare`): every component, the gross pay, the deductions, the net pay, the employer contributions,
  *   the CTC and the variable target, each with its change and percentage — both sides on the same date, so only the
  *   revision differs.
@@ -227,7 +227,7 @@ final class SalaryRevisions
         $sections[] = ['key' => 'deductions', 'title' => 'Deductions (a month)', 'rows' => [
             ...$lines('deductions'),
             $row('Total deductions', $b['deductions_total'] ?? null, $a['deductions_total'], null, true),
-            $row('Net pay (take-home, before TDS)', $b['net'] ?? null, $a['net'], null, true, $a['complete'] ? null : 'Before the statutory deductions that have no verified rule.'),
+            $row('Net pay (take-home, before TDS)', $b['net'] ?? null, $a['net'], null, true, $a['complete'] ? null : 'Before the statutory deductions that could not be estimated (see the statutory notes).'),
         ]];
         $sections[] = ['key' => 'employer', 'title' => 'Employer contributions (a month)', 'rows' => [
             ...$lines('employer'),
@@ -238,10 +238,21 @@ final class SalaryRevisions
             $row('CTC a year', $b['ctc_annual'] ?? null, $a['ctc_annual'], null, true),
             ($a['variable'] !== null || ($b['variable'] ?? null) !== null) ? $row('Variable pay target (a year)', $b === null ? null : ($b['variable'] ?? 0.0), $a['variable'] ?? 0.0) : null,
         ]))];
+        // Owner, 2026-11-28: the employer's cost over and above CTC (PF admin and EDLI, employer ESI and LWF, gratuity when
+        // the company keeps it outside CTC).
+        if ($a['employer_over'] !== [] || ($b['employer_over'] ?? []) !== []) {
+            $sections[] = ['key' => 'employer_over', 'title' => 'Employer cost over and above CTC (a month)', 'rows' => [
+                ...$lines('employer_over'),
+                $row('Total over and above CTC', $b['employer_over_total'] ?? null, $a['employer_over_total'], null, true),
+            ]];
+        }
 
         $notes = [];
         if ($a['complete'] === false) {
-            $notes[] = 'Statutory deductions with no verified rule are not estimated; net pay is shown before them.';
+            $notes[] = 'Some statutory deductions could not be estimated (no state, or no rule version for it); net pay is shown before them.';
+        }
+        if ($a['provisional'] ?? false) {
+            $notes[] = 'Statutory amounts come from rule versions still waiting for verification: payroll checks them again before a month is finalised.';
         }
         if ($b !== null && $before->compensation->structureId !== $after->compensation->structureId) {
             $notes[] = 'The salary structure changes, so some components appear on one side only.';
@@ -256,7 +267,7 @@ final class SalaryRevisions
                 'net' => $b !== null ? self::percent($b['net'], $a['net']) : null, 'ctc_annual' => $a['ctc_annual'], 'gross_monthly' => $a['gross'], 'net_monthly' => $a['net'],
                 'ctc_before' => $b['ctc_annual'] ?? null, 'gross_before' => $b['gross'] ?? null, 'net_before' => $b['net'] ?? null,
                 'gross_change' => round($a['gross'] - ($b['gross'] ?? 0.0), 2)],
-            'complete' => $a['complete'], 'notes' => $notes,
+            'complete' => $a['complete'], 'provisional' => $a['provisional'] ?? false, 'notes' => $notes,
         ];
     }
 
@@ -284,7 +295,7 @@ final class SalaryRevisions
         $preview = $figures['preview'];
         $estimate = $figures['estimate'];
         $byCode = $segment->components->mapWithKeys(fn ($line) => [$line->component->code => $line->component]);
-        $groups = ['earnings' => [], 'reimbursements' => [], 'deductions' => [], 'employer' => []];
+        $groups = ['earnings' => [], 'reimbursements' => [], 'deductions' => [], 'employer' => [], 'employer_over' => []];
         foreach ($preview['rows'] as $row) {
             $component = $byCode[$row['code']] ?? null;
             if ($component === null || $row['monthly'] === null) {
@@ -300,13 +311,24 @@ final class SalaryRevisions
         foreach ($estimate['employee'] ?? [] as $line) {
             $groups['deductions'][$line['code']] = ['name' => $line['name'], 'amount' => (float) $line['amount']];
         }
+        // Owner, 2026-11-28: the employer's statutory costs split by whether the CTC holds them. Employer PF is inside CTC when
+        // the structure balances against it (pf_employer) or is built from amounts; PF admin and EDLI charges, the employer's
+        // ESI and LWF are the employer's cost over and above CTC — the structure does not set them aside — so gross pay plus
+        // the employer contributions in CTC still come to the CTC.
+        $pfInCtc = (bool) ($preview['totals']['pf_in_ctc'] ?? false) || ($preview['totals']['ctc_mode'] ?? null) === 'components';
         $employerPf = collect($estimate['employer'] ?? [])->contains(fn ($l) => $l['code'] === 'PF_ER');
         foreach ($estimate['employer'] ?? [] as $line) {
-            $groups['employer'][$line['code']] = ['name' => $line['name'], 'amount' => (float) $line['amount']];
+            $group = $line['code'] === 'PF_ER' && $pfInCtc ? 'employer' : 'employer_over';
+            $groups[$group][$line['code']] = ['name' => $line['name'], 'amount' => (float) $line['amount']];
         }
-        // The structure's own employer-PF estimate (the part of CTC it balances against) when no verified rule gives it.
+        // The structure's own employer-PF estimate (the part of CTC it balances against) when the statutory estimate has none.
         if (! $employerPf && (float) ($preview['totals']['pf_employer'] ?? 0) > 0) {
             $groups['employer']['PF_ER'] = ['name' => 'Employer PF (structure estimate)', 'amount' => (float) $preview['totals']['pf_employer']];
+        }
+        // The gratuity provision: inside CTC when the company keeps it there, otherwise over and above it.
+        $gratuity = $estimate['gratuity'] ?? null;
+        if ($gratuity !== null) {
+            $groups[$gratuity['in_ctc'] ? 'employer' : 'employer_over']['GRATUITY'] = ['name' => 'Gratuity provision', 'amount' => (float) $gratuity['amount']];
         }
         $gross = (float) ($preview['totals']['gross'] ?? 0);
         $deductions = round(array_sum(array_column($groups['deductions'], 'amount')), 2);
@@ -316,8 +338,10 @@ final class SalaryRevisions
         return $groups + [
             'gross' => $gross, 'deductions_total' => $deductions, 'net' => round($gross - $deductions, 2),
             'employer_total' => round(array_sum(array_column($groups['employer'], 'amount')), 2),
+            'employer_over_total' => round(array_sum(array_column($groups['employer_over'], 'amount')), 2),
             'ctc_annual' => $ctcAnnual, 'ctc_monthly' => round($ctcAnnual / 12, 2), 'variable' => $segment->compensation->variableTargetAnnual,
-            'complete' => (bool) ($estimate['complete'] ?? false),
+            'complete' => (bool) ($estimate['complete'] ?? false), 'provisional' => (bool) ($estimate['provisional'] ?? false),
+            'gratuity' => $gratuity,
         ];
     }
 

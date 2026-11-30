@@ -8,6 +8,7 @@ use App\Filament\Resources\StatutoryProfiles\Pages\ManageStatutoryProfiles;
 use App\Filament\Support\AuditReasonField;
 use BackedEnum;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -60,8 +61,14 @@ class StatutoryProfileResource extends Resource
                 Toggle::make('pf_restrict_to_ceiling')->label('Restrict PF to statutory wage ceiling')->default(true),
                 Toggle::make('esi_applicable')->label('ESI')->default(true),
                 Toggle::make('pt_applicable')->label('Professional tax')->default(true),
-                Toggle::make('lwf_applicable')->label('Labour welfare fund'),
+                Toggle::make('lwf_applicable')->label('Labour welfare fund')->default(true)
+                    ->helperText('Deducted only where the employee\'s state has a labour welfare fund (16 states and UTs).'),
                 Toggle::make('tds_applicable')->label('TDS on salary')->default(true),
+            ]),
+            // Owner, 2026-11-28: the company decides whether gratuity is part of CTC or over and above it.
+            Section::make('Gratuity')->schema([
+                Radio::make('gratuity_in_ctc')->label('The gratuity provision is')->boolean('Part of CTC', 'Over and above CTC')->inline()->default(false)
+                    ->helperText('The provision is 15/26 of a month\'s wages under the Labour Codes (basic, DA and retaining allowance, plus allowances above half of pay) for each year, set aside monthly (about 4.81%). Part of CTC: it comes out of the balancing component (usually the special allowance), so gross pay is lower for the same CTC. Over and above CTC: gross pay is unchanged and the provision is the employer\'s cost on top. Gratuity is payable after five years\' service (one year on a fixed-term contract), up to ₹20 lakh, whatever the choice.'),
             ]),
             Section::make('Registrations')->columns(3)->schema([
                 TextInput::make('pf_establishment_code')->label('PF establishment code')->maxLength(64),
@@ -84,6 +91,7 @@ class StatutoryProfileResource extends Resource
                 IconColumn::make('esi_applicable')->label('ESI')->boolean(),
                 IconColumn::make('pt_applicable')->label('PT')->boolean(),
                 IconColumn::make('lwf_applicable')->label('LWF')->boolean(),
+                TextColumn::make('gratuity_in_ctc')->label('Gratuity')->formatStateUsing(fn ($state) => $state ? 'Part of CTC' : 'Over and above CTC'),
                 IconColumn::make('tds_applicable')->label('TDS')->boolean(),
                 TextColumn::make('tan')->label('TAN')->placeholder('—'),
             ])

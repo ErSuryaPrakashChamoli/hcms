@@ -7,6 +7,7 @@ use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Compliance\Models\ComplianceRule;
 use App\Domain\Compliance\Models\ComplianceRuleNotice;
 use App\Domain\Payroll\Models\PayrollRun;
+use App\Domain\Website\Support\CalculatorRules;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -72,6 +73,30 @@ final class ComplianceRules
     }
 
     /** Whether PeopleOS holds any statutory rule for this jurisdiction (verified or not). */
+    /**
+     * A value worked out from the rules once per request / job (cleared with the cache by forget()), also when it is null.
+     *
+     * @template T
+     *
+     * @param  \Closure(): T  $resolve
+     * @return T
+     */
+    public function remember(string $key, \Closure $resolve): mixed
+    {
+        $key = "memo|{$key}";
+        if (! array_key_exists($key, $this->cache)) {
+            $this->cache[$key] = $resolve();
+        }
+
+        return $this->cache[$key];
+    }
+
+    /** Whether any active version of the rule is loaded at all (before the packs are synced, callers fall back). */
+    public function has(string $code, string $jurisdiction = 'IN'): bool
+    {
+        return $this->cache["has|{$jurisdiction}|{$code}"] ??= ComplianceRule::query()->where('jurisdiction', $jurisdiction)->where('code', $code)->where('status', ComplianceRule::ACTIVE)->exists();
+    }
+
     public function covers(string $jurisdiction): bool
     {
         return $this->cache["covers|{$jurisdiction}"] ??= ComplianceRule::query()->where('jurisdiction', $jurisdiction)->exists();
@@ -123,6 +148,13 @@ final class ComplianceRules
                     ->where('version', $definition['version'])->first();
 
                 if ($rule !== null && $rule->checksum !== null && ! hash_equals($rule->checksum, $checksum)) {
+                    // Owner, 2026-11-29: versions are also published on screen (Law change, Add rule for a state), so a
+                    // pack entry may reuse a number already taken there.
+                    if ($rule->verifications()->where('action', 'created')->whereNotNull('actor_id')->exists()) {
+                        $next = (int) ComplianceRule::query()->where('jurisdiction', $jurisdiction)->where('code', $definition['code'])
+                            ->when($state === null, fn ($q) => $q->whereNull('state'), fn ($q) => $q->where('state', $state))->max('version') + 1;
+                        throw new RuntimeException("{$rule->label()} ({$jurisdiction}".($state ? "/{$state}" : '').") was published on the Compliance rules screen. Number the pack entry {$next} (the next free version) instead.");
+                    }
                     throw new RuntimeException("The pack changes {$rule->label()} ({$jurisdiction}".($state ? "/{$state}" : '').'), which is immutable. Publish it as version '.($rule->version + 1).' instead.');
                 }
 
@@ -159,6 +191,13 @@ final class ComplianceRules
                     $this->verifications->recordCreated($rule, actorLabel: 'pack:'.basename($file));
                 }
 
+                // Owner, 2026-11-29: an entry that now says active over a version loaded as proposed puts it in force
+                // (one way only: the pack never takes a version out of use).
+                if (($definition['status'] ?? null) === ComplianceRule::ACTIVE && $rule->isProposed() && $rule->isResolvable()) {
+                    $this->verifications->putInForce($rule, null, (string) ($definition['in_force_reason'] ?? 'The statutory pack marks this version as in force.'), 'pack:'.basename($file));
+                    $rule->refresh();
+                }
+
                 if (isset($definition['evidence']) && $rule->verification_status === ComplianceRule::DRAFT) {
                     $this->verifications->submit($rule, $definition['evidence'], actorLabel: 'pack:'.basename($file));
                 }
@@ -188,6 +227,7 @@ final class ComplianceRules
         $this->syncNotices();
         app(ExportLayouts::class)->sync();
         $this->forget();
+        CalculatorRules::forget();
 
         return $synced;
     }

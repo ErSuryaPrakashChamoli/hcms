@@ -141,8 +141,12 @@ class EditEmployee extends PeopleEditRecord
     {
         $detail = EmployeeStatutoryDetail::query()->where('employee_id', $record->getKey())->first();
 
-        return $detail?->only([...ChangeStatutoryIdentityAction::FIELDS, ...ChangeStatutoryApplicabilityAction::FIELDS])
+        $today = $detail?->only([...ChangeStatutoryIdentityAction::FIELDS, ...ChangeStatutoryApplicabilityAction::FIELDS])
             ?? ['pf_applicable' => true, 'pt_applicable' => true, 'esic_applicable' => false];
+        // Owner, 2026-11-28: LWF not set = applies where the state has one (shown on; saved only when switched off).
+        $today['lwf_applicable'] ??= true;
+
+        return $today;
     }
 
     /**

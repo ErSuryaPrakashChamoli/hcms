@@ -5,10 +5,12 @@ namespace App\Domain\Compliance\Services;
 use App\Domain\Compliance\Models\CompanyStatutoryProfile;
 use App\Domain\Compliance\Models\ComplianceRule;
 use App\Domain\Compliance\Models\EmployeeTaxDeclaration;
+use App\Domain\Compliance\Support\StateLevies;
 use App\Domain\Compliance\Support\StatutoryContext;
 use App\Domain\Enterprise\Services\CountryPacks;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Services\PayrollComputation;
+use App\Domain\Payroll\Support\CodeWages;
 use Carbon\CarbonInterface;
 use WeakMap;
 
@@ -28,6 +30,7 @@ final class StatutoryEngine
         private readonly StatutoryContexts $contexts,
         private readonly StatutoryOverrides $overrides,
         private readonly PfOptions $pfOptions,
+        private readonly StateLevies $levies,
     ) {
         $this->resolved = new WeakMap;
     }
@@ -52,6 +55,11 @@ final class StatutoryEngine
             return;
         }
 
+        // AUD-01 (R2): the wage definition PF, ESI and the gratuity provision read is gated and recorded like any rule.
+        if (CodeWages::inForce($on)) {
+            $this->consultIfAny($c, CodeWages::RULE, $on);
+        }
+
         // --- EPF -----------------------------------------------------------------------------
         if ($context->applies('EPF') && ($detail?->pf_applicable ?? true) && ($rule = $this->rule($c, 'EPF', $on))) {
             $wages = $c->pfWages();
@@ -62,10 +70,16 @@ final class StatutoryEngine
             $employer = $this->round($base * $rule->param('employer_rate'), $rule);
             $eps = $this->round(min($base, (float) $rule->param('eps_wage_ceiling')) * $rule->param('eps_rate'), $rule);
             $edliBase = min($wages, (float) $rule->param('edli_wage_ceiling'));
-            $admin = max($this->round($edliBase * $rule->param('edli_rate'), $rule) + $this->round($base * $rule->param('admin_rate'), $rule), $base > 0 ? (float) $rule->param('admin_minimum', 0) : 0);
+            // AUD-04 (R3): the administration charge's minimum is per establishment (₹500 a month with a contributing
+            // member, ₹75 without — EPFO; applied on the challan, PfChallan) when the rule says so; earlier versions kept a
+            // per-employee floor, as their months were worked out.
+            $perEstablishment = $rule->param('admin_minimum_scope') === 'establishment';
+            $admin = $this->round($edliBase * $rule->param('edli_rate'), $rule) + $this->round($base * $rule->param('admin_rate'), $rule);
+            $admin = $perEstablishment ? $admin : max($admin, $base > 0 ? (float) $rule->param('admin_minimum', 0) : 0);
 
             if ($base > 0) {
-                $basis = [...$this->ruleRef($rule), 'wages' => $wages, 'base' => $base, 'establishment_id' => $context->establishment?->getKey()];
+                // Owner, 2026-11-28: PF wages under the Labour Codes from 21 Nov 2025 (PayrollComputation::pfWages).
+                $basis = [...$this->ruleRef($rule), 'wages' => $wages, 'base' => $base, 'wage_definition' => CodeWages::inForce($on) ? 'code_wages' : 'pf_components', 'establishment_id' => $context->establishment?->getKey()];
                 $c->addLine('PF_EE', 'Provident fund (employee)', 'deduction', $employee, ['classification' => 'pf_employee', 'basis' => $basis + ['rate' => $rule->param('employee_rate')], 'sort_order' => 500]);
                 $c->addLine('PF_ER', 'Provident fund (employer)', 'employer_contribution', $employer, ['classification' => 'pf_employer', 'basis' => $basis + ['eps' => $eps, 'epf' => round($employer - $eps, 2)], 'sort_order' => 700]);
                 $c->addLine('PF_ADMIN', 'PF admin & EDLI charges', 'employer_contribution', $admin, ['classification' => 'pf_employer', 'basis' => $basis, 'sort_order' => 701]);
@@ -85,66 +99,85 @@ final class StatutoryEngine
         // --- ESI -----------------------------------------------------------------------------
         if ($context->applies('ESI') && ($detail?->esic_applicable ?? true) && ($rule = $this->rule($c, 'ESI', $on))) {
             // HROne setup parity (PS-1): a component may count for the ESI ceiling check without being ESI wages, or the reverse.
-            $fullMonth = collect($c->lines)->filter(fn ($l) => $l['type'] === 'earning' && ($l['esi_eligibility_wages'] ?? $l['esi_applicable']))->sum(fn ($l) => $l['basis']['full_month'] ?? $l['amount']);
-            $wages = $c->esiWages();
+            $countsForCeiling = fn (array $l): bool => (bool) ($l['esi_eligibility_wages'] ?? $l['esi_applicable']);
+            $countsAsWages = fn (array $l): bool => (bool) $l['esi_applicable'];
+            // Owner, 2026-11-28: from 21 Nov 2025 coverage (₹21,000) and contributions are on wages as the Code defines them
+            // (basic + DA + retaining allowance, the rest above half of the total added back), not on gross (CodeWages).
+            $code = CodeWages::inForce($on);
+            $fullMonth = $code ? $c->codeWages($countsForCeiling, true)
+                : collect($c->lines)->filter(fn ($l) => $l['type'] === 'earning' && $countsForCeiling($l))->sum(fn ($l) => $l['basis']['full_month'] ?? $l['amount']);
+            $wages = $code ? $c->codeWages($countsAsWages) : $c->esiWages();
 
-            if ($fullMonth > 0 && $fullMonth <= (float) $rule->param('wage_ceiling')) {
-                $basis = [...$this->ruleRef($rule), 'wages' => $wages, 'eligibility_wages' => round($fullMonth, 2), 'establishment_id' => $context->establishment?->getKey()];
-                $c->addLine('ESI_EE', 'ESI (employee)', 'deduction', $this->round($wages * $rule->param('employee_rate'), $rule), ['classification' => 'esi_employee', 'basis' => $basis, 'sort_order' => 510]);
-                $c->addLine('ESI_ER', 'ESI (employer)', 'employer_contribution', $this->round($wages * $rule->param('employer_rate'), $rule), ['classification' => 'esi_employer', 'basis' => $basis, 'sort_order' => 710]);
+            // 2026-11-29 statutory audit (AUD-02, owner-approved R1), each from the rule version when it carries it:
+            // - a person with disability is covered up to `disability_wage_ceiling` (₹25,000; S.O. 6339(E));
+            // - once covered in a contribution period, the employee stays covered to its end (`continue_to_period_end`;
+            //   MoLE FAQ 124), read from the finalised months of the period;
+            // - no employee share at an average daily wage up to `employee_exempt_daily_average_wage` (₹176; S.O.
+            //   6338(E)), the daily wage being the full-month rate ÷ `daily_wage_divisor` (26; SS (Central) Rules
+            //   r.2(1)(h)); the employer's share is still paid;
+            // - for a person with disability, no employer share for `disability_employer_relief_years` from the date ESIC's
+            //   relief starts (SS (Central) Rules r.19(2)–(3)), borne by the Central Government.
+            $pwd = (bool) $detail?->isPersonWithDisability($on);
+            $ceiling = (float) ($pwd && is_numeric($rule->param('disability_wage_ceiling')) ? $rule->param('disability_wage_ceiling') : $rule->param('wage_ceiling'));
+            $within = $fullMonth > 0 && $fullMonth <= $ceiling;
+            $continued = ! $within && $wages > 0 && $rule->param('continue_to_period_end') ? $this->esiCoveredEarlier($c, $rule) : null;
+
+            if ($within || $continued !== null) {
+                $basis = [...$this->ruleRef($rule), 'wages' => $wages, 'eligibility_wages' => round($fullMonth, 2), 'wage_ceiling' => $ceiling, 'wage_definition' => $code ? 'code_wages' : 'esi_components', 'establishment_id' => $context->establishment?->getKey()]
+                    + array_filter(['person_with_disability' => $pwd ?: null, 'continued_from' => $continued]);
+                $threshold = $rule->param('employee_exempt_daily_average_wage');
+                $divisor = (float) $rule->param('daily_wage_divisor', 26);
+                $daily = $divisor > 0 ? round($fullMonth / $divisor, 2) : null;
+                $exempt = is_numeric($threshold) && $daily !== null && $daily <= (float) $threshold;
+                if (is_numeric($threshold)) {
+                    $basis += ['average_daily_wage' => $daily, 'employee_exempt' => $exempt];
+                }
+                $employer = $this->round($wages * $rule->param('employer_rate'), $rule);
+                $years = (int) $rule->param('disability_employer_relief_years', 0);
+                $reliefFrom = $detail?->esi_relief_from;
+                $relief = $pwd && $years > 0 && $reliefFrom !== null && $reliefFrom->toDateString() <= $on->toDateString() && $on->toDateString() < $reliefFrom->copy()->addYears($years)->toDateString();
+                // The employee line stays (at nil when exempt) so the wages reach the ESI return.
+                $c->addLine('ESI_EE', 'ESI (employee)', 'deduction', $exempt ? 0.0 : $this->round($wages * $rule->param('employee_rate'), $rule), ['classification' => 'esi_employee', 'basis' => $basis, 'sort_order' => 510]);
+                $c->addLine('ESI_ER', 'ESI (employer)', 'employer_contribution', $relief ? 0.0 : $employer, ['classification' => 'esi_employer', 'sort_order' => 710,
+                    'basis' => $basis + ($relief ? ['employer_relief' => ['borne_by_central_government' => $employer, 'from' => $reliefFrom->toDateString(), 'years' => $years]] : [])]);
+                $c->inputs['esi_coverage'] = ['covered' => true, 'wage_ceiling' => $ceiling] + array_filter(['continued_from' => $continued]);
+            } else {
+                $c->inputs['esi_not_covered'] = ['eligibility_wages' => round((float) $fullMonth, 2), 'wage_ceiling' => $ceiling, 'wage_definition' => $code ? 'code_wages' : 'esi_components']
+                    + array_filter(['person_with_disability' => $pwd ?: null]);
             }
         }
 
         // --- Professional tax ----------------------------------------------------------------
         $ptState = $context->ptState;
+        $ptOn = $context->applies('PT') && ($detail?->pt_applicable ?? true);
 
-        if ($context->applies('PT') && ($detail?->pt_applicable ?? true) && ! $ptState) {
+        if ($ptOn && ! $ptState) {
             $c->exception('statutory_state_missing', 'Professional tax applies but no state is known for the employee\'s establishment.', ComplianceRules::enforced());
         }
 
-        if ($context->applies('PT') && ($detail?->pt_applicable ?? true) && $ptState && ($rule = $this->rule($c, 'PT', $on, $ptState))) {
+        // Owner, 2026-11-28: a state that levies no professional tax (Delhi, Haryana, Uttar Pradesh, …) is "not applicable",
+        // never a missing rule.
+        if ($ptOn && $ptState && $this->levies->pt($ptState, $on) === false) {
+            $c->inputs['statutory_not_levied']['PT'] = $ptState;
+        } elseif ($ptOn && $ptState && ($rule = $this->rule($c, 'PT', $on, $ptState))) {
             $gross = $c->ptWages(); // HROne setup parity (PS-1): PT wages (part of gross unless flagged otherwise)
-            $amount = $this->slab($rule->param('slabs', []), $gross);
-            $month = (int) $c->period->month;
+            $pt = self::professionalTax($rule->parameters ?? [], $gross, (int) $c->period->month, $c->employee->person?->gender, $detail?->tax_regime);
 
-            // A special-month amount (February ₹300 in Maharashtra and Karnataka, Madhya Pradesh's 12th month) replaces
-            // the top band's amount only: Maharashtra's ₹175 band stays ₹175 in February (Mah. Act XIX of 2023).
-            $topBand = $amount > 0 && self::inTopSlab($rule->param('slabs', []), $gross);
-            if ($month === 2 && $rule->param('february_amount') !== null && $topBand) {
-                $amount = (float) $rule->param('february_amount');
-            }
-            if ($month === 3 && $rule->param('march_amount') !== null && $topBand) {
-                $amount = (float) $rule->param('march_amount');
-            }
-            if ($rule->param('female_exempt_upto') !== null && $c->employee->person?->gender === 'female' && $gross <= (float) $rule->param('female_exempt_upto')) {
-                $amount = 0;
-            }
-
-            if ($amount > 0) {
-                $c->addLine('PT', 'Professional tax', 'deduction', $amount, ['classification' => 'pt', 'basis' => [...$this->ruleRef($rule), 'state' => $ptState, 'state_source' => $context->ptStateSource, 'gross' => $gross, 'establishment_id' => $context->establishment?->getKey()], 'sort_order' => 520]);
+            if ($pt['amount'] > 0) {
+                $c->addLine('PT', 'Professional tax', 'deduction', $pt['amount'], ['classification' => 'pt', 'basis' => [...$this->ruleRef($rule), 'state' => $ptState, 'state_source' => $context->ptStateSource, 'gross' => $gross, 'establishment_id' => $context->establishment?->getKey()] + $pt['basis'], 'sort_order' => 520]);
             }
         }
 
         // --- Labour welfare fund -------------------------------------------------------------
         $lwfState = $context->lwfState;
+        $lwfOn = $context->applies('LWF') && ($detail?->lwf_applicable ?? true) && $lwfState;
 
-        if ($context->applies('LWF') && $lwfState && ($rule = $this->rule($c, 'LWF', $on, $lwfState)) && in_array((int) $c->period->month, $rule->param('months', []), true) && $c->lwfWages() > 0) {
-            $ceiling = $rule->param('wage_ceiling');
-
-            if ($ceiling === null || $c->lwfWages() <= (float) $ceiling) {
-                $basis = [...$this->ruleRef($rule), 'state' => $lwfState, 'establishment_id' => $context->establishment?->getKey()];
-                // Flat amounts, or (Haryana from 2019) a rate of wages up to a cap with the employer paying a multiple.
-                if ($rule->param('employee_rate') !== null) {
-                    $employee = min(round($c->lwfWages() * (float) $rule->param('employee_rate'), 2), (float) $rule->param('employee_cap', PHP_FLOAT_MAX));
-                    $employer = round($employee * (float) $rule->param('employer_multiplier', 1), 2);
-                    $basis += ['gross' => $c->lwfWages(), 'rate' => $rule->param('employee_rate'), 'cap' => $rule->param('employee_cap')];
-                } else {
-                    $employee = (float) $rule->param('employee_amount');
-                    $employer = (float) $rule->param('employer_amount');
-                }
-                $c->addLine('LWF_EE', 'Labour welfare fund (employee)', 'deduction', $employee, ['classification' => 'lwf_employee', 'basis' => $basis, 'sort_order' => 530]);
-                $c->addLine('LWF_ER', 'Labour welfare fund (employer)', 'employer_contribution', $employer, ['classification' => 'lwf_employer', 'basis' => $basis, 'sort_order' => 720]);
-            }
+        if ($lwfOn && $this->levies->lwf($lwfState, $on) === false) {
+            $c->inputs['statutory_not_levied']['LWF'] = $lwfState;
+        } elseif ($lwfOn && ($rule = $this->rule($c, 'LWF', $on, $lwfState)) && ($lwf = self::labourWelfareFund($rule->parameters ?? [], $c->lwfWages(), (int) $c->period->month)) !== null) {
+            $basis = [...$this->ruleRef($rule), 'state' => $lwfState, 'establishment_id' => $context->establishment?->getKey()] + $lwf['basis'];
+            $c->addLine('LWF_EE', 'Labour welfare fund (employee)', 'deduction', $lwf['employee'], ['classification' => 'lwf_employee', 'basis' => $basis, 'sort_order' => 530]);
+            $c->addLine('LWF_ER', 'Labour welfare fund (employer)', 'employer_contribution', $lwf['employer'], ['classification' => 'lwf_employer', 'basis' => $basis, 'sort_order' => 720]);
         }
 
         // HROne parity PY-14: audited overrides of the lines above, before TDS reads PF and PT.
@@ -203,17 +236,57 @@ final class StatutoryEngine
         }
     }
 
+    /**
+     * The month the employee's ESI coverage in this contribution period began ("YYYY-MM"), when a finalised earlier month
+     * of the same period covered them; null when none did (AUD-02, R1: coverage continues to the end of the period).
+     */
+    private function esiCoveredEarlier(PayrollComputation $c, ComplianceRule $rule): ?string
+    {
+        $month = (int) $c->period->month;
+        $year = (int) $c->period->year;
+        $start = null;
+        foreach ((array) $rule->param('contribution_periods', []) as [$from, $to]) {
+            [$from, $to] = [(int) $from, (int) $to];
+            $inside = $from <= $to ? ($month >= $from && $month <= $to) : ($month >= $from || $month <= $to);
+            if ($inside) {
+                $start = [$from <= $to || $month >= $from ? $year : $year - 1, $from];
+                break;
+            }
+        }
+        if ($start === null || [$year, $month] === $start) {
+            return null;
+        }
+        $from = $start[0] * 100 + $start[1];
+        $before = $year * 100 + $month;
+
+        $earlier = PayrollEntry::query()->with('lines', 'run.period')
+            ->where('employee_id', $c->employee->id)
+            ->whereHas('run', fn ($q) => $q->whereIn('status', ['finalized', 'paid']))
+            ->whereHas('run.period', fn ($q) => $q->whereRaw('(year * 100 + month) >= ?', [$from])->whereRaw('(year * 100 + month) < ?', [$before]))
+            ->get()
+            ->filter(fn (PayrollEntry $e) => ($e->inputs['esi_coverage']['covered'] ?? false) || $e->lines->contains('code', 'ESI_EE') || $e->lines->contains('code', 'ESI_ER'))
+            ->sortBy(fn (PayrollEntry $e) => $e->run->period->year * 100 + $e->run->period->month)
+            ->first();
+
+        return $earlier === null ? null : sprintf('%04d-%02d', $earlier->run->period->year, $earlier->run->period->month);
+    }
+
     /** Employer PF on the full-month PF wages so far; used by CTC-balancing formulas (`pf_employer`). */
     public function estimateEmployerPf(PayrollComputation $c, float $pfWagesFullMonth): float
     {
-        $context = $this->context($c);
-        $detail = $c->employee->statutoryDetail;
-
-        if (! $context->applies('EPF') || ! ($detail?->pf_applicable ?? true) || app(CountryPacks::class)->statutoryEngine($context->jurisdiction()) !== 'india') {
+        if (! $this->pfApplies($c)) {
             return 0.0;
         }
 
-        return $this->employerPfOn($pfWagesFullMonth, $c->period->end_date, $this->restrictPf($c, $context));
+        return $this->employerPfOn($pfWagesFullMonth, $c->period->end_date, $this->restrictPf($c, $this->context($c)));
+    }
+
+    /** Whether Indian PF applies to the computation's employee (the company or establishment, and the employee). */
+    public function pfApplies(PayrollComputation $c): bool
+    {
+        $context = $this->context($c);
+
+        return $context->applies('EPF') && ($c->employee->statutoryDetail?->pf_applicable ?? true) && app(CountryPacks::class)->statutoryEngine($context->jurisdiction()) === 'india';
     }
 
     /** Whether PF stops at the wage ceiling: the employee's own wage basis (HROne parity PY-15), else the establishment's. */
@@ -237,6 +310,23 @@ final class StatutoryEngine
     }
 
     /**
+     * The monthly gratuity provision rate under the GRATUITY rule in force on a date (15/26 of a month's wages for each
+     * year of service, set aside a twelfth a month: 15/26/12 ≈ 4.81%), or null without a rule.
+     */
+    public function gratuityRateOn(CarbonInterface|string $on): ?float
+    {
+        $rate = $this->rules->resolve('GRATUITY', $on)?->param('rate');
+
+        return is_numeric($rate) && (float) $rate > 0 ? (float) $rate : null;
+    }
+
+    /** Whether PF for the computation stops at the wage ceiling (the employee's own wage basis, else the establishment's). */
+    public function restrictsPf(PayrollComputation $c): bool
+    {
+        return $this->restrictPf($c, $this->context($c));
+    }
+
+    /**
      * Full-month PF and ESI for an employee covered by both, under the rules in force on a date, with
      * apply()'s ceilings and rounding: the formula guide's worked example. Null for a scheme without a rule.
      *
@@ -254,8 +344,12 @@ final class StatutoryEngine
         $esi = null;
         if ($rule = $this->rules->resolve('ESI', $on)) {
             $covered = $esiWagesFullMonth > 0 && $esiWagesFullMonth <= (float) $rule->param('wage_ceiling');
+            // As apply(): no employee share at an average daily wage within the rule's exemption (AUD-02, R1).
+            $threshold = $rule->param('employee_exempt_daily_average_wage');
+            $divisor = (float) $rule->param('daily_wage_divisor', 26);
+            $exempt = is_numeric($threshold) && $divisor > 0 && round($esiWagesFullMonth / $divisor, 2) <= (float) $threshold;
             $esi = ['wages' => $esiWagesFullMonth, 'wage_ceiling' => (float) $rule->param('wage_ceiling'), 'employee_rate' => (float) $rule->param('employee_rate'),
-                'covered' => $covered, 'employee' => $covered ? $this->round($esiWagesFullMonth * $rule->param('employee_rate'), $rule) : 0.0];
+                'covered' => $covered, 'employee' => $covered && ! $exempt ? $this->round($esiWagesFullMonth * $rule->param('employee_rate'), $rule) : 0.0];
         }
 
         return ['pf' => $pf, 'esi' => $esi];
@@ -266,6 +360,104 @@ final class StatutoryEngine
     {
         return CompanyStatutoryProfile::query()->where('company_id', $c->period->company_id)->first()
             ?? new CompanyStatutoryProfile(CompanyStatutoryProfile::defaults() + ['company_id' => $c->period->company_id]);
+    }
+
+    /** Months of income each PT schedule basis is stated on. */
+    public const PT_BASIS_MONTHS = ['monthly' => 1, 'half_yearly' => 6, 'annual' => 12];
+
+    /**
+     * Professional tax for a month from a state's rule parameters (owner, 2026-11-28: PT state-wise, as each state's Act
+     * says). The slabs are stated on the basis the law uses — a month's salary (most states), a half-year's (Kerala,
+     * Tamil Nadu, Puducherry) or a year's (Bihar, Jharkhand, Manipur, Madhya Pradesh as amounts) — and the month's PT
+     * wages are scaled to it. With `deduction_months` the period's tax is deducted only in those months (Bihar's whole
+     * year from the September salary; Tamil Nadu's half-years from the August and January pay bills); without, a
+     * half-yearly or annual tax is spread evenly over its months. `month_slabs` replaces the slabs in one month (Madhya
+     * Pradesh's 12th-month amounts per band); `february_amount` / `march_amount` replace the top band's amount only
+     * (Maharashtra's ₹175 band stays ₹175 in February); `female_exempt_upto` exempts women up to a monthly salary
+     * (Maharashtra); `min_annual_salary` (by tax regime, or one figure) charges only above a year's salary (Punjab's State
+     * Development Tax, payable only where income is above the income-tax exemption limit).
+     *
+     * @param  array<string, mixed>  $p  the rule version's parameters
+     * @return array{amount: float, due: bool, basis: array<string, mixed>}
+     */
+    public static function professionalTax(array $p, float $monthlyWages, int $month, ?string $gender = null, ?string $regime = null): array
+    {
+        $basisName = array_key_exists((string) ($p['basis'] ?? 'monthly'), self::PT_BASIS_MONTHS) ? (string) ($p['basis'] ?? 'monthly') : 'monthly';
+        $factor = self::PT_BASIS_MONTHS[$basisName];
+        $months = isset($p['deduction_months']) && is_array($p['deduction_months']) ? array_map('intval', $p['deduction_months']) : null;
+        $income = round($monthlyWages * $factor, 2);
+        $basis = ['pt_basis' => $basisName, 'pt_income' => $income] + ($months !== null ? ['deduction_months' => $months] : []);
+
+        if ($months !== null && ! in_array($month, $months, true)) {
+            return ['amount' => 0.0, 'due' => false, 'basis' => $basis];
+        }
+        if (isset($p['min_annual_salary'])) {
+            $limit = is_array($p['min_annual_salary']) ? ($p['min_annual_salary'][$regime ?: 'new'] ?? $p['min_annual_salary']['new'] ?? null) : $p['min_annual_salary'];
+            if ($limit !== null && $monthlyWages * 12 <= (float) $limit) {
+                return ['amount' => 0.0, 'due' => true, 'basis' => $basis + ['below_min_annual_salary' => (float) $limit]];
+            }
+        }
+        if (isset($p['female_exempt_upto']) && $gender === 'female' && $monthlyWages <= (float) $p['female_exempt_upto']) {
+            return ['amount' => 0.0, 'due' => true, 'basis' => $basis + ['female_exempt' => true]];
+        }
+
+        $slabs = (array) (($p['month_slabs'][$month] ?? $p['month_slabs'][(string) $month] ?? null) ?? ($p['slabs'] ?? []));
+        $amount = self::slab($slabs, $income);
+        if ($factor === 1) {
+            // A special-month amount replaces the top band's amount only.
+            $topBand = $amount > 0 && self::inTopSlab($slabs, $income);
+            if ($month === 2 && isset($p['february_amount']) && $topBand) {
+                $amount = (float) $p['february_amount'];
+            }
+            if ($month === 3 && isset($p['march_amount']) && $topBand) {
+                $amount = (float) $p['march_amount'];
+            }
+        } elseif ($months === null) {
+            $amount = round($amount / $factor, 2); // a half-yearly or annual tax spread evenly over its months
+        }
+
+        return ['amount' => round($amount, 2), 'due' => true, 'basis' => $basis];
+    }
+
+    /**
+     * Labour welfare fund for a month from a state's rule parameters, or null when nothing is due this month (not a
+     * contribution month, no wages, or wages outside the state's limits). Flat amounts (`employee_amount` /
+     * `employer_amount`), amounts by wage band (`slabs` = [upper monthly wages or null, employee, employer]), or a rate of
+     * wages up to a cap with the employer paying a multiple (Haryana: 0.2% up to ₹35, employer twice). `wage_ceiling`
+     * leaves out employees paid above it; `wage_floor` those paid below it.
+     *
+     * @param  array<string, mixed>  $p
+     * @return array{employee: float, employer: float, basis: array<string, mixed>}|null
+     */
+    public static function labourWelfareFund(array $p, float $wages, int $month): ?array
+    {
+        if (! in_array($month, array_map('intval', (array) ($p['months'] ?? [])), true) || $wages <= 0) {
+            return null;
+        }
+        if (($p['wage_ceiling'] ?? null) !== null && $wages > (float) $p['wage_ceiling']) {
+            return null;
+        }
+        if (($p['wage_floor'] ?? null) !== null && $wages < (float) $p['wage_floor']) {
+            return null;
+        }
+        $basis = ['gross' => round($wages, 2)];
+        if (isset($p['slabs']) && is_array($p['slabs']) && $p['slabs'] !== []) {
+            foreach ($p['slabs'] as $band) {
+                [$upper, $employee, $employer] = array_pad(array_values((array) $band), 3, 0);
+                if ($upper === null || $wages <= (float) $upper) {
+                    return ['employee' => (float) $employee, 'employer' => (float) $employer, 'basis' => $basis + ['band_upto' => $upper]];
+                }
+            }
+
+            return null;
+        }
+        if (($p['employee_rate'] ?? null) !== null) {
+            $employee = min(round($wages * (float) $p['employee_rate'], 2), (float) ($p['employee_cap'] ?? PHP_FLOAT_MAX));
+
+            return ['employee' => $employee, 'employer' => round($employee * (float) ($p['employer_multiplier'] ?? 1), 2), 'basis' => $basis + ['rate' => $p['employee_rate'], 'cap' => $p['employee_cap'] ?? null]];
+        }
+
+        return ['employee' => (float) ($p['employee_amount'] ?? 0), 'employer' => (float) ($p['employer_amount'] ?? 0), 'basis' => $basis];
     }
 
     /** @param  array<int, array{0: float|null, 1: float}>  $slabs */
@@ -361,6 +553,30 @@ final class StatutoryEngine
 
             return null;
         }
+
+        return $this->consult($c, $rule, $on);
+    }
+
+    /**
+     * 2026-11-29 statutory audit (AUD-01, owner-approved R2): a rule the month depends on without producing a line of its
+     * own — the Labour Code wage definition (CODE_WAGES), the gratuity rate inside CTC — goes through the same gate as
+     * the rules above: recorded on the entry, and an unverified or notice-affected version raises the same exception
+     * (blocking under enforcement). Nothing happens when no version is in force (before the Codes, before the packs).
+     */
+    public function consultIfAny(PayrollComputation $c, string $code, CarbonInterface $on, ?string $state = null, string $jurisdiction = 'IN'): ?ComplianceRule
+    {
+        $rule = $this->rules->resolve($code, $on, $state, $jurisdiction);
+
+        return $rule === null ? null : $this->consult($c, $rule, $on);
+    }
+
+    /** Record a rule on the entry and raise the verification and notice exceptions, once per rule and month. */
+    private function consult(PayrollComputation $c, ComplianceRule $rule, CarbonInterface $on): ComplianceRule
+    {
+        if (isset($c->inputs['rules_consulted'][$rule->id])) {
+            return $rule;
+        }
+        $where = $rule->jurisdiction.($rule->state ? "/{$rule->state}" : '');
 
         // Every rule consulted is recorded, even when it produces no line (e.g. an ESI ceiling test).
         $c->inputs['rules_consulted'][$rule->id] = $this->ruleRef($rule);

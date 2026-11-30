@@ -27,6 +27,8 @@ final class FormulaVariables
         'overtime_hours' => ['Approved overtime this month, in hours', 'overtime_hours * basic / 26 / 8 * 2'],
         'overtime_minutes' => ['Approved overtime this month, in minutes', 'overtime_minutes / 60 * 250'],
         'pf_employer' => ['Estimated employer PF on the PF wages of the components above, for balancing to CTC', 'max(0, ctc_monthly - basic - hra - pf_employer)'],
+        // Owner, 2026-11-28: gratuity part of CTC or over and above it, chosen by the company (Statutory profiles).
+        'gratuity_ctc' => ['The gratuity provision (15/26 of a month\'s wages under the Labour Codes, a twelfth a month) when the company keeps gratuity inside CTC; 0 when it is over and above CTC. Without it in the balancing formula, payroll takes it off the balancing component anyway', 'max(0, ctc_monthly - basic - hra - pf_employer - gratuity_ctc)'],
     ];
 
     /** Employee values on the last day paid in the month: name => [number|text, description, example]. */

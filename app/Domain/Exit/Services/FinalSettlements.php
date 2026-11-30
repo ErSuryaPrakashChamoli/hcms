@@ -19,6 +19,7 @@ use App\Domain\Leave\Services\LeaveYear;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Domain\Payroll\Services\PayrollCalculator;
+use App\Domain\Payroll\Support\CodeWages;
 use App\Domain\Platform\Services\SettingsRepository;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -88,7 +89,8 @@ final class FinalSettlements
                     if ($line['type'] === 'earning' && $line['classification'] === 'basic') {
                         $monthlyBasic += $full;
                     }
-                    if ($line['type'] === 'earning' && in_array($line['classification'], ['basic', 'da'], true)) {
+                    // AUD-05 (R4): the core of wages under the Labour Codes (basic, DA, retaining allowance) for gratuity.
+                    if ($line['type'] === 'earning' && (in_array($line['classification'], ['basic', 'da'], true) || CodeWages::isCore($line['classification'], $lwd))) {
                         $monthlyBasicDa += $full;
                     }
                     if ($line['type'] === 'earning' && $line['include_in_gross']) {
@@ -127,7 +129,8 @@ final class FinalSettlements
                 }
             }
 
-            // Gratuity on the last drawn wages (basic + DA); never twice when a person has already added it by hand.
+            // Gratuity on the last drawn wages: basic + DA, and under the Code wages as s.2(88) defines them (GratuityEntitlements,
+            // AUD-05 / R4); never twice when a person has already added it by hand.
             $gratuity = $this->gratuity->onExit($employee, $lwd, (string) $case->type, $monthlyBasicDa > 0 ? $monthlyBasicDa : null, $monthlyGross > 0 ? $monthlyGross : null);
             $inputs['gratuity'] = $gratuity->toArray();
             $manualGratuity = $settlement->lines()->where('source', 'manual')->where('name', 'like', '%ratuity%')->exists();

@@ -16,6 +16,24 @@ The ESI rule version in PeopleOS is in **REVIEW** with this evidence attached. I
 rounding is unconfirmed, and the disability limit and the ₹176 exemption are not modelled by
 payroll.
 
+## Wages under the Labour Codes (from 21 November 2025)
+
+ESI coverage and contributions are on **wages as the Code on Social Security, 2020 s.2(88) defines them**, not gross
+(owner, 28 Nov 2026). The sources are the SS (Central) Rules 2026 r.19, the ESIC HQ letter of 11 Dec 2025 and
+S.O. 6339(E), which re-notified the ₹21,000 ceiling in force from 21 Nov 2026. Wages are basic, DA and retaining
+allowance in full, plus the part of the other remuneration above half of it. Worked out, that is the greater of the
+core and half of the total (`App\Domain\Payroll\Support\CodeWages`). The total is the earnings marked as ESI wages,
+or for the ceiling test the earnings marked for the ESI ceiling.
+
+- **Coverage:** the employee is covered when the full month's wages under the Code are ₹21,000 or less.
+  `StatutoryEngine` records the wages tested (`eligibility_wages`) and `wage_definition: code_wages` on the ESI lines.
+  When the employee is not covered, it records `esi_not_covered` on the computation.
+- **Contributions:** 0.75% and 3.25% of the month's wages under the Code, rounded up to the rupee.
+- **Earlier months:** periods ending before 21 Nov 2025 keep the earlier base (the earnings marked as ESI wages).
+- **Salary change wizard:** ESI cannot be switched on while the employee's wages under the Code are above the
+  ceiling. The step checks the salary in force; submitting checks the proposed salary
+  (`SalaryProposalPreview::esiEligibility`).
+
 ## How PeopleOS builds it
 
 - One return per **establishment × month**, from finalized payroll entries that carry `ESI_EE`.

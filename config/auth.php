@@ -99,6 +99,13 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+        // The website team's invitation links and the Website studio's "forgot password" (App\Domain\Website\Services\WebsiteTeam).
+        'website_team' => [
+            'provider' => 'users',
+            'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
+            'expire' => (int) env('PEOPLEOS_WEBSITE_INVITE_MINUTES', 4320),
+            'throttle' => 60,
+        ],
     ],
 
     /*

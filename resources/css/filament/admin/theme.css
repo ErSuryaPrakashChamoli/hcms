@@ -2395,8 +2395,11 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
     .fi-ta-content-ctn .fi-ta-table thead th.fi-ta-actions-header-cell:last-child { background: var(--pos-surface-muted); }
     .fi-ta-content-ctn .fi-ta-row:is(:hover, .fi-selected, .fi-striped) > td:last-child:has(> .fi-ta-actions) { background-image: linear-gradient(var(--pos-state-hover), var(--pos-state-hover)); }
     /* The pinned cell is a stacking context (z 1) under the pinned column headings (z 2), so a menu opened from it,
-       flipped upward on a short table, slid under the headings. While its menu is open the cell rises above them. */
-    .fi-ta-content-ctn .fi-ta-row > td:last-child:has(> .fi-ta-actions .fi-dropdown-trigger [aria-expanded='true']) { z-index: 3; }
+       flipped upward on a short table, slid under the headings. While its menu is open the cell rises above them —
+       and above the pinned cells of the rows below, which otherwise paint over a menu that opens downward.
+       The panel's own display is the signal: after a row action opens and closes a modal, Filament's dropdown stops
+       syncing aria-expanded on the trigger (it stays "false" while the menu is open), so that alone is not enough. */
+    .fi-ta-content-ctn .fi-ta-row > td:last-child:has(> .fi-ta-actions :is(.fi-dropdown-trigger [aria-expanded='true'], .fi-dropdown-panel[style*='display: block'])) { z-index: 3; }
 }
 
 
@@ -4983,6 +4986,33 @@ a.pos-adm-stat:focus-visible { outline: 2px solid var(--pos-hero-text); outline-
 .pos-site-signin-notice { margin: 0; padding: 6px 10px; border-radius: var(--pos-radius-md); font-size: var(--pos-fs-caption); background: var(--pos-info-soft); }
 .pos-site-signin-notice[data-tone='warning'] { background: var(--pos-warning-soft); }
 @media (max-width: 640px) { .pos-site-signin { grid-template-columns: minmax(0, 1fr); } }
+/* CMS pass (2026-11-29): SEO checks on page rows, the search-result preview, the media library, blog thumbnails, search */
+.pos-site-seo { margin-top: 4px; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); }
+.pos-site-seo summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; padding: 1px 8px; border-radius: var(--pos-radius-pill); font-weight: var(--pos-fw-semibold); list-style: none; }
+.pos-site-seo summary::-webkit-details-marker { display: none; }
+.pos-site-seo summary::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pos-site-seo[data-tone='ok'] summary { background: var(--pos-success-soft); color: var(--pos-success); }
+.pos-site-seo[data-tone='fair'] summary { background: var(--pos-warning-soft); color: var(--pos-warning); }
+.pos-site-seo[data-tone='poor'] summary { background: var(--pos-danger-soft, var(--pos-warning-soft)); color: var(--pos-danger, var(--pos-warning)); }
+.pos-site-seo ul, .pos-site-seo p { margin: 6px 0 2px; padding-left: 1.1em; color: var(--pos-text-secondary); }
+.pos-site-seo p { padding-left: 0; }
+.pos-site-serp { display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--pos-radius-lg); background: var(--pos-surface); box-shadow: inset 0 0 0 1px var(--pos-border); font-family: arial, sans-serif; }
+.pos-site-serp-url { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-secondary); }
+.pos-site-serp-title { font-size: var(--pos-fs-section); line-height: var(--pos-lh-section); color: var(--pos-primary); }
+.pos-site-serp-text { font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-site-search { min-width: 220px; height: 34px; padding: 0 12px; border-radius: var(--pos-radius-md); border: 1px solid var(--pos-border); background: var(--pos-surface); color: var(--pos-text); font-size: var(--pos-fs-meta); }
+.pos-site-thumb { width: 72px; height: 44px; object-fit: cover; border-radius: var(--pos-radius-md); box-shadow: inset 0 0 0 1px var(--pos-border); flex: none; }
+.pos-site-media { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--pos-space-3); margin: 0; padding: 0; list-style: none; }
+.pos-site-media > li { display: grid; grid-template-rows: 140px auto; border-radius: var(--pos-radius-lg); overflow: hidden; box-shadow: inset 0 0 0 1px var(--pos-border); background: var(--pos-surface); }
+.pos-site-media img { width: 100%; height: 140px; object-fit: contain; background: repeating-conic-gradient(var(--pos-surface-muted) 0% 25%, transparent 0% 50%) 50% / 16px 16px; }
+.pos-site-media-body { display: grid; gap: 4px; padding: 10px 12px 8px; }
+.pos-site-media-path { width: 100%; height: 28px; padding: 0 8px; border-radius: var(--pos-radius-sm); border: 1px solid var(--pos-border); background: var(--pos-surface-muted); font: 12px/1 var(--font-mono, monospace); color: var(--pos-text-secondary); }
+/* Calculator figures (Website → a calculator block): the rule version in force, read only (2026-11-29) */
+.pos-site-figures { display: grid; margin: 0; padding: var(--pos-space-2) var(--pos-space-3); border-radius: var(--pos-radius-lg); background: var(--pos-surface); box-shadow: inset 0 0 0 1px var(--pos-border); }
+.pos-site-figures-head { margin: 0 0 var(--pos-space-2); font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-site-figures-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--pos-space-3); padding: var(--pos-space-1) 0; border-top: 1px solid var(--pos-border); font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); }
+.pos-site-figures-row dt { color: var(--pos-text-secondary); }
+.pos-site-figures-row dd { margin: 0; color: var(--pos-text); }
 
 /* ------------------------------------------------------------------ T. Grouped checkbox lists (role permissions, My space pages)
    App\Filament\Support\Forms\GroupedCheckboxList (owner 2026-11-19): a how-it-works note, a live summary of what is
@@ -5444,13 +5474,24 @@ a.pos-folder-file-name:hover { text-decoration: underline; }
 
 /* The month spelt out */
 .pos-payequation { display: grid; gap: var(--pos-space-2); padding: var(--pos-space-4) var(--pos-space-5); border-radius: var(--pos-radius-lg); background: var(--pos-surface-muted); }
+/* Take-home (left) and CTC (right) side by side with a rule between whenever both fit; when they don't, the CTC sum wraps
+   under with a rule between. Every row carries a left and a bottom rule; the pair clips the ones on its own left and bottom
+   edge, so only the rule between the two sums shows. */
+.pos-payequation-pair { overflow: hidden; }
+.pos-payequation-flow { display: flex; flex-wrap: wrap; row-gap: var(--pos-space-3); margin: 0 0 calc(-1 * var(--pos-space-3) - 1px) calc(-1 * var(--pos-space-5) - 1px); }
+.pos-payequation-flow > .pos-payequation-row { flex: 1 1 0; min-width: fit-content; padding: 0 0 var(--pos-space-3) var(--pos-space-5); border-bottom: 1px solid var(--pos-border); border-left: 1px solid var(--pos-border); }
+.pos-payequation-flow > .pos-payequation-row:first-child { padding-right: var(--pos-space-5); }
+/* The CTC sum ends at the right edge, as far in as the take-home sum starts on the left. Capped at half the width it only
+   right-aligns beside the take-home sum: once it wraps under it is wider than half and so sits on the left. */
+.pos-payequation-flow > .pos-payequation-row + .pos-payequation-row { max-width: 50%; justify-content: flex-end; }
+@media (max-width: 640px) { .pos-payequation-flow > .pos-payequation-row + .pos-payequation-row { justify-content: flex-start; } }
 .pos-payequation-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-2) var(--pos-space-3); }
-.pos-payequation-term { display: inline-grid; gap: 0; padding: 6px var(--pos-space-3); border-radius: var(--pos-radius-md); background: var(--pos-surface); box-shadow: inset 0 0 0 1px var(--pos-border); }
-.pos-payequation-term em { font-style: normal; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-secondary); }
-.pos-payequation-term strong { font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); font-weight: var(--pos-fw-semibold); color: var(--pos-text); font-variant-numeric: tabular-nums; }
+.pos-payequation-term { display: inline-grid; gap: 2px; padding: var(--pos-space-2) var(--pos-space-4); border-radius: var(--pos-radius-md); background: var(--pos-surface); box-shadow: inset 0 0 0 1px var(--pos-border); }
+.pos-payequation-term em { font-style: normal; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-payequation-term strong { font-size: var(--pos-fs-section); line-height: var(--pos-lh-section); font-weight: var(--pos-fw-semibold); color: var(--pos-text); font-variant-numeric: tabular-nums; }
 .pos-payequation-term.is-key { background: var(--pos-primary-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pos-primary) 25%, transparent); }
 .pos-payequation-term.is-key strong { color: var(--pos-primary-strong); }
-.pos-payequation-op { font-size: var(--pos-fs-lead); font-weight: var(--pos-fw-semibold); color: var(--pos-text-muted); }
+.pos-payequation-op { font-size: var(--pos-fs-section); font-weight: var(--pos-fw-semibold); color: var(--pos-text-muted); }
 .pos-payequation-note { margin: 0; }
 
 /* Statutory: applicability as chips, numbers on file as badges, the estimate in a sentence */
@@ -5527,3 +5568,151 @@ a.pos-folder-file-name:hover { text-decoration: underline; }
 .pos-psd-vars dl > div { display: grid; gap: 0; padding: var(--pos-space-1) 0; border-bottom: 1px solid var(--pos-border); }
 .pos-psd-vars dt code { font-size: var(--pos-fs-caption); color: var(--pos-primary); }
 .pos-psd-vars dd { margin: 0; font-size: var(--pos-fs-caption); color: var(--pos-text-muted); }
+
+/* ------------------------------------------------------------------ Y. Compliance rules: by law (owner, 2026-11-29)
+   The laws down the left (central, state-wise, other countries) in their wayfinding hue; the chosen law explained
+   beside them (the brief: what it is, the Act, who it covers, who pays, who runs it, what is in force today) above its
+   versions. The rule sheet (a row's Open) shows one version: where it stands, its figures, source, trail and evidence.
+   --law / --law-bg carry the law's hue (a --pos-hue-* token); without one the page's primary is used. */
+.pos-laws { display: grid; grid-template-columns: minmax(220px, 248px) minmax(0, 1fr); gap: var(--pos-space-5); align-items: start; }
+.pos-laws-main { display: grid; gap: var(--pos-space-4); min-width: 0; }
+.pos-laws-nav { display: grid; gap: 2px; padding: var(--pos-space-2); border-radius: var(--pos-radius-xl); background: var(--pos-surface); box-shadow: var(--pos-shadow-soft); }
+.pos-laws-scope { display: grid; gap: 1px; margin: var(--pos-space-3) var(--pos-space-2) var(--pos-space-1); font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); font-weight: var(--pos-fw-semibold); letter-spacing: var(--pos-tracking-label); text-transform: uppercase; color: var(--pos-text-muted); }
+.pos-laws-scope span { font-weight: var(--pos-fw-regular); letter-spacing: 0; text-transform: none; }
+.pos-laws-item { --law: var(--pos-primary); --law-bg: var(--pos-primary-soft); position: relative; display: flex; align-items: center; gap: var(--pos-space-3); width: 100%;
+    padding: 7px var(--pos-space-2); border-radius: var(--pos-radius-md); text-align: start; color: var(--pos-text); transition: background-color .15s ease; }
+.pos-laws-item:hover { background: var(--pos-state-hover); }
+.pos-laws-item:focus-visible { outline: none; box-shadow: var(--pos-focus-ring); }
+.pos-laws-item[aria-current] { background: var(--law-bg); }
+.pos-laws-item[aria-current]::before { content: ''; position: absolute; inset: 8px auto 8px -8px; width: 3px; border-radius: 0 var(--pos-radius-pill) var(--pos-radius-pill) 0; background: var(--law); }
+.pos-laws-icon { display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: var(--pos-radius-md); color: var(--law); background: var(--law-bg); }
+.pos-laws-item[aria-current] .pos-laws-icon { color: var(--pos-surface); background: var(--law); }
+.pos-laws-body { display: grid; min-width: 0; flex: 1; }
+.pos-laws-label { font-size: var(--pos-fs-body); line-height: 19px; font-weight: var(--pos-fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pos-laws-item[aria-current] .pos-laws-label { font-weight: var(--pos-fw-semibold); }
+.pos-laws-meta { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pos-laws-count { flex: none; min-width: 24px; padding: 1px 7px; border-radius: var(--pos-radius-pill); background: var(--pos-surface-muted); font-size: var(--pos-fs-caption); line-height: 18px; font-weight: var(--pos-fw-semibold); text-align: center; color: var(--pos-text-secondary); font-variant-numeric: tabular-nums; }
+.pos-laws-item[aria-current] .pos-laws-count { background: var(--pos-surface); color: var(--law); }
+
+/* The brief */
+.pos-law { --law: var(--pos-primary); --law-bg: var(--pos-primary-soft); position: relative; display: grid; gap: var(--pos-space-3); padding: var(--pos-space-4) var(--pos-space-5);
+    border-radius: var(--pos-radius-xl); background: linear-gradient(135deg, var(--law-bg), transparent 46%), var(--pos-surface); box-shadow: var(--pos-shadow-soft); overflow: hidden; }
+.pos-law::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--law); }
+.pos-law-head { display: flex; align-items: flex-start; gap: var(--pos-space-4); }
+.pos-law-icon { display: inline-grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: var(--pos-radius-lg); color: var(--pos-surface); background: var(--law); box-shadow: 0 8px 18px -10px var(--law); }
+.pos-law-heading { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.pos-law-eyebrow { margin: 0; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); font-weight: var(--pos-fw-semibold); letter-spacing: var(--pos-tracking-label); text-transform: uppercase; color: var(--law); }
+.pos-law-title { margin: 0; font-size: var(--pos-fs-section); line-height: var(--pos-lh-section); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-law-summary { margin: 2px 0 0; max-width: 72ch; font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); color: var(--pos-text-secondary); }
+.pos-law-about { margin: 0; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-law-about strong { font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-law-lens { display: inline-flex; flex: none; gap: 2px; padding: 3px; border-radius: var(--pos-radius-pill); background: var(--pos-surface-muted); box-shadow: inset 0 0 0 1px var(--pos-border); }
+.pos-law-lens-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: var(--pos-radius-pill); font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); font-weight: var(--pos-fw-medium); color: var(--pos-text-secondary); white-space: nowrap; }
+.pos-law-lens-btn span { font-size: var(--pos-fs-caption); font-variant-numeric: tabular-nums; color: var(--pos-text-muted); }
+.pos-law-lens-btn:hover { color: var(--pos-text); }
+.pos-law-lens-btn:focus-visible { outline: none; box-shadow: var(--pos-focus-ring); }
+.pos-law-lens-btn[aria-pressed='true'] { background: var(--pos-surface); color: var(--pos-text); box-shadow: var(--pos-shadow-1); }
+.pos-law-lens-btn[aria-pressed='true'] span { color: var(--law); font-weight: var(--pos-fw-semibold); }
+
+.pos-law-more { display: grid; gap: var(--pos-space-3); }
+.pos-law-tools { display: grid; justify-items: end; gap: var(--pos-space-2); flex: none; }
+.pos-law-toggle { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: var(--pos-radius-sm); font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); font-weight: var(--pos-fw-medium); color: var(--pos-text-muted); }
+.pos-law-toggle:hover { color: var(--pos-text); }
+.pos-law-toggle:focus-visible { outline: none; box-shadow: var(--pos-focus-ring); }
+.pos-law-toggle svg { transition: transform .15s ease; }
+.pos-law-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+.pos-law-facts, .pos-law-glossary { display: grid; grid-template-columns: 1.5fr 1.2fr 1fr 0.9fr; margin: 0; padding-top: var(--pos-space-1); border-top: 1px solid var(--pos-border); }
+.pos-law-glossary { grid-template-columns: 1fr 1.2fr 1.2fr; }
+.pos-law-facts > div, .pos-law-glossary > div { display: grid; align-content: start; gap: 4px; padding: var(--pos-space-3) var(--pos-space-4) 0; border-inline-start: 1px solid var(--pos-border); }
+.pos-law-facts > div:first-child, .pos-law-glossary > div:first-child { padding-inline-start: 0; border-inline-start: 0; }
+.pos-law-facts dt, .pos-law-glossary dt, .pos-law-now-title { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); font-weight: var(--pos-fw-semibold); letter-spacing: var(--pos-tracking-label); text-transform: uppercase; color: var(--pos-text-muted); }
+.pos-law-facts dd, .pos-law-glossary dd { display: grid; gap: 2px; margin: 0; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text); }
+.pos-law-facts dd em { font-style: normal; color: var(--pos-text-muted); }
+/* The rule's name gets the room: it is what people scan for. */
+.pos-compliance-rule-col { min-width: 18rem; }
+.pos-law-acts { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.pos-law-acts li { display: block; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text); }
+.pos-law-acts em::before { content: '· '; }
+.pos-law-acts em { font-style: normal; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-muted); }
+.pos-law-keys { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--pos-text-secondary); }
+.pos-law-key { display: inline-flex; align-items: center; margin-inline-end: 4px; padding: 0 8px; border-radius: var(--pos-radius-pill); font-size: var(--pos-fs-caption); line-height: 20px; font-weight: var(--pos-fw-semibold); white-space: nowrap;
+    color: var(--pos-text-secondary); background: var(--pos-surface-muted); box-shadow: inset 0 0 0 1px var(--pos-border); }
+.pos-law-key[data-tone='success'] { color: var(--pos-success); background: var(--pos-success-soft); box-shadow: none; }
+.pos-law-key[data-tone='warning'] { color: var(--pos-warning); background: var(--pos-warning-soft); box-shadow: none; }
+.pos-law-key[data-tone='danger'] { color: var(--pos-danger); background: var(--pos-danger-soft); box-shadow: none; }
+.pos-law-key[data-tone='info'] { color: var(--pos-info); background: var(--pos-info-soft); box-shadow: none; }
+
+.pos-law-now { display: grid; gap: var(--pos-space-2); padding: var(--pos-space-3) var(--pos-space-4); border-radius: var(--pos-radius-lg); background: var(--pos-surface-muted); }
+.pos-law-now-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--pos-space-3); margin: 0; }
+.pos-law-now-title span { font-weight: var(--pos-fw-regular); letter-spacing: 0; text-transform: none; }
+.pos-law-now-title .pos-law-link { margin-inline-start: auto; letter-spacing: 0; text-transform: none; }
+.pos-law-link { font-size: var(--pos-fs-meta); font-weight: var(--pos-fw-medium); color: var(--pos-primary); text-decoration: none; overflow-wrap: anywhere; }
+.pos-law-link:hover { text-decoration: underline; }
+.pos-law-figures { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pos-law-figures li { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 10px; border-radius: var(--pos-radius-md); background: var(--pos-surface); box-shadow: var(--pos-shadow-0); font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-muted); }
+.pos-law-figures strong { font-size: var(--pos-fs-body); line-height: 20px; font-weight: var(--pos-fw-semibold); color: var(--pos-text); font-variant-numeric: tabular-nums; }
+.pos-law-states { display: flex; flex-wrap: wrap; gap: 6px; }
+.pos-law-state { padding: 3px 10px; border-radius: var(--pos-radius-pill); font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text); background: var(--pos-surface); box-shadow: inset 0 0 0 1px var(--pos-border); transition: box-shadow .15s ease, background-color .15s ease; }
+.pos-law-state:hover { box-shadow: inset 0 0 0 1px var(--law); }
+.pos-law-state:focus-visible { outline: none; box-shadow: var(--pos-focus-ring); }
+.pos-law-state[aria-pressed='true'] { color: var(--pos-surface); background: var(--law); box-shadow: none; }
+
+/* The rule sheet (slide-over) */
+.pos-rulesheet { --law: var(--pos-primary); --law-bg: var(--pos-primary-soft); display: grid; gap: var(--pos-space-5); }
+.pos-rulesheet-status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pos-space-3); }
+.pos-rulesheet-status > div { display: grid; align-content: start; justify-items: start; gap: 6px; padding: var(--pos-space-3); border-radius: var(--pos-radius-lg); background: var(--pos-surface-muted); }
+.pos-rulesheet-status p { margin: 0; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-secondary); }
+.pos-rulesheet-dates { font-size: var(--pos-fs-body); line-height: 20px; font-weight: var(--pos-fw-semibold); color: var(--pos-text); font-variant-numeric: tabular-nums; }
+.pos-rulesheet-block { display: grid; gap: var(--pos-space-3); padding-top: var(--pos-space-4); border-top: 1px solid var(--pos-border); }
+.pos-rulesheet-block h3 { display: flex; align-items: center; gap: var(--pos-space-2); margin: 0; font-size: var(--pos-fs-lead); line-height: var(--pos-lh-lead); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-rulesheet-block h4 { margin: var(--pos-space-2) 0 0; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); font-weight: var(--pos-fw-semibold); letter-spacing: var(--pos-tracking-label); text-transform: uppercase; color: var(--pos-text-muted); }
+.pos-rulesheet-mark { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--pos-radius-md); color: var(--law); background: var(--law-bg); }
+.pos-rulesheet-lead { margin: 0; font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); color: var(--pos-text-secondary); }
+.pos-rulesheet-empty { margin: 0; font-size: var(--pos-fs-meta); color: var(--pos-text-muted); }
+.pos-rulesheet-figures, .pos-rulesheet-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--pos-space-5); margin: 0; }
+.pos-rulesheet-figures > div, .pos-rulesheet-facts > div { display: grid; align-content: start; gap: 2px; padding: var(--pos-space-2) 0; border-bottom: 1px solid var(--pos-border); min-width: 0; }
+.pos-rulesheet-figures > div.is-wide, .pos-rulesheet-facts > div.is-wide { grid-column: 1 / -1; }
+.pos-rulesheet-figures dt, .pos-rulesheet-facts dt { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-muted); }
+.pos-rulesheet-figures dd, .pos-rulesheet-facts dd { margin: 0; font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); font-weight: var(--pos-fw-medium); color: var(--pos-text); overflow-wrap: anywhere; }
+.pos-rulesheet-facts dd { font-weight: var(--pos-fw-regular); }
+.pos-rulesheet-facts code { font-size: var(--pos-fs-caption); color: var(--pos-text-muted); }
+.pos-rulesheet-slabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; }
+.pos-rulesheet-slabs li { padding: 2px 10px; border-radius: var(--pos-radius-md); background: var(--pos-surface-muted); font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); font-variant-numeric: tabular-nums; }
+.pos-rulesheet-trail { position: relative; display: grid; gap: var(--pos-space-3); margin: 0; padding: 0 0 0 var(--pos-space-5); list-style: none; }
+.pos-rulesheet-trail::before { content: ''; position: absolute; inset: 6px auto 6px 5px; width: 2px; border-radius: var(--pos-radius-pill); background: var(--pos-border); }
+.pos-rulesheet-trail li { position: relative; display: grid; gap: 2px; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text); }
+.pos-rulesheet-trail li::before { content: ''; position: absolute; top: 4px; left: calc(-1 * var(--pos-space-5)); width: 12px; height: 12px; border-radius: 50%; background: var(--pos-surface); box-shadow: inset 0 0 0 3px var(--law); }
+.pos-rulesheet-trail-when { font-size: var(--pos-fs-caption); color: var(--pos-text-muted); font-variant-numeric: tabular-nums; }
+.pos-rulesheet-trail-note { color: var(--pos-text-secondary); }
+.pos-rulesheet-docs, .pos-rulesheet-coverage { display: grid; gap: var(--pos-space-2); margin: 0; padding: 0; list-style: none; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text); }
+.pos-rulesheet-docs li { display: flex; gap: var(--pos-space-2); align-items: flex-start; }
+.pos-rulesheet-docs svg { flex: none; margin-top: 2px; color: var(--pos-text-muted); }
+.pos-rulesheet-coverage code { font-size: var(--pos-fs-caption); }
+.pos-rulesheet-gaps { display: flex; gap: var(--pos-space-2); padding: var(--pos-space-3); border-radius: var(--pos-radius-lg); background: var(--pos-warning-soft); color: var(--pos-text); font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); }
+.pos-rulesheet-gaps > svg { flex: none; margin-top: 2px; color: var(--pos-warning); }
+.pos-rulesheet-gaps ul { margin: 4px 0 0; padding-inline-start: 18px; list-style: disc; }
+
+@media (max-width: 1279px) {
+    .pos-law-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--pos-space-3); }
+    .pos-law-facts > div:nth-child(3) { padding-inline-start: 0; border-inline-start: 0; }
+}
+@media (max-width: 1023px) {
+    .pos-laws { grid-template-columns: minmax(0, 1fr); }
+    /* The laws become one scrolling row of chips above the brief. */
+    .pos-laws-nav { display: flex; gap: var(--pos-space-1); overflow-x: auto; scrollbar-width: thin; }
+    .pos-laws-scope { display: none; }
+    .pos-laws-item { flex: none; width: auto; }
+    .pos-laws-item[aria-current]::before { display: none; }
+    .pos-laws-meta { display: none; }
+    .pos-law-head { flex-wrap: wrap; }
+    .pos-law-lens { order: 3; }
+    .pos-law-glossary { grid-template-columns: minmax(0, 1fr); row-gap: var(--pos-space-3); }
+    .pos-law-glossary > div { padding-inline-start: 0; border-inline-start: 0; }
+}
+@media (max-width: 640px) {
+    .pos-law { padding: var(--pos-space-4); }
+    .pos-law-facts { grid-template-columns: minmax(0, 1fr); }
+    .pos-law-facts > div { padding-inline-start: 0; border-inline-start: 0; }
+    .pos-rulesheet-status, .pos-rulesheet-figures, .pos-rulesheet-facts { grid-template-columns: minmax(0, 1fr); }
+}
+.pos-law-link-out { display: inline; margin-inline-start: 4px; vertical-align: -2px; }

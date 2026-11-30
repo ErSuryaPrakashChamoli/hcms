@@ -59,7 +59,7 @@ it('covers the EPF wage ceiling from the gazette and records contradicted carrie
 
     $notice = ComplianceRuleNotice::query()->where('code', 'EPF')->where('status', 'open')->whereJsonLength('affects_versions', 1)->whereJsonContains('affects_versions', 2)->sole();
     expect($notice->summary)->toContain('day-proportionate wages')->toContain('applies the version effective on the period end to the whole wage month')
-        ->and(ComplianceRuleNotice::query()->where('code', 'EPF')->where('status', 'open')->count())->toBe(3);
+        ->and(ComplianceRuleNotice::query()->where('code', 'EPF')->where('status', 'open')->count())->toBe(4); // + the September question carried to v3 (2026-11-29 audit)
 });
 
 it('cites the salary-specific TDS rule and the Finance Act section 3, keeping open questions as gaps', function () {
@@ -76,9 +76,9 @@ it('cites the salary-specific TDS rule and the Finance Act section 3, keeping op
         ->and(ComplianceRuleNotice::query()->where('code', 'TDS')->where('status', 'open')->whereJsonContains('affects_versions', 3)->exists())->toBeTrue()
         ->and(fn () => app(RuleVerifications::class)->verify($this->tds, platformAdmin(), 'Act retrieved'))->toThrow(RuntimeException::class);
 
-    // Salary TDS still resolves by payment date; nothing about the engine changed.
+    // Salary TDS still resolves by payment date. Statutory audit 2026-11-29 (R5): v4 corrects v3 from 1 Apr 2026.
     expect(app(ComplianceRules::class)->resolve('TDS', '2026-03-31')->version)->toBe(1)
-        ->and(app(ComplianceRules::class)->resolve('TDS', '2026-04-01')->version)->toBe(3);
+        ->and(app(ComplianceRules::class)->resolve('TDS', '2026-04-01')->version)->toBe(4);
 });
 
 it('refuses evidence documents whose bytes do not match their recorded SHA-256', function () {

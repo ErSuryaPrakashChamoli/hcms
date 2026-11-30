@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\SessionSecurity;
+use App\Domain\Website\Support\WebsiteAccess;
 use Closure;
 use Filament\Facades\Filament;
 use Illuminate\Http\Request;
@@ -34,7 +35,7 @@ class EnsureSessionIsValid
 
         $problem = match (true) {
             ! $user->maySignIn() => 'Your account is not active.',
-            ! $user->isPlatformAdmin() && ! ($user->tenant?->isAccessible() ?? false) => 'Access to your organisation is suspended.',
+            ! $user->isPlatformAdmin() && ! WebsiteAccess::isMember($user) && ! ($user->tenant?->isAccessible() ?? false) => 'Access to your organisation is suspended.',
             ! $this->sessions->isCurrent($request->session(), $user) => 'Your session has ended. Please sign in again.',
             default => null,
         };
@@ -50,6 +51,9 @@ class EnsureSessionIsValid
             return response()->json(['message' => $problem], 401);
         }
 
-        return redirect()->to(Filament::getPanel('admin')->getLoginUrl())->with('status', $problem);
+        // Website team members go back to the Website studio's sign-in, everyone else to the workspace's.
+        $panel = Filament::getCurrentPanel()?->getId() === 'studio' || WebsiteAccess::isMember($user) ? 'studio' : 'admin';
+
+        return redirect()->to(Filament::getPanel($panel)->getLoginUrl())->with('status', $problem);
     }
 }

@@ -25,7 +25,11 @@ final class TaxEstimator
         if ($rule === null) {
             return [];
         }
-        $monthly = (float) (PayrollEntry::query()->where('employee_id', $employee->id)->whereHas('run', fn ($q) => $q->whereIn('status', ['finalized', 'paid']))->latest('id')->value('taxable_earnings') ?? 0);
+        $latest = PayrollEntry::query()->with('lines')->where('employee_id', $employee->id)->whereHas('run', fn ($q) => $q->whereIn('status', ['finalized', 'paid']))->latest('id')->first();
+        $monthly = (float) ($latest?->taxable_earnings ?? 0);
+        // As payroll (TaxComputer): the age bands of the old regime and the employer-NPS cap on basic + DA.
+        $age = TaxComputer::ageAtYearEnd($employee, $this->fy->end($start));
+        $basicDa = $latest ? (float) $latest->lines->whereIn('classification', ['basic', 'da'])->sum('amount') * 12 : PHP_FLOAT_MAX;
         $annual = $monthly > 0 ? $monthly * 12
             : (float) (app(CompensationOutput::class)->on($employee)?->ctcAnnual ?? 0);
         $out = [];
@@ -35,14 +39,12 @@ final class TaxEstimator
             $limits = $params['limits'] ?? [];
             $deductions = 0.0;
             foreach ($params['allow_chapter_via'] ?? [] as $section) {
-                $amount = (float) ($declared[$section] ?? 0);
-                $deductions += isset($limits[$section]) ? min($amount, (float) $limits[$section]) : $amount;
+                $deductions += $this->tax->sectionDeduction($section, (float) ($declared[$section] ?? 0), $limits,
+                    ['employee_id' => $employee->id, 'financial_year' => $financialYear, 'verified' => false, 'age' => $age, 'basic_da' => $basicDa]);
             }
             $taxable = max(0, floor(($income + (float) ($declared['OTHER_INCOME'] ?? 0) - $deductions) / 10) * 10);
-            $slab = $this->tax->slabTax($params['slabs'] ?? [], $taxable);
-            $rebate = $taxable <= ($params['rebate_income_limit'] ?? 0) ? min($slab, (float) ($params['rebate_max'] ?? 0)) : 0.0;
-            $tax = max(0, $slab - $rebate);
-            $out[$regime] = ['taxable' => $taxable, 'tax' => round($tax * (1 + (float) $rule->param('cess_rate', 0)))];
+            // The same arithmetic as payroll TDS (rebate with marginal relief, surcharge, cess): TaxComputer::annualTax.
+            $out[$regime] = ['taxable' => $taxable, 'tax' => $this->tax->annualTax($rule, $regime, $taxable, $age)['annual_tax']];
         }
 
         return $out;

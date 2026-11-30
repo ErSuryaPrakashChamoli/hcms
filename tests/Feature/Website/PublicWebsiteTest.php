@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Audit\Models\AuditEvent;
+use App\Domain\Compliance\Services\ComplianceRules;
 use App\Domain\Website\Enums\EnquiryStatus;
 use App\Domain\Website\Enums\RevisionStatus;
 use App\Domain\Website\Models\WebsiteEnquiry;
@@ -12,6 +13,7 @@ use App\Domain\Website\Support\SiteContent;
 use App\Domain\Website\Support\SiteDefaults;
 use App\Domain\Website\Support\SiteLink;
 use App\Filament\Pages\PlatformWebsitePage;
+use App\Support\Tenancy\TenantContext;
 use Livewire\Livewire;
 
 /*
@@ -67,11 +69,17 @@ it('serves the published home page with its menus, mega-menu links and footer', 
         ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
 });
 
-it('shows the footer contact cards and social profiles only when set, dropping unsafe profile links', function () {
+it('shows the footer contact cards only when set and the company social profiles by default, dropping unsafe profile links', function () {
     publishWebsite();
+    // Owner, 2026-11-29: the footer starts with Markedge's own profiles (as listed on markedgetechnologies.com).
     expect($this->get('/')->assertOk()->getContent())
         ->not->toContain('ps-footer-contact')
-        ->not->toContain('class="ps-social"');
+        ->toContain('class="ps-social"')
+        ->toContain('href="https://www.linkedin.com/company/markedge-technologies-private-limited/home/"')
+        ->toContain('href="https://x.com/MarkedgeTech"')
+        ->toContain('href="https://www.youtube.com/@MARKEDGE-TECHNO"')
+        ->toContain('href="https://www.instagram.com/markedgetechnologies/"')
+        ->toContain('href="https://www.facebook.com/markedgetechnologies"');
 
     $this->website->saveArea('site', ['contact_email' => 'sales@example.com', 'contact_phone' => '+91 98765 43210'], $this->operator);
     $this->website->saveArea('footer', ['social' => [
@@ -86,6 +94,7 @@ it('shows the footer contact cards and social profiles only when set, dropping u
         ->toContain('+91 98765 43210')
         ->toContain('href="https://www.linkedin.com/company/example" target="_blank" rel="noopener noreferrer" aria-label="PeopleOS on LinkedIn"')
         ->not->toContain('on YouTube')
+        ->not->toContain('x.com/MarkedgeTech')
         ->not->toContain('javascript:alert');
 });
 
@@ -310,6 +319,8 @@ it('offers free letter generators and calculators that work in the browser', fun
 });
 
 it('works out the CTC calculator on the ₹25,000 PF ceiling, with ESI and a PF opt-out', function () {
+    // The calculator reads each state's PT and LWF rule version from the platform's pack.
+    app(TenantContext::class)->bypass(fn () => app(ComplianceRules::class)->sync());
     publishWebsite();
 
     $html = $this->get('/tools/ctc-calculator')->assertOk()
@@ -317,11 +328,25 @@ it('works out the CTC calculator on the ₹25,000 PF ceiling, with ESI and a PF 
         ->assertSee('data-field="pf_opt_out"', false)->assertSee('Employee has opted out of PF')
         ->assertSee('data-field="esi_on"', false)->assertSee('data-field="esi_disability"', false)
         ->assertSee('the EPFO wage ceiling from 17 September 2026')
-        ->assertSee('ESI covers gross pay of ₹21,000 a month or less (₹25,000 for a person with a disability)')
+        // Owner, 2026-11-28: ESI on wages under the Labour Codes, not gross; PT and LWF only once the state is chosen.
+        ->assertSee('PF, ESI and gratuity are worked out on wages as the Labour Codes define them, not on gross')
+        ->assertSee('ESI covers such wages of ₹21,000 a month or less (₹25,000 for a person with a disability)')
+        ->assertSee('data-field="state"', false)->assertSee('Choose a state to include professional tax and LWF')
+        ->assertSee('Uttar Pradesh — no PT, no LWF')->assertSee('Karnataka — PT and LWF')
+        // Owner, 2026-11-29: the state opens as a readable, searchable picker (site.js), with PT/LWF shown as chips.
+        ->assertSee('data-field="state" data-ps-picker', false)
+        ->assertSee('data-name="Karnataka" data-tags="PT,LWF"', false)->assertSee('data-name="Uttar Pradesh" data-tags=""', false)
+        ->assertDontSee('data-field="pt"', false)
         ->assertDontSee('₹15,000')
         ->getContent();
-    expect($html)->toContain('data-rules="'.e(json_encode(CalculatorRules::ctc())).'"')
-        ->and(CalculatorRules::ctc())->toMatchArray(['pf_rate' => 0.12, 'pf_ceiling' => 25000, 'esi_employee' => 0.0075, 'esi_employer' => 0.0325, 'esi_ceiling' => 21000, 'esi_ceiling_disability' => 25000, 'esi_exempt_daily' => 176]);
+    $states = CalculatorRules::states();
+    expect($html)->toContain('data-rules="'.e(json_encode(CalculatorRules::ctc())).'"')->toContain('data-states="'.e(json_encode($states)).'"')
+        ->and(CalculatorRules::ctc())->toMatchArray(['pf_rate' => 0.12, 'pf_ceiling' => 25000, 'esi_employee' => 0.0075, 'esi_employer' => 0.0325, 'esi_ceiling' => 21000, 'esi_ceiling_disability' => 25000, 'esi_exempt_daily' => 176, 'code_share' => 0.5])
+        ->and($states['UP'])->toMatchArray(['pt' => false, 'lwf' => false])
+        ->and($states['OD']['pt'])->toBeFalse()                       // repealed from 1 Apr 2026
+        ->and($states['KA']['pt']['slabs'])->toBe([[24999, 0], [null, 200]])
+        ->and($states['MH']['lwf'])->toMatchArray(['months' => [6, 12], 'employee_amount' => 25, 'employer_amount' => 75])
+        ->and($states['ML']['pt'])->toBeNull();                       // levies PT; no rule version held yet
 });
 
 it('replaces the outdated ₹15,000 CTC note on a published page but keeps an operator\'s own note', function () {

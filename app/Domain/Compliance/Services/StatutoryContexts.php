@@ -130,7 +130,12 @@ final class StatutoryContexts
             default => [null, null],
         };
 
-        $lwfState = $usesProfiles || $ptSource === 'establishment' ? ($establishment?->state ?? $ptState) : ($legacy->lwf_state ?: $ptState);
+        $lwfState = match (true) {
+            // Owner, 2026-11-28: the state chosen on the employee is their state for professional tax and LWF alike.
+            $ptSource === 'employee_override' => $ptState,
+            $usesProfiles || $ptSource === 'establishment' => $establishment?->state ?? $ptState,
+            default => $legacy->lwf_state ?: $ptState,
+        };
 
         return new StatutoryContext($establishment, $source, $legacy, $profiles, $usesProfiles, $ptState, $ptSource, $lwfState);
     }

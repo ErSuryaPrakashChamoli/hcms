@@ -9,6 +9,7 @@ use App\Domain\Identity\Services\MultiFactor;
 use App\Domain\Identity\Services\PasswordHistory;
 use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Domain\Platform\Models\Tenant;
+use App\Domain\Website\Support\WebsiteAccess;
 use App\Support\Tenancy\TenantContext;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
@@ -67,6 +68,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'temporary_password_until' => 'datetime',
             'password' => 'hashed',
             'is_platform_admin' => 'boolean',
+            'website_permissions' => 'array',
             'status' => UserStatus::class,
             'disabled_by_rule' => 'boolean',
             // HROne parity WO-15: not fillable; only BusinessPartners::invite makes a partner sign-in.
@@ -327,6 +329,18 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     public function canAccessPanel(Panel $panel): bool
     {
+        // The Website studio (/studio): platform operators and website team members only. An invited member may reach its
+        // password page (choosing a password from the invitation); signing in still needs an active account
+        // (EnsureSessionIsValid signs out anyone who may not sign in).
+        if ($panel->getId() === 'studio') {
+            if ($this->isPlatformAdmin()) {
+                return $this->maySignIn();
+            }
+
+            return WebsiteAccess::isMember($this) && in_array($this->status, [UserStatus::Active, UserStatus::Invited], true)
+                && WebsiteAccess::clean((array) ($this->website_permissions ?? [])) !== [];
+        }
+
         if (! $this->maySignIn()) {
             return false;
         }
@@ -335,6 +349,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             return true;
         }
 
+        // A website team member has no organisation and never enters the workspace.
         return $this->tenant !== null && $this->tenant->isAccessible();
     }
 }

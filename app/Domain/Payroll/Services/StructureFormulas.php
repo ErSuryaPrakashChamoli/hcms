@@ -5,6 +5,7 @@ namespace App\Domain\Payroll\Services;
 use App\Domain\Compensation\Services\CompensationDefaults;
 use App\Domain\Compliance\Services\StatutoryEngine;
 use App\Domain\Payroll\Models\SalaryComponent;
+use App\Domain\Payroll\Support\CodeWages;
 use App\Domain\Payroll\Support\FormulaVariables;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -108,7 +109,7 @@ final class StructureFormulas
 
             $names = $this->formulas->variablesIn($formula);
             foreach ($names as $name) {
-                if ($componentsMode && in_array($name, ['ctc_annual', 'ctc_monthly', 'pf_employer'], true)) {
+                if ($componentsMode && in_array($name, ['ctc_annual', 'ctc_monthly', 'pf_employer', 'gratuity_ctc'], true)) {
                     $errors[] = "{$code} uses {$name}: this structure is built from component amounts, and its CTC is worked out from them. Use amounts, inputs or parameters instead.";
 
                     continue;
@@ -260,76 +261,159 @@ final class StructureFormulas
         $ordered = self::ordered($lines);
         $inputNames = collect($ordered)->filter(fn ($l) => $l['component']->isInput())->mapWithKeys(fn ($l) => [$l['component']->variableName() => true])->all();
         $pfWages = array_values(collect($ordered)->filter(fn ($l) => self::calculated($l['component']) && $l['component']->pf_applicable && $l['component']->type === 'earning')->map(fn ($l) => $l['component']->variableName())->all());
-        $full = [];
-        $pfEmployer = function () use (&$full, $pfWages, $pfApplies, $on, $restrict): float {
-            return $pfApplies ? $this->statutory->employerPfOn(array_sum(array_intersect_key($full, array_flip($pfWages))), $on, $restrict) : 0.0;
+        // Owner, 2026-11-28: the company keeps the gratuity provision inside CTC or over and above it. Inside, it comes out
+        // of the balancing component (the structure's last CTC earning worked out from CTC) — through gratuity_ctc in its
+        // formula, or taken off it here when the formula does not say so (structures made before the choice existed).
+        $gratuityInCtc = (bool) ($inputs['gratuity_in_ctc'] ?? false) && ! $componentsMode;
+        $balancing = $gratuityInCtc ? $this->balancingCode($ordered) : null;
+        $gratuityRate = $this->statutory->gratuityRateOn($on);
+        // Owner, 2026-11-28: from 21 Nov 2025 PF wages are wages under the Labour Codes — the core (basic, DA, retaining
+        // allowance and the earnings marked PF applicable) in full, the rest of gross pay above half of it (CodeWages), as
+        // PayrollComputation::pfWages. They depend on the balancing component that employer PF is taken from, so a few
+        // passes settle employer PF (and the gratuity provision inside CTC) on the whole breakup.
+        $codeOn = CodeWages::inForce($on);
+        $earningNames = fn (callable $where) => array_values(collect($ordered)->filter(fn ($l) => self::calculated($l['component']) && $l['component']->type === 'earning' && $where($l['component']))
+            ->map(fn ($l) => $l['component']->variableName())->all());
+        $pfCounted = $earningNames(fn (SalaryComponent $c) => $c->include_in_gross || $c->pf_applicable);
+        $pfCoreNames = $earningNames(fn (SalaryComponent $c) => $c->pf_applicable || CodeWages::isCore($c->classification, $on));
+        $pfWagesOf = function (array $full) use ($codeOn, $pfWages, $pfCounted, $pfCoreNames, $on): float {
+            if (! $codeOn) {
+                return round(array_sum(array_intersect_key($full, array_flip($pfWages))), 2);
+            }
+
+            return CodeWages::of(round(array_sum(array_intersect_key($full, array_flip($pfCoreNames))), 2), round(array_sum(array_intersect_key($full, array_flip($pfCounted))), 2), $on);
         };
-        $resolve = function (string $name) use (&$full, $pfEmployer, $ctcAnnual, $ctcMonthly, $inputs, $days, $attributes, $parameters, $values, $inputNames) {
-            return match (true) {
-                array_key_exists($name, $full) => $full[$name],
-                isset($inputNames[$name]) => $values[strtoupper($name)] ?? 0.0,
-                $name === 'ctc_annual' => $ctcAnnual,
-                $name === 'ctc_monthly' => $ctcMonthly,
-                $name === 'variable_target_annual' => (float) ($inputs['variable_target_annual'] ?? 0),
-                in_array($name, ['days_in_period', 'paid_days'], true) => (float) $days,
-                in_array($name, ['lop_days', 'overtime_minutes', 'overtime_hours'], true) => 0.0,
-                $name === 'pf_employer' => $pfEmployer(),
-                isset(FormulaVariables::EMPLOYEE[$name]) => $attributes[$name] ?? (FormulaVariables::EMPLOYEE[$name][0] === 'number' ? 0.0 : ''),
-                array_key_exists($name, $parameters) => (float) $parameters[$name],
-                array_key_exists(strtoupper($name), $values) => $values[strtoupper($name)],
-                default => null,
+
+        $evaluate = function (float $gratuity, ?float $pfFixed = null) use ($ordered, $inputNames, $pfWagesOf, $pfApplies, $on, $restrict, $ctcAnnual, $ctcMonthly, $inputs, $days, $attributes, $parameters, $values, $balancing, $gratuityInCtc): array {
+            $full = [];
+            $errors = [];
+            $warnings = [];
+            $pfUsed = null;
+            $pfEmployer = function () use (&$full, $pfWagesOf, $pfApplies, $on, $restrict, $pfFixed): float {
+                return $pfFixed ?? ($pfApplies ? $this->statutory->employerPfOn($pfWagesOf($full), $on, $restrict) : 0.0);
             };
+            $resolve = function (string $name) use (&$full, &$pfUsed, $pfEmployer, $ctcAnnual, $ctcMonthly, $inputs, $days, $attributes, $parameters, $values, $inputNames, $gratuity, $gratuityInCtc) {
+                return match (true) {
+                    array_key_exists($name, $full) => $full[$name],
+                    isset($inputNames[$name]) => $values[strtoupper($name)] ?? 0.0,
+                    $name === 'ctc_annual' => $ctcAnnual,
+                    $name === 'ctc_monthly' => $ctcMonthly,
+                    $name === 'variable_target_annual' => (float) ($inputs['variable_target_annual'] ?? 0),
+                    in_array($name, ['days_in_period', 'paid_days'], true) => (float) $days,
+                    in_array($name, ['lop_days', 'overtime_minutes', 'overtime_hours'], true) => 0.0,
+                    $name === 'pf_employer' => $pfUsed = $pfEmployer(),
+                    $name === 'gratuity_ctc' => $gratuityInCtc ? $gratuity : 0.0,
+                    isset(FormulaVariables::EMPLOYEE[$name]) => $attributes[$name] ?? (FormulaVariables::EMPLOYEE[$name][0] === 'number' ? 0.0 : ''),
+                    array_key_exists($name, $parameters) => (float) $parameters[$name],
+                    array_key_exists(strtoupper($name), $values) => $values[strtoupper($name)],
+                    default => null,
+                };
+            };
+
+            $rows = [];
+            $usesPf = false;
+            foreach ($ordered as $line) {
+                $component = $line['component'];
+                $row = ['code' => $component->code, 'name' => $component->name, 'type' => $component->type, 'sort_order' => (int) ($line['sort_order'] ?? 0),
+                    'source' => null, 'formula' => null, 'monthly' => null, 'annual' => null, 'error' => null, 'note' => null];
+                if ($component->isInput() && ! $component->is_statutory) {
+                    $rows[] = ['source' => 'input', 'note' => 'Each employee’s own value, read by formulas as '.$component->variableName().'; never paid'
+                        .(array_key_exists($component->code, $values) ? ' (sample '.number_format($values[$component->code], 2).')' : '; enter a sample value to try it')] + $row;
+
+                    continue;
+                }
+                if (! self::calculated($component)) {
+                    $rows[] = ['source' => $component->is_statutory ? 'statutory' : 'one_off', 'note' => $component->is_statutory ? 'Worked out by the compliance engine in payroll' : 'Paid through adjustments, not every month'] + $row;
+
+                    continue;
+                }
+
+                $formula = $component->formulaFor($line['formula_override'] ?? null);
+                $row['formula'] = $formula;
+                $row['source'] = $formula === null ? 'fixed' : (filled($line['formula_override'] ?? null) ? 'override' : 'formula');
+                try {
+                    $amount = $formula !== null ? $this->formulas->evaluate($formula, $resolve) : ($values[$component->code] ?? 0.0);
+                    $usesPf = $usesPf || ($formula !== null && in_array('pf_employer', $this->formulas->variablesIn($formula), true));
+                } catch (RuntimeException $e) {
+                    $row['error'] = $e->getMessage();
+                    $errors[] = "{$component->code}: {$e->getMessage()}";
+                    $amount = 0.0;
+                }
+                if ($amount < 0) {
+                    $warnings[] = "{$component->code} works out to ".number_format($amount, 2).' and is paid as 0: payroll never pays a negative component. Wrap the formula in max(0, …) if that is intended.';
+                }
+                $amount = max(0.0, round($amount, 2));
+                if ($component->code === $balancing && $gratuity > 0 && $formula !== null && ! in_array('gratuity_ctc', $this->safeVariables($formula), true)) {
+                    $amount = max(0.0, round($amount - $gratuity, 2));
+                    $row['note'] = 'Less the gratuity provision of '.number_format($gratuity, 2).' a month: gratuity is part of CTC for this company.';
+                }
+                $full[$component->variableName()] = $amount;
+                if ($formula === null && ! array_key_exists($component->code, $values)) {
+                    $row['note'] = 'Fixed amount set on each employee’s compensation; enter a sample value to include it';
+                }
+                $rows[] = ['monthly' => $amount, 'annual' => round($amount * 12, 2)] + $row;
+            }
+
+            // Employer PF on the whole breakup's PF wages (what formulas used may be from an earlier pass or the lines above).
+            $pfWages = $pfWagesOf($full);
+
+            return ['rows' => $rows, 'usesPf' => $usesPf, 'pf_used' => $pfUsed, 'pf_wages' => $pfWages,
+                'pf' => $pfApplies ? $this->statutory->employerPfOn($pfWages, $on, $restrict) : 0.0, 'errors' => $errors, 'warnings' => $warnings];
         };
 
-        $rows = [];
-        $usesPf = false;
-        foreach ($ordered as $line) {
-            $component = $line['component'];
-            $row = ['code' => $component->code, 'name' => $component->name, 'type' => $component->type, 'sort_order' => (int) ($line['sort_order'] ?? 0),
-                'source' => null, 'formula' => null, 'monthly' => null, 'annual' => null, 'error' => null, 'note' => null];
-            if ($component->isInput() && ! $component->is_statutory) {
-                $rows[] = ['source' => 'input', 'note' => 'Each employee’s own value, read by formulas as '.$component->variableName().'; never paid'
-                    .(array_key_exists($component->code, $values) ? ' (sample '.number_format($values[$component->code], 2).')' : '; enter a sample value to try it')] + $row;
-
-                continue;
-            }
-            if (! self::calculated($component)) {
-                $rows[] = ['source' => $component->is_statutory ? 'statutory' : 'one_off', 'note' => $component->is_statutory ? 'Worked out by the compliance engine in payroll' : 'Paid through adjustments, not every month'] + $row;
-
-                continue;
-            }
-
-            $formula = $component->formulaFor($line['formula_override'] ?? null);
-            $row['formula'] = $formula;
-            $row['source'] = $formula === null ? 'fixed' : (filled($line['formula_override'] ?? null) ? 'override' : 'formula');
-            try {
-                $amount = $formula !== null ? $this->formulas->evaluate($formula, $resolve) : ($values[$component->code] ?? 0.0);
-                $usesPf = $usesPf || ($formula !== null && in_array('pf_employer', $this->formulas->variablesIn($formula), true));
-            } catch (RuntimeException $e) {
-                $row['error'] = $e->getMessage();
-                if (! collect($errors)->contains(fn (string $error) => str_starts_with($error, $component->code.' ') || str_starts_with($error, $component->code.':'))) {
-                    $errors[] = "{$component->code}: {$e->getMessage()}";
+        // The gratuity provision: 15/26 of a month's wages under the Code (CodeWages) for each year, set aside a twelfth a
+        // month — on the earnings, which (inside CTC) depend on it; a few passes settle it.
+        $provision = function (array $rows) use ($ordered, $gratuityRate, $on): array {
+            $byCode = collect($ordered)->mapWithKeys(fn ($l) => [$l['component']->code => $l['component']]);
+            $core = 0.0;
+            $total = 0.0;
+            foreach ($rows as $row) {
+                $component = $byCode[$row['code']] ?? null;
+                if ($component === null || $row['monthly'] === null || ! $component->isEarning() || ! $component->include_in_gross) {
+                    continue;
                 }
-                $amount = 0.0;
+                $total += (float) $row['monthly'];
+                $core += CodeWages::isCore($component->classification, $on) ? (float) $row['monthly'] : 0.0;
             }
-            if ($amount < 0) {
-                $warnings[] = "{$component->code} works out to ".number_format($amount, 2).' and is paid as 0: payroll never pays a negative component. Wrap the formula in max(0, …) if that is intended.';
+            $wages = CodeWages::of(round($core, 2), round($total, 2), $on);
+
+            return ['wages' => $wages, 'amount' => $gratuityRate !== null ? round($wages * $gratuityRate, 2) : 0.0];
+        };
+        $gratuity = 0.0;
+        $pfFixed = null;
+        for ($pass = 0; $pass < 15; $pass++) {
+            $run = $evaluate($gratuity, $pfFixed);
+            $settled = $provision($run['rows']);
+            $pfSettled = ! $codeOn || $run['pf_used'] === null || abs($run['pf_used'] - $run['pf']) < 0.005;
+            $gratuitySettled = ! $gratuityInCtc || abs($settled['amount'] - $gratuity) < 0.01;
+            if ($pfSettled && $gratuitySettled) {
+                break;
             }
-            $amount = max(0.0, round($amount, 2));
-            $full[$component->variableName()] = $amount;
-            if ($formula === null && ! array_key_exists($component->code, $values)) {
-                $row['note'] = 'Fixed amount set on each employee’s compensation; enter a sample value to include it';
+            if ($codeOn && $run['pf_used'] !== null) {
+                $pfFixed = $run['pf'];
             }
-            $rows[] = ['monthly' => $amount, 'annual' => round($amount * 12, 2)] + $row;
+            if ($gratuityInCtc) {
+                $gratuity = $settled['amount'];
+            }
         }
+        $gratuity = $settled['amount'];
+        $rows = $run['rows'];
+        $usesPf = $run['usesPf'];
+        foreach ($run['errors'] as $error) {
+            $code = strtok($error, ':');
+            if (! collect($errors)->contains(fn (string $e) => str_starts_with($e, $code.' ') || str_starts_with($e, $code.':'))) {
+                $errors[] = $error;
+            }
+        }
+        $warnings = [...$warnings, ...$run['warnings']];
 
         $calculated = collect($ordered)->filter(fn ($l) => self::calculated($l['component']))->keyBy(fn ($l) => $l['component']->code);
         $sum = fn (callable $where) => round(collect($rows)->filter(fn ($r) => $r['monthly'] !== null && $where($calculated[$r['code']]['component']))->sum('monthly'), 2);
         $gross = $sum(fn (SalaryComponent $c) => $c->isEarning() && $c->include_in_gross);
-        $pf = $pfEmployer();
+        $pf = $run['pf'];
         // HROne setup parity BP-2: a structure built from component amounts has its CTC worked out from them (with the
         // employer PF estimate), so there is nothing to balance.
-        $breakup = round($sum(fn (SalaryComponent $c) => $c->include_in_ctc) + ($usesPf || $componentsMode ? $pf : 0.0), 2);
+        $breakup = round($sum(fn (SalaryComponent $c) => $c->include_in_ctc) + ($usesPf || $componentsMode ? $pf : 0.0) + ($gratuityInCtc ? $gratuity : 0.0), 2);
         if ($componentsMode) {
             $ctcMonthly = $breakup;
         }
@@ -340,13 +424,16 @@ final class StructureFormulas
                 ? 'The breakup comes to '.number_format($breakup, 2).' a month, '.number_format($difference, 2).' less than monthly CTC ('.number_format($ctcMonthly, 2).'). Add a balancing component last, e.g. max(0, ctc_monthly - basic - hra - … - pf_employer), or change the formulas.'
                 : 'The breakup comes to '.number_format($breakup, 2).' a month, '.number_format(-$difference, 2).' more than monthly CTC ('.number_format($ctcMonthly, 2).'). Reduce a component, cap it with min(…), or check the balancing component.';
         }
+        if ($gratuityInCtc && $gratuity > 0 && $balancing === null) {
+            $warnings[] = 'Gratuity is part of CTC for this company, but the structure has no balancing component worked out from CTC to take it from; add one last, e.g. max(0, ctc_monthly - basic - hra - … - pf_employer - gratuity_ctc).';
+        }
 
         $share = null;
         $guardrail = config('peopleos.payroll.guardrails.wage_share');
         if (is_array($guardrail) && $gross > 0) {
             $share = round($sum(fn (SalaryComponent $c) => $c->isEarning() && in_array($c->classification, (array) $guardrail['classifications'], true)) / $gross * 100, 1);
             if ($share < (float) $guardrail['min_percent']) {
-                $warnings[] = "Basic + DA is {$share}% of gross pay. Under the Code on Wages, 2019, the part of allowances above {$guardrail['min_percent']}% of total remuneration counts as wages (for PF, gratuity and bonus). PeopleOS does not add that back yet, so confirm this structure with your compliance adviser.";
+                $warnings[] = "Basic + DA is {$share}% of gross pay. Under the Code on Wages, 2019 and the other Labour Codes, the part of allowances above {$guardrail['min_percent']}% of total remuneration counts as wages: PeopleOS adds it back for PF, ESI and the gratuity provision, so PF and ESI cost more than on basic alone.";
             }
         }
 
@@ -354,7 +441,8 @@ final class StructureFormulas
             'rows' => $rows,
             'totals' => ['ctc_monthly' => $ctcMonthly, 'gross' => $gross, 'deductions' => $sum(fn (SalaryComponent $c) => $c->type === 'deduction'),
                 'employer' => $sum(fn (SalaryComponent $c) => $c->type === 'employer_contribution' && $c->include_in_ctc), 'pf_employer' => $pf, 'pf_in_ctc' => $usesPf,
-                'breakup' => $breakup, 'difference' => $difference, 'wage_share' => $share] + ($componentsMode ? ['ctc_mode' => 'components'] : []),
+                'breakup' => $breakup, 'difference' => $difference, 'wage_share' => $share, 'pf_wages' => $run['pf_wages'],
+                'gratuity' => $gratuity, 'gratuity_in_ctc' => $gratuityInCtc, 'gratuity_wages' => $settled['wages']] + ($componentsMode ? ['ctc_mode' => 'components'] : []),
             'errors' => array_values(array_unique($errors)),
             'warnings' => array_values(array_unique($warnings)),
         ];
@@ -388,7 +476,12 @@ final class StructureFormulas
         )])->all();
 
         $wageRows = fn (string $flag) => $rows->filter(fn (array $row) => $components[$row['code']]->isEarning() && $components[$row['code']]->{$flag});
-        $contributions = $this->statutory->contributionsOn(round($wageRows('pf_applicable')->sum('monthly'), 2), round($wageRows('esi_applicable')->sum('monthly'), 2), $on, true);
+        // PF wages as the preview settled them (under the Labour Codes from 21 Nov 2025); ESI on the same definition.
+        $esiRows = $wageRows('esi_applicable');
+        $esiWages = CodeWages::inForce($on)
+            ? CodeWages::of(round($esiRows->filter(fn (array $row) => CodeWages::isCore($components[$row['code']]->classification, $on))->sum('monthly'), 2), round($esiRows->sum('monthly'), 2), $on)
+            : round($esiRows->sum('monthly'), 2);
+        $contributions = $this->statutory->contributionsOn((float) ($preview['totals']['pf_wages'] ?? $wageRows('pf_applicable')->sum('monthly')), $esiWages, $on, true);
         $deducted = ($contributions['pf']['employee'] ?? 0.0) + ($contributions['esi']['employee'] ?? 0.0);
 
         $paidDays = $days - $lopDays;
@@ -400,6 +493,34 @@ final class StructureFormulas
             'lop' => ['lop_days' => $lopDays, 'paid_days' => $paidDays, 'amounts' => $prorated->all(),
                 'gross' => round($prorated->filter(fn ($amount, string $code) => $components[$code]->isEarning() && $components[$code]->include_in_gross)->sum(), 2)],
         ];
+    }
+
+    /**
+     * Owner, 2026-11-28: the component the gratuity provision comes out of when the company keeps gratuity inside CTC —
+     * the structure's last earning that is part of CTC and worked out from CTC less other components (the balance to CTC,
+     * e.g. SPECIAL = max(0, ctc_monthly - basic - hra - conv - pf_employer)). Null when there is none. The payroll
+     * calculator asks the same, so the preview and payroll take it from the same line.
+     *
+     * @param  list<array{component: SalaryComponent, formula_override?: ?string, sort_order?: int}>  $lines
+     */
+    public function balancingCode(array $lines): ?string
+    {
+        $ordered = self::ordered($lines);
+        $names = collect($ordered)->map(fn ($l) => $l['component']->variableName())->all();
+        $found = null;
+        foreach ($ordered as $line) {
+            $component = $line['component'];
+            if (! self::calculated($component) || ! $component->include_in_ctc || ! $component->isEarning()) {
+                continue;
+            }
+            $formula = $component->formulaFor($line['formula_override'] ?? null);
+            $used = $formula !== null ? $this->safeVariables($formula) : [];
+            if (array_intersect($used, ['ctc_monthly', 'ctc_annual']) !== [] && array_intersect($used, array_diff($names, [$component->variableName()])) !== []) {
+                $found = $component->code;
+            }
+        }
+
+        return $found;
     }
 
     /** Whether payroll calculates the component from the structure (statutory lines and one-offs are not). */

@@ -22,6 +22,16 @@ v3.0 (employer portal):
 - After a four-month relaxation, a regular return is accepted only if returns for all active members
   of the month four months earlier were filed (chronological filing).
 
+
+## PF wages under the Labour Codes (from 21 November 2025)
+
+Owner, 28 Nov 2026: PF wages are wages as the Code on Social Security, 2020 s.2(88) defines them (EPFO wage-ceiling FAQ
+Q25). The core counts in full: basic, DA, retaining allowance, and any earning marked "PF applicable". The rest of gross
+pay counts only above half of it. Worked out, that is the greater of the core and half of gross
+(`PayrollComputation::pfWages`, `CodeWages`). The ₹25,000 ceiling restricts contributions as before. Lines record
+`wage_definition: code_wages` and the wages used. Months ending before 21 Nov 2025 keep the earnings marked PF
+applicable.
+
 ## How PeopleOS builds it
 
 - One return per **establishment × wage month × kind** (plus a sequence for supplementary and

@@ -25,7 +25,7 @@ final class SiteContent
     public static function normalise(array $content): array
     {
         $defaults = SiteDefaults::content();
-        foreach (['site', 'announcement', 'sign_in', 'seo', 'footer', 'header'] as $section) {
+        foreach (['site', 'announcement', 'sign_in', 'seo', 'footer', 'header', 'marketing', 'blog', 'legal'] as $section) {
             $stored = is_array($content[$section] ?? null) ? $content[$section] : [];
             $content[$section] = $stored + $defaults[$section];
         }
@@ -33,6 +33,7 @@ final class SiteContent
             $content['pages'] = $defaults['pages'];
         }
         $content['pages'] = array_values(array_filter($content['pages'], 'is_array'));
+        $content['redirects'] = array_values(array_filter(is_array($content['redirects'] ?? null) ? $content['redirects'] : [], fn ($r) => is_array($r) && filled($r['from'] ?? null) && filled($r['to'] ?? null)));
         $content['header']['menus'] = array_values(array_filter((array) $content['header']['menus'], 'is_array'));
 
         return $content;
@@ -130,9 +131,141 @@ final class SiteContent
         return (bool) ($this->content['seo']['allow_indexing'] ?? false);
     }
 
-    /** The footer's legal line with {year} filled in. */
+    // ------------------------------------------------------------------ CMS pass (2026-11-29): SEO, marketing, blog, redirects
+
+    /** Tracking tools and the pattern each identifier must match (only identifiers are stored; the site writes the code). */
+    public const TRACKERS = [
+        'ga4_id' => ['label' => 'Google Analytics 4', 'pattern' => '/^G-[A-Z0-9]{4,16}$/', 'example' => 'G-AB12CD34EF'],
+        'gtm_id' => ['label' => 'Google Tag Manager', 'pattern' => '/^GTM-[A-Z0-9]{4,12}$/', 'example' => 'GTM-AB12CD3'],
+        'google_ads_id' => ['label' => 'Google Ads', 'pattern' => '/^AW-[0-9]{6,15}$/', 'example' => 'AW-123456789'],
+        'meta_pixel_id' => ['label' => 'Meta (Facebook) Pixel', 'pattern' => '/^[0-9]{6,20}$/', 'example' => '1234567890123456'],
+        'linkedin_partner_id' => ['label' => 'LinkedIn Insight Tag', 'pattern' => '/^[0-9]{3,12}$/', 'example' => '1234567'],
+        'clarity_id' => ['label' => 'Microsoft Clarity', 'pattern' => '/^[a-z0-9]{6,20}$/', 'example' => 'abcd1234ef'],
+    ];
+
+    /** Site-ownership meta tags: field => meta name. */
+    public const VERIFICATIONS = [
+        'verify_google' => 'google-site-verification',
+        'verify_bing' => 'msvalidate.01',
+        'verify_yandex' => 'yandex-verification',
+        'verify_pinterest' => 'p:domain_verify',
+        'verify_facebook' => 'facebook-domain-verification',
+    ];
+
+    /**
+     * The tracking identifiers that are set and valid (key => id).
+     *
+     * @return array<string, string>
+     */
+    public function trackers(): array
+    {
+        $out = [];
+        foreach (self::TRACKERS as $key => $meta) {
+            $value = trim((string) ($this->content['marketing'][$key] ?? ''));
+            if ($value !== '' && preg_match($meta['pattern'], $value)) {
+                $out[$key] = $value;
+            }
+        }
+
+        return $out;
+    }
+
+    /** How the cookie banner works: ask (nothing loads before Accept), notice (loads, banner informs) or off. */
+    public function consentMode(): string
+    {
+        $mode = (string) ($this->content['marketing']['consent'] ?? 'ask');
+
+        return in_array($mode, ['ask', 'notice', 'off'], true) ? $mode : 'ask';
+    }
+
+    /**
+     * Ownership tokens that are set and safe to print (meta name => token).
+     *
+     * @return array<string, string>
+     */
+    public function verifications(): array
+    {
+        $out = [];
+        foreach (self::VERIFICATIONS as $key => $name) {
+            $token = self::verificationToken((string) ($this->content['seo'][$key] ?? ''));
+            if ($token !== '') {
+                $out[$name] = $token;
+            }
+        }
+
+        return $out;
+    }
+
+    /** A verification token from what an operator pasted: the token itself, or the whole <meta …content="…"> tag. */
+    public static function verificationToken(string $value): string
+    {
+        $value = trim($value);
+        if (preg_match('/content\s*=\s*["\']([^"\']+)["\']/i', $value, $m)) {
+            $value = trim($m[1]);
+        }
+
+        return preg_match('/^[A-Za-z0-9_\-=.:]{4,160}$/', $value) ? $value : '';
+    }
+
+    /** The page language for <html lang> (e.g. en, en-IN, hi). */
+    public function lang(): string
+    {
+        $lang = trim((string) ($this->content['seo']['lang'] ?? 'en'));
+
+        return preg_match('/^[a-z]{2,3}(-[A-Z]{2})?$/', $lang) ? $lang : 'en';
+    }
+
+    /** @return array<string, mixed> blog settings */
+    public function blog(): array
+    {
+        return $this->content['blog'];
+    }
+
+    public function blogEnabled(): bool
+    {
+        return (bool) ($this->content['blog']['enabled'] ?? false);
+    }
+
+    /** The blog's address (one path part, e.g. "blog"). */
+    public function blogBase(): string
+    {
+        $base = trim(mb_strtolower((string) ($this->content['blog']['base'] ?? 'blog')), '/');
+
+        return preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $base) ? $base : 'blog';
+    }
+
+    /** @return list<array{from: string, to: string, code: int|string, note?: string}> */
+    public function redirects(): array
+    {
+        return $this->content['redirects'];
+    }
+
+    /** The redirect for a requested path ("/old-page"), matched without case or a trailing slash. */
+    public function redirectFor(string $path): ?array
+    {
+        $path = self::redirectPath($path);
+        foreach ($this->content['redirects'] as $redirect) {
+            if (self::redirectPath((string) $redirect['from']) === $path) {
+                return $redirect;
+            }
+        }
+
+        return null;
+    }
+
+    /** A path as redirects compare it: leading slash, lower case, no query or trailing slash. */
+    public static function redirectPath(string $path): string
+    {
+        $path = (string) (parse_url(trim($path), PHP_URL_PATH) ?? '');
+
+        return '/'.trim(mb_strtolower(rawurldecode($path)), '/');
+    }
+
+    /** The footer's legal line with {year} and {company} (Website → Legal details) filled in. */
     public function legal(): string
     {
-        return str_replace('{year}', (string) now()->year, (string) ($this->content['footer']['legal'] ?? ''));
+        $company = trim((string) ($this->content['legal']['company'] ?? '')) ?: $this->name();
+
+        return str_replace(['{year}', '{company}'], [(string) now()->year, $company], (string) ($this->content['footer']['legal'] ?? ''));
     }
 }

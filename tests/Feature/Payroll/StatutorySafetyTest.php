@@ -129,7 +129,9 @@ it('blocks unverified rules at calculation and finalization when enforced, and f
 });
 
 it('never skips an applicable statute silently when its rule is missing', function () {
-    payrollCompany(['pt_state' => 'RJ']); // no professional tax rule in the pack for Rajasthan
+    // Meghalaya levies professional tax, but the pack has no rule for it (its notified schedule was not found); a state
+    // that levies none at all (Rajasthan) is "not applicable" since 2026-11-28, not a missing rule.
+    payrollCompany(['pt_state' => 'ML']);
     $employee = salariedEmployee(600000);
     $run = $this->runs->calculate($this->runs->open($this->company, 2026, 9, $this->preparer), $this->preparer);
 
