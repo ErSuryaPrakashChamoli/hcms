@@ -409,6 +409,7 @@ use App\Domain\Workforce\Policies\WorkforcePlanningPolicy;
 use App\Domain\Workforce\Services\PositionSeats;
 use App\Filament\Support\DuplicateEntryGuard;
 use App\Filament\Support\Forms\PeopleFileUpload;
+use App\Filament\Support\StorageWriteGuard;
 use App\Filament\Support\UniqueCode;
 use App\Support\Http\DnsHostResolver;
 use App\Support\Http\HostResolver;
@@ -555,6 +556,9 @@ class AppServiceProvider extends ServiceProvider
         // that still reaches the database becomes a message on the form instead of the server-error page.
         UniqueCode::register();
         DuplicateEntryGuard::register();
+        // 2026-11-30: a file the server cannot store (storage folder closed to the web server, full disk) becomes a
+        // notice on the page instead of the server-error page; the cause goes to the log.
+        StorageWriteGuard::register();
 
         // Phase 11: the salary models moved from Payroll to Compensation. Polymorphic references stored
         // before the move (timeline sources, configuration changes) keep resolving; new rows use the

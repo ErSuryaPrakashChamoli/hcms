@@ -28,6 +28,7 @@ php artisan optimize:clear --except=cache
 php artisan optimize                           # config, routes, events, views, Filament components, icons
 php artisan queue:restart
 php artisan db:seed --class='Database\Seeders\Demo\DemoOrganisationSeeder' --force   # only with --demo
+chown -R www-data:www-data storage bootstrap/cache   # the website's account (WEB_USER=…), as root or sudo -n
 php artisan peopleos:readiness                 # reported, never keeps the site down
 php artisan up
 ```
@@ -49,12 +50,17 @@ php artisan optimize
 Then set up the two background processes (they keep running; `deploy.sh` only restarts the workers):
 
 ```bash
-# Queue worker, under Supervisor or systemd (autorestart=true, stopwaitsecs=3720)
+# Queue worker, under Supervisor or systemd (autorestart=true, stopwaitsecs=3720), as the website's account
+# (Supervisor: user=www-data; systemd: User=www-data)
 php artisan queue:work --sleep=3 --tries=3 --timeout=3700 --memory=512 --max-time=3600
 
-# Scheduler: crontab -e
+# Scheduler: the website's account's crontab (sudo crontab -u www-data -e), not root's
 * * * * * cd /path/to/peopleos && php artisan schedule:run >> /dev/null 2>&1
 ```
+
+Both must run as the account PHP runs as for the website (usually `www-data`). Files on the private disk are created
+readable only by the account that made them, so a folder a root worker creates (a tenant's `exports`, say) closes that
+tenant's uploads to the website until the next `./deploy.sh` hands storage back.
 
 Without the worker no e-mail, notification or export goes out; without the scheduler nothing runs on time (leave
 accrual, attendance processing, reminders, reports).
@@ -129,3 +135,4 @@ tail -n 100 storage/logs/laravel.log
 | Retry failed jobs once the cause is fixed | `php artisan queue:retry all` |
 | The deploy failed half-way, site in maintenance | fix the cause, run `./deploy.sh --yes` again; `php artisan up` only when code, assets and database match |
 | An operator lost their authenticator | `php artisan peopleos:mfa:reset <email> --reason="..."` |
+| Uploads fail: "The file could not be saved" (log: `Unable to create a directory at …/storage/app/private/tenants/…`) | a storage folder belongs to another account (root, the deploy user): `sudo chown -R www-data:www-data storage bootstrap/cache && sudo chmod -R u+rwX storage bootstrap/cache` (or `./deploy.sh --yes`, which does it), then run the queue worker and the scheduler as `www-data` (§2). `/health/ready` reports the closed folders as `PRIVATE_STORAGE_PERMISSIONS` |

@@ -11,6 +11,11 @@
 #   --demo  also create or top up the fictional demo organisation "Demo Group" (§9b): DemoOrganisationSeeder, after the
 #           caches are rebuilt so it reads the current .env (PEOPLEOS_DEMO_PASSWORD). Safe on every deploy.
 # On a failure after maintenance mode is on, the application stays down: fix the cause and run the script again.
+#
+# WEB_USER / WEB_GROUP name the account PHP runs as for the website (default: found from the running PHP-FPM, Apache
+# or nginx workers, else www-data). storage/ and bootstrap/cache are handed to it at the end, because the artisan
+# commands here (and the demo seeder) create folders as the account running this script, closed to the web server:
+# 2026-11-30, uploads failed with "Unable to create a directory at storage/app/private/tenants/2/imports".
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -27,6 +32,17 @@ for arg in "$@"; do
 done
 
 step() { printf '\n==> %s\n' "$*"; }
+
+# The website's account: named, else the first PHP-FPM / Apache / nginx worker not running as root, else www-data.
+web_user() {
+  if [ -n "${WEB_USER:-}" ]; then echo "$WEB_USER"; return; fi
+  local found
+  for name in php-fpm apache2 httpd nginx; do
+    found=$(ps -eo user=,comm= 2> /dev/null | awk -v n="$name" 'index($2, n) == 1 && $1 != "root" { print $1; exit }')
+    [ -n "$found" ] && { echo "$found"; return; }
+  done
+  echo www-data
+}
 
 # Nothing is touched until these pass.
 [ -f .env ] || { echo "No .env here: run this from the application root on the server." >&2; exit 2; }
@@ -82,6 +98,28 @@ if [ "$DEMO" -eq 1 ]; then
   # Reported, never keeps the application down: the real tenants do not depend on the demo.
   php artisan db:seed --class='Database\Seeders\Demo\DemoOrganisationSeeder' --force ||
     echo "The demo organisation step failed (see above); the deploy itself is complete. Fix and rerun that command." >&2
+fi
+
+WEB_USER=$(web_user)
+WEB_GROUP=${WEB_GROUP:-$(id -gn "$WEB_USER" 2> /dev/null || echo "$WEB_USER")}
+step "Storage: owned by the website's account ($WEB_USER:$WEB_GROUP), so uploads can create their folders"
+mkdir -p storage/app/private storage/app/public storage/framework/cache/data storage/framework/sessions \
+  storage/framework/views storage/logs bootstrap/cache
+if ! id "$WEB_USER" > /dev/null 2>&1; then
+  echo "No system account '$WEB_USER': rerun with WEB_USER=<the account PHP runs as> ./deploy.sh --yes" >&2
+elif [ "$(id -u)" -eq 0 ]; then
+  chown -R "$WEB_USER:$WEB_GROUP" storage bootstrap/cache
+  chmod -R u+rwX storage bootstrap/cache
+elif sudo -n true 2> /dev/null; then
+  sudo chown -R "$WEB_USER:$WEB_GROUP" storage bootstrap/cache
+  sudo chmod -R u+rwX storage bootstrap/cache
+fi
+# Reported, never keeps the application down; uploads into these folders fail until it is fixed.
+others=$(find storage bootstrap/cache ! -user "$WEB_USER" -print 2> /dev/null | head -n 5 || true)
+if [ -n "$others" ]; then
+  echo "These belong to another account than $WEB_USER, so the website cannot write into them (uploads fail):" >&2
+  echo "$others" >&2
+  echo "Fix as root: sudo chown -R $WEB_USER:$WEB_GROUP storage bootstrap/cache && sudo chmod -R u+rwX storage bootstrap/cache" >&2
 fi
 
 step "Readiness (reported, does not keep the application down)"

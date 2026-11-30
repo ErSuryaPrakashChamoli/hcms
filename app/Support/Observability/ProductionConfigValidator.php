@@ -2,6 +2,7 @@
 
 namespace App\Support\Observability;
 
+use App\Support\Storage\StorageWritability;
 use Filament\FilamentManager;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -204,6 +205,13 @@ final class ProductionConfigValidator
             $this->require((fileperms($envFile) & 0o007) === 0, 'ENV_FILE_PERMISSIONS', 'insecure', 'The .env file must not be readable or writable by other system accounts (for example chmod 640, owned by the deploy user).');
         }
         $this->require(is_writable(storage_path()) && is_writable(app()->bootstrapPath('cache')), 'STORAGE_PERMISSIONS', 'invalid', 'storage/ and bootstrap/cache must be writable by the application user.');
+        // 2026-11-30: a folder made by another account (root, the deploy user) is closed to the web server, and uploads
+        // into it fail. Checked where the website's own account runs it (/health/ready); a console run by another
+        // account would see that account's rights instead.
+        if (! app()->runningInConsole()) {
+            $closed = StorageWritability::closed();
+            $this->require($closed === [], 'PRIVATE_STORAGE_PERMISSIONS', 'invalid', 'The application cannot write these storage folders, so uploads into them fail: '.implode(', ', $closed).'. Run ./deploy.sh, or as root chown -R <web user> storage bootstrap/cache.');
+        }
         if (config('peopleos.ai.provider', 'none') === 'anthropic') {
             $this->require(filled(config('peopleos.ai.anthropic.key')), 'ANTHROPIC_API_KEY', 'missing', 'The configured AI provider needs its key.');
         }
