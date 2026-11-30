@@ -2,6 +2,8 @@
 
 namespace App\Support\Storage;
 
+use Illuminate\Support\Facades\Storage;
+
 /**
  * 2026-11-30: folders under the private disk that the running process cannot write.
  *
@@ -24,7 +26,7 @@ final class StorageWritability
      */
     public static function closed(int $limit = 5, ?string $root = null): array
     {
-        $root = rtrim($root ?? (string) config('filesystems.disks.local.root', storage_path('app/private')), '/');
+        $root = rtrim($root ?? Storage::disk('local')->path(''), '/');
         if (! is_dir($root)) {
             return [];
         }
