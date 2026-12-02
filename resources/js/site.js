@@ -614,7 +614,7 @@ document.querySelectorAll('[data-ps-calc]').forEach((box) => {
             if (lwfEmployer) rows.push(['Employer LWF over and above CTC', inr(lwfEmployer)]);
             rows.push(gratuityInCtc ? [`Gratuity in CTC (${pct(r.gratuity)} of wages)`, inr(gratuity)] : [`Gratuity over and above CTC (${pct(r.gratuity)} of wages)`, inr(gratuity)]);
             rows.push(['Monthly CTC', inr(monthly), true]);
-            show(state ? 'Monthly take-home before income tax (a typical month)' : 'Monthly take-home before income tax, PT and LWF', inr(inHand), rows);
+            show(state ? 'Estimated regular monthly take-home, before income tax' : 'Estimated regular monthly take-home, before income tax, PT and LWF', inr(inHand), rows);
         },
         leave_encashment() {
             const divisor = Number(field('divisor')?.value || 30);

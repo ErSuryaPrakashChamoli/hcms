@@ -152,7 +152,7 @@
                             <td class="{{ $td }}">− ESI (employee), ESI_EE: {{ match (true) { $esi === null => 'no ESI rule in force', $esi['covered'] => $percent($esi['employee_rate']).' of '.$money($esi['wages']), default => 'not deducted, because ESI wages of '.$money($esi['wages']).' are above the '.$money($esi['wage_ceiling']).' ceiling' } }}</td>
                             <td class="{{ $amount }}">{{ $money($esi['employee'] ?? 0) }}</td><td class="{{ $amount }}">{{ $money(($esi['employee'] ?? 0) * 12) }}</td>
                         </tr>
-                        <tr class="{{ $total }}"><td class="{{ $td }}">Take-home before professional tax and TDS</td><td class="{{ $amount }}">{{ $money($example['take_home']) }}</td><td class="{{ $amount }}">{{ $money($example['take_home'] * 12) }}</td></tr>
+                        <tr class="{{ $total }}"><td class="{{ $td }}">Estimated regular monthly take-home, before professional tax and TDS</td><td class="{{ $amount }}">{{ $money($example['take_home']) }}</td><td class="{{ $amount }}">{{ $money($example['take_home'] * 12) }}</td></tr>
                     </tbody>
                 </table>
             </div>

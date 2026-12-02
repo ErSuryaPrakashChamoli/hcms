@@ -1,6 +1,8 @@
 <?php
 
+use App\Domain\Compensation\Imports\SalaryImports;
 use App\Domain\Compensation\Models\CompensationChange;
+use App\Domain\Compensation\Services\SalaryAssignments;
 use App\Domain\Compensation\Services\SalaryRevisions;
 use App\Domain\Compensation\Support\CompensationSegment;
 use App\Domain\Compliance\Models\CompanyStatutoryProfile;
@@ -11,11 +13,13 @@ use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Domain\Payroll\Services\PayrollCalculator;
 use App\Domain\Payroll\Services\SalaryProposalPreview;
 use App\Domain\Payroll\Support\CodeWages;
+use App\Domain\Payroll\Support\RegularTakeHome;
 use App\Filament\Resources\Employees\Pages\ViewEmployee;
 use App\Filament\Support\Compensation\SalaryChangeWizard;
 use App\Livewire\Compensation\CurrentSalary;
 use Filament\Facades\Filament;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
 
 require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
@@ -170,7 +174,7 @@ it('estimates employee PF beside employer PF from the draft rule, marked as a dr
         ->and($estimate['schemes']['EPF']['text'])->toContain('a draft not yet verified')
         ->and($estimate['schemes']['PT']['state'])->toBe('estimated')
         ->and(collect($estimate['employee'])->firstWhere('code', 'PT')['amount'])->toBe(200.0)
-        ->and($estimate['schemes']['LWF']['state'])->toBe('not_due')
+        ->and($estimate['schemes']['LWF']['state'])->toBe('periodic')
         ->and($estimate['provisional'])->toBeTrue()->and($estimate['complete'])->toBeTrue();
 
     payrollCompany(['pt_state' => 'UP']);
@@ -189,30 +193,103 @@ it('estimates employee PF beside employer PF from the draft rule, marked as a dr
     expect($pay['deductions'])->toHaveKey('PF_EE')->and($pay['employer'])->toHaveKey('PF_ER')->and($pay['provisional'])->toBeTrue();
 });
 
-it('keeps a deduction made only in some months out of the monthly take-home, and names it with its months instead', function () {
+/** The salary in force read as of another date. */
+function segmentFrom(CompensationSegment $segment, string $date): CompensationSegment
+{
+    return new CompensationSegment($segment->compensation, Carbon::parse($date), $segment->to, $segment->components, $segment->parameters, $segment->ctcMode);
+}
+
+it('gives the same regular take-home in every month, and lists what is deducted only in some months beside it', function () {
     // 2026-12-02: Revise salary (worked out for December, when Karnataka's LWF falls) showed 50 less take-home than
     // Rewards › Breakup for the same salary. Payroll still deducts LWF in its month.
     $employee = salariedEmployee(480000);
     $segment = app(SalaryRevisions::class)->inForce($employee, today());
-    $from = fn (string $date) => new CompensationSegment($segment->compensation, Carbon::parse($date), $segment->to, $segment->components, $segment->parameters, $segment->ctcMode);
-    $november = app(SalaryProposalPreview::class)->figures($employee, $from('2026-11-01'))['estimate'];
-    $december = app(SalaryProposalPreview::class)->figures($employee, $from('2026-12-01'))['estimate'];
+    $estimates = collect(['2026-11-01', '2026-12-01', '2027-02-01', '2027-03-01'])->mapWithKeys(fn (string $date) => [$date => app(SalaryProposalPreview::class)->figures($employee, segmentFrom($segment, $date))['estimate']]);
 
-    expect($december['take_home'])->toBe($november['take_home'])
-        ->and(collect($december['employee'])->pluck('code')->all())->not->toContain('LWF_EE')
-        ->and(collect($december['employer'])->pluck('code')->all())->not->toContain('LWF_ER')
-        ->and($december['schemes']['LWF']['state'])->toBe('periodic')
-        ->and($december['schemes']['LWF']['text'])->toContain('Deducted only in Dec')->toContain('not in the monthly figures')
-        ->and($december['periodic']['LWF']['employee'])->toBeGreaterThan(0.0)
-        ->and($december['complete'])->toBeTrue()
-        ->and($november['schemes']['LWF']['state'])->toBe('not_due');
+    expect($estimates->pluck('take_home')->unique())->toHaveCount(1);
+    foreach ($estimates->only(['2026-11-01', '2026-12-01']) as $estimate) {
+        $lwf = collect($estimate['some_months'])->where('scheme', 'LWF');
+        expect(collect([...$estimate['employee'], ...$estimate['employer']])->pluck('code')->all())->not->toContain('LWF_EE')->not->toContain('LWF_ER')
+            ->and($estimate['schemes']['LWF']['state'])->toBe('periodic')
+            ->and($estimate['schemes']['LWF']['text'])->toContain('Deducted only in Dec: ')->toContain('not in the monthly figures')
+            ->and($lwf->pluck('code')->all())->toBe(['LWF_EE', 'LWF_ER'])
+            ->and($lwf->every(fn (array $r) => $r['months'] === [12] && $r['amount'] > 0))->toBeTrue()
+            ->and($estimate['complete'])->toBeTrue();
+    }
 
-    // The salary comparison says so in its notes.
-    $notes = app(SalaryRevisions::class)->compare($employee, null, $from('2026-12-01'))['notes'];
-    expect(collect($notes)->contains(fn (string $n) => str_contains($n, 'deducted only in Dec')))->toBeTrue();
+    // The comparison has its own section for it, with the months, apart from the monthly deductions.
+    $section = collect(app(SalaryRevisions::class)->compare($employee, null, segmentFrom($segment, '2026-11-01'))['sections'])->firstWhere('key', 'some_months');
+    expect($section['title'])->toBe('Deducted only in some months (not in the take-home above)')
+        ->and(collect($section['rows'])->pluck('label')->all())->toContain('Labour welfare fund, employee in Dec');
 
-    // Payroll for December still deducts it.
-    expect(($this->calc)($employee->refresh(), 2026, 12)->amount('LWF_EE'))->toBeGreaterThan(0.0);
+    // Payroll deducts it in December and in no other month, whatever the estimate shows.
+    $december = ($this->calc)($employee->refresh(), 2026, 12);
+    expect($december->amount('LWF_EE'))->toBe((float) collect($estimates['2026-11-01']['some_months'])->firstWhere('code', 'LWF_EE')['amount'])
+        ->and(($this->calc)($employee->refresh(), 2026, 11)->amount('LWF_EE'))->toBe(0.0);
+});
+
+it('counts a deduction that differs in one month at its ordinary amount, and names that month', function () {
+    // Maharashtra: professional tax is 200 a month and 300 in February; LWF falls in June and December.
+    payrollCompany(['pt_state' => 'MH', 'lwf_state' => 'MH']);
+    $employee = salariedEmployee(480000);
+    $segment = app(SalaryRevisions::class)->inForce($employee, today());
+    $of = fn (string $date) => app(SalaryProposalPreview::class)->figures($employee->refresh(), segmentFrom($segment, $date))['estimate'];
+    $november = $of('2026-11-01');
+    $february = $of('2027-02-01');
+
+    expect(collect($february['employee'])->firstWhere('code', 'PT')['amount'])->toBe(200.0)
+        ->and($february['take_home'])->toBe($november['take_home']);
+    foreach ([$november, $february] as $estimate) {
+        expect(collect($estimate['some_months'])->firstWhere('scheme', 'PT'))->toMatchArray(['months' => [2], 'amount' => 300.0, 'instead_of' => 200.0])
+            ->and($estimate['schemes']['PT']['text'])->toContain('Professional tax: 300.00 in Feb (200.00 in the other months)')
+            ->and(collect($estimate['some_months'])->firstWhere('code', 'LWF_EE')['months'])->toBe([6, 12]);
+    }
+
+    // Payroll: 300 in February, 200 in March.
+    expect(($this->calc)($employee->refresh(), 2027, 2)->amount('PT'))->toBe(300.0)
+        ->and(($this->calc)($employee->refresh(), 2027, 3)->amount('PT'))->toBe(200.0);
+});
+
+it('works a raise on net pay out on that same regular take-home, whichever month it starts in', function () {
+    payrollCompany(['pt_state' => 'MH', 'lwf_state' => 'MH']);
+    $employee = salariedEmployee(480000);
+    $revisions = app(SalaryRevisions::class);
+    $ctc = [];
+    foreach (['2026-12-01', '2027-01-01', '2027-02-01'] as $date) {
+        $resolved = $revisions->resolve($employee->refresh(), ['change_type' => 'revision', 'effective_from' => $date, 'salary_structure_id' => 'keep', 'basis' => 'net', 'ctc_mode' => 'percent', 'increase_percent' => 10, 'reason' => 'Increment']);
+        $ctc[$date] = $resolved['input']['ctc_annual'];
+        $before = $revisions->inForce($employee, Carbon::parse($date));
+        $after = app(SalaryAssignments::class)->segment($employee, app(SalaryAssignments::class)->proposal($employee, $resolved['input']));
+        $headline = $revisions->compare($employee, segmentFrom($before, $date), $after)['headline'];
+
+        // The figure the raise was given on is the figure shown, before and after.
+        expect(abs($headline['net_before'] - $resolved['solved']['current']))->toBeLessThan(0.01)
+            ->and(abs($headline['net_monthly'] - $resolved['solved']['achieved']))->toBeLessThan(0.01)
+            ->and(abs($headline['net_monthly'] - $headline['net_before'] * 1.1))->toBeLessThanOrEqual(0.51)
+            ->and($resolved['solved']['label'])->toBe('Estimated regular monthly take-home');
+    }
+    // December (LWF) and February (higher professional tax) give the same CTC as January.
+    expect(array_unique($ctc))->toHaveCount(1);
+});
+
+it('labels the estimate everywhere as the estimated regular monthly take-home', function () {
+    $names = ['app/Domain/Compensation', 'app/Filament/Support/Compensation', 'app/Filament/Support/ImportActions.php', 'resources/views/filament/compensation', 'resources/views/filament/payroll/salary-proposal-preview.blade.php', 'resources/views/filament/payroll/formula-guide.blade.php', 'resources/js/site.js'];
+    $offenders = [];
+    foreach ($names as $name) {
+        $files = is_dir(base_path($name)) ? File::allFiles(base_path($name)) : [new SplFileInfo(base_path($name))];
+        foreach ($files as $file) {
+            if (preg_match('/Net pay \(take-home|Net take home|Net take-home|Net pay a month|a typical month|Monthly take-home before/', (string) file_get_contents($file->getPathname()))) {
+                $offenders[] = $file->getFilename();
+            }
+        }
+    }
+    expect($offenders)->toBe([])
+        ->and(SalaryRevisions::BASES['net'])->toBe(RegularTakeHome::LABEL)->toBe('Estimated regular monthly take-home')
+        ->and(SalaryImports::HIKE_BASES['net'])->toBe(RegularTakeHome::LABEL);
+
+    $employee = salariedEmployee(480000);
+    Livewire::test(CurrentSalary::class, ['ownerRecord' => $employee, 'pageClass' => ViewEmployee::class])->assertSee('Estimated regular monthly take-home')
+        ->assertSee('Deducted only in some months (not in the take-home above)')->assertSee('It is an estimate');
 });
 
 it('shows the gratuity provision over and above CTC by default, and takes it out of the balancing component when the company keeps it inside CTC', function () {

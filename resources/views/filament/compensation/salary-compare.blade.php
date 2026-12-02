@@ -9,7 +9,7 @@
     $caption ??= null;
     // Rises in pay read as good news (up / down); changes in deductions and employer contributions stay neutral.
     $sections = collect($compare['sections'])->map(fn (array $section) => ['rows' => collect($section['rows'])->map(function (array $row) use ($section) {
-        $pay = in_array($section['key'], ['earnings', 'reimbursements', 'ctc'], true) || str_starts_with($row['label'], 'Net pay');
+        $pay = in_array($section['key'], ['earnings', 'reimbursements', 'ctc'], true) || str_starts_with($row['label'], \App\Domain\Payroll\Support\RegularTakeHome::LABEL);
         $row['tone'] = $row['change'] === null || abs($row['change']) < 0.005 ? null : ($pay ? ($row['change'] > 0 ? 'up' : 'down') : 'neutral');
 
         return $row;

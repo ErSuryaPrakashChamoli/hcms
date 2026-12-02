@@ -20,6 +20,7 @@ use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Letters\Services\Letters;
 use App\Domain\Payroll\Contracts\SalaryArrearsWriter;
 use App\Domain\Payroll\Services\SalaryProposalPreview;
+use App\Domain\Payroll\Support\RegularTakeHome;
 use App\Filament\Resources\CompensationChanges\CompensationChangeResource;
 use App\Filament\Resources\EmployeePaymentModes\EmployeePaymentModeResource;
 use App\Filament\Support\Review\Outcome;
@@ -151,7 +152,7 @@ final class SalaryChangeWizard
                         + SalaryStructure::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all())
                     ->default($current !== null ? 'keep' : null),
                 Radio::make('basis')->label($purpose === 'revise' ? 'Revise on' : 'Give the salary as')->options(SalaryRevisions::BASES)->default('ctc')->required()->inline()->live()
-                    ->helperText('CTC is a year; gross and net pay are a month. On gross or net pay the structure\'s own formulas work out the CTC that gives it.'),
+                    ->helperText('CTC is a year; gross pay and take-home are a month. Take-home is net pay in a regular month: gross pay less the deductions made every month, before income tax. On either, the structure\'s own formulas work out the CTC that gives it.'),
                 Radio::make('ctc_mode')->label('How')->options($modes)->required()->live()->inline()
                     ->default($purpose === 'revise' ? 'percent' : 'amount'),
                 // Owner, 2026-11-28: the hike is decided while looking at the salary it changes, so every figure that moves it
@@ -164,7 +165,7 @@ final class SalaryChangeWizard
                     ->visible(fn (Get $get) => $get('ctc_mode') === 'amount' && $basis($get) === 'ctc')
                     ->helperText('A structure built from component amounts works its CTC out from them instead.')
                     ->default($current?->ctcAnnual),
-                TextInput::make('target_monthly')->label(fn (Get $get) => 'New '.$word($get).' (a month)')->numeric()->minValue(1)->maxValue(99999999999)->live(debounce: 600)
+                TextInput::make('target_monthly')->label(fn (Get $get) => 'New '.$word($get).($basis($get) === 'net' ? '' : ' (a month)'))->numeric()->minValue(1)->maxValue(99999999999)->live(debounce: 600)
                     ->visible(fn (Get $get) => $get('ctc_mode') === 'amount' && $basis($get) !== 'ctc')
                     ->required(fn (Get $get) => $get('ctc_mode') === 'amount' && $basis($get) !== 'ctc')
                     ->helperText('The CTC (or the component amounts) that give this pay is worked out from the structure\'s formulas.'),
@@ -527,7 +528,7 @@ final class SalaryChangeWizard
         $after = $headline !== null ? ['ctc' => $headline['ctc_annual'], 'gross' => $headline['gross_monthly'], 'net' => $headline['net_monthly']] : null;
 
         $rows = [];
-        foreach (['ctc' => 'Annual CTC', 'gross' => 'Gross pay a month', 'net' => 'Net pay a month (take-home)'] as $key => $label) {
+        foreach (['ctc' => 'Annual CTC', 'gross' => 'Gross pay a month', 'net' => RegularTakeHome::LABEL] as $key => $label) {
             $old = $before[$key] ?? null;
             $new = $after[$key] ?? null;
             $rows[] = [

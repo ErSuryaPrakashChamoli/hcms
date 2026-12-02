@@ -651,7 +651,7 @@ final class SiteCatalogue
             .'ESI covers such wages of '.CalculatorRules::inr((int) $r['esi_ceiling']).' a month or less ('.CalculatorRules::inr((int) $r['esi_ceiling_disability']).' for a person with a disability): '
             ."{$pct('esi_employee')} from the employee (nil at a daily average wage of ₹".$r['esi_exempt_daily']." or less) and {$pct('esi_employer')} from the employer, over and above CTC as HumIQ shows it. "
             ."Gratuity is {$pct('gratuity')} a month of the same wages (15/26 of a month's wages a year), inside CTC or over and above it as the employer chooses. "
-            .'Professional tax and labour welfare fund depend on the state the employee works in: choose it to include them (a state without them deducts nothing); the take-home is a typical month, with the months the state collects them. '
+            .'Professional tax and labour welfare fund depend on the state the employee works in: choose it to include them (a state without them deducts nothing); the take-home is the estimated regular monthly one, and what is collected only in some months is listed beside it with its months. '
             .'PF administration and EDLI charges are left out. Income tax is not deducted here: it depends on the employee\'s regime and declarations.';
     }
 

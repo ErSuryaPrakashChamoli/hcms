@@ -23,7 +23,7 @@
                 @if ($h['ctc'] !== null)<span class="pos-step-delta" data-delta="ctc">{{ $signed($h['ctc']) }} on {{ $cur }} {{ $money($current?->ctcAnnual) }}</span>@endif</div>
             <div class="pos-step-stat"><dt>Gross pay a month</dt><dd>{{ $money($h['gross_monthly']) }}</dd>
                 @if ($h['gross'] !== null)<span class="pos-step-delta" data-delta="gross">{{ $signed($h['gross']) }}</span>@endif</div>
-            <div class="pos-step-stat"><dt>Net pay a month{{ $c['complete'] ? '' : '*' }}</dt><dd>{{ $money($h['net_monthly']) }}</dd>
+            <div class="pos-step-stat"><dt>{{ \App\Domain\Payroll\Support\RegularTakeHome::LABEL }}{{ $c['complete'] ? '' : '*' }}</dt><dd>{{ $money($h['net_monthly']) }}</dd>
                 @if ($h['net'] !== null)<span class="pos-step-delta" data-delta="net">{{ $signed($h['net']) }}</span>@endif</div>
             <div class="pos-step-stat"><dt>Effective from</dt><dd>{{ \Illuminate\Support\Carbon::parse($proposal['effective_from'])->format('j M Y') }}</dd>
                 <span class="pos-step-delta">{{ config('humiq.compensation.change_types.'.$proposal['change_type'], $proposal['change_type']) }}</span></div>
@@ -34,7 +34,7 @@
                 <x-filament::icon icon="heroicon-m-calculator" class="size-4" />
                 <span>Given on <strong>{{ mb_strtolower($solved['label']) }}</strong>:
                     @if ($solved['current'] !== null){{ $money($solved['current']) }} in force → @endif
-                    target <strong>{{ $solved['currency'] }} {{ $money($solved['target']) }}</strong>{{ $solved['basis'] === 'ctc' ? ' a year' : ' a month' }}.
+                    target <strong>{{ $solved['currency'] }} {{ $money($solved['target']) }}</strong>{{ ['ctc' => ' a year', 'gross' => ' a month'][$solved['basis']] ?? '' }}.
                     The structure's formulas give {{ $money($solved['achieved']) }} with an annual CTC of {{ $solved['currency'] }} {{ $money($h['ctc_annual']) }}.</span>
             </p>
         @endif

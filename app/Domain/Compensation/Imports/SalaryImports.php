@@ -28,6 +28,7 @@ use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Payroll\Contracts\PayrollClosureReader;
 use App\Domain\Payroll\Models\SalaryComponent;
+use App\Domain\Payroll\Support\RegularTakeHome;
 use App\Support\Imports\ReferenceGuide;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -71,7 +72,7 @@ final class SalaryImports
     public const AMOUNTS = ['ctc_annual' => 'Annual CTC', 'hike_percent' => 'Hike %'];
 
     /** What a hike % can be on: option => label (SalaryRevisions bases). */
-    public const HIKE_BASES = ['ctc' => 'CTC', 'gross' => 'Gross pay', 'net' => 'Net pay (take-home)'];
+    public const HIKE_BASES = ['ctc' => 'CTC', 'gross' => 'Gross pay', 'net' => RegularTakeHome::LABEL];
 
     /** A Hike on cell: value => basis. */
     private const HIKE_ON = ['ctc' => 'ctc', 'gross' => 'gross', 'gross pay' => 'gross', 'net' => 'net', 'net pay' => 'net', 'take-home' => 'net', 'take home' => 'net', 'takehome' => 'net'];
@@ -650,7 +651,7 @@ final class SalaryImports
         return [
             'note' => 'Impact: CTC '.$money($ctcBefore).' → '.$money($ctcAfter).$pct(SalaryRevisions::percent($ctcBefore, $ctcAfter))
                 .'; gross '.$money($grossBefore).' → '.$money($grossAfter).' a month'.$pct($headline['gross'])
-                .($netBefore !== null ? '; take-home '.$money($netBefore).' → '.$money($netAfter).' a month'.$pct($headline['net']) : '').'.',
+                .($netBefore !== null ? '; '.RegularTakeHome::WORDS.' '.$money($netBefore).' → '.$money($netAfter).$pct($headline['net']) : '').'.',
             'figures' => ['ctc_before' => $ctcBefore, 'ctc_after' => $ctcAfter, 'gross_before' => $grossBefore, 'gross_after' => $grossAfter,
                 'net_before' => $netBefore, 'net_after' => $netAfter],
         ];
@@ -674,7 +675,7 @@ final class SalaryImports
         $resolved = app(SalaryRevisions::class)->resolve($employee, $state);
         $data = app(SalaryAssignments::class)->proposal($employee, $resolved['input']);
         $note = $given === 'hike_percent'
-            ? 'Hike '.($value >= 0 ? '+' : '').$value.'% on '.(['ctc' => 'the CTC', 'gross' => 'gross pay', 'net' => 'take-home'][$hikeOn] ?? 'the CTC').' → annual CTC '.(is_numeric($data['ctc_annual']) ? number_format((float) $data['ctc_annual'], 2) : '—').'.'
+            ? 'Hike '.($value >= 0 ? '+' : '').$value.'% on '.(['ctc' => 'the CTC', 'gross' => 'gross pay', 'net' => 'the '.RegularTakeHome::WORDS][$hikeOn] ?? 'the CTC').' → annual CTC '.(is_numeric($data['ctc_annual']) ? number_format((float) $data['ctc_annual'], 2) : '—').'.'
             : null;
 
         return [array_intersect_key($data, array_flip(['change_type', 'effective_from', 'salary_structure_id', 'ctc_annual', 'variable_target_annual', 'currency', 'component_values', 'reason']))

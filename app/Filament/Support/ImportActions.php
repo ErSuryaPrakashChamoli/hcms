@@ -93,7 +93,7 @@ final class ImportActions
                     DatePicker::make('effective_from')->label('Default effective date')->helperText('Used for rows without an Effective from value.')->visible($is(SalaryImports::TYPE)),
                     // Owner, 2026-11-28: the admin decides what a revision's Hike % is on; each row shows its impact after validation.
                     Radio::make('hike_on')->label('A Hike % is on')->inline()->default('ctc')->options(SalaryImports::HIKE_BASES)
-                        ->helperText('For revision rows with a Hike %: the structure works out the new CTC that gives that rise in the CTC, the gross pay or the take-home. Rows with an Annual CTC take that amount. A Hike on column in the file changes it row by row.')
+                        ->helperText('For revision rows with a Hike %: the structure works out the new CTC that gives that rise in the CTC, the gross pay or the estimated regular monthly take-home. Rows with an Annual CTC take that amount. A Hike on column in the file changes it row by row.')
                         ->visible($is(SalaryImports::TYPE)),
                     self::monthField()->visible($is(AttendanceSheetImports::TYPE)),
                     self::blankDaysField()->visible($is(AttendanceSheetImports::TYPE)),

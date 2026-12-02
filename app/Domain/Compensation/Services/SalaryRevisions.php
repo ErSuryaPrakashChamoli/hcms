@@ -15,6 +15,7 @@ use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Services\SalaryProposalPreview;
 use App\Domain\Payroll\Services\StructureFormulas;
 use App\Domain\Payroll\Support\FormulaVariables;
+use App\Domain\Payroll\Support\RegularTakeHome;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -25,11 +26,12 @@ use Throwable;
  * revision. Nothing here writes: every revision is still a proposal through SalaryAssignments → CompensationChanges,
  * reviewed, approved and executed by other people.
  *
- * - Revise on CTC, gross pay or net pay (`resolve`): a hike % or a new amount on any of the three. CTC on a structure that
- *   balances to CTC is passed through as before (SalaryAssignments' percent / amount). Gross or net pay — and CTC on a
+ * - Revise on CTC, gross pay or the regular monthly take-home (`resolve`): a hike % or a new amount on any of the three. CTC on a structure that
+ *   balances to CTC is passed through as before (SalaryAssignments' percent / amount). Gross pay or take-home — and CTC on a
  *   structure built from component amounts — is solved: the CTC (or the scale of the component amounts) is searched until
- *   the structure's own formulas give the target, so the breakup is always the structure's, never typed in. Net pay is the
- *   take-home of the read-only statutory estimate (rule versions in force, drafts marked; TDS excluded), as the breakup preview shows it.
+ *   the structure's own formulas give the target, so the breakup is always the structure's, never typed in. The take-home
+ *   is the estimated regular monthly one (RegularTakeHome; rule versions in force, drafts marked; TDS excluded): a raise on it
+ *   is worked out on the very figure the breakup and the comparison show (`side`).
  * - Before → after (`compare`): every component, the gross pay, the deductions, the net pay, the employer contributions,
  *   the CTC and the variable target, each with its change and percentage — both sides on the same date, so only the
  *   revision differs.
@@ -40,7 +42,7 @@ use Throwable;
 final class SalaryRevisions
 {
     /** What a revision is given on. */
-    public const BASES = ['ctc' => 'CTC', 'gross' => 'Gross pay', 'net' => 'Net pay (take-home)'];
+    public const BASES = ['ctc' => 'CTC', 'gross' => 'Gross pay', 'net' => RegularTakeHome::LABEL];
 
     /** How close a solved amount must come to its target (a month of gross or net pay; a year of CTC). */
     private const TOLERANCE = ['gross' => 0.5, 'net' => 0.5, 'ctc' => 1.0];
@@ -227,8 +229,20 @@ final class SalaryRevisions
         $sections[] = ['key' => 'deductions', 'title' => 'Deductions (a month)', 'rows' => [
             ...$lines('deductions'),
             $row('Total deductions', $b['deductions_total'] ?? null, $a['deductions_total'], null, true),
-            $row('Net pay (take-home, before TDS)', $b['net'] ?? null, $a['net'], null, true, $a['complete'] ? null : 'Before the statutory deductions that could not be estimated (see the statutory notes).'),
+            $row(RegularTakeHome::LABEL.' (before TDS)', $b['net'] ?? null, $a['net'], null, true, $a['complete'] ? null : 'Before the statutory deductions that could not be estimated (see the statutory notes).'),
         ]];
+        // Owner, 2026-12-02: what is deducted only in some months, each with its months, beside the regular take-home.
+        $someMonths = [];
+        foreach ([...array_keys($a['some_months']), ...array_keys($b['some_months'] ?? [])] as $key) {
+            $now = $a['some_months'][$key] ?? null;
+            $was = $b['some_months'][$key] ?? null;
+            $of = $now ?? $was;
+            $someMonths[$key] ??= $row($of['label'].' in '.RegularTakeHome::months($of['months']), $b === null ? null : ($was['amount'] ?? 0.0), $now['amount'] ?? 0.0, $key, false,
+                $of['instead_of'] !== null ? 'Instead of '.number_format($of['instead_of'], 2).' in the other months.' : null);
+        }
+        if ($someMonths !== []) {
+            $sections[] = ['key' => 'some_months', 'title' => RegularTakeHome::SOME_MONTHS, 'rows' => array_values($someMonths)];
+        }
         $sections[] = ['key' => 'employer', 'title' => 'Employer contributions (a month)', 'rows' => [
             ...$lines('employer'),
             $row('Total employer contributions', $b['employer_total'] ?? null, $a['employer_total'], null, true),
@@ -249,15 +263,10 @@ final class SalaryRevisions
 
         $notes = [];
         if ($a['complete'] === false) {
-            $notes[] = 'Some statutory deductions could not be estimated (no state, or no rule version for it); net pay is shown before them.';
+            $notes[] = 'Some statutory deductions could not be estimated (no state, or no rule version for it); the take-home is shown before them.';
         }
         if ($a['provisional'] ?? false) {
             $notes[] = 'Statutory amounts come from rule versions still waiting for verification: payroll checks them again before a month is finalised.';
-        }
-        foreach ($a['periodic'] ?? [] as $p) {
-            $months = collect($p['months'])->sort()->map(fn ($m) => Carbon::create(2000, (int) $m, 1)->format('M'))->implode(', ');
-            $notes[] = "{$p['label']} is deducted only in {$months} (".number_format($p['employee'], 0).' from the employee'
-                .($p['employer'] > 0 ? ', '.number_format($p['employer'], 0).' by the employer' : '').'), so it is not in the monthly figures.';
         }
         if ($b !== null && $before->compensation->structureId !== $after->compensation->structureId) {
             $notes[] = 'The salary structure changes, so some components appear on one side only.';
@@ -346,7 +355,8 @@ final class SalaryRevisions
             'employer_over_total' => round(array_sum(array_column($groups['employer_over'], 'amount')), 2),
             'ctc_annual' => $ctcAnnual, 'ctc_monthly' => round($ctcAnnual / 12, 2), 'variable' => $segment->compensation->variableTargetAnnual,
             'complete' => (bool) ($estimate['complete'] ?? false), 'provisional' => (bool) ($estimate['provisional'] ?? false),
-            'gratuity' => $gratuity, 'periodic' => $estimate['periodic'] ?? [],
+            'gratuity' => $gratuity,
+            'some_months' => collect($estimate['some_months'] ?? [])->keyBy(fn (array $r) => $r['code'].'-'.implode('-', $r['months']))->all(),
         ];
     }
 
@@ -539,13 +549,13 @@ final class SalaryRevisions
         return trim(($years > 0 ? $years.' '.str('year')->plural($years).' ' : '').($rest > 0 || $years === 0 ? $rest.' '.str('month')->plural($rest) : ''));
     }
 
-    /** The figure a revision is set on for a trial salary: gross or net pay a month, or the CTC a year. */
+    /** The figure a revision is set on for a trial salary: gross pay or the regular take-home a month, or the CTC a year. */
     private function metric(Employee $employee, CompensationSegment $trial, string $basis): float
     {
         if ($basis === 'ctc' && $trial->ctcMode === 'components') {
             return $this->componentsCtc($employee, $trial);
         }
-        $figures = $this->figures($employee, $trial);
+        $figures = $this->preview->figures($employee, $trial, someMonths: false);
         if (($figures['preview']['errors'] ?? []) !== []) {
             throw new CompensationRuleViolation('The salary structure\'s formulas have errors, so the salary cannot be worked out: '.implode(' ', $figures['preview']['errors']));
         }
@@ -553,7 +563,7 @@ final class SalaryRevisions
 
         return match ($basis) {
             'gross' => (float) $totals['gross'],
-            'net' => (float) ($figures['estimate']['take_home'] ?? ((float) $totals['gross'] - (float) $totals['deductions'])),
+            'net' => (float) $this->side($trial, $figures)['net'],
             default => $trial->ctcMode === 'components' ? round((float) $totals['ctc_monthly'] * 12, 2) : $trial->compensation->ctcAnnual,
         };
     }

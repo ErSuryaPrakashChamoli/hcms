@@ -46,7 +46,7 @@ it('gives payroll, the salary preview, the structure preview and the revision br
     // 2026-12-02: a deduction made only in some months (Maharashtra LWF: June and December) is worked out by the same
     // engine but kept out of the monthly figures and named with its months, so a breakup's take-home is the same in
     // every month. Regular lines + those named lines = payroll's lines for the month.
-    $periodic = collect($figures['estimate']['periodic'] ?? [])->flatMap(fn (array $p) => $p['lines'])->map(fn ($a) => (float) $a);
+    $periodic = collect($figures['estimate']['some_months'])->whereNull('instead_of')->mapWithKeys(fn (array $r) => [$r['code'] => (float) $r['amount']]);
     $estimated = collect([...$figures['estimate']['employee'], ...$figures['estimate']['employer']])->mapWithKeys(fn ($l) => [$l['code'] => (float) $l['amount']])->merge($periodic);
     $statutory = collect($payroll->lines)->whereIn('code', ['PF_EE', 'PF_ER', 'PF_ADMIN', 'ESI_EE', 'ESI_ER', 'PT', 'LWF_EE', 'LWF_ER'])->mapWithKeys(fn ($l) => [$l['code'] => (float) $l['amount']]);
     $inBreakup = collect([...$breakup['deductions'], ...$breakup['employer'], ...$breakup['employer_over']])->except('GRATUITY')->map(fn ($l) => (float) $l['amount']);

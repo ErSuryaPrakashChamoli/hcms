@@ -61,7 +61,7 @@
         <x-filament::section heading="Latest pay ({{ $pay['period'] }})">
             <dl class="grid gap-4 text-sm md:grid-cols-4">
                 @if ($this->shows('net_take_home'))
-                    <div><dt class="text-gray-500">Net take-home</dt><dd class="text-lg font-semibold">{{ number_format($pay['net'], 2) }}</dd></div>
+                    <div><dt class="text-gray-500">Net pay on this payslip</dt><dd class="text-lg font-semibold">{{ number_format($pay['net'], 2) }}</dd></div>
                     <div><dt class="text-gray-500">Gross</dt><dd>{{ number_format($pay['gross'], 2) }}</dd></div>
                 @endif
                 @if ($this->shows('wage_split'))

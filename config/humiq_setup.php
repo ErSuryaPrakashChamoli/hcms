@@ -263,7 +263,7 @@ return [
                 ['key' => 'payroll.claims.allow_beyond_balance', 'group' => 'Reimbursements', 'label' => 'Allow claims beyond the balance built up so far', 'type' => 'boolean'],
                 ['key' => 'compensation.self_service', 'group' => 'Employees\' view of pay', 'label' => 'Employees see their own approved compensation', 'type' => 'boolean'],
                 ['key' => 'compensation.self_service.show_history', 'group' => 'Employees\' view of pay', 'label' => 'My compensation: show earlier and scheduled compensation', 'type' => 'boolean'],
-                ['key' => 'compensation.self_service.show_net_take_home', 'group' => 'Employees\' view of pay', 'label' => 'My compensation: show net take-home from the latest payslip', 'type' => 'boolean'],
+                ['key' => 'compensation.self_service.show_net_take_home', 'group' => 'Employees\' view of pay', 'label' => 'My compensation: show the net pay of the latest payslip', 'type' => 'boolean'],
                 ['key' => 'compensation.self_service.show_wage_split', 'group' => 'Employees\' view of pay', 'label' => 'My compensation: show wages and exclusions', 'type' => 'boolean'],
                 ['key' => 'compensation.self_service.show_perquisites', 'group' => 'Employees\' view of pay', 'label' => 'My compensation: show perquisites', 'type' => 'boolean'],
                 ['key' => 'compensation.self_service.show_insight', 'group' => 'Employees\' view of pay', 'label' => 'My compensation: show the change at each revision', 'type' => 'boolean'],

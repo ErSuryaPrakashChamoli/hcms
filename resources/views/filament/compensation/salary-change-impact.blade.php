@@ -69,7 +69,7 @@
 
     @if ($solved && $hasAfter)
         <p class="pos-sal-impact-note" data-impact-solved>
-            Target {{ $word }} {{ $amount($solved['target']) }}{{ $solved['basis'] === 'ctc' ? ' a year' : ' a month' }}: the structure's formulas give
+            Target {{ $word }} {{ $amount($solved['target']) }}{{ ['ctc' => ' a year', 'gross' => ' a month'][$solved['basis']] ?? '' }}: the structure's formulas give
             {{ $amount($solved['achieved']) }} with an annual CTC of {{ $amount($rows[0]['after']) }}.
         </p>
     @endif
@@ -85,6 +85,7 @@
     @endif
 
     @if ($hasAfter)
+        <p class="pos-sal-impact-note" data-impact-take-home>Take-home: {{ lcfirst(\App\Domain\Payroll\Support\RegularTakeHome::MEANING) }}</p>
         <p class="pos-sal-impact-note">@unless ($complete)* Before statutory deductions with no verified rule. @endunless Every component, before → after, is on the next step.</p>
     @endif
 </section>
