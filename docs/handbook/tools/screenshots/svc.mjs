@@ -1,5 +1,5 @@
 // Services and communication chapter screenshots (prefix svc; 07-services-and-communication.md).
-// Usage: node svc.mjs [NN ...]   (no arguments = every image svc-01 … svc-24; 'seed' must be asked for explicitly)
+// Usage: node svc.mjs [NN ...]   (no arguments = every image svc-01 … svc-25; 'seed' must be asked for explicitly)
 // Read-only: forms are opened, filled with example text and cancelled; nothing seeded is changed.
 // The one exception is the opt-in step 'seed' (node svc.mjs seed): on a disposable showcase database without them, it
 // creates the two example records two images need: a DRAFT survey "Sample pulse survey (guide example)" (never opened
@@ -293,6 +293,36 @@ await step('10', async () => {
     ]));
     await shot(p, 'svc-10-sla-policy', { clip: await clipBetween(main, main.getByRole('button', { name: 'Next' })) });
     rec('svc-10-sla-policy', 'hr', path, 'The starter SLA policy, step 2 Warnings, escalation and pauses (viewed, not changed)');
+    await p.close();
+});
+
+// ---- HR: resolver rules (a new rule's first step, filled with example values and cancelled; nothing is saved) ----
+await step('25', async () => {
+    const p = await open(s, 'hr', '/admin/service-resolver-rules/create');
+    await p.setViewportSize({ width: 1440, height: 1250 });
+    const main = p.locator('main');
+    await p.getByLabel('Rule name').first().fill('Payroll questions at Bangalore (example)');
+    await p.getByLabel('Priority').first().fill('50');
+    await pick(p, main, 'Applicable categories', 'Payroll & tax query').catch((e) => console.log('cat', e.message.split('\n')[0]));
+    await pick(p, main, 'Only for employees at these locations', 'Bangalore').catch((e) => console.log('loc', e.message.split('\n')[0]));
+    await pick(p, main, 'Assigned to (role)', 'HR Manager').catch((e) => console.log('role', e.message.split('\n')[0]));
+    await p.locator('body').click({ position: { x: 5, y: 300 } }).catch(() => {});
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await settle(p, 800);
+    console.log('RESOLVER FORM:', (await main.innerText()).replace(/\n+/g, ' | ').slice(0, 1500));
+    miss('25', await annotate(p, [
+        { loc: label(main, 'Priority'), n: 1 },
+        { loc: label(main, 'Applicable categories'), n: 2 },
+        { loc: label(main, 'Only for employees of these companies'), n: 3 },
+        { loc: label(main, 'Assigned to (role)'), n: 4 },
+        { loc: label(main, 'Default resolver (optional)'), n: 5 },
+        { loc: label(main, 'Intimate this role when a request is assigned'), n: 6 },
+        { loc: stepLabel(main, 'Define SLA'), n: 7 },
+    ]));
+    const box = await main.boundingBox();
+    const next = await main.getByRole('button', { name: 'Next' }).first().boundingBox();
+    await shot(p, 'svc-25-resolver-rule-form', { clip: { x: box.x, y: 60, width: box.width, height: next.y + next.height + 28 - 60 } });
+    rec('svc-25-resolver-rule-form', 'hr', '/admin/service-resolver-rules/create', 'New resolver rule wizard, step 1 Resolver details, filled with example values (not saved)');
     await p.close();
 });
 

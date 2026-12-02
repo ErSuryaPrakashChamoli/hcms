@@ -266,7 +266,7 @@ if (want('settlement')) {
     console.log('    ff rows', (await c.locator('.fi-ta').last().locator('tbody tr').allInnerTexts()).map((x) => x.replace(/\s+/g, ' ')).slice(0, 12).join(' || '));
     await shot(s, c, 'hr-admin/70-exit-11-ff-calculated', { ...SW, screen: 'Exit case › Full & final (calculated)', action: 'Calculate',
         expected: `Settlement lines (salary for days worked, leave encashment, recoveries, statutory deductions) and the net amount. ${tc[0] ? 'Message: ' + tc[0].replace(/\s+/g, ' ') : ''}`,
-        note: 'Gratuity is not calculated (not implemented); statutory deductions use payroll rules that are not yet verified.',
+        note: 'No gratuity line was due in this settlement (gratuity is calculated when due, on rules not yet verified); statutory deductions use payroll rules that are not yet verified.',
         callouts: [{ loc: c.locator('.fi-ta').last().locator('tbody tr').first(), n: 1, label: 'Settlement line' }] });
     await closeToasts(c);
     await c.getByRole('button', { name: 'Breakdown' }).click(); await idle(c, 2000);
@@ -388,7 +388,7 @@ if (want('ffretake')) {
     console.log('    ff', (await tbl.locator('tbody tr').allInnerTexts()).map((x) => x.replace(/\s+/g, ' ')).join(' || '));
     await shot(s, c, 'hr-admin/70-exit-11-ff-settlement', { ...SW, screen: 'Exit case › Full & final',
         action: 'Calculate, Approve and Mark paid (executed in this order)', expected: 'The settlement with its earnings, deductions and net amount (a recovery when the notice was short); status Paid with the payment reference; Breakdown per line',
-        note: 'Gratuity is not calculated (not implemented). Statutory deductions use payroll rules that are not yet verified. The same HR person calculated and approved (no separation of duties on F&F approval).',
+        note: 'No gratuity line was due in this settlement (gratuity is calculated when due, on rules not yet verified). Statutory deductions use payroll rules that are not yet verified. The same HR person calculated and approved (no separation of duties on F&F approval).',
         callouts: [{ loc: tbl.locator('tbody tr').first(), n: 1, label: 'Settlement' }, { loc: c.getByRole('button', { name: 'Breakdown' }), n: 2, label: 'Breakdown' }] });
     await c.getByRole('button', { name: 'Breakdown' }).click(); await idle(c, 2000);
     await c.mouse.move(720, 450);

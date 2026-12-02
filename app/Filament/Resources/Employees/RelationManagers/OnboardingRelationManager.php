@@ -56,6 +56,6 @@ class OnboardingRelationManager extends RelationManager
             ->defaultSort('sort_order')
             ->recordActions(OnboardingTaskActions::forTable())
             ->emptyStateHeading('No onboarding plan')
-            ->emptyStateDescription('Start one from the Life events menu, or add an onboarding template that matches this employee.');
+            ->emptyStateDescription('Start one from the Action menu at the top of the page, or add an onboarding template that matches this employee.');
     }
 }

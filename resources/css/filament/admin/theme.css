@@ -848,6 +848,9 @@ html[data-pos-scrolled]:not([data-pos-header-stuck]) .pos-spacebar-wrap {
     from { transform: scaleX(0); }
     to { transform: scaleX(1); }
 }
+/* 2026-12-02: folded, the header is solid. Frosted, the form beneath it showed through (the policy edit page read as
+   if the page title overlapped the "Name" label under it). */
+html[data-pos-header-stuck] .fi-page-header-main-ctn > .fi-header::before { background: var(--pos-canvas); }
 
 html[data-pos-header-stuck] .fi-page-header-main-ctn > .fi-header {
     margin-bottom: calc(var(--pos-header-fold, 0px) - 12px);
@@ -2480,6 +2483,15 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
        The panel's own display is the signal: after a row action opens and closes a modal, Filament's dropdown stops
        syncing aria-expanded on the trigger (it stays "false" while the menu is open), so that alone is not enough. */
     .fi-ta-content-ctn .fi-ta-row > td:last-child:has(> .fi-ta-actions :is(.fi-dropdown-trigger [aria-expanded='true'], .fi-dropdown-panel[style*='display: block'])) { z-index: 3; }
+}
+
+/* 2026-12-02: a table wider than its box (data-pos-wide, humiq.js: measured with the names shown) keeps its pinned row
+   actions narrow, so the pinned cell covers little of the columns scrolling beneath it. An action with an icon shows the
+   icon only; its name stays its accessible name and is its tooltip (title, humiq.js). One without an icon keeps its name. */
+@media (min-width: 641px) {
+    .fi-ta-content-ctn[data-pos-wide] .fi-ta-row > td:last-child > .fi-ta-actions { gap: var(--pos-space-1); }
+    .fi-ta-content-ctn[data-pos-wide] .fi-ta-row > td:last-child > .fi-ta-actions > .fi-link:has(> svg.fi-icon) { font-size: 0; gap: 0; padding: var(--pos-space-1); border-radius: var(--pos-radius-sm); }
+    .fi-ta-content-ctn[data-pos-wide] .fi-ta-row > td:last-child > .fi-ta-actions > .fi-link:has(> svg.fi-icon):is(:hover, :focus-visible) { background: var(--pos-state-hover); }
 }
 
 
@@ -5227,6 +5239,50 @@ a.pos-adm-stat:focus-visible { outline: 2px solid var(--pos-hero-text); outline-
 .pos-mu { display: grid; gap: var(--pos-space-4); }
 .pos-mu-after { display: block; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); font-weight: var(--pos-fw-regular); color: var(--pos-text-muted); }
 .pos-step-table td.pos-mu-bad { color: var(--pos-danger); font-weight: var(--pos-fw-semibold); }
+/* The check in progress (workbook-check-live): live stage with a Refresh button, a meter (sliding while it waits), the
+   times, the steps, and what to do when no worker has taken it or it stopped part-way */
+.pos-mu-live { --tone: var(--pos-primary); --tone-soft: var(--pos-primary-soft); container-type: inline-size; display: grid; gap: var(--pos-space-4); padding: var(--pos-space-5);
+    border-radius: var(--pos-radius-lg); background: linear-gradient(120deg, var(--tone-soft), color-mix(in srgb, var(--tone-soft) 20%, var(--pos-surface)) 75%);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 18%, transparent); }
+.pos-mu-live[data-state='waiting'] { --tone: var(--pos-warning); --tone-soft: var(--pos-warning-soft); }
+.pos-mu-live[data-state='stopped'] { --tone: var(--pos-danger); --tone-soft: var(--pos-danger-soft); }
+.pos-mu-live-head { display: flex; align-items: flex-start; gap: var(--pos-space-4); }
+.pos-mu-live-icon { display: grid; place-items: center; flex: none; inline-size: 44px; block-size: 44px; border-radius: var(--pos-radius-pill); color: var(--tone); background: var(--pos-surface);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 12%, transparent); }
+.pos-mu-live-svg { width: 24px; height: 24px; }
+.pos-mu-live-svg.is-spinning { animation: pos-spin 1.2s linear infinite; }
+.pos-mu-live-body { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.pos-mu-live-eyebrow { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); font-weight: var(--pos-fw-medium);
+    letter-spacing: var(--pos-tracking-label); text-transform: uppercase; color: var(--tone); }
+.pos-mu-live-dot { width: 8px; height: 8px; border-radius: var(--pos-radius-pill); background: var(--tone); animation: pos-mu-pulse 1.6s ease-in-out infinite; }
+@keyframes pos-mu-pulse { 50% { opacity: 0.3; } }
+.pos-mu-live-title { margin: 0; font-size: var(--pos-fs-section); line-height: var(--pos-lh-section); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-mu-live-sub { margin: 0; max-width: 72ch; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-mu-live-aside { display: grid; flex: none; justify-items: end; gap: 4px; }
+.pos-mu-live-stamp { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-muted); font-variant-numeric: tabular-nums; }
+.pos-mu-live-meter { height: 6px; margin-top: 0; }
+.pos-mu-live-meter[data-indeterminate] > span { width: 30%; animation: pos-mu-slide 1.4s ease-in-out infinite; }
+@keyframes pos-mu-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.pos-mu-live-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--pos-space-2) var(--pos-space-4); margin: 0; }
+.pos-mu-live-facts dt { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-muted); }
+.pos-mu-live-facts dd { margin: 0; font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); font-weight: var(--pos-fw-semibold); color: var(--pos-text); font-variant-numeric: tabular-nums; }
+.pos-mu-live-facts dd span { font-weight: var(--pos-fw-regular); color: var(--pos-text-secondary); white-space: nowrap; }
+.pos-mu-live-steps { display: flex; flex-wrap: wrap; gap: var(--pos-space-2) var(--pos-space-4); margin: 0; padding: 0; list-style: none; }
+.pos-mu-live-steps li { display: inline-flex; align-items: center; gap: 8px; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-muted); }
+.pos-mu-live-mark { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: var(--pos-radius-pill); background: var(--pos-surface);
+    box-shadow: inset 0 0 0 1.5px var(--pos-border-strong); }
+.pos-mu-live-mark svg { width: 14px; height: 14px; }
+.pos-mu-live-steps li[data-state='done'] { color: var(--pos-text); }
+.pos-mu-live-steps li[data-state='done'] .pos-mu-live-mark { color: var(--pos-text-inverse); background: var(--pos-success); box-shadow: none; }
+.pos-mu-live-steps li[data-state='current'] { color: var(--pos-text); font-weight: var(--pos-fw-semibold); }
+.pos-mu-live-steps li[data-state='current'] .pos-mu-live-mark { box-shadow: inset 0 0 0 5px var(--tone); }
+.pos-mu-live-step small { margin-inline-start: 6px; font-size: var(--pos-fs-caption); font-weight: var(--pos-fw-regular); color: var(--pos-text-muted); font-variant-numeric: tabular-nums; }
+.pos-mu-live-help { display: grid; gap: var(--pos-space-2); }
+.pos-mu-live-help code { font-size: var(--pos-fs-caption); }
+.pos-mu-live-help-actions { display: flex; flex-wrap: wrap; gap: var(--pos-space-2); }
+.pos-mu-live-foot { display: flex; gap: var(--pos-space-2); margin: 0; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-mu-live-foot > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--pos-text-muted); }
+@container (max-width: 560px) { .pos-mu-live-head { flex-wrap: wrap; } .pos-mu-live-aside { width: 100%; justify-items: start; } }
 /* How the worksheets ended: completed, partially completed, failed, not run — once in a line, then per worksheet */
 .pos-mu-outcomes { display: flex; flex-wrap: wrap; gap: var(--pos-space-2); margin: 0; padding: 0; list-style: none; }
 .pos-mu-outcomes li, .pos-mu-outcome { --tone: var(--pos-text-muted); --tone-soft: var(--pos-surface-muted); display: inline-flex; align-items: baseline; gap: 4px;

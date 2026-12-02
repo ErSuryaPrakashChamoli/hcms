@@ -44,6 +44,8 @@ enum AuditAction: string
     case TenantProvisioned = 'TENANT_PROVISIONED';
     case TenantSuspended = 'TENANT_SUSPENDED';
     case TenantReactivated = 'TENANT_REACTIVATED';
+    // 2026-12-02: the demo organisation emptied and built again (humiq:demo:reset), on the platform chain.
+    case DemoOrganisationReset = 'DEMO_ORGANISATION_RESET';
     case FeatureChanged = 'FEATURE_CHANGED';
     case SettingChanged = 'SETTING_CHANGED';
     case PolicyCreated = 'POLICY_CREATED';

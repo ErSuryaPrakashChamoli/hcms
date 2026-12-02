@@ -6,6 +6,7 @@ use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\ServiceDesk\Exceptions\ServiceDeskRuleViolation;
 use App\Domain\ServiceDesk\Models\Ticket;
 use Throwable;
@@ -80,7 +81,7 @@ final class ServiceDeskBulk
     private function run(string $label, array $ids, User $actor, ?string $reason, callable $each): array
     {
         if (! $actor->hasPermission('servicedesk.bulk')) {
-            throw new ServiceDeskRuleViolation('This needs servicedesk.bulk.');
+            throw new ServiceDeskRuleViolation(('This needs '.PermissionName::phrase('servicedesk.bulk').'.'));
         }
         $ids = array_values(array_unique(array_map('intval', $ids)));
         if (count($ids) > 500) {

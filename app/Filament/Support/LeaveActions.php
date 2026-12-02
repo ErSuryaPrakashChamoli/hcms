@@ -90,8 +90,8 @@ final class LeaveActions
                 ->visible(fn (Get $get) => self::privacyMode($employee(), $get('leave_type_id')) === 'private'),
             // HROne parity RQ-2: who approves it (a read-only preview), who is informed, and the leave policy.
             RequestChrome::route('leave', fn () => $employee()),
-            // HROne parity RQ-1: the person's own open requests of the time-office family (hidden on an on-behalf form).
-            PendingRequestsPanel::make(fn () => $employee()),
+            // HROne parity RQ-1: the person's own open leave requests (hidden on an on-behalf form).
+            PendingRequestsPanel::make(fn () => $employee(), ['leave'], 'leave requests'),
         ];
     }
 

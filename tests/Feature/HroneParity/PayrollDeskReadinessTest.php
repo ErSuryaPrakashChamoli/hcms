@@ -45,6 +45,7 @@ use App\Filament\Resources\SalaryImports\SalaryImportResource;
 use App\Filament\Resources\VariablePayRequests\Pages\ListVariablePayRequests;
 use App\Filament\Resources\VariablePayRequests\VariablePayRequestResource;
 use App\Filament\Support\PayrollRegisters;
+use App\Support\Tenancy\TenantContext;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
@@ -212,6 +213,17 @@ it('shows amounts only to readers allowed compensation and never an identifier',
     foreach (['ABCDE1234F', 'PQRSX9876Z', 'AADH-9911', '100200300400', '3100123456'] as $identifier) {
         expect($everything)->not->toContain($identifier);
     }
+});
+
+it('says on the overview itself when statutory rules in force are not verified', function () {
+    // 2026-12-02: the warning was the subheading, which the module's own pages no longer draw.
+    expect(app(ComplianceRules::class)->unverified())->not->toBeEmpty();
+    Livewire::test(PayrollControlRoom::class)->assertSeeHtml('data-statutory-notice')->assertSee('EPF')
+        ->assertSee(ComplianceRules::enforced() ? 'Payroll cannot be finalised yet' : 'enforcement is off here');
+
+    // Once every rule in force is verified, the banner goes.
+    app(TenantContext::class)->bypass(fn () => ComplianceRule::query()->update(['verification_status' => ComplianceRule::VERIFIED]));
+    Livewire::test(PayrollControlRoom::class)->assertDontSeeHtml('data-statutory-notice');
 });
 
 it('shows the panel on the control room, opens a list and exports it as an audited CSV without identifiers', function () {

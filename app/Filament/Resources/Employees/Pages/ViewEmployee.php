@@ -73,6 +73,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\View\View;
 use InvalidArgumentException;
@@ -355,7 +356,7 @@ class ViewEmployee extends PeopleViewRecord
                 SignInActions::invite(fn () => $this->getRecord()),
                 ...SignInActions::forUser(fn () => $this->getRecord()->user),
                 SignInActions::openUser(fn () => $this->getRecord()->user),
-            ])->label('Sign-in')->icon(Heroicon::OutlinedKey)->button()->color('gray'),
+            ])->label('Sign-in')->icon(Heroicon::OutlinedKey)->button()->color('gray')->dropdownWidth(Width::ExtraSmall),
             ActionGroup::make([
                 EditAction::make()->label('Edit profile'),
                 // Phase 14: every audited change to this employee's records (employee, person and linked rows), in Change Intelligence.

@@ -15,6 +15,7 @@ use App\Domain\Employment\Models\ReportingRelationship;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Performance\Services\PerformanceRelationships;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -69,7 +70,7 @@ final class IncrementPlanSharing
                 $results[$userId] = match (true) {
                     $user === null || ! $user->isActive() => 'Not an active user of this organisation.',
                     (int) $user->id === (int) $actor->id => 'A plan is not shared with its own preparer.',
-                    ! $user->hasPermission('compensation.team') => 'Needs compensation.team to see their team\'s compensation.',
+                    ! $user->hasPermission('compensation.team') => ('Needs '.PermissionName::phrase('compensation.team').' to see their team\'s compensation.'),
                     $this->access->teamOf($user)->intersect($lineEmployees)->isEmpty() => 'Manages no one in this plan.',
                     default => true,
                 };
@@ -347,7 +348,7 @@ final class IncrementPlanSharing
     private function assertPlanner(CompensationCycle $cycle, User $actor): void
     {
         if (! $actor->hasPermission('compensation.cycles')) {
-            throw new CompensationRuleViolation('This needs compensation.cycles.');
+            throw new CompensationRuleViolation(('This needs '.PermissionName::phrase('compensation.cycles').'.'));
         }
         if (! $this->scopes->allows($actor, $cycle)) {
             throw new CompensationRuleViolation('That plan is outside your organisation scope.');

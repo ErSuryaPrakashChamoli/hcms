@@ -196,7 +196,7 @@ await sec('pay', async () => {
     const p = await priya('/admin/payslips');
     await shot(s, p, 'employee/30-self-20-payslips-none', { ...E('Payslips and tax'), screen: 'People › Pay › Payslips', status: 'AVAILABLE ONLY AFTER CONFIGURATION',
         action: 'Open Payslips', expected: '"No payslips yet": payslips are generated only when a payroll run is finalised, and finalisation is blocked until the statutory rules are verified',
-        prereq: 'A finalised payroll run (blocked: 0 of 24 statutory rules verified)', callouts: [{ loc: p.getByText('No payslips yet'), n: 1, label: 'Empty state' }] });
+        prereq: 'A finalised payroll run (blocked: no statutory rule version verified yet)', callouts: [{ loc: p.getByText('No payslips yet'), n: 1, label: 'Empty state' }] });
     await nav(p, '/admin/declare-investments');
     await shot(s, p, 'employee/30-self-21-tax-declaration-form', { ...E('Payslips and tax'), screen: 'People › Pay › Declare investments',
         action: 'Open Declare investments: choose the financial year, then go through the steps (regime first)', expected: 'One step per kind of saving; save as a draft and come back later',

@@ -10,6 +10,7 @@ use App\Domain\Compliance\Models\StatutoryReturn;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Establishment;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\PayrollRun;
@@ -258,7 +259,7 @@ final class ParallelPayroll
     private function requirePermission(User $user): void
     {
         if (! $user->hasPermission('compliance.parallel.manage')) {
-            throw new RuntimeException('You do not have the compliance.parallel.manage permission.');
+            throw new RuntimeException(('You do not have the '.PermissionName::of('compliance.parallel.manage').' permission.'));
         }
     }
 }

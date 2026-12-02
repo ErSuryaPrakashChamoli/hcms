@@ -17,6 +17,7 @@ use App\Domain\Enterprise\Services\CurrencyRates;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Organisation\Models\Grade;
 use App\Domain\Payroll\Contracts\SalaryArrearsWriter;
@@ -211,7 +212,7 @@ final class CompensationChanges
         $this->requireText($reason, 'Cancelling a compensation change needs a reason.');
         $isProposer = (int) $change->proposed_by === (int) $actor->id;
         if (! ($isProposer && $actor->hasPermission('compensation.propose')) && ! $actor->hasPermission('compensation.approve')) {
-            throw new CompensationRuleViolation('This needs compensation.approve (or being the proposer of an undecided change).');
+            throw new CompensationRuleViolation(('This needs '.PermissionName::phrase('compensation.approve').' (or being the proposer of an undecided change).'));
         }
 
         return $this->transition($change, ['draft', 'submitted', 'under_review', 'approved', 'scheduled'], $actor, function (CompensationChange $change, Employee $employee) use ($actor, $reason, $isProposer) {

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Successors;
 
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Learning\Models\Course;
 use App\Domain\Learning\Models\LearningPath;
 use App\Domain\People\Models\Skill;
@@ -97,7 +98,7 @@ class SuccessorResource extends Resource
                     ->schema([Textarea::make('reason')->required()->maxLength(500)])
                     ->action(fn (Successor $record, array $data) => TalentActions::run(fn () => app(SuccessionPlans::class)->removeSuccessor($record, $data['reason'], auth()->user()), 'Successor removed')),
             ])
-            ->emptyStateHeading('No successors')->emptyStateDescription('Successors are added to succession plans by people with succession.manage.');
+            ->emptyStateHeading('No successors')->emptyStateDescription(('Successors are added to succession plans by people with '.PermissionName::phrase('succession.manage').'.'));
     }
 
     public static function getPages(): array

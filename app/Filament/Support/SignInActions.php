@@ -7,6 +7,7 @@ use App\Domain\Identity\Enums\UserStatus;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\BulkInvitations;
 use App\Domain\Identity\Services\TemporaryPasswords;
+use App\Domain\Platform\Support\DemoOrganisation;
 use App\Filament\Resources\Users\UserResource;
 use Closure;
 use Filament\Actions\Action;
@@ -31,7 +32,8 @@ final class SignInActions
      */
     public static function forUser(Closure $user): array
     {
-        $open = fn (): bool => ($u = $user()) !== null && in_array($u->status, [UserStatus::Invited, UserStatus::Active], true);
+        // Not for the demo organisation's shared sign-ins: their password stays as it is (DemoOrganisation).
+        $open = fn (): bool => ($u = $user()) !== null && in_array($u->status, [UserStatus::Invited, UserStatus::Active], true) && ! DemoOrganisation::isSharedAccount($u);
         $invited = fn (): bool => $user()?->status === UserStatus::Invited;
 
         return [

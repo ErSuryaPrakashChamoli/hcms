@@ -111,10 +111,7 @@ final class ProvisionTenantAction
             ] + $metadata));
 
             return $this->tenants->runAs($tenant, function () use ($tenant, $adminData, $reason, $actor, $adminRole, $auditMetadata, &$invitee) {
-                $roles = $this->seedSystemRoles();
-                $this->seedFeatures();
-                $this->seedSettings();
-                $this->seedOrganisationDefaults();
+                $roles = $this->seedTenantDefaults();
 
                 if ($adminData !== null) {
                     $chosen = filled($adminData['password'] ?? null);
@@ -181,6 +178,23 @@ final class ProvisionTenantAction
         $trialEnds = filled($tenantData['trial_ends_at'] ?? null) ? Carbon::parse($tenantData['trial_ends_at']) : null;
 
         return ['tier' => $tier, 'region' => $region, 'trial_ends_at' => $trialEnds];
+    }
+
+    /**
+     * Everything a new tenant starts with, for the current tenant: its system roles, features, settings and organisation
+     * defaults. Idempotent (each part tops up and never changes what exists), so the demo organisation also uses it to
+     * build itself again inside its own tenant after the nightly reset (DemoOrganisationReset).
+     *
+     * @return array<string, Role> the system roles by slug
+     */
+    public function seedTenantDefaults(): array
+    {
+        $roles = $this->seedSystemRoles();
+        $this->seedFeatures();
+        $this->seedSettings();
+        $this->seedOrganisationDefaults();
+
+        return $roles;
     }
 
     /** @return array<string, Role> */

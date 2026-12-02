@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Audit\Models\AuditEvent;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Learning\Models\Course;
 use App\Domain\Learning\Models\LearningCompletion;
 use App\Domain\Learning\Models\LearningEnrolment;
@@ -45,7 +46,7 @@ it('publishes immutable course versions through second-person approval and keeps
 
     expect(fn () => $this->catalogue->publish($course, $this->admin))->toThrow(RuntimeException::class, 'approved by a second person');
     $this->catalogue->submitForApproval($course, $this->admin);
-    expect(fn () => $this->catalogue->approve($course->refresh(), $this->manager->user))->toThrow(RuntimeException::class, 'needs learning.publish');
+    expect(fn () => $this->catalogue->approve($course->refresh(), $this->manager->user))->toThrow(RuntimeException::class, 'needs '.PermissionName::phrase('learning.publish'));
 
     $submitter = tenantUser($this->tenant, ['learning.publish', 'learning.manage']);
     $other = Course::create(['title' => 'Other', 'code' => 'OTHER', 'type' => 'elearning', 'status' => 'draft']);
@@ -159,7 +160,7 @@ it('assigns to teams as one audited operation and refuses managers outside their
     $course = publishedCourse(['code' => 'INFOSEC', 'title' => 'Information security'], false);
     $peer = activeEmployee($this->manager);
 
-    expect(fn () => $this->learning->assign(['name' => 'Org-wide', 'course_id' => $course->id, 'target_type' => 'population'], $this->manager->user))->toThrow(RuntimeException::class, 'need learning.manage')
+    expect(fn () => $this->learning->assign(['name' => 'Org-wide', 'course_id' => $course->id, 'target_type' => 'population'], $this->manager->user))->toThrow(RuntimeException::class, 'need '.PermissionName::phrase('learning.manage'))
         ->and(fn () => $this->learning->assign(['name' => 'Not mine', 'course_id' => $course->id, 'target_type' => 'team', 'target_id' => $this->stranger->id], $this->manager->user))->toThrow(RuntimeException::class, 'they manage');
 
     $assignment = $this->learning->assign(['name' => 'Team infosec', 'course_id' => $course->id, 'target_type' => 'team', 'target_id' => $this->manager->id, 'priority' => 'high', 'reason' => 'Audit finding', 'is_mandatory' => true, 'due_days' => 14], $this->manager->user);

@@ -1,6 +1,6 @@
 // Growth chapter screenshots (performance, learning, skills, career, talent, succession).
 // Read-only: forms and modals are opened, never submitted. No seeded record is changed.
-// Captures the images the handbook uses (grow-01 … grow-19, grow-21). Usage: node grow.mjs [grow-NN ...]
+// Captures the images the handbook uses (grow-01 … grow-19, grow-21 … grow-27). Usage: node grow.mjs [grow-NN ...]
 import { start, open, annotate, clearCallouts, shot, record, finish, settle } from './lib.mjs';
 
 const only = process.argv.slice(2);
@@ -355,6 +355,142 @@ if (want('grow-21')) {
     report('grow-21', m);
     await shot(p, 'grow-21-my-team');
     record(s, { name: 'grow-21-my-team', persona: 'manager', path: '/admin/my-team', caption: "My team page for Amit Verma, with links to Team career and Team learning" });
+    await p.close();
+}
+
+// 22 — Performance desk (admin): every performance register in one place
+if (want('grow-22')) {
+    const p = await open(s, 'admin', '/admin/performance-desk');
+    const m = await annotate(p, [
+        { loc: p.locator('.pos-spacebar-link, a').filter({ hasText: /^\s*Performance desk\s*$/ }).first(), n: 1 },
+        { loc: p.locator('.pos-desk-waiting').first(), n: 2 },
+        { loc: p.locator('.pos-browse-head').filter({ hasText: 'Goals' }).first(), n: 3 },
+        { loc: p.locator('.pos-browse-link').filter({ hasText: 'Goal sheets' }).first(), n: 4 },
+        { loc: p.locator('.pos-browse-head').filter({ hasText: 'Performance setup' }).first(), n: 5 },
+    ]);
+    report('grow-22', m);
+    await shot(p, 'grow-22-performance-desk');
+    record(s, { name: 'grow-22-performance-desk', persona: 'admin', path: '/admin/performance-desk', caption: 'Performance desk: what needs a look, and every performance register by section' });
+    await p.close();
+}
+
+// 23 + 24 — Goal sheets (admin): one row per employee and cycle, and one sheet opened (View sheet; read only)
+if (want('grow-23') || want('grow-24')) {
+    const p = await open(s, 'admin', '/admin/goal-sheets');
+    const row = p.locator('main table tbody tr').filter({ hasText: 'Priya Nair' }).first();
+    const m = await annotate(p, [
+        { loc: p.locator('main').getByRole('button', { name: 'Views' }).first(), n: 1 },
+        { loc: p.locator('main table thead th').filter({ hasText: /^\s*Sheet status\s*$/ }).first(), n: 2 },
+        { loc: p.locator('main table tbody tr').filter({ hasText: 'Vikram Singh' }).first().getByText('Not created', { exact: true }), n: 3 },
+        { loc: p.locator('main table thead th').filter({ hasText: /^\s*Weightage\s*$/ }).first(), n: 4 },
+        { loc: row.getByRole('button', { name: 'View sheet' }).first(), n: 5 },
+        { loc: row.getByRole('link', { name: 'Goals' }).or(row.getByRole('button', { name: 'Goals' })).first(), n: 6 },
+    ]);
+    report('grow-23', m);
+    await shot(p, 'grow-23-goal-sheets');
+    record(s, { name: 'grow-23-goal-sheets', persona: 'admin', path: '/admin/goal-sheets', caption: 'Goal sheets: one row per employee and cycle with the sheet status' });
+    await clearCallouts(p);
+    await openModal(p, row.getByRole('button', { name: 'View sheet' }).first());
+    const w = modal(p);
+    const m2 = await annotate(p, [
+        { loc: w.getByText('Sheet status', { exact: true }).first(), n: 1 },
+        { loc: w.getByText('Weightage', { exact: true }).first(), n: 2 },
+        { loc: w.locator('.fi-section').filter({ hasText: /share of the rating/ }).first().locator('.fi-section-header').first(), n: 3 },
+        { loc: w.locator('.fi-section').filter({ hasText: 'Goal requests (versions)' }).first().locator('.fi-section-header').first(), n: 4 },
+    ]);
+    report('grow-24', m2);
+    await shot(p, 'grow-24-goal-sheet-view', { element: w });
+    record(s, { name: 'grow-24-goal-sheet-view', persona: 'admin', path: '/admin/goal-sheets (View sheet)', caption: "Priya Nair's goal sheet opened with View sheet (read only)" });
+    await closeModal(p);
+    await p.close();
+}
+
+// 25 — New goal template (admin), step 2 KRAs and KPIs, filled with fictional values and never saved
+if (want('grow-25')) {
+    const p = await open(s, 'admin', '/admin/goal-templates/create');
+    await p.setViewportSize({ width: 1440, height: 1900 });
+    const main = p.locator('main');
+    await p.getByLabel('Template name').first().fill('Engineering goal sheet (example)');
+    await p.getByLabel('Code').first().fill('ENG-EXAMPLE');
+    await settle(p, 800);
+    await main.getByRole('button', { name: 'Next' }).click();
+    await settle(p, 1200);
+    const act = p.locator('form.fi-sc-wizard-step.fi-active');
+    await act.getByRole('button', { name: /^Add/ }).first().click();
+    await settle(p, 1500);
+    // The input of the field whose own label reads `text` (the nearest field around that label, not an outer repeater).
+    const fieldInput = (root, text) => root.locator('.fi-fo-field-label-content').filter({ hasText: new RegExp(`^\\s*${text}\\s*\\*?\\s*$`) }).first()
+        .locator('xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " fi-fo-field ")][1]').locator('input').first();
+    await fieldInput(act, 'KRA').fill('Release quality (example)').catch((e) => console.log('kra title', e.message.split('\n')[0]));
+    await act.getByLabel('Weightage').first().fill('40').catch((e) => console.log('weight', e.message.split('\n')[0]));
+    await act.getByLabel('Target').first().fill('95').catch((e) => console.log('target', e.message.split('\n')[0]));
+    await act.getByRole('button', { name: /^Add to kPIs$/i }).first().click().catch((e) => console.log('kpi add', e.message.split('\n')[0]));
+    await settle(p, 1200);
+    await fieldInput(act, 'KPI').fill('Escaped defects per release (example)').catch((e) => console.log('kpi', e.message.split('\n')[0]));
+    await p.locator('body').click({ position: { x: 5, y: 300 } }).catch(() => {});
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await settle(p, 800);
+    console.log('TEMPLATE STEP 2:', (await act.innerText()).replace(/\n+/g, ' | ').slice(0, 1500));
+    const m = await annotate(p, [
+        { loc: stepLabel(main, 'Settings'), n: 1 },
+        { loc: act.locator('label').filter({ hasText: /From the KRA library/ }).first(), n: 2 },
+        { loc: act.locator('label').filter({ hasText: /^\s*Weightage/ }).first(), n: 3 },
+        { loc: act.locator('label').filter({ hasText: /KPI rating formula/ }).first(), n: 4 },
+        { loc: act.getByText('KPIs', { exact: true }).first(), n: 5 },
+        { loc: stepLabel(main, 'Map template'), n: 6 },
+        { loc: stepLabel(main, 'Applies to'), n: 7 },
+    ]);
+    report('grow-25', m);
+    const box = await main.boundingBox();
+    const end = await act.getByRole('button', { name: /^Add to goals$/i }).first().boundingBox();
+    await shot(p, 'grow-25-goal-template-form', { clip: { x: box.x, y: 60, width: box.width, height: end.y + end.height + 32 - 60 } });
+    record(s, { name: 'grow-25-goal-template-form', persona: 'admin', path: '/admin/goal-templates/create', caption: 'New goal template wizard, step 2 KRAs and KPIs, with one fictional KRA (not saved)' });
+    await p.close();
+}
+
+// 26 — 9-box (admin): the FY 2026-27 cycle, with Not placed opened
+if (want('grow-26')) {
+    const p = await open(s, 'admin', '/admin/nine-box');
+    await p.setViewportSize({ width: 1440, height: 1250 });
+    const notPlaced = p.locator('.fi-section').filter({ hasText: 'Not placed' }).first();
+    await notPlaced.locator('.fi-section-header').first().click().catch(() => {});
+    await settle(p, 900);
+    const m = await annotate(p, [
+        { loc: p.getByRole('button', { name: 'Choose cycle' }).first(), n: 1 },
+        { loc: p.getByRole('button', { name: 'Filter' }).first(), n: 2 },
+        { loc: p.getByRole('button', { name: 'Bands' }).first(), n: 3 },
+        { loc: p.locator('[role=cell]').filter({ hasText: 'Future leader' }).first(), n: 4 },
+        { loc: p.locator('[role=rowheader]').filter({ hasText: 'Potential: High' }).first(), n: 5 },
+        { loc: p.locator('[role=columnheader]').filter({ hasText: 'Performance: High' }).first(), n: 6 },
+        { loc: notPlaced.locator('.fi-section-header').first(), n: 7 },
+    ]);
+    report('grow-26', m);
+    await shot(p, 'grow-26-nine-box');
+    record(s, { name: 'grow-26-nine-box', persona: 'admin', path: '/admin/nine-box', caption: '9-box for the FY 2026-27 cycle: nobody is placed yet, and Not placed says why' });
+    await p.close();
+}
+
+// 27 — Launch 360 feedback (admin), filled with an example name and cancelled
+if (want('grow-27')) {
+    const p = await open(s, 'admin', '/admin/feedback-rounds');
+    await p.setViewportSize({ width: 1440, height: 1100 });
+    await openModal(p, p.getByRole('button', { name: 'Launch 360 feedback' }).first());
+    const w = modal(p);
+    await w.locator('.fi-fo-field').filter({ hasText: 'Round name' }).locator('input').first().fill('Leadership 360, first half (example)').catch((e) => console.log('name', e.message.split('\n')[0]));
+    await settle(p, 600);
+    console.log('LAUNCH 360:', (await w.innerText()).replace(/\n+/g, ' | ').slice(0, 1200));
+    const lab = (t) => w.locator('label').filter({ hasText: t }).first();
+    const m = await annotate(p, [
+        { loc: lab(/^\s*360 feedback policy/), n: 1 },
+        { loc: lab(/^\s*Period containing/), n: 2 },
+        { loc: lab(/^\s*Window closes on/), n: 3 },
+        { loc: lab(/^\s*Employees \(blank/), n: 4 },
+        { loc: lab(/^\s*Performance cycle the 360 rating/), n: 5 },
+    ]);
+    report('grow-27', m);
+    await shot(p, 'grow-27-launch-360-feedback', { element: w });
+    record(s, { name: 'grow-27-launch-360-feedback', persona: 'admin', path: '/admin/feedback-rounds (Launch 360 feedback)', caption: 'Launch 360 feedback window with an example round name (cancelled)' });
+    await closeModal(p);
     await p.close();
 }
 

@@ -133,9 +133,10 @@ F38 and the Balances name search; F17 was not seen again. Findings during captur
 
 ## 7a. Remaining blockers (product, not the training library)
 
-The HumIQ release gate is **NO-GO** (10 of 14 gates blocked; \`docs/saas/SaaS-Final-Release-Gate.md\`): credential
-remediation, operator MFA in the target, independent security review, statutory verification and gratuity, backup and
-DR, hosting and on-call, staging validation, owner decisions, deployment rehearsal. Every deck states this.
+The HumIQ release gate is **NO-GO** (10 of 14 gates blocked, 1 failing; \`docs/saas/SaaS-Final-Release-Gate.md\`, re-verified
+2 December 2026): credential remediation, operator MFA in the target, independent security review, statutory verification,
+backup and DR, hosting and on-call, staging validation, owner decisions, deployment rehearsal, and dependency updates
+(open advisories). Every deck states this.
 `;
 fs.writeFileSync(path.join(ROOT, 'QA-REPORT.md'), md);
 console.log('QA-REPORT.md written');

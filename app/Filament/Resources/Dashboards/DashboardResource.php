@@ -10,6 +10,7 @@ use App\Domain\Analytics\Services\Dashboards;
 use App\Domain\Analytics\Services\DashboardViews;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Services\AccessScopeGroups;
+use App\Domain\Identity\Support\PermissionName;
 use App\Filament\Pages\DashboardViewer;
 use App\Filament\RelationManagers\AuditHistoryRelationManager;
 use App\Filament\Resources\Dashboards\Pages\CreateDashboard;
@@ -66,7 +67,7 @@ class DashboardResource extends Resource
             Section::make('Dashboard')->columns(3)->schema([
                 TextInput::make('name')->required()->maxLength(255),
                 TextInput::make('slug')->maxLength(64)->helperText('Leave empty to derive from the name'),
-                Select::make('role_ids')->label('Visible to roles')->multiple()->placeholder('Everyone with analytics.view')->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all()),
+                Select::make('role_ids')->label('Visible to roles')->multiple()->placeholder(('Everyone with '.PermissionName::phrase('analytics.view')))->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all()),
                 Toggle::make('is_default')->label('Default dashboard'),
                 TextInput::make('sort_order')->numeric()->default(0),
                 Select::make('status')->options(Dashboard::STATUSES)->default('active')->required(),

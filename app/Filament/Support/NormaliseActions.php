@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Domain\Experience\Services\BulkOperations;
 use App\Domain\Experience\Services\BulkRuns;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Performance\Models\Appraisal;
 use App\Domain\Performance\Models\PerformanceCycle;
 use App\Domain\Performance\Models\PerformancePeriodReview;
@@ -369,7 +370,7 @@ final class NormaliseActions
             $user = auth()->user();
             $registry = app(BulkOperations::class);
             if (! $user instanceof User || ($op = $registry->find($operation)) === null || ! $registry->allows($user, $op)) {
-                throw new RuntimeException('More than '.BulkRuns::confirmOver().' changes run as a bulk run, which you cannot start (bulk.run). Normalise fewer at a time.');
+                throw new RuntimeException('More than '.BulkRuns::confirmOver().(' changes run as a bulk run, which you cannot start ('.PermissionName::phrase('bulk.run').'). Normalise fewer at a time.'));
             }
             $confirmed = isset($data['confirm_changes']) && is_numeric($data['confirm_changes']) ? (int) $data['confirm_changes'] : null;
             $run = app(BulkRuns::class)->start($user, 'calibration_board', $operation, array_keys($changes), [

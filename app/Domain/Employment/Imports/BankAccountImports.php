@@ -14,6 +14,7 @@ use App\Domain\Employment\Services\ProfileChangeGuard;
 use App\Domain\Employment\Support\ChangeOrigin;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -78,7 +79,7 @@ final class BankAccountImports
     public function register(string $path, string $originalName, User $user, ?string $reason = null, ImportMode $mode = ImportMode::Both): EmployeeImport
     {
         if (! self::allowed($user)) {
-            throw new RuntimeException('Uploading bank details needs employee.import and '.ChangeBankAccountAction::PERMISSION.'.');
+            throw new RuntimeException('Uploading bank details needs '.PermissionName::phrase('employee.import').' and '.PermissionName::phrase(ChangeBankAccountAction::PERMISSION).'.');
         }
         $disk = EmployeeImports::disk();
         if (! Storage::disk($disk)->exists($path)) {
@@ -562,7 +563,7 @@ final class BankAccountImports
             return;
         }
         if (! self::allowed($user)) {
-            throw new RuntimeException('Uploading bank details needs employee.import and '.ChangeBankAccountAction::PERMISSION.'.');
+            throw new RuntimeException('Uploading bank details needs '.PermissionName::phrase('employee.import').' and '.PermissionName::phrase(ChangeBankAccountAction::PERMISSION).'.');
         }
     }
 
@@ -572,7 +573,7 @@ final class BankAccountImports
             throw new RuntimeException('Only the person who uploaded a bank details file works on it.');
         }
         if (! self::allowed($user)) {
-            throw new RuntimeException('Uploading bank details needs employee.import and '.ChangeBankAccountAction::PERMISSION.'.');
+            throw new RuntimeException('Uploading bank details needs '.PermissionName::phrase('employee.import').' and '.PermissionName::phrase(ChangeBankAccountAction::PERMISSION).'.');
         }
     }
 

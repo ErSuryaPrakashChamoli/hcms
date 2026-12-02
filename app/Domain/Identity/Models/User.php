@@ -9,6 +9,7 @@ use App\Domain\Identity\Services\MultiFactor;
 use App\Domain\Identity\Services\PasswordHistory;
 use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Domain\Platform\Models\Tenant;
+use App\Domain\Platform\Support\DemoOrganisation;
 use App\Domain\Website\Support\WebsiteAccess;
 use App\Support\Tenancy\TenantContext;
 use Database\Factories\UserFactory;
@@ -34,6 +35,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -79,6 +81,15 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     protected static function booted(): void
     {
         static::saving(function (self $user): void {
+            // The demo organisation's shared sign-ins keep their password, address and authenticator (removing an
+            // authenticator, an administrator's recovery path, stays possible; so does the sign-in's re-hash of a password
+            // stored under older hashing settings): DemoOrganisation.
+            $rehash = $user->isDirty('password') && Hash::needsRehash((string) $user->getRawOriginal('password'));
+            if ($user->exists && (($user->isDirty('password') && ! $rehash) || $user->isDirty('email')
+                || ($user->isDirty('app_authentication_secret') && filled($user->getAttributes()['app_authentication_secret'] ?? null))
+                || ($user->isDirty('app_authentication_recovery_codes') && filled($user->getAttributes()['app_authentication_recovery_codes'] ?? null)))) {
+                DemoOrganisation::assertAccountChangeAllowed($user);
+            }
             $user->passwordSaved = $user->isDirty('password');
             if ($user->isDirty('password')) {
                 $user->password_changed_at = now();
@@ -99,6 +110,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
                 $user->disabled_by_rule = false;
             }
         });
+        static::deleting(fn (self $user) => DemoOrganisation::assertAccountChangeAllowed($user));
         static::saved(function (self $user): void {
             if ($user->passwordSaved) {
                 $user->passwordSaved = false;
@@ -119,6 +131,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function saveAppAuthenticationSecret(?string $secret): void
     {
         if ($secret !== null) {
+            DemoOrganisation::assertAccountChangeAllowed($this);
             $claimed = static::query()->whereKey($this->getKey())->whereNull('app_authentication_secret')
                 ->update(['app_authentication_secret' => Crypt::encryptString($secret)]);
             if ($claimed === 0) {

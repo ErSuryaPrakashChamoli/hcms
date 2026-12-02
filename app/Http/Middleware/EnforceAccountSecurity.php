@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Domain\Enterprise\Services\SecurityPolicy;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\MultiFactor;
+use App\Domain\Platform\Support\DemoOrganisation;
 use App\Support\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Contracts\Session\Session;
@@ -87,6 +88,10 @@ class EnforceAccountSecurity
     public static function passwordExpiredFor(User $user, Session $session): bool
     {
         if ($user->tenant_id === null || $user->isPlatformAdmin() || $session->get(self::AUTH_METHOD_KEY) === 'sso') {
+            return false;
+        }
+        // The demo organisation's shared sign-ins keep their password (DemoOrganisation); the nightly reset renews it.
+        if (DemoOrganisation::isSharedAccount($user)) {
             return false;
         }
         $changed = $user->getAttributes()['password_changed_at'] ?? null;

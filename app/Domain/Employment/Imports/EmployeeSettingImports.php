@@ -11,6 +11,7 @@ use App\Domain\Employment\Services\ProfileChangeGuard;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Payroll\Models\CompanyBankAccount;
 use App\Domain\Payroll\Models\EmployeePaymentMode;
 use App\Domain\Payroll\Services\PaymentModes;
@@ -165,7 +166,7 @@ final class EmployeeSettingImports extends RowImports
         }
         if (isset($changes['time_zone'])) {
             if (! $user->hasPermission('user.update')) {
-                throw new RuntimeException('Changing a sign-in\'s time zone needs user.update.');
+                throw new RuntimeException(('Changing a sign-in\'s time zone needs '.PermissionName::phrase('user.update').'.'));
             }
             $employee->user->withAuditReason($reason)->update(['timezone' => $settings['time_zone']]);
             $done[] = 'time zone '.$settings['time_zone'];
@@ -196,7 +197,7 @@ final class EmployeeSettingImports extends RowImports
             ],
             'notes' => [
                 'Every column but the employee code is optional; a blank cell keeps what is on file. A row whose settings are already on file is skipped.',
-                'Each setting is changed as on its own screen and needs that screen\'s right: device user id and sharing need employee.update, the work schedule attendance.manage, the pay mode payroll.manage, the time zone user.update (the employee needs a sign-in).',
+                ('Each setting is changed as on its own screen and needs that screen\'s right: device user id and sharing need '.PermissionName::phrase('employee.update').', the work schedule '.PermissionName::phrase('attendance.manage').', the pay mode '.PermissionName::phrase('payroll.manage').', the time zone '.PermissionName::phrase('user.update').' (the employee needs a sign-in).'),
                 'A work schedule or pay mode starts on its date; the one in force before ends the day before. History is kept.',
                 ReferenceGuide::NOTE,
                 'Not in HumIQ per employee: sign-in on several devices, two-factor sign-in, single sign-on ids and module licences (Teams, WhatsApp, learning, projects, live tracking, facial recognition) are organisation settings or not offered; check-in rules (mobile, web, geo, Wi-Fi, selfie) come from the check-in policy of the employee\'s group; sign-ins are given with "Invite to sign in" on the employee list.',

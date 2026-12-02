@@ -64,8 +64,8 @@ final class TimeOfficeActions
                 ->visible(fn (Get $get) => in_array($get('type'), ['on_duty', 'short_leave', 'shift_change', 'week_off_change'], true)),
             // HROne parity RQ-2: who approves the chosen kind (a read-only preview), who is informed, and the attendance policy.
             RequestChrome::route(fn (Get $get) => filled($get('type')) ? 'time_office.'.$get('type') : null, fn () => $employee()),
-            // HROne parity RQ-1: the person's own open requests of the time-office family (hidden on an on-behalf form).
-            PendingRequestsPanel::make(fn () => $employee()),
+            // HROne parity RQ-1: the person's own open requests of the kind chosen above (hidden on an on-behalf form).
+            PendingRequestsPanel::make(fn () => $employee(), fn (Get $get) => filled($get('type')) ? ['time_office.'.$get('type')] : [], 'requests of the kind chosen above'),
         ];
     }
 

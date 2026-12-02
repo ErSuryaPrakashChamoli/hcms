@@ -6,6 +6,7 @@ use App\Domain\Attendance\Services\Regularisations;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Support\ChangeOrigin;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\ServiceDesk\Exceptions\ServiceDeskRuleViolation;
 use App\Domain\ServiceDesk\Models\Ticket;
 use Illuminate\Database\Eloquent\Model;
@@ -45,7 +46,7 @@ final class RegularisationAction extends BaseDomainAction
     {
         parent::authorizeRequest($requester, $employee, $source);
         if ($source === 'web' && ! $requester->hasPermission('attendance.regularise')) {
-            throw new ServiceDeskRuleViolation('This needs attendance.regularise.');
+            throw new ServiceDeskRuleViolation(('This needs '.PermissionName::phrase('attendance.regularise').'.'));
         }
     }
 

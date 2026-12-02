@@ -14,6 +14,7 @@ use App\Domain\Entitlements\Enums\Capability;
 use App\Domain\Entitlements\Services\Entitlements;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Learning\Events\LearningEvent;
 use App\Domain\Learning\Models\Course;
 use App\Domain\Learning\Models\CourseModule;
@@ -173,7 +174,7 @@ final class Learning
             }
             $manages = $actor->hasPermission('learning.approve') && $this->relationships->manages($this->relationships->forUser($actor), $enrolment->employee_id);
             if (! $actor->hasPermission('learning.manage') && ! $manages) {
-                throw new RuntimeException('Only L&D or a manager of this employee (with learning.approve) decides this request.');
+                throw new RuntimeException(('Only L&D or a manager of this employee (with '.PermissionName::phrase('learning.approve').') decides this request.'));
             }
         }
         if (! $approve && trim((string) $note) === '') {
@@ -212,7 +213,7 @@ final class Learning
         $type = $attributes['target_type'] ?? (isset($attributes['employee_id']) ? 'employee' : 'population');
         if ($actor !== null && ! $actor->hasPermission('learning.manage')) {
             if (! $actor->hasPermission('learning.assign')) {
-                throw new RuntimeException('Assigning learning needs learning.assign.');
+                throw new RuntimeException(('Assigning learning needs '.PermissionName::phrase('learning.assign').'.'));
             }
             $me = $this->relationships->forUser($actor);
             $allowed = match ($type) {
@@ -221,7 +222,7 @@ final class Learning
                 default => false,
             };
             if (! $allowed) {
-                throw new RuntimeException('Managers assign learning only to employees and teams they manage; organisation units and populations need learning.manage.');
+                throw new RuntimeException(('Managers assign learning only to employees and teams they manage; organisation units and populations need '.PermissionName::phrase('learning.manage').'.'));
             }
         }
 

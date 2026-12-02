@@ -11,6 +11,7 @@ use App\Domain\Enterprise\Support\WebhookSamples;
 use App\Domain\Entitlements\Enums\Capability;
 use App\Domain\Entitlements\Services\Entitlements;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Support\PayloadGuard;
 use App\Domain\Integration\Support\Signature;
 use App\Support\Database\RunMemo;
@@ -122,7 +123,7 @@ final class Webhooks
     public function replay(WebhookDelivery $delivery, User $actor): WebhookDelivery
     {
         if (! $actor->hasPermission('webhook.manage')) {
-            throw new RuntimeException('This needs webhook.manage.');
+            throw new RuntimeException(('This needs '.PermissionName::phrase('webhook.manage').'.'));
         }
         if (! in_array($delivery->status, ['dead_letter', 'failed'], true)) {
             throw new RuntimeException('Only dead-lettered deliveries are replayed.');
@@ -333,7 +334,7 @@ final class Webhooks
     private function authorise(User $actor): void
     {
         if (! $actor->hasPermission('webhook.manage')) {
-            throw new RuntimeException('This needs webhook.manage.');
+            throw new RuntimeException(('This needs '.PermissionName::phrase('webhook.manage').'.'));
         }
     }
 

@@ -12,6 +12,7 @@ use App\Domain\Experience\Services\NeedsAttention;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Payroll\Contracts\PayrollSummaryReader;
 use App\Domain\Performance\Models\PerformanceCycle;
 use App\Domain\Performance\Services\NineBox;
@@ -353,7 +354,7 @@ final class Dashboards
     private function nineBox(User $user): ?array
     {
         if (NineBox::viewMode($user) === null) {
-            throw new RuntimeException('Restricted: needs performance.view, performance.calibrate, performance.team or performance.analytics.');
+            throw new RuntimeException(('Restricted: needs '.PermissionName::phrase('performance.view').', '.PermissionName::phrase('performance.calibrate').', '.PermissionName::phrase('performance.team').' or '.PermissionName::phrase('performance.analytics').'.'));
         }
         $cycle = PerformanceCycle::query()->whereIn('status', ['active', 'closed'])->orderByDesc('period_end')->first();
         if ($cycle === null) {
@@ -394,7 +395,7 @@ final class Dashboards
     private function survey(string $kind, User $user): ?array
     {
         if (! $user->hasPermission('engagement.analytics')) {
-            throw new RuntimeException('Restricted: needs engagement.analytics.');
+            throw new RuntimeException(('Restricted: needs '.PermissionName::phrase('engagement.analytics').'.'));
         }
         $analytics = app(EngagementAnalytics::class);
         $versions = SurveyVersion::query()->with('survey')->whereIn('status', ['closed', 'archived'])->whereNotNull('closed_at')

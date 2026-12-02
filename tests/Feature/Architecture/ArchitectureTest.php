@@ -355,6 +355,10 @@ it('bypasses tenant scoping only in the documented platform services', function 
         // Phase 14: readiness counts platform-wide dead letters (counts only, no tenant data leaves).
         'app/Support/Observability/HealthChecks.php',
         'app/Support/Observability/PlatformReadiness.php',
+        // 2026-12-02: the demo organisation is found by its address (and a sign-in's tenant read for the shared-account
+        // lock) before or without a bound tenant; its nightly reset runs from the scheduler, every query filtered by the
+        // marked demo tenant (the tenant row and the kept-reference check).
+        'app/Domain/Platform/Support/DemoOrganisation.php', 'app/Domain/Platform/Services/DemoOrganisationReset.php',
     ];
 
     expect(array_values(array_diff(appFilesMatching('/->bypass\(|withoutTenancy\(/'), $allowed)))->toBe([]);
@@ -566,9 +570,11 @@ it('classifies every table of the schema in the data inventory, exactly once (Sa
         ->and(collect(DataInventory::CATEGORIES)->where('owner', 'markedge')->every(fn (array $c) => $c['action'] === DataInventory::RETAIN))->toBeTrue();
 });
 
-it('deletes audit rows only in the deletion executor, and never reaches platform files with a wildcard (SaaS.9)', function () {
+it('deletes audit rows only in the deletion executor and the demo reset, and never reaches platform files with a wildcard (SaaS.9)', function () {
+    // 2026-12-02: the nightly reset of the fictional demo organisation deletes that tenant's chain as a whole, under its
+    // chain lock (DemoOrganisationReset); a real tenant's chain goes only through the approved deletion workflow.
     expect(appFilesMatching("/DB::table\\('audit_events'\\)[^;]*->delete\\(|DB::table\\('audit_event_changes'\\)[^;]*->delete\\(/"))
-        ->toBe(['app/Domain/Offboarding/Services/DeletionExecutor.php'])
+        ->toBe(['app/Domain/Offboarding/Services/DeletionExecutor.php', 'app/Domain/Platform/Services/DemoOrganisationReset.php'])
         ->and(collect(DataInventory::prefixes(new Tenant(['slug' => 'x'])))->flatten(1)->filter(fn (array $p) => str_contains($p['prefix'], '*'))->all())->toBe([]);
 });
 

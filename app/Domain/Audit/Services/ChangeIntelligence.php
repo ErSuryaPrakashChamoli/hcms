@@ -10,6 +10,7 @@ use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\People\Models\Person;
 use App\Domain\People\Models\PersonAddress;
 use App\Domain\People\Models\PersonEmergencyContact;
@@ -56,7 +57,7 @@ final class ChangeIntelligence
     public function query(User $viewer, array $filters = []): Builder
     {
         if (! $viewer->hasPermission('audit.view')) {
-            throw new RuntimeException('Change history needs audit.view.');
+            throw new RuntimeException(('Change history needs '.PermissionName::phrase('audit.view').'.'));
         }
         $query = AuditEvent::query()->with('fieldChanges');
         $this->scope($query, $viewer);

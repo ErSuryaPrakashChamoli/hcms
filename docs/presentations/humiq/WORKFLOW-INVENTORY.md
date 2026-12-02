@@ -16,7 +16,7 @@ This inventory was built from:
 - the module inventory and status reports of 19 October (`docs/reports/feature-inventory.md`,
   `implementation-status.md`, `documentation-gaps.md`). Defects F25, F38 and F44 were re-checked in the code at
   `72c96a73` and are still present;
-- the release gate (`docs/saas/SaaS-Final-Release-Gate.md`: **NO-GO — BLOCKED**, re-verified 13 October 2026).
+- the release gate (`docs/saas/SaaS-Final-Release-Gate.md`: **NO-GO — BLOCKED**, re-verified 2 December 2026).
 
 "Plan" says how each workflow will be shown. **Execute** means the workflow is run end to end on the disposable
 database, with a screenshot of each state. **Open** means the screen is opened (forms filled, then cancelled) but not
@@ -104,14 +104,14 @@ each workflow is recorded in `FEATURE-TO-PRESENTATION-MATRIX.md`, after capture.
 | H7 | Employee documents with verification | 360 › Records › Operations › Documents | Implemented (the uploader cannot verify) | Execute (upload by one HR person, verify by another) |
 | H8 | Attendance administration | Attendance records; Manual punch; Process day; Exception centre | Implemented | Execute |
 | H9 | Leave administration | Balances (Adjust); Leave types; Leave policy; Apply on behalf | Apply on behalf fails (F38); workaround from the 360 | Execute (adjust, workaround); Status only (F38) |
-| H10 | Payroll run and controls | Payroll control room; Payroll runs; Breakdown; Payroll Auditor | Finalisation blocked: 0 of 24 statutory rules verified | Execute (calculate, view issues); Status only (finalise) |
+| H10 | Payroll run and controls | Payroll control room; Payroll runs; Breakdown; Payroll Auditor | Finalisation blocked: no statutory rule version verified (0 of 62) | Execute (calculate, view issues); Status only (finalise) |
 | H11 | Statutory configuration and verification | Compliance control room; Rule verification; Statutory profiles | Verification needs two platform administrators with official evidence | Status only |
 | H12 | Performance and goals administration | Cycles; Appraisals; Calibration | Implemented | Execute (view); Open (new cycle) |
 | H13 | Learning administration | Courses; Assignments | Implemented | Execute (view) |
 | H14 | Workforce planning and positions | Positions; Headcount plans; Org map | Implemented | Execute (draft position) |
 | H15 | Compensation change (four-person chain) | Compensation changes | Implemented; four different people required | Execute where the personas allow; Status only otherwise |
 | H16 | Assets, letters, HR requests | Asset register; Letters (generate → approve → issue); HR queue | Implemented (letters: the requester cannot approve) | Execute |
-| H17 | Exit and full & final settlement | Exit cases; clearance; F&F tab | Implemented; gratuity not calculated | Execute (Rahul) |
+| H17 | Exit and full & final settlement | Exit cases; clearance; F&F tab | Implemented; gratuity calculated when due (rules unverified) | Execute (Rahul) |
 | H18 | Reports and audit history | Change history; record History | Implemented | Execute |
 | H19 | Employee import | Employee imports (Upload → Inspect → Map columns) | **Map columns fails (F25)** | Execute up to the failure; state the defect |
 
@@ -172,5 +172,5 @@ each workflow is recorded in `FEATURE-TO-PRESENTATION-MATRIX.md`, after capture.
 | F44 | Report builder: Filters, Group by, Chart and Sort field lists are empty | Decks 7, 12 |
 | F17 | My HR › Give feedback: error on MySQL. The feedback is saved but HR is not notified | Decks 1, 7 |
 | F13 | Tax declaration has no employee submit step | Deck 1 |
-| Payroll | Finalisation and payslips blocked until the statutory rules are verified (0 of 24). Gratuity is not calculated | Decks 1, 3, 4, 7, 9, 11 |
-| Release | Release gate NO-GO: 10 of 14 gates blocked (owner decisions, independent review, hosting, DR, statutory) | Every deck's status slide |
+| Payroll | Finalisation and payslips blocked until the statutory rules are verified (0 of 62). Gratuity is calculated on unverified rules | Decks 1, 3, 4, 7, 9, 11 |
+| Release | Release gate NO-GO: 10 of 14 gates blocked, 1 failing (owner decisions, independent review, hosting, DR, statutory; dependency advisories) | Every deck's status slide |

@@ -128,7 +128,7 @@ module.exports = (lib) => {
         ['Data reconciled and signed', 'Customer to sign'],
         ['Access tested for every role; MFA as decided', 'Customer to test'],
         ['Payroll scope decided in writing', 'No statutory rule version verified yet'],
-        ['HumIQ release gate GO', 'BLOCKED (NO-GO, 10 of 14 gates)'],
+        ['HumIQ release gate GO', 'BLOCKED (NO-GO: 10 of 14 gates blocked, 1 failing)'],
         ['Hosting, monitoring, on-call, backup and DR evidence', 'BLOCKED (gates 7, 8)'],
     ], notes: `SOURCE: ${RUNBOOK} §8; release gate. A customer go-live cannot be approved while the product release gate is NO-GO.` });
     d.table({ title: 'Smoke tests after deployment (non-destructive)', eyebrow: 'Go-live', columns: ['#', 'Check'], colW: [0.6, 11.53], rows: [

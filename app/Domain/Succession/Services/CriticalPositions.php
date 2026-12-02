@@ -9,6 +9,7 @@ use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Exit\Models\ExitCase;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Designation;
 use App\Domain\Organisation\Models\OrganisationNode;
 use App\Domain\Organisation\Services\OrganisationTree;
@@ -115,7 +116,7 @@ final class CriticalPositions
     private function authorise(User $actor): void
     {
         if (! $actor->hasPermission('succession.manage')) {
-            throw new RuntimeException('Critical positions are designated with succession.manage.');
+            throw new RuntimeException(('Critical positions are designated with '.PermissionName::phrase('succession.manage').'.'));
         }
     }
 }

@@ -15,6 +15,7 @@ use App\Domain\Employment\Imports\EmployeeImports;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Payroll\Contracts\PayCycleReader;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Carbon;
@@ -176,7 +177,7 @@ final class AttendanceSheetImports
     public function register(string $path, string $originalName, User $user, string $month, ImportMode $mode = ImportMode::Both, string $blankDays = 'calculate', ?string $reason = null): EmployeeImport
     {
         if (! self::allowed($user)) {
-            throw new RuntimeException('Uploading attendance needs attendance.override (or attendance.manage) and employee.import.');
+            throw new RuntimeException(('Uploading attendance needs '.PermissionName::phrase('attendance.override').' (or '.PermissionName::phrase('attendance.manage').') and '.PermissionName::phrase('employee.import').'.'));
         }
         [$from, $to] = self::period($month);
         if (! isset(self::BLANK_DAYS[$blankDays])) {

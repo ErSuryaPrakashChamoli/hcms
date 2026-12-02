@@ -244,8 +244,8 @@ class Home extends Dashboard
                 AttendanceActions::attachmentsField(),
                 // HROne parity RQ-2: who approves it (a read-only preview), who is informed, and the attendance policy.
                 RequestChrome::route('attendance_regularisation', fn () => $this->home['employee']),
-                // HROne parity RQ-1: the person's own open requests of the time-office family.
-                PendingRequestsPanel::make(fn () => $this->home['employee']),
+                // HROne parity RQ-1: the person's own open attendance corrections.
+                PendingRequestsPanel::make(fn () => $this->home['employee'], ['attendance_regularisation'], 'attendance corrections'),
             ])
             ->action(function (array $data) {
                 try {

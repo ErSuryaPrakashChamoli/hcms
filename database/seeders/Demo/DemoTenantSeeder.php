@@ -106,7 +106,10 @@ class DemoTenantSeeder extends Seeder
         DemoOrganisation::mark($tenant);
 
         $tenants->runAs($tenant, function () use ($provisioner, $policiesFrom) {
-            $provisioner->seedOrganisationDefaults();
+            // Everything provisioning gives a new tenant, topped up: after the nightly reset (DemoOrganisationReset) the
+            // tenant is still there but empty, so its system roles, settings and first administrator come back too.
+            $roles = $provisioner->seedTenantDefaults();
+            $this->ensureAdministrator($roles['tenant-super-admin'] ?? null);
 
             Company::query()->firstOrCreate(
                 ['code' => 'DEMO-TECH'],
@@ -168,6 +171,20 @@ class DemoTenantSeeder extends Seeder
             $this->seedExit();
             app(AnalyticsDefaults::class)->seed();
         });
+    }
+
+    /** The demo's first administrator (admin@demo.local, tenant super admin), when the tenant is there without one. */
+    private function ensureAdministrator(?Role $role): void
+    {
+        $tenantId = app(TenantContext::class)->id();
+        if (User::query()->where('tenant_id', $tenantId)->where('email', DemoOrganisation::ADMIN_EMAIL)->exists()) {
+            return;
+        }
+        $admin = User::create(['tenant_id' => $tenantId, 'name' => 'Demo Admin', 'email' => DemoOrganisation::ADMIN_EMAIL, 'password' => $this->password, 'status' => 'active']);
+        $admin->forceFill(['email_verified_at' => now()])->save();
+        if ($role !== null) {
+            $admin->roles()->attach($role);
+        }
     }
 
     /** Letter templates, and one completed exit turned into an alumnus with an issued experience letter. */
@@ -343,8 +360,9 @@ class DemoTenantSeeder extends Seeder
             ['company_id' => $tech->id],
             ['pt_state' => 'KA', 'lwf_state' => 'KA', 'lwf_applicable' => true, 'pf_establishment_code' => 'KABNG0000001000', 'tan' => 'BLRD00000A'] + CompanyStatutoryProfile::defaults(),
         );
-        // ADR-0001: every company gets an explicit legal entity and establishment (state from the profile).
-        app(Kernel::class)->call('humiq:legal-entities:backfill');
+        // ADR-0001: every company gets an explicit legal entity and establishment (state from the profile). The demo's own
+        // companies only: run for every tenant, it wrote an empty bulk-operation event into each other tenant's audit chain.
+        app(Kernel::class)->call('humiq:legal-entities:backfill', ['--tenant' => app(TenantContext::class)->current()?->slug]);
 
         // Phase 11: compensation is written only through an approved change, by four different people.
         $structure = SalaryStructure::query()->where('code', 'STANDARD')->first();

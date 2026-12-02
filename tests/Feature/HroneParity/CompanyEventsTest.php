@@ -16,6 +16,7 @@ use App\Domain\Experience\Services\HomeComposer;
 use App\Domain\Feedback\Models\FeedbackRequest;
 use App\Domain\Feedback\Models\FeedbackTemplate;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Notifications\Models\NotificationDelivery;
 use App\Domain\Offboarding\Support\DataInventory;
 use App\Domain\Organisation\Models\Department;
@@ -264,7 +265,7 @@ it('completes an event once its last session has started', function () {
 
 it('gates every HR operation on engagement.events and lets invitees and the host open their own event', function () {
     $clerk = tenantUser($this->tenant, ['engagement.manage', 'communication.manage']);
-    expect(fn () => $this->events->create(['title' => 'X'], $clerk))->toThrow(EngagementRuleViolation::class, 'This needs engagement.events');
+    expect(fn () => $this->events->create(['title' => 'X'], $clerk))->toThrow(EngagementRuleViolation::class, 'This needs '.PermissionName::phrase('engagement.events'));
     $event = go15Event(['host_employee_id' => $this->omar->id]);
     expect(fn () => $this->events->publish($event, $clerk))->toThrow(EngagementRuleViolation::class, 'engagement.events')
         ->and(fn () => $this->events->cancel($event, 'No', $clerk))->toThrow(EngagementRuleViolation::class, 'engagement.events');

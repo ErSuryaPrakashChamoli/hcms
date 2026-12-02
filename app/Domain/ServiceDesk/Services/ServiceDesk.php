@@ -9,6 +9,7 @@ use App\Domain\Grievance\Models\Grievance;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Domain\ServiceDesk\Events\ServiceDeskEvent;
 use App\Domain\ServiceDesk\Exceptions\ServiceDeskRuleViolation;
@@ -301,7 +302,7 @@ final class ServiceDesk
         }
         $employee = Employee::query()->withoutGlobalScope(AccessScope::class)->findOrFail($ticket->employee_id);
         if (! $user->isActive() || ! $user->hasPermission('servicedesk.confidential') || ! app(AccessScopes::class)->allows($user, $employee) || (int) $employee->user_id === (int) $user->id) {
-            throw new ServiceDeskRuleViolation($user->name.' cannot be given access (servicedesk.confidential, organisation scope, not the case subject).');
+            throw new ServiceDeskRuleViolation($user->name.(' cannot be given access ('.PermissionName::phrase('servicedesk.confidential').', organisation scope, not the case subject).'));
         }
 
         return DB::transaction(function () use ($ticket, $user, $reason, $actor) {

@@ -5,6 +5,7 @@ namespace App\Domain\Payroll\Services;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Payroll\Models\BankFileLayout;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -280,7 +281,7 @@ final class BankFileLayouts
     private function authorise(User $by): void
     {
         if (! $by->hasPermission('payroll.manage')) {
-            throw new RuntimeException('Bank file layouts need payroll.manage.');
+            throw new RuntimeException(('Bank file layouts need '.PermissionName::phrase('payroll.manage').'.'));
         }
     }
 }

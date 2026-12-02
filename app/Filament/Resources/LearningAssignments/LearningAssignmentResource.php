@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\LearningAssignments;
 
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Learning\Models\Course;
 use App\Domain\Learning\Models\LearningAssignment;
 use App\Domain\Learning\Models\LearningPath;
@@ -60,7 +61,7 @@ class LearningAssignmentResource extends Resource
                 Select::make('course_id')->label('Course')->searchable()->options(fn () => Course::query()->whereIn('status', Course::ENROLLABLE)->orderBy('title')->pluck('title', 'id')->all())->requiredWithout('learning_path_id')->live(),
                 Select::make('learning_path_id')->label('or learning path')->options(fn () => LearningPath::query()->where('status', 'active')->pluck('name', 'id')->all())->visible(fn (Get $get) => blank($get('course_id'))),
             ]),
-            Section::make('Who')->description('Managers assign to employees and teams they manage; organisation units and rule-defined populations need learning.manage. Conditions narrow any target.')->columns(2)->schema([
+            Section::make('Who')->description(('Managers assign to employees and teams they manage; organisation units and rule-defined populations need '.PermissionName::phrase('learning.manage').'. Conditions narrow any target.'))->columns(2)->schema([
                 Select::make('target_type')->label('Target')->options(LearningAssignment::TARGETS)->default('employee')->required()->live(),
                 Select::make('employee_id')->label('Employee')->searchable()->options(fn () => LearningActions::peopleOptions())
                     ->visible(fn (Get $get) => $get('target_type') === 'employee')->required(fn (Get $get) => $get('target_type') === 'employee'),

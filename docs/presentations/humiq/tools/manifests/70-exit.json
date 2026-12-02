@@ -455,7 +455,7 @@
     "expected": "Settlement lines (salary for days worked, leave encashment, recoveries, statutory deductions) and the net amount. Message: Calculated: net -31,008.76",
     "prereq": "exit.settle (Tenant HR Admin, HR Manager)",
     "status": "VERIFIED IN RUNNING APPLICATION",
-    "note": "Gratuity is not calculated (not implemented); statutory deductions use payroll rules that are not yet verified.",
+    "note": "No gratuity line was due in this settlement (gratuity is calculated when due, on rules not yet verified); statutory deductions use payroll rules that are not yet verified.",
     "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
     "callouts": [
       {
@@ -745,7 +745,7 @@
     "expected": "The settlement with its earnings, deductions and net amount (a recovery when the notice was short); status Paid with the payment reference; Breakdown per line",
     "prereq": "exit.settle (Tenant HR Admin, HR Manager)",
     "status": "VERIFIED IN RUNNING APPLICATION",
-    "note": "Gratuity is not calculated (not implemented). Statutory deductions use payroll rules that are not yet verified. The same HR person calculated and approved (no separation of duties on F&F approval).",
+    "note": "No gratuity line was due in this settlement (gratuity is calculated when due, on rules not yet verified). Statutory deductions use payroll rules that are not yet verified. The same HR person calculated and approved (no separation of duties on F&F approval).",
     "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
     "callouts": [
       {

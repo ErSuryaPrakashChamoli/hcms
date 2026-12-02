@@ -6,6 +6,7 @@ use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Workflow\Models\Workflow;
 use App\Domain\Workflow\Services\WorkflowEngine;
@@ -113,7 +114,7 @@ final class WorkforcePlans
     {
         $this->authorise($actor, 'workforce.plan');
         if ((filled($data['planned_cost'] ?? null)) && ! $actor->hasPermission('workforce.costs')) {
-            throw new RuntimeException('Planned costs are recorded with workforce.costs.');
+            throw new RuntimeException(('Planned costs are recorded with '.PermissionName::phrase('workforce.costs').'.'));
         }
         $plan = $version->plan()->withoutGlobalScope(AccessScope::class)->firstOrFail();
         $this->assertRecordInScope($actor, $plan);

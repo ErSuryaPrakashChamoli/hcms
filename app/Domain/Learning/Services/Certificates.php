@@ -7,6 +7,7 @@ use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Learning\Events\LearningEvent;
 use App\Domain\Learning\Jobs\GenerateCertificateDocument;
 use App\Domain\Learning\Models\Course;
@@ -116,7 +117,7 @@ final class Certificates
     public function verify(LearningCertificate $certificate, User $actor, ?string $note = null): LearningCertificate
     {
         if (! $actor->hasPermission('learning.certificates')) {
-            throw new RuntimeException('Verifying certificates needs learning.certificates.');
+            throw new RuntimeException(('Verifying certificates needs '.PermissionName::phrase('learning.certificates').'.'));
         }
         if (Employee::query()->withoutGlobalScope(AccessScope::class)->whereKey($certificate->employee_id)->value('user_id') === $actor->id) {
             throw new RuntimeException('A certificate holder cannot verify their own certificate.');
@@ -129,7 +130,7 @@ final class Certificates
     public function revoke(LearningCertificate $certificate, string $reason, User $actor): LearningCertificate
     {
         if (! $actor->hasPermission('learning.certificates')) {
-            throw new RuntimeException('Revoking certificates needs learning.certificates.');
+            throw new RuntimeException(('Revoking certificates needs '.PermissionName::phrase('learning.certificates').'.'));
         }
         if (trim($reason) === '') {
             throw new RuntimeException('A reason is required to revoke a certificate.');

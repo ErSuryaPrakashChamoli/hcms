@@ -112,7 +112,7 @@ await go(pg, '/admin/compliance-control-room');
 await pg.setViewportSize({ width: 1440, height: 1300 });
 await shot(s, pg, 'client-onboarding/90-onb-80-compliance-control-room', { ...W2, deck: [4, 3, 8], screen: 'People › Pay › Control room (compliance)', action: 'Open the Compliance control room',
     expected: 'Rules this tenant needs per establishment and whether each is verified; returns; production gate. Rule verification is a platform (Markedge) responsibility',
-    status: 'AVAILABLE ONLY AFTER CONFIGURATION', note: 'Statutory rules are unverified (0 of 24 at the time of capture), so payroll cannot be finalised; see the release gate.', callouts: [] });
+    status: 'AVAILABLE ONLY AFTER CONFIGURATION', note: 'Statutory rules are unverified (none verified at the time of capture), so payroll cannot be finalised; see the release gate.', callouts: [] });
 await pg.setViewportSize({ width: 1440, height: 900 });
 await go(pg, '/admin/compliance-rules');
 await shot(s, pg, 'client-onboarding/90-onb-81-compliance-rules', { ...W2, deck: [4, 5, 8], screen: 'People › Pay › Compliance rules (read only for the tenant)', action: 'Open Compliance rules',

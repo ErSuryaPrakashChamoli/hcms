@@ -7,6 +7,7 @@ use App\Domain\Compensation\Models\CompensationCycle;
 use App\Domain\Compensation\Services\CompensationCycles;
 use App\Domain\Compensation\Services\IncrementCalculator;
 use App\Domain\Compensation\Services\IncrementPlanSharing;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\EmploymentType;
 use App\Domain\Performance\Models\PerformanceCycle;
@@ -95,7 +96,7 @@ final class IncrementCalculatorWizard
             ->schema(fn (CompensationCycle $record) => [
                 Select::make('share_with')->label('Share with')->multiple()->searchable()->placeholder('Please select employee(s)')
                     ->options(fn () => app(IncrementPlanSharing::class)->managersFor($record)->reject(fn ($u) => app(IncrementPlanSharing::class)->isSharedWith($record, $u))->pluck('name', 'id')->all())
-                    ->helperText('Only people with compensation.team who manage someone in this plan are listed.'),
+                    ->helperText(('Only people with '.PermissionName::phrase('compensation.team').' who manage someone in this plan are listed.')),
                 CheckboxList::make('stop_sharing')->label('Stop sharing with')
                     ->options(fn () => app(IncrementPlanSharing::class)->sharesOf($record)->mapWithKeys(fn ($s) => [$s->user_id => $s->user?->name ?? '#'.$s->user_id])->all())
                     ->visible(fn () => app(IncrementPlanSharing::class)->sharesOf($record)->isNotEmpty()),

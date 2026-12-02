@@ -407,12 +407,14 @@ use App\Domain\Workforce\Policies\PositionPolicy;
 use App\Domain\Workforce\Policies\WorkforceBudgetPolicy;
 use App\Domain\Workforce\Policies\WorkforcePlanningPolicy;
 use App\Domain\Workforce\Services\PositionSeats;
+use App\Filament\Support\DemoAccountGuard;
 use App\Filament\Support\DuplicateEntryGuard;
 use App\Filament\Support\Forms\PeopleFileUpload;
 use App\Filament\Support\StorageWriteGuard;
 use App\Filament\Support\UniqueCode;
 use App\Support\Http\DnsHostResolver;
 use App\Support\Http\HostResolver;
+use App\Support\Observability\QueueHeartbeat;
 use App\Support\Observability\SuppressUndeliverableMail;
 use App\Support\Tenancy\TenantContext;
 use Filament\Forms\Components\FileUpload;
@@ -431,6 +433,7 @@ use Illuminate\Log\Context\Repository as ContextRepository;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
@@ -559,6 +562,8 @@ class AppServiceProvider extends ServiceProvider
         // 2026-11-30: a file the server cannot store (storage folder closed to the web server, full disk) becomes a
         // notice on the page instead of the server-error page; the cause goes to the log.
         StorageWriteGuard::register();
+        // 2026-12-02: a change refused on one of the demo organisation's shared sign-ins is a notice, never an error page.
+        DemoAccountGuard::register();
 
         // Phase 11: the salary models moved from Payroll to Compensation. Polymorphic references stored
         // before the move (timeline sources, configuration changes) keep resolving; new rows use the
@@ -877,6 +882,11 @@ class AppServiceProvider extends ServiceProvider
             if (! Context::has('request_id')) {
                 Context::add('request_id', (string) Str::ulid());
             }
+        });
+
+        // A worker is alive: screens waiting on a background job (master upload checks) can say whether one is running.
+        Event::listen([Looping::class, JobProcessing::class], function (): void {
+            QueueHeartbeat::beat();
         });
 
         Queue::failing(function (JobFailed $event): void {

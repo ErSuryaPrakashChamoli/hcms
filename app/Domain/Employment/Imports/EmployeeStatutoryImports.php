@@ -10,6 +10,7 @@ use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Employment\Services\ProfileChangeGuard;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Payroll\Imports\PayrollImportCells;
 
 /**
@@ -256,7 +257,7 @@ final class EmployeeStatutoryImports extends RowImports
             ],
             'notes' => [
                 'One row per employee; only the cells filled in change, the rest stay as they are. Values already on file are skipped.',
-                'Needs employee.sensitive.update for employees in your scope. Numbers are encrypted at rest, masked in the audit trail and never shown in check results.',
+                ('Needs '.PermissionName::phrase('employee.sensitive.update').' for employees in your scope. Numbers are encrypted at rest, masked in the audit trail and never shown in check results.'),
                 'A number your organisation requires a document with (Setup → Document rules) needs that document on the employee first.',
                 'LWF is deducted where the employee\'s state has a labour welfare fund; switch it off per employee for the staff the state\'s Act leaves out.',
             ],

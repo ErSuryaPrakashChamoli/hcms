@@ -13,6 +13,7 @@ use App\Domain\Employment\Requirements\PositionRequirements;
 use App\Domain\Employment\Services\ProfileChangeGuard;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Resolution\ResolutionStatus;
 use App\Domain\Organisation\Services\OrganisationCodes;
@@ -227,7 +228,7 @@ final class PositionChangeImports extends RowImports
                 'Each row opens a new position from its effective date with only the given values changed, as "Transfer / promote" on the Employee 360 does; the current position ends the day before. History is never edited.',
                 'A row whose values (and manager) are already the employee\'s on that date is skipped.',
                 'The effective date must be after the start of the employee\'s current position, and no later position may be on file.',
-                'Needs employee.position within your organisation scope (the manager too). Each change is audited and shown on the employee\'s timeline.',
+                ('Needs '.PermissionName::phrase('employee.position').' within your organisation scope (the manager too). Each change is audited and shown on the employee\'s timeline.'),
                 ReferenceGuide::NOTE,
             ],
         ];

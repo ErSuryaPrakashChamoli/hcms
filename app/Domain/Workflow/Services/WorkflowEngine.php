@@ -9,6 +9,7 @@ use App\Domain\Configuration\Services\RuleEngine;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Support\PayloadGuard;
 use App\Domain\Letters\Models\LetterTemplate;
 use App\Domain\Letters\Services\Letters;
@@ -436,7 +437,7 @@ final class WorkflowEngine
     {
         $actor ??= auth()->user();
         if ($actor === null || ! $actor->hasPermission('task.reassign')) {
-            throw new WorkflowException('Reassigning tasks needs the task.reassign permission.');
+            throw new WorkflowException(('Reassigning tasks needs the '.PermissionName::of('task.reassign').' permission.'));
         }
         if ($task->status !== TaskStatus::Pending) {
             throw new WorkflowException('This task has already been handled.');

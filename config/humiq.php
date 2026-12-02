@@ -821,7 +821,7 @@ return [
         'configuration.cloning' => ['enabled' => true, 'description' => 'Clone policies (and, later, other configuration) as inactive copies within or across companies'],
         'ai.assistants' => ['enabled' => true, 'description' => 'Employee, Policy, Manager and HR assistants (grounded, permission-aware)'],
         'ai.payroll_auditor' => ['enabled' => true, 'description' => 'Anomaly detection on payroll runs'],
-        'ai.workforce_intelligence' => ['enabled' => true, 'description' => 'Attrition-risk inference and workforce narrative'],
+        'ai.workforce_intelligence' => ['enabled' => true, 'description' => 'Workforce Intelligence: trends, cost, skills and capacity as aggregate facts and a plain-language summary; never a prediction or risk score about a person'],
         'ai.llm' => ['enabled' => false, 'description' => 'Send grounded facts to the configured language-model provider for natural-language answers (off = deterministic answers only)'],
         'security.mfa' => ['enabled' => false, 'description' => 'Multi-factor authentication'],
     ],
@@ -1004,9 +1004,18 @@ return [
     | The fictional demo organisation (Database\Seeders\Demo\DemoOrganisationSeeder), seeded on a server only when someone
     | runs that class (deploy.sh --demo). Every demo account (demo.local) gets this password, 12+ characters; unset, each
     | run generates one and prints it once.
+    |
+    | Its demo.local accounts are shared sign-ins (App\Domain\Platform\Support\DemoOrganisation): while lock_accounts is
+    | on, their password, e-mail address and authenticator cannot be changed and they cannot be deleted. nightly_reset
+    | empties the demo organisation and builds it again every night at reset_at (reset_timezone), so what visitors changed
+    | is gone by morning (humiq:demo:reset; it needs HUMIQ_DEMO_PASSWORD). Unset, it is on in production only.
     */
     'demo' => [
         'password' => env('HUMIQ_DEMO_PASSWORD'),
+        'lock_accounts' => (bool) env('HUMIQ_DEMO_LOCK_ACCOUNTS', true),
+        'nightly_reset' => (bool) env('HUMIQ_DEMO_NIGHTLY_RESET', env('APP_ENV') === 'production'),
+        'reset_at' => env('HUMIQ_DEMO_RESET_AT', '03:00'),
+        'reset_timezone' => env('HUMIQ_DEMO_RESET_TIMEZONE', 'Asia/Kolkata'),
     ],
     /*
     | ProductionSeeder (`php artisan db:seed --force`): the first platform operator and, optionally, the first tenant,
@@ -4862,11 +4871,16 @@ return [
         'max_rows' => 50000,
         // Master uploads (Admin → Data import → Preferred imports): one Excel workbook of several worksheets. The run is
         // queued (a worker must be running); set HUMIQ_WORKBOOK_QUEUE=false to run it in the request on a machine
-        // without one. Limits: rows in one worksheet, and in the whole workbook.
+        // without one. Limits: rows in one worksheet, and in the whole workbook. While a check waits: after
+        // waiting_alert_seconds without a worker the screen says so and offers to check it on the page, for workbooks up
+        // to check_here_max_kb; check_seconds_per_row is the pace assumed for "time left" until a few checks have run.
         'workbooks' => [
             'queue' => (bool) env('HUMIQ_WORKBOOK_QUEUE', true),
             'max_sheet_rows' => 20000,
             'max_rows' => 50000,
+            'waiting_alert_seconds' => (int) env('HUMIQ_WORKBOOK_WAITING_ALERT_SECONDS', 60),
+            'check_here_max_kb' => (int) env('HUMIQ_WORKBOOK_CHECK_HERE_MAX_KB', 2048),
+            'check_seconds_per_row' => 0.05,
         ],
     ],
 

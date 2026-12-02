@@ -4,7 +4,11 @@
          as one line each — opened in place for its people and CSV — and what is clear or cannot be checked as chips). --}}
     @php
         $readiness = $this->getReadiness();
+        $statutory = $this->statutoryNotice();
     @endphp
+    @if ($statutory)
+        <x-pos.step-banner :tone="$statutory['tone']" :title="$statutory['title']" :sub="$statutory['sub']" data-statutory-notice />
+    @endif
     <div class="pos-step">
         <dl class="pos-step-stats">
             <div class="pos-step-stat" data-tone="{{ $readiness['no_salary'] > 0 ? 'warning' : 'clear' }}"><dt>Employees without a salary</dt><dd>{{ $readiness['no_salary'] }}</dd></div>

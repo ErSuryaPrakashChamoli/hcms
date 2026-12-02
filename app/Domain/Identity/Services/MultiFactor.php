@@ -6,6 +6,7 @@ use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Enterprise\Services\SecurityPolicy;
 use App\Domain\Identity\Models\User;
+use App\Domain\Platform\Support\DemoOrganisation;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Contracts\Session\Session;
 use RuntimeException;
@@ -50,7 +51,8 @@ final class MultiFactor
         if ($user->isPlatformAdmin()) {
             return (bool) config('humiq.security.platform_mfa_required', true);
         }
-        if ($user->tenant_id === null) {
+        // The demo organisation's shared sign-ins cannot set one up (DemoOrganisation): requiring it would lock them out.
+        if ($user->tenant_id === null || DemoOrganisation::isSharedAccount($user)) {
             return false;
         }
 

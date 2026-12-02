@@ -3,6 +3,7 @@
 namespace Database\Seeders\Demo;
 
 use App\Domain\Identity\Models\User;
+use App\Domain\Platform\Support\DemoOrganisation as DemoAccounts;
 use Database\Seeders\ProductionSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Database\Seeder;
@@ -51,17 +52,28 @@ class DemoOrganisationSeeder extends Seeder
         'Employee (Rahul Sharma)' => 'rahul.sharma@demo.local',
     ];
 
-    public function run(): void
+    /**
+     * @param  bool  $withBaseline  the production baseline first (permissions, statutory packs); the nightly reset
+     *                              (humiq:demo:reset) leaves it out: it is the deploy's job and the platform's, not the demo's
+     */
+    public function run(bool $withBaseline = true): void
     {
         DemoOrganisation::assertClaimable(DemoOrganisation::tenant());
         [$password, $generated] = $this->password();
 
-        $this->call(ProductionSeeder::class);
-        $this->call(DemoTenantSeeder::class, false, ['password' => $password, 'policiesFrom' => DemoOrganisation::POLICIES_FROM]);
-        $this->call(DemoPeopleSeeder::class, false, ['password' => $password]);
-        $this->call(DemoActivitySeeder::class);
-        $this->call(DemoNotificationsSeeder::class);
-        $changed = $this->applyPassword($password);
+        if ($withBaseline) {
+            $this->call(ProductionSeeder::class);
+        }
+        // The shared demo sign-ins are locked against changes (App\Domain\Platform\Support\DemoOrganisation): only this
+        // seeder (and the reset that runs it) sets their password.
+        $changed = DemoAccounts::allowingAccountChanges(function () use ($password) {
+            $this->call(DemoTenantSeeder::class, false, ['password' => $password, 'policiesFrom' => DemoOrganisation::POLICIES_FROM]);
+            $this->call(DemoPeopleSeeder::class, false, ['password' => $password]);
+            $this->call(DemoActivitySeeder::class);
+            $this->call(DemoNotificationsSeeder::class);
+
+            return $this->applyPassword($password);
+        });
 
         $this->summary($password, $generated, $changed);
     }

@@ -3,6 +3,7 @@
 namespace App\Domain\ServiceDesk\Services;
 
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\ServiceDesk\Exceptions\ServiceDeskRuleViolation;
 use App\Domain\ServiceDesk\Models\Ticket;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,7 +37,7 @@ final class ServiceDeskAnalytics
     public function summary(User $viewer, Carbon|string|null $from = null, Carbon|string|null $to = null): array
     {
         if (! $viewer->hasPermission('servicedesk.analytics')) {
-            throw new ServiceDeskRuleViolation('This needs servicedesk.analytics.');
+            throw new ServiceDeskRuleViolation(('This needs '.PermissionName::phrase('servicedesk.analytics').'.'));
         }
         $from = Carbon::parse($from ?? Carbon::today()->subDays(90))->startOfDay();
         $to = Carbon::parse($to ?? Carbon::today())->endOfDay();

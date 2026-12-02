@@ -29,7 +29,15 @@
             </header>
 
             @if ($this->upload === null)
-                {{-- Step 2: template and upload --}}
+                {{-- Step 2: template and upload. A workbook of this kind still being checked is pointed at first, so it is not uploaded twice. --}}
+                @foreach ($this->inProgress() as $pending)
+                    <div class="pos-di-note" data-tone="warning" wire:key="mu-pending-{{ $pending->id }}">
+                        <x-filament::icon icon="heroicon-m-arrow-path" />
+                        <span><strong>Still being checked:</strong> {{ $pending->original_name }}, uploaded at {{ $pending->created_at?->copy()->setTimezone(\App\Domain\Employment\Imports\Workbooks\CheckProgress::zone())->format('H:i') }}
+                            ({{ \App\Domain\Employment\Imports\Workbooks\CheckProgress::line($pending) }}).
+                            <a class="pos-link" href="{{ $this->urlFor($pending) }}" wire:navigate>See its live status</a> rather than uploading the same file again.</span>
+                    </div>
+                @endforeach
                 <div class="pos-di-prep">
                     <form class="pos-di-card pos-di-drop" aria-labelledby="mu-upload-title" wire:submit="uploadAndCheck"
                         x-data="{ processing: false }" x-on:form-processing-started="processing = true" x-on:form-processing-finished="processing = false">
@@ -106,8 +114,7 @@
                 @php($import = $r['import'])
                 <div class="pos-mu" @if ($r['active']) wire:poll.3s="refreshStatus" @endif>
                     @if ($r['checking'])
-                        <x-pos.step-wait icon="heroicon-o-arrow-path" title="Checking your workbook"
-                            text="Each worksheet is read and every row is checked, in the order the worksheets run. This page updates by itself; you can also leave and come back from Recent uploads." />
+                        @include('filament.imports.workbook-check-live', ['live' => $r['live'], 'import' => $import])
                     @elseif ($import->status === 'failed' && $import->imported_at === null)
                         <x-pos.step-banner tone="blocked" title="The workbook could not be checked" :sub="$import->error">
                             <x-slot name="aside"><x-filament::button icon="heroicon-m-arrow-path" wire:click="uploadAgain">Upload a corrected workbook</x-filament::button></x-slot>

@@ -87,7 +87,7 @@ await step('validate', async () => {
     console.log('    toast:', (await toasts(pay)).join(' / '));
     await shot(s, pay, 'hr-admin/60-pay-09-validate-blocked', { ...P, deck: [3, 7, 9, 11], screen: 'Payroll run › Validate', action: 'Validate (executed)',
         expected: 'Refused: "Not allowed — N employee(s) have blocking exceptions. Fix the inputs and recalculate." Approve and Finalize never appear while blocking exceptions remain',
-        status: 'DISABLED BY SAFETY OR COMMERCIAL GATES', prereq: 'Statutory rules verified (0 of 24 today); PAN, bank account and attendance inputs complete',
+        status: 'DISABLED BY SAFETY OR COMMERCIAL GATES', prereq: 'Statutory rules verified (none today); PAN, bank account and attendance inputs complete',
         callouts: [{ sel: '.fi-no-notification', n: 1, label: 'Blocking message' }] });
 });
 

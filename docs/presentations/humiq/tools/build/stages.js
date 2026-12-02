@@ -107,7 +107,7 @@ const STAGES = [
     S({ id: 26, name: 'Go-live readiness and approval', owner: 'Customer sponsor and Markedge', mode: 'Blocked (defect or gate)',
         inputs: 'UAT sign-off, reconciliation, open defects, release gate', nav: 'Platform readiness (operator); outside HumIQ (approval)',
         configure: 'Go/no-go meeting', outcome: 'Written go-live approval', verify: 'Release gate GO and customer sign-off', evidence: 'Signed approval',
-        errors: 'Going live while the release gate is NO-GO', deps: 'Release gate (10 of 14 gates blocked today)', accept: 'GO decision recorded by both parties' }),
+        errors: 'Going live while the release gate is NO-GO', deps: 'Release gate (10 of 14 gates blocked and 1 failing today)', accept: 'GO decision recorded by both parties' }),
     S({ id: 27, name: 'Post-go-live monitoring and support handover', owner: 'Markedge support and platform operations', mode: 'Operator action in HumIQ',
         inputs: 'Hypercare plan, contacts', nav: 'Platform › Operations (queues, failed jobs); Platform audit trail; Delivery log',
         configure: 'Daily checks during hypercare; hand over to support', outcome: 'Stable operation', verify: 'No failed jobs; tickets within SLA', evidence: 'Hypercare log, handover checklist',

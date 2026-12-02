@@ -387,9 +387,15 @@ components.posFormReview = (mode = 'edit', scope = 'changes') => ({
             if (saved && component?.el?.contains?.(this.$root)) succeed(() => setTimeout(() => { if (!this.form.querySelector('.fi-fo-field-wrp-error-message, [data-validation-error]')) { this.baseline = this.read(); this.touched = false; this.refresh(); } }, 300));
         });
     },
+    // A secret is a password field, or a field whose own name ends in a secret word (password, client_secret, api_token,
+    // password_confirmation). A setting that only starts with one is not: password_min_length, password_expiry_days and
+    // an SSO token_endpoint were shown as •••• on Review (2026-12-02).
     secret(w) {
-        const name = [...w.querySelectorAll('input,textarea,select')].map((i) => `${i.type} ${i.getAttribute('wire:model') ?? ''} ${i.id}`).join(' ');
-        return /password|secret|token|api[_-]?key|client[_-]?secret/i.test(name);
+        return [...w.querySelectorAll('input,textarea,select')].some((i) => {
+            if (i.type === 'password') return true;
+            const name = (i.getAttribute('wire:model') || i.getAttribute('wire:model.live') || i.id || '').split('.').pop();
+            return /(^|[_-])(password|secret|token|api[_-]?key)([_-]confirmation)?$/i.test(name);
+        });
     },
     text(el) {
         return (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -934,6 +940,20 @@ document.addEventListener('keydown', (e) => {
         root.style.setProperty('--pos-header-fold', `${full - compact}px`);
         root.style.setProperty('--pos-header-h', `${compact}px`);
         root.style.setProperty('--pos-pinned-h', `${(bar?.offsetHeight ?? 0) + area + (list ? header?.offsetHeight ?? 0 : compact)}px`);
+        // 2026-12-02: a table wider than its box with its row actions named (CSS then shows them as icons, named in a
+        // tooltip). Measured with the names shown, so compacting the actions never flips the decision back.
+        boxes.forEach((box) => {
+            const table = box.querySelector('.fi-ta-table');
+            box.removeAttribute('data-pos-wide');
+            const wideNamed = !!table && table.offsetWidth > box.clientWidth + 1;
+            box.toggleAttribute('data-pos-wide', wideNamed);
+            if (wideNamed) {
+                box.querySelectorAll('.fi-ta-row > td:last-child > .fi-ta-actions > .fi-link').forEach((action) => {
+                    const name = action.textContent.trim();
+                    if (name && !action.title) action.title = name;
+                });
+            }
+        });
         (list ? [] : boxes).forEach((box) => {
             const table = box.querySelector('.fi-ta-table');
             const head = table?.querySelector(':scope > thead');

@@ -5,6 +5,7 @@ namespace App\Domain\Integration\Services;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Models\ApiKey;
 use App\Domain\Integration\Support\IpAllowlist;
 use App\Domain\Organisation\Enums\ActiveStatus;
@@ -210,7 +211,7 @@ final class ApiKeys
     private function authorise(User $actor): void
     {
         if (! $actor->hasPermission('api_key.manage')) {
-            throw new RuntimeException('This needs api_key.manage.');
+            throw new RuntimeException(('This needs '.PermissionName::phrase('api_key.manage').'.'));
         }
     }
 }

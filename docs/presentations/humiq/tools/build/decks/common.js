@@ -1,7 +1,7 @@
 // Content shared by several decks: release status, training environment, known defects, help.
 'use strict';
 
-const SOURCE_GATE = 'docs/saas/SaaS-Final-Release-Gate.md (decision NO-GO, re-verified 13 October 2026 at 7314f7d)';
+const SOURCE_GATE = 'docs/saas/SaaS-Final-Release-Gate.md (decision NO-GO, re-verified 2 December 2026 at 0ee6dc1a)';
 
 /** Simple status slide for end-user decks. */
 function statusSimple(d, extra = [], ask = 'Who has used an HR self-service portal before?') {
@@ -22,18 +22,18 @@ function statusSimple(d, extra = [], ask = 'Who has used an HR self-service port
 function statusDetailed(d, eyebrow = 'Release status') {
     d.table({
         title: 'Release gate: NO-GO until these are resolved', eyebrow,
-        intro: 'Status as written in the release gate document. Ten of fourteen gates are blocked by owner decisions, external parties or missing infrastructure.',
+        intro: 'Status as written in the release gate document. Ten of fourteen gates are blocked by owner decisions, external parties or missing infrastructure; gate 1 also fails on open dependency advisories.',
         columns: ['#', 'Gate', 'Gate status', 'Remaining dependency'],
         colW: [0.45, 4.1, 2.75, 4.83],
         rows: [
-            ['1', 'Application and architecture integrity', 'PASS (workstation)', 'Repeat the full suites in staging'],
+            ['1', 'Application and architecture integrity', 'PASS (suites) / FAIL (dependencies)', 'Update packages with open advisories; full suites at the release candidate, then staging'],
             ['2', 'Credential exposure and repository remediation', 'BLOCKED', 'Owner: rotation confirmation, repository visibility (O-1 to O-3)'],
-            ['3', 'Authentication and operator MFA', 'BLOCKED', 'Operators enrol MFA in the target environment (O-14, O-7)'],
+            ['3', 'Authentication and operator MFA', 'BLOCKED', 'Operators enrol MFA in the target; the demo organisation at release (O-14, O-7)'],
             ['4', 'Independent security review', 'BLOCKED', 'Engage a reviewer; triage and retest findings (O-4)'],
-            ['5', 'Statutory verification and gratuity', 'BLOCKED', '0 of 24 rules verified; gratuity not implemented (O-5, O-12, O-18)'],
+            ['5', 'Statutory verification and gratuity', 'BLOCKED', '0 of 62 rule versions verified; gratuity built, specialist view pending (O-5, O-12, O-18)'],
             ['6', 'Data protection, retention, legal holds', 'PASS (controls) / BLOCKED (policy)', 'Retention decisions with counsel (D8); privacy review'],
             ['7', 'Backup, restore and disaster recovery', 'BLOCKED', 'Recovery objectives and an isolated target (O-6, O-7)'],
-            ['8', 'Hosting, monitoring and on-call', 'BLOCKED', 'Environment, alerting, on-call (O-7, O-10, O-11)'],
+            ['8', 'Hosting, monitoring and on-call', 'BLOCKED', 'A server exists but was not chosen through O-7; alerting, on-call (O-7, O-10, O-11)'],
             ['9', 'Signup and tenant provisioning', 'PASS (disabled) / BLOCKED (activation)', 'Only if self-service signup is wanted at launch (D10)'],
             ['10', 'Billing, tax and payment controls', 'PASS (disabled) / BLOCKED (activation)', 'Only for paid billing (B-4, B-7, B-8, B-9)'],
             ['11', 'Tenant deletion and offboarding', 'PASS (disabled) / BLOCKED (activation)', 'Retention decisions, register disk, review (D8)'],
@@ -42,7 +42,7 @@ function statusDetailed(d, eyebrow = 'Release status') {
             ['14', 'Deployment, rollback, post-deployment checks', 'BLOCKED', 'Rehearse in staging; authorise (O-7 to O-9)'],
         ],
         rowsPerSlide: 7, fontSize: 12,
-        notes: `SOURCE: ${SOURCE_GATE}; owner actions in docs/saas/SaaS-Final-Owner-Action-Register.md.\nSAY: The application passes its automated suites on the workstation, but release is blocked by decisions and infrastructure, not by code alone.\nAVOID: describing any gate as resolved. Nothing in this training changes a gate.`,
+        notes: `SOURCE: ${SOURCE_GATE}; owner actions in docs/saas/SaaS-Final-Owner-Action-Register.md.\nSAY: The application passes its automated suites on the workstation; release is blocked by decisions, infrastructure and open dependency advisories.\nAVOID: describing any gate as resolved. Nothing in this training changes a gate.`,
     });
 }
 

@@ -16,6 +16,7 @@ use App\Domain\Enterprise\Services\CurrencyRates;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Support\Csv\SpreadsheetCell;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -517,7 +518,7 @@ final class IncrementCalculator
     public function errorCsv(CompensationCycle $cycle, User $actor): string
     {
         if (! $actor->hasPermission('compensation.cycles')) {
-            throw new CompensationRuleViolation('This needs compensation.cycles.');
+            throw new CompensationRuleViolation(('This needs '.PermissionName::phrase('compensation.cycles').'.'));
         }
         if (! $this->scopes->allows($actor, $cycle)) {
             throw new CompensationRuleViolation('That record is outside your organisation scope.');

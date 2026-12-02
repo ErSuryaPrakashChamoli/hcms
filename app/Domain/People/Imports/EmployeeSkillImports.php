@@ -10,6 +10,7 @@ use App\Domain\Employment\Imports\RowImports;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\People\Actions\ChangeProfileSkillAction;
 use App\Domain\People\Models\PersonSkill;
 use App\Domain\People\Models\Skill;
@@ -99,7 +100,7 @@ final class EmployeeSkillImports extends RowImports
         $historyChanges = $history !== [] && ! $this->sameHistory($employee, $skill, $history);
         $refusals = array_filter([
             $onFile === null || $profileChanges !== [] ? $this->refusal($import, $employee, $onFile === null ? 'employee.create' : 'employee.update') : null,
-            $historyChanges && ! ($this->uploader($import)?->hasPermission('skills.manage') ?? false) ? 'An assessed or target level needs skills.manage.' : null,
+            $historyChanges && ! ($this->uploader($import)?->hasPermission('skills.manage') ?? false) ? ('An assessed or target level needs '.PermissionName::phrase('skills.manage').'.') : null,
         ]);
         if ($refusals !== []) {
             return ['action' => 'error', 'errors' => array_values($refusals), 'employee_id' => $employeeId];
@@ -149,14 +150,14 @@ final class EmployeeSkillImports extends RowImports
                 ['Level', 'No', 'The profile level: one of '.implode(', ', array_map(fn ($code, $label) => "{$code} ({$label})", array_keys(SkillProficiencies::options()), SkillProficiencies::options())).'.', SkillProficiencies::default() ?? 'intermediate'],
                 ['Years of experience', 'No', 'Whole years, 0 to 60.', '4'],
                 ['Last used on', 'No', 'YYYY-MM-DD, DD-MM-YYYY or DD/MM/YYYY; not in the future.', ''],
-                ['Assessed level', 'No', 'A level of the skill\'s own scale (its value or label), shown on the Employee 360 Skills tab as "Imported". Needs skills.manage.', '3'],
-                ['Target level', 'No', 'The level the employee should reach, on the same scale; gaps are worked out from it. Needs skills.manage.', '4'],
+                ['Assessed level', 'No', ('A level of the skill\'s own scale (its value or label), shown on the Employee 360 Skills tab as "Imported". Needs '.PermissionName::phrase('skills.manage').'.'), '3'],
+                ['Target level', 'No', ('The level the employee should reach, on the same scale; gaps are worked out from it. Needs '.PermissionName::phrase('skills.manage').'.'), '4'],
             ],
             'notes' => [
                 'A skill is on a profile once: a row for a skill already on the employee\'s profile updates it; any other row adds it.',
                 'Blank cells keep what is on file. Nothing is removed by an upload.',
                 'An assessed or target level adds an "Imported" entry to the skill history (never verified; a manager\'s or a verified level still counts first). The same level again changes nothing.',
-                'Profile changes need employee.create (adding) or employee.update (changing) within your organisation scope; they are audited and shown on the employee\'s timeline.',
+                ('Profile changes need '.PermissionName::phrase('employee.create').' (adding) or '.PermissionName::phrase('employee.update').' (changing) within your organisation scope; they are audited and shown on the employee\'s timeline.'),
                 ReferenceGuide::NOTE,
             ],
         ];

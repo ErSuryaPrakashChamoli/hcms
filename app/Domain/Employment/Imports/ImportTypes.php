@@ -95,7 +95,7 @@ final class ImportTypes
             AttendanceSheetImports::TYPE => app(AttendanceSheetImports::class)->register($path, $originalName, $user, (string) ($options['month'] ?? AttendanceSheetImports::currentMonth()), $mode, (string) ($options['blank_days'] ?? 'calculate')),
             PunchImports::TYPE => app(PunchImports::class)->register($path, $originalName, $user),
             // Master uploads: an Excel workbook of several worksheets (WorkbookImports).
-            default => WorkbookCatalogue::isType($type) ? app(WorkbookImports::class)->register((string) WorkbookCatalogue::keyOf($type), $path, $originalName, $user, null, ['mode' => $mode->value]) : app(RowImportTypes::TYPES[$type][0])->register($path, $originalName, $user, null, array_filter(['mode' => $mode->value] + $options, fn ($v) => $v !== null && $v !== [])),
+            default => WorkbookCatalogue::isType($type) ? app(WorkbookImports::class)->register((string) WorkbookCatalogue::keyOf($type), $path, $originalName, $user, null, ['mode' => $mode->value] + array_intersect_key($options, ['checksum' => true])) : app(RowImportTypes::TYPES[$type][0])->register($path, $originalName, $user, null, array_filter(['mode' => $mode->value] + $options, fn ($v) => $v !== null && $v !== [])),
         };
     }
 

@@ -2,6 +2,7 @@
 
 use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Services\SalaryRevisions;
+use App\Domain\Compensation\Support\CompensationSegment;
 use App\Domain\Compliance\Models\CompanyStatutoryProfile;
 use App\Domain\Compliance\Services\StatutoryEngine;
 use App\Domain\Compliance\Support\StateLevies;
@@ -14,6 +15,7 @@ use App\Filament\Resources\Employees\Pages\ViewEmployee;
 use App\Filament\Support\Compensation\SalaryChangeWizard;
 use App\Livewire\Compensation\CurrentSalary;
 use Filament\Facades\Filament;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
 require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
@@ -185,6 +187,32 @@ it('estimates employee PF beside employer PF from the draft rule, marked as a dr
     // The breakup the Current salary card shows: both PF lines, and take-home after them.
     $pay = app(SalaryRevisions::class)->breakup($segment, app(SalaryProposalPreview::class)->for($employee->refresh(), $segment));
     expect($pay['deductions'])->toHaveKey('PF_EE')->and($pay['employer'])->toHaveKey('PF_ER')->and($pay['provisional'])->toBeTrue();
+});
+
+it('keeps a deduction made only in some months out of the monthly take-home, and names it with its months instead', function () {
+    // 2026-12-02: Revise salary (worked out for December, when Karnataka's LWF falls) showed 50 less take-home than
+    // Rewards › Breakup for the same salary. Payroll still deducts LWF in its month.
+    $employee = salariedEmployee(480000);
+    $segment = app(SalaryRevisions::class)->inForce($employee, today());
+    $from = fn (string $date) => new CompensationSegment($segment->compensation, Carbon::parse($date), $segment->to, $segment->components, $segment->parameters, $segment->ctcMode);
+    $november = app(SalaryProposalPreview::class)->figures($employee, $from('2026-11-01'))['estimate'];
+    $december = app(SalaryProposalPreview::class)->figures($employee, $from('2026-12-01'))['estimate'];
+
+    expect($december['take_home'])->toBe($november['take_home'])
+        ->and(collect($december['employee'])->pluck('code')->all())->not->toContain('LWF_EE')
+        ->and(collect($december['employer'])->pluck('code')->all())->not->toContain('LWF_ER')
+        ->and($december['schemes']['LWF']['state'])->toBe('periodic')
+        ->and($december['schemes']['LWF']['text'])->toContain('Deducted only in Dec')->toContain('not in the monthly figures')
+        ->and($december['periodic']['LWF']['employee'])->toBeGreaterThan(0.0)
+        ->and($december['complete'])->toBeTrue()
+        ->and($november['schemes']['LWF']['state'])->toBe('not_due');
+
+    // The salary comparison says so in its notes.
+    $notes = app(SalaryRevisions::class)->compare($employee, null, $from('2026-12-01'))['notes'];
+    expect(collect($notes)->contains(fn (string $n) => str_contains($n, 'deducted only in Dec')))->toBeTrue();
+
+    // Payroll for December still deducts it.
+    expect(($this->calc)($employee->refresh(), 2026, 12)->amount('LWF_EE'))->toBeGreaterThan(0.0);
 });
 
 it('shows the gratuity provision over and above CTC by default, and takes it out of the balancing component when the company keeps it inside CTC', function () {

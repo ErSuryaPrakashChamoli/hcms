@@ -5,6 +5,7 @@ namespace App\Domain\Learning\Services;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Learning\Models\LearningEnrolment;
 use App\Domain\Learning\Models\LearningEvidence;
 use App\Domain\Performance\Services\PerformanceRelationships;
@@ -46,7 +47,7 @@ final class LearningEvidenceService
     public function review(LearningEvidence $evidence, bool $accept, ?string $note, User $actor): LearningEvidence
     {
         if (! $actor->hasPermission('learning.certificates') && ! $actor->hasPermission('learning.manage')) {
-            throw new RuntimeException('Reviewing evidence needs learning.certificates.');
+            throw new RuntimeException(('Reviewing evidence needs '.PermissionName::phrase('learning.certificates').'.'));
         }
         if ($this->relationships->forUser($actor)?->id === $evidence->employee_id) {
             throw new RuntimeException('Learners cannot review their own evidence.');

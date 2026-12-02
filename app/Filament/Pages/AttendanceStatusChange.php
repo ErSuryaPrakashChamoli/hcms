@@ -8,6 +8,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Experience\BulkOperations\ChangeAttendanceStatusOperation;
 use App\Domain\Experience\Services\BulkOperations;
 use App\Domain\Experience\Services\BulkRuns;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Filament\Resources\AttendanceOverrides\AttendanceOverrideResource;
 use App\Filament\Resources\BulkRuns\BulkRunResource;
@@ -219,7 +220,7 @@ class AttendanceStatusChange extends RegisterTablePage
 
         return app(BulkOperations::class)->allows(auth()->user(), ChangeAttendanceStatusOperation::KEY)
             ? 'More than '.BulkRuns::confirmOver().' employees: it runs as a bulk run in the background (People → Bulk runs lists each employee).'
-            : 'More than '.BulkRuns::confirmOver().' employees need the bulk run right (bulk.run): select fewer employees.';
+            : 'More than '.BulkRuns::confirmOver().(' employees need the bulk run right ('.PermissionName::phrase('bulk.run').'): select fewer employees.');
     }
 
     private function dateLabel(mixed $date): string

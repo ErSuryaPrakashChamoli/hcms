@@ -157,6 +157,23 @@ type with `parent_id`, `sheet` and `stage` (migration `2027_02_07_100001`).
 2. **Check** (queued, `RunWorkbookImport` phase `check`): `inspect` stages each populated worksheet and matches its
    columns. A worksheet is *blocked*, with the reason, when its columns cannot be matched, its header repeats a
    column, or the person may not make that upload. Then `validate` checks every row in run order, as described above.
+   **Live status (2026-12-02, `Workbooks\CheckProgress`).** The check notes where it stands on the upload
+   (`options.check`, written quietly: no audit entry, no import event): queued → opening the workbook → reading
+   worksheet *n* of *m* → checking worksheet *n* of *m* → done, with rows found, rows read and checked, start / last
+   activity / finish times and the seconds it took. The page shows it with a Refresh button, a meter, uploaded / started
+   / time taken / time left / last activity, and the steps. Time left comes from the check's own pace once 15 % is
+   done, before that from the organisation's earlier checks (median seconds per row, rows per KB; default 0.05 s per
+   row). **Stuck checks are named:** queued for `waiting_alert_seconds` (60) without a worker → "Not started yet", saying
+   whether a worker is running at all (`Support\Observability\QueueHeartbeat`: every worker notes Looping /
+   JobProcessing in the cache at most every 30 s) or busy; no activity for 10 minutes (or 3× what its worksheet should
+   take) → "stopped responding". The uploader can then **check it here** (in the request, workbooks up to
+   `check_here_max_kb`, 2 MB) or **queue it again** (`WorkbookImports::restartCheck`). Each check carries a token
+   (`RunWorkbookImport::$token`): a replaced attempt stops at its next step (`CheckSuperseded`) and its `failed()`
+   leaves the upload alone; a cache lock runs one check of an upload at a time. **The same file is not taken twice**
+   while its first copy is checked (MD5 checksum kept as `options.checksum`, or name + size): the upload step lists
+   the person's checks in progress and a second upload of the same file opens the first. Recent uploads shows the
+   status in words next to the file (Checking · Checking worksheet 3 of 16 · about 1 min left / Waiting for worker /
+   Check stopped), refreshes itself every 5 s while a check or run is in progress, and has a Refresh button.
 3. **Review**: counts (to add, update, skip, waiting, errors), each worksheet in run order and the error workbook.
    Rows that may be people already on file are decided on the Employees worksheet's own upload (Open).
 4. **Approve** (`approve`): refused while a worksheet is blocked, rows await a decision, nothing would change, or the
@@ -311,7 +328,7 @@ is not specific to workbooks and is worth profiling on MySQL.
 - A worksheet whose rows await a person's decision at run time (possible duplicates that appeared after approval) is
   failed with that reason; its dependants' rows then fail on their missing references.
 - **Locally there is no queue worker for this project.** Run `php artisan queue:work`, or set
-  `HUMIQ_WORKBOOK_QUEUE=false`.
+  `HUMIQ_WORKBOOK_QUEUE=false`. Without a worker the check page says so after a minute and offers "Check it here now".
 
 ## 11. Deploying
 

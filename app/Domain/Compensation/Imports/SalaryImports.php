@@ -24,6 +24,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Enterprise\Services\CurrencyRates;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Payroll\Contracts\PayrollClosureReader;
 use App\Domain\Payroll\Models\SalaryComponent;
@@ -113,7 +114,7 @@ final class SalaryImports
     public function register(string $path, string $originalName, User $user, ?string $reason = null, ImportMode $mode = ImportMode::Both): EmployeeImport
     {
         if (! self::allowed($user)) {
-            throw new RuntimeException('Uploading salaries needs compensation.cycles and compensation.propose.');
+            throw new RuntimeException(('Uploading salaries needs '.PermissionName::phrase('compensation.cycles').' and '.PermissionName::phrase('compensation.propose').'.'));
         }
         $disk = config('humiq.documents.disk', 'local');
         if (! Storage::disk($disk)->exists($path)) {
@@ -736,7 +737,7 @@ final class SalaryImports
             return;
         }
         if (! self::allowed($user)) {
-            throw new RuntimeException('Uploading salaries needs compensation.cycles and compensation.propose.');
+            throw new RuntimeException(('Uploading salaries needs '.PermissionName::phrase('compensation.cycles').' and '.PermissionName::phrase('compensation.propose').'.'));
         }
     }
 
@@ -746,7 +747,7 @@ final class SalaryImports
             throw new RuntimeException('Only the person who uploaded a salary file works on it.');
         }
         if (! self::allowed($user)) {
-            throw new RuntimeException('Uploading salaries needs compensation.cycles and compensation.propose.');
+            throw new RuntimeException(('Uploading salaries needs '.PermissionName::phrase('compensation.cycles').' and '.PermissionName::phrase('compensation.propose').'.'));
         }
     }
 

@@ -130,6 +130,43 @@ What to expect on production:
 To take the demo off a server, a platform operator suspends the Demo Group tenant on the Tenants page (tenant deletion
 stays off); stop passing `--demo`.
 
+### Shared demo sign-ins and the nightly reset (2026-12-02)
+
+The demo sign-ins are shared: a business developer gives them to prospects. So that one visitor can never lock the others
+out:
+
+- **Locked sign-ins.** The password, e-mail address and authenticator of every `demo.local` account in Demo Group cannot
+  be changed, and the account cannot be deleted. Account security shows "Shared demo sign-in" instead of the password
+  and authenticator settings. Admin › Users leaves out the temporary-password, reset-link and delete actions and shows
+  the address read-only. These accounts are also never asked to set up an authenticator or replace an expired password,
+  whatever the tenant's security policy says. Their status is not locked: exits and login rules are part of the demo.
+  Accounts a visitor creates are ordinary accounts. To switch the lock off: `HUMIQ_DEMO_LOCK_ACCOUNTS=false`.
+- **Nightly reset.** Every night at 03:00 India time, `humiq:demo:reset` empties Demo Group and builds it again from the
+  starting data. Everything visitors changed or added (people, settings, uploads, accounts) is gone by morning. The
+  tenant keeps its id and everything the platform holds about it. Every demo sign-in gets `HUMIQ_DEMO_PASSWORD` again;
+  without that setting the reset refuses to run. The reset takes two to four minutes and is recorded on the platform audit
+  trail ("Demo organisation reset").
+
+  It never touches another tenant, an unmarked tenant at `demo`, a closed one, or one under a legal hold. It also stops
+  before deleting anything while a kept record (the platform's, another tenant's) still points into the demo.
+
+```bash
+# Reset it now (asks first; --force does not)
+php artisan humiq:demo:reset
+
+# .env settings (defaults shown; unset, the nightly reset is on in production only)
+HUMIQ_DEMO_LOCK_ACCOUNTS=true
+HUMIQ_DEMO_NIGHTLY_RESET=true
+HUMIQ_DEMO_RESET_AT=03:00
+HUMIQ_DEMO_RESET_TIMEZONE=Asia/Kolkata
+```
+
+The reset runs from the scheduler (the `schedule:run` cron line, §1). If it fails, the demo stays as it was, unless the
+rebuild after the wipe is what failed; then run the command above again. The cause is in the application log.
+
+Not locked: mail a visitor sends to a real address (for example an invitation they type in) is really sent. Give
+prospects the Manager or Employee sign-ins, and keep the administrator sign-in for demos you run yourself.
+
 ## 4. Checks after a deploy
 
 ```bash
@@ -150,6 +187,7 @@ tail -n 100 storage/logs/laravel.log
 | A changed `.env` value is ignored | `php artisan config:cache` |
 | A new permission is missing from roles | `php artisan humiq:sync-permissions` |
 | Jobs stuck after a deploy | `php artisan queue:restart` (the supervisor starts fresh workers) |
+| A master upload stays on "Waiting for the background worker" / "No background worker is running" | no queue worker runs: `sudo supervisorctl status` (or `systemctl status <worker unit>`), start it as `www-data` (§2). Check: `php artisan queue:monitor database:default` shows the backlog; the page's "Check it here now" gets a single small workbook through meanwhile |
 | Retry failed jobs once the cause is fixed | `php artisan queue:retry all` |
 | The deploy failed half-way, site in maintenance | fix the cause, run `./deploy.sh --yes` again; `php artisan up` only when code, assets and database match |
 | An operator lost their authenticator | `php artisan humiq:mfa:reset <email> --reason="..."` |

@@ -41,7 +41,7 @@ const STATUS = {
     'UNABLE TO VERIFY': { fill: 'EEEFF2', text: HEX.grey, short: 'Unable to verify', tiny: 'Unable to verify' },
 };
 const W = 13.333, H = 7.5, MX = 0.6;
-const RELEASE_LINE = 'Release gate: NO-GO (10 of 14 gates blocked, re-verified 13 Oct 2026). Not yet generally available.';
+const RELEASE_LINE = 'Release gate: NO-GO (10 of 14 gates blocked, 1 failing, re-verified 2 Dec 2026). Not yet generally available.';
 
 // ---------------------------------------------------------------- manifest + images
 let MANIFEST = null;

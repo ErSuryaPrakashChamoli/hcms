@@ -14,6 +14,7 @@ use App\Domain\Experience\BulkOperations\ChangeHolidayOperation;
 use App\Domain\Experience\Services\BulkOperations;
 use App\Domain\Experience\Services\BulkRuns;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\EmploymentType;
@@ -460,7 +461,7 @@ class HolidayChanges extends RegisterTablePage
 
         return app(BulkOperations::class)->allows(auth()->user(), ChangeHolidayOperation::KEY)
             ? 'More than '.BulkRuns::confirmOver().' employees: it runs as a bulk run in the background (People → Bulk runs lists each employee).'
-            : 'More than '.BulkRuns::confirmOver().' employees need the bulk run right (bulk.run): choose fewer employees.';
+            : 'More than '.BulkRuns::confirmOver().(' employees need the bulk run right ('.PermissionName::phrase('bulk.run').'): choose fewer employees.');
     }
 
     /**

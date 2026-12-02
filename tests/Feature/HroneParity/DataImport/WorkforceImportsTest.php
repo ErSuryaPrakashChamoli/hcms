@@ -6,6 +6,7 @@ use App\Domain\Employment\Imports\CustomFieldValueImports;
 use App\Domain\Employment\Imports\ImportCatalogue;
 use App\Domain\Employment\Imports\ImportTypes;
 use App\Domain\Employment\Imports\RowImportTypes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\People\Actions\ChangeFamilyMemberAction;
 use App\Domain\People\Actions\ChangeNominationsAction;
@@ -120,7 +121,7 @@ it('keeps to the chosen intent and to the rights of the family action', function
     $clerk = tenantUser($this->tenant, ['employee.import', 'employee.update', 'employee.view']);
     $this->actingAs($clerk);
     $import = di2Stage(FamilyMemberImports::TYPE, $csv, 'both', [], $clerk);
-    expect(di2Actions($import))->toBe(['update', 'error'])->and(di2Errors($import, 2))->toContain('This needs employee.create');
+    expect(di2Actions($import))->toBe(['update', 'error'])->and(di2Errors($import, 2))->toContain('This needs '.PermissionName::phrase('employee.create'));
     di2Run($import, $clerk);
     expect(PersonFamilyMember::query()->where('name', 'Kiran Rao')->value('occupation'))->toBe('Doctor')
         ->and(PersonFamilyMember::query()->where('name', 'Uma Rao')->exists())->toBeFalse();
@@ -245,7 +246,7 @@ it('loads profile skills through the profile skill action and imported levels in
     $clerk = tenantUser($this->tenant, ['employee.import', 'employee.update', 'employee.create', 'employee.view']);
     $this->actingAs($clerk);
     $refused = di2Stage(EmployeeSkillImports::TYPE, "Employee code,Skill,Level,Assessed level\nEMP2,SQL,beginner,2\nEMP2,PHP,beginner,\n", 'both', [], $clerk);
-    expect(di2Actions($refused))->toBe(['error', 'create'])->and(di2Errors($refused, 1))->toContain('needs skills.manage');
+    expect(di2Actions($refused))->toBe(['error', 'create'])->and(di2Errors($refused, 1))->toContain('needs '.PermissionName::phrase('skills.manage'));
 });
 
 it('loads employee other details as each custom field\'s type through the custom field engine', function () {

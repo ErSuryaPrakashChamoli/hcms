@@ -7,8 +7,8 @@ product was renamed PeopleOS → HumIQ (branch `production` at `bc02a603` plus t
 seeded disposable database, and the slide text was rewritten to match the new screens. No application code or
 configuration was changed.
 
-HumIQ is **not yet generally available**: the release gate is NO-GO (10 of 14 gates blocked, re-verified
-13 October 2026; see `docs/saas/SaaS-Final-Release-Gate.md`). Every deck says so. None of the training work changes a gate.
+HumIQ is **not yet generally available**: the release gate is NO-GO (10 of 14 gates blocked, 1 failing,
+re-verified 2 December 2026; see `docs/saas/SaaS-Final-Release-Gate.md`). Every deck says so. None of the training work changes a gate.
 
 ## At a glance (1 December 2026)
 

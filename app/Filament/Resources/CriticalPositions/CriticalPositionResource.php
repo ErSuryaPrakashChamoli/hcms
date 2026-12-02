@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CriticalPositions;
 
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Designation;
 use App\Domain\Succession\Models\CriticalPosition;
 use App\Domain\Succession\Models\CriticalPositionAssessment;
@@ -116,7 +117,7 @@ class CriticalPositionResource extends Resource
                     ->schema([Textarea::make('reason')->required()->maxLength(500)])
                     ->action(fn (CriticalPosition $record, array $data) => TalentActions::run(fn () => app(CriticalPositions::class)->retire($record, $data['reason'], auth()->user()), 'Critical position retired')),
             ])
-            ->emptyStateHeading('No critical positions')->emptyStateDescription('People with succession.manage designate roles as critical and record why.');
+            ->emptyStateHeading('No critical positions')->emptyStateDescription(('People with '.PermissionName::phrase('succession.manage').' designate roles as critical and record why.'));
     }
 
     public static function getPages(): array

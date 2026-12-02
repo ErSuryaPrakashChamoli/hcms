@@ -7,6 +7,7 @@ use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Talent\Events\TalentEvent;
 use App\Domain\Talent\Models\TalentAssessment;
 use App\Domain\Talent\Models\TalentAssessmentModel;
@@ -28,7 +29,7 @@ final class TalentAssessments
     public function publishModel(TalentAssessmentModel $model, array $dimensions, ?User $actor = null): TalentAssessmentModelVersion
     {
         if ($actor !== null && ! $actor->hasPermission('talent.manage')) {
-            throw new RuntimeException('Assessment models are configured with talent.manage.');
+            throw new RuntimeException(('Assessment models are configured with '.PermissionName::phrase('talent.manage').'.'));
         }
         if ($dimensions === []) {
             throw new RuntimeException('A model needs at least one dimension.');
@@ -69,7 +70,7 @@ final class TalentAssessments
     public function draft(Employee $employee, TalentAssessmentModelVersion $version, array $ratings, ?string $rationale, ?string $confidentialNotes, User $actor, ?int $reviewItemId = null, ?TalentAssessment $corrects = null, ?string $correctionReason = null): TalentAssessment
     {
         if (! $actor->hasPermission('talent.assess') || ! $this->access->inScope($actor, $employee->id) || $this->access->self($actor, $employee->id)) {
-            throw new RuntimeException('Talent assessments are recorded with talent.assess, within scope, never about yourself.');
+            throw new RuntimeException(('Talent assessments are recorded with '.PermissionName::phrase('talent.assess').', within scope, never about yourself.'));
         }
         $allowed = $version->allowed();
         if (array_diff(array_keys($ratings), array_keys($allowed)) !== [] || array_diff(array_keys($allowed), array_keys($ratings)) !== []) {
@@ -128,7 +129,7 @@ final class TalentAssessments
     public function updateProfile(Employee $employee, array $data, ?int $expectedVersion, User $actor): TalentProfile
     {
         if (! $this->access->mayManageTalent($actor, $employee->id)) {
-            throw new RuntimeException('Talent profiles are maintained with talent.manage within scope.');
+            throw new RuntimeException(('Talent profiles are maintained with '.PermissionName::phrase('talent.manage').' within scope.'));
         }
 
         return DB::transaction(function () use ($employee, $data, $expectedVersion, $actor) {

@@ -16,6 +16,7 @@ use App\Domain\Employment\Services\SensitiveAccessAuditor;
 use App\Domain\Enterprise\Services\CurrencyRates;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Letters\Services\Letters;
 use App\Domain\Payroll\Contracts\SalaryArrearsWriter;
 use App\Domain\Payroll\Services\SalaryProposalPreview;
@@ -210,7 +211,7 @@ final class SalaryChangeWizard
     {
         $user = auth()->user();
         if (! $user->can('viewSensitive', $record)) {
-            return [Text::make('Statutory details need employee.sensitive.view. Payroll applies what Employee 360 holds (PF, ESI, PT, LWF and the tax regime); ask HR to check them before the salary takes effect.')];
+            return [Text::make(('Statutory details need '.PermissionName::phrase('employee.sensitive.view').'. Payroll applies what Employee 360 holds (PF, ESI, PT, LWF and the tax regime); ask HR to check them before the salary takes effect.'))];
         }
         $detail = $record->statutoryDetail()->first();
         $html = '<dl class="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2" data-statutory-summary>'
@@ -218,7 +219,7 @@ final class SalaryChangeWizard
             .'</dl>'.($detail === null ? '<p class="mt-2 text-sm text-warning-600">No statutory details on file: payroll applies PF, PT and LWF by default (PT and LWF where the state has them).</p>' : '');
         $schema = [Text::make(new HtmlString($html))];
         if (! $user->can('updateSensitive', $record)) {
-            return [...$schema, Text::make('Changing statutory details needs employee.sensitive.update.')];
+            return [...$schema, Text::make(('Changing statutory details needs '.PermissionName::phrase('employee.sensitive.update').'.'))];
         }
         $levies = app(StateLevies::class);
         $context = self::statutoryContext($record);
@@ -683,7 +684,7 @@ final class SalaryChangeWizard
             $change = DB::transaction(function () use ($record, $data, $user) {
                 if ((bool) ($data['change_statutory'] ?? false)) {
                     if (! $user->can('updateSensitive', $record)) {
-                        throw new RuntimeException('Changing statutory details needs employee.sensitive.update.');
+                        throw new RuntimeException(('Changing statutory details needs '.PermissionName::phrase('employee.sensitive.update').'.'));
                     }
                     app(ChangeStatutoryApplicabilityAction::class)->handle($record, array_intersect_key($data, array_flip(ChangeStatutoryApplicabilityAction::FIELDS)), $user, (string) ($data['statutory_reason'] ?? ''));
                 }

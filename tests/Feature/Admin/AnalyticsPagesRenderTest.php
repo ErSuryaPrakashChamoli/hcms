@@ -9,6 +9,7 @@ use App\Filament\Resources\Reports\Pages\CreateReport;
 use App\Filament\Resources\Reports\Pages\ViewReport;
 use App\Filament\Resources\Reports\ReportResource;
 use App\Filament\Widgets\ReportChart;
+use Filament\Forms\Components\Select;
 use Livewire\Livewire;
 
 require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
@@ -52,6 +53,18 @@ it('builds a report through the form and exports it', function () {
 
     Livewire::test(ViewReport::class, ['record' => $report->id])->assertOk()->callAction('export')->assertFileDownloaded();
     expect($report->runs()->count())->toBe(1);
+});
+
+it('offers the dataset\'s fields to group by, filter on, chart and sort by in the report wizard', function () {
+    actAsTenant($this->tenant);
+    $offers = fn (string $value) => fn (Select $field): bool => array_key_exists($value, $field->getOptions());
+
+    // 2026-12-02: these lists were empty (the dataset was read from the Livewire component, not from the form).
+    Livewire::test(CreateReport::class)
+        ->fillForm(['dataset' => 'employees', 'definition' => ['filters' => [['field' => null, 'operator' => 'equals']]]])
+        ->assertFormFieldExists('definition.group_by', checkFieldUsing: $offers('department'))
+        ->assertFormFieldExists('definition.visualization.x', checkFieldUsing: $offers('department'))
+        ->assertFormFieldExists('definition.sort.field', checkFieldUsing: $offers('department'));
 });
 
 it('explains a shared chart report the viewer may open but not run, instead of failing on its chart', function () {

@@ -17,7 +17,7 @@ AVAILABLE ONLY AFTER CONFIGURATION · DISABLED BY SAFETY OR COMMERCIAL GATES · 
 
 | # | Claim (as stated in the decks) | Status | Evidence | Decks |
 |---|---|---|---|---|
-| A1 | The release gate is NO-GO; 10 of 14 gates are blocked; re-verified 13 Oct 2026 | — (gate wording: BLOCKED) | Doc: `docs/saas/SaaS-Final-Release-Gate.md` (Decision; Gates table; Re-verification log) | All |
+| A1 | The release gate is NO-GO; 10 of 14 gates are blocked and 1 fails; re-verified 2 Dec 2026 | — (gate wording: BLOCKED) | Doc: `docs/saas/SaaS-Final-Release-Gate.md` (Decision; Gates table; Re-verification log) | All |
 | A2 | HumIQ is not yet generally available | — | Doc: release gate; `docs/reports/implementation-status.md` release context | All |
 | A3 | Public signup, live payments and tenant deletion are switched off | DISABLED BY SAFETY OR COMMERCIAL GATES | Screenshots `platform-admin/95-pl-10-signups`, `95-pl-19-payments`, `95-pl-24-offboarding`; Doc: release gate rows 9–11 | 4, 5, 8, 9, 10 |
 | A4 | Commercial plans, subscriptions and entitlements run in shadow mode: nothing enforced or billed; no plan or price shipped | DISABLED BY SAFETY OR COMMERCIAL GATES | Screenshots `95-pl-11` to `95-pl-20`; Doc: `docs/architecture/saas-4-plans.md`, `saas-6-subscriptions.md` | 5, 9 |

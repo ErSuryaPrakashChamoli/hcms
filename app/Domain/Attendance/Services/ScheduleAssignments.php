@@ -7,6 +7,7 @@ use App\Domain\Attendance\Models\WorkScheduleAssignment;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +26,7 @@ final class ScheduleAssignments
     public function assign(Employee $employee, WorkSchedule $schedule, CarbonInterface|string $from, ?string $reason, User $actor): WorkScheduleAssignment
     {
         if (! $actor->hasPermission(self::PERMISSION) || ! app(AccessScopes::class)->allows($actor, $employee)) {
-            throw new RuntimeException('Assigning a work schedule needs attendance.manage for this employee.');
+            throw new RuntimeException(('Assigning a work schedule needs '.PermissionName::phrase('attendance.manage').' for this employee.'));
         }
         $from = Carbon::parse($from)->startOfDay();
 

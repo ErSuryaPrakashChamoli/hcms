@@ -11,6 +11,7 @@ use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Models\UserInvitation;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Notifications\Jobs\DeliverNotification;
 use App\Domain\Notifications\Models\NotificationDelivery;
@@ -84,7 +85,7 @@ final class BulkInvitations
         $roles = $mode === 'new' ? array_values(array_unique(array_filter(array_map('intval', (array) ($data['roles'] ?? []))))) : [];
         if ($roles !== []) {
             if (! $actor->hasPermission('user.assign_roles')) {
-                throw new RuntimeException('Giving roles needs the user.assign_roles permission.');
+                throw new RuntimeException(('Giving roles needs the '.PermissionName::of('user.assign_roles').' permission.'));
             }
             $found = Role::query()->whereKey($roles)->get();
             if ($found->count() !== count($roles)) {

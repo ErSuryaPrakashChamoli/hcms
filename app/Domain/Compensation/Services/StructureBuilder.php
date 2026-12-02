@@ -9,6 +9,7 @@ use App\Domain\Compensation\Support\PlainEnglishRules;
 use App\Domain\Compensation\Support\StructureRules;
 use App\Domain\Enterprise\Services\CurrencyRates;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Payroll\Contracts\PayrollClosureReader;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Services\FormulaEngine;
@@ -495,7 +496,7 @@ final class StructureBuilder
     public function save(array $state, ?SalaryStructure $structure, User $actor, bool $submit = false): SalaryStructureVersion
     {
         if (! $actor->hasPermission('compensation.configure')) {
-            throw new CompensationRuleViolation('Building salary structures needs compensation.configure.');
+            throw new CompensationRuleViolation(('Building salary structures needs '.PermissionName::phrase('compensation.configure').'.'));
         }
         $name = trim((string) ($state['name'] ?? ''));
         if ($name === '') {

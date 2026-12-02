@@ -10,6 +10,7 @@ use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Department;
 use App\Domain\Organisation\Models\EmploymentType;
 use App\Domain\Organisation\Models\Grade;
@@ -39,7 +40,7 @@ final class CompensationAnalytics
     public function summary(User $viewer, array $filters = [], ?string $asOf = null): array
     {
         if (! $viewer->hasPermission('compensation.analytics') && ! $viewer->hasPermission('compensation.view')) {
-            throw new CompensationRuleViolation('This needs compensation.analytics.');
+            throw new CompensationRuleViolation(('This needs '.PermissionName::phrase('compensation.analytics').'.'));
         }
         $asOf = Carbon::parse($asOf ?? now())->toDateString();
         $min = max(1, (int) config('humiq.compensation.analytics_min_group', 5));

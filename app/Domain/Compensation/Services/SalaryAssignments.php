@@ -15,6 +15,7 @@ use App\Domain\Enterprise\Services\CurrencyRates;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -203,7 +204,7 @@ final class SalaryAssignments
     public function refusal(Employee $employee, User $actor): ?string
     {
         if (! $actor->hasPermission('compensation.propose')) {
-            return 'This needs compensation.propose.';
+            return 'This needs '.PermissionName::phrase('compensation.propose').'.';
         }
         if ($employee->user_id !== null && (int) $employee->user_id === (int) $actor->id) {
             return 'No one proposes their own compensation.';

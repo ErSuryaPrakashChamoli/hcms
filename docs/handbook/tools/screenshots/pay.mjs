@@ -27,13 +27,15 @@ const scrollToTop = async (page, locator, offset = 110) => {
 if (want('01')) try {
   const page = await open(s, 'payroll', '/admin/payroll-control-room');
   const main = page.locator('main');
+  // 1 is the banner at the top: payroll cannot be finalised while the statutory rules in force are unverified.
   const m = await annotate(page, [
-    { loc: main.getByRole('button', { name: 'Run payroll' }).or(main.getByRole('link', { name: 'Run payroll' })).first(), n: 1 },
-    { loc: main.getByRole('button', { name: 'Pay cycle' }).or(main.getByRole('link', { name: 'Pay cycle' })).first(), n: 2 },
-    { loc: main.locator('.fi-header, header').getByRole('link', { name: 'Compliance control room' }).or(main.getByRole('button', { name: 'Compliance control room' })).first(), n: 3 },
-    { loc: main.locator('.pos-step-stats').first(), n: 4 },
-    { loc: main.locator('.fi-section').filter({ hasText: 'Payroll for' }).first(), n: 5 },
-    { loc: main.locator('.fi-section').filter({ hasText: 'Before you run payroll' }).first().locator('.fi-section-header').first(), n: 6 },
+    { loc: main.getByText('Payroll cannot be finalised yet', { exact: false }).first().locator('xpath=ancestor::*[contains(@class,"pos-step-banner")][1]'), n: 1 },
+    { loc: main.getByRole('button', { name: 'Run payroll' }).or(main.getByRole('link', { name: 'Run payroll' })).first(), n: 2 },
+    { loc: main.getByRole('button', { name: 'Pay cycle' }).or(main.getByRole('link', { name: 'Pay cycle' })).first(), n: 3 },
+    { loc: main.locator('.fi-header, header').getByRole('link', { name: 'Compliance control room' }).or(main.getByRole('button', { name: 'Compliance control room' })).first(), n: 4 },
+    { loc: main.locator('.pos-step-stats').first(), n: 5 },
+    { loc: main.locator('.fi-section').filter({ hasText: 'Payroll for' }).first(), n: 6 },
+    { loc: main.locator('.fi-section').filter({ hasText: 'Before you run payroll' }).first().locator('.fi-section-header').first(), n: 7 },
   ]);
   check('01', m);
   await shot(page, 'pay-01-payroll-control-room');
@@ -62,9 +64,10 @@ if (want('03')) try {
   await page.close();
 } catch (e) { fail('03', e); }
 
-// 04 + 05 The employees table of the run (wide window, so the Issues column is not hidden) and one Breakdown.
+// 04 + 05 The employees table of the run at the usual width: the table scrolls sideways and its pinned row actions show
+// as icons (their names in tooltips); and one Breakdown.
 if (want('04')) try {
-  const page = await open(s, 'payroll', '/admin/payroll-runs/1', { width: 1920, height: 1000 });
+  const page = await open(s, 'payroll', '/admin/payroll-runs/1', { width: 1440, height: 1000 });
   for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, 1200); await page.waitForTimeout(1200); }
   const table = page.locator('.fi-ta').filter({ hasText: 'Paid days' }).first();
   await table.waitFor({ timeout: 60_000 });
@@ -280,7 +283,13 @@ if (want('14')) try {
 
 // 16 Statutory registrations.
 if (want('16')) try {
-  const page = await open(s, 'admin', '/admin/statutory-registrations', { width: 2200, height: 1000 });
+  const page = await open(s, 'admin', '/admin/statutory-registrations', { width: 1440, height: 1000 });
+  // At 1440 px the table scrolls sideways: scroll it to its last columns (Verification) and point at the Verify icon, so
+  // its tooltip shows the action's name.
+  await page.locator('main .fi-ta-content').first().evaluate((e) => { e.scrollLeft = e.scrollWidth; });
+  await settle(page, 600);
+  await page.getByRole('button', { name: 'Verify' }).first().hover();
+  await page.waitForTimeout(900);
   const m = await annotate(page, [
     { loc: page.getByRole('button', { name: 'New registration' }).first(), n: 1 },
     { loc: page.locator('td .fi-badge', { hasText: 'unverified' }).first(), n: 2 },
@@ -355,7 +364,7 @@ if (want('18')) try {
 
 // 20 Compensation changes list.
 if (want('20')) try {
-  const page = await open(s, 'admin', '/admin/compensation-changes', { width: 1920, height: 1000 });
+  const page = await open(s, 'admin', '/admin/compensation-changes', { width: 1440, height: 1000 });
   const m = await annotate(page, [
     { loc: page.locator('th', { hasText: 'Status' }).first(), n: 1 },
     { loc: page.locator('th', { hasText: 'Proposed CTC' }).first(), n: 2 },

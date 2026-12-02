@@ -15,6 +15,7 @@ use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Performance\Contracts\PerformanceOutcomesReader;
 use App\Domain\Workforce\Services\ChecksOrganisationScope;
 use App\Domain\Workforce\Services\OrganisationDimensions;
@@ -419,7 +420,7 @@ final class CompensationCycles
         }
         $isPreparer = (int) $cycle->prepared_by === (int) $actor->id;
         if (! $isPreparer && ! $actor->hasPermission('compensation.approve')) {
-            throw new CompensationRuleViolation('This needs compensation.approve (or being the preparer).');
+            throw new CompensationRuleViolation(('This needs '.PermissionName::phrase('compensation.approve').' (or being the preparer).'));
         }
 
         return $this->step($cycle, ['draft', 'submitted', 'under_review', 'approved'], 'cancelled', $actor, AuditAction::Cancelled, function (CompensationCycle $cycle) use ($actor, $reason, $isPreparer) {

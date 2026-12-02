@@ -58,7 +58,7 @@ the code during the final review; *writer* = observed by the chapter writer in t
 | F41 | Medium | Leave | Encashments are recorded by HR only, with no amount and no payroll posting. | time writer (code) | time writer |
 | F42 | Low | Attendance | Employees cannot withdraw an attendance correction (regularisation). | time writer (code) | time writer |
 | F43 | Low | Leave | Hourly leave, sandwich rules and a calendar grid view are not available. | time writer (code) | time writer |
-| F44 | High | Reports (significant) | Report builder: on New/Edit report the field lists for Filters, Group by, aggregation field, Chart axis/value and Sort by are empty. `$get('dataset', true)` resolves an absolute path `dataset`, but the form state lives under `data.` so it returns null (the Fields list, which uses a relative `$get('dataset')`, works). Editing a starter report shows no grouping. | app/Filament/Support/ReportBuilderSchema.php:25 (confirmed by reading the code); ins writer reproduced live | ins writer + orchestrator |
+| F44 | High | Reports (significant) | Report builder: on New/Edit report the field lists for Filters, Group by, aggregation field, Chart axis/value and Sort by are empty. `$get('dataset', true)` resolves an absolute path `dataset`, but the form state lives under `data.` so it returns null (the Fields list, which uses a relative `$get('dataset')`, works). Editing a starter report shows no grouping. **Fixed 2 Dec 2026:** the dataset and calculated fields are read by absolute path from the form root (`ReportBuilderSchema`); Group by, filters, aggregation, chart axis/value and sort list the dataset's fields (test in AnalyticsPagesRenderTest). | app/Filament/Support/ReportBuilderSchema.php:25 (confirmed by reading the code); ins writer reproduced live | ins writer + orchestrator |
 | F45 | Medium | Roles / Analytics | Executive role can open Reports but has no dataset permission: dataset list empty; HR overview dashboard tiles show "You cannot report on the … dataset." | ins writer (live) | ins writer |
 | F46 | Medium | Reports | Scheduled runs use the report owner's access; starter reports have no owner, so their scheduled runs fail; notices are in-app only; only the owner can download a scheduled export. | ins writer (code) | ins writer |
 
@@ -66,7 +66,7 @@ the code during the final review; *writer* = observed by the chapter writer in t
 
 1. **F25** — capture `$svc` in the Map columns action (`use ($svc)`): unblocks employee and punch imports, which customers need for onboarding.
 2. **F38** — read the Apply-on-behalf form state through the action's schema instead of `mountedActions[0]->getFormData()`.
-3. **F44** — use a relative `$get('dataset')` (or `data.dataset`) in the report builder so filter/group/sort lists fill.
+3. **F44** — use a relative `$get('dataset')` (or `data.dataset`) in the report builder so filter/group/sort lists fill. **Fixed 2 Dec 2026.**
 4. **F17** — give the notification delivery a string-compatible source id (or map UUID subjects) so Give feedback succeeds and HR is notified; add a MySQL test.
 5. **F37, F29** — limit API key scopes to the issuer's permissions; extend the Change Centre to settings/flags and block self-approval.
 6. **F3, F4, F45** — correct the role templates (Performance Admin permissions, Auditor without webhook.manage, Executive dataset access) via the template_keys mechanism.

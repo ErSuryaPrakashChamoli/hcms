@@ -7,6 +7,7 @@ use App\Domain\Employment\Imports\EmployeeImportRow;
 use App\Domain\Employment\Imports\EmployeeImports;
 use App\Domain\Employment\Imports\ImportGovernance;
 use App\Domain\Employment\Imports\ImportTypes;
+use App\Domain\Employment\Imports\Workbooks\CheckProgress;
 use App\Domain\Employment\Imports\Workbooks\DependencyPlanner;
 use App\Domain\Employment\Imports\Workbooks\WorkbookCatalogue;
 use App\Domain\Employment\Imports\Workbooks\WorkbookImports;
@@ -20,6 +21,7 @@ use Filament\Pages\Page;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
@@ -180,6 +182,8 @@ class MasterImport extends Page implements HasSchemas
         return [
             'import' => $import,
             'checking' => WorkbookImports::checking($import),
+            // Where the background check stands: stage, times, time left, and whether it is stuck (CheckProgress).
+            'live' => WorkbookImports::checking($import) ? CheckProgress::view($import) : null,
             'sheets' => array_map(fn (array $s) => $s + ['url' => $s['child_model'] !== null ? RecentUploads::urlFor($s['child_model']) : null], $sheets),
             'blocked' => WorkbookImports::blockedSheets($import),
             'warnings' => (array) ($import->options['warnings'] ?? []),
@@ -275,6 +279,14 @@ class MasterImport extends Page implements HasSchemas
             ->latest('id')->limit(50)->get()->filter(fn (EmployeeImport $i) => $user !== null && WorkbookImports::maySee($user, $i))->take(8)->values()->all();
     }
 
+    /** @return list<EmployeeImport> this person's uploads of the chosen workbook still being checked (shown on the upload step) */
+    public function inProgress(): array
+    {
+        $user = auth()->user();
+
+        return $this->workbook === null || $user === null ? [] : WorkbookImports::inProgress($user, $this->workbook)->all();
+    }
+
     public function urlFor(EmployeeImport $import): string
     {
         return static::getUrl(['upload' => $import->getKey()]);
@@ -283,7 +295,7 @@ class MasterImport extends Page implements HasSchemas
     public static function statusLabel(EmployeeImport $import): string
     {
         return match (true) {
-            WorkbookImports::checking($import) => 'Checking',
+            WorkbookImports::checking($import) => 'Checking · '.CheckProgress::line($import),
             $import->status === 'validated' => 'Checked',
             $import->status === 'approved' => 'Approved',
             $import->status === 'importing' => 'Importing',
@@ -317,8 +329,23 @@ class MasterImport extends Page implements HasSchemas
         $state = $this->form->getState();
         $name = $state['original_name'] ?? null;
         $name = (string) (is_array($name) ? (reset($name) ?: basename((string) $state['file'])) : ($name ?? basename((string) $state['file'])));
+        $path = (string) $state['file'];
+        $disk = Storage::disk(EmployeeImports::disk());
+        $checksum = rescue(fn () => $disk->checksum($path), null, false);
+        $size = (int) rescue(fn () => $disk->size($path), 0, false);
+        // The same file while its first copy is still being checked: follow that one rather than checking it twice.
+        $same = WorkbookImports::inProgress(auth()->user(), $this->workbook)->first(fn (EmployeeImport $i) => ($checksum !== null && ($i->options['checksum'] ?? null) === $checksum)
+            || ($i->original_name === $name && (int) $i->size_bytes === $size));
+        if ($same !== null) {
+            rescue(fn () => $disk->delete($path), null, false);
+            Notification::make()->warning()->title('This workbook is already being checked')->persistent()
+                ->body('You uploaded the same file at '.$same->created_at?->copy()->setTimezone(CheckProgress::zone())->format('H:i').' and it is still being checked, so it was not taken again. Its live status is below.')->send();
+            $this->redirect(static::getUrl(['upload' => $same->getKey()]), navigate: true);
+
+            return;
+        }
         try {
-            $import = ImportTypes::register(WorkbookCatalogue::type($this->workbook), (string) $state['file'], $name, auth()->user(), ['mode' => (string) ($state['mode'] ?? 'both')]);
+            $import = ImportTypes::register(WorkbookCatalogue::type($this->workbook), $path, $name, auth()->user(), array_filter(['mode' => (string) ($state['mode'] ?? 'both'), 'checksum' => $checksum]));
             app(WorkbookImports::class)->queueCheck($import);
         } catch (RuntimeException $e) {
             Notification::make()->danger()->title('The workbook could not be taken')->body($e->getMessage())->persistent()->send();
@@ -385,8 +412,42 @@ class MasterImport extends Page implements HasSchemas
         return self::streamFile($path, Str::slug(pathinfo((string) $import->original_name, PATHINFO_FILENAME)).'-errors.xlsx');
     }
 
-    /** wire:poll while the workbook is checked or imported. */
+    /** wire:poll while the workbook is checked or imported, and the Refresh button: the page reads the upload again. */
     public function refreshStatus(): void {}
+
+    /** No background worker took the check (or it stopped part-way): check the workbook here, in this request. */
+    public function checkHere(): void
+    {
+        $this->restartCheck(true);
+    }
+
+    /** The check stopped part-way, or waits too long: queue it again for the background worker. */
+    public function checkAgain(): void
+    {
+        $this->restartCheck(false);
+    }
+
+    private function restartCheck(bool $here): void
+    {
+        $import = $this->current();
+        abort_unless((int) $import->uploaded_by === (int) auth()->id(), 403);
+        if (! WorkbookImports::checking($import)) {
+            return;
+        }
+        try {
+            $import = app(WorkbookImports::class)->restartCheck($import, $here);
+        } catch (RuntimeException $e) {
+            Notification::make()->warning()->title('Not started again')->body($e->getMessage())->send();
+
+            return;
+        }
+        match (true) {
+            ! $here => Notification::make()->info()->title('Queued again')->body('The check starts from the beginning as soon as the background worker takes it.')->send(),
+            $import->status === 'failed' => Notification::make()->danger()->title('The workbook could not be checked')->body((string) $import->error)->send(),
+            WorkbookImports::checking($import) => Notification::make()->warning()->title('The check is running elsewhere')->body('Another check of this workbook took over; this page follows it.')->send(),
+            default => Notification::make()->success()->title('Checked')->body('Every row was checked. Review the result below.')->send(),
+        };
+    }
 
     // ---- internals -------------------------------------------------------------------------------------------------
 

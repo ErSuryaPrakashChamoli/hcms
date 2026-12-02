@@ -5,6 +5,7 @@ namespace App\Domain\Integration\Services;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Exceptions\IntegrationRejected;
 use App\Domain\Integration\Models\ApiKey;
 use App\Domain\Integration\Models\IntegrationSystem;
@@ -126,7 +127,7 @@ final class IntegrationSystems
     private function authorise(User $actor): void
     {
         if (! $actor->hasPermission('integration.manage')) {
-            throw new IntegrationRejected('This needs integration.manage.', 'forbidden', 403);
+            throw new IntegrationRejected(('This needs '.PermissionName::phrase('integration.manage').'.'), 'forbidden', 403);
         }
     }
 }

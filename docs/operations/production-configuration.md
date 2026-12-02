@@ -248,12 +248,20 @@ knowledge, announcements, exits, expenses, recognition and notifications. It run
 php artisan db:seed --class='Database\Seeders\Demo\DemoOrganisationSeeder' --force   # or ./deploy.sh --demo
 ```
 
-- Idempotent: safe on every deploy; records people changed in the demo stay as they are.
+- Idempotent: safe on every deploy; records people changed in the demo stay as they are until the nightly reset.
 - Every account is on `demo.local` and shares `HUMIQ_DEMO_PASSWORD` (12+ characters; unset, each run generates one
   and prints it). Each run sets every demo account to that password, so changing the value rotates them.
 - Production never mails a reserved, undeliverable domain (`SuppressUndeliverableMail`), so nothing bounces.
 - `humiq:readiness` keeps the FAIL line "No demo or test sign-in accounts" while the demo can sign in, on purpose.
 - It refuses a tenant at the address `demo` that it did not create (`metadata.demo_organisation`).
 - It creates no platform operator.
+- **Shared sign-ins (2026-12-02).** The demo's `demo.local` accounts cannot have their password, e-mail address or
+  authenticator changed, or be deleted (`HUMIQ_DEMO_LOCK_ACCOUNTS`, default on). They are never sent to set up an
+  authenticator or replace an expired password. Only the demo seeders and the reset change them
+  (`App\Domain\Platform\Support\DemoOrganisation`).
+- **Nightly reset (2026-12-02).** `humiq:demo:reset` empties the tenant and builds it again every night at 03:00 India
+  time (`HUMIQ_DEMO_NIGHTLY_RESET`, unset = production only; `HUMIQ_DEMO_RESET_AT`, `HUMIQ_DEMO_RESET_TIMEZONE`). It
+  uses the tenant-deletion inventory, keeps the tenant row and Markedge's records, and needs `HUMIQ_DEMO_PASSWORD`. It
+  refuses an unmarked, closed or held tenant, and it stops before deleting anything a kept record still references.
 
-Sign-ins and the full command list: [deploy-commands.md](deploy-commands.md).
+Sign-ins, the reset and the full command list: [deploy-commands.md](deploy-commands.md) §3.

@@ -245,7 +245,7 @@ final class SalaryProposalPreview
         $otherDeductions = (float) ($preview['totals']['deductions'] ?? 0);
         $out = ['month' => Carbon::create((int) $period->year, (int) $period->month, 1)->format('M Y'), 'schemes' => [], 'employee' => [], 'employer' => [],
             'employee_total' => 0.0, 'employer_total' => 0.0, 'gross' => $gross, 'other_deductions' => $otherDeductions, 'take_home' => null, 'complete' => false,
-            'provisional' => false, 'note' => null, 'gratuity' => $this->gratuity($preview, $on)];
+            'provisional' => false, 'note' => null, 'gratuity' => $this->gratuity($preview, $on), 'periodic' => []];
 
         if (($preview['errors'] ?? []) !== []) {
             $out['note'] = 'The breakup has errors, so no deductions are estimated.';
@@ -268,6 +268,11 @@ final class SalaryProposalPreview
         $states = ['PT' => $context->ptState, 'LWF' => $context->lwfState];
         $levy = ['PT' => 'professional tax', 'LWF' => 'labour welfare fund'];
         $used = [];
+        // 2026-12-02: a deduction made only in some months (LWF; professional tax where a state collects it half-yearly) is
+        // kept out of the monthly figures even in a month it falls in, and named with its months and amounts instead. The
+        // take-home of a breakup is then the same whichever month it is worked out for (Revise salary showed 68,750 in
+        // December, Rewards › Breakup 68,800, for one salary). Payroll deducts it in its months as before.
+        $periodic = [];
         foreach (self::SCHEMES as $scheme => [$label, $code, $parameter]) {
             $state = $states[$scheme] ?? null;
             $where = $state !== null ? ($this->levies->name($state) ?? $state) : null;
@@ -310,6 +315,8 @@ final class SalaryProposalPreview
             if ($months !== null && ! in_array($month, $months, true)) {
                 $out['schemes'][$scheme]['state'] = 'not_due';
                 $out['schemes'][$scheme]['text'] = 'Deducted only in '.collect($months)->map(fn ($m) => Carbon::create(2000, $m, 1)->format('M'))->implode(', ').' ('.$rule->label().($verified ? '' : ', a draft').').';
+            } elseif ($months !== null && count(array_unique($months)) < 12) {
+                $periodic[$scheme] = ['label' => $label, 'months' => array_values(array_unique($months)), 'rule' => $rule->label(), 'verified' => $verified, 'employee' => 0.0, 'employer' => 0.0];
             }
         }
 
@@ -342,6 +349,11 @@ final class SalaryProposalPreview
                     continue;
                 }
                 $entry = ['code' => $line['code'], 'name' => $line['name'], 'scheme' => $scheme, 'amount' => round((float) $line['amount'], 2)];
+                if (isset($periodic[$scheme])) {
+                    $periodic[$scheme][$line['type'] === 'deduction' ? 'employee' : 'employer'] += $entry['amount'];
+
+                    continue;
+                }
                 if ($line['type'] === 'deduction') {
                     $out['employee'][] = $entry;
                 } elseif ($line['type'] === 'employer_contribution') {
@@ -358,6 +370,15 @@ final class SalaryProposalPreview
                 : collect($computation->lines)->firstWhere('code', 'ESI_EE')['basis']['eligibility_wages'] ?? null;
         }
 
+        foreach ($periodic as $scheme => $p) {
+            $when = collect($p['months'])->sort()->map(fn ($m) => Carbon::create(2000, $m, 1)->format('M'))->implode(', ');
+            $amounts = collect(['from the employee' => $p['employee'], 'by the employer' => $p['employer']])->filter(fn ($a) => $a > 0)
+                ->map(fn ($a, $who) => number_format($a, 0).' '.$who)->implode(' and ');
+            $out['schemes'][$scheme]['state'] = 'periodic';
+            $out['schemes'][$scheme]['text'] = "Deducted only in {$when}".($amounts !== '' ? ": {$amounts}" : '')
+                .' ('.$p['rule'].($p['verified'] ? '' : ', a draft').'), so it is not in the monthly figures.';
+            $out['periodic'][$scheme] = ['label' => $p['label'], 'months' => $p['months'], 'employee' => round($p['employee'], 2), 'employer' => round($p['employer'], 2)];
+        }
         $out['employee_total'] = round(array_sum(array_column($out['employee'], 'amount')), 2);
         $out['employer_total'] = round(array_sum(array_column($out['employer'], 'amount')), 2);
         $out['complete'] = collect($out['schemes'])->every(fn (array $s) => in_array($s['state'], self::SETTLED, true));
@@ -367,7 +388,7 @@ final class SalaryProposalPreview
     }
 
     /** Scheme states that leave nothing unknown about the month's deductions. */
-    public const SETTLED = ['estimated', 'not_applicable', 'not_due', 'not_levied', 'not_covered'];
+    public const SETTLED = ['estimated', 'not_applicable', 'not_due', 'periodic', 'not_levied', 'not_covered'];
 
     /**
      * The gratuity provision of the breakup (StructureFormulas: 15/26 of a month's wages under the Code, a twelfth of it

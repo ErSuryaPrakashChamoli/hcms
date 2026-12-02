@@ -453,8 +453,13 @@ it('shows the person\'s open time-office requests inside their own request forms
     rq1Loan($this->asha, 'pending');
     $ravi = rq1Employee('Ravi', $this->employeeTemplate);
 
-    $html = PendingRequestsPanel::render('time_office')->toHtml();
-    expect($html)->toContain('On duty · 24 Sep 2026')->toContain('Pending')->not->toContain('LN-0001')
+    // Each form lists its own kind only (2026-12-02: Fix my attendance listed pending leave as "requests of this kind").
+    $html = PendingRequestsPanel::render(['time_office.on_duty'])->toHtml();
+    expect($html)->toContain('On duty · 24 Sep 2026')->toContain('Pending')->not->toContain('LN-0001')->not->toContain('Leave')
+        ->and(PendingRequestsPanel::render(['attendance_regularisation'])->toHtml())->toContain('No open requests')
+        ->and(PendingRequestsPanel::render(['leave'])->toHtml())->not->toContain('On duty')
+        // No kind chosen yet on the time-office form: its own kinds, never leave or attendance corrections.
+        ->and(PendingRequestsPanel::render([])->toHtml())->toContain('On duty · 24 Sep 2026')
         ->and(PendingRequestsPanel::isOwn($this->asha))->toBeTrue()
         ->and(PendingRequestsPanel::isOwn($ravi))->toBeFalse()
         ->and(PendingRequestsPanel::isOwn(new Employee))->toBeFalse()

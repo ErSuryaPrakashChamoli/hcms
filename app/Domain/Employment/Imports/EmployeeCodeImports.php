@@ -7,6 +7,7 @@ use App\Domain\Employment\Exceptions\EmployeeCodeTakenException;
 use App\Domain\Employment\Imports\Concerns\WorkforceRows;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use RuntimeException;
 
 /**
@@ -105,7 +106,7 @@ final class EmployeeCodeImports extends RowImports
                 'Each row changes one employee\'s code. An employee and a new code may each appear once in a file.',
                 'A code held by another employee is refused, also when that employee changes code in the same file: to swap codes, give one employee a temporary code first, in an earlier file.',
                 'Payslips, letters and reports already issued keep the code printed on them. Systems that send the employee code (such as an attendance device without a device user id) must use the new code; set a device user id with the Employee settings upload to keep a device\'s id.',
-                'Needs employee.update within your organisation scope. Each change is audited and shown on the employee\'s timeline.',
+                ('Needs '.PermissionName::phrase('employee.update').' within your organisation scope. Each change is audited and shown on the employee\'s timeline.'),
             ],
         ];
     }

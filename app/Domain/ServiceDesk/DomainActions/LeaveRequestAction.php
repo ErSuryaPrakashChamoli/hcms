@@ -5,6 +5,7 @@ namespace App\Domain\ServiceDesk\DomainActions;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Support\ChangeOrigin;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Leave\Services\Leaves;
@@ -49,7 +50,7 @@ final class LeaveRequestAction extends BaseDomainAction
     {
         parent::authorizeRequest($requester, $employee, $source);
         if ($source === 'web' && ! $requester->hasPermission('leave.apply')) {
-            throw new ServiceDeskRuleViolation('This needs leave.apply.');
+            throw new ServiceDeskRuleViolation(('This needs '.PermissionName::phrase('leave.apply').'.'));
         }
     }
 

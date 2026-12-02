@@ -146,6 +146,15 @@ it('answers change questions read-only, inside the viewer organisation scope, wi
     $priyaEvents = AuditEvent::query()->where('entity_type', Employee::class)->where('entity_id', $this->priya->id)->get();
     Livewire::test(ListAuditEvents::class)->assertCanSeeTableRecords($priyaEvents)->assertCanNotSeeTableRecords($rahulEvents);
     $this->get(ChangeIntelligencePage::getUrl(['employee' => $this->priya->id]))->assertOk()->assertSee('Change intelligence');
+
+    // Opened for one employee, the Employee filter says who (2026-12-02: it said "Select an option" while filtering), and
+    // clearing it shows the other changes again.
+    $page = Livewire::withQueryParams(['employee' => $this->priya->id])->test(ChangeIntelligencePage::class);
+    expect((int) $page->get('tableFilters.scope.employee_id'))->toBe($this->priya->id);
+    $page->assertCanSeeTableRecords($priyaEvents)
+        ->assertSee($this->priya->employee_code)
+        ->removeTableFilters();
+    expect($page->get('tableFilters.scope.employee_id'))->toBeNull();
 });
 
 it('gates protected dashboard KPIs, fails closed on fields without a user, and suppresses small populations', function () {

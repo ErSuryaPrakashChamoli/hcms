@@ -6,6 +6,7 @@ use App\Domain\Employment\Actions\HireEmployeeAction;
 use App\Domain\Employment\Actions\TransferEmployeeAction;
 use App\Domain\Employment\Imports\ImportTypes;
 use App\Domain\Employment\Models\EmployeePosition;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Services\JvCodes;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Organisation\Models\Company;
@@ -144,7 +145,7 @@ it('D3: lets an uploader with only the create permission add masters, but not ch
     $this->actingAs(tenantUser($this->tenant, ['employee.import', 'organisation.create']));
     $import = di1Stage('regions', "Code,Name\nSOUTH,South\nNORTH,North zone\n");
     expect(di1Rows($import)[1]['action'])->toBe('create')
-        ->and(di1Rows($import)[2]['errors'])->toBe(['This row changes a record on file, which needs the organisation.update permission; you may only add new records.']);
+        ->and(di1Rows($import)[2]['errors'])->toBe(['This row changes a record on file, which needs the '.PermissionName::of('organisation.update').' permission; you may only add new records.']);
 
     $this->actingAs(tenantUser($this->tenant, ['employee.import', 'people_setup.create']));
     $levels = di1Stage('levels', "Code,Name,Rank\nL1,Associate,1\nM1,Manager,7\n");

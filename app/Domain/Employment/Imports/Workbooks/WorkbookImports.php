@@ -17,6 +17,7 @@ use App\Domain\Experience\Services\ScreenAccess;
 use App\Domain\Identity\Enums\UserStatus;
 use App\Domain\Identity\Models\User;
 use App\Support\Storage\ScratchSpace;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
@@ -49,6 +50,9 @@ final class WorkbookImports
         'new' => ['Add new records only', 'Rows for records already in HumIQ are skipped and listed.'],
         'update' => ['Update existing records only', 'Rows for records not in HumIQ yet are skipped and listed.'],
     ];
+
+    /** The check this instance is running (check()): its token, so a check replaced by a newer one stops at its next step. */
+    private ?string $checkToken = null;
 
     public function __construct(private readonly AuditRecorder $audit) {}
 
@@ -130,7 +134,7 @@ final class WorkbookImports
         $mode = ImportMode::tryFrom((string) ($options['mode'] ?? '')) ?? ImportMode::Both;
         $import = new EmployeeImport(['type' => WorkbookCatalogue::type($key), 'original_name' => $originalName, 'disk' => $disk, 'path' => $path,
             'size_bytes' => (int) Storage::disk($disk)->size($path), 'status' => 'uploaded', 'uploaded_by' => $user->getKey(),
-            'options' => ['workbook' => $key, 'mode' => $mode->value]]);
+            'options' => array_filter(['workbook' => $key, 'mode' => $mode->value, 'checksum' => $options['checksum'] ?? null], fn ($v) => $v !== null)]);
         $import->withAuditReason($reason)->save();
 
         return $import;
@@ -191,9 +195,13 @@ final class WorkbookImports
             $populated = array_intersect_key($definitions, $found);
             $plan = DependencyPlanner::plan($populated);
             $sheets = [];
+            $staged = 0;
+            $this->track($master, ['stage' => CheckProgress::STAGING, 'rows' => $total, 'sheets' => count($found), 'sheet' => null, 'sheet_no' => 0, 'rows_staged' => 0]);
             foreach (array_values($plan['order']) as $position => $title) {
                 $definition = $definitions[$title];
                 $info = $found[$title];
+                $this->track($master, ['sheet' => $title, 'sheet_no' => $position + 1, 'sheet_rows' => (int) $info['rows'], 'rows_staged' => $staged]);
+                $staged += (int) $info['rows'];
                 // position: the run order, kept with each worksheet (see sheetStates()).
                 $state = ['title' => $title, 'process' => $definition['process']['key'], 'type' => $definition['type'], 'label' => $definition['process']['label'],
                     'stage' => $plan['stages'][$title], 'position' => $position, 'after' => $plan['after'][$title], 'rows' => $info['rows'], 'child' => null, 'problem' => null, 'warnings' => []];
@@ -236,9 +244,18 @@ final class WorkbookImports
         $references = app(ImportReferences::class);
         $references->begin($master, checking: true);
         try {
-            foreach ($this->children($master) as $child) {
+            $children = $this->children($master);
+            $checked = 0;
+            foreach ($children as $i => $child) {
                 $title = (string) $child->sheet;
+                $this->track($master, ['stage' => CheckProgress::CHECKING, 'sheet' => $title, 'sheet_no' => $i + 1, 'check_sheets' => count($children),
+                    'sheet_rows' => (int) ($sheets[$title]['rows'] ?? 0), 'rows_checked' => $checked]);
+                $checked += (int) ($sheets[$title]['rows'] ?? 0);
                 if (! isset($definitions[$title], $sheets[$title]) || $sheets[$title]['problem'] !== null) {
+                    continue;
+                }
+                // A worksheet upload left by an attempt this check replaced is not this check's.
+                if (isset($sheets[$title]['child']) && (int) $sheets[$title]['child'] !== (int) $child->getKey()) {
                     continue;
                 }
                 $planned->forSheet($definitions[$title]['needs']);
@@ -267,35 +284,106 @@ final class WorkbookImports
 
     /**
      * Read and check a just-uploaded workbook in the background (RunWorkbookImport, phase "check"): a large workbook is
-     * never read inside a web request. The screen shows "checking" until the workbook is validated or failed.
+     * never read inside a web request. The screen shows where the check stands (CheckProgress) until the workbook is
+     * validated or failed. A check queued again replaces any earlier one still waiting (a new token).
      */
     public function queueCheck(EmployeeImport $master): EmployeeImport
     {
         $this->assert($master, ['uploaded', 'inspected', 'validated']);
-        $master->update(['error' => null, 'options' => array_merge($master->options ?? [], ['checking' => true])]);
-        if (config('humiq.imports.workbooks.queue', true)) {
-            RunWorkbookImport::dispatch((int) $master->getKey(), RunWorkbookImport::CHECK);
+        $queued = (bool) config('humiq.imports.workbooks.queue', true);
+        $check = CheckProgress::fresh($master, $queued ? 'queue' : 'here');
+        $master->update(['error' => null, 'options' => array_merge($master->options ?? [], ['checking' => true, 'check' => $check])]);
+        if ($queued) {
+            RunWorkbookImport::dispatch((int) $master->getKey(), RunWorkbookImport::CHECK, $check['token']);
         } else {
-            RunWorkbookImport::dispatchSync((int) $master->getKey(), RunWorkbookImport::CHECK);
+            RunWorkbookImport::dispatchSync((int) $master->getKey(), RunWorkbookImport::CHECK, $check['token']);
         }
 
         return $master->refresh();
     }
 
-    /** The check itself: read the worksheets, then check every row. A workbook that cannot be read says why. */
-    public function check(EmployeeImport $master): EmployeeImport
+    /**
+     * Start again a check that no worker picked up, or that stopped part-way (CheckProgress: waiting long, or stopped):
+     * queued again, or run here, in the request of the person who asked (for workbooks small enough). Either way it
+     * takes a new token, so the earlier attempt does nothing if a worker reaches it later.
+     */
+    public function restartCheck(EmployeeImport $master, bool $here): EmployeeImport
     {
-        if (! in_array($master->status, ['uploaded', 'inspected', 'validated'], true)) {
+        $this->assert($master, ['uploaded', 'inspected', 'validated']);
+        if (! self::checking($master)) {
             return $master;
         }
+        $live = CheckProgress::view($master);
+        if (! $live['waiting_long'] && ! $live['stopped']) {
+            throw new RuntimeException('The background worker has just started this check; it carries on by itself.');
+        }
+        if ($here && ! $live['can_check_here']) {
+            throw new RuntimeException('This workbook is too large to check on this page; it is queued again for the background worker instead.');
+        }
+        Cache::lock(self::checkLock($master))->forceRelease();
+        if (! $here) {
+            return $this->queueCheck($master);
+        }
+        $check = CheckProgress::fresh($master, 'here');
+        $master->update(['error' => null, 'options' => array_merge($master->options ?? [], ['checking' => true, 'check' => $check])]);
+        if ((int) ini_get('max_execution_time') > 0) {
+            @set_time_limit(600);
+        }
+        ignore_user_abort(true);
+
+        return $this->check($master->refresh(), $check['token']);
+    }
+
+    /**
+     * The check itself: read the worksheets, then check every row, noting how far it got (CheckProgress). A workbook
+     * that cannot be read says why. Only the latest check of an upload runs (its token), and one at a time (a lock).
+     */
+    public function check(EmployeeImport $master, ?string $token = null): EmployeeImport
+    {
+        // A check that already ended (checked here, or by another attempt) is not done again; a just-uploaded workbook
+        // checked directly (not queued) is.
+        if (! self::checking($master) && $master->status !== 'uploaded') {
+            return $master;
+        }
+        $current = $master->options['check']['token'] ?? null;
+        // A check queued before progress was kept carries no token; one a newer check replaced does nothing.
+        if ($token !== null && $current !== null && $token !== $current) {
+            return $master;
+        }
+        $lock = Cache::lock(self::checkLock($master), 3900);
+        if (! $lock->get()) {
+            return $master;
+        }
+        if ($current === null) {
+            $current = Str::random(20);
+            CheckProgress::mark($master, ['token' => $current, 'queued_at' => $master->updated_at?->toIso8601String()]);
+        }
+        $this->checkToken = $current;
+        $started = now();
+        $outcome = 'done';
         try {
+            $this->track($master, ['stage' => CheckProgress::READING, 'started_at' => $started->toIso8601String(), 'sheet' => null, 'sheet_no' => 0, 'rows_staged' => 0, 'rows_checked' => 0]);
             $this->validate($this->inspect($master));
+        } catch (CheckSuperseded) {
+            $outcome = 'replaced';
         } catch (RuntimeException $e) {
             $master->refresh()->update(['status' => 'failed', 'error' => Str::limit($e->getMessage(), 500)]);
+        } catch (Throwable $e) {
+            // Not the workbook's fault (a lost connection, a worker stopped): the job tries again; the screen shows it.
+            $outcome = 'retry';
+            rescue(fn () => CheckProgress::mark($master, ['problem' => class_basename($e)]), report: false);
+
+            throw $e;
         } finally {
-            $options = $master->refresh()->options ?? [];
-            unset($options['checking']);
-            $master->update(['options' => $options]);
+            $this->checkToken = null;
+            if ($outcome === 'done') {
+                $options = $master->refresh()->options ?? [];
+                unset($options['checking']);
+                $options['check'] = array_merge((array) ($options['check'] ?? []), ['stage' => CheckProgress::DONE, 'finished_at' => now()->toIso8601String(),
+                    'beat_at' => now()->toIso8601String(), 'seconds' => max(1, (int) $started->diffInSeconds(now(), true))] + ($master->status === 'failed' ? ['failed' => true] : []));
+                $master->update(['options' => $options]);
+            }
+            $lock->release();
         }
 
         return $master->refresh();
@@ -305,6 +393,37 @@ final class WorkbookImports
     public static function checking(EmployeeImport $master): bool
     {
         return (bool) ($master->options['checking'] ?? false) && in_array($master->status, ['uploaded', 'inspected', 'validated'], true);
+    }
+
+    /**
+     * This person's uploads of a workbook still being checked, newest first: the upload screen points at them, and the
+     * same file is not taken twice while its first copy is checked.
+     *
+     * @return Collection<int, EmployeeImport>
+     */
+    public static function inProgress(User $user, string $key): Collection
+    {
+        return EmployeeImport::query()->where('type', WorkbookCatalogue::type($key))->whereNull('parent_id')->where('uploaded_by', $user->getKey())
+            ->whereIn('status', ['uploaded', 'inspected', 'validated'])->where('created_at', '>=', now()->subDays(2))->latest('id')->limit(20)->get()
+            ->filter(fn (EmployeeImport $import) => self::checking($import))->values();
+    }
+
+    /** One check of an upload at a time. */
+    private static function checkLock(EmployeeImport $master): string
+    {
+        return 'workbook-check:'.$master->getKey();
+    }
+
+    /** Note how far the running check got; stop when a newer check replaced it. Outside check() it does nothing. */
+    private function track(EmployeeImport $master, array $changes): void
+    {
+        if ($this->checkToken === null) {
+            return;
+        }
+        if (CheckProgress::token($master) !== $this->checkToken) {
+            throw new CheckSuperseded;
+        }
+        CheckProgress::mark($master, $changes);
     }
 
     /** One approval for the whole workbook, under the strictest approval rule of its worksheets. */

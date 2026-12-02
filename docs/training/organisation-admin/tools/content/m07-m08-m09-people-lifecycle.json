@@ -3076,7 +3076,7 @@
         ""
       ],
       [
-        "\"The person who uploaded a document cannot verify it.\"",
+        "Verify and Reject are greyed out: \"You uploaded this document, so someone else verifies it.\"",
         "Uploader and verifier must be different people.",
         "Ask a colleague with document.verify.",
         ""

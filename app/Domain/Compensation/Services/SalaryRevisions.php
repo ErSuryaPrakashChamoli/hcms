@@ -254,6 +254,11 @@ final class SalaryRevisions
         if ($a['provisional'] ?? false) {
             $notes[] = 'Statutory amounts come from rule versions still waiting for verification: payroll checks them again before a month is finalised.';
         }
+        foreach ($a['periodic'] ?? [] as $p) {
+            $months = collect($p['months'])->sort()->map(fn ($m) => Carbon::create(2000, (int) $m, 1)->format('M'))->implode(', ');
+            $notes[] = "{$p['label']} is deducted only in {$months} (".number_format($p['employee'], 0).' from the employee'
+                .($p['employer'] > 0 ? ', '.number_format($p['employer'], 0).' by the employer' : '').'), so it is not in the monthly figures.';
+        }
         if ($b !== null && $before->compensation->structureId !== $after->compensation->structureId) {
             $notes[] = 'The salary structure changes, so some components appear on one side only.';
         }
@@ -341,7 +346,7 @@ final class SalaryRevisions
             'employer_over_total' => round(array_sum(array_column($groups['employer_over'], 'amount')), 2),
             'ctc_annual' => $ctcAnnual, 'ctc_monthly' => round($ctcAnnual / 12, 2), 'variable' => $segment->compensation->variableTargetAnnual,
             'complete' => (bool) ($estimate['complete'] ?? false), 'provisional' => (bool) ($estimate['provisional'] ?? false),
-            'gratuity' => $gratuity,
+            'gratuity' => $gratuity, 'periodic' => $estimate['periodic'] ?? [],
         ];
     }
 

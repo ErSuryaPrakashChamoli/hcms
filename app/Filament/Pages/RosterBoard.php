@@ -11,6 +11,7 @@ use App\Domain\Experience\BulkOperations\AssignShiftOperation;
 use App\Domain\Experience\BulkOperations\RemoveShiftOperation;
 use App\Domain\Experience\Services\BulkOperations;
 use App\Domain\Experience\Services\BulkRuns;
+use App\Domain\Identity\Support\PermissionName;
 use App\Filament\Resources\BulkRuns\BulkRunResource;
 use App\Filament\Resources\ShiftOverrides\ShiftOverrideResource;
 use App\Filament\Support\EmployeeFilters;
@@ -583,7 +584,7 @@ class RosterBoard extends RegisterTablePage
 
         return app(BulkOperations::class)->allows(auth()->user(), $operation)
             ? 'More than '.BulkRuns::confirmOver().' employees: it runs as a bulk run in the background (People → Bulk runs lists each employee).'
-            : 'More than '.BulkRuns::confirmOver().' employees need the bulk run right (bulk.run): select fewer employees.';
+            : 'More than '.BulkRuns::confirmOver().(' employees need the bulk run right ('.PermissionName::phrase('bulk.run').'): select fewer employees.');
     }
 
     private function dateLabel(mixed $date): string

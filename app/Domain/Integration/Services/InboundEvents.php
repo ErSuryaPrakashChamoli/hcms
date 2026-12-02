@@ -5,6 +5,7 @@ namespace App\Domain\Integration\Services;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Contracts\InboundEventHandler;
 use App\Domain\Integration\Exceptions\IntegrationRejected;
 use App\Domain\Integration\Jobs\ProcessInboundEvent;
@@ -179,7 +180,7 @@ final class InboundEvents
     public function reprocess(InboundEvent $event, User $actor, string $reason): InboundEvent
     {
         if (! $actor->hasPermission('integration.manage')) {
-            throw new IntegrationRejected('This needs integration.manage.', 'forbidden', 403);
+            throw new IntegrationRejected(('This needs '.PermissionName::phrase('integration.manage').'.'), 'forbidden', 403);
         }
         if (trim($reason) === '') {
             throw new IntegrationRejected('Reprocessing needs a reason.');

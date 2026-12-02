@@ -56,7 +56,10 @@ class WorkforcePlanResource extends Resource
         $signed = collect(config('humiq.workforce.movement_types'))->map(fn ($m, $type) => "when '{$type}' then ".((int) $m['sign']).' * headcount')->implode(' ');
         $net = WorkforcePlanLine::query()->whereColumn('workforce_plan_lines.workforce_plan_version_id', 'workforce_plan_versions.id')->selectRaw("coalesce(sum(case movement_type {$signed} else 0 end), 0)");
 
-        return parent::getEloquentQuery()->with(['plan', 'scenario'])->whereHas('plan')->withCount('lines')->select('workforce_plan_versions.*')->selectSub($net->toBase(), 'net_headcount');
+        return parent::getEloquentQuery()->with(['plan', 'scenario'])->whereHas('plan')
+            // The count after the select: select() replaces the columns, so a count added before it was dropped and the
+            // Lines column stayed empty (2026-12-02).
+            ->select('workforce_plan_versions.*')->withCount('lines')->selectSub($net->toBase(), 'net_headcount');
     }
 
     /** @return array<int, Action> */

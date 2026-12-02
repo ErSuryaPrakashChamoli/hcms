@@ -18,6 +18,7 @@ use App\Domain\Employment\Imports\Workbooks\ImportReferences;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Payroll\Imports\PayrollImportCells;
 use App\Domain\Payroll\Models\SalaryComponent;
 use Illuminate\Support\Str;
@@ -67,7 +68,7 @@ abstract class CompensationRowImports extends RowImports
     public function register(string $path, string $originalName, User $user, ?string $reason = null, array $options = []): EmployeeImport
     {
         if (! self::allowedFor($user)) {
-            throw new RuntimeException('Preparing compensation from a file needs compensation.cycles and compensation.propose.');
+            throw new RuntimeException(('Preparing compensation from a file needs '.PermissionName::phrase('compensation.cycles').' and '.PermissionName::phrase('compensation.propose').'.'));
         }
 
         return parent::register($path, $originalName, $user, $reason, $options);

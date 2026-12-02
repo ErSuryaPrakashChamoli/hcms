@@ -46,7 +46,7 @@
     $schemes = collect($s['figures']['estimate']['schemes'] ?? []);
     $byState = $schemes->groupBy(fn ($scheme) => $scheme['state'] === 'estimated' ? (($scheme['verified'] ?? false) ? 'estimated' : 'draft') : $scheme['state'])
         ->map(fn ($group) => $group->pluck('label')->all())->all();
-    $ownWords = $schemes->filter(fn ($scheme) => in_array($scheme['state'], ['not_levied', 'no_state', 'not_covered', 'not_due'], true))->pluck('text')->all();
+    $ownWords = $schemes->filter(fn ($scheme) => in_array($scheme['state'], ['not_levied', 'no_state', 'not_covered', 'not_due', 'periodic'], true))->pluck('text')->all();
     $gratuity = $pay['gratuity'] ?? null;
     $checkTitles = ['guardrail' => 'Wage share', 'wage_share' => 'Code on Wages', 'minimum_wage' => 'Minimum wage', 'salary' => 'Salary checks'];
     $checkIcon = ['attention' => 'heroicon-m-exclamation-triangle', 'ok' => 'heroicon-m-check-circle'];
@@ -292,7 +292,7 @@
                             @endforeach
                         </dl>
                     @else
-                        <p class="pos-caption">Statutory details need employee.sensitive.view.</p>
+                        <p class="pos-caption">Statutory details need {{ \App\Domain\Identity\Support\PermissionName::phrase('employee.sensitive.view') }}.</p>
                     @endif
                     <div class="pos-statnote" data-estimate>
                         @if (! empty($byState['estimated']))

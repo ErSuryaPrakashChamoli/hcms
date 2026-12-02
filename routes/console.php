@@ -84,3 +84,7 @@ Schedule::command('humiq:billing:provider-events')->everyFiveMinutes()->withoutO
 // SaaS.7 completion: billing periods and draft invoices (after the subscription settlement); off unless enabled (no price exists until B-4).
 Schedule::command('humiq:billing:run')->dailyAt('00:45')->withoutOverlapping()->onOneServer()->when(fn () => (bool) config('humiq.billing.run_enabled'));
 Schedule::command('humiq:warehouse:export')->dailyAt('05:00')->withoutOverlapping()->onOneServer();
+// 2026-12-02: the demo organisation (deploy.sh --demo) back to its starting data every night, so what visitors changed is
+// gone by morning; does nothing on a server without one (humiq.demo.nightly_reset: on in production unless set).
+Schedule::command('humiq:demo:reset --force')->dailyAt((string) config('humiq.demo.reset_at', '03:00'))->timezone((string) config('humiq.demo.reset_timezone', 'Asia/Kolkata'))
+    ->withoutOverlapping(120)->onOneServer()->when(fn () => (bool) config('humiq.demo.nightly_reset'));

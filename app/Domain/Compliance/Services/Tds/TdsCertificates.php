@@ -9,6 +9,7 @@ use App\Domain\Compliance\Models\TdsCertificate;
 use App\Domain\Compliance\Models\TdsProfile;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\LegalEntity;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +29,7 @@ final class TdsCertificates
     public function generate(LegalEntity $entity, string $financialYear, User $actor, ?string $reason = null): Collection
     {
         if (! $actor->hasPermission('compliance.tds.manage')) {
-            throw new RuntimeException('You do not have the compliance.tds.manage permission.');
+            throw new RuntimeException(('You do not have the '.PermissionName::of('compliance.tds.manage').' permission.'));
         }
 
         $year = $this->ledgers->year($entity, $financialYear);
@@ -104,7 +105,7 @@ final class TdsCertificates
     public function issue(TdsCertificate $certificate, User $actor, ?string $certificateNumber = null): TdsCertificate
     {
         if (! $actor->hasPermission('compliance.tds.manage')) {
-            throw new RuntimeException('You do not have the compliance.tds.manage permission.');
+            throw new RuntimeException(('You do not have the '.PermissionName::of('compliance.tds.manage').' permission.'));
         }
         if ($certificate->status !== 'generated') {
             throw new RuntimeException("A {$certificate->status} certificate cannot be issued.");
