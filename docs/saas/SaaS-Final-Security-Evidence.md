@@ -1,6 +1,10 @@
 # Final security evidence
 
-Date: 11 October 2026, at code commit `064c262`. **For:** the owner and the independent security reviewer.
+Date: 11 October 2026, at code commit `064c262`; **updated 2 December 2026, at code commit `a7661f58`** (local branch
+`fix/security-updates-f18-2026-12-02`, not pushed). **For:** the owner and the independent security reviewer.
+
+**Read first:** [Update of 2 December 2026](#update-of-2-december-2026). Sections 1 to 4 keep the October evidence; their
+results describe the application of that day.
 
 This consolidates the security evidence of SaaS.9–SaaS.13 and the final programme. The reviewer's materials stay where
 they are:
@@ -10,7 +14,66 @@ they are:
 
 **This is internal evidence.** It is not the independent review (gate 4, not engaged).
 
+## Update of 2 December 2026
+
+### Dependencies
+
+| Check | Before | After (`865bce9d`, local) |
+|---|---|---|
+| `composer audit` | **44 advisories in 17 packages** | **0**, with none ignored or suppressed |
+| `npm audit` | 2 high (`vite`, `ws`) | **2 high: not changed** (O-19: the approval covered Composer only; the fix was tried in a separate copy and leaves 0) |
+
+**The server is not protected yet.** The fixes are in a local branch. What is deployed still has the affected versions
+until the branch is released (O-21).
+
+| Package | Advisories | Was | Now |
+|---|---|---|---|
+| filament/actions, filament, forms, notifications, schemas, support, tables (with infolists, query-builder, widgets) | 23 | 5.8.4 | 5.12.4 |
+| laravel/framework | 1 | 13.33.0 | 13.45.0 |
+| league/csv | 1 | 9.28.0 | 9.30.1 |
+| symfony/http-foundation | 5 | 8.1.7 | 8.1.13 |
+| symfony/html-sanitizer | 4 | 8.1.7 | 8.1.13 |
+| symfony/routing | 3 | 8.1.6 | 8.1.12 |
+| symfony/http-kernel | 2 | 8.1.7 | 8.1.13 |
+| symfony/mailer | 2 | 8.1.7 | 8.1.12 |
+| symfony/mime | 1 | 8.1.7 | 8.1.12 |
+| symfony/filesystem | 1 | 8.1.6 | 8.1.13 |
+| symfony/yaml (development only) | 1 | 8.1.6 | 8.1.13 |
+
+Every fix is within the same major version (Filament 5, Laravel 13, Symfony 8). Livewire moved from 4.4.8 to 4.4.11 with
+Filament.
+
+**Fixes that would not have reached HumIQ without a change in our own code:**
+- **Menu tooltips (script injection).** HumIQ keeps its own copy of Filament's menu item, so the vendor's fix was not in
+  it. The copy now escapes the tooltip the same way. (Menu names would also have been blank.)
+- **Wizards.** HumIQ's own "Next" now goes through Filament's, with its new checks (the step named, Next allowed).
+
+**Breaks found and repaired:** the wizard, the menu names, list pages (saved filters read before the table exists), file
+uploads, and where notices wait to be shown. Each is covered by the test suites.
+
+### Findings since October
+
+| ID | Finding | Severity | Disposition | Evidence |
+|---|---|---|---|---|
+| Q-1 | Upload path tampering, stored script injection, spreadsheet formulas, functions a browser could call (internal QA, 11–12 Nov) | P1–P2 | Fixed | `tests/Feature/Security` |
+| D-44 | 44 advisories in 17 Composer packages | P1 | **Fixed locally, not released** (O-21) | `composer audit` before and after |
+| D-npm | High-severity advisories in `vite` and `ws` | P2 | **Open, owner** (O-19) | `npm audit` |
+| F18 | Notification rules: editing was allowed by one broad key; create and delete had no key | P2 | Fixed locally: four keys, least privilege, enforced in the policy, the service, the models and the screens; audited; rules and templates in use protected | `NotificationSetupPermissionsTest` (23 tests; five deliberate breaks each caught) |
+| DEMO | Shared demo sign-ins could be locked or re-passworded by a visitor | P2 | Fixed (2 Dec) | `DemoAccountProtectionTest`, `DemoOrganisationResetTest` |
+| F1 / S11-4 | Leaked password | P1 | **Open, owner.** The commit that holds it (`d75226e`) is now in the history of all 8 remote branches | `git branch -r --contains` |
+| UI-1 | Browser error "Cannot read properties of null (reading 'style')" seen in captures | P3 | **Unresolved**: see below | Capture manifests of 1 Dec; probes of 2 Dec |
+
+### Unresolved: the browser error
+
+Recorded on 1 December during picture-taking, on 17 of the steps (employee records after a save, tickets, exit cases, an
+alumni profile, the directory and the organisation map). The captures kept the message but not the line of code. The probes
+of 2 December opened the same screens, tabs, menus and save steps many times in the old and the new version, and recorded
+every page error with its code trace, every failed request and the server log. Their results are in the final verification
+report of 2 December. **Nothing is claimed to be fixed.**
+
 ## 1. Findings and disposition
+
+*October 2026 evidence. Where a later fact differs, the update above is the current one.*
 
 | ID | Finding | Severity | Disposition | Evidence |
 |---|---|---|---|---|
@@ -59,7 +122,10 @@ they are:
 | Operators not enrolled | Readiness fails production | O-14 |
 | Owner MFA off by default (D10-8) | Signup is off | D10-8 before signup |
 
-## 4. Scans (latest)
+## 4. Scans
+
+**Latest: 2 December 2026**, in the update above (`composer audit` 0 locally, `npm audit` 2 high). The scans of 11 October, as
+they were:
 
 | Scan | Date | Result |
 |---|---|---|
