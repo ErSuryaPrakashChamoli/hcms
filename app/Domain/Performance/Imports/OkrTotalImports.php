@@ -7,7 +7,6 @@ use App\Domain\Employment\Imports\EmployeeImportRow;
 use App\Domain\Employment\Imports\RowImports;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
-use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Performance\Imports\Concerns\ReadsPerformanceRows;
 use App\Domain\Performance\Models\Goal;
 use App\Domain\Performance\Models\PerformanceCycle;
@@ -74,7 +73,7 @@ final class OkrTotalImports extends RowImports
     protected function check(array $r, array &$context, EmployeeImportRow $row, EmployeeImport $import): array
     {
         if (! GoalVisibility::overrideEnabled()) {
-            return ['action' => 'error', 'errors' => [('Overriding the calculated achievement is switched off (Setup → Performance → "Override achievement", '.PermissionName::phrase('performance.goals').'.achievement_override).')]];
+            return ['action' => 'error', 'errors' => ['Overriding the calculated achievement is switched off (Setup → Performance → "Override achievement").']];
         }
         $errors = [];
         $employeeId = null;

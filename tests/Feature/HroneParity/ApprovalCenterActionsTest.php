@@ -8,6 +8,7 @@ use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Configuration\Services\SetupCatalogue;
 use App\Domain\Experience\Services\ApprovalCenter;
 use App\Domain\Experience\Services\ApprovalDecisions;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Leave\Services\LeaveAccrual;
@@ -280,7 +281,7 @@ it('reassigns a pending workflow task for holders of task.reassign, audited and 
     $other = tenantUser($this->tenant, ['task.view', 'task.act']);
     $engine = app(WorkflowEngine::class);
 
-    expect(fn () => $engine->reassign($task, $other, null, 'Leave', $this->manager->user))->toThrow(WorkflowException::class, 'task.reassign')
+    expect(fn () => $engine->reassign($task, $other, null, 'Leave', $this->manager->user))->toThrow(WorkflowException::class, PermissionName::of('task.reassign'))
         ->and(fn () => $engine->reassign($task, $this->employee->user, null, 'Self', $lead))->toThrow(WorkflowException::class, 'Nobody decides')
         ->and(fn () => $engine->reassign($task, null, null, 'Nobody', $lead))->toThrow(WorkflowException::class, 'one person or one role');
 

@@ -50,8 +50,10 @@ final class CheckProgress
     private static array $rates = [];
 
     /**
-     * A fresh check: queued now, with a new token. How it runs: "queue" (a background worker) or "here" (in the request
-     * of the person who asked, when no worker took it).
+     * A fresh check: queued now, with a new token. How it runs: "queue" (a background worker), "here" (in the request
+     * of the person who asked, when no worker took it) or "web" (by the web server right after the page answered, because
+     * no worker is running). A check after names were matched (`reread` false) checks the rows again without reading
+     * the workbook again.
      *
      * @return array<string, mixed>
      */
@@ -84,7 +86,7 @@ final class CheckProgress
      * @return array{
      *     stage: string, state: string, title: string, detail: string, percent: ?int, steps: list<array{key: string, label: string, state: string, at: ?string}>,
      *     uploaded_at: Carbon, started_at: ?Carbon, beat_at: ?Carbon, waited: int, elapsed: ?int, quiet: ?int, eta: ?int, eta_label: ?string,
-     *     rows: int, sheets: int, worker: string, waiting_long: bool, stopped: bool, can_check_here: bool, how: string, short: string
+     *     rows: int, sheets: int, worker: string, waiting_long: bool, stopped: bool, can_check_here: bool, how: string, again: bool, short: string
      * }
      */
     public static function view(EmployeeImport $master): array
@@ -103,6 +105,8 @@ final class CheckProgress
         $sheets = (int) ($c['sheets'] ?? 0);
         $sheetNo = (int) ($c['sheet_no'] ?? 0);
         $sheet = $c['sheet'] ?? null;
+        $again = ($c['reread'] ?? true) === false;
+        $how = (string) ($c['how'] ?? 'queue');
 
         $waited = max(0, (int) $uploadedAt->diffInSeconds($startedAt ?? $now, true));
         $elapsed = $startedAt === null ? null : max(0, (int) $startedAt->diffInSeconds($finished ?? $now, true));
@@ -117,7 +121,8 @@ final class CheckProgress
         // The time it should still take: from its own pace once a fair part is done, else from earlier checks.
         $rate = self::rates((int) $master->tenant_id);
         $expectedRows = $rows > 0 ? $rows : (int) round(max(0, (int) $master->size_bytes / 1024) * $rate['rows_per_kb']);
-        $expected = (int) ceil(4 + $expectedRows * $rate['per_row']);
+        // Checking the rows again skips reading the workbook (about a third of a first check).
+        $expected = (int) ceil(4 + $expectedRows * $rate['per_row'] * ($again ? 0.6 : 1));
         $eta = match (true) {
             $stage === self::DONE => 0,
             $stage === self::QUEUED => $expected,
@@ -127,7 +132,7 @@ final class CheckProgress
 
         $workerAlive = QueueHeartbeat::alive();
         $worker = match (true) {
-            ($c['how'] ?? 'queue') === 'here' => 'here',
+            in_array($how, ['here', 'web'], true) => 'here',
             QueueHeartbeat::inline() => 'inline',
             $workerAlive => 'running',
             QueueHeartbeat::age() === null => 'unknown',
@@ -143,14 +148,19 @@ final class CheckProgress
             default => 'running',
         };
 
+        $checked = number_format(min($rows, (int) ($c['rows_checked'] ?? 0))).' of '.number_format($rows).' rows checked';
         [$title, $detail] = match (true) {
+            $stage === self::QUEUED && $waitingLong && $how === 'web' => ['Not started yet', 'No background worker is running, and the web server has not started the check either. Nothing is lost: check it here now, or start the queue worker on the server.'],
             $stage === self::QUEUED && $waitingLong => ['Not started yet: waiting for the background worker', $worker === 'running'
                 ? 'The background worker is busy with other work and has not reached this workbook yet. It starts on its own; nothing is lost while it waits.'
                 : 'No background worker has picked this workbook up. Checks run on a worker on the server; while none is running, the check cannot start. Nothing is lost: it starts as soon as one runs, or check it here now.'],
-            $stage === self::QUEUED => ['Waiting for the background worker', 'The workbook is saved and queued. The check usually starts within a few seconds.'],
+            $stage === self::QUEUED && $how === 'web' => [$again ? 'Checking the rows again' : 'Starting the check', 'No background worker is running, so this server checks the workbook itself. It starts within a few seconds; you can wait here or leave the page.'],
+            $stage === self::QUEUED => [$again ? 'Waiting to check the rows again' : 'Waiting for the background worker', 'The workbook is saved and queued. The check usually starts within a few seconds.'],
             $stage === self::READING => ['Opening the workbook', 'Reading the file and finding the worksheets with rows.'],
             $stage === self::STAGING => [$sheet ? "Reading worksheet {$sheetNo} of {$sheets}: {$sheet}" : 'Reading the worksheets', number_format($rows).' row'.($rows === 1 ? '' : 's').' found in '.$sheets.' worksheet'.($sheets === 1 ? '' : 's').'; each one is taken in, then checked.'],
-            $stage === self::CHECKING => [$sheet ? "Checking worksheet {$sheetNo} of ".(int) ($c['check_sheets'] ?? $sheets).": {$sheet}" : 'Checking the rows', number_format(min($rows, (int) ($c['rows_checked'] ?? 0))).' of '.number_format($rows).' rows checked, in the order the worksheets run.'],
+            $stage === self::CHECKING && $again => [$sheet ? "Checking the rows again: worksheet {$sheetNo} of ".(int) ($c['check_sheets'] ?? $sheets).", {$sheet}" : 'Checking the rows again',
+                $checked.' with the names you matched. The workbook is not read again, so this is quicker than the first check.'],
+            $stage === self::CHECKING => [$sheet ? "Checking worksheet {$sheetNo} of ".(int) ($c['check_sheets'] ?? $sheets).": {$sheet}" : 'Checking the rows', $checked.', in the order the worksheets run.'],
             default => ['Check finished', ''],
         };
         if ($stopped) {
@@ -161,13 +171,13 @@ final class CheckProgress
 
         return [
             'stage' => $stage, 'state' => $state, 'title' => $title, 'detail' => $detail, 'percent' => $percent,
-            'steps' => self::steps($stage, $c, $uploadedAt, $startedAt),
+            'steps' => self::steps($stage, $c, $uploadedAt, $startedAt, $again),
             'uploaded_at' => $uploadedAt, 'started_at' => $startedAt, 'beat_at' => $beatAt,
             'waited' => $waited, 'elapsed' => $elapsed, 'quiet' => $quiet, 'eta' => $eta, 'eta_label' => self::etaLabel($eta, $stage),
             'rows' => $rows, 'sheets' => $sheets, 'worker' => $worker, 'waiting_long' => $waitingLong, 'stopped' => $stopped,
             'can_check_here' => ($waitingLong || $stopped) && (int) $master->size_bytes <= 1024 * (int) config('humiq.imports.workbooks.check_here_max_kb', 2048),
-            'how' => (string) ($c['how'] ?? 'queue'),
-            'short' => self::short($stage, $state, $c, $waited, $eta, $worker),
+            'how' => $how, 'again' => $again,
+            'short' => self::short($stage, $state, $c, $waited, $eta, $worker, $again),
         ];
     }
 
@@ -209,6 +219,13 @@ final class CheckProgress
     private static function fraction(string $stage, array $c): float
     {
         $rows = max(1, (int) ($c['rows'] ?? 0));
+        if (($c['reread'] ?? true) === false) {
+            return match ($stage) {
+                self::CHECKING => min(1, (int) ($c['rows_checked'] ?? 0) / $rows),
+                self::DONE => 1.0,
+                default => 0.0,
+            };
+        }
         $staged = self::WEIGHTS[self::READING] + self::WEIGHTS[self::STAGING] * min(1, (int) ($c['rows_staged'] ?? 0) / $rows);
 
         return match ($stage) {
@@ -227,11 +244,13 @@ final class CheckProgress
     }
 
     /** @return list<array{key: string, label: string, state: string, at: ?string}> */
-    private static function steps(string $stage, array $c, Carbon $uploadedAt, ?Carbon $startedAt): array
+    private static function steps(string $stage, array $c, Carbon $uploadedAt, ?Carbon $startedAt, bool $again = false): array
     {
-        $order = array_keys(self::STAGES);
+        // Checking the rows again: the workbook is not opened or read again.
+        $order = array_values(array_diff(array_keys(self::STAGES), $again ? [self::READING, self::STAGING] : []));
         $current = array_search($stage, $order, true);
-        $out = [['key' => 'uploaded', 'label' => 'Uploaded', 'state' => 'done', 'at' => $uploadedAt->format('H:i:s')]];
+        $out = [['key' => 'uploaded', 'label' => $again ? 'Names matched' : 'Uploaded', 'state' => 'done', 'at' => $uploadedAt->format('H:i:s')]];
+        $labels = $again ? [self::QUEUED => 'Picked up', self::CHECKING => 'Rows checked again'] + self::STAGES : self::STAGES;
         foreach ($order as $i => $key) {
             $at = match ($key) {
                 self::QUEUED => $startedAt?->format('H:i:s'),
@@ -239,13 +258,13 @@ final class CheckProgress
                 default => null,
             };
             // A stage is done once a later one has begun; the queued stage is done the moment the check starts.
-            $out[] = ['key' => $key, 'label' => self::STAGES[$key], 'state' => $i < $current || $stage === self::DONE ? 'done' : ($i === $current ? 'current' : 'todo'), 'at' => $at];
+            $out[] = ['key' => $key, 'label' => $labels[$key], 'state' => $i < $current || $stage === self::DONE ? 'done' : ($i === $current ? 'current' : 'todo'), 'at' => $at];
         }
 
         return $out;
     }
 
-    private static function short(string $stage, string $state, array $c, int $waited, ?int $eta, string $worker): string
+    private static function short(string $stage, string $state, array $c, int $waited, ?int $eta, string $worker, bool $again = false): string
     {
         $sheets = (int) ($c['sheets'] ?? 0);
         $left = $eta !== null && $eta > 0 ? ' · '.self::etaLabel($eta, $stage) : '';
@@ -257,6 +276,7 @@ final class CheckProgress
             $stage === self::QUEUED => 'Queued '.self::duration($waited).' ago, starting',
             $stage === self::READING => 'Opening the workbook'.$left,
             $stage === self::STAGING => 'Reading worksheet '.(int) ($c['sheet_no'] ?? 0).' of '.$sheets.$left,
+            $stage === self::CHECKING && $again => 'Checking the rows again'.$left,
             $stage === self::CHECKING => 'Checking worksheet '.(int) ($c['sheet_no'] ?? 0).' of '.(int) ($c['check_sheets'] ?? $sheets).$left,
             default => '',
         };
@@ -297,7 +317,8 @@ final class CheckProgress
                 $c = (array) ($import->options['check'] ?? []);
                 $rows = (int) ($c['rows'] ?? 0);
                 $seconds = (int) ($c['seconds'] ?? 0);
-                if ($rows > 0 && $seconds > 0 && ! isset($c['failed'])) {
+                // Only first checks (read and checked): a check of names only is quicker and would skew the pace.
+                if ($rows > 0 && $seconds > 0 && ! isset($c['failed']) && ($c['reread'] ?? true) !== false) {
                     $perRow[] = $seconds / $rows;
                     if ((int) $import->size_bytes > 0) {
                         $perKb[] = $rows / max(1, (int) $import->size_bytes / 1024);

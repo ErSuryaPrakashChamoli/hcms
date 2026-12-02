@@ -24,11 +24,11 @@
         role="progressbar" aria-label="Check progress" aria-valuemin="0" aria-valuemax="100" @if ($live['percent'] !== null) aria-valuenow="{{ $live['percent'] }}" @endif><span></span></span>
 
     <dl class="pos-mu-live-facts">
-        <div><dt>Uploaded</dt><dd>{{ $live['uploaded_at']->format('H:i:s') }} <span>· {{ \App\Domain\Employment\Imports\Workbooks\CheckProgress::duration((int) $live['uploaded_at']->diffInSeconds(now(), true)) }} ago</span></dd></div>
+        <div><dt>{{ $live['again'] ? 'Names matched' : 'Uploaded' }}</dt><dd>{{ $live['uploaded_at']->format('H:i:s') }} <span>· {{ \App\Domain\Employment\Imports\Workbooks\CheckProgress::duration((int) $live['uploaded_at']->diffInSeconds(now(), true)) }} ago</span></dd></div>
         <div><dt>Started</dt><dd>@if ($live['started_at']){{ $live['started_at']->format('H:i:s') }} <span>· waited {{ \App\Domain\Employment\Imports\Workbooks\CheckProgress::duration($live['waited']) }}</span>@else Not yet <span>· waiting {{ \App\Domain\Employment\Imports\Workbooks\CheckProgress::duration($live['waited']) }}</span>@endif</dd></div>
         <div><dt>Time taken</dt><dd>{{ $live['elapsed'] !== null ? \App\Domain\Employment\Imports\Workbooks\CheckProgress::duration($live['elapsed']) : '—' }}</dd></div>
         <div><dt>Time left</dt><dd>{{ $live['state'] === 'stopped' ? 'Unknown: stopped' : ($live['eta_label'] ?? '—') }}</dd></div>
-        <div><dt>Rows found</dt><dd>{{ $live['rows'] > 0 ? number_format($live['rows']).' in '.$live['sheets'].' worksheet'.($live['sheets'] === 1 ? '' : 's') : 'Not read yet' }}</dd></div>
+        <div><dt>{{ $live['again'] ? 'Rows to check' : 'Rows found' }}</dt><dd>{{ $live['rows'] > 0 ? number_format($live['rows']).' in '.$live['sheets'].' worksheet'.($live['sheets'] === 1 ? '' : 's') : 'Not read yet' }}</dd></div>
         <div><dt>Last activity</dt><dd>{{ $live['quiet'] !== null ? \App\Domain\Employment\Imports\Workbooks\CheckProgress::duration($live['quiet']).' ago' : '—' }}</dd></div>
     </dl>
 

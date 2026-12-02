@@ -20,6 +20,7 @@ use App\Domain\Identity\Notifications\TemporaryPasswordMail;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Identity\Services\BulkInvitations;
 use App\Domain\Identity\Services\TemporaryPasswords;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Notifications\Models\NotificationDelivery;
 use App\Domain\Organisation\Models\Company;
@@ -246,7 +247,7 @@ it('moves only the approvals the old manager holds as the moved person\'s manage
         ->toThrow(RuntimeException::class, 'effective today or earlier');
     $noReassign = tenantUser($this->tenant, ['employee.view', 'employee.position', 'bulk.run']);
     expect(fn () => $this->runs->start($noReassign, 'employees', 'employees.change_manager', [$asha->id], ['manager_id' => $nina->id, 'type' => 'line', 'effective_from' => '2026-10-20', 'reason' => 'x', 'reassign_tasks' => true]))
-        ->toThrow(RuntimeException::class, 'task.reassign');
+        ->toThrow(RuntimeException::class, PermissionName::of('task.reassign'));
 
     $run = $this->runs->start($this->hr, 'employees', 'employees.change_manager', [$asha->id], ['manager_id' => $nina->id, 'type' => 'line', 'effective_from' => '2026-10-20', 'reason' => 'Lead leaves', 'reassign_tasks' => true]);
 
@@ -302,7 +303,7 @@ it('invites employees in "new user" mode and sends reset links in "reset" mode, 
 
     // Giving roles needs user.assign_roles; a role above one's own is refused.
     $noRoles = tenantUser($this->tenant, ['employee.view', 'user.create', 'bulk.run']);
-    expect(fn () => $this->runs->start($noRoles, 'employees', 'employees.invite_users', [$noMail->id], ['roles' => [$employeeRole->id]]))->toThrow(RuntimeException::class, 'user.assign_roles')
+    expect(fn () => $this->runs->start($noRoles, 'employees', 'employees.invite_users', [$noMail->id], ['roles' => [$employeeRole->id]]))->toThrow(RuntimeException::class, PermissionName::of('user.assign_roles'))
         ->and(fn () => $this->runs->start($this->hr, 'employees', 'employees.invite_users', [$noMail->id], ['cc' => ['not-an-address']]))->toThrow(RuntimeException::class, 'is not an e-mail address');
 });
 

@@ -316,7 +316,7 @@ final class SalaryProposalPreview
                 $out['schemes'][$scheme]['state'] = 'not_due';
                 $out['schemes'][$scheme]['text'] = 'Deducted only in '.collect($months)->map(fn ($m) => Carbon::create(2000, $m, 1)->format('M'))->implode(', ').' ('.$rule->label().($verified ? '' : ', a draft').').';
             } elseif ($months !== null && count(array_unique($months)) < 12) {
-                $periodic[$scheme] = ['label' => $label, 'months' => array_values(array_unique($months)), 'rule' => $rule->label(), 'verified' => $verified, 'employee' => 0.0, 'employer' => 0.0];
+                $periodic[$scheme] = ['label' => $label, 'months' => array_values(array_unique($months)), 'rule' => $rule->label(), 'verified' => $verified, 'employee' => 0.0, 'employer' => 0.0, 'lines' => []];
             }
         }
 
@@ -351,6 +351,7 @@ final class SalaryProposalPreview
                 $entry = ['code' => $line['code'], 'name' => $line['name'], 'scheme' => $scheme, 'amount' => round((float) $line['amount'], 2)];
                 if (isset($periodic[$scheme])) {
                     $periodic[$scheme][$line['type'] === 'deduction' ? 'employee' : 'employer'] += $entry['amount'];
+                    $periodic[$scheme]['lines'][$entry['code']] = $entry['amount'];
 
                     continue;
                 }
@@ -377,7 +378,8 @@ final class SalaryProposalPreview
             $out['schemes'][$scheme]['state'] = 'periodic';
             $out['schemes'][$scheme]['text'] = "Deducted only in {$when}".($amounts !== '' ? ": {$amounts}" : '')
                 .' ('.$p['rule'].($p['verified'] ? '' : ', a draft').'), so it is not in the monthly figures.';
-            $out['periodic'][$scheme] = ['label' => $p['label'], 'months' => $p['months'], 'employee' => round($p['employee'], 2), 'employer' => round($p['employer'], 2)];
+            // The lines themselves too: worked out by the same engine as payroll, only kept out of the monthly figures.
+            $out['periodic'][$scheme] = ['label' => $p['label'], 'months' => $p['months'], 'employee' => round($p['employee'], 2), 'employer' => round($p['employer'], 2), 'lines' => $p['lines']];
         }
         $out['employee_total'] = round(array_sum(array_column($out['employee'], 'amount')), 2);
         $out['employer_total'] = round(array_sum(array_column($out['employer'], 'amount')), 2);

@@ -295,7 +295,7 @@ await step('tenant-created', async () => {
     await shot(s, op, 'internal-operations/96-int-02-tenant-created', { deck: [6, 4, 5], workflow: 'Provision Markedge’s internal tenant (operator)', screen: 'Admin › Platform › Tenants (after Create tenant)',
         action: 'Back on Tenants after Create tenant', expected: 'Markedge Technologies (internal workforce) is listed like any customer tenant, Active, with the same row actions (Enter, Suspend, Import & export, Edit); provisioning added the system roles, default features and settings and invited its first administrator',
         prereq: 'Platform operator with MFA', note: `The "Created" notice and the invitation were observed when the tenant was created (96-internal, 1 Dec 2026); Markedge HR’s administrator has since activated the account, so Send invitation is no longer offered. ${RECAP}`,
-        clip: { x: tb.x - 70, y: tb.y - 12, width: tb.width + 82, height: Math.min(tb.height + 24, 900 - (tb.y - 12)) },
+        clip: { x: tb.x - 12, y: tb.y - 12, width: tb.width + 24, height: Math.min(tb.height + 24, 900 - (tb.y - 12)) },
         callouts: [{ loc: row.locator('td').first(), n: 1, label: 'The internal tenant' }, { loc: row.getByText('Active', { exact: true }).first(), n: 2, label: 'Active' }, { loc: actions, n: 3, label: 'The same actions as any customer' }] });
 });
 

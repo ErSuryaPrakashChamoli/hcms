@@ -269,7 +269,7 @@ it('sets the total achievement of objectives only while the achievement override
     $csv = "Employee code,Objective,Total achievement (%),Reason\n{$a},Delight our customers,92,Year-end panel\n";
 
     $off = di35Stage(OkrTotalImports::TYPE, $csv);
-    expect($off->error_count)->toBe(1)->and(di35Errors($off)[1][0])->toContain('performance.goals.achievement_override');
+    expect($off->error_count)->toBe(1)->and(di35Errors($off)[1][0])->toContain('"Override achievement"');
 
     app(SettingsRepository::class)->set('performance.goals.achievement_override', true, 'test');
     $on = di35Stage(OkrTotalImports::TYPE, $csv."{$a},Delight our customers,95,Twice\n{$a},No such goal,50,x\n{$this->b->employee_code},Anything,1200,x\n");

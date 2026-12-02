@@ -1604,22 +1604,23 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
     /* Under the name, a quiet signature: a short champagne rule and "workspace by" in small tracked capitals, then the HumIQ
        wordmark (iris IQ, champagne on the rail). A long name keeps its two lines, so its signature runs on one line. */
     .pos-brand.is-entity { gap: 11px; }
-    .pos-brand.is-entity .pos-brand-tile { width: 40px; height: 40px; border-radius: 11px; }
-    .pos-brand.is-entity .pos-brand-tile.is-initials { font-size: 13px; }
+    .pos-brand.is-entity .pos-brand-tile { width: 40px; height: 40px; border-radius: var(--pos-radius-lg); }
+    .pos-brand.is-entity .pos-brand-tile.is-initials { font-size: var(--pos-fs-meta); }
     .pos-brand-stack { display: flex; flex-direction: column; min-width: 0; }
     .pos-brand-sign { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin-top: 4px; line-height: 1; }
     .pos-brand-sign-by {
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        font-size: 9px;
+        /* The smallest text size the design system allows (2026-12-02: was 9 px, below the 12 px floor). */
+        font-size: var(--pos-fs-caption);
         font-weight: var(--pos-fw-medium);
-        letter-spacing: 0.18em;
+        letter-spacing: 0.1em;
         text-transform: uppercase;
         color: var(--pos-text-muted);
     }
     .pos-brand-sign-by::before { content: ''; width: 12px; height: 1px; border-radius: 1px; background: linear-gradient(90deg, transparent, var(--pos-gold)); }
-    .pos-brand-sign-word { font-family: var(--font-display); font-size: 15px; letter-spacing: -0.005em; color: var(--pos-text-secondary); }
+    .pos-brand-sign-word { font-family: var(--font-display); font-size: var(--pos-fs-lead); letter-spacing: -0.005em; color: var(--pos-text-secondary); }
     .pos-brand-sign-word span { color: var(--pos-primary); }
     .pos-brand.is-long .pos-brand-sign { flex-direction: row; align-items: center; gap: 6px; margin-top: 4px; }
 
@@ -5284,6 +5285,41 @@ a.pos-adm-stat:focus-visible { outline: 2px solid var(--pos-hero-text); outline-
 .pos-mu-live-foot { display: flex; gap: var(--pos-space-2); margin: 0; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
 .pos-mu-live-foot > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--pos-text-muted); }
 @container (max-width: 560px) { .pos-mu-live-head { flex-wrap: wrap; } .pos-mu-live-aside { width: 100%; justify-items: start; } }
+/* Names first (ReferenceReview, 2026-12-02): every name the file uses that is not in HumIQ, once, grouped by what it
+   is, with group buttons (add all as new, use the closest matches), a choice per name, and one Apply that checks the
+   rows again once. Choices are drafts until Apply. */
+.pos-names { container-type: inline-size; display: grid; gap: var(--pos-space-4); }
+.pos-names-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pos-space-3); padding: var(--pos-space-3) var(--pos-space-4);
+    border-radius: var(--pos-radius-lg); background: var(--pos-surface-muted); box-shadow: inset 0 0 0 1px var(--pos-border); }
+.pos-names-bar-text { flex: 1 1 22rem; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-names-bar-text strong { color: var(--pos-text); }
+.pos-names-bar-actions, .pos-names-group-actions, .pos-names-options, .pos-names-foot-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-2); }
+.pos-names-toggle { display: inline-flex; align-items: center; gap: var(--pos-space-2); font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-names-table td { vertical-align: top; }
+.pos-names-table tr.is-decided td { background: color-mix(in srgb, var(--pos-primary-soft) 45%, transparent); }
+.pos-names-table tr.is-failed td { background: color-mix(in srgb, var(--pos-danger-soft) 55%, transparent); }
+.pos-names-group th { padding: var(--pos-space-3) 12px; text-transform: none; letter-spacing: normal; white-space: normal; background: var(--pos-surface); box-shadow: inset 0 1px 0 var(--pos-border), inset 0 -1px 0 var(--pos-border); }
+.pos-names-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-2) var(--pos-space-3); }
+.pos-names-group-title { font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-names-group-meta { flex: 1 1 auto; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); font-weight: var(--pos-fw-regular); color: var(--pos-text-muted); }
+.pos-names-name { display: block; font-weight: var(--pos-fw-semibold); color: var(--pos-text); overflow-wrap: anywhere; }
+.pos-names-sub { display: block; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-muted); }
+.pos-names-sub.is-strong { font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-names-options { margin-top: 6px; }
+.pos-names-picker { max-width: 24rem; margin-top: 6px; }
+.pos-names-choice, .pos-names-done { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: var(--pos-fw-medium); color: var(--pos-text); }
+.pos-names-choice > svg { width: 18px; height: 18px; color: var(--pos-primary); }
+.pos-names-done > svg { width: 18px; height: 18px; color: var(--pos-success); }
+.pos-names-failed { display: flex; gap: 6px; margin-top: 6px; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-danger); }
+.pos-names-failed > svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+.pos-names-foot { position: sticky; bottom: var(--pos-space-2); z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pos-space-3);
+    padding: var(--pos-space-3) var(--pos-space-4); border-radius: var(--pos-radius-lg); background: var(--pos-surface);
+    box-shadow: inset 0 0 0 1px var(--pos-border-strong), var(--pos-shadow-2); }
+.pos-names-foot-text { display: grid; gap: 2px; flex: 1 1 20rem; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-names-foot-text strong { font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); color: var(--pos-text); }
+/* The rows step: what is wrong, most common first (WorkbookImports::errorKinds) */
+.pos-mu-kinds td:first-child { max-width: 46ch; }
+.pos-mu-kinds .pos-mu-kind-rows { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-muted); }
 /* How the worksheets ended: completed, partially completed, failed, not run — once in a line, then per worksheet */
 .pos-mu-outcomes { display: flex; flex-wrap: wrap; gap: var(--pos-space-2); margin: 0; padding: 0; list-style: none; }
 .pos-mu-outcomes li, .pos-mu-outcome { --tone: var(--pos-text-muted); --tone-soft: var(--pos-surface-muted); display: inline-flex; align-items: baseline; gap: 4px;

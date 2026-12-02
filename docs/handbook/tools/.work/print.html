@@ -7155,13 +7155,13 @@ settings such as the leave year, workflows and API keys.</li>
 <figure><img src="file:///home/administrator/Documents/hrms/hcms/docs/handbook/tools/.work/opt/pay-04-run-employees.jpg" alt="Employees table of the run, every row marked exception"><figcaption><span class="fig-no">Figure 5.4.3</span> The employees table at the bottom of the run page. Every employee has blocking issues because the statutory rules are not verified. Demonstration data (fictional).</figcaption></figure>
 <ol>
 <li><strong>Status</strong> — <strong>ok</strong>, <strong>warning</strong> or <strong>exception</strong>. An exception blocks the run.</li>
-<li><strong>Issues</strong> — the reasons, in short form (explained in the table below).</li>
+<li><strong>Issues</strong> — the reasons by name, each kind once (explained in the table below).</li>
 <li><strong>Breakdown</strong> (eye icon) — opens the detail for one employee.</li>
 <li><strong>Mark as checked</strong> (tick icon) — records that you have looked at this result; the <strong>Verify</strong> card counts them.</li>
 </ol>
 <p>The other columns are <strong>Code</strong>, <strong>Employee</strong>, <strong>Paid days</strong>, <strong>LOP</strong>, <strong>Gross</strong>, <strong>Deductions</strong>, <strong>Net</strong>, <strong>Pay mode</strong>, <strong>Hold</strong> and <strong>Checked</strong>. On a normal screen the table is wider than the window: it scrolls sideways (<strong>Pay mode</strong>, <strong>Hold</strong> and <strong>Checked</strong> are to the right), and the row actions stay at the right edge as icons — point at an icon to see its name.</p>
 <figure><img src="file:///home/administrator/Documents/hrms/hcms/docs/handbook/tools/.work/opt/pay-05-entry-breakdown.jpg" alt="Breakdown dialog showing the basis of each line and the list of exceptions"><figcaption><span class="fig-no">Figure 5.4.4</span> Breakdown for Priya Nair: each line keeps its basis (formula, days, rule version and source), and the Exceptions section lists the blocking reasons in full. Demonstration data (fictional).</figcaption></figure>
-<p><strong>What the issue codes mean</strong></p>
+<p><strong>What the issues mean</strong></p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -7171,27 +7171,27 @@ settings such as the leave year, workflows and API keys.</li>
 </tr>
 </thead>
 <tbody><tr>
-<td>unverified_statutory_rule</td>
+<td>Statutory rule not yet verified</td>
 <td>A statutory rule used for this employee is not verified against an official source</td>
 <td>Yes, with enforcement on (always in production)</td>
 </tr>
 <tr>
-<td>statutory_change_pending</td>
+<td>Statutory rule affected by a regulatory change</td>
 <td>An open regulatory notice says the rule is out of date from a date in this period</td>
 <td>Yes, with enforcement on</td>
 </tr>
 <tr>
-<td>statutory_rule_missing</td>
+<td>No statutory rule in force</td>
 <td>A statute applies but HumIQ has no rule for that state and date; nothing was deducted</td>
 <td>Yes, with enforcement on</td>
 </tr>
 <tr>
-<td>statutory_jurisdiction_unsupported</td>
+<td>No statutory rules for this country</td>
 <td>HumIQ holds no statutory rules for the employee&#39;s country</td>
 <td>Yes, with enforcement on</td>
 </tr>
 <tr>
-<td>statutory_state_missing</td>
+<td>No state for professional tax</td>
 <td>Professional tax applies but the establishment has no state</td>
 <td>Yes, with enforcement on</td>
 </tr>
@@ -8779,7 +8779,7 @@ settings such as the leave year, workflows and API keys.</li>
 <li><strong>From the KRA library</strong> — fills the <strong>KRA</strong> name (and its perspective) from the library. You can also type a KRA yourself.</li>
 <li><strong>Weightage</strong> — how much the KRA counts on the goal sheet. Each KRA also has a <strong>Measure</strong>, <strong>Unit</strong>, <strong>Start value</strong>, <strong>Target</strong>, <strong>Perspective</strong> and <strong>Lower is better</strong>.</li>
 <li><strong>KPI rating formula</strong> — optional: how the KRA&#39;s KPIs turn into a rating.</li>
-<li><strong>KPIs</strong> — the KPIs of this KRA, each with <strong>KPI</strong>, <strong>Weightage</strong>, <strong>Measure</strong>, <strong>Unit</strong>, <strong>Start value</strong>, <strong>Target</strong> and <strong>Lower is better</strong>. <strong>Add to kPIs</strong> adds one; <strong>Add to goals</strong> adds another KRA.</li>
+<li><strong>KPIs</strong> — the KPIs of this KRA, each with <strong>KPI</strong>, <strong>Weightage</strong>, <strong>Measure</strong>, <strong>Unit</strong>, <strong>Start value</strong>, <strong>Target</strong> and <strong>Lower is better</strong>. <strong>Add KPI</strong> adds one; <strong>Add to goals</strong> adds another KRA.</li>
 <li><strong>Map template</strong> step — to whom the system maps this template when a goal sheet policy creates goals without naming a template: conditions on the employee (for example a department). Leave it empty for everyone.</li>
 <li><strong>Applies to</strong> step — which companies use the template.</li>
 </ol>
@@ -12216,7 +12216,7 @@ settings such as the leave year, workflows and API keys.</li>
 <ul>
 <li><strong>You only see your own scope.</strong> If your access is limited to one company (for example, Neha Kapoor sees only Demo Technologies), every count, report row and audit entry is limited to that company. That is why the same dashboard can show a headcount of 21 to the CEO and 19 to an HR Manager.</li>
 <li><strong>Small groups are hidden.</strong> A count or share about fewer than five people is shown as &quot;fewer than 5&quot;, or a note such as &quot;Fewer than 5 employees in scope; no figures are shown.&quot; This stops anyone working out a colleague&#39;s details from a tiny group. Five is the standard threshold; Markedge (your provider) can set a different one for your organisation.</li>
-<li><strong>Figures from protected areas need that area&#39;s access.</strong> For example, people cost needs payroll or compensation access. Without it you see &quot;—&quot; and a short <strong>Restricted</strong> note that names the access needed (in system terms).</li>
+<li><strong>Figures from protected areas need that area&#39;s access.</strong> For example, people cost needs payroll or compensation access. Without it you see &quot;—&quot; and a short <strong>Restricted</strong> note that names the permission needed as the role editor shows it, for example &quot;Restricted: needs one of the permissions “View payroll runs, entries and payslips (all employees)” or “View compensation analytics (aggregates with small-group suppression)”&quot;.</li>
 <li><strong>Sensitive fields are removed.</strong> In reports, a field such as <strong>Annual CTC</strong> (annual cost to company) appears only to people who may see both sensitive employee data and compensation.</li>
 <li><strong>No individual scoring or prediction.</strong> HumIQ never scores, ranks or predicts whether a person will leave, be promoted or be let go. Its analytics are counts, shares and trends only.</li>
 </ul>
@@ -12298,7 +12298,7 @@ settings such as the leave year, workflows and API keys.</li>
 <figure><img src="file:///home/administrator/Documents/hrms/hcms/docs/handbook/tools/.work/opt/ins-03-dashboard-hr-overview.jpg" alt="HR overview dashboard"><figcaption><span class="fig-no">Figure 5.8.3</span> The HR overview dashboard as Neha Kapoor (HR Manager) sees it. Demonstration data (fictional).</figcaption></figure>
 <ol>
 <li><strong>Key figure (KPI number)</strong> — here <strong>Headcount</strong>. Other default tiles: <strong>Attrition (12 mo)</strong>, <strong>Absenteeism (30 d)</strong>, <strong>People cost</strong>.</li>
-<li><strong>Restricted note</strong> — Neha has no payroll or compensation access, so <strong>People cost</strong> shows &quot;—&quot; and a note.</li>
+<li><strong>Restricted note</strong> — Neha has no payroll or compensation access, so <strong>People cost</strong> shows &quot;—&quot; and a note naming the permissions that would show it (&quot;Restricted: needs one of the permissions “View payroll runs, entries and payslips (all employees)” or “View compensation analytics (aggregates with small-group suppression)”&quot;).</li>
 <li><strong>Trend (last 12 months)</strong> — monthly bars; &quot;Latest:&quot; gives this month&#39;s value.</li>
 <li><strong>Open report</strong> — a chart taken from the shared report &quot;Headcount by department&quot;. The link opens the report.</li>
 <li><strong>Needs attention</strong> — counts of things waiting for <em>you</em> (for example policies to acknowledge), each with <strong>Go</strong>.</li>
@@ -12450,7 +12450,7 @@ settings such as the leave year, workflows and API keys.</li>
 <figure><img src="file:///home/administrator/Documents/hrms/hcms/docs/handbook/tools/.work/opt/ins-05-workforce-intelligence.jpg" alt="Workforce Intelligence"><figcaption><span class="fig-no">Figure 5.8.6</span> Workforce Intelligence for an executive. Demonstration data (fictional).</figcaption></figure>
 <ol>
 <li><strong>Attrition and capacity</strong> — <strong>Headcount</strong>, <strong>Attrition rate (12 months, %)</strong>, <strong>Exits (last 30 days)</strong>, <strong>Exits in progress</strong>, <strong>Joiners (last 30 days)</strong> and <strong>Average tenure (months)</strong>, with how each is calculated where useful.</li>
-<li><strong>Restricted</strong> — a figure your role cannot see (here exits in progress need access to exit cases).</li>
+<li><strong>Restricted</strong> — a figure your role cannot see, with the permission it needs (here &quot;Restricted: needs the “View exit cases, clearances and settlements” permission&quot;).</li>
 <li><strong>Critical skills</strong> — <strong>Skill</strong>, <strong>Holders</strong> and <strong>Advanced / expert</strong>, fewest experts first; a skill with no expert is shown in red. &quot;No skills recorded.&quot; means no skills have been entered yet.</li>
 </ol>
 <h4 id="ch5-8-task-check-attrition-and-skill-coverage">Task: Check attrition and skill coverage</h4>
@@ -12640,7 +12640,7 @@ settings such as the leave year, workflows and API keys.</li>
 <ul>
 <li><strong>Report</strong> — <strong>Name</strong> (required) and an optional <strong>Description</strong>. A Tenant HR Admin also sees <strong>Shared with everyone who can see the dataset</strong>.</li>
 <li><strong>Filters</strong> — <strong>Add to filters</strong> adds a row with <strong>Field</strong> (the fields of the dataset you chose), <strong>Operator</strong> (for example <strong>is</strong>, <strong>is any of</strong>, <strong>contains</strong>, <strong>greater than</strong>, <strong>between</strong>, <strong>is empty</strong>, <strong>in the last N days</strong>, <strong>this month</strong> or <strong>this financial year</strong>) and <strong>Value</strong> (for <strong>is any of</strong>, separate the values with commas). Every row must hold; remove a row with its bin icon.</li>
-<li><strong>Grouping &amp; aggregation</strong> — <strong>Group by</strong> one of the dataset&#39;s fields, or &quot;No grouping (list rows)&quot; for one row per record. Once you group, <strong>Aggregations (per group)</strong> says what each group shows: <strong>Count</strong> (already there) and, with <strong>Add to aggregations (per group)</strong>, for example the <strong>Average</strong> or <strong>Sum</strong> of a numeric field, each with an optional column <strong>Label</strong> (Figure 8.10).</li>
+<li><strong>Grouping &amp; aggregation</strong> — <strong>Group by</strong> one of the dataset&#39;s fields, or &quot;No grouping (list rows)&quot; for one row per record. Once you group, <strong>Aggregations (per group)</strong> says what each group shows: each row has a <strong>Calculation</strong> — <strong>Count</strong> (already there) or, with <strong>Add to aggregations (per group)</strong>, for example the <strong>Average</strong> or <strong>Sum</strong> of a numeric <strong>Field</strong> — and an optional column <strong>Label</strong> (Figure 8.10).</li>
 <li><strong>Calculated fields</strong> — <strong>Add to calculated</strong> adds a <strong>Key</strong> (letters, numbers, dashes and underscores, for example tenure_years), a <strong>Label</strong> and a <strong>Formula</strong> (for example round(tenure_months / 12)). Formulas use numeric field keys and functions such as min, max, round and if. A field key is the field&#39;s short internal name (for example tenure_months for <strong>Tenure (months)</strong>); the form does not list the keys, so ask your administrator or Markedge if you are unsure. HumIQ checks the formula when you save.</li>
 <li><strong>Visualization &amp; order</strong> — <strong>Show as</strong> (required): <strong>Table</strong>, <strong>Bar chart</strong>, <strong>Line chart</strong>, <strong>Pie chart</strong> or <strong>Single number</strong> (a total of the first numeric column, or the row count). <strong>Chart axis / label</strong> (a field, or <strong>Auto</strong>) and <strong>Chart value</strong> (a numeric field or an aggregation, or <strong>Auto (numeric columns)</strong>) shape a chart. <strong>Row limit</strong> — leave empty for all rows. <strong>Sort by</strong> (a field, <strong>Count</strong>, or <strong>Dataset order</strong>) and <strong>Direction</strong> (<strong>Ascending</strong> or <strong>Descending</strong>) order the rows.</li>
 <li><strong>Review</strong> — every value you entered, step by step, with <strong>Edit</strong> to go back to a step. Nothing is saved until you click <strong>Create report</strong>.</li>
@@ -12852,7 +12852,7 @@ settings such as the leave year, workflows and API keys.</li>
 <figure><img class="tall" src="file:///home/administrator/Documents/hrms/hcms/docs/handbook/tools/.work/opt/ins-13-change-intelligence.jpg" alt="Change intelligence"><figcaption><span class="fig-no">Figure 5.8.14</span> Change intelligence opened from Omar Farooq&#39;s Employee 360 (<strong>More › All changes</strong>): every recorded change for him, from joining to exit. Demonstration data (fictional).</figcaption></figure>
 <ol>
 <li><strong>Notice</strong> — explains what is masked and that people with limited access see only their scope.</li>
-<li><strong>Filters</strong> — shown above the list: <strong>Employee</strong> (search by employee code; opened from an Employee 360 it already shows that employee, here EMP00021, and its <strong>×</strong> clears it to see everyone), <strong>Department</strong>, <strong>Module</strong>, <strong>Action</strong>, <strong>From</strong>, <strong>To</strong>, <strong>Source</strong>, <strong>Correlation / request id</strong>, <strong>Operation id</strong> and <strong>Record id</strong>; click <strong>Apply filters</strong>, or <strong>Reset</strong> to clear.</li>
+<li><strong>Filters</strong> — shown above the list: <strong>Employee</strong> (search by employee code; opened from an Employee 360 it already shows that employee, here EMP00021, and its <strong>×</strong> clears it to see everyone), <strong>Department</strong>, <strong>Module</strong>, <strong>Action</strong>, <strong>From</strong>, <strong>To</strong>, <strong>Made through</strong> (<strong>Anywhere</strong>, or <strong>The HumIQ screens</strong>, <strong>Other web pages</strong>, <strong>The API</strong>, <strong>Scheduled jobs and commands</strong> or <strong>Anonymous submissions</strong>), <strong>Correlation / request id</strong>, <strong>Operation id</strong> and <strong>Record id</strong>; click <strong>Apply filters</strong>, or <strong>Reset</strong> to clear.</li>
 <li><strong>Explain</strong> — opens a summary of the change: <strong>What</strong>, <strong>Who</strong>, <strong>When</strong>, <strong>Why</strong>, <strong>Approval</strong>, <strong>Integration</strong>, <strong>Correlation</strong>, <strong>Operation</strong> and <strong>Changes</strong> (each field as before → after).</li>
 </ol>
 <p>Columns: <strong>When</strong>, <strong>Action</strong>, <strong>Module</strong>, <strong>Record</strong>, <strong>Who</strong> and <strong>Why</strong>. <strong>Source</strong>, <strong>Correlation</strong> and <strong>Operation</strong> can be shown with the column button. A correlation id ties together everything that happened in one request, so you can see related changes at once.</p>
@@ -13128,7 +13128,7 @@ settings such as the leave year, workflows and API keys.</li>
 <li><strong>Executive role</strong> — can open Reports but has no dataset access by default; report-based dashboard tiles show a message for executives.</li>
 <li><strong>Dashboards</strong> — nine widget types; no heatmap, funnel or calendar views.</li>
 <li><strong>Assistant</strong> — key-word understanding, one question at a time, no word-by-word display; the optional external language model is off by default and needs Markedge to connect a provider.</li>
-<li><strong>Analytics</strong> — figures for groups of fewer than five people are always hidden, by design; some on-screen notes use system names for the access they need.</li>
+<li><strong>Analytics</strong> — figures for groups of fewer than five people are always hidden, by design.</li>
 </ul>
 
 </section>

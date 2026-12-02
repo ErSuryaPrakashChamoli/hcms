@@ -47,7 +47,7 @@ Every figure in this chapter follows the same rules. You do not have to switch t
 
 - **You only see your own scope.** If your access is limited to one company (for example, Neha Kapoor sees only Demo Technologies), every count, report row and audit entry is limited to that company. That is why the same dashboard can show a headcount of 21 to the CEO and 19 to an HR Manager.
 - **Small groups are hidden.** A count or share about fewer than five people is shown as "fewer than 5", or a note such as "Fewer than 5 employees in scope; no figures are shown." This stops anyone working out a colleague's details from a tiny group. Five is the standard threshold; Markedge (your provider) can set a different one for your organisation.
-- **Figures from protected areas need that area's access.** For example, people cost needs payroll or compensation access. Without it you see "—" and a short **Restricted** note that names the access needed (in system terms).
+- **Figures from protected areas need that area's access.** For example, people cost needs payroll or compensation access. Without it you see "—" and a short **Restricted** note that names the permission needed as the role editor shows it, for example "Restricted: needs one of the permissions “View payroll runs, entries and payslips (all employees)” or “View compensation analytics (aggregates with small-group suppression)”".
 - **Sensitive fields are removed.** In reports, a field such as **Annual CTC** (annual cost to company) appears only to people who may see both sensitive employee data and compensation.
 - **No individual scoring or prediction.** HumIQ never scores, ranks or predicts whether a person will leave, be promoted or be let go. Its analytics are counts, shares and trends only.
 
@@ -160,7 +160,7 @@ A dashboard is a board of tiles (widgets): key figures, 12-month trends, charts 
 *Figure 8.3 — The HR overview dashboard as Neha Kapoor (HR Manager) sees it. Demonstration data (fictional).*
 
 1. **Key figure (KPI number)** — here **Headcount**. Other default tiles: **Attrition (12 mo)**, **Absenteeism (30 d)**, **People cost**.
-2. **Restricted note** — Neha has no payroll or compensation access, so **People cost** shows "—" and a note.
+2. **Restricted note** — Neha has no payroll or compensation access, so **People cost** shows "—" and a note naming the permissions that would show it ("Restricted: needs one of the permissions “View payroll runs, entries and payslips (all employees)” or “View compensation analytics (aggregates with small-group suppression)”").
 3. **Trend (last 12 months)** — monthly bars; "Latest:" gives this month's value.
 4. **Open report** — a chart taken from the shared report "Headcount by department". The link opens the report.
 5. **Needs attention** — counts of things waiting for *you* (for example policies to acknowledge), each with **Go**.
@@ -295,7 +295,7 @@ Workforce Intelligence shows aggregate attrition and capacity facts and the skil
 *Figure 8.6 — Workforce Intelligence for an executive. Demonstration data (fictional).*
 
 1. **Attrition and capacity** — **Headcount**, **Attrition rate (12 months, %)**, **Exits (last 30 days)**, **Exits in progress**, **Joiners (last 30 days)** and **Average tenure (months)**, with how each is calculated where useful.
-2. **Restricted** — a figure your role cannot see (here exits in progress need access to exit cases).
+2. **Restricted** — a figure your role cannot see, with the permission it needs (here "Restricted: needs the “View exit cases, clearances and settlements” permission").
 3. **Critical skills** — **Skill**, **Holders** and **Advanced / expert**, fewest experts first; a skill with no expert is shown in red. "No skills recorded." means no skills have been entered yet.
 
 #### Task: Check attrition and skill coverage
@@ -405,7 +405,7 @@ What each step asks:
 
 - **Report** — **Name** (required) and an optional **Description**. A Tenant HR Admin also sees **Shared with everyone who can see the dataset**.
 - **Filters** — **Add to filters** adds a row with **Field** (the fields of the dataset you chose), **Operator** (for example **is**, **is any of**, **contains**, **greater than**, **between**, **is empty**, **in the last N days**, **this month** or **this financial year**) and **Value** (for **is any of**, separate the values with commas). Every row must hold; remove a row with its bin icon.
-- **Grouping & aggregation** — **Group by** one of the dataset's fields, or "No grouping (list rows)" for one row per record. Once you group, **Aggregations (per group)** says what each group shows: **Count** (already there) and, with **Add to aggregations (per group)**, for example the **Average** or **Sum** of a numeric field, each with an optional column **Label** (Figure 8.10).
+- **Grouping & aggregation** — **Group by** one of the dataset's fields, or "No grouping (list rows)" for one row per record. Once you group, **Aggregations (per group)** says what each group shows: each row has a **Calculation** — **Count** (already there) or, with **Add to aggregations (per group)**, for example the **Average** or **Sum** of a numeric **Field** — and an optional column **Label** (Figure 8.10).
 - **Calculated fields** — **Add to calculated** adds a **Key** (letters, numbers, dashes and underscores, for example tenure_years), a **Label** and a **Formula** (for example round(tenure_months / 12)). Formulas use numeric field keys and functions such as min, max, round and if. A field key is the field's short internal name (for example tenure_months for **Tenure (months)**); the form does not list the keys, so ask your administrator or Markedge if you are unsure. HumIQ checks the formula when you save.
 - **Visualization & order** — **Show as** (required): **Table**, **Bar chart**, **Line chart**, **Pie chart** or **Single number** (a total of the first numeric column, or the row count). **Chart axis / label** (a field, or **Auto**) and **Chart value** (a numeric field or an aggregation, or **Auto (numeric columns)**) shape a chart. **Row limit** — leave empty for all rows. **Sort by** (a field, **Count**, or **Dataset order**) and **Direction** (**Ascending** or **Descending**) order the rows.
 - **Review** — every value you entered, step by step, with **Edit** to go back to a step. Nothing is saved until you click **Create report**.
@@ -645,7 +645,7 @@ Change intelligence reads the same audit trail but is built for investigations: 
 *Figure 8.14 — Change intelligence opened from Omar Farooq's Employee 360 (**More › All changes**): every recorded change for him, from joining to exit. Demonstration data (fictional).*
 
 1. **Notice** — explains what is masked and that people with limited access see only their scope.
-2. **Filters** — shown above the list: **Employee** (search by employee code; opened from an Employee 360 it already shows that employee, here EMP00021, and its **×** clears it to see everyone), **Department**, **Module**, **Action**, **From**, **To**, **Source**, **Correlation / request id**, **Operation id** and **Record id**; click **Apply filters**, or **Reset** to clear.
+2. **Filters** — shown above the list: **Employee** (search by employee code; opened from an Employee 360 it already shows that employee, here EMP00021, and its **×** clears it to see everyone), **Department**, **Module**, **Action**, **From**, **To**, **Made through** (**Anywhere**, or **The HumIQ screens**, **Other web pages**, **The API**, **Scheduled jobs and commands** or **Anonymous submissions**), **Correlation / request id**, **Operation id** and **Record id**; click **Apply filters**, or **Reset** to clear.
 3. **Explain** — opens a summary of the change: **What**, **Who**, **When**, **Why**, **Approval**, **Integration**, **Correlation**, **Operation** and **Changes** (each field as before → after).
 
 Columns: **When**, **Action**, **Module**, **Record**, **Who** and **Why**. **Source**, **Correlation** and **Operation** can be shown with the column button. A correlation id ties together everything that happened in one request, so you can see related changes at once.
@@ -909,4 +909,4 @@ These analytics pages belong to other areas of HumIQ and are described in their 
 - **Executive role** — can open Reports but has no dataset access by default; report-based dashboard tiles show a message for executives.
 - **Dashboards** — nine widget types; no heatmap, funnel or calendar views.
 - **Assistant** — key-word understanding, one question at a time, no word-by-word display; the optional external language model is off by default and needs Markedge to connect a provider.
-- **Analytics** — figures for groups of fewer than five people are always hidden, by design; some on-screen notes use system names for the access they need.
+- **Analytics** — figures for groups of fewer than five people are always hidden, by design.

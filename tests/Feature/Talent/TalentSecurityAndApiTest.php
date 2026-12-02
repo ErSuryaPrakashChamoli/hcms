@@ -6,6 +6,7 @@ use App\Domain\Career\Services\CareerProfiles;
 use App\Domain\Employment\Actions\AssignPositionAction;
 use App\Domain\Employment\Models\ReportingRelationship;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Services\ApiKeys;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Designation;
@@ -107,7 +108,7 @@ it('rejects bulk operations by people without the permission and skips out-of-sc
     $intruder = activeEmployee(null, ['talent.view']);
     $result = app(TalentPools::class)->addMany($this->pool, [$this->colleague->id, $this->incumbent->id], 'Bulk', $intruder->user);
     expect($result['added'])->toBe(0)->and($result['skipped'])->toHaveCount(2)
-        ->and(fn () => app(TalentReviews::class)->create('Shadow review', null, [], $intruder->user))->toThrow(RuntimeException::class, 'talent.manage');
+        ->and(fn () => app(TalentReviews::class)->create('Shadow review', null, [], $intruder->user))->toThrow(RuntimeException::class, PermissionName::of('talent.manage'));
 });
 
 it('keeps confidential fields out of models, arrays and every API response', function () {

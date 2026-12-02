@@ -418,7 +418,7 @@ class DataImport extends Page implements HasSchemas
      * so the decision counts; only this page's own upload, and only while it is checked and not yet approved.
      */
     #[On('references-resolved')]
-    public function referencesResolved(string $scope, string $key = ''): void
+    public function referencesResolved(string $scope, string $key = '', bool $applied = false): void
     {
         if ($this->importId === null || $scope !== 'employee_imports:'.$this->importId) {
             return;

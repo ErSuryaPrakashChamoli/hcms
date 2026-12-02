@@ -4,6 +4,7 @@ use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Audit\Models\AuditEventChange;
 use App\Domain\Enterprise\Services\Retention;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Models\ApiKey;
 use App\Domain\Integration\Models\ApiRequestLog;
 use App\Domain\Integration\Models\IntegrationLogExport;
@@ -182,7 +183,7 @@ it('regenerates a key: the old one is revoked at once, the new one keeps name, s
     ca11Get($this, $this->token, '203.0.113.5')->assertOk();
     actAsTenant($this->tenant);
     expect(fn () => app(ApiKeys::class)->regenerate($old, $this->admin, '  '))->toThrow(RuntimeException::class, 'reason')
-        ->and(fn () => app(ApiKeys::class)->regenerate($old, tenantUser($this->tenant, ['api_key.view']), 'No'))->toThrow(RuntimeException::class, 'api_key.manage');
+        ->and(fn () => app(ApiKeys::class)->regenerate($old, tenantUser($this->tenant, ['api_key.view']), 'No'))->toThrow(RuntimeException::class, PermissionName::of('api_key.manage'));
     $new = app(ApiKeys::class)->regenerate($old, $this->admin, 'Shown in a support ticket');
     actAsTenant(null);
 

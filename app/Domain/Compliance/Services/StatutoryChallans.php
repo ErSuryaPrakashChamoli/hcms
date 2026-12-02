@@ -16,6 +16,7 @@ use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Establishment;
 use App\Domain\Organisation\Models\LegalEntity;
 use App\Domain\Organisation\Models\Location;
@@ -805,7 +806,7 @@ final class StatutoryChallans
     private function requirePermission(User $actor, string $permission): void
     {
         if (! $actor->hasPermission($permission)) {
-            throw new RuntimeException("You do not have the {$permission} permission.");
+            throw new RuntimeException('You do not have '.PermissionName::phrase($permission).'.');
         }
     }
 

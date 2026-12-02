@@ -558,7 +558,7 @@ The wizard has five steps: **Settings** (**Template name**, **Code**, **Descript
 2. **From the KRA library** — fills the **KRA** name (and its perspective) from the library. You can also type a KRA yourself.
 3. **Weightage** — how much the KRA counts on the goal sheet. Each KRA also has a **Measure**, **Unit**, **Start value**, **Target**, **Perspective** and **Lower is better**.
 4. **KPI rating formula** — optional: how the KRA's KPIs turn into a rating.
-5. **KPIs** — the KPIs of this KRA, each with **KPI**, **Weightage**, **Measure**, **Unit**, **Start value**, **Target** and **Lower is better**. **Add to kPIs** adds one; **Add to goals** adds another KRA.
+5. **KPIs** — the KPIs of this KRA, each with **KPI**, **Weightage**, **Measure**, **Unit**, **Start value**, **Target** and **Lower is better**. **Add KPI** adds one; **Add to goals** adds another KRA.
 6. **Map template** step — to whom the system maps this template when a goal sheet policy creates goals without naming a template: conditions on the employee (for example a department). Leave it empty for everyone.
 7. **Applies to** step — which companies use the template.
 

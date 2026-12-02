@@ -26,7 +26,14 @@ class TenantForm
                             ->required()
                             ->maxLength(255)
                             ->live(onBlur: true)
-                            ->afterStateUpdated(fn ($state, callable $set, string $operation) => $operation === 'create' ? $set('slug', Str::slug($state)) : null),
+                            // The address follows the name only while the operator has not typed one of their own (empty, or
+                            // still the one the previous name gave); a chosen address is never overwritten (2026-12-02).
+                            ->afterStateUpdated(function ($state, $old, callable $set, callable $get, string $operation): void {
+                                $slug = (string) $get('slug');
+                                if ($operation === 'create' && ($slug === '' || $slug === Str::slug((string) $old))) {
+                                    $set('slug', Str::slug((string) $state));
+                                }
+                            }),
                         TextInput::make('slug')
                             ->required()
                             ->alphaDash()

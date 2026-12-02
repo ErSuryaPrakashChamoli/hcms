@@ -6,6 +6,7 @@ use App\Domain\Compensation\Services\CompensationChanges;
 use App\Domain\Employment\Events\EmploymentEvent;
 use App\Domain\Employment\Models\EmployeeBankAccount;
 use App\Domain\Employment\Models\ReportingRelationship;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Leave\Services\LeaveAccrual;
@@ -73,7 +74,7 @@ it('changes a bank account: request → approval → People domain action, once,
     $approverAgent = $this->approver;
     $approverAgent->roles()->attach(sdTeam()->id);
     expect(fn () => app(DomainActionExecutor::class)->execute($ticket, $this->employee->user))->toThrow(ServiceDeskRuleViolation::class)
-        ->and(fn () => app(DomainActionExecutor::class)->execute($ticket, sdAgent()))->toThrow(ServiceDeskRuleViolation::class, 'employee.sensitive.update');
+        ->and(fn () => app(DomainActionExecutor::class)->execute($ticket, sdAgent()))->toThrow(ServiceDeskRuleViolation::class, PermissionName::of('employee.sensitive.update'));
 
     $done = app(DomainActionExecutor::class)->execute($ticket, $this->executor);
     $account = EmployeeBankAccount::query()->where('employee_id', $this->employee->id)->firstOrFail();

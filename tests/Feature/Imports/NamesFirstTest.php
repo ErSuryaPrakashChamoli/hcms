@@ -6,6 +6,7 @@ use App\Domain\Employment\Imports\EmployeeImports;
 use App\Domain\Employment\Imports\ImportTypes;
 use App\Domain\Employment\Imports\Workbooks\WorkbookCatalogue;
 use App\Domain\Employment\Imports\Workbooks\WorkbookImports;
+use App\Domain\Employment\Models\Employee;
 use App\Domain\Leave\Models\LeaveLedgerEntry;
 use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Organisation\Models\Company;
@@ -209,4 +210,17 @@ it('names in later worksheets the records an earlier worksheet adds without code
         ->and($stores->code)->toBe('STORES')->and($stores->company_id)->toBe($this->mk->id)
         ->and(Department::query()->where('name', 'Stores north')->value('parent_department_id'))->toBe($stores->id)
         ->and(Grade::query()->where('name', 'G7')->value('level_id'))->toBe(Level::query()->where('name', 'Senior')->value('id'));
+});
+
+it('takes the row company\'s own record of a name over another company\'s record whose code is that name', function () {
+    // "Growth" added for each company (the bulk name review does this): Markedge's took the code GROWTH, FynnEdge's GROWTH_2.
+    Department::query()->create(['company_id' => $this->mk->id, 'code' => 'GROWTH', 'name' => 'Growth', 'status' => 'active']);
+    $feGrowth = Department::query()->create(['company_id' => $this->fe->id, 'code' => 'GROWTH_2', 'name' => 'Growth', 'status' => 'active']);
+
+    $import = nfUpload('employees', "First name,Last name,Employee code,Joining date,Work email,Company,Department\n"
+        ."Ravi,Kumar,FE1,2026-11-02,ravi@fynnedge.example,FynnEdge Advisory,Growth\n", $this->admin);
+
+    expect(nfRows($import)[1])->action->toBe('create')->errors->toBeNull();
+    nfRun($import, $this->admin);
+    expect(Employee::query()->where('employee_code', 'FE1')->firstOrFail()->currentPosition()->first()?->department_id)->toBe($feGrowth->id);
 });

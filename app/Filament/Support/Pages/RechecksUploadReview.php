@@ -24,7 +24,7 @@ trait RechecksUploadReview
     }
 
     #[On('references-resolved')]
-    public function referencesResolved(string $scope, string $key = ''): void
+    public function referencesResolved(string $scope, string $key = '', bool $applied = false): void
     {
         /** @var EmployeeImport $import */
         $import = $this->getRecord()->refresh();

@@ -267,8 +267,8 @@ it('gates every HR operation on engagement.events and lets invitees and the host
     $clerk = tenantUser($this->tenant, ['engagement.manage', 'communication.manage']);
     expect(fn () => $this->events->create(['title' => 'X'], $clerk))->toThrow(EngagementRuleViolation::class, 'This needs '.PermissionName::phrase('engagement.events'));
     $event = go15Event(['host_employee_id' => $this->omar->id]);
-    expect(fn () => $this->events->publish($event, $clerk))->toThrow(EngagementRuleViolation::class, 'engagement.events')
-        ->and(fn () => $this->events->cancel($event, 'No', $clerk))->toThrow(EngagementRuleViolation::class, 'engagement.events');
+    expect(fn () => $this->events->publish($event, $clerk))->toThrow(EngagementRuleViolation::class, PermissionName::of('engagement.events'))
+        ->and(fn () => $this->events->cancel($event, 'No', $clerk))->toThrow(EngagementRuleViolation::class, PermissionName::of('engagement.events'));
 
     // Draft: only HR and the host. Published: invitees too, never anyone else.
     expect(Gate::forUser($this->asha->user)->allows('view', $event))->toBeFalse()

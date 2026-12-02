@@ -9,6 +9,7 @@ use App\Domain\Employment\Imports\BankAccountImports;
 use App\Domain\Employment\Imports\EmployeeImports;
 use App\Domain\Employment\Models\BankAccountRule;
 use App\Domain\Employment\Models\EmployeeBankAccount;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Payroll\Models\BankFileLayout;
 use App\Domain\Payroll\Models\CompanyBankAccount;
 use App\Domain\Payroll\Models\PayrollEntry;
@@ -195,7 +196,7 @@ it('keeps the bank and pay mode screens to payroll', function () {
     foreach ([CompanyBankAccountResource::class, BankFileLayoutResource::class, EmployeePaymentModeResource::class, BankAccountRuleResource::class] as $resource) {
         $this->get($resource::getUrl('index'))->assertForbidden();
     }
-    expect(fn () => app(BankFileLayouts::class)->create(['code' => 'X1', 'name' => 'X', 'specification' => ['columns' => [['field' => 'amount']]]], auth()->user()))->toThrow(RuntimeException::class, 'payroll.manage');
+    expect(fn () => app(BankFileLayouts::class)->create(['code' => 'X1', 'name' => 'X', 'specification' => ['columns' => [['field' => 'amount']]]], auth()->user()))->toThrow(RuntimeException::class, PermissionName::of('payroll.manage'));
 });
 
 it('keeps paying accounts, account number rules, layouts and payment modes on their screens', function () {

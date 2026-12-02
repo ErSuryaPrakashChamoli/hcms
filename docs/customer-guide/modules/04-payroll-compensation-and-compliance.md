@@ -129,7 +129,7 @@ Other buttons appear in the page header when the run reaches the right step: **A
 *Figure 4.3 — The employees table at the bottom of the run page. Every employee has blocking issues because the statutory rules are not verified. Demonstration data (fictional).*
 
 1. **Status** — **ok**, **warning** or **exception**. An exception blocks the run.
-2. **Issues** — the reasons, in short form (explained in the table below).
+2. **Issues** — the reasons by name, each kind once (explained in the table below).
 3. **Breakdown** (eye icon) — opens the detail for one employee.
 4. **Mark as checked** (tick icon) — records that you have looked at this result; the **Verify** card counts them.
 
@@ -138,15 +138,15 @@ The other columns are **Code**, **Employee**, **Paid days**, **LOP**, **Gross**,
 ![Breakdown dialog showing the basis of each line and the list of exceptions](../../assets/screenshots/pay-05-entry-breakdown.png)
 *Figure 4.4 — Breakdown for Priya Nair: each line keeps its basis (formula, days, rule version and source), and the Exceptions section lists the blocking reasons in full. Demonstration data (fictional).*
 
-**What the issue codes mean**
+**What the issues mean**
 
 | Shown as | Meaning | Blocks the run? |
 |---|---|---|
-| unverified_statutory_rule | A statutory rule used for this employee is not verified against an official source | Yes, with enforcement on (always in production) |
-| statutory_change_pending | An open regulatory notice says the rule is out of date from a date in this period | Yes, with enforcement on |
-| statutory_rule_missing | A statute applies but HumIQ has no rule for that state and date; nothing was deducted | Yes, with enforcement on |
-| statutory_jurisdiction_unsupported | HumIQ holds no statutory rules for the employee's country | Yes, with enforcement on |
-| statutory_state_missing | Professional tax applies but the establishment has no state | Yes, with enforcement on |
+| Statutory rule not yet verified | A statutory rule used for this employee is not verified against an official source | Yes, with enforcement on (always in production) |
+| Statutory rule affected by a regulatory change | An open regulatory notice says the rule is out of date from a date in this period | Yes, with enforcement on |
+| No statutory rule in force | A statute applies but HumIQ has no rule for that state and date; nothing was deducted | Yes, with enforcement on |
+| No statutory rules for this country | HumIQ holds no statutory rules for the employee's country | Yes, with enforcement on |
+| No state for professional tax | Professional tax applies but the establishment has no state | Yes, with enforcement on |
 | No salary assignment / Salary structure has no components / Formula error / Negative net pay | Missing or broken pay set-up | Yes |
 | Attendance not processed | No processed attendance this month; no attendance LOP applied | No (warning) |
 | PAN missing (TDS applies) | Tax deducted at the higher rate | No (warning) |

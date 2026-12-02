@@ -884,9 +884,12 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
-        // A worker is alive: screens waiting on a background job (master upload checks) can say whether one is running.
-        Event::listen([Looping::class, JobProcessing::class], function (): void {
-            QueueHeartbeat::beat();
+        // A worker is alive: screens waiting on a background job (master upload checks) can say whether one is running. A
+        // job run inside a web request (the sync queue: dispatchSync, after-response work) is not a worker.
+        Event::listen([Looping::class, JobProcessing::class], function (Looping|JobProcessing $event): void {
+            if ($event->connectionName !== 'sync') {
+                QueueHeartbeat::beat();
+            }
         });
 
         Queue::failing(function (JobFailed $event): void {

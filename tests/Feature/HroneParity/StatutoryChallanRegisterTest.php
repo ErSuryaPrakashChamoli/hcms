@@ -13,6 +13,7 @@ use App\Domain\Compliance\Services\StatutoryChallans;
 use App\Domain\Compliance\Services\Tds\TdsQuarterlyReturns;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Establishment;
 use App\Domain\Organisation\Models\Location;
 use App\Domain\Payroll\Models\PayrollEntryLine;
@@ -329,7 +330,7 @@ it('keeps the register and its page to compliance.returns.view, files payments w
     $this->actingAs($viewer);
     $this->get(StatutoryChallansPage::getUrl())->assertOk();
     Livewire::test(StatutoryChallansPage::class)->assertActionHidden('recordPayment');
-    expect(fn () => $this->challans->record(($this->pfPayment)(), $viewer))->toThrow(RuntimeException::class, 'compliance.returns.file');
+    expect(fn () => $this->challans->record(($this->pfPayment)(), $viewer))->toThrow(RuntimeException::class, PermissionName::of('compliance.returns.file'));
 
     // The launcher: ?action=recordPayment opens the wizard for those who may file, filled from its arguments.
     $this->actingAs($this->filer);

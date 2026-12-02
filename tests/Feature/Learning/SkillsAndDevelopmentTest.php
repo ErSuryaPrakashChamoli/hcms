@@ -3,6 +3,7 @@
 use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Development\Models\DevelopmentPlan;
 use App\Domain\Development\Services\DevelopmentPlans;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Learning\Models\LearningCertificate;
 use App\Domain\Learning\Models\LearningEnrolment;
 use App\Domain\Learning\Services\Certificates;
@@ -111,7 +112,7 @@ it('records skills gained from a completed course version and issues a revocable
     Storage::disk('local')->assertExists($certificate->refresh()->document_path);
     expect($certificate->document_sha256)->toBe(hash('sha256', '%PDF-1.4 cert'))
         ->and(fn () => $certificates->attachDocument($certificate, 'other', 'x.pdf'))->toThrow(RuntimeException::class, 'never replaced')
-        ->and(fn () => $certificates->revoke($certificate, 'Fraud', $this->employee->user))->toThrow(RuntimeException::class, 'learning.certificates');
+        ->and(fn () => $certificates->revoke($certificate, 'Fraud', $this->employee->user))->toThrow(RuntimeException::class, PermissionName::of('learning.certificates'));
 
     $certificates->revoke($certificate, 'Assessment integrity breach', $this->admin);
     expect($certificate->refresh()->status)->toBe('revoked')

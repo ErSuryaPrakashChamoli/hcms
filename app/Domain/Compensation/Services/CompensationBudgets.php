@@ -9,6 +9,7 @@ use App\Domain\Compensation\Models\CompensationBudget;
 use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Workforce\Models\WorkforceBudget;
 use App\Domain\Workforce\Services\ChecksOrganisationScope;
@@ -174,7 +175,7 @@ final class CompensationBudgets
     private function authorise(User $actor, string $permission): void
     {
         if (! $actor->hasPermission($permission)) {
-            throw new CompensationRuleViolation("This needs {$permission}.");
+            throw new CompensationRuleViolation('This needs '.PermissionName::phrase($permission).'.');
         }
     }
 }

@@ -9,6 +9,7 @@ use App\Domain\Enterprise\Models\WebhookEndpoint;
 use App\Domain\Enterprise\Services\Retention;
 use App\Domain\Enterprise\Services\Webhooks;
 use App\Domain\Enterprise\Support\WebhookSamples;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Models\IntegrationLogExport;
 use App\Domain\Offboarding\Support\DataInventory;
 use App\Filament\Resources\WebhookDeliveries\Pages\ListWebhookDeliveries;
@@ -76,7 +77,7 @@ it('rotates a secret with a grace period: both secrets sign until it ends, then 
     expect(fn () => $webhooks->rotateSecret($this->endpoint, $this->admin, 0, 'x'))->toThrow(RuntimeException::class, 'between 1 and 72')
         ->and(fn () => $webhooks->rotateSecret($this->endpoint, $this->admin, 73, 'x'))->toThrow(RuntimeException::class, 'between 1 and 72')
         ->and(fn () => $webhooks->rotateSecret($this->endpoint, $this->admin, 2, ' '))->toThrow(RuntimeException::class, 'reason')
-        ->and(fn () => $webhooks->rotateSecret($this->endpoint, tenantUser($this->tenant, ['employee.view']), 2, 'x'))->toThrow(RuntimeException::class, 'webhook.manage');
+        ->and(fn () => $webhooks->rotateSecret($this->endpoint, tenantUser($this->tenant, ['employee.view']), 2, 'x'))->toThrow(RuntimeException::class, PermissionName::of('webhook.manage'));
 
     $new = $webhooks->rotateSecret($this->endpoint, $this->admin, 2, 'Receiver moved to a vault');
     $endpoint = $this->endpoint->fresh();
@@ -131,7 +132,7 @@ it('acknowledges dead letters so they leave the failure count, and replays sever
     $webhooks = app(Webhooks::class);
     expect($webhooks->errorBreakdown())->toEqual(['HTTP 503' => 1, 'No response' => 1]);
 
-    expect(fn () => $webhooks->acknowledge([$dead], tenantUser($this->tenant, ['employee.view'])))->toThrow(RuntimeException::class, 'webhook.manage');
+    expect(fn () => $webhooks->acknowledge([$dead], tenantUser($this->tenant, ['employee.view'])))->toThrow(RuntimeException::class, PermissionName::of('webhook.manage'));
     expect($webhooks->acknowledge([$dead, $done], $this->admin, 'Receiver was down for maintenance'))->toBe(['acknowledged' => 1, 'skipped' => 1])
         ->and($webhooks->acknowledge([$dead], $this->admin))->toBe(['acknowledged' => 0, 'skipped' => 1]);
     expect($dead->fresh()->isAcknowledged())->toBeTrue()->and($dead->fresh()->acknowledged_by)->toBe($this->admin->id)

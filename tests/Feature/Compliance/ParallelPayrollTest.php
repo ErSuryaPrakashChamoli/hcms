@@ -3,6 +3,7 @@
 use App\Domain\Compliance\Models\ParallelPayrollLine;
 use App\Domain\Compliance\Services\ParallelPayroll;
 use App\Domain\Compliance\Services\Returns\EpfReturns;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Services\PayrollRuns;
 use Illuminate\Support\Facades\Storage;
@@ -51,7 +52,7 @@ beforeEach(function () {
 it('imports reference values only for a finalized run, with the expected file shape', function () {
     $draft = app(PayrollRuns::class)->open($this->company, 2026, 10, tenantUser($this->tenant, ['payroll.*']));
     expect(fn () => $this->parallel->import($draft, $this->importer, ($this->reference)(), 'Legacy payroll'))->toThrow(RuntimeException::class, 'finalized');
-    expect(fn () => $this->parallel->import($this->run, tenantUser($this->tenant, ['payroll.*']), ($this->reference)(), 'Legacy payroll'))->toThrow(RuntimeException::class, 'compliance.parallel.manage');
+    expect(fn () => $this->parallel->import($this->run, tenantUser($this->tenant, ['payroll.*']), ($this->reference)(), 'Legacy payroll'))->toThrow(RuntimeException::class, PermissionName::of('compliance.parallel.manage'));
     expect(fn () => $this->parallel->import($this->run, $this->importer, "a,b\n1,2\n", 'Legacy payroll'))->toThrow(RuntimeException::class, 'header');
 
     $first = $this->parallel->import($this->run, $this->importer, ($this->reference)(), 'Legacy payroll', 'September reference');

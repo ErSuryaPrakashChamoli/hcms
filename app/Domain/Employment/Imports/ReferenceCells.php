@@ -135,8 +135,12 @@ final class ReferenceCells
     private static function one(ImportReferences $resolver, string $master, string $value, ?callable $company, string $label, ?string $sheet, ?int $row): array
     {
         $value = trim($value);
-        // `(none)` and codes on file are passed on as typed: the upload decides what they mean, exactly as before.
-        if (ClearValue::isClear($value) || $resolver->isCode($master, $value)) {
+        // `(none)` and codes on file are passed on as typed: the upload decides what they mean, exactly as before. Not the
+        // code of another company's record, though: this company's own record of that name (or the review's choice) wins.
+        $codeId = ClearValue::isClear($value) ? null : $resolver->codeRecord($master, $value);
+        $own = $codeId !== null && ($master === MasterCatalogue::COMPANY || $company === null || ($companyId = $company()) === null
+            || $resolver->appliesTo($master, $codeId, $companyId));
+        if (ClearValue::isClear($value) || $own) {
             $resolution = $master === MasterCatalogue::COMPANY && ! ClearValue::isClear($value)
                 ? $resolver->resolve($master, $value, null, $sheet, $row, $label) : null;
 

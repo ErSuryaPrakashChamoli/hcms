@@ -108,3 +108,14 @@ it('creates a tenant from the platform form with its metadata, and invites the f
         ->and(app(TenantContext::class)->runAs($tenant, fn () => $owner->roleSlugs()))->toBe(['tenant-super-admin']);
     Notification::assertSentTo($owner, InvitationLink::class);
 });
+
+it('suggests the address from the name, but never overwrites an address the operator typed', function () {
+    $this->actingAs(platformAdmin());
+
+    // 2026-12-02: leaving the Name field again replaced a typed address with the one derived from the name.
+    Livewire::test(CreateTenant::class)
+        ->fillForm(['name' => 'Northwind Retail'])->assertFormSet(['slug' => 'northwind-retail'])
+        ->fillForm(['name' => 'Northwind Retail Pvt Ltd'])->assertFormSet(['slug' => 'northwind-retail-pvt-ltd'])
+        ->fillForm(['slug' => 'northwind'])
+        ->fillForm(['name' => 'Northwind Retail India'])->assertFormSet(['slug' => 'northwind']);
+});

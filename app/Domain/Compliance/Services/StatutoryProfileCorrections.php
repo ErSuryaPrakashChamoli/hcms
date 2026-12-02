@@ -6,6 +6,7 @@ use App\Domain\Compliance\Models\EstablishmentStatutoryProfile;
 use App\Domain\Compliance\Models\StatutoryProfileCorrection;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Establishment;
 use App\Domain\Payroll\Models\PayrollEntryLine;
 use App\Domain\Payroll\Models\PayrollRun;
@@ -262,7 +263,7 @@ final class StatutoryProfileCorrections
     private function authorise(User $user, string $permission): void
     {
         if (! $user->hasPermission($permission)) {
-            throw new RuntimeException("This needs the {$permission} permission.");
+            throw new RuntimeException('This needs '.PermissionName::phrase($permission).'.');
         }
     }
 }

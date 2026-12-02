@@ -391,7 +391,7 @@ final class WorkforcePlans
     private function authorise(User $actor, string $permission): void
     {
         if (! $actor->hasPermission($permission)) {
-            throw new RuntimeException("This needs {$permission}.");
+            throw new RuntimeException('This needs '.PermissionName::phrase($permission).'.');
         }
     }
 

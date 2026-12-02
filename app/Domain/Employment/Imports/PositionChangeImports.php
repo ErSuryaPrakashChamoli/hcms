@@ -313,9 +313,14 @@ final class PositionChangeImports extends RowImports
                 }
                 $id = (int) $resolution->id;
             } elseif ($forCompany !== null && ! $references->appliesTo($model, $id, $forCompany)) {
-                $errors[] = "{$label} '{$r[$field]}' is not available to {$references->companyName($forCompany)}. Extend where it applies, or use one that applies to that company.";
+                // The code of another company's record: this company's own record of that name (or the review's choice) is meant.
+                $resolution = $references->resolve($model, $r[$field], $forCompany, null, null, $label);
+                if ($resolution === null || ! $resolution->ok() || (int) $resolution->id <= 0) {
+                    $errors[] = $resolution?->error() ?? "{$label} '{$r[$field]}' is not available to {$references->companyName($forCompany)}. Extend where it applies, or use one that applies to that company.";
 
-                continue;
+                    continue;
+                }
+                $id = (int) $resolution->id;
             }
             $dimensions[$column] = $id;
             if ($model === Company::class) {

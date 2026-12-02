@@ -3,6 +3,7 @@
 use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Employment\Models\ReportingRelationship;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Location;
 use App\Domain\Talent\Events\TalentEvent;
@@ -45,7 +46,7 @@ it('adds pool members explicitly with a reason, once while active, and never for
         ->and(fn () => $this->pools->add($this->pool, $this->employee, 'Again', $this->hr->user))->toThrow(RuntimeException::class, 'already an active member')
         ->and(fn () => $this->pools->add($this->pool, $this->other, '', $this->hr->user))->toThrow(RuntimeException::class, 'needs a reason')
         ->and(fn () => $this->pools->add($this->pool, $this->hr, 'Me', $this->hr->user))->toThrow(RuntimeException::class, 'never for yourself')
-        ->and(fn () => $this->pools->add($this->pool, $this->other, 'Manager wish', $this->manager->user))->toThrow(RuntimeException::class, 'talent.manage')
+        ->and(fn () => $this->pools->add($this->pool, $this->other, 'Manager wish', $this->manager->user))->toThrow(RuntimeException::class, PermissionName::of('talent.manage'))
         ->and(fn () => $membership->update(['reason' => 'rewritten']))->toThrow(RuntimeException::class, 'never edited')
         ->and(fn () => $membership->delete())->toThrow(RuntimeException::class, 'never deleted');
 
@@ -74,7 +75,7 @@ it('records talent assessments on a configurable versioned model and never combi
     expect(fn () => $this->assessments->draft($this->employee, $version, ['performance' => 3], null, null, $this->hr->user))->toThrow(RuntimeException::class, 'Rate every dimension')
         ->and(fn () => $this->assessments->draft($this->employee, $version, ['performance' => 3, 'potential' => 7], null, null, $this->hr->user))->toThrow(RuntimeException::class, 'potential must be one of')
         ->and(fn () => $this->assessments->draft($this->hr, $version, ['performance' => 3, 'potential' => 2], null, null, $this->hr->user))->toThrow(RuntimeException::class, 'never about yourself')
-        ->and(fn () => $this->assessments->draft($this->employee, $version, ['performance' => 3, 'potential' => 2], null, null, $this->manager->user))->toThrow(RuntimeException::class, 'talent.assess');
+        ->and(fn () => $this->assessments->draft($this->employee, $version, ['performance' => 3, 'potential' => 2], null, null, $this->manager->user))->toThrow(RuntimeException::class, PermissionName::of('talent.assess'));
 
     $draft = $this->assessments->draft($this->employee, $version, ['performance' => 3, 'potential' => 2], 'Consistent outcomes', 'Discussed privately', $this->hr->user);
     $final = $this->assessments->finalize($draft, $this->hr->user);

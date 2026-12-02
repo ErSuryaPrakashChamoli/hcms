@@ -210,7 +210,7 @@ it('keeps completions immutable and corrects them with a new record', function (
     expect(fn () => app(Completions::class)->finalize($enrolment->refresh(), 80.0, $this->admin))->toThrow(RuntimeException::class, 'already completed')
         ->and(fn () => $completion->update(['score' => 99]))->toThrow(RuntimeException::class, 'immutable')
         ->and(fn () => $completion->delete())->toThrow(RuntimeException::class, 'never deleted')
-        ->and(fn () => app(Completions::class)->correct($completion, ['score' => 82.0], 'Re-marked', $this->employee->user))->toThrow(RuntimeException::class, 'learning.manage');
+        ->and(fn () => app(Completions::class)->correct($completion, ['score' => 82.0], 'Re-marked', $this->employee->user))->toThrow(RuntimeException::class, PermissionName::of('learning.manage'));
 
     $correction = app(Completions::class)->correct($completion, ['score' => 82.0, 'grade' => 'merit'], 'Question 4 re-marked', $this->admin);
     expect($correction->sequence)->toBe(2)->and($correction->corrects_completion_id)->toBe($completion->id)

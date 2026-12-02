@@ -164,7 +164,7 @@ it('only uses records that apply to the company a row names, by code and by name
     CostCentre::factory()->create(['name' => 'FynnEdge costs', 'code' => 'FECC', 'company_id' => $this->fe->id]);
     $import = miUpload('departments', "Code,Name,Company code,Cost centre code\nA1,One,MK,FECC\nA2,Two,FE,FECC\nA3,Three,MK,FynnEdge costs\nA4,Four,,FECC\n", $this->admin);
     $rows = miRows($import);
-    expect(implode(' ', $rows[1]['errors']))->toContain('is not available to Markedge Technologies')
+    expect(implode(' ', $rows[1]['errors']))->toContain('belongs to FynnEdge Advisory, not Markedge Technologies')
         ->and($rows[2]['action'])->toBe('create')
         ->and(implode(' ', $rows[3]['errors']))->toContain('FynnEdge')
         // A row that names no company keeps the earlier meaning: no company, no check.
@@ -344,13 +344,16 @@ it('shows the name review on the master upload page, and a decision there counts
     Level::query()->create(['code' => 'SN2', 'name' => 'Senior', 'status' => 'active']);
     $import = miWorkbook('organisation', ['Grades' => [['Code', 'Name', 'Level code'], ['GX', 'Gx', 'Senior']]], $this->admin);
 
+    // Names first: the unclear name is decided before the rows are shown.
     $page = Livewire\Livewire::test(MasterImport::class, ['upload' => $import->id])
-        ->assertSee('Names in the workbook')->assertSee('Senior')
+        ->assertSee('Match the names in your file')->assertSee('Senior')->assertDontSee('Worksheets, in the order they run')
+        ->dispatch('references-skipped', scope: 'employee_imports:'.$import->id)
+        ->assertSee('Names in the workbook')->assertSee('1 left to decide')
         ->call('showRows', 'Grades')->assertSee('matches 2 records');
 
     // The reviewer says "Senior" means SN1 in this upload (as the panel does), and the panel announces it.
     app(ReferenceMappings::class)->map($this->admin, 'level', 'Senior', $s1->id, null, 'employee_imports:'.$import->id);
-    $page->dispatch('references-resolved', scope: 'employee_imports:'.$import->id, key: 'k');
+    $page->dispatch('references-resolved', scope: 'employee_imports:'.$import->id, key: '', applied: true);
 
     $grade = EmployeeImport::query()->where('parent_id', $import->id)->where('sheet', 'Grades')->where('status', '!=', 'discarded')->firstOrFail();
     expect($grade->rows()->first()->action)->toBe('create')->and((int) $import->refresh()->error_count)->toBe(0);

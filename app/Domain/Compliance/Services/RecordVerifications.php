@@ -7,6 +7,7 @@ use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Compliance\Events\ComplianceEvent;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Establishment;
 use App\Domain\Organisation\Models\LegalEntity;
 use Illuminate\Support\Facades\Storage;
@@ -74,7 +75,7 @@ final class RecordVerifications
     {
         $permission = ($record instanceof LegalEntity ? 'legal_entity.' : 'establishment.').$ability;
         if (! $user->hasPermission($permission) || ! $this->scopes->allows($user, $record)) {
-            throw new RuntimeException("You do not have the {$permission} permission for this record.");
+            throw new RuntimeException('You do not have '.PermissionName::phrase($permission).' for this record.');
         }
     }
 }

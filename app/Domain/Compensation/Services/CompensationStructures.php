@@ -11,6 +11,7 @@ use App\Domain\Compensation\Models\SalaryStructureComponent;
 use App\Domain\Compensation\Models\SalaryStructureVersion;
 use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Grade;
 use App\Domain\Payroll\Contracts\PayrollClosureReader;
@@ -402,7 +403,7 @@ final class CompensationStructures
     private function authorise(User $actor, string $permission): void
     {
         if (! $actor->hasPermission($permission)) {
-            throw new CompensationRuleViolation("This needs {$permission}.");
+            throw new CompensationRuleViolation('This needs '.PermissionName::phrase($permission).'.');
         }
     }
 }

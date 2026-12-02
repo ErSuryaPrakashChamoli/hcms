@@ -8,6 +8,7 @@ use App\Domain\Configuration\Services\EmployeeRuleContext;
 use App\Domain\Configuration\Services\RuleEngine;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Knowledge\Models\Article;
 use App\Domain\Knowledge\Models\ArticleRead;
 use App\Domain\Knowledge\Models\ArticleVersion;
@@ -350,7 +351,7 @@ final class KnowledgeBase
     private function authorise(User $actor, string $permission): void
     {
         if (! $actor->hasPermission($permission)) {
-            throw new RuntimeException("This needs {$permission}.");
+            throw new RuntimeException('This needs '.PermissionName::phrase($permission).'.');
         }
     }
 }

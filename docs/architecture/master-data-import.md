@@ -174,17 +174,41 @@ type with `parent_id`, `sheet` and `stage` (migration `2027_02_07_100001`).
    the person's checks in progress and a second upload of the same file opens the first. Recent uploads shows the
    status in words next to the file (Checking · Checking worksheet 3 of 16 · about 1 min left / Waiting for worker /
    Check stopped), refreshes itself every 5 s while a check or run is in progress, and has a Refresh button.
-3. **Review**: counts (to add, update, skip, waiting, errors), each worksheet in run order and the error workbook.
-   Rows that may be people already on file are decided on the Employees worksheet's own upload (Open).
-4. **Approve** (`approve`): refused while a worksheet is blocked, rows await a decision, nothing would change, or the
+   **No worker (2026-12-02):** when no worker has reported for `QueueHeartbeat::FRESH_SECONDS` (jobs run inside a web
+   request, the sync queue, never count as a worker), `queueCheck` still queues the job **and** has the web server run
+   it right after the page has answered (`dispatchAfterResponse`, how = `web`, workbooks up to `check_here_max_kb`;
+   off with `HUMIQ_WORKBOOK_WEB_FALLBACK=false`). Whichever starts first does the check; the other finds it done or
+   locked. `start()` does the same for the approved run (`execute`: lock, resumable). A web process gets `set_time_limit(900)` and `ignore_user_abort`. The duplicate guard compares content
+   (checksum) when both uploads have one, and name + size only otherwise.
+3. **Match names first (2026-12-02, owner request).** When the check finds names the workbook uses that are not in
+   HumIQ (departments, units, divisions, companies, designations, locations …), the page shows them **before any
+   rows** (stepper: Choose → Upload → **Match names** → Check rows → Import; `WorkbookImports::names()`):
+   - each distinct name once (per company), with the rows that use it, grouped by kind, most-used first;
+   - group buttons: **add every name that matched nothing as new** (never a near miss: it may be a typo) and **use the
+     closest match** for every near miss; or per name: a suggestion, any other record ("Choose another…"), add as new;
+   - choices are drafts; **Apply** settles them all through `ReferenceMappings` (each re-checked) — a name of a list
+     shared by companies (designation, grade …) is created once for every company that names it — then the rows are
+     **checked again once**, without reading the workbook again (`queueCheck(reread: false)`: `validate` only, on the
+     worksheets already taken in; the live status says "Checking the rows again");
+   - "Continue to the rows without these" moves on (`options.names_done`); the rows step offers "Match the *n* names
+     left" to come back. Approval waits until the person has passed the names step.
+   - A code that belongs to **another company's** record no longer hides the row company's own record of that name or
+     the review's choice (`EmployeeImports`, `PositionChangeImports`, `MasterImports::lookup`, `ReferenceCells`): bulk
+     "add as new" gives the second company GROWTH_2, and its rows typing "Growth" still find their own Growth.
+4. **Review the rows**: counts (to add, update, skip, waiting, errors), **what to fix, most common first**
+   (`WorkbookImports::errorKinds()`, kept as `options.error_kinds` when the check ends: errors grouped with their own
+   values left out — "Work email '…' also appears in row …" — with rows count and first rows), each worksheet in run
+   order and the error workbook. Rows that may be people already on file are decided on the Employees worksheet's own
+   upload (Open).
+5. **Approve** (`approve`): refused while a worksheet is blocked, rows await a decision, nothing would change, or the
    approver may not make every kind of upload in it.
-5. **Import** (queued, `RunWorkbookImport` phase `run` → `execute`):
+6. **Import** (queued, `RunWorkbookImport` phase `run` → `execute`):
    - Runs worksheet by worksheet as the **uploader**. Their permissions are checked again at the start.
    - Each worksheet is approved by the engine and run by its own service.
    - The whole run is one audit operation; each worksheet adds its own.
    - A cache lock keeps two workers off one workbook.
    - Progress (current worksheet, rows done) is shown live.
-6. **Results**: per worksheet added / updated / skipped / failed, and the error workbook.
+7. **Results**: per worksheet added / updated / skipped / failed, and the error workbook.
 
 **Resumable**: `RowImports`, `EmployeeImports` and `BankAccountImports` now run only rows still `pending`, and write a
 row's outcome in the same transaction as its change (fixes G6). A retried job continues where it stopped. Uploads that

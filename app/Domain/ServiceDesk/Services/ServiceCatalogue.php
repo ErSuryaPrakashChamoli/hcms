@@ -13,6 +13,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\ServiceDesk\Exceptions\ServiceDeskRuleViolation;
 use App\Domain\ServiceDesk\Models\ServiceDefinition;
 use App\Domain\ServiceDesk\Models\ServiceDefinitionVersion;
@@ -350,7 +351,7 @@ final class ServiceCatalogue
     private function authorise(User $actor, string $permission): void
     {
         if (! $actor->hasPermission($permission)) {
-            throw new ServiceDeskRuleViolation("This needs {$permission}.");
+            throw new ServiceDeskRuleViolation('This needs '.PermissionName::phrase($permission).'.');
         }
     }
 }

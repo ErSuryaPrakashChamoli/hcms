@@ -7,6 +7,7 @@ use App\Domain\Engagement\Models\FundraiserCampaign;
 use App\Domain\Engagement\Models\FundraiserPledge;
 use App\Domain\Engagement\Services\Fundraisers;
 use App\Domain\Experience\Services\HomeComposer;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Offboarding\Support\DataInventory;
 use App\Domain\Payroll\Models\PayrollEntry;
@@ -105,7 +106,7 @@ it('takes pledges paid outside payroll and refuses deduction from salary while t
     $pledge = $this->fundraisers->pledge($campaign, $this->asha->user, '500', 'paid_outside', null, false, 'For the Rao family');
     expect($pledge->status)->toBe('pledged')->and((float) $pledge->amount)->toBe(500.0)->and($pledge->currency)->toBe('INR')
         ->and($pledge->consent_given_at)->toBeNull()->and($pledge->payroll_month)->toBeNull()
-        ->and(fn () => $this->fundraisers->recordPayment($pledge, $this->asha->user, '2026-10-14'))->toThrow(EngagementRuleViolation::class, 'engagement.manage')
+        ->and(fn () => $this->fundraisers->recordPayment($pledge, $this->asha->user, '2026-10-14'))->toThrow(EngagementRuleViolation::class, PermissionName::of('engagement.manage'))
         ->and(fn () => $this->fundraisers->recordPayment($pledge, $this->hr, '2026-10-20'))->toThrow(EngagementRuleViolation::class, 'future')
         ->and(fn () => $pledge->update(['amount' => 600]))->toThrow(RuntimeException::class, 'keeps the amount')
         ->and(fn () => $pledge->delete())->toThrow(RuntimeException::class, 'never deleted');
@@ -207,7 +208,7 @@ it('totals collected against target over every pledge, and exports the pledges H
     $csv = $this->fundraisers->pledgesCsv($campaign, $this->hr);
     expect(substr_count(trim($csv), "\n"))->toBe(3)->and($csv)->toContain('Flood relief')->toContain("'=HYPERLINK")->toContain('Paid outside payroll')
         ->and(AuditEvent::query()->where('action', 'EXPORT')->where('metadata->export', 'fundraiser_pledges')->exists())->toBeTrue()
-        ->and(fn () => $this->fundraisers->pledgesCsv($campaign, $this->asha->user))->toThrow(EngagementRuleViolation::class, 'engagement.manage');
+        ->and(fn () => $this->fundraisers->pledgesCsv($campaign, $this->asha->user))->toThrow(EngagementRuleViolation::class, PermissionName::of('engagement.manage'));
 
     // Cancelling the fundraiser cancels what is still to be collected; what was paid stays.
     $result = $this->fundraisers->cancel($campaign, $this->hr, 'Beneficiary helped by the state');
@@ -268,9 +269,9 @@ it('opens the screens only for those who may use them: HR runs fundraisers, empl
     Livewire::test(Home::class)->assertSee('Fundraisers')->assertSee('Donate now')
         ->callAction('donate', ['amount' => 750, 'note' => 'Stay strong'], ['campaign' => $campaign->id])->assertHasNoActionErrors();
     expect(FundraiserPledge::query()->where('employee_id', $this->asha->id)->sole())->amount->toEqual('750.00')->mode->toBe('paid_outside')
-        ->and(fn () => $this->fundraisers->open($campaign, $this->asha->user))->toThrow(EngagementRuleViolation::class, 'engagement.manage')
-        ->and(fn () => $this->fundraisers->create(['name' => 'Mine'], $this->asha->user))->toThrow(EngagementRuleViolation::class, 'engagement.manage')
-        ->and(fn () => $this->fundraisers->close($campaign, $this->asha->user))->toThrow(EngagementRuleViolation::class, 'engagement.manage');
+        ->and(fn () => $this->fundraisers->open($campaign, $this->asha->user))->toThrow(EngagementRuleViolation::class, PermissionName::of('engagement.manage'))
+        ->and(fn () => $this->fundraisers->create(['name' => 'Mine'], $this->asha->user))->toThrow(EngagementRuleViolation::class, PermissionName::of('engagement.manage'))
+        ->and(fn () => $this->fundraisers->close($campaign, $this->asha->user))->toThrow(EngagementRuleViolation::class, PermissionName::of('engagement.manage'));
 
     $this->actingAs($this->outsider->user);
     $this->fundraisers->forget();
@@ -281,5 +282,5 @@ it('opens the screens only for those who may use them: HR runs fundraisers, empl
     // Without engagement.participate nobody pledges, even in the audience.
     $silent = activeEmployee(null, ['task.view']);
     $named = go18Campaign(['name' => 'Named', 'audience_criteria' => ['employee_ids' => [$silent->id]]]);
-    expect(fn () => $this->fundraisers->pledge($named, $silent->user, 100, 'paid_outside', null, false))->toThrow(EngagementRuleViolation::class, 'engagement.participate');
+    expect(fn () => $this->fundraisers->pledge($named, $silent->user, 100, 'paid_outside', null, false))->toThrow(EngagementRuleViolation::class, PermissionName::of('engagement.participate'));
 });

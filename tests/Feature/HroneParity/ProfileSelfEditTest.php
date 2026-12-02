@@ -17,6 +17,7 @@ use App\Domain\Experience\Services\MyRequests as MyRequestsModel;
 use App\Domain\Experience\Services\RequestRegistry;
 use App\Domain\Experience\Services\RequestTimeline;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Offboarding\Support\DataInventory;
 use App\Domain\People\Actions\ChangeAddressAction;
@@ -336,9 +337,9 @@ it('registers "Profile change" as a request type: offered while a section is edi
 it('accepts a self-service origin only for the request ProfileChanges is applying (no forged grant)', function () {
     $this->actingAs($this->me);
     expect(fn () => app(ChangeAddressAction::class)->add($this->employee, ['type' => 'current', 'country_code' => 'IN', 'address_line_1' => 'Forged'], $this->me, 'x', ChangeOrigin::selfService('PCR-000001')))
-        ->toThrow(ProfileChangeRefused::class, 'employee.create')
+        ->toThrow(ProfileChangeRefused::class, PermissionName::of('employee.create'))
         ->and(fn () => app(ChangeBankAccountAction::class)->add($this->employee, ['account_holder_name' => 'A', 'bank_name' => 'B', 'account_number' => '123456789'], $this->me, 'x', ChangeOrigin::selfService('PCR-000001')))
-        ->toThrow(ProfileChangeRefused::class, 'employee.sensitive.update');
+        ->toThrow(ProfileChangeRefused::class, PermissionName::of('employee.sensitive.update'));
 });
 
 it('isolates tenants: another tenant\'s HR never sees or decides the request', function () {

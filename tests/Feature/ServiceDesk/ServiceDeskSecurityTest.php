@@ -10,6 +10,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Experience\Services\NeedsAttention;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Services\ApiKeys;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Location;
@@ -141,7 +142,7 @@ it('opens restricted cases only to explicit access, hides them from the subject,
 
     app(ServiceDesk::class)->revokeAccess($case, $otherHr, 'Done', $investigator);
     expect($access->canView($otherHr, $case))->toBeFalse()
-        ->and(fn () => app(ServiceDesk::class)->grantAccess($case, $this->hr, 'x', $investigator))->toThrow(ServiceDeskRuleViolation::class, 'servicedesk.confidential');
+        ->and(fn () => app(ServiceDesk::class)->grantAccess($case, $this->hr, 'x', $investigator))->toThrow(ServiceDeskRuleViolation::class, PermissionName::of('servicedesk.confidential'));
 });
 
 it('never gives integrations internal notes, restricted cases, sensitive fields, free text or attachments', function () {

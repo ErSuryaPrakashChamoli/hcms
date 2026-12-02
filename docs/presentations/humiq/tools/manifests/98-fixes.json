@@ -668,7 +668,7 @@
   {
     "name": "internal-operations/96-int-02-tenant-created",
     "file": "screenshots/internal-operations/96-int-02-tenant-created.png",
-    "captured_at": "2026-12-02T09:22:09.280Z",
+    "captured_at": "2026-12-02T09:39:47.601Z",
     "url": "/admin/tenants",
     "http_status": 200,
     "persona": "operator",
@@ -691,7 +691,7 @@
       {
         "n": "1",
         "label": "The internal tenant",
-        "x": 99,
+        "x": 12,
         "y": 262,
         "w": 491,
         "h": 98
@@ -699,7 +699,7 @@
       {
         "n": "2",
         "label": "Active",
-        "x": 1052,
+        "x": 965,
         "y": 291,
         "w": 81,
         "h": 42
@@ -707,7 +707,7 @@
       {
         "n": "3",
         "label": "The same actions as any customer",
-        "x": 1563,
+        "x": 1476,
         "y": 262,
         "w": 228,
         "h": 98

@@ -35,7 +35,7 @@ if (run('a')) {
   await tall(page);
   miss('04', await annotate(page, [
     { loc: page.locator('.fi-section-header-heading').filter({ hasText: /^\s*Headcount\s*$/ }).first(), n: 1 },
-    { loc: page.getByText('Restricted: needs payroll.view or compensation.analytics').first(), n: 2 },
+    { loc: page.getByText(/^Restricted: needs/).first(), n: 2 },
     { loc: page.locator('.fi-section-header-heading').filter({ hasText: /^\s*Headcount trend\s*$/ }).first(), n: 3 },
     { loc: page.getByText('Open report').first(), n: 4 },
     { loc: page.locator('.fi-section-header-heading').filter({ hasText: /^\s*Needs attention\s*$/ }).first(), n: 5 },
@@ -61,7 +61,7 @@ if (run('a')) {
   page = await open(s, 'executive', '/admin/workforce-intelligence');
   miss('06', await annotate(page, [
     { loc: page.getByText('Aggregate facts only.').first(), n: 1 },
-    { loc: page.getByText('Restricted: needs exit.view').first(), n: 2 },
+    { loc: page.getByText(/^Restricted: needs/).first(), n: 2 },
     { loc: page.getByText('Fewest advanced / expert holders first.').first(), n: 3 },
   ]));
   await shot(page, 'ins-05-workforce-intelligence', { element: 'main' });

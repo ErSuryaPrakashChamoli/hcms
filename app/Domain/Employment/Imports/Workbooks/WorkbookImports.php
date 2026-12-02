@@ -16,6 +16,8 @@ use App\Domain\Employment\Jobs\RunWorkbookImport;
 use App\Domain\Experience\Services\ScreenAccess;
 use App\Domain\Identity\Enums\UserStatus;
 use App\Domain\Identity\Models\User;
+use App\Domain\Organisation\Resolution\ResolutionStatus;
+use App\Support\Observability\QueueHeartbeat;
 use App\Support\Storage\ScratchSpace;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -277,29 +279,107 @@ final class WorkbookImports
         $totals = $this->totals($master);
         $master->update(['status' => 'validated', 'valid_count' => $totals['valid'], 'error_count' => $totals['error'], 'review_count' => $totals['review'],
             'create_count' => $totals['create'], 'update_count' => $totals['update'], 'skip_count' => $totals['skip'],
-            'options' => array_merge($master->options ?? [], ['sheets' => $sheets, 'waiting' => $totals['waiting']])]);
+            'options' => array_merge($master->options ?? [], ['sheets' => $sheets, 'waiting' => $totals['waiting'], 'error_kinds' => self::errorKinds($master)])]);
 
         return $master->refresh();
+    }
+
+    /** The most common problems kept for the review (errorKinds()). */
+    public const ERROR_KINDS = 15;
+
+    /**
+     * The rows with errors, grouped by what is wrong rather than listed one by one: "Date of joining is required — 240
+     * rows (Employees rows 4, 5, 9 …)". The values in a message (quoted text, row numbers) are left out of the grouping,
+     * so one kind of mistake is one line however many rows make it. Most common first; kept on the workbook when it is
+     * checked, so the review does not read every row again. The error workbook still lists every row.
+     *
+     * @return list<array{problem: string, rows: int, sheets: array<string, list<int>>}>
+     */
+    public static function errorKinds(EmployeeImport $master): array
+    {
+        $children = EmployeeImport::query()->where('parent_id', $master->getKey())->where('status', '!=', 'discarded')->pluck('sheet', 'id');
+        if ($children->isEmpty()) {
+            return [];
+        }
+        $kinds = [];
+        $query = EmployeeImportRow::query()->whereIn('employee_import_id', $children->keys())->where('action', 'error')->select(['id', 'employee_import_id', 'row_number', 'data', 'errors']);
+        foreach ($query->lazyById(1000) as $row) {
+            $sheet = (string) $children[$row->employee_import_id];
+            $sheetRow = (int) ($row->data[self::ROW_COLUMN] ?? $row->row_number + 1);
+            foreach (array_unique(array_map(fn ($e) => self::errorKind((string) $e), (array) ($row->errors ?? []) ?: ['Has errors'])) as $kind) {
+                $kinds[$kind] ??= ['problem' => $kind, 'rows' => 0, 'sheets' => []];
+                $kinds[$kind]['rows']++;
+                if (count($kinds[$kind]['sheets'][$sheet] ?? []) < 8) {
+                    $kinds[$kind]['sheets'][$sheet][] = $sheetRow;
+                }
+            }
+        }
+        usort($kinds, fn (array $a, array $b) => [$b['rows'], $a['problem']] <=> [$a['rows'], $b['problem']]);
+
+        return array_slice($kinds, 0, self::ERROR_KINDS);
+    }
+
+    /** A row's error without its own values: "Work e-mail 'a@b.in' also appears in row 12." → "Work e-mail '…' also appears in row …". */
+    public static function errorKind(string $error): string
+    {
+        $kind = preg_replace(["/'[^']*'/u", '/"[^"]*"/u', '/\b(rows?) \d+(?:\s*(?:,|and)\s*\d+)*/iu'], ["'…'", '"…"', '$1 …'], trim($error)) ?? $error;
+
+        return mb_substr($kind, 0, 300);
     }
 
     /**
      * Read and check a just-uploaded workbook in the background (RunWorkbookImport, phase "check"): a large workbook is
      * never read inside a web request. The screen shows where the check stands (CheckProgress) until the workbook is
      * validated or failed. A check queued again replaces any earlier one still waiting (a new token).
+     *
+     * `$reread` false: check the rows again without reading the workbook again (after names were matched in the review:
+     * the rows are already taken in, only what they refer to changed), which is much quicker.
+     *
+     * With no background worker running (none has reported for a while), the web server checks the workbook itself,
+     * right after the page has answered (webFallback()), instead of leaving it waiting; the job is queued as well, and
+     * whichever starts first does the check (the other finds it done, or locked).
      */
-    public function queueCheck(EmployeeImport $master): EmployeeImport
+    public function queueCheck(EmployeeImport $master, bool $reread = true): EmployeeImport
     {
         $this->assert($master, ['uploaded', 'inspected', 'validated']);
+        $reread = $reread || $master->status === 'uploaded' || ! $this->hasStagedSheets($master);
         $queued = (bool) config('humiq.imports.workbooks.queue', true);
-        $check = CheckProgress::fresh($master, $queued ? 'queue' : 'here');
+        $web = $queued && self::webFallback($master);
+        $check = CheckProgress::fresh($master, match (true) {
+            ! $queued => 'here',
+            $web => 'web',
+            default => 'queue',
+        }) + ['reread' => $reread] + ($reread ? [] : ['rows' => (int) $master->row_count, 'sheets' => count((array) ($master->options['sheets'] ?? []))]);
         $master->update(['error' => null, 'options' => array_merge($master->options ?? [], ['checking' => true, 'check' => $check])]);
         if ($queued) {
             RunWorkbookImport::dispatch((int) $master->getKey(), RunWorkbookImport::CHECK, $check['token']);
+            if ($web) {
+                RunWorkbookImport::dispatchAfterResponse((int) $master->getKey(), RunWorkbookImport::CHECK, $check['token']);
+            }
         } else {
             RunWorkbookImport::dispatchSync((int) $master->getKey(), RunWorkbookImport::CHECK, $check['token']);
         }
 
         return $master->refresh();
+    }
+
+    /**
+     * Whether the web server checks the workbook itself, after answering the page: no background worker has reported
+     * lately (QueueHeartbeat), jobs do not already run inline, and the workbook is small enough for a web process.
+     * Switched off with HUMIQ_WORKBOOK_WEB_FALLBACK=false (a server whose web processes must not run long work).
+     */
+    public static function webFallback(EmployeeImport $master): bool
+    {
+        return (bool) config('humiq.imports.workbooks.web_fallback', true)
+            && ! QueueHeartbeat::inline() && ! QueueHeartbeat::alive()
+            && (int) $master->size_bytes <= 1024 * (int) config('humiq.imports.workbooks.check_here_max_kb', 2048);
+    }
+
+    /** Whether the workbook's worksheets are already taken in (so a check of names can skip reading the file again). */
+    private function hasStagedSheets(EmployeeImport $master): bool
+    {
+        return $master->status === 'validated' && collect((array) ($master->options['sheets'] ?? []))->contains(fn (array $s) => ($s['child'] ?? null) !== null)
+            && EmployeeImport::query()->where('parent_id', $master->getKey())->where('status', 'validated')->exists();
     }
 
     /**
@@ -321,10 +401,12 @@ final class WorkbookImports
             throw new RuntimeException('This workbook is too large to check on this page; it is queued again for the background worker instead.');
         }
         Cache::lock(self::checkLock($master))->forceRelease();
+        // A check of names only (the rows already taken in) starts again as one.
+        $reread = (bool) ($master->options['check']['reread'] ?? true);
         if (! $here) {
-            return $this->queueCheck($master);
+            return $this->queueCheck($master, $reread);
         }
-        $check = CheckProgress::fresh($master, 'here');
+        $check = CheckProgress::fresh($master, 'here') + ['reread' => $reread] + array_intersect_key((array) ($master->options['check'] ?? []), ['rows' => true, 'sheets' => true]);
         $master->update(['error' => null, 'options' => array_merge($master->options ?? [], ['checking' => true, 'check' => $check])]);
         if ((int) ini_get('max_execution_time') > 0) {
             @set_time_limit(600);
@@ -361,9 +443,19 @@ final class WorkbookImports
         $this->checkToken = $current;
         $started = now();
         $outcome = 'done';
+        // Run by the web server (checked here, or after the page answered): a web process's time limit is short.
+        if (! app()->runningInConsole()) {
+            if ((int) ini_get('max_execution_time') > 0) {
+                @set_time_limit(900);
+            }
+            ignore_user_abort(true);
+        }
+        // Names matched in the review: the rows are taken in already, so only checked again.
+        $reread = (bool) ($master->options['check']['reread'] ?? true) || $master->status === 'uploaded' || ! $this->hasStagedSheets($master);
         try {
-            $this->track($master, ['stage' => CheckProgress::READING, 'started_at' => $started->toIso8601String(), 'sheet' => null, 'sheet_no' => 0, 'rows_staged' => 0, 'rows_checked' => 0]);
-            $this->validate($this->inspect($master));
+            $this->track($master, ['stage' => $reread ? CheckProgress::READING : CheckProgress::CHECKING, 'started_at' => $started->toIso8601String(), 'sheet' => null,
+                'sheet_no' => 0, 'rows_staged' => 0, 'rows_checked' => 0, 'reread' => $reread]);
+            $this->validate($reread ? $this->inspect($master) : $master);
         } catch (CheckSuperseded) {
             $outcome = 'replaced';
         } catch (RuntimeException $e) {
@@ -387,6 +479,55 @@ final class WorkbookImports
         }
 
         return $master->refresh();
+    }
+
+    /**
+     * Names first (owner request 2026-12-02): before anyone looks at rows, the names the workbook uses that are not in
+     * HumIQ (departments, units, divisions, companies, designations …) are settled once each, in bulk; then the rows are
+     * checked again in one go. What the name review holds now:
+     *  - decide: distinct names a person can settle here (map to a record, add as new), and the rows that use them;
+     *  - fix: names that need the file corrected (a name and code that disagree, a record of another company), or too
+     *    many to list;
+     *  - first: whether the review shows the names step before the rows (names to decide, and the person has not moved
+     *    on to the rows yet).
+     *
+     * @return array{decide: int, decide_rows: int, fix: int, fix_rows: int, settled: int, matched: int, first: bool}
+     */
+    public static function names(EmployeeImport $master): array
+    {
+        $out = ['decide' => 0, 'decide_rows' => 0, 'fix' => 0, 'fix_rows' => 0, 'settled' => 0, 'matched' => 0, 'first' => false];
+        $report = (array) ($master->options['references'] ?? []);
+        foreach ((array) ($report['entries'] ?? []) as $entry) {
+            $status = ResolutionStatus::tryFrom((string) ($entry['status'] ?? ''));
+            if ($status === null) {
+                continue;
+            }
+            if (in_array($entry['via'] ?? null, ['mapping', 'created'], true)) {
+                $out['settled']++;
+            } elseif ($status->reviewable()) {
+                $out['decide']++;
+                $out['decide_rows'] += (int) ($entry['count'] ?? 0);
+            } elseif (! $status->ok()) {
+                $out['fix']++;
+                $out['fix_rows'] += (int) ($entry['count'] ?? 0);
+            } else {
+                $out['matched']++;
+            }
+        }
+        $out['matched'] += (int) ($report['hidden']['matched'] ?? 0);
+        $out['fix'] += (int) ($report['hidden']['attention'] ?? 0) + (int) ($report['overflow'] ?? 0);
+        $out['fix_rows'] += (int) ($report['hidden']['attention_count'] ?? 0);
+        $out['first'] = $master->status === 'validated' && ! self::checking($master) && $out['decide'] > 0 && ! ($master->options['names_done'] ?? false);
+
+        return $out;
+    }
+
+    /** The person moved on from the names to the rows (or back): kept quietly on the upload (a step of the screen, not a change). */
+    public static function namesDone(EmployeeImport $master, bool $done): void
+    {
+        $options = (array) (EmployeeImport::query()->whereKey($master->getKey())->value('options') ?? []);
+        $options['names_done'] = $done;
+        $master->forceFill(['options' => $options])->saveQuietly();
     }
 
     /** Whether the workbook is being read and checked in the background. */
@@ -459,6 +600,10 @@ final class WorkbookImports
         $master->update(['status' => 'importing', 'options' => array_merge($master->options ?? [], ['progress' => ['sheet' => null, 'done' => []], 'started_by' => (int) $user->getKey()])]);
         if (config('humiq.imports.workbooks.queue', true)) {
             RunWorkbookImport::dispatch((int) $master->getKey());
+            // No worker running: the web server runs it after the page answered (a lock keeps the two off each other).
+            if (self::webFallback($master)) {
+                RunWorkbookImport::dispatchAfterResponse((int) $master->getKey());
+            }
         } else {
             RunWorkbookImport::dispatchSync((int) $master->getKey());
         }
@@ -485,6 +630,13 @@ final class WorkbookImports
         $lock = Cache::lock('workbook-import:'.$master->getKey(), 3900);
         if (! $lock->get()) {
             return $master;
+        }
+        // Run by the web server after the page answered (no worker): a web process's time limit is short.
+        if (! app()->runningInConsole()) {
+            if ((int) ini_get('max_execution_time') > 0) {
+                @set_time_limit(1800);
+            }
+            ignore_user_abort(true);
         }
         try {
             $actor = User::query()->find($master->uploaded_by);

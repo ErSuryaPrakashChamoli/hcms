@@ -19,6 +19,7 @@ use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Employment\Support\ChangeOrigin;
 use App\Domain\Experience\Services\MyProfileSections;
 use App\Domain\Identity\Models\UserAccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Letters\Services\LetterContext;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Lifecycle\Events\EmployeeReminderDue;
@@ -359,7 +360,7 @@ it('sends passport and licence changes made by the employee for approval, always
 
     // The employee cannot apply it through a forged self-service origin either.
     expect(fn () => app(ChangeIdentityDocumentAction::class)->add($this->employee, ['kind' => 'passport', 'number' => 'P7654321'], $this->me, 'x', ChangeOrigin::selfService($request->reference())))
-        ->toThrow(ProfileChangeRefused::class, 'employee.sensitive.update');
+        ->toThrow(ProfileChangeRefused::class, PermissionName::of('employee.sensitive.update'));
 
     $this->actingAs($this->hr);
     app(ProfileChanges::class)->approve($request->fresh(), $this->hr, 'Checked the copy');
@@ -467,7 +468,7 @@ it('keeps identity documents and nominations inside the organisation scope and t
 
     // Without employee.sensitive.update nobody adds one; without viewSensitive the 360 tab is not offered.
     $plain = tenantUser($this->tenant, ['employee.view', 'employee.update']);
-    expect(fn () => app(ChangeIdentityDocumentAction::class)->add($this->employee, ['kind' => 'passport', 'number' => 'S1234567'], $plain))->toThrow(ProfileChangeRefused::class, 'employee.sensitive.update');
+    expect(fn () => app(ChangeIdentityDocumentAction::class)->add($this->employee, ['kind' => 'passport', 'number' => 'S1234567'], $plain))->toThrow(ProfileChangeRefused::class, PermissionName::of('employee.sensitive.update'));
     $this->actingAs($plain);
     expect(IdentityDocumentsRelationManager::canViewForRecord($this->employee, ViewEmployee::class))->toBeFalse()
         ->and(NominationsRelationManager::canViewForRecord($this->employee, ViewEmployee::class))->toBeTrue();

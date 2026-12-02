@@ -43,13 +43,18 @@ it('gives payroll, the salary preview, the structure preview and the revision br
     $payroll = ($this->calc)($employee, 2026, 12);
     $breakup = app(SalaryRevisions::class)->breakup($segment, $figures);
 
-    $estimated = collect([...$figures['estimate']['employee'], ...$figures['estimate']['employer']])->mapWithKeys(fn ($l) => [$l['code'] => (float) $l['amount']]);
+    // 2026-12-02: a deduction made only in some months (Maharashtra LWF: June and December) is worked out by the same
+    // engine but kept out of the monthly figures and named with its months, so a breakup's take-home is the same in
+    // every month. Regular lines + those named lines = payroll's lines for the month.
+    $periodic = collect($figures['estimate']['periodic'] ?? [])->flatMap(fn (array $p) => $p['lines'])->map(fn ($a) => (float) $a);
+    $estimated = collect([...$figures['estimate']['employee'], ...$figures['estimate']['employer']])->mapWithKeys(fn ($l) => [$l['code'] => (float) $l['amount']])->merge($periodic);
     $statutory = collect($payroll->lines)->whereIn('code', ['PF_EE', 'PF_ER', 'PF_ADMIN', 'ESI_EE', 'ESI_ER', 'PT', 'LWF_EE', 'LWF_ER'])->mapWithKeys(fn ($l) => [$l['code'] => (float) $l['amount']]);
     $inBreakup = collect([...$breakup['deductions'], ...$breakup['employer'], ...$breakup['employer_over']])->except('GRATUITY')->map(fn ($l) => (float) $l['amount']);
 
     expect($statutory->keys()->all())->toContain('PF_EE', 'PT', 'LWF_EE')
+        ->and($periodic->keys()->all())->toContain('LWF_EE')
         ->and($estimated->sortKeys()->all())->toBe($statutory->sortKeys()->all())
-        ->and($inBreakup->sortKeys()->all())->toBe($statutory->sortKeys()->all())
+        ->and($inBreakup->sortKeys()->all())->toBe($statutory->except($periodic->keys()->all())->sortKeys()->all())
         ->and(abs((float) $figures['preview']['totals']['gross'] - $payroll->gross()))->toBeLessThan(0.01)
         ->and((float) $figures['preview']['totals']['pf_employer'])->toBe($payroll->amount('PF_ER'))
         ->and(round((float) $figures['preview']['totals']['pf_wages'], 2))->toBe(round((float) collect($payroll->lines)->firstWhere('code', 'PF_EE')['basis']['wages'], 2));

@@ -7,6 +7,7 @@ use App\Domain\Compensation\Services\CompensationRanges;
 use App\Domain\Compensation\Services\CompensationStructures;
 use App\Domain\Employment\Models\EmployeeBankAccount;
 use App\Domain\Employment\Models\EmployeePosition;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Department;
 use App\Domain\Organisation\Models\Designation;
@@ -46,7 +47,7 @@ it('runs a structure version through draft, approval by another person and immut
     expect($structure->code)->toBe('SALES')->and($v1->status)->toBe('draft')->and($v1->components()->count())->toBe(1);
 
     $this->structures->submit($v1, $this->preparer);
-    expect(fn () => $this->structures->approve($v1->refresh(), $this->preparer))->toThrow(RuntimeException::class, 'compensation.approve');
+    expect(fn () => $this->structures->approve($v1->refresh(), $this->preparer))->toThrow(RuntimeException::class, PermissionName::of('compensation.approve'));
     $both = tenantUser($this->tenant, ['compensation.configure', 'compensation.approve']);
     $v1b = $this->structures->create(['name' => 'Ops', 'code' => 'ops', 'effective_from' => '2026-10-01', 'components' => [['salary_component_id' => $this->basic->id]]], $both)->versions()->sole();
     $this->structures->submit($v1b, $both);

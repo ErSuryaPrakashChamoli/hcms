@@ -9,6 +9,7 @@ use App\Domain\Employment\Support\ChangeOrigin;
 use App\Domain\Employment\Support\SelfServiceGrant;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 
 /**
  * Phase 12: the authorization every People / Employment profile change action applies itself —
@@ -46,7 +47,7 @@ final class ProfileChangeGuard
             return;
         }
         if (! $actor->hasPermission($permission)) {
-            throw new ProfileChangeRefused("This needs {$permission}.");
+            throw new ProfileChangeRefused('This needs '.PermissionName::phrase($permission).'.');
         }
         if (! $this->scopes->allows($actor, $employee)) {
             throw new ProfileChangeRefused('That employee is outside your organisation scope.');

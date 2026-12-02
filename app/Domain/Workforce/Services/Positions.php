@@ -6,6 +6,7 @@ use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Designation;
 use App\Domain\Organisation\Services\DesignationDefaults;
 use App\Domain\Workforce\Events\WorkforceEvent;
@@ -406,7 +407,7 @@ final class Positions
     private function authorise(User $actor, string $permission): void
     {
         if (! $actor->hasPermission($permission)) {
-            throw new RuntimeException("This needs {$permission}.");
+            throw new RuntimeException('This needs '.PermissionName::phrase($permission).'.');
         }
     }
 }

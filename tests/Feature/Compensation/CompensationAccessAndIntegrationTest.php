@@ -12,6 +12,7 @@ use App\Domain\Compensation\Services\CompensationReminders;
 use App\Domain\Employment\Models\ReportingRelationship;
 use App\Domain\Enterprise\Models\WebhookDelivery;
 use App\Domain\Enterprise\Models\WebhookEndpoint;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Services\ApiKeys;
 use App\Domain\Notifications\Models\NotificationDelivery;
 use App\Domain\Organisation\Models\Department;
@@ -133,7 +134,7 @@ it('suppresses analytics below the threshold for the population and for every gr
     $department = Department::factory()->create();
     expect($analytics->summary($viewer, ['department_id' => $department->id])['suppressed'])->toBeTrue()
         ->and(collect($summary['by_grade'])->every(fn ($g) => $g['suppressed'] || $g['people'] >= 5))->toBeTrue()
-        ->and(fn () => $analytics->summary(tenantUser($this->tenant, ['employee.view'])))->toThrow(RuntimeException::class, 'compensation.analytics');
+        ->and(fn () => $analytics->summary(tenantUser($this->tenant, ['employee.view'])))->toThrow(RuntimeException::class, PermissionName::of('compensation.analytics'));
 });
 
 it('notifies only the people in the approval chain, publishes allow-listed webhooks without amounts and throttles reminders', function () {

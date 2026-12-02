@@ -9,6 +9,7 @@ use App\Domain\Compensation\Exceptions\CompensationRuleViolation;
 use App\Domain\Compensation\Models\CompensationRange;
 use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Designation;
 use App\Domain\Organisation\Models\Grade;
@@ -251,7 +252,7 @@ final class CompensationRanges
     private function authorise(User $actor, string $permission): void
     {
         if (! $actor->hasPermission($permission)) {
-            throw new CompensationRuleViolation("This needs {$permission}.");
+            throw new CompensationRuleViolation('This needs '.PermissionName::phrase($permission).'.');
         }
     }
 }

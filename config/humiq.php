@@ -4881,8 +4881,11 @@ return [
         // without one. Limits: rows in one worksheet, and in the whole workbook. While a check waits: after
         // waiting_alert_seconds without a worker the screen says so and offers to check it on the page, for workbooks up
         // to check_here_max_kb; check_seconds_per_row is the pace assumed for "time left" until a few checks have run.
+        // web_fallback: when no worker has reported for a few minutes, the web server checks a workbook (up to
+        // check_here_max_kb) itself, right after the page answered, instead of leaving it waiting (2026-12-02).
         'workbooks' => [
             'queue' => (bool) env('HUMIQ_WORKBOOK_QUEUE', true),
+            'web_fallback' => (bool) env('HUMIQ_WORKBOOK_WEB_FALLBACK', true),
             'max_sheet_rows' => 20000,
             'max_rows' => 50000,
             'waiting_alert_seconds' => (int) env('HUMIQ_WORKBOOK_WAITING_ALERT_SECONDS', 60),

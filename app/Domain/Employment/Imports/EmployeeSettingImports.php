@@ -371,7 +371,7 @@ final class EmployeeSettingImports extends RowImports
         }
         $actor = $this->uploader($import);
         if ($actor === null || ! $actor->hasPermission($permission)) {
-            return "This needs {$permission}.";
+            return 'This needs '.PermissionName::phrase($permission).'.';
         }
 
         return app(AccessScopes::class)->allows($actor, $employee) ? null : 'That employee is outside your organisation scope.';

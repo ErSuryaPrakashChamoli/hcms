@@ -14,6 +14,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Support\ChangeOrigin;
 use App\Domain\Experience\Services\MyProfileSections;
 use App\Domain\Identity\Models\UserAccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Lifecycle\Events\EmployeeReminderDue;
 use App\Domain\Offboarding\Support\DataInventory;
@@ -298,7 +299,7 @@ it('lets the employee change their health insurance only when switched on: with 
 
     // The employee cannot apply it through a forged self-service origin, nor cover someone outside their family.
     expect(fn () => app(InsuranceRecords::class)->save($this->employee, null, ['insurer_name' => 'X', 'policy_number' => 'P1'], [], $this->me, 'x', ChangeOrigin::selfService($request->reference())))
-        ->toThrow(ProfileChangeRefused::class, 'employee.sensitive.update');
+        ->toThrow(ProfileChangeRefused::class, PermissionName::of('employee.sensitive.update'));
 
     $this->actingAs($this->hr);
     app(ProfileChanges::class)->approve($request->fresh(), $this->hr, 'Checked the card');
@@ -382,7 +383,7 @@ it('keeps health insurance inside the organisation scope, behind the sensitive r
     $plain = tenantUser($this->tenant, ['employee.view', 'employee.update']);
     $this->actingAs($plain);
     expect(InsuranceRelationManager::canViewForRecord($this->employee, ViewEmployee::class))->toBeFalse()
-        ->and(fn () => app(InsuranceRecords::class)->save($this->employee, null, ['insurer_name' => 'X', 'policy_number' => 'P3'], [], $plain))->toThrow(ProfileChangeRefused::class, 'employee.sensitive.update');
+        ->and(fn () => app(InsuranceRecords::class)->save($this->employee, null, ['insurer_name' => 'X', 'policy_number' => 'P3'], [], $plain))->toThrow(ProfileChangeRefused::class, PermissionName::of('employee.sensitive.update'));
     $viewer = tenantUser($this->tenant, ['employee.view', 'employee.sensitive.view']);
     $this->actingAs($viewer);
     expect(InsuranceRelationManager::canViewForRecord($this->employee, ViewEmployee::class))->toBeTrue()

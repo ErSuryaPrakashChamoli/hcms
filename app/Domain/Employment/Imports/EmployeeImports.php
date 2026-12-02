@@ -924,9 +924,16 @@ final class EmployeeImports
                 $id = (int) $resolution->id;
                 $record['position'][$key] = (string) ($model::query()->withoutGlobalScope(AccessScope::class)->whereKey($id)->value('code') ?? $code);
             } elseif ($forCompany !== null && ! $references->appliesTo($model, $id, $forCompany)) {
-                $errors[] = "{$label} '{$code}' is not available to {$references->companyName($forCompany)}. Extend where it applies, or use one that applies to that company.";
+                // The code of another company's record (a department added for each company gets GROWTH, GROWTH_2 …): this
+                // company's own record of that name, or the record chosen in the review, is what the row means.
+                $resolution = $references->resolve($model, (string) $code, $forCompany, null, $sheetRow, $label);
+                if ($resolution === null || ! $resolution->ok() || (int) $resolution->id <= 0) {
+                    $errors[] = $resolution?->error() ?? "{$label} '{$code}' is not available to {$references->companyName($forCompany)}. Extend where it applies, or use one that applies to that company.";
 
-                continue;
+                    continue;
+                }
+                $id = (int) $resolution->id;
+                $record['position'][$key] = (string) ($model::query()->withoutGlobalScope(AccessScope::class)->whereKey($id)->value('code') ?? $code);
             }
             if ($model === Company::class) {
                 $companyId = $id;

@@ -23,6 +23,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Notifications\TemporaryPasswordMail;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Identity\Services\RoleGrants;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Lifecycle\Models\EmployeeLifecycleTransition;
 use App\Domain\Lifecycle\Models\EmployeeTimelineEntry;
@@ -259,9 +260,9 @@ it('offers the identity, bank, starting-state and sign-in parts only to people w
     // The action refuses the parts the actor has no right to, whatever the screen sent.
     $action = app(HireWithDetailsAction::class);
     $hire = fn (array $details) => $action->handle($clerk, ['first_name' => 'Direct', 'last_name' => 'Call'], ['joining_date' => '2026-10-01'], ['company_id' => $this->company->id], null, 'r', $details);
-    expect(fn () => $hire(['start_state' => 'confirmed', 'confirmation_date' => '2026-10-01']))->toThrow(ProfileChangeRefused::class, 'employee.lifecycle')
-        ->and(fn () => $hire(['statutory' => ['pan' => 'ABCDE1234F']]))->toThrow(ProfileChangeRefused::class, 'employee.sensitive.update')
-        ->and(fn () => $hire(['invite' => ['roles' => []]]))->toThrow(ProfileChangeRefused::class, 'user.create')
+    expect(fn () => $hire(['start_state' => 'confirmed', 'confirmation_date' => '2026-10-01']))->toThrow(ProfileChangeRefused::class, PermissionName::of('employee.lifecycle'))
+        ->and(fn () => $hire(['statutory' => ['pan' => 'ABCDE1234F']]))->toThrow(ProfileChangeRefused::class, PermissionName::of('employee.sensitive.update'))
+        ->and(fn () => $hire(['invite' => ['roles' => []]]))->toThrow(ProfileChangeRefused::class, PermissionName::of('user.create'))
         ->and(Person::query()->where('first_name', 'Direct')->exists())->toBeFalse();
 });
 

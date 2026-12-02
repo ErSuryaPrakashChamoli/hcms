@@ -11,6 +11,7 @@ use App\Domain\Compliance\Services\VerifiedThresholds;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Payroll\Contracts\PaidPayReader;
 use App\Domain\Payroll\Inputs\BonusInput;
@@ -611,7 +612,7 @@ final class BonusRuns
     private function authorize(User $user, string $permission): void
     {
         if (! $user->hasPermission($permission)) {
-            throw new AuthorizationException("Processing bonus needs the {$permission} permission.");
+            throw new AuthorizationException('Processing bonus needs '.PermissionName::phrase($permission).'.');
         }
     }
 

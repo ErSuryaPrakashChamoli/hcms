@@ -289,7 +289,9 @@ class Deck {
             const near = ([px]) => (px + dd < o.bx ? o.bx - (px + dd) : px > o.bx + o.bw ? px - (o.bx + o.bw) : 0) < 0.9;
             cands = cands.filter(near);
             if (pref && named[pref]) cands = [named[pref], ...cands];
-            const pos = cands.find(([px, py]) => within(px, py) && !hits(px, py, o)) ?? cands.find(([px, py]) => within(px, py)) ?? [o.bx, o.by];
+            // 'margin': in the slide margin left of the picture, joined by a connector (for a target at the picture's left edge).
+            const pos = pref === 'margin' ? [Math.max(0.08, x - dd - 0.1), cy]
+                : cands.find(([px, py]) => within(px, py) && !hits(px, py, o)) ?? cands.find(([px, py]) => within(px, py)) ?? [o.bx, o.by];
             placed.push({ x: pos[0], y: pos[1], w: dd, h: dd });
             const outside = pos[0] + dd <= x || pos[0] >= x + w;
             const gapL = pos[0] + dd < o.bx, gapR = pos[0] > o.bx + o.bw;

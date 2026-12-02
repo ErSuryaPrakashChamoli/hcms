@@ -7,6 +7,7 @@ use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Payroll\Contracts\WorkforceCostReader;
 use App\Domain\Workforce\Events\WorkforceEvent;
@@ -144,7 +145,7 @@ final class WorkforceBudgets
     {
         foreach ($permissions as $permission) {
             if (! $actor->hasPermission($permission)) {
-                throw new RuntimeException("This needs {$permission}.");
+                throw new RuntimeException('This needs '.PermissionName::phrase($permission).'.');
             }
         }
     }

@@ -126,7 +126,13 @@ final class ImportReferences
     /** Whether the text is the code of a record of this master the uploader can see (compared as the resolver does). */
     public function isCode(string $master, string $value): bool
     {
-        return $this->resolvable($master) && $this->session->index($master)->byCode(NameKey::key($value), $value) !== null;
+        return $this->codeRecord($master, $value) !== null;
+    }
+
+    /** The record whose code the text is (of this master, one the uploader can see), or null. */
+    public function codeRecord(string $master, string $value): ?int
+    {
+        return $this->resolvable($master) ? $this->session->index($master)->byCode(NameKey::key($value), $value) : null;
     }
 
     /** The code a record of this master is kept under (an employee's employee code), or null when it has none. */

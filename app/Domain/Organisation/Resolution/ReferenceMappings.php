@@ -104,10 +104,14 @@ final class ReferenceMappings
     /**
      * Create a missing master from a value that matched nothing, through the master's own create permission. A
      * company-owned unit (department, location, …) is created in `$companyId`. A tenant-wide master (designation, grade,
-     * …) applies to `$companyId` only unless `$allCompanies` (companies created later never join silently). Refused when
-     * a record of that name already exists for the company: extend that one instead of creating a duplicate.
+     * …) applies to `$companyId` only unless `$allCompanies` (companies created later never join silently), or to
+     * `$companyIds` as well when the same new name was typed for several companies (the bulk name review: one Manager
+     * designation for every company that names it, not one per company). Refused when a record of that name already
+     * exists for the company: extend that one instead of creating a duplicate.
+     *
+     * @param  list<int>  $companyIds  more companies a shared (tenant-wide) master applies to
      */
-    public function create(User $actor, string $master, string $name, ?int $companyId, ?string $code = null, bool $allCompanies = false, ?string $reason = null): Model
+    public function create(User $actor, string $master, string $name, ?int $companyId, ?string $code = null, bool $allCompanies = false, ?string $reason = null, array $companyIds = []): Model
     {
         $spec = $this->catalogue->for($master);
         $name = trim(preg_replace('/\s+/u', ' ', $name) ?? $name);
@@ -123,10 +127,15 @@ final class ReferenceMappings
         if ($spec->ownerColumn !== null && $companyId === null) {
             throw new ResolutionRefusedException("A {$spec->lower()} belongs to a company: say which.");
         }
-        if ($companyId !== null) {
-            $visible = ActorVisibility::ids(Company::class, $actor, [$companyId]);
-            $exists = Company::query()->withoutGlobalScope(AccessScope::class)->whereKey($companyId)->exists();
-            if (! $exists || ($visible !== null && ! isset($visible[$companyId]))) {
+        // Only a shared master spans companies; a company-owned unit (department, location, …) belongs to one.
+        $companies = $spec->ownerColumn === null ? array_values(array_unique(array_map('intval', array_filter([$companyId, ...$companyIds], fn ($id) => $id !== null)))) : array_filter([$companyId]);
+        foreach ($companies as $id) {
+            if (! $this->catalogue->mayCreate($actor, $spec, $id)) {
+                throw new ResolutionRefusedException("You may not add {$spec->label} records.");
+            }
+            $visible = ActorVisibility::ids(Company::class, $actor, [$id]);
+            $exists = Company::query()->withoutGlobalScope(AccessScope::class)->whereKey($id)->exists();
+            if (! $exists || ($visible !== null && ! isset($visible[$id]))) {
                 throw new ResolutionRefusedException('That company is not one you can add records to.');
             }
         }
@@ -134,7 +143,7 @@ final class ReferenceMappings
         $tenant = (int) app(TenantContext::class)->id();
         $lock = Cache::lock("master-create:{$tenant}:{$spec->key}:".sha1(NameKey::key($name)), 15);
 
-        return $lock->block(10, function () use ($actor, $spec, $name, $companyId, $code, $allCompanies, $reason) {
+        return $lock->block(10, function () use ($actor, $spec, $name, $companyId, $code, $allCompanies, $reason, $companies) {
             // Checked as the system, not as the actor: a record the actor cannot see still makes a new one a duplicate.
             $check = $this->resolver->session(null)->resolve($spec->key, name: $name, companyId: $companyId);
             $taken = in_array($check->status, [ResolutionStatus::Matched, ResolutionStatus::Ambiguous], true)
@@ -149,14 +158,16 @@ final class ReferenceMappings
 
             $created = null;
             // operation() returns its id, not the callback's value: the record comes back through $created.
-            app(AuditRecorder::class)->operation('organisation', "Create {$spec->lower()} from an import", function () use ($actor, $spec, $name, $companyId, $code, $allCompanies, $reason, &$created) {
-                $created = DB::transaction(function () use ($actor, $spec, $name, $companyId, $code, $allCompanies, $reason) {
+            app(AuditRecorder::class)->operation('organisation', "Create {$spec->lower()} from an import", function () use ($actor, $spec, $name, $companyId, $code, $allCompanies, $reason, $companies, &$created) {
+                $created = DB::transaction(function () use ($actor, $spec, $name, $companyId, $code, $allCompanies, $reason, $companies) {
                     $record = $this->insert($spec, $name, $companyId, $code, $reason);
                     $type = app(ConfigurationTypes::class)->has($spec->key) ? app(ConfigurationTypes::class)->for($spec->key) : null;
-                    if ($spec->ownerColumn === null && $type !== null && $type->share && ($companyId !== null || $allCompanies)) {
-                        app(EntityApplicability::class)->apply($record, $allCompanies
-                            ? ApplicabilitySelection::all(includeFuture: false)
-                            : ApplicabilitySelection::single((int) $companyId), $actor, $reason);
+                    if ($spec->ownerColumn === null && $type !== null && $type->share && ($companies !== [] || $allCompanies)) {
+                        app(EntityApplicability::class)->apply($record, match (true) {
+                            $allCompanies => ApplicabilitySelection::all(includeFuture: false),
+                            count($companies) > 1 => ApplicabilitySelection::selected($companies),
+                            default => ApplicabilitySelection::single((int) $companies[0]),
+                        }, $actor, $reason);
                     }
 
                     return $record;

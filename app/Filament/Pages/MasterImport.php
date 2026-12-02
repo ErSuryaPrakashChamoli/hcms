@@ -31,15 +31,17 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Master uploads (Admin → Data import → Preferred imports): one Excel workbook for many kinds of data. Choose the
  * workbook → download its template and upload it (with what it is for: add, update or both) → the workbook is read and
- * every row checked in the background → review what each worksheet will add, update or skip, and the rows with errors
- * (error workbook) → approve and import (queued) → follow each worksheet's progress and results. Worksheets are ordinary
- * uploads of their own type underneath, so every rule, permission and audit record of the single uploads applies.
+ * every row checked in the background → match the names it uses that are not in HumIQ (departments, units, divisions,
+ * companies …), once each and in bulk, after which the rows are checked again in one go → review what each worksheet
+ * will add, update or skip, and the problems left, most common first (error workbook) → approve and import (queued) →
+ * follow each worksheet's progress and results. Worksheets are ordinary uploads of their own type underneath, so every
+ * rule, permission and audit record of the single uploads applies.
  */
 class MasterImport extends Page implements HasSchemas
 {
     use InteractsWithSchemas;
 
-    public const STEPS = ['Choose', 'Upload', 'Check', 'Import'];
+    public const STEPS = ['Choose', 'Upload', 'Match names', 'Check rows', 'Import'];
 
     protected static bool $shouldRegisterNavigation = false;
 
@@ -65,6 +67,9 @@ class MasterImport extends Page implements HasSchemas
 
     /** Bumped after a name is decided, so the review panel remounts with the fresh report. */
     public int $referencesRevision = 0;
+
+    /** The rows step: the names in the workbook are open for a glance (matched, settled, left). */
+    public bool $namesOpen = false;
 
     public static function canAccess(): bool
     {
@@ -125,8 +130,15 @@ class MasterImport extends Page implements HasSchemas
             return 1;
         }
         $import = $this->current();
+        if (in_array($import->status, ['approved', 'importing', 'imported'], true) || ($import->status === 'failed' && $import->imported_at !== null)) {
+            return 4;
+        }
+        if (WorkbookImports::checking($import)) {
+            // The first check reads the workbook and finds its names; a check after names were matched checks the rows.
+            return ($import->options['check']['reread'] ?? true) === false ? 3 : 2;
+        }
 
-        return in_array($import->status, ['approved', 'importing', 'imported'], true) || ($import->status === 'failed' && $import->imported_at !== null) ? 3 : 2;
+        return $import->status === 'validated' && ! WorkbookImports::names($import)['first'] ? 3 : 2;
     }
 
     /** @return list<array<string, mixed>> the workbooks this person may use, with their worksheets */
@@ -196,6 +208,10 @@ class MasterImport extends Page implements HasSchemas
             'progress' => $this->progress($import, $sheets),
             'active' => WorkbookImports::checking($import) || $import->status === 'importing',
             'references' => $import->status === 'validated' && ! WorkbookImports::checking($import) ? ($import->options['references'] ?? null) : null,
+            // Names first: the names to decide, and whether the review shows them before the rows.
+            'names' => WorkbookImports::names($import),
+            // The problems left, most common first (kept when the workbook was checked).
+            'error_kinds' => (array) ($import->options['error_kinds'] ?? []),
             'outcomes' => array_count_values(array_map(fn (array $s) => $s['outcome'], $sheets)),
         ];
     }
@@ -232,11 +248,12 @@ class MasterImport extends Page implements HasSchemas
     }
 
     /**
-     * Name review (ReferenceReview): a person chose what a typed name means. The workbook is checked again in the
-     * background so the decision counts; only this upload, and only while it is checked and not yet approved.
+     * Name review (ReferenceReview): the person applied their choices (or added what was missing on its own screen and
+     * asked to check again). The rows are checked again ONCE, without reading the workbook again; after applied choices
+     * the review moves on to the rows. Only this upload, and only while it is checked and not yet approved.
      */
     #[On('references-resolved')]
-    public function referencesResolved(string $scope, string $key = ''): void
+    public function referencesResolved(string $scope, string $key = '', bool $applied = false): void
     {
         if ($this->upload === null || $scope !== 'employee_imports:'.$this->upload) {
             return;
@@ -245,12 +262,41 @@ class MasterImport extends Page implements HasSchemas
         if ($import->status !== 'validated' || WorkbookImports::checking($import)) {
             return;
         }
+        if ($applied) {
+            WorkbookImports::namesDone($import, true);
+        }
         try {
-            app(WorkbookImports::class)->queueCheck($import);
+            app(WorkbookImports::class)->queueCheck($import->refresh(), reread: false);
         } catch (RuntimeException $e) {
             Notification::make()->danger()->title('The workbook could not be checked again')->body($e->getMessage())->send();
         }
         $this->referencesRevision++;
+    }
+
+    /** Names first: the person moved on to the rows without deciding the rest (their rows keep the errors). */
+    #[On('references-skipped')]
+    public function referencesSkipped(string $scope): void
+    {
+        if ($this->upload !== null && $scope === 'employee_imports:'.$this->upload) {
+            WorkbookImports::namesDone($this->current(), true);
+            $this->namesOpen = false;
+        }
+    }
+
+    /** The rows step: back to matching the names left undecided. */
+    public function matchNames(): void
+    {
+        $import = $this->current();
+        if ($import->status === 'validated' && ! WorkbookImports::checking($import)) {
+            WorkbookImports::namesDone($import, false);
+            $this->referencesRevision++;
+        }
+    }
+
+    /** The rows step: show or hide the names in the workbook (for a glance). */
+    public function toggleNames(): void
+    {
+        $this->namesOpen = ! $this->namesOpen;
     }
 
     /** Whether this person may approve the checked workbook now. */
@@ -260,7 +306,7 @@ class MasterImport extends Page implements HasSchemas
             return false;
         }
         $import = $this->current();
-        if ($import->status !== 'validated' || WorkbookImports::checking($import) || WorkbookImports::blockedSheets($import) !== []
+        if ($import->status !== 'validated' || WorkbookImports::checking($import) || WorkbookImports::names($import)['first'] || WorkbookImports::blockedSheets($import) !== []
             || (int) $import->review_count > 0 || (int) $import->create_count + (int) $import->update_count + (int) ($import->options['waiting'] ?? 0) === 0) {
             return false;
         }
@@ -334,8 +380,11 @@ class MasterImport extends Page implements HasSchemas
         $checksum = rescue(fn () => $disk->checksum($path), null, false);
         $size = (int) rescue(fn () => $disk->size($path), 0, false);
         // The same file while its first copy is still being checked: follow that one rather than checking it twice.
-        $same = WorkbookImports::inProgress(auth()->user(), $this->workbook)->first(fn (EmployeeImport $i) => ($checksum !== null && ($i->options['checksum'] ?? null) === $checksum)
-            || ($i->original_name === $name && (int) $i->size_bytes === $size));
+        // Compared by content (checksum) when both have one; by name and size only when one does not (a file of the same
+        // name and size but other content is a new workbook).
+        $same = WorkbookImports::inProgress(auth()->user(), $this->workbook)->first(fn (EmployeeImport $i) => $checksum !== null && isset($i->options['checksum'])
+            ? $i->options['checksum'] === $checksum
+            : $i->original_name === $name && (int) $i->size_bytes === $size);
         if ($same !== null) {
             rescue(fn () => $disk->delete($path), null, false);
             Notification::make()->warning()->title('This workbook is already being checked')->persistent()

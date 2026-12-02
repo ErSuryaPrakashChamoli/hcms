@@ -187,7 +187,7 @@ tail -n 100 storage/logs/laravel.log
 | A changed `.env` value is ignored | `php artisan config:cache` |
 | A new permission is missing from roles | `php artisan humiq:sync-permissions` |
 | Jobs stuck after a deploy | `php artisan queue:restart` (the supervisor starts fresh workers) |
-| A master upload stays on "Waiting for the background worker" / "No background worker is running" | no queue worker runs: `sudo supervisorctl status` (or `systemctl status <worker unit>`), start it as `www-data` (§2). Check: `php artisan queue:monitor database:default` shows the backlog; the page's "Check it here now" gets a single small workbook through meanwhile |
+| A master upload stays on "Waiting for the background worker" / "No background worker is running" | no queue worker runs: `sudo supervisorctl status` (or `systemctl status <worker unit>`), start it as `www-data` (§2). Check: `php artisan queue:monitor database:default` shows the backlog. Meanwhile the web server checks workbooks up to 2 MB itself once no worker has reported for 3 minutes (`HUMIQ_WORKBOOK_WEB_FALLBACK`, on by default; needs PHP-FPM so the page answers first), and so does the import run after approval (resumable: a worker that starts later carries on), and the page's "Check it here now" is the last resort. Other queued work (mail, notifications) still needs the worker |
 | Retry failed jobs once the cause is fixed | `php artisan queue:retry all` |
 | The deploy failed half-way, site in maintenance | fix the cause, run `./deploy.sh --yes` again; `php artisan up` only when code, assets and database match |
 | An operator lost their authenticator | `php artisan humiq:mfa:reset <email> --reason="..."` |

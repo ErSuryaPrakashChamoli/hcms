@@ -190,25 +190,35 @@ characters, null once retired) keeps one active mapping per value.
 
 `@livewire(\App\Livewire\Resolution\ReferenceReview::class, ['report' => $report->toArray(), 'scope' => "employee_imports:{$id}"], key(...))`
 
-**What it shows:**
+**What it shows (bulk review, 2026-12-02):**
 
-- the table "Supplied | Resolved record | Entity | Status | What to do", with counts (matched, need attention, settled here);
-- by default, what needs attention plus what was settled on this screen; "Show matched names too" shows everything;
-- 50 rows at a time ("Show more"); what `forReview()` left out is counted, with a note to correct the file instead.
+- each name that needs a decision once (per master and company), grouped by master, most-used first, with its rows;
+  counts: names to decide, rows that use them, matched, settled here;
+- names the review cannot settle (a name and code that disagree, another company's record) under "Correct these in
+  the file"; "Show matched names too" shows everything;
+- 100 names at a time ("Show more"); what `forReview()` left out is counted, with a note to correct the file instead.
 
-**What a person can do for each entry:**
+**What a person can do (choices are drafts until Apply):**
 
-- **Use \<candidate\>**: one button per suggestion or namesake;
-- **Choose a record**: a list of up to 300 records of that master that apply to the row's company and that the person can see, live ones first;
-- **Create \<value\>**: only when allowed, and after a confirmation that tells them to check the suggestions first;
-- **Remember for later uploads**: only with the master's manage right, and never for people.
+- per group, or for every group: **add the names that matched nothing as new** (`decideAll(master, 'new')`: Unmatched
+  only, never a near miss) and **use the closest match** for every near miss (`decideAll(master, 'suggested')`);
+- per name: a suggestion or namesake (one button each), **Choose another…** (a list of up to 300 records that apply to
+  the row's company, opened for one name at a time), or **Add as new** (only when allowed);
+- **Remember my matches for later uploads**: one switch, applied where the person has the master's manage right, never
+  for people;
+- **Apply** (`apply()`): every choice through `ReferenceMappings` (each re-checked: rights, access, applicability); a
+  name of a shared master typed for several companies becomes one record applying to all of them
+  (`ReferenceMappings::create(..., companyIds:)`); a refused choice stays open with its reason, the rest count.
 
 **Behaviour:**
 
-- `report`, `scope` and the row count are `#[Locked]`, so the browser cannot point a mapping at another upload. The host page authorises the upload and passes its scope.
-- Every action goes through `ReferenceMappings`, which re-checks rights, access and applicability. Refusals are shown as notifications.
-- After an action it dispatches `references-resolved` `{scope, key}`; the host re-validates the upload.
-- It uses only existing `pos-di-*` / `pos-fmt-*` styles (no new CSS, no build needed).
+- `report`, `scope`, `namesFirst`, the row count and the refusals are `#[Locked]`, so the browser cannot point a
+  mapping at another upload. The host page authorises the upload and passes its scope.
+- After Apply it dispatches `references-resolved` `{scope, key, applied: true}` **once**; the host checks the upload
+  again (a master upload: the rows only, without reading the workbook again). "Check the file again" (after adding a
+  record on its own screen) dispatches it with `applied: false`.
+- With `namesFirst` (master uploads) it is the upload's own step and offers "Continue to the rows" (`references-skipped`).
+- Styles: `.pos-names-*` in the theme (before §V).
 
 ## Security
 

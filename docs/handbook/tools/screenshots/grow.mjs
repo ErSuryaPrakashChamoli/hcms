@@ -424,7 +424,7 @@ if (want('grow-25')) {
     await fieldInput(act, 'KRA').fill('Release quality (example)').catch((e) => console.log('kra title', e.message.split('\n')[0]));
     await act.getByLabel('Weightage').first().fill('40').catch((e) => console.log('weight', e.message.split('\n')[0]));
     await act.getByLabel('Target').first().fill('95').catch((e) => console.log('target', e.message.split('\n')[0]));
-    await act.getByRole('button', { name: /^Add to kPIs$/i }).first().click().catch((e) => console.log('kpi add', e.message.split('\n')[0]));
+    await act.getByRole('button', { name: /^(Add KPI|Add to kPIs)$/i }).first().click().catch((e) => console.log('kpi add', e.message.split('\n')[0]));
     await settle(p, 1200);
     await fieldInput(act, 'KPI').fill('Escaped defects per release (example)').catch((e) => console.log('kpi', e.message.split('\n')[0]));
     await p.locator('body').click({ position: { x: 5, y: 300 } }).catch(() => {});

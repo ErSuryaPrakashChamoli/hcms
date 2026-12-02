@@ -149,7 +149,7 @@ it('D3: lets an uploader with only the create permission add masters, but not ch
 
     $this->actingAs(tenantUser($this->tenant, ['employee.import', 'people_setup.create']));
     $levels = di1Stage('levels', "Code,Name,Rank\nL1,Associate,1\nM1,Manager,7\n");
-    expect(di1Rows($levels)[1]['errors'][0])->toContain('people_setup.update')->and(di1Rows($levels)[2]['action'])->toBe('create');
+    expect(di1Rows($levels)[1]['errors'][0])->toContain(PermissionName::of('people_setup.update'))->and(di1Rows($levels)[2]['action'])->toBe('create');
 
     $this->actingAs(tenantUser($this->tenant, ['employee.import', 'organisation.create', 'organisation.update']));
     $both = di1Stage('regions', "Code,Name\nNORTH,North zone\n");
