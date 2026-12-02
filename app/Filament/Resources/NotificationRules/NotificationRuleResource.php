@@ -8,9 +8,8 @@ use App\Domain\Notifications\Models\NotificationRule;
 use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Filament\Resources\NotificationRules\Pages\ManageNotificationRules;
 use App\Filament\Support\AuditReasonField;
+use App\Filament\Support\NotificationSetupActions;
 use BackedEnum;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -80,12 +79,8 @@ class NotificationRuleResource extends Resource
             ->filters([SelectFilter::make('event')->options(array_combine(config('humiq.notifications.events'), config('humiq.notifications.events')))])
             ->defaultSort('event')
             ->recordActions([
-                EditAction::make()->modalWidth('4xl')->using(function (NotificationRule $record, array $data) {
-                    $record->withAuditReason(AuditReasonField::extract($data))->update($data);
-
-                    return $record;
-                }),
-                DeleteAction::make(),
+                NotificationSetupActions::edit()->modalWidth('4xl'),
+                NotificationSetupActions::delete(),
             ]);
     }
 

@@ -635,7 +635,10 @@ return [
         ],
         'notification' => [
             'notification.view' => 'View notification templates and rules',
-            'notification.update' => 'Manage notification templates and rules',
+            // F18 (2026-12-02): four keys, least privilege. HR Admins and Super Admins hold all four; HR Managers view only.
+            'notification.create' => 'Create notification templates and rules',
+            'notification.update' => 'Edit notification templates and rules',
+            'notification.delete' => 'Delete notification templates and rules (never one a workflow in use depends on)',
             'notification.deliveries' => 'View the notification delivery log',
             'notification.resend' => 'Send a failed notification delivery again (with a reason; audited)',
         ],
@@ -3038,6 +3041,7 @@ return [
             'model' => NotificationTemplate::class,
             'module' => 'notifications',
             'permission' => 'notification.update',
+            'create_permission' => 'notification.create',
             'code' => 'key',
             'clone' => 'notification_template',
         ],

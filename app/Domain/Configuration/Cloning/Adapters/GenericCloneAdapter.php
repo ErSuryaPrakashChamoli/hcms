@@ -85,7 +85,8 @@ final class GenericCloneAdapter implements CloneAdapter, DescribesColumns
 
     public function createPermission(): string
     {
-        return $this->type->permission;
+        // A type whose records need their own permission to create (a copy is a new record) names it; others use one key.
+        return $this->type->createPermission ?? $this->type->permission;
     }
 
     public function applicability(): ApplicabilityKind

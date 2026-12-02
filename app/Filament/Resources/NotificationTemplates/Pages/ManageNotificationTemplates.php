@@ -2,9 +2,10 @@
 
 namespace App\Filament\Resources\NotificationTemplates\Pages;
 
+use App\Domain\Notifications\Models\NotificationTemplate;
 use App\Filament\Resources\NotificationTemplates\NotificationTemplateResource;
+use App\Filament\Support\NotificationSetupActions;
 use App\Filament\Support\Pages\PeopleManageRecords;
-use Filament\Actions\CreateAction;
 
 class ManageNotificationTemplates extends PeopleManageRecords
 {
@@ -12,6 +13,6 @@ class ManageNotificationTemplates extends PeopleManageRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()->modalWidth('3xl')];
+        return [NotificationSetupActions::create(NotificationTemplate::class)->modalWidth('3xl')];
     }
 }

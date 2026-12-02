@@ -3,6 +3,7 @@
 namespace App\Domain\Notifications\Models;
 
 use App\Domain\Audit\Concerns\Auditable;
+use App\Domain\Notifications\Support\NotificationUse;
 use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -14,6 +15,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class NotificationRule extends Model
 {
     use Auditable, BelongsToTenant;
+
+    /** A rule a live workflow depends on is protected on every path (NotificationUse). */
+    protected static function booted(): void
+    {
+        static::updating(fn (self $rule) => app(NotificationUse::class)->assertRuleChange($rule, $rule->auditReason));
+        static::deleting(fn (self $rule) => app(NotificationUse::class)->assertRuleDeletable($rule));
+    }
 
     protected function casts(): array
     {

@@ -3,6 +3,7 @@
 namespace App\Domain\Notifications\Models;
 
 use App\Domain\Audit\Concerns\Auditable;
+use App\Domain\Notifications\Support\NotificationUse;
 use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -13,6 +14,13 @@ use Illuminate\Database\Eloquent\Model;
 class NotificationTemplate extends Model
 {
     use Auditable, BelongsToTenant;
+
+    /** A template a rule sends is protected on every path (NotificationUse). */
+    protected static function booted(): void
+    {
+        static::updating(fn (self $template) => app(NotificationUse::class)->assertTemplateChange($template, $template->auditReason));
+        static::deleting(fn (self $template) => app(NotificationUse::class)->assertTemplateDeletable($template));
+    }
 
     protected function casts(): array
     {
