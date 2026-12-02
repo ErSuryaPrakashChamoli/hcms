@@ -11,6 +11,7 @@ Most HR work starts with a question or a request: "Can I have an experience lett
 | Service catalogue | The menu of HR services employees can request, with versions and approval | **Services › Service Desk › Service catalogue** | HR Manager, Tenant HR Admin; Auditor (read only) | Available with limitations |
 | Categories & SLAs | Request categories, default response times and routing | **Services › Service Desk › Categories & SLAs** | HR Manager, Tenant HR Admin | Available |
 | SLA policies | Response and resolution targets per priority, in business or calendar hours | **Services › Service Desk › SLA policies** | HR Manager, Tenant HR Admin; Auditor (read only) | Available |
+| Resolver rules | Which role works which requests, who is told, and the SLA that applies | **Services › Service Desk › All in Service Desk › Resolver rules** | HR Manager, Tenant HR Admin; Auditor (read only) | Available |
 | Service analytics | Request volumes, backlog and response times, with small groups hidden | **Services › Service Desk › Service analytics** | HR Manager, Tenant HR Admin | Available |
 | Team HR requests | Status of your team's requests (managers) | **My work › Team HR requests** — see [Your workspace](01-workspace-and-self-service.md#team-hr-requests) | Managers, HR | Covered in the workspace chapter |
 | Cases (grievances) | Confidential complaints, handled case by case | Employees: **You / Your pages › My grievances**. HR: **Services › Grievances › Cases** | Employees; handlers; HR Manager, Tenant HR Admin | Available with limitations |
@@ -394,7 +395,7 @@ The window has six steps: **Service**, **Who may use it**, **Approval, SLA and a
 
 ### Overview
 
-**Categories** group requests ("What is it about?" in Ask HR) and route them: a default agent or role, an escalation role, and simple response times in hours. **SLA policies** (service-level agreements — the response and resolution targets you commit to) are the fuller version used by catalogue services: targets per priority, in business hours or calendar hours, with warnings, repeated escalation and pause rules.
+**Categories** group requests ("What is it about?" in Ask HR) and route them: a default agent or role, an escalation role, and simple response times in hours. A matching [resolver rule](#resolver-rules) comes before the category's own routing. **SLA policies** (service-level agreements — the response and resolution targets you commit to) are the fuller version used by catalogue services: targets per priority, in business hours or calendar hours, with warnings, repeated escalation and pause rules.
 
 HumIQ starts every organisation with seven categories (Letters & certificates, Payroll & tax query, Attendance & leave query, Profile / data correction, IT & assets, Policy question, Something else) and one SLA policy, **Standard HR service** (business hours; Normal priority: 4 hours to first response, 18 hours to resolution). These are examples you can change.
 
@@ -419,6 +420,56 @@ HumIQ starts every organisation with seven categories (Letters & certificates, P
 What HumIQ does with these targets, every hour: it warns the assignee once when the warning share is reached ("SLA approaching: HR request TKT-…"), escalates breached requests one level per repeat interval up to the highest level (notifying the escalation role and the assignee), reminds employees who have not replied, and closes resolved requests after five days.
 
 > **Note:** Category hours (used by Ask HR requests and by services without an SLA policy) are counted around the clock, and the priority adjusts them: **High** halves the resolution target (at least 8 hours), **Urgent** quarters it (at least 4 hours) and **Low** doubles it. Business hours follow the SLA policy's **Service days and working hours** (blank means Monday to Friday, 09:00–18:00); holidays come from the employee's holiday calendar.
+
+---
+
+## Resolver rules
+
+**Status:** Available.
+
+### Overview
+
+A **resolver rule** decides who works a new request, and which response times apply, for a group of requests: for example "payroll questions from employees in Bangalore go to the HR Manager role, and the payroll team lead is told". A rule matches on up to four things — the request **category**, the **service** (shown as "subcategory"), and the employee's current **company** and **location** — and each one left empty means "any". When a request is raised, HumIQ tries the active rules in force that day: the lowest **Priority** number first; among rules with the same priority, the most specific one (a service beats a category, which beats "any"; then location, then company); among equals, the oldest. The first match wins:
+
+- the request goes to the rule's **Assigned to (role)** — to its **Default resolver** if you named one, otherwise to the least-loaded member of the role who may work the request;
+- the members of the **Intimate this role** role who may see the request are told when it is assigned (at most 25 people, never the employee the request is about);
+- the rule's **SLA policy** sets the response and resolution targets, service days and working hours.
+
+When no rule matches, routing stays as before: the service version's team and SLA, then the category's default agent or role and hours.
+
+### Where to find it
+
+- **Menu path:** **Services › Service Desk › All in Service Desk › Resolver rules**
+- **Who can open it:** HR Manager and Tenant HR Admin (create and change); Auditor (read only)
+- **Set-up needed first:** [request categories](#categories--slas-and-sla-policies), the roles that will work requests, and optionally an [SLA policy](#categories--slas-and-sla-policies).
+
+The list shows **Priority**, **Rule**, **Categories** and **Subcategories** ("Any" or how many are selected), **Assigned to**, **Intimates**, **SLA** ("Service / category" when the rule has none) and **Status**, in priority order, with **Add rule** at the top. Open a rule to read it in full: its scope, who it is assigned to, and the SLA it brings — the days resolvers do not work ("Resolver will not resolve tickets on", for example "Saturday, Sunday, and holidays"), the working hours, and the first-response and resolution hours for each priority. The **History** tab lists every change.
+
+### The screen at a glance
+
+![New resolver rule, Resolver details step](../../assets/screenshots/svc-25-resolver-rule-form.png)
+*Figure 7.11 — A new resolver rule at its first step, **Resolver details**, filled with example values for Neha Kapoor (HR Manager) and not saved. Demonstration data (fictional).*
+
+The wizard has three steps: **Resolver details**, **Define SLA** and **Review**. The **Rule name** (required) says what the rule is for.
+
+1. **Priority** (required; 100 by default) — "Lower numbers are tried first; among equals, the most specific rule wins."
+2. **Applicable categories** — empty for any category. **Applicable subcategories (services)** works the same way for catalogue services.
+3. **Only for employees of these companies** — empty for any company. **Only for employees at these locations** does the same for locations (here Bangalore).
+4. **Assigned to (role)** (required) — "Requests go to the least-loaded member who may work them."
+5. **Default resolver (optional)** — one HR agent who gets every matching request; leave it on "Least loaded member of the role" to share the work.
+6. **Intimate this role when a request is assigned** — "No one" by default.
+7. **Define SLA** step — **SLA policy** (empty: "The service's or category's SLA"), **Status** (**Active** or **Inactive**), **Effective from** (today by default) and **Effective to** (empty: open-ended).
+
+#### Task: Route a group of requests to a team
+
+1. Open **Services › Service Desk › All in Service Desk › Resolver rules** and click **Add rule**.
+2. On **Resolver details**, enter the **Rule name** and **Priority**, choose the categories, services, companies and locations it covers (leave a box empty for "any"), and choose **Assigned to (role)**. Optionally name a **Default resolver** and a role to **Intimate**. Click **Next**.
+3. On **Define SLA**, choose an **SLA policy** if this group of requests has its own targets, and check **Status** and the dates. Click **Next**.
+4. On **Review**, check every detail and save.
+
+**Expected result:** the rule appears in the list in priority order. New requests that match it are assigned by it; requests already raised keep their assignment.
+**Common mistakes:** two rules that both match with the same priority and the same scope — the older one always wins; give the one you want first a lower number. When you change a rule later, the **Reason for change** you give is kept in its history.
+**If it fails:** "Choose the role the requests are assigned to." or "A resolver rule cannot end before it starts."
 
 ---
 
@@ -457,7 +508,7 @@ There is no blanket access for HR, managers or administrators. Every time someon
 ### Raising a grievance (employee)
 
 ![Raise a grievance](../../assets/screenshots/svc-11-raise-grievance-form.png)
-*Figure 7.11 — The Raise a grievance form at its first step, **Details**, filled with example text and then cancelled. Demonstration data (fictional).*
+*Figure 7.12 — The Raise a grievance form at its first step, **Details**, filled with example text and then cancelled. Demonstration data (fictional).*
 
 The form explains: "Grievances are handled confidentially by the people responsible for the category. Anonymous cases cannot be followed up with you." It has two steps, **Details** and **Review**.
 
@@ -529,7 +580,7 @@ flowchart TD
 ### Categories & handlers
 
 ![Grievance categories](../../assets/screenshots/svc-12-grievance-categories.png)
-*Figure 7.12 — Grievance categories as delivered. Demonstration data (fictional).*
+*Figure 7.13 — Grievance categories as delivered. Demonstration data (fictional).*
 
 1. **New grievance category** 2. **Confidential** (handlers only) 3. **Anonymous** (allowed or not) 4. **Handlers** — "Not set — assign manually" until you choose roles 5. **SLA** — days to resolve.
 
@@ -569,13 +620,13 @@ An article can require acknowledgement. Each acknowledgement is recorded per ver
 ### The screen at a glance
 
 ![Article as a reader sees it](../../assets/screenshots/svc-13-article-reader.png)
-*Figure 7.13 — A published policy article as an employee sees it. Demonstration data (fictional).*
+*Figure 7.14 — A published policy article as an employee sees it. Demonstration data (fictional).*
 
 1. **I have read and understood** — records your acknowledgement of this version (shown only when acknowledgement is required and you have not yet acknowledged this version).
 2. The version line, for example "PoSH · Version 1 · published 2026-11-30".
 
 ![Articles for authors](../../assets/screenshots/svc-14-articles-writer.png)
-*Figure 7.14 — Knowledge articles as an author sees them. Demonstration data (fictional).*
+*Figure 7.15 — Knowledge articles as an author sees them. Demonstration data (fictional).*
 
 1. **New article** 2. **Published** — the published version number 3. **Read / ack** — how many readers have read and acknowledged, out of the audience ("1 / 0 of 19") 4. **Start a revision** — begin changing a published article.
 
@@ -632,7 +683,7 @@ When an announcement is published, HumIQ takes a **snapshot** of its audience �
 ### The employee's feed
 
 ![Announcements feed](../../assets/screenshots/svc-15-announcements-feed.png)
-*Figure 7.15 — The Announcements feed for Priya Nair. Demonstration data (fictional).*
+*Figure 7.16 — The Announcements feed for Priya Nair. Demonstration data (fictional).*
 
 1. **Communication** — opens the feed.
 2. Type, age, **pinned** and **unread** markers. Pinned items come first; read items are collapsed.
@@ -642,7 +693,7 @@ When an announcement is published, HumIQ takes a **snapshot** of its audience �
 ### Managing announcements
 
 ![Announcements management](../../assets/screenshots/svc-16-announcements-admin.png)
-*Figure 7.16 — The announcements list for HR. Demonstration data (fictional).*
+*Figure 7.17 — The announcements list for HR. Demonstration data (fictional).*
 
 1. **Compose** — start a new announcement.
 2. **Audience** — the number of recipients once published, or a description of the criteria before.
@@ -662,7 +713,7 @@ Other columns: **Title**, **Type**, **Priority**, **Ack**, **Status**, **Publish
 7. Click **Publish** and confirm. If **Publish at** is in the future the announcement is **Scheduled** and released automatically within minutes of that time; otherwise it is **Published** at once, the audience snapshot is taken and delivery starts.
 
 ![Compose an announcement](../../assets/screenshots/svc-17-compose-announcement.png)
-*Figure 7.17 — The New announcement wizard at its first step, **Message**, with example text (not created). Demonstration data (fictional).*
+*Figure 7.18 — The New announcement wizard at its first step, **Message**, with example text (not created). Demonstration data (fictional).*
 
 1. **Title** 2. **Type** — "Policy publications and instructions are mandatory: preferences cannot switch them off." 3. **Body** — "Never include salary, bank, PAN, tax, case or performance details. Link a Knowledge Base article for policy content." 4. **Audience & options** step — **Employees must acknowledge**, **Pin to the top** and the **Saved audience** 5. **Audience criteria** step.
 
@@ -736,7 +787,7 @@ Service-desk, grievance and survey notifications carry references only (a number
 ### The screen at a glance
 
 ![Notification rules](../../assets/screenshots/svc-18-notification-rules.png)
-*Figure 7.18 — Notification rules as Kavya Menon (Tenant HR Admin) sees them. Demonstration data (fictional).*
+*Figure 7.19 — Notification rules as Kavya Menon (Tenant HR Admin) sees them. Demonstration data (fictional).*
 
 1. **Event** — what triggers the rule, for example `employee.joined`.
 2. **Audience** — who receives it.
@@ -754,7 +805,7 @@ Service-desk, grievance and survey notifications carry references only (a number
 3. On **Review**, enter a **Reason for change** and click **Save changes**. The before and after values and your reason are recorded.
 
 ![Edit notification rule](../../assets/screenshots/svc-19-notification-rule-edit.png)
-*Figure 7.19 — A notification rule opened for editing, at its first step, **Rule** (not saved). Demonstration data (fictional).*
+*Figure 7.20 — A notification rule opened for editing, at its first step, **Rule** (not saved). Demonstration data (fictional).*
 
 1. **Event** 2. **Template** 3. **Who is told, and how** step — **Audience** and **Channels** 4. **Conditions** step — **Only when** 5. **Review** step.
 
@@ -774,7 +825,7 @@ Service-desk, grievance and survey notifications carry references only (a number
 4. For a **Failed** delivery, a Tenant HR Admin can click **Send again**, enter a **Reason** (at least five characters) and confirm. It is sent once, even if two people click at the same time.
 
 ![Delivery log](../../assets/screenshots/svc-20-delivery-log.png)
-*Figure 7.20 — The delivery log. Demonstration data (fictional).*
+*Figure 7.21 — The delivery log. Demonstration data (fictional).*
 
 1. **Channel** 2. **Event** 3. **Status** 4. **View**.
 
@@ -807,7 +858,7 @@ A survey is prepared by one person and **approved by another** (or, if Markedge 
 ### The screen at a glance
 
 ![Survey versions](../../assets/screenshots/svc-21-survey-versions.png)
-*Figure 7.21 — The Versions tab of a draft example survey created for this guide. Demonstration data (fictional).*
+*Figure 7.22 — The Versions tab of a draft example survey created for this guide. Demonstration data (fictional).*
 
 1. **New version** — copies the latest version (settings and questions) into a new draft.
 2. **Status** — **Draft**, **In review**, **Approved**, **Scheduled**, **Open**, **Closed**, **Archived**.
@@ -818,7 +869,7 @@ A survey is prepared by one person and **approved by another** (or, if Markedge 
 Other columns: **Responses** (the privacy mode), **Questions**, **Audience**, **Opens**, **Closes**. The survey list shows **Code**, **Name**, **Type**, **Latest version**, **Responses** and **Closes**, with **Manage** on each row.
 
 ![Survey settings](../../assets/screenshots/svc-22-survey-settings.png)
-*Figure 7.22 — Edit settings of a draft survey version, at its first step, **Responses and privacy** (not saved). Demonstration data (fictional).*
+*Figure 7.23 — Edit settings of a draft survey version, at its first step, **Responses and privacy** (not saved). Demonstration data (fictional).*
 
 1. **Anonymity mode** 2. **Response rule** — **One response**, **Several responses (identified only)**, **One response per period (identified only)** 3. **Results breakdown (one dimension, pinned)** — Overall only, Company, Location, Department, Business unit, Grade or Line manager 4. **Results visible to** — **HR analysts (in scope)**, **Managers — own team (needs the line-manager breakdown)**, **Participants — overall only** 5. **Dates and reminders** step — **Opens at**, **Closes at** and the reminders 6. **Audience** step — the **Saved audience** (or the **Audience criteria** step after it).
 
@@ -957,12 +1008,12 @@ Feedback is stored with the same privacy protections as survey answers: anonymou
 ### The screen at a glance
 
 ![Give feedback form](../../assets/screenshots/svc-23-give-feedback-form.png)
-*Figure 7.23 — The Give feedback form, filled and then cancelled. Demonstration data (fictional).*
+*Figure 7.24 — The Give feedback form, filled and then cancelled. Demonstration data (fictional).*
 
 1. **How do you want to send it?** — **Identified**, **Confidential** or **Anonymous**. 2. **Category** — **Workplace**, **Processes & tools**, **Wellbeing**, **Communication**, **Idea / suggestion**, **Other**. 3. **Your feedback** — 5 to 5,000 characters ("For a complaint that needs investigation, raise a grievance; for a request, use Services.").
 
 ![Feedback inbox](../../assets/screenshots/svc-24-feedback-inbox.png)
-*Figure 7.24 — The feedback inbox with one anonymous example item submitted for this guide. Demonstration data (fictional).*
+*Figure 7.25 — The feedback inbox with one anonymous example item submitted for this guide. Demonstration data (fictional).*
 
 1. **Mode** — identified, confidential or anonymous. 2. **From** — "— (not identified)" for confidential and anonymous items. 3. **Read** — the full text, the **Handling note** and where it was **Referred to**. 4. **⋮ menu** — **Mark in review**, **Close** (with a **Handling note**), **Refer to HR service desk** (identified or confidential), **Refer as anonymous grievance** (anonymous only).
 

@@ -63,7 +63,7 @@ module.exports = (lib) => {
     cmp({ title: 'Pulse and answers with sources', eyebrow: 'Analytics',
         left: { label: 'Workforce pulse', img: 'analytics/80-ins-02-workforce-pulse', callouts: false, caption: 'What moved this month; select a figure to see the people behind it.' },
         right: { label: 'Ask HumIQ', img: 'analytics/80-ins-17-ask-humiq', callouts: false, caption: '"What is our attrition?" 8.5%, with its source. Explains; never decides.' },
-        notes: 'KNOWN GAP: executive dashboards need dataset permissions added to the Executive role (F45); custom reports cannot be grouped yet (F44).' });
+        notes: 'KNOWN GAP: executive dashboards need dataset permissions added to the Executive role (F45). Custom reports can be grouped since 2 Dec 2026 (F44 fixed).' });
 
     d.section(6, 'Security, governance and SaaS operations', 'Controls you can see and verify.');
     cmp({ title: 'Audit you can verify', eyebrow: 'Governance',
@@ -82,7 +82,7 @@ module.exports = (lib) => {
         ['Performance, learning, compensation governance, analytics, audit', 'VERIFIED IN RUNNING APPLICATION'],
         ['Payroll finalisation, payslips, statutory returns', 'DISABLED BY SAFETY OR COMMERCIAL GATES'],
         ['Bulk employee import (switched on per organisation by Markedge)', 'AVAILABLE ONLY AFTER CONFIGURATION'],
-        ['Custom report builder: grouping (Group by)', 'INCOMPLETE'],
+        ['Custom report builder: grouping and aggregation (no new report saved and run)', 'IMPLEMENTED BUT NOT VERIFIED END-TO-END'],
         ['Executive dashboard report widgets (dataset permissions)', 'AVAILABLE ONLY AFTER CONFIGURATION'],
         ['Self-service signup, billing, tenant deletion', 'DISABLED BY SAFETY OR COMMERCIAL GATES'],
         ['Native mobile app; SAML SSO; SMS/WhatsApp notifications', 'NOT IMPLEMENTED'],

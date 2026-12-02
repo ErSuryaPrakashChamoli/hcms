@@ -9,6 +9,7 @@ use App\Domain\Expense\Models\ExpenseAdvance;
 use App\Domain\Expense\Models\ExpenseReport;
 use App\Domain\Grievance\Models\Grievance;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Learning\Models\LearningEnrolment;
 use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\Payroll\Models\PayrollRun;
@@ -82,7 +83,7 @@ final class WorkforceMetrics
         $label = config("humiq.analytics.metrics.{$key}", $key);
         $viewer ??= auth()->user();
         if (! $this->allowed($key, $viewer)) {
-            return ['key' => $key, 'label' => $label, 'value' => null, 'format' => 'number', 'hint' => 'Restricted: needs '.implode(' or ', self::PERMISSIONS[$key]), 'restricted' => true];
+            return ['key' => $key, 'label' => $label, 'value' => null, 'format' => 'number', 'hint' => 'Restricted: needs '.PermissionName::anyOf(self::PERMISSIONS[$key]), 'restricted' => true];
         }
         if (in_array($key, self::SUPPRESSED_BELOW_GROUP, true) && $this->headcount() < (int) config('humiq.performance.analytics_min_group', 5)) {
             return ['key' => $key, 'label' => $label, 'value' => null, 'format' => 'number', 'hint' => 'Suppressed: population below the privacy threshold'];

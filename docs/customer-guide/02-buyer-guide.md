@@ -35,7 +35,7 @@ the status of each capability.
 
 | Area | Ready to use | Limitations to know |
 |---|---|---|
-| People records, onboarding, documents, letters, exit, alumni | Yes | Gratuity is not calculated in the final settlement; bulk employee import is affected by a known defect at the column-mapping step (confirm the fix with Markedge) |
+| People records, onboarding, documents, letters, exit, alumni | Yes | Gratuity is worked out at exit but, while its statutory rule is unverified, shown as a provisional amount that HR adds to the final settlement by hand; bulk employee import is affected by a known defect at the column-mapping step (confirm the fix with Markedge) |
 | Attendance, shifts, holidays, leave | Yes | Device connection is set up with your device vendor; punch file imports and HR's "Apply on behalf" have known defects (workarounds exist); half-day holidays are not applied |
 | Payroll and payslips | Yes | Finalising payroll needs verified statutory rules (see 2.13) |
 | India statutory compliance (EPF, ESI, PT, LWF, TDS) | Yes | Rules are shipped but awaiting verification |
@@ -45,7 +45,7 @@ the status of each capability.
 | Organisation structure, workforce planning, assets | Yes | — |
 | My HR, service desk, grievances, knowledge base | Yes | — |
 | Announcements, notifications, surveys | Yes | E-mail delivery depends on the provider's mail service |
-| Analytics, reports, dashboards, audit trail | Yes | A known defect leaves the report builder's filter and grouping field lists empty; the Executive role has no report datasets by default |
+| Analytics, reports, dashboards, audit trail | Yes | Report exports are CSV only; the Executive role has no report datasets by default |
 | AI assistance | Yes | Deterministic answers by default; an external AI model only if switched on |
 | Security: MFA, single sign-on, IP allow-list, idle timeout | Yes | — |
 | API, SCIM, webhooks, integration hub | Yes | Needs technical set-up |
@@ -215,7 +215,8 @@ Set your own targets with your project sponsor; this handbook does not prescribe
 - **Statutory payroll:** the India statutory rules (EPF, ESI, Professional Tax, LWF, TDS) are provided by the platform
   but none has completed verification yet. With enforcement on — the default — payroll that relies on an unverified
   rule cannot be finalised. Payroll is blocked in countries for which HumIQ holds no statutory rules. Gratuity is
-  not calculated.
+  calculated — as a monthly provision in the salary breakup and at exit — on rules that are not yet verified; until
+  they are, the final settlement shows it as a provisional amount for HR to add by hand.
 - **AI:** answers are generated from your records without an external AI model unless your administrator switches the
   language-model feature on (and the provider has configured one).
 - **E-mail:** invitations, password resets and notifications are sent by e-mail through the provider's mail service.

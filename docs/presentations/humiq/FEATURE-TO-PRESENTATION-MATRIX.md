@@ -1,6 +1,6 @@
 # HumIQ training library: feature-to-presentation matrix
 
-**Generated:** 2026-12-01 by `tools/build/matrix.js`. **For:** reviewers checking coverage and status.
+**Generated:** 2026-12-02 by `tools/build/matrix.js`. **For:** reviewers checking coverage and status.
 Each row is a workflow from `WORKFLOW-INVENTORY.md` with its status label after capture, the number of genuine
 screenshots that evidence it, and the decks that actually embed those screenshots (from the build). Screenshot names
 are in `SCREENSHOT-INVENTORY.md`; claims and sources are in `HUMIQ-PRESENTATION-ACCURACY-REGISTER.md`.
@@ -8,10 +8,10 @@ are in `SCREENSHOT-INVENTORY.md`; claims and sources are in `HUMIQ-PRESENTATION-
 | Status | Workflows |
 |---|---|
 | VERIFIED IN RUNNING APPLICATION | 68 |
-| IMPLEMENTED BUT NOT VERIFIED END-TO-END | 3 |
+| IMPLEMENTED BUT NOT VERIFIED END-TO-END | 4 |
 | AVAILABLE ONLY AFTER CONFIGURATION | 4 |
 | DISABLED BY SAFETY OR COMMERCIAL GATES | 6 |
-| INCOMPLETE | 2 |
+| INCOMPLETE | 1 |
 | NOT IMPLEMENTED | 1 |
 | UNABLE TO VERIFY | 1 |
 
@@ -96,7 +96,7 @@ are in `SCREENSHOT-INVENTORY.md`; claims and sources are in `HUMIQ-PRESENTATION-
 | P10 | Statutory rule verification | UNABLE TO VERIFY | 3 | 5 | Needs official evidence and two operators |
 | R1 | Dashboards, People analytics, Workforce pulse | VERIFIED IN RUNNING APPLICATION | 4 | 6, 9, 12 | Executive datasets missing (F45) |
 | R2 | Reports run and CSV export | VERIFIED IN RUNNING APPLICATION | 3 | 4, 11, 12 | Export audited |
-| R3 | Report builder | INCOMPLETE | 1 | 12 | F44 partly fixed: fields work, Group by does not |
+| R3 | Report builder | IMPLEMENTED BUT NOT VERIFIED END-TO-END | 1 | 12 | F44 fixed 2 Dec 2026: filters, Group by, aggregation, chart and sort list the dataset fields; a new report was not saved and run |
 | R4 | Area dashboards (pay, growth, workforce, exit, service) | VERIFIED IN RUNNING APPLICATION | 7 | 12 | Small groups suppressed |
 | R5 | Ask HumIQ | VERIFIED IN RUNNING APPLICATION | 1 | 9, 12 | Language model off; rule-based answers |
 | S1 | Integrations: API keys, webhooks, SSO, hub, inbound events | IMPLEMENTED BUT NOT VERIFIED END-TO-END | 4 | 8, 10 | Forms only; no round trip; F37 |

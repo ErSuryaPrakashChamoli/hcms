@@ -164,7 +164,7 @@ final class Dashboards
     {
         // CA-10: a trend of a protected figure needs that figure's right, as its KPI does.
         if (! $this->metrics->allowed($key, $user)) {
-            throw new RuntimeException('Restricted: needs '.implode(' or ', WorkforceMetrics::PERMISSIONS[$key]).'.');
+            throw new RuntimeException('Restricted: needs '.PermissionName::anyOf(WorkforceMetrics::PERMISSIONS[$key]).'.');
         }
         if ($view === null) {
             return $this->metrics->series($key, $months);
@@ -206,7 +206,7 @@ final class Dashboards
     {
         $label = config("humiq.analytics.metrics.{$key}", $key);
         if (! $this->metrics->allowed($key, $user)) {
-            return ['key' => $key, 'label' => $label, 'value' => null, 'format' => 'number', 'hint' => 'Restricted: needs '.implode(' or ', WorkforceMetrics::PERMISSIONS[$key]), 'restricted' => true];
+            return ['key' => $key, 'label' => $label, 'value' => null, 'format' => 'number', 'hint' => 'Restricted: needs '.PermissionName::anyOf(WorkforceMetrics::PERMISSIONS[$key]), 'restricted' => true];
         }
         if ($view['payroll_problem'] !== null) {
             throw new RuntimeException($view['payroll_problem']);
@@ -233,7 +233,7 @@ final class Dashboards
     private function payrollSummary(User $user, ?array $view): ?array
     {
         if (! $this->metrics->allowed('people_cost', $user)) {
-            throw new RuntimeException('Restricted: needs '.implode(' or ', WorkforceMetrics::PERMISSIONS['people_cost']).'.');
+            throw new RuntimeException('Restricted: needs '.PermissionName::anyOf(WorkforceMetrics::PERMISSIONS['people_cost']).'.');
         }
         if (($view['payroll_problem'] ?? null) !== null) {
             throw new RuntimeException($view['payroll_problem']);

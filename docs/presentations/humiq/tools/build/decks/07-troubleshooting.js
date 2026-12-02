@@ -43,7 +43,7 @@ module.exports = (lib) => {
         ['Collect the right evidence', 'without exposing personal data or secrets'],
         ['Apply safe fixes', 'resend invitations, scope checks, documented workarounds'],
         ['Escalate correctly', 'customer administrator, Markedge support, engineering, platform operator'],
-        ['Recognise known defects', 'F44, F18, the document self-verify error, and what has been fixed'],
+        ['Recognise known defects', 'F18, F19, F45, F46, and what has been fixed (F44, the document self-verify error)'],
     ] });
     d.cards({ title: 'Ground rules for every ticket', eyebrow: 'Support', cards: [
         { head: 'Ask for the exact message', body: 'Screenshot plus time, user e-mail and the page address. Most sign-in messages are deliberately generic.' },
@@ -108,7 +108,14 @@ module.exports = (lib) => {
         escalate: 'Customer HR lead; Markedge support if a real duplicate already exists (merge is not available on screen).', evidence: 'Both employee codes and the wizard message.',
         never: 'Never change someone\'s personal e-mail just to get past the duplicate check.',
         shots: [{ img: 'hr-admin/50-hire-01-duplicate-refused', title: 'The duplicate check', callouts: ['1', '2'], result: '"This person already exists: Priya Nair (EMP00004), same personal email."' }] });
-    shot('security-compliance/50-doc-03-uploader-cannot-verify', { title: 'Server error when the uploader verifies', eyebrow: 'Data', status: 'INCOMPLETE', steps: [], result: 'The rule holds ("The person who uploaded a document cannot verify it.") but appears as an Internal Server Error instead of a message. Nothing changes. Ask a second HR person to verify; report the page address and time to engineering.', notes: DEBUG });
+    issue({ title: 'Verify is greyed out on a document', eyebrow: 'Data', symptom: '"I cannot verify this document": Verify and Reject are greyed out on a pending document in Employee 360 › Documents.',
+        diagnose: 'Point at Verify: "You uploaded this document, so someone else verifies it." Check who uploaded it (the Uploaded list) and that another HR person holds document verification.',
+        expected: 'Intended: whoever uploads a document never verifies or rejects it (separation of duties). Until 2 Dec 2026 the click ended on a server error; now the actions are switched off, with the reason.',
+        fix: 'A second HR person (Tenant HR Admin or HR Manager) verifies or rejects it. If nobody else may verify, the customer administrator gives a second person that permission.',
+        escalate: 'Customer HR lead (who verifies); Markedge support only if Verify is greyed out for someone who did not upload the document.', evidence: 'Employee code, document title and version, who uploaded it, who tried to verify.',
+        never: 'Never re-upload the document under another account, or share a sign-in, to verify your own upload.',
+        notes: 'SOURCE: Employee 360 › Documents, re-captured 2 Dec 2026 (security-compliance/50-doc-03-uploader-cannot-verify); the server enforces the same rule (Documents::review).',
+        shots: [{ img: 'security-compliance/50-doc-03-uploader-cannot-verify', title: 'Greyed out, with the reason', place: { 1: 'belowL', 2: 'below' }, steps: ['Verify: switched off for the uploader.', 'Reject: switched off too.', 'The reason, shown when you point at it.'], result: 'A second HR person verifies the document. Nothing is wrong with the document or the account.' }] });
 
     // ---- Time and leave
     d.section(4, 'Attendance and leave', 'Discrepancies, failures and approvals that do not appear.');
@@ -169,12 +176,12 @@ module.exports = (lib) => {
         never: 'Never enable deletion or remove a legal hold to satisfy a request.',
         shots: [{ img: 'platform-admin/95-pl-34-release-pending', title: 'Hold release waits for a second operator', steps: ['The result.'], result: 'Release requested; the hold stays active until another operator approves.' }] });
     d.table({ title: 'Known defects and their workarounds', eyebrow: 'Known defects', columns: ['Ref', 'Symptom', 'Workaround', 'Escalation'], colW: [0.75, 4.3, 4.6, 2.48], rows: [
-        ['F44', 'Report builder: fields can be chosen, but Group by offers only "No grouping"', 'Starter reports; People analytics', 'Engineering'],
         ['F18', 'Notification rules cannot be created on screen', 'Markedge seeds rules', 'Engineering'],
         ['F19', 'SMS, WhatsApp and push send nothing', 'E-mail and in-app notices only', 'Engineering'],
-        ['New', 'Uploader verifying own document: server error', 'A second HR person verifies', 'Engineering'],
-        ['Fixed', 'F25 import Map columns; F38 Apply on behalf; F8 whole-number FTE; Balances name search', 'Use the normal flow; if one recurs, collect evidence', 'Engineering, if it recurs'],
-    ], fontSize: 11.5, notes: 'SOURCE: docs/reports/documentation-gaps.md, re-checked on the 1 Dec 2026 captures. Give feedback now shows "Thank you — your feedback was sent." (earlier finding F17 not reproduced). The History-tab and Records-section errors of the earlier captures belong to screens that were replaced (Profile and Activity views) and were not seen again.' });
+        ['F45', 'Executive dashboard widgets: "You cannot report on…"', 'A Tenant Super Admin adds dataset permissions to the role', 'Customer administrator'],
+        ['F46', 'Scheduled starter reports fail (no owner)', 'Run starter reports by hand', 'Engineering'],
+        ['Fixed', 'F44 report grouping and the document self-verify error (2 Dec 2026); F25 import Map columns; F38 Apply on behalf; F8 whole-number FTE; Balances name search', 'Use the normal flow; if one recurs, collect evidence', 'Engineering, if it recurs'],
+    ], fontSize: 11.5, notes: 'SOURCE: docs/reports/documentation-gaps.md, re-checked on the 1 Dec 2026 captures; F44 and the document self-verify error fixed and re-captured on 2 Dec 2026. Give feedback now shows "Thank you — your feedback was sent." (earlier finding F17 not reproduced). The History-tab and Records-section errors of the earlier captures belong to screens that were replaced (Profile and Activity views) and were not seen again.' });
     d.exercise({ title: 'Practice: triage these tickets', tasks: [
         '"All 40 people at our company get the credentials message since this morning."',
         '"I am a manager and Leave requests from my new team member never reach me."',

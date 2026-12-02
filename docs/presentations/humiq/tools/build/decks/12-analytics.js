@@ -28,7 +28,7 @@ module.exports = (lib) => {
             ['Run and export a report', 'and know where the export is recorded'],
             ['Check who changed what', 'Change history, event detail and integrity'],
             ['Reconcile figures with source data', 'filters, "as of" dates and drill-downs'],
-            ['Name the current gaps', 'report grouping, executive datasets, payroll reports'],
+            ['Name the current gaps', 'executive datasets, scheduled starter reports, payroll reports'],
         ],
         notes: 'ASK: "Which figure do you report most often today?" Use the answer to choose which slides to dwell on.' });
     d.table({ title: 'Where the figures live', eyebrow: 'Map of insights',
@@ -43,7 +43,7 @@ module.exports = (lib) => {
             ['Change history', 'Insights › Audit › Change history', 'Tenant HR Admin, HR Manager, Payroll Admin, Account Owner, Auditor', 'VERIFIED IN RUNNING APPLICATION'],
             ['Area dashboards', 'Pay, Growth, Workforce, Lifecycle, Service Desk menus', 'By area permission', 'VERIFIED IN RUNNING APPLICATION'],
         ],
-        notes: 'SOURCE: docs/reports/feature-inventory.md (who can open, computed from the application for each system role) and the captures in this deck. Reports is marked Incomplete because the report builder cannot group yet (F44, partly fixed) and of the executive dataset gap F45; running and exporting starter reports works.' });
+        notes: 'SOURCE: docs/reports/feature-inventory.md (who can open, computed from the application for each system role) and the captures in this deck. Reports stays marked Incomplete because of the executive dataset gap F45 and the scheduled starter reports F46; running and exporting starter reports works, and the report builder groups by any dataset field (F44 fixed and re-captured 2 Dec 2026).' });
 
     // ---- 1. Dashboards
     d.section(1, 'Dashboards', 'The HR overview, the Workforce pulse and the signals behind them.');
@@ -102,7 +102,7 @@ module.exports = (lib) => {
     shot(A('80-ins-15-exit-insights'), { title: 'Exit insights', eyebrow: 'Area dashboards', steps: ['Reasons for leaving and average exit-interview ratings.'], result: 'Exits by type (here 3 resignations); reasons given by employees shown apart from HR-inferred reasons. Averages use employee answers only.' });
 
     // ---- 4. Reports
-    d.section(4, 'Reports and export', 'Six starter reports run and export today; new reports cannot be grouped yet.');
+    d.section(4, 'Reports and export', 'Six starter reports run and export today; the report builder groups and aggregates by any field of a dataset.');
     shot(A('80-ins-05-reports-list'), { title: 'Reports', eyebrow: 'Reports',
         steps: ['A starter report with its dataset and chart.', 'Run.', 'New report.'],
         result: 'Starter reports: Absence by department (30 days), Exits by month, Headcount by department, Mandatory learning completion, Payroll cost by period, Rating distribution.' });
@@ -113,10 +113,10 @@ module.exports = (lib) => {
     shot(A('80-ins-07-report-exported'), { title: 'Export CSV', eyebrow: 'Reports',
         steps: [], result: 'Export CSV runs the export (here headcount-by-department-20261201-013152-4.csv). The export is recorded in Change history as an Export event.',
         notes: 'SAY: Exports respect your access scope and the dataset\'s sensitive-field permission. Every export is audited: see the first row of the Change history slide.\nCAPTURE NOTE: the test browser used for the screenshots cannot hand the file over, so no download is visible on this screen; that is a limit of the capture environment, not of HumIQ.' });
-    shot(A('80-ins-08-report-builder-f44'), { title: 'Report builder: grouping is not available yet', eyebrow: 'Reports', status: 'INCOMPLETE',
-        steps: ['Group by offers only "No grouping (list rows)".'],
-        result: 'New report is a seven-step page: Report, Dataset & fields, Filters, Grouping & aggregation, Calculated fields, Visualization & order, Review. The fields of a dataset can now be chosen on step 2 (F44 partly fixed), but a report cannot be grouped yet. Use the starter reports and People analytics for grouped figures.',
-        notes: 'EVIDENCE: docs/reports/documentation-gaps.md F44; re-observed on 1 Dec 2026: the Fields list works (e.g. Leave requests: From, To, Month, Employee code, Name, Company, Location, Department, Designation, Leave type, Days, Status, Reason …); Group by still offers only "No grouping (list rows)".' });
+    shot(A('80-ins-08-report-builder-grouping'), { title: 'Report builder: group and aggregate', eyebrow: 'Reports', crop: { x: 420, y: 230, w: 1740, h: 900 },
+        steps: ['Group by: any field of the dataset (here Department).', 'Per group: Count, Sum, Average, Minimum or Maximum of a field (here Sum of Days).', 'Add another aggregation.'],
+        result: 'Step 4 of 7 of New report (dataset: Leave requests). Filters, Group by, the chart axis and value and Sort by all list the dataset\'s fields.',
+        notes: 'SAY: Choose the dataset and its fields on step 2; step 4 groups the rows (here leave requests by department) and adds figures per group (here the sum of leave days). Step 6 picks the chart and the sort order from the same fields.\nEVIDENCE: docs/reports/documentation-gaps.md F44, fixed 2 Dec 2026; re-captured 2 Dec 2026 (analytics/80-ins-08-report-builder-grouping): for Leave requests, Group by lists 27 fields (From, To, Month, Employee code, Name, Company, Location, Department …); with Sum the aggregation asks for a field. The form was filled and cancelled; nothing was saved.' });
     shot(A('80-ins-09-dashboard-builder'), { title: 'Dashboard builder', eyebrow: 'Reports',
         steps: ['New dashboard.'], result: 'The HR overview dashboard: audience Everyone, whole organisation, 8 widgets; Open, Edit, Clone. New dashboard, Add a CXO view, Add the expense dashboard.' });
     d.cards({ title: 'Scheduled reports: know the limits', eyebrow: 'Reports',
@@ -159,13 +159,12 @@ module.exports = (lib) => {
         colW: [3.5, 6.4, 2.23],
         rows: [
             ['Payroll register, payslip and statutory return reports', 'Need finalised runs; finalisation blocked until statutory rules are verified (none verified today)', 'DISABLED BY SAFETY OR COMMERCIAL GATES'],
-            ['New grouped custom reports', 'Report builder: fields can be chosen, but Group by offers no fields yet (F44, partly fixed)', 'INCOMPLETE'],
             ['Executive dashboards with figures', 'Executive role lacks dataset permissions (F45); fix by role configuration', 'AVAILABLE ONLY AFTER CONFIGURATION'],
             ['Scheduled starter reports', 'Starter reports have no owner, so scheduled runs fail (F46)', 'INCOMPLETE'],
             ['PDF exports of reports', 'CSV only', 'NOT IMPLEMENTED'],
             ['Predictive attrition per person', 'Deliberately not built: facts only, no individual predictions', 'NOT IMPLEMENTED'],
         ],
-        notes: 'SOURCE: documentation-gaps F44, F45, F46; Workforce Intelligence page text; release gate 5.' });
+        notes: 'SOURCE: documentation-gaps F45, F46 (F44, report grouping, was fixed on 2 Dec 2026 and is no longer listed here); Workforce Intelligence page text; release gate 5.' });
     d.exercise({ title: 'Practice', tasks: [
         'Open the HR overview. What is the attrition figure and how is it calculated?',
         'Run "Headcount by department" and export it. Where can an auditor see that you exported it?',
@@ -178,7 +177,7 @@ module.exports = (lib) => {
         ['3', 'Figures where fewer than 5 people are counted (for example joiners and exits under People, pending requests under Leave) show "fewer than 5" to protect privacy.'],
         ['4', 'Report-based widgets need dataset permissions the Executive role lacks (F45). A Tenant Super Admin can add them to the role.'],
     ] });
-    d.closing({ points: ['Figures are computed from what your role may see; some analytics hide small groups.', 'HR overview, Workforce pulse and People analytics answer most questions.', 'Starter reports run and export to CSV; every export is audited.', 'Change history proves who changed what, with a hash chain that can be verified.', 'Known gaps: report grouping (F44), executive datasets (F45), payroll reports until payroll is finalised.'],
+    d.closing({ points: ['Figures are computed from what your role may see; some analytics hide small groups.', 'HR overview, Workforce pulse and People analytics answer most questions.', 'Starter reports run and export to CSV; every export is audited.', 'Change history proves who changed what, with a hash chain that can be verified.', 'Known gaps: executive datasets (F45), scheduled starter reports (F46), payroll reports until payroll is finalised.'],
         next: ['Deck 03: the HR screens behind these figures', 'Deck 08: audit and access controls', 'Ask your administrator for dataset permissions'] });
     return d;
 };

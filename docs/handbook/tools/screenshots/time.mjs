@@ -1,6 +1,6 @@
 // Time and leave chapter: genuine captures from the docs showcase (http://127.0.0.1:8097).
 // Forms are opened, filled with fictional values and CANCELLED; nothing is submitted, approved or changed.
-// Usage: node time.mjs [group ...]   groups: self, manager, leave, attendance, setup
+// Usage: node time.mjs [group ...]   groups: self, open, manager, leave, attendance, setup, 360 (image 20 only)
 import { start, open, annotate, clearCallouts, shot, record, finish, settle } from './lib.mjs';
 import { modal, setData, cancelModal } from './time-helpers.mjs';
 
@@ -110,6 +110,38 @@ if (want('self')) {
         check('time-13', missing);
         await shot(page, 'time-13-fix-my-attendance', { element: '.fi-modal-window:visible' });
         record(s, { name: 'time-13-fix-my-attendance', persona: 'employee', path: '/admin (Fix my attendance)', caption: 'Fix my attendance wizard, Review step, filled with fictional values (not submitted)' });
+        await clearCallouts(page);
+        await cancelModal(page);
+        await page.close();
+    } catch (e) { problems.push(e.message.split('\n')[0]); console.log('FAIL', e.message.split('\n')[0]); }
+}
+
+if (want('open')) {
+    // 21 Fix my attendance at its "Your open requests" step, opened: only attendance corrections waiting for a decision
+    // (Priya Nair's pending leave is not listed here). Filled with fictional values and cancelled.
+    try {
+        const page = await open(s, 'employee', '/admin');
+        await page.setViewportSize({ width: 1440, height: 1100 });
+        await page.getByText('Fix my attendance', { exact: true }).first().click();
+        await settle(page, 1500);
+        const m = modal(page);
+        await setData(page, 'date', '2026-10-16');
+        await m.locator('select').filter({ has: page.locator('option', { hasText: 'Missed punch' }) }).first().selectOption({ label: 'Missed punch' });
+        await settle(page, 800);
+        await m.getByRole('button', { name: 'Next' }).click(); await settle(page, 1200);
+        await m.locator('textarea:visible').first().fill('Badge not read at the gate in the evening (illustrative example)');
+        for (let i = 0; i < 2; i++) { await m.getByRole('button', { name: 'Next' }).click(); await settle(page, 1200); }
+        const sect = m.locator('.fi-section').filter({ hasText: 'Your open requests' }).first();
+        await sect.locator('.fi-section-header').first().click().catch(() => {});
+        await settle(page, 900);
+        console.log('OPEN REQUESTS:', (await sect.innerText()).replace(/\n+/g, ' | '));
+        const missing = await annotate(page, [
+            { loc: m.locator('.fi-sc-wizard-header, .fi-fo-wizard-header, ol').first(), n: 1 },
+            { loc: sect.locator('.fi-section-header').first(), n: 2 },
+        ]);
+        check('time-21', missing);
+        await shot(page, 'time-21-fix-attendance-open-requests', { element: '.fi-modal-window:visible' });
+        record(s, { name: 'time-21-fix-attendance-open-requests', persona: 'employee', path: '/admin (Fix my attendance)', caption: 'Fix my attendance, Your open requests step: attendance corrections only (not submitted)' });
         await clearCallouts(page);
         await cancelModal(page);
         await page.close();
@@ -341,7 +373,9 @@ if (want('setup')) {
         record(s, { name: 'time-19-holiday-calendar', persona: 'admin', path: '/admin/holiday-calendars/1/edit', caption: 'Holiday calendar National holidays 2026 with its holidays' });
         await page.close();
     } catch (e) { problems.push(e.message.split('\n')[0]); console.log('FAIL', e.message.split('\n')[0]); }
-    // 20 Employee 360 > Records > Time > Leave (HR Manager), with Apply for leave.
+}
+if (want('setup') || want('360')) {
+    // 20 Employee 360 > Records > Time > Leave (HR Manager), with Apply for leave. Also on its own: node time.mjs 360
     try {
         const page = await open(s, 'hr', '/admin/employees/4');
         const time = page.locator('.pos-360-nav a[href="#time"]').first();

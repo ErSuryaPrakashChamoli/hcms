@@ -148,7 +148,7 @@ The list also shows **Kind** (for example "Organisation user") and **Last login 
 5. **Create user** — sends the invitation. Nothing is saved before you click it.
 
 ![Editing a user, with the Account menu open](../../assets/screenshots/adm-07-edit-user-account-actions.png)
-*Figure 9.5 — A user's page with the Account menu open (nothing clicked). Demonstration data (fictional).*
+*Figure 9.5 — A user's page with the Account menu open (nothing clicked). The menu is wide enough for its full labels. Demonstration data (fictional).*
 
 Editing a user uses the same four steps as inviting one (**Account**, **Roles**, **Access scope**, **Review**); open any step from the list on the left.
 
@@ -316,7 +316,7 @@ A role opens as a wizard with four steps: **Role** (**Name**, **Slug** — fixed
 2. **This role can work in** — the areas of HumIQ where the role has permissions, with how many in each.
 3. **Find a permission** — search the catalogue, for example "payslip", "approve leave" or "export".
 4. **Open all**, **Close all**, **Tick all**, **Clear all** — act on every area shown.
-5. **Area** — each area of HumIQ (for example **People & lifecycle**) with a short description and how many of its permissions the role allows ("8 of 39 allowed"). Open it to see its modules. Each permission shows a plain name, a short code (for example employee.create) and what it allows. Ticked boxes are what the role grants; **Tick whole area**, **Clear area** and each module's **Tick all** / **Clear** act on a part of the list.
+5. **Area** — each area of HumIQ (for example **People & lifecycle**) with a short description and how many of its permissions the role allows ("8 of 39 allowed"). Open it to see its modules. Each permission shows a plain name, a short code (for example employee.create) and what it allows. When a screen or message elsewhere says a permission is needed, it uses this plain name in quotes — for example "need the “Configure courses, learning paths, assessments and sessions” permission" — so you can find it here with **Find a permission**. Ticked boxes are what the role grants; **Tick whole area**, **Clear area** and each module's **Tick all** / **Clear** act on a part of the list.
 
 The **How permissions work** box on the same step sums up the rules: roles add up, rights over one's own things suit every employee, and you can only give permissions you hold yourself.
 
@@ -495,9 +495,10 @@ The **How permissions work** box on the same step sums up the rules: roles add u
 ![Feature flags list](../../assets/screenshots/adm-11-feature-flags.png)
 *Figure 9.9 — Feature flags as a Tenant Super Admin sees them. Demonstration data (fictional).*
 
-1. **Feature** — the flag's name. The **Description** column next to it says what the flag does.
+1. **Feature** — the flag's name. The **Description** column next to it says what the flag does; long descriptions wrap.
 2. **Enabled** — a green tick for on, a red cross for off.
 3. **Edit** — opens a dialog with an **Enabled** switch and a **Reason for change** box. Flags set by Markedge have no **Edit**.
+4. **ai.workforce_intelligence** — its description: "Workforce Intelligence: trends, cost, skills and capacity as aggregate facts and a plain-language summary; never a prediction or risk score about a person".
 
 The list also shows **Updated at**. It has 11 flags, over two pages; the reference table below explains each one.
 
@@ -507,7 +508,7 @@ The list also shows **Updated at**. It has 11 flags, over two pages; the referen
 |---|---|---|
 | ai.assistants | The Employee, Policy and Manager assistants and the HR Copilot. Off: these assistants disappear for everyone. | On |
 | ai.payroll_auditor | The Payroll Auditor page and assistant, which look for unusual values in payroll runs. | On |
-| ai.workforce_intelligence | The Workforce Intelligence page and the Workforce Analyst assistant (aggregate trends only). | On |
+| ai.workforce_intelligence | The Workforce Intelligence page and the Workforce Analyst assistant: trends, cost, skills and capacity as aggregate facts and a plain-language summary — never a prediction or risk score about a person. | On |
 | ai.llm | Sends permitted facts to the language-model provider configured by Markedge for written answers. Off: answers are produced by HumIQ alone. What may be sent is limited by the setting ai.external_data_policy. | Off |
 | audit.sensitive_access | Records an audit entry every time someone views sensitive fields such as bank or statutory details. Off: those views are no longer recorded. | On |
 | configuration.approval | Sends medium- and high-risk configuration edits to the Change Centre for approval (the threshold is the setting configuration.approval.minimum_risk). | Off |
@@ -874,7 +875,7 @@ A **leave policy** sets, per leave type, the **Days per year**, **Accrual** (ann
 The list shows **Name**, **Code**, **Type**, **Current version** (for example "v1 from 2026-11-30", or "None published"), **Rules**, **Status**, **Applies to** and **Company values**, with **New policy** at the top. Each row has **Edit** (a guided wizard: for a leave policy the steps are **Policy**, **General**, **Entitlements per leave type**, **Applicability**, **Advance applicability** and **Review**; saving starts a new draft), **Versions & rules** (the policy's page with its versions and assignment rules), **Clone** and **Companies**. The demonstration has five policies: 60-day notice, Employment data requirements, Office attendance, Standard 9-hour day and Standard leave.
 
 ![Standard leave policy with its versions](../../assets/screenshots/adm-17-policy-versions.png)
-*Figure 9.16 — The Standard leave policy's page (**Versions & rules**), with the Versions & settings tab. Demonstration data (fictional).*
+*Figure 9.16 — The Standard leave policy's page (**Versions & rules**), scrolled down to the Versions & settings tab. The page header (**Edit Standard leave** and its buttons) stays at the top on a solid background while you scroll. Demonstration data (fictional).*
 
 1. **Versions & settings** — every version with **Status**, **Effective from**, **Effective to** ("Open" when it has no end), **Change note**, **Published by** and **Published at**.
 2. **Assignment rules** — the rules that give this policy to employees. Each rule has **Impact** (how many employees it captures), **Edit** and **Delete**.
@@ -926,7 +927,7 @@ The **Security & retention policy** page sets how strictly your organisation's u
 2. **Require authenticator-app MFA for every tenant login** — makes multi-factor sign-in compulsory.
 3. **Sign out after idle minutes** — 0 means never.
 4. **Steps** — the policy is a wizard: **Access**, **Passwords** (**Minimum length**, **Expire after days**, **Remind before expiry (days)**, **Recently used passwords that cannot be reused** and two **Strict password** switches), **Disable login** (**Employees in these statuses cannot sign in**), **Retention** (**AI interactions**, **Notification deliveries**, **Report runs & exports**, **API call logs**; audit events are never purged), **Data warehouse feed** (**Export datasets to the warehouse disk every day** and **Keep daily snapshots for (days)**) and **Review**.
-5. **Next** — moves to the next step. On **Review**, which lists every field with your changes marked before → after, **Save policy** saves everything at once.
+5. **Next** — moves to the next step. On **Review**, which lists every field with your changes marked before → after, **Save policy** saves everything at once. Ordinary settings such as minutes, days and lengths are shown as they are; only real secrets are ever masked (••••).
 
 ### Security policy reference
 
@@ -1000,7 +1001,7 @@ The **Connection** step also holds **Name**, **Client id** and **Client secret**
 2. On **Connection**, enter **Name** and a **Slug**. Choose **Provider** **Microsoft Entra ID**.
 3. Enter **Client id** and **Client secret** from your identity team. Replace {tenant} in the endpoints, then click **Next**.
 4. On **Provisioning & policy**, add **Allowed domains** (for example your company domain), decide on **Create users on first login** and **Role for new users**, and click **Next**.
-5. On **Review**, check the details and click **Create sso connection**.
+5. On **Review**, check the details and click **Create sso connection**. The review shows every value, the endpoint addresses included; only secrets such as the **Client secret** are masked.
 6. Copy the **Login URL** from the list and share it with your staff.
 
 **What happens at sign-in:** the person is sent to your provider and back. HumIQ links them to the existing account with the same e-mail address, or creates one if allowed. Sign-ins are recorded in the audit trail.

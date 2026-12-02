@@ -174,7 +174,7 @@ If more than one dashboard is available to you, a **Switch dashboard** button ap
 The dashboard form is a wizard with five steps: **Dashboard**, **Shared view**, **E-mail**, **Widgets** and **Review**. When you edit, you can open any step directly from the list on the left; a **History** list below the form shows past changes.
 
 1. **Name** (required) — **Slug** is a short web name; leave it empty and HumIQ makes one from the name.
-2. **Visible to roles** — choose roles; leave it empty ("Everyone with analytics.view") to show the dashboard to everyone who may open Dashboards.
+2. **Visible to roles** — choose roles; leave it empty ("Everyone with the “View dashboards” permission") to show the dashboard to everyone who may open Dashboards.
 3. **Default dashboard** — the board people see first. The default dashboard cannot be deleted. The same step holds **Sort order**, **Status** and **Description**.
 4. **Widgets** — the step with one block per tile, in the order shown; drag the arrows to reorder or use the bin to remove.
 
@@ -316,7 +316,6 @@ Workforce Intelligence shows aggregate attrition and capacity facts and the skil
 ## Reports
 
 **Status:** Available with limitations:
-- In this version the **Field** list of a filter row and the **Group by** list on the report form contain no fields to choose from (**Group by** offers only "No grouping (list rows)"), **Chart axis / label** offers only **Auto**, and **Chart value** and **Sort by** offer only **Count** besides their defaults. You can choose a dataset and fields, add calculated fields, pick how the result is shown and limit the rows, but you cannot yet add a filter or a grouping from the screen. The six starter reports come with their filters and grouping already set and run correctly.
 - Exports are CSV only (Excel-compatible); there is no Excel or PDF file.
 - A run handles up to 10,000 rows; the screen shows the first 500.
 - Scheduled reports send an in-app notice, not an e-mail, and run with the report owner's access (see Schedule a report).
@@ -405,14 +404,22 @@ The starter reports:
 What each step asks:
 
 - **Report** — **Name** (required) and an optional **Description**. A Tenant HR Admin also sees **Shared with everyone who can see the dataset**.
-- **Filters** — **Add to filters** adds a row with **Field**, **Operator** and **Value**. *In this version the Field list is empty (see Status).*
-- **Grouping & aggregation** — **Group by**; "No grouping (list rows)" lists one row per record. *In this version no field can be chosen (see Status).*
+- **Filters** — **Add to filters** adds a row with **Field** (the fields of the dataset you chose), **Operator** (for example **is**, **is any of**, **contains**, **greater than**, **between**, **is empty**, **in the last N days**, **this month** or **this financial year**) and **Value** (for **is any of**, separate the values with commas). Every row must hold; remove a row with its bin icon.
+- **Grouping & aggregation** — **Group by** one of the dataset's fields, or "No grouping (list rows)" for one row per record. Once you group, **Aggregations (per group)** says what each group shows: **Count** (already there) and, with **Add to aggregations (per group)**, for example the **Average** or **Sum** of a numeric field, each with an optional column **Label** (Figure 8.10).
 - **Calculated fields** — **Add to calculated** adds a **Key** (letters, numbers, dashes and underscores, for example tenure_years), a **Label** and a **Formula** (for example round(tenure_months / 12)). Formulas use numeric field keys and functions such as min, max, round and if. A field key is the field's short internal name (for example tenure_months for **Tenure (months)**); the form does not list the keys, so ask your administrator or Markedge if you are unsure. HumIQ checks the formula when you save.
-- **Visualization & order** — **Show as** (required): **Table**, **Bar chart**, **Line chart**, **Pie chart** or **Single number** (a total of the first numeric column, or the row count). **Chart axis / label** and **Chart value** shape a chart. **Row limit** — leave empty for all rows. **Sort by** and **Direction** (**Ascending** or **Descending**) order the rows.
+- **Visualization & order** — **Show as** (required): **Table**, **Bar chart**, **Line chart**, **Pie chart** or **Single number** (a total of the first numeric column, or the row count). **Chart axis / label** (a field, or **Auto**) and **Chart value** (a numeric field or an aggregation, or **Auto (numeric columns)**) shape a chart. **Row limit** — leave empty for all rows. **Sort by** (a field, **Count**, or **Dataset order**) and **Direction** (**Ascending** or **Descending**) order the rows.
 - **Review** — every value you entered, step by step, with **Edit** to go back to a step. Nothing is saved until you click **Create report**.
 
+![New report wizard, Grouping & aggregation step](../../assets/screenshots/ins-19-report-grouping.png)
+*Figure 8.10 — A grouped report being set up: the New report wizard at step 4, **Grouping & aggregation**, after a filter on step 3. Not saved. Demonstration data (fictional).*
+
+1. **Steps** — **Report**, **Dataset & fields** and **Filters** are done (here **Lifecycle state** **is** active).
+2. **Group by** — **Location**: one result row per location.
+3. **Aggregations (per group)** — **Count**, and the **Average** of **Tenure (months)** with the label "Average tenure (months)".
+4. **Next** — on to **Calculated fields**, then **Visualization & order**, where a bar chart by location can use the count as its value.
+
 ![Schedules tab](../../assets/screenshots/ins-09-report-schedules-tab.png)
-*Figure 8.10 — Editing a report: the same seven-step wizard, with tabs below it: (1) **Schedules**, (2) **Runs**, (3) **History**, (4) **Add schedule**. This is the starter report "Headcount by department": its filter and grouping do not show in the wizard although the report is filtered and grouped (see the Important note under Edit or delete your report). Demonstration data (fictional).*
+*Figure 8.11 — Editing a report: the same seven-step wizard, with tabs below it: (1) **Schedules**, (2) **Runs**, (3) **History**, (4) **Add schedule**. This is the starter report "Headcount by department"; its **Filters** step holds its filter (**Lifecycle state** **is any of** …) and its **Grouping & aggregation** step groups by **Department** with a **Count**. Demonstration data (fictional).*
 
 - **Schedules** — **Frequency**, **When**, **Recipients**, **Last run at**, **Next run at** and **Status** (Active or Paused), with **Edit** and **Delete**.
 - **Runs** — every export: **Started at**, **By** ("Schedule" for a scheduled run), **Rows**, **Format**, **Status** and **Error**, with **Download**.
@@ -426,7 +433,7 @@ flowchart TD
     B -- "Yes" --> C["Click Run on that report"]
     B -- "No" --> D["Click New report"]
     D --> E["Name the report, then choose a dataset and tick the fields"]
-    E --> F["Optional: calculated field, Show as, Row limit"]
+    E --> F["Optional: filters, grouping, calculated field, Show as, Row limit"]
     F --> G["Review step: check and click Create report"]
     G --> C
     C --> H{{"May you use this dataset?"}}
@@ -476,14 +483,15 @@ flowchart TD
 2. On **Report**, enter a **Name** (required) and, if you like, a **Description**. Click **Next**.
 3. On **Dataset & fields**, choose the **Dataset** (required). The **Fields** list fills in.
 4. Tick the **Fields** you want (at least one is required) and click **Next**.
-5. Leave **Filters** and **Grouping & aggregation** as they are (see Status) and click **Next**.
-6. Optional: on **Calculated fields**, click **Add to calculated** and enter a **Key**, **Label** and **Formula**. The formula can only use numeric fields you have ticked.
-7. On **Visualization & order**, choose **Show as** (required) and, if needed, a **Row limit**, **Sort by** and **Direction**.
-8. On **Review**, check every value, then click **Create report**.
+5. Optional: on **Filters**, click **Add to filters** and choose the **Field**, **Operator** and **Value** (for example **Lifecycle state** **is** active). Click **Next**.
+6. Optional: on **Grouping & aggregation**, choose **Group by** (for example **Location**) and keep **Count**, or add an aggregation such as **Average** of **Tenure (months)**. Click **Next**.
+7. Optional: on **Calculated fields**, click **Add to calculated** and enter a **Key**, **Label** and **Formula**. The formula can only use numeric fields you have ticked.
+8. On **Visualization & order**, choose **Show as** (required) and, if needed, the **Chart axis / label**, **Chart value**, a **Row limit**, **Sort by** and **Direction**. For a grouped bar chart, choose the grouping field as the axis and **Count** (or your aggregation) as the value.
+9. On **Review**, check every value, then click **Create report**.
 
 **Expected result:** HumIQ opens the new report and runs it. You are its **Owner**. Only you (and the Tenant HR Admin) can see it unless a Tenant HR Admin shares it.
 **How to verify:** the report appears in the list with your name under **Owner**.
-**Common mistakes:** a calculated field that refers to a field you did not tick shows empty values; tick the field it uses. Do not add an empty filter row: **Field** and **Operator** are required in a filter row, and in this version the **Field** list is empty, so the form cannot be saved until you remove the row with its bin icon.
+**Common mistakes:** a calculated field that refers to a field you did not tick shows empty values; tick the field it uses. **Field** and **Operator** are required in a filter row; remove a row you do not need with its bin icon.
 **If it fails:** a formula error is shown under **Formula** (for example an unknown function). Correct it and save again.
 
 #### Task: Schedule a report
@@ -519,7 +527,7 @@ flowchart TD
 1. Open the report and click **Edit** (or **Edit** in the list).
 2. Open the step you want to change from the list on the left, change the fields or settings, go to **Review** and click **Save changes**; or open **More** and choose **Delete**.
 
-> **Important:** when you open a starter report for editing, its filter and grouping are not shown in the wizard in this version (Figure 8.10). Do not save changes to the starter reports until Markedge confirms this is fixed; ask your administrator or Markedge if a starter report needs to change.
+The wizard shows the report's saved filters, grouping and chart settings, so you change exactly what is there. A starter report can be changed by a Tenant HR Admin like any other.
 
 ### Statuses explained
 
@@ -561,7 +569,7 @@ The trail is **tamper-evident**. Each entry is sealed with a code calculated fro
 ### The screen at a glance
 
 ![Change history list](../../assets/screenshots/ins-11-change-history-list.png)
-*Figure 8.11 — Change history filtered to the "employment" module and searched for "Omar". Demonstration data (fictional).*
+*Figure 8.12 — Change history filtered to the "employment" module and searched for "Omar". Demonstration data (fictional).*
 
 1. **Search audit events** — searches the **Record** and **By** columns.
 2. **Filter** — **Action** (for example Update, Approved, Export, Login), **Module** (for example employment, leave, payroll) and **From** / **Until** dates, then **Apply filters**. Active filters are listed under the search bar.
@@ -572,7 +580,7 @@ The trail is **tamper-evident**. Each entry is sealed with a code calculated fro
 Other columns: **When**, **Action**, **Module**, **Record type** and **Record**. **Source** and **Request id** can be shown with the column button next to the filter icon.
 
 ![One audit entry](../../assets/screenshots/ins-12-audit-event-detail.png)
-*Figure 8.12 — One change in full: Omar Farooq's lifecycle moved from probation to notice period. Demonstration data (fictional).*
+*Figure 8.13 — One change in full: Omar Farooq's lifecycle moved from probation to notice period. Demonstration data (fictional).*
 
 1. **Reason** — in **What happened**, with **Action**, **Module**, **Occurred at**, **Record type**, **Record**, **Record id**, **Approval reference** and **Effective date** (the date from which the change applies).
 2. **Field changes** — each **Field** with its **Before** and **After** value. Field names may appear in the system's internal form (for example lifecycle_state). Values of very sensitive fields are stored masked.
@@ -634,10 +642,10 @@ Change intelligence reads the same audit trail but is built for investigations: 
 ### The screen at a glance
 
 ![Change intelligence](../../assets/screenshots/ins-13-change-intelligence.png)
-*Figure 8.13 — Change intelligence showing every recorded change for one employee, from joining to exit. Demonstration data (fictional).*
+*Figure 8.14 — Change intelligence opened from Omar Farooq's Employee 360 (**More › All changes**): every recorded change for him, from joining to exit. Demonstration data (fictional).*
 
 1. **Notice** — explains what is masked and that people with limited access see only their scope.
-2. **Filters** — shown above the list: **Employee** (search by employee code), **Department**, **Module**, **Action**, **From**, **To**, **Source**, **Correlation / request id**, **Operation id** and **Record id**; click **Apply filters**, or **Reset** to clear.
+2. **Filters** — shown above the list: **Employee** (search by employee code; opened from an Employee 360 it already shows that employee, here EMP00021, and its **×** clears it to see everyone), **Department**, **Module**, **Action**, **From**, **To**, **Source**, **Correlation / request id**, **Operation id** and **Record id**; click **Apply filters**, or **Reset** to clear.
 3. **Explain** — opens a summary of the change: **What**, **Who**, **When**, **Why**, **Approval**, **Integration**, **Correlation**, **Operation** and **Changes** (each field as before → after).
 
 Columns: **When**, **Action**, **Module**, **Record**, **Who** and **Why**. **Source**, **Correlation** and **Operation** can be shown with the column button. A correlation id ties together everything that happened in one request, so you can see related changes at once.
@@ -667,9 +675,9 @@ flowchart TD
 
 #### Task: Investigate everything that happened to one employee
 
-1. Open **Insights › Audit › Change intelligence**.
-2. Click the filter icon. In **Employee**, type the employee code (for example EMP00021) and choose it. Optionally add **Module**, **Action** or dates.
-3. Click **Apply filters**.
+1. Open the person's **Employee 360** and click **More › All changes**. Change intelligence opens with the **Employee** filter already set to that person (Figure 8.14). Alternatively, open **Insights › Audit › Change intelligence**, click the filter icon, and in **Employee** type the employee code (for example EMP00021) and choose it.
+2. Optionally add **Module**, **Action** or dates.
+3. Click **Apply filters**. To look at everyone again, clear **Employee** with its **×** (or click **Reset**).
 4. Read the list from the newest change down. Click **Explain** on any line.
 5. Click **Cancel** to close the explanation.
 
@@ -728,7 +736,7 @@ The Tenant Super Admin can use them all. Payroll Auditor findings are indicators
 ### The screen at a glance
 
 ![Assistant page](../../assets/screenshots/ins-14-assistant-page.png)
-*Figure 8.14 — The Assistant page for Neha Kapoor (HR Manager) after two questions. Demonstration data (fictional).*
+*Figure 8.15 — The Assistant page for Neha Kapoor (HR Manager) after two questions. Demonstration data (fictional).*
 
 1. **Assistant tabs** — here **HR Copilot** is selected.
 2. **What it covers** — a description of the assistant and the promise: "Answers come only from data you may already see… The assistant never changes records, scores people or predicts outcomes."
@@ -741,7 +749,7 @@ The Tenant Super Admin can use them all. Payroll Auditor findings are indicators
 The page keeps your last 20 questions for each assistant. A badge **AI-generated** appears on an answer only if an external language model reworded it.
 
 ![Ask HumIQ for an employee](../../assets/screenshots/ins-17-ask-humiq-employee.png)
-*Figure 8.15 — Priya Nair asks "Explain my leave balance" in the Ask HumIQ panel. Demonstration data (fictional).*
+*Figure 8.16 — Priya Nair asks "Explain my leave balance" in the Ask HumIQ panel. Demonstration data (fictional).*
 
 1. **Ask HumIQ** — opens the panel from any page.
 2. **Answer** — the answer, **Key facts**, **Sources** and **Suggested actions** (here **Apply leave** and **Leave balances**). The footer reads **Assistive** and "Computed from data you can see", with thumbs to rate it.
@@ -749,7 +757,7 @@ The page keeps your last 20 questions for each assistant. A badge **AI-generated
 4. **Assistive only. No employment, pay or compensation decisions are made here.**
 
 ![Summarise on an employee record](../../assets/screenshots/ins-15-employee360-summarise.png)
-*Figure 8.16 — **Summarise** on Priya Nair's record opens the assistant with a summary. Demonstration data (fictional).*
+*Figure 8.17 — **Summarise** on Priya Nair's record opens the assistant with a summary. Demonstration data (fictional).*
 
 1. **Summarise** — shown to people who have the HR Copilot.
 2. **HR Copilot** — the assistant chosen automatically.
@@ -759,7 +767,7 @@ The page keeps your last 20 questions for each assistant. A badge **AI-generated
 6. **Assistive** footer with the rating thumbs.
 
 ![HumIQ Intelligence](../../assets/screenshots/ins-16-humiq-intelligence.png)
-*Figure 8.17 — HumIQ Intelligence on an employee's record. Demonstration data (fictional).*
+*Figure 8.18 — HumIQ Intelligence on an employee's record. Demonstration data (fictional).*
 
 1. **Generated** — marks the card as produced by HumIQ, not written by a person.
 2. **Source** — each note names its source, for example "Lifecycle record · probation end date 12 Dec 2026".
@@ -844,7 +852,7 @@ AI interactions is the governance log of the assistant. It lists every question 
 ### The screen at a glance
 
 ![AI interactions log](../../assets/screenshots/ins-18-ai-interactions.png)
-*Figure 8.18 — The AI interactions log, shown in a wide window. Demonstration data (fictional).*
+*Figure 8.19 — The AI interactions log, shown in a wide window. Demonstration data (fictional).*
 
 1. **Search ai interactions** — search by user or question.
 2. **Filter** — by **Assistant** or **Feedback** (**Helpful**, **Not helpful**).
@@ -896,7 +904,6 @@ These analytics pages belong to other areas of HumIQ and are described in their 
 
 > **Note:** HumIQ is not yet generally released. The points below describe the current version.
 
-- **Report form field lists** — the filter **Field** and **Group by** lists have no fields to choose from, and **Chart axis / label**, **Chart value** and **Sort by** offer only Auto or Count, so new reports cannot be filtered or grouped from the screen yet. The starter reports run correctly; avoid saving changes to them.
 - **Report output** — CSV only (no Excel or PDF files); up to 10,000 rows per run; 500 rows on screen.
 - **Scheduled reports** — in-app notices only (no e-mail); runs use the owner's access, so starter reports (no owner) cannot be scheduled; only the producer or owner can download a stored export.
 - **Executive role** — can open Reports but has no dataset access by default; report-based dashboard tiles show a message for executives.

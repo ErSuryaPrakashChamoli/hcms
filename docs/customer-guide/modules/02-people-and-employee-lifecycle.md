@@ -20,7 +20,7 @@ Every HR process starts with an accurate record of who works for you. HumIQ keep
 | Letters | Generate, approve, issue and download letters | People › Lifecycle › Letters | Tenant HR Admin, HR Manager; employees see their own issued letters | Available with limitations (HTML documents only) |
 | Letter templates | The wording and variables of each letter | People › Lifecycle › All in Lifecycle › Letter templates | Tenant HR Admin, HR Manager | Available |
 | Exit cases | Resignations and other exits, with clearance | People › Lifecycle › Exit cases (employees: **My exit**) | HR; managers and clearance owners; the leaver | Available |
-| Full and final settlement | The last payment or recovery when someone leaves | Exit case › **Full & final** tab | Tenant HR Admin, HR Manager | Available with limitations (no gratuity) |
+| Full and final settlement | The last payment or recovery when someone leaves | Exit case › **Full & final** tab | Tenant HR Admin, HR Manager | Available with limitations (gratuity provisional until its rule is verified) |
 | Exit insights | Why people leave, from exit interviews | People › Lifecycle › All in Lifecycle › Exit insights | Tenant HR Admin, HR Manager, Auditor | Available |
 | Alumni | Former employees and their requests | People › Lifecycle › Alumni | Tenant HR Admin, HR Manager, Auditor | Available |
 | Alumni portal | A former employee's own page for letters and payslips | **Alumni portal**, a personal page after an alumni sign-in | Former employees | Available (not shown in the demonstration) |
@@ -485,7 +485,7 @@ flowchart TD
 **Status:** Available
 
 ### Overview
-HR keeps each person's documents (PAN, Aadhaar, passport, address proof, degree, previous relieving letter and payslips, bank proof, signed offer, background check consent, and any other types you add) on their record. Files are stored privately. Downloads use a link that expires after 10 minutes, and downloads of sensitive categories (identity, tax, statutory, medical) are recorded. A document stays **Pending verification** until someone checks it. The person who uploaded a document cannot verify it. Uploading a new file of the same type creates a new version and archives the old one. Letters issued from HumIQ are added here automatically.
+HR keeps each person's documents (PAN, Aadhaar, passport, address proof, degree, previous relieving letter and payslips, bank proof, signed offer, background check consent, and any other types you add) on their record. Files are stored privately. Downloads use a link that expires after 10 minutes, and downloads of sensitive categories (identity, tax, statutory, medical) are recorded. A document stays **Pending verification** until someone checks it. The person who uploaded a document cannot verify or reject it: for them **Verify** and **Reject** are switched off, and pointing at them shows "You uploaded this document, so someone else verifies it." A colleague with verify rights checks it instead. Uploading a new file of the same type creates a new version and archives the old one. Letters issued from HumIQ are added here automatically.
 
 ### Where to find it
 - **Menu path:** Employee 360 › **Documents** (the **Documents** table). **Action › Download all documents** downloads them together.
@@ -494,13 +494,16 @@ HR keeps each person's documents (PAN, Aadhaar, passport, address proof, degree,
 
 ### The screen at a glance
 ![Documents in the Documents view](../../assets/screenshots/ppl-10-360-documents.png)
-*Figure 2.13 — The Documents view of an Employee 360, with a letter waiting for verification. Demonstration data (fictional).*
+*Figure 2.13 — The Documents view of an Employee 360 as Neha Kapoor (HR Manager) sees it: a letter she can verify, and an example document she uploaded herself, which someone else must verify. Demonstration data (fictional).*
 
 1. **Upload** — adds a document.
 2. **Status** — Pending verification, Verified, Rejected or Archived. Use the filter to show one status.
 3. **Verify** — confirms the document is correct.
 4. **Reject** — marks it wrong, with a note.
 5. **Download** — opens the file through a short-lived link.
+6. **Your own upload** — on a document you uploaded, **Verify** and **Reject** are switched off; the tooltip says "You uploaded this document, so someone else verifies it."
+
+When the table is wider than the window it scrolls sideways, and the row actions stay at the right edge as icons; point at an icon to see its name.
 
 Columns also show Type, Category, Version, Expires on, Uploader comment, Uploaded by and Uploaded. Below are the person's **Letters** and **Requests**.
 
@@ -529,8 +532,8 @@ Columns also show Type, Category, Version, Expires on, Uploader comment, Uploade
 
 **Expected result:** the status becomes **Verified** or **Rejected**. A verified document adds a timeline entry, and the employee can be notified according to your notification rules.
 **How to verify:** the *People operations* panel shows one fewer "Documents to verify".
-**Common mistakes:** verifying your own upload. Ask a colleague.
-**If it fails:** HumIQ refuses with "The person who uploaded a document cannot verify it."
+**Common mistakes:** trying to verify your own upload — its **Verify** and **Reject** are switched off ("You uploaded this document, so someone else verifies it."). Ask a colleague with verify rights.
+**If it fails:** HumIQ shows the reason in a notice (for example when a colleague decided the document first) and nothing changes.
 
 ---
 
@@ -849,7 +852,7 @@ flowchart TD
 
 ## Exit cases, clearance and full and final settlement
 
-**Status:** Available. Full and final settlement has limitations: gratuity is not calculated, and statutory deductions rely on payroll rules that are not yet verified (see the Pay chapter).
+**Status:** Available. Full and final settlement has limitations: gratuity and the statutory deductions are worked out on payroll rules that are not yet verified, so gratuity is shown as a provisional amount until its rule is verified (see the Pay chapter).
 
 ### Overview
 An exit case manages someone's departure from start to finish. HR can start any type of exit: Resignation, Termination, Retirement, Contract expiry, Absconding, Death, Mutual separation or Other. Employees can resign themselves. Starting an exit moves the employee to **Notice Period** and records the planned last working day. Payroll then pays the final month up to that day.
@@ -940,9 +943,10 @@ A resignation can be withdrawn while the case is open (Initiated, Serving notice
 - Leave encashment for leave types marked encashable and paid. The available balance is multiplied by a daily rate (basic or gross divided by 30, as your administrator sets). Approval posts the encashment to the leave ledger.
 - Notice shortfall recovery, for resignations where the notice served is shorter than required (if switched on).
 - Asset recovery, the amounts recorded in clearance.
+- Gratuity (a statutory end-of-service payment) on the last drawn wages. HumIQ works out the service counted, the wages used, whether the person is eligible (and whether the establishment is covered) and the amount, and shows them in the settlement's **Gratuity** section.
 - Manual lines (earnings or deductions) that HR adds. These stay when the settlement is recalculated.
 
-> **Important:** Gratuity (a statutory end-of-service payment) is **not** calculated. Add it as a manual line if it is due. Statutory deductions use payroll rules that have not yet been verified, so check the breakdown before approving.
+> **Important:** A **Gratuity** line is added by itself only when the person is eligible and the gratuity rule used is verified against an official source (and nothing else needs a person's decision, such as a possible forfeiture). No statutory rule is verified yet, so today the **Gratuity** section shows "Provisional amount (not paid automatically)" with the reason. Check it and, if gratuity is due, add it as a manual line named "Gratuity" — HumIQ then never adds a second one. Statutory deductions also use rules that have not yet been verified, so check the breakdown before approving.
 
 ### Tasks
 
@@ -1126,7 +1130,7 @@ The **Alumni** list shows Code, Name, Last designation, Exited on, Exit type, Re
 
 - **Employee imports:** switched on per organisation by Markedge; off in the demonstration organisation. In the earlier build tested, saving **Map columns** failed. Contact Markedge.
 - **Letters:** HTML only. No PDF generation and no electronic signature. Branding is limited to the company name.
-- **Full and final:** gratuity is not calculated. Statutory deductions depend on payroll rules that are not yet verified.
+- **Full and final:** gratuity is worked out but added by itself only once its rule is verified; until then HR adds it by hand from the provisional amount. Statutory deductions depend on payroll rules that are not yet verified.
 - **Background checks:** in-house recording only. No external verification agency connections.
 - **Onboarding:** joiners cannot fill in their own details before joining. Exit checklists are the same for the whole organisation; per-department or per-role exit checklists cannot be set up yet.
 - **Employee photos:** there is no photo upload yet.

@@ -108,6 +108,13 @@ working imports, and the fixed defects (F8, F25, F38, Balances name search). Fix
 pictures. Pictures no deck uses any more were removed. This update was checked by the integrity and validator runs
 below and by inspecting the pictures; a fresh multi-reviewer visual pass of every rendered slide was not repeated.
 
+**Fix update (2 December 2026):** after that day's application fixes, 13 pictures were re-captured
+(\`tools/capture/98-fixes.mjs\`): the report builder's Grouping & aggregation step (F44 fixed), the uploader's switched-off
+Verify with its reason (self-verify server error fixed), the feature flags with the new Workforce Intelligence
+description, and ten Deck 4 / Deck 6 forms and saved records whose callout boxes were stale. The affected slides
+(Decks 3, 4, 6, 7, 8, 9, 11, 12, the UAT workbook and the matrix) were rewritten, rebuilt and their rendered pages
+inspected.
+
 ## 6. Known limitations of the decks
 
 - LibreOffice renders Calibri and Cambria with metric-compatible substitutes; PowerPoint should match, but check the
@@ -115,21 +122,22 @@ below and by inspecting the pictures; a fresh multi-reviewer visual pass of ever
 - Comparison slides show two screenshots at half width: overall layout is readable; small text inside them is
   described in the caption rather than read from the image.
 - Callout badges are placed automatically; on a few dense screens a badge may still sit close to a label.
-- One screenshot intentionally shows a development-mode error page (the document self-verify refusal, labelled as a
-  defect). In production the user sees a generic server-error dialog instead.
-- A few pictures were captured with stale element boxes; those slides show no numbered callouts and describe the screen
-  in text instead.
+- The pictures that had been recorded with stale element boxes (Deck 4 designation, shift, work schedule, holiday
+  calendar and workflow forms; Deck 6 tenant provisioning) were re-captured on 2 December 2026 with numbered callouts.
+  Five step-1 forms whose codes now exist in the training database (designation, shift, holiday calendar, workflow,
+  tenant) were taken on a copy of the earlier snapshot made before those records, so the live code check shows
+  "Available" as the administrator saw it; nothing was saved.
 - Screens were captured at 1440 × 900 in Chromium. Safari, Android Chrome and real devices were not used.
 
 ## 7. Unverified, incomplete, disabled or unimplemented features shown as such
 
 See section 3 and \`FEATURE-TO-PRESENTATION-MATRIX.md\`. Highlights: payroll finalisation, payslips and statutory returns
-(disabled until statutory rules are verified: 62 rule versions, none verified); report grouping (F44, partly fixed);
-executive dataset permissions (F45); notification rule creation (F18); the document self-verify refusal shown as a
-server error; employee import (works, but only after the operator switch); public signup, billing, payments and tenant
+(disabled until statutory rules are verified: 62 rule versions, none verified); executive dataset permissions (F45);
+scheduled starter reports (F46); notification rule creation (F18); employee import (works, but only after the operator switch); public signup, billing, payments and tenant
 deletion (disabled by gates); data export generation, integration round trips and statutory rule verification (not
 exercised); SAML, native mobile app, SMS/WhatsApp delivery (not implemented). Fixed since the first capture: F8, F25,
-F38 and the Balances name search; F17 was not seen again. Findings during capture are in the accuracy register.
+F38 and the Balances name search; on 2 December 2026 F44 (report grouping) and the document self-verify server error
+(Verify is now switched off for the uploader), both re-captured; F17 was not seen again. Findings during capture are in the accuracy register.
 
 ## 7a. Remaining blockers (product, not the training library)
 

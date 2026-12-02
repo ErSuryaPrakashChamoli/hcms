@@ -6,7 +6,8 @@
 > **Historical document.** This is the plan made before the first capture (21 October 2026) and is kept as written. Since
 > then the screenshots were recaptured (1 December 2026) and several statements below no longer hold: forms are step
 > wizards, the Employee 360 Records view was replaced by Profile, Time and Activity, payroll has a guided Run payroll
-> page, and F8, F25, F38 and the Balances name search are fixed (F44 partly). The current state is in the decks,
+> page, and F8, F25, F38 and the Balances name search are fixed (F44 and the document self-verify error on 2 December
+> 2026). The current state is in the decks,
 > `HUMIQ-PRESENTATION-ACCURACY-REGISTER.md` and `FEATURE-TO-PRESENTATION-MATRIX.md`.
 
 This inventory was built from:

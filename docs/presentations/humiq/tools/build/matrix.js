@@ -94,7 +94,7 @@ const F = [
     ['P10', 'Statutory rule verification', U, /^platform-admin\/95-pl-(29|3[01])/, 'Needs official evidence and two operators'],
     ['R1', 'Dashboards, People analytics, Workforce pulse', V, /^analytics\/80-ins-0[1-4]/, 'Executive datasets missing (F45)'],
     ['R2', 'Reports run and CSV export', V, /^analytics\/80-ins-0[5-7]/, 'Export audited'],
-    ['R3', 'Report builder', I, /^analytics\/80-ins-08/, 'F44 partly fixed: fields work, Group by does not'],
+    ['R3', 'Report builder', N, /^analytics\/80-ins-08/, 'F44 fixed 2 Dec 2026: filters, Group by, aggregation, chart and sort list the dataset fields; a new report was not saved and run'],
     ['R4', 'Area dashboards (pay, growth, workforce, exit, service)', V, /^analytics\/(62-comp-11|65-|80-ins-1[4-6])/, 'Small groups suppressed'],
     ['R5', 'Ask HumIQ', V, /^analytics\/80-ins-17/, 'Language model off; rule-based answers'],
     ['S1', 'Integrations: API keys, webhooks, SSO, hub, inbound events', N, /^security-compliance\/85-sec-0[2-6]/, 'Forms only; no round trip; F37'],

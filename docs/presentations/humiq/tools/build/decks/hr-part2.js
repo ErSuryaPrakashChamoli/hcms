@@ -105,8 +105,8 @@ module.exports = (d, lib, { H, shot, wide, cmp, SRC, DEBUG }) => {
         { head: 'Exits with assets out', body: 'Take assets back first; clearance refuses otherwise.', tone: 'info' },
         { head: 'Onboarding after a manager change', body: 'Open onboarding tasks stay with the previous manager: reassign them.', tone: 'warn' },
         { head: 'Imports', body: 'Check the file against the sample (Company is required) and review the Validate result before you approve and run.', tone: 'info' },
-        { head: 'Self-verifying a document', body: 'The uploader cannot verify; the refusal still appears as a server error. Ask a second HR person.', tone: 'warn' },
-    ], notes: 'SOURCE: observations during the 1 Dec 2026 capture: transfer refusals, onboarding tasks kept by the previous manager, F&F calculated and approved by the same person, the self-verify server error.' });
+        { head: 'Self-verifying a document', body: 'Verify is greyed out for whoever uploaded the document. Ask a second HR person to verify it.', tone: 'info' },
+    ], notes: 'SOURCE: observations during the 1 Dec 2026 capture: transfer refusals, onboarding tasks kept by the previous manager, F&F calculated and approved by the same person; the uploader\'s switched-off Verify (re-captured 2 Dec 2026; until then a server error).' });
     d.exercise({ title: 'Practice (practice tenant only)', tasks: [
         'Hire a fictional employee; first try an existing person\'s e-mail and read the message.',
         'Change the new hire\'s manager effective tomorrow. Where does the change appear?',
@@ -119,6 +119,6 @@ module.exports = (d, lib, { H, shot, wide, cmp, SRC, DEBUG }) => {
         ['3', '"Not allowed: The person who requested a letter cannot approve it." A second HR person approves, then Issue.'],
         ['4', 'Asset clearance: "Assets still in custody: … Take them back, or record a recoverable amount."'],
     ] });
-    d.closing({ points: ['The Employee 360 is the record: Profile holds every detail; every change is effective-dated and audited.', 'Duplicates are stopped at hire; managers and jobs change through guided steps.', 'Documents, letters and pay changes need a second person.', 'Run payroll guides the month; runs with blocking exceptions (including unverified statutory rules) cannot be validated.', 'Imports work end to end once Markedge switches them on; the self-verify refusal is still a server error.'],
+    d.closing({ points: ['The Employee 360 is the record: Profile holds every detail; every change is effective-dated and audited.', 'Duplicates are stopped at hire; managers and jobs change through guided steps.', 'Documents, letters and pay changes need a second person.', 'Run payroll guides the month; runs with blocking exceptions (including unverified statutory rules) cannot be validated.', 'Imports work end to end once Markedge switches them on; the uploader of a document sees Verify greyed out, with the reason.'],
         next: ['Deck 07: troubleshooting', 'Deck 08: access and audit controls', 'Deck 12: reports and analytics', 'Your Tenant Super Admin for role changes'] });
 };

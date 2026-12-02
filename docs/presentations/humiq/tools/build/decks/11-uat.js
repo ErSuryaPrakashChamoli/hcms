@@ -38,7 +38,7 @@ module.exports = (lib) => {
         ['MFA policy decided and applied', 'Sign-in tests must match production', 'Customer administrator'],
         ['Synthetic or masked data only', 'No real identifiers in a shared environment', 'Customer data owner'],
         ['Employee import switched on, if data is migrated', 'Import is off by default for every organisation', 'Markedge operator'],
-        ['Known-defect list shared', 'Testers recognise F44, F18 and the document self-verify error', 'Markedge support'],
+        ['Known-defect list shared', 'Testers recognise F18, F45 and F46, and know F44 and the document self-verify error are fixed', 'Markedge support'],
     ] });
     d.cards({ title: 'Data and configuration readiness', eyebrow: 'Prepare', cards: [
         { head: 'Structure complete', body: 'Companies, legal entities, establishments, locations, units and job architecture match the signed design (Deck 4, stages 4–8).' },
@@ -124,7 +124,7 @@ module.exports = (lib) => {
     d.section(6, 'Go live, roll back, stabilise', 'Criteria, the release gate, the runbook.');
     d.table({ title: 'Go-live criteria (all required)', eyebrow: 'Go-live', columns: ['Criterion', 'Today'], colW: [8.0, 4.13], rows: [
         ['Every critical UAT case executed and passed by the customer', 'Customer to execute'],
-        ['No open Critical or High defect without written acceptance', 'F44, F18 and the document self-verify error open'],
+        ['No open Critical or High defect without written acceptance', 'F18, F45 and F46 open (F44 and the self-verify error fixed 2 Dec 2026)'],
         ['Data reconciled and signed', 'Customer to sign'],
         ['Access tested for every role; MFA as decided', 'Customer to test'],
         ['Payroll scope decided in writing', 'No statutory rule version verified yet'],

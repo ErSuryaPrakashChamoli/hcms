@@ -7,12 +7,12 @@ module.exports = (d, lib, { st, C, shot, wide, cmp, NW }) => {
     // ---- Phase 5: Policies and pay
     d.section(5, 'Policies and pay', 'Time, leave, pay, statutory, workflows, notifications and sign-in security.');
     d.stageCard(st(14));
-    shot(C('90-onb-61-new-shift'), { title: 'Define shifts', eyebrow: 'Stage 14 · Attendance', callouts: false, steps: [['·', 'Step 1 of 9, Shift: name, code, type (fixed timing), start and end time, time zone, status.']], result: 'Then Hours and thresholds, Absence criteria, Advanced, Breaks, Overtime, Effective dates, Applies to and Review, which shows the shift before it is created.' });
-    shot(C('90-onb-62-new-work-schedule'), { title: 'Create a work schedule', eyebrow: 'Stage 14 · Attendance', callouts: false, steps: [['·', 'Step 2 of 5, Weekly pattern: a shift or Off for each day; Add to weeks makes a rotation.']], result: 'Steps: Schedule, Weekly pattern, Automatic shift correction, Applies to, Review.' });
-    shot(C('90-onb-63-work-schedule-saved'), { title: 'Schedule saved: assign it by rule', eyebrow: 'Stage 14 · Attendance', steps: [], result: 'Bengaluru five-day week (BLR5): weekly, 5 days a week, with the people assigned, its rules and Applies to. Applies-to rules decide who works the schedule; individuals can be assigned from the Employee 360.' });
-    shot(C('90-onb-64-new-holiday-calendar'), { title: 'Create a holiday calendar', eyebrow: 'Stage 14 · Attendance', callouts: false, steps: [['·', 'Step 1 of 4, Calendar: name (Karnataka holidays 2026), code, year, status, a note for employees.']], result: 'Then Restricted holidays, Applies to and Review. One calendar per location or group; assigned by rule.' });
+    shot(C('90-onb-61-new-shift'), { title: 'Define shifts', eyebrow: 'Stage 14 · Attendance', steps: ['Name.', 'Code: checked as you type.', 'Type (fixed timing).', 'Start time.', 'End time.', 'Next.'], result: 'Step 1 of 9 (also time zone, status). Then hours and thresholds, absence, breaks, overtime, dates, Applies to and Review.' });
+    shot(C('90-onb-62-new-work-schedule'), { title: 'Create a work schedule', eyebrow: 'Stage 14 · Attendance', steps: ['Monday to Friday: the General shift.', 'Saturday and Sunday: Off (weekly off).', 'Add to weeks: a second week makes a rotation.'], result: 'Step 2 of 5, Weekly pattern. Steps: Schedule, Weekly pattern, Automatic shift correction, Applies to, Review.' });
+    shot(C('90-onb-63-work-schedule-saved'), { title: 'Schedule saved: assign it by rule', eyebrow: 'Stage 14 · Attendance', crop: { x: 400, y: 100, w: 1740, h: 470 }, steps: ['Bengaluru five-day week (BLR5): weekly, 5 days a week.', 'Applies to: who works the schedule (here all entities).', 'Edit.'], result: 'Listed with the people assigned and its rules. Applies-to rules decide who works the schedule; individuals can be assigned from the Employee 360.' });
+    shot(C('90-onb-64-new-holiday-calendar'), { title: 'Create a holiday calendar', eyebrow: 'Stage 14 · Attendance', steps: ['Name (Karnataka holidays 2026).', 'Code: checked as you type.', 'Year.', 'Next.'], result: 'Step 1 of 4, Calendar (also status and a note for employees). Then Restricted holidays, Applies to and Review. One calendar per location or group; assigned by rule.' });
     cmp({ title: 'Add holidays and assign the calendar', eyebrow: 'Stage 14 · Attendance',
-        left: { label: 'New holiday', img: C('90-onb-65-new-holiday'), callouts: false, caption: 'Date, name, type (Public holiday) and Half day; then Review. The date counts as a holiday for everyone the calendar applies to.' },
+        left: { label: 'New holiday', img: C('90-onb-65-new-holiday'), marks: true, caption: '1 Date, 2 name, 3 type (Public holiday), 4 Half day; then Review. The date counts as a holiday for everyone the calendar applies to.' },
         right: { label: 'Calendar saved', img: C('90-onb-66-holiday-calendar-saved'), crop: { x: 384, y: 1090, w: 1776, h: 640 }, callouts: false, caption: 'Holidays Kannada Rajyotsava (1 Nov) and Christmas (25 Dec); Applies to and History tabs.' },
         notes: 'KNOWN LIMIT F39: holiday type and the half-day switch are stored but ignored; every calendar date counts as a full holiday. Tell the customer before they enter half days.' });
     d.stageCard(st(15));
@@ -40,8 +40,8 @@ module.exports = (d, lib, { st, C, shot, wide, cmp, NW }) => {
         notes: 'SAY: Payroll can be configured and calculated, but not finalised, until two platform administrators verify each rule against official evidence. This is release gate 5 (owner decisions O-5, O-12, O-18). Agree in writing whether payroll is in the customer\'s first go-live.' });
     d.stageCard(st(18));
     cmp({ title: 'Create a workflow', eyebrow: 'Stage 18 · Workflows',
-        left: { label: 'New workflow', img: C('90-onb-82-new-workflow'), callouts: false, caption: 'Four steps: Workflow (name, key, trigger event "Probation ending soon", runs on Employee, status, priority), Start only when, Applies to, Review.' },
-        right: { label: 'Workflow saved', img: C('90-onb-83-workflow-saved'), callouts: false, caption: 'Probation review: a draft, never published, 0 runs. Edit opens its versions and the step builder.' } });
+        left: { label: 'New workflow', img: C('90-onb-82-new-workflow'), marks: true, caption: 'Step 1 of 4: 1 name, 2 key (checked), 3 trigger event "Probation ending soon", 4 runs on Employee; status, priority. Then Start only when, Applies to, Review.' },
+        right: { label: 'Workflow saved', img: C('90-onb-83-workflow-saved'), crop: { x: 400, y: 100, w: 1740, h: 470 }, marks: true, caption: '1 Probation review: 2 never published, a draft, 0 runs. 3 Edit (pencil icon) opens its versions and the step builder.' } });
     shot(C('90-onb-94-workflow-builder'), { title: 'Add steps in the builder, then publish', eyebrow: 'Stage 18 · Workflows', steps: [], result: 'Start → End; approval, task, notification and condition steps go between them. Running instances keep the version they started on. Known limit: "Generate document" steps are skipped (F33).' });
     if (has('client-onboarding/85-wf-03-workflow-versions')) shot('client-onboarding/85-wf-03-workflow-versions', { title: 'A published workflow (Demo tenant)', eyebrow: 'Stage 18 · Workflows', crop: { x: 390, y: 620, w: 1770, h: 700 }, steps: [], result: 'Probation confirmation v1 in the Demo tenant: 6 nodes, manager then HR approval.' });
     d.stageCard(st(19));
@@ -51,7 +51,7 @@ module.exports = (d, lib, { st, C, shot, wide, cmp, NW }) => {
     shot(C('90-onb-85-security-policy'), { title: 'Security policy', eyebrow: 'Stage 20 · Security', steps: [], result: 'Six steps: Access (IP allowlist, require authenticator-app MFA for every tenant login, sign out after idle minutes), Passwords, Disable login, Retention, Data warehouse feed, Review. Recommend MFA. Password expiry is stored but not enforced (F2).' });
     cmp({ title: 'Settings and feature flags', eyebrow: 'Stage 20 · Configuration',
         left: { label: 'Settings', img: C('90-onb-86-settings'), callouts: false, caption: 'Seeded keys (attendance windows, probation months, code padding…). Several keys have no effect (F30).' },
-        right: { label: 'Feature flags', img: C('90-onb-87-feature-flags'), callouts: ['1', '2'], caption: 'AI assistants on; external language model off; configuration approval off by default.' } });
+        right: { label: 'Feature flags', img: C('90-onb-87-feature-flags'), marks: true, caption: '1 External language model off; 2 configuration approval off by default; 3 Workforce Intelligence: aggregate facts, never a score about a person.' } });
 
     // ---- Phase 6: Validate
     d.section(6, 'Validate', 'Train pilot users, reconcile data, run UAT, fix defects and test access.');
@@ -71,11 +71,11 @@ module.exports = (d, lib, { st, C, shot, wide, cmp, NW }) => {
     d.table({ title: 'Known defects to log before UAT starts', eyebrow: 'Stage 24 · Defects',
         columns: ['Ref', 'Defect', 'Effect on implementation', 'Workaround'], colW: [0.7, 3.6, 4.2, 3.63],
         rows: [
-            ['F44', 'Report builder: Group by offers no fields (field lists now work)', 'No new grouped reports', 'Starter reports; People analytics'],
             ['F18', 'Notification rules cannot be created', 'No e-mail for leave and approvals', 'Markedge seeds rules'],
-            ['New', 'Uploader verifying their own document: server error', 'Confusing error (the rule itself holds)', 'A second HR person verifies'],
             ['F39', 'Holiday type and half day are ignored', 'Every holiday counts as a full day', 'Avoid half-day holidays'],
-        ], fontSize: 12, notes: 'SOURCE: docs/reports/documentation-gaps.md, re-checked on the 1 Dec 2026 captures: F25 (import Map columns), F38 (Apply on behalf), F8 (whole-number FTE) and the Balances name search are fixed; F44 is partly fixed.' });
+            ['F45', 'Executive role has no dataset permissions', 'Executive dashboard widgets say "You cannot report on…"', 'A Tenant Super Admin adds the dataset permissions'],
+            ['F46', 'Starter reports have no owner', 'Their scheduled runs fail', 'Run starter reports by hand'],
+        ], fontSize: 12, notes: 'SOURCE: docs/reports/documentation-gaps.md, re-checked on the 1 Dec 2026 captures: F25 (import Map columns), F38 (Apply on behalf), F8 (whole-number FTE) and the Balances name search are fixed. Fixed and re-captured on 2 Dec 2026: F44 (report grouping) and the document self-verify server error (Verify is now switched off for the uploader, with the reason).' });
     d.stageCard(st(25));
     if (has('security-compliance/85-acc-08-role-readonly-hr-admin')) shot('security-compliance/85-acc-08-role-readonly-hr-admin', { title: 'Access test: read only is a pass', eyebrow: 'Stage 25 · Access validation', steps: [], result: 'As a Tenant HR Admin the Roles list is read only (16 roles over two pages) and its rows do not open. Only a Tenant Super Admin edits role permissions.' });
 

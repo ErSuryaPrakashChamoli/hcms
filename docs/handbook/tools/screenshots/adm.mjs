@@ -208,11 +208,18 @@ if (want('10')) try {
   await page.close();
 } catch (e) { log('FAIL', e.message.split('\n')[0]); }
 if (want('11')) try {
-  const page = await open(s, 'superadmin', '/admin/tenant-features', { width: 1900, height: 1000 });
+  // At 1440 px the Description wraps; the page is made as tall as the list so every flag shows.
+  const page = await open(s, 'superadmin', '/admin/tenant-features', { width: 1440, height: 1000 });
+  const h = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.setViewportSize({ width: 1440, height: Math.min(Math.max(h, 1000), 2600) });
+  await settle(page, 800);
+  const ai = page.locator('tbody tr').filter({ hasText: 'ai.workforce_intelligence' }).first();
+  log('11 ai row', (await ai.innerText().catch(() => '-')).replace(/\s+/g, ' '));
   await chk(page, [
     { loc: page.locator('th').filter({ hasText: /feature/i }).first(), n: 1 },
     { loc: page.locator('th').filter({ hasText: /enabled/i }).first(), n: 2 },
     { loc: page.getByRole('button', { name: 'Edit' }).first(), n: 3 },
+    { loc: ai.locator('td').nth(1), n: 4 },
   ], '11');
   await shot(page, 'adm-11-feature-flags');
   record(s, { name: 'adm-11-feature-flags', persona: 'superadmin', path: '/admin/tenant-features', caption: 'Feature flags (Tenant Super Admin view)' });

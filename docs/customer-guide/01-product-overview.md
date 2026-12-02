@@ -134,7 +134,7 @@ whether it is ready to use today.
 | Capability | What it covers | Status |
 |---|---|---|
 | **People records** | Directory, Employee 360, hiring, employment changes with effective dates, documents, background checks, bulk import | Available with limitations (bulk import is affected by a known defect at the column-mapping step) |
-| **Onboarding and exit** | Onboarding plans and templates, letters with approval, exit cases with clearance, final settlement, exit interviews, alumni portal | Available with limitations (gratuity is not calculated) |
+| **Onboarding and exit** | Onboarding plans and templates, letters with approval, exit cases with clearance, final settlement, exit interviews, alumni portal | Available with limitations (gratuity is worked out at exit, but joins the settlement automatically only once its statutory rule is verified) |
 | **Attendance** | Punches from devices, imports or the API; attendance records; exceptions; regularisation; overtime approval; shifts and work schedules; holiday calendars | Available with limitations (punch file imports affected by a known defect; half-day holidays and late-mark actions not applied) |
 | **Leave** | Leave types and policies, requests and approvals, balances from a ledger, encashment, team leave calendar | Available with limitations (HR's "Apply on behalf" button has a known defect — HR applies from the employee record; no hourly leave) |
 | **Payroll** | Salary components and structures with formulas, monthly runs with checks and approvals, payslips, adjustments, payroll anomaly review | Available with limitations (see "Payroll and statutory compliance" below) |
@@ -147,7 +147,7 @@ whether it is ready to use today.
 | **Assets** | Asset register, categories and models, assignment, transfer, return, repair, retirement; asset recovery at exit | Available |
 | **Employee services** | My HR, HR service desk with service catalogue and SLAs, confidential grievances, knowledge base with acknowledgements | Available |
 | **Communication and engagement** | Targeted announcements with read/acknowledge, notification rules and templates, surveys with built-in anonymity, feedback inbox | Available |
-| **Insights** | Workforce Command Centre, people analytics, report builder with CSV export and schedules, dashboards, change intelligence, audit trail | Available with limitations (a known defect leaves the report builder's filter and grouping lists empty; executives have no report datasets by default) |
+| **Insights** | Workforce Command Centre, people analytics, report builder with CSV export and schedules, dashboards, change intelligence, audit trail | Available with limitations (CSV exports only; executives have no report datasets by default) |
 | **AI assistance** | "Ask HumIQ" explains and summarises using only records you may see, with sources; never makes decisions | Available with limitations (no external AI model by default) |
 | **Administration and security** | Users and invitations, roles and organisation scopes, settings, custom fields, forms, workflows, policies, governed configuration changes, multi-factor sign-in, single sign-on, IP allow-list, idle timeout, data export | Available |
 | **Integrations** | REST API with scoped API keys, user provisioning (SCIM), signed webhooks, an integration hub for inbound events | Available (set-up needed) |
@@ -228,7 +228,7 @@ Typical users inside the business: HR teams, payroll teams, people managers, eve
 | Benefits and insurance administration | Not available | — |
 | Employee loans and advances | Not available as a module | Recoveries can be entered as payroll adjustments. |
 | Electronic signatures | Not available | Letters are generated and issued in HumIQ; sign outside it. |
-| Gratuity calculation | Not available | The final settlement has no gratuity line today; calculate it separately. |
+| Gratuity calculation | Available with limitations | HumIQ works out gratuity at exit (service counted, wages, eligibility and amount) and shows a monthly gratuity provision in the salary breakup, inside or over the CTC. The final settlement adds a **Gratuity** line automatically only when the person is eligible and the gratuity rule is verified; no statutory rule is verified yet, so today the settlement shows a provisional amount for HR to check and add by hand. |
 | Statutory payroll outside India | Not available | Payroll is blocked in a country for which HumIQ holds no statutory rules. Country packs (formats, currency, financial year) exist for India, UAE, UK, USA, Singapore, Australia and Canada, but statutory rules exist only for India (and one UAE rule). |
 | Native mobile apps | Not available | The web application adapts to phones and tablets in the browser. |
 | Languages other than English | Not available | The interface is in English (UK spelling). |

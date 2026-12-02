@@ -6,14 +6,19 @@ Growth is where your organisation helps people do their best work and move forwa
 
 | Module | What it is for | Where to find it | Who uses it | Status |
 |---|---|---|---|---|
+| Performance desk | Every performance register in one place, with what is waiting | People › Growth › Performance desk | HR administrators | Available |
 | Review cycles | Run a review period with ordered stages | People › Growth › Review cycles | HR administrators | Available with limitations (stages move on manually) |
 | Review templates | Reusable, versioned review set-ups | People › Growth › All in Growth › Review templates | HR administrators | Available |
 | Appraisals | Self, manager and peer reviews, final rating, acknowledgement | People › Growth › Appraisals | Everyone | Available |
 | Calibration | Rating distribution; calibrate and finalise | People › Growth › All in Growth › Calibration | HR administrators | Available |
 | Calibration sessions | Recorded calibration meetings with an adjustment history | People › Growth › All in Growth › Calibration sessions | HR administrators | Available with limitations (no invitations or minutes) |
+| 9-box | Performance against potential for a cycle | People › Growth › All in Growth › 9-box | HR administrators, managers (their team) | Available |
 | Goals | Goals, OKRs, KRAs and KPIs with cascade and key results | People › Growth › Goals | Everyone | Available with limitations (see Goals) |
+| Goal sheets | One row per employee and cycle with the goal sheet's status | People › Growth › All in Growth › Goal sheets | HR administrators | Available (read only) |
+| Goal templates | Ready-made KRAs and KPIs that become goals | People › Growth › All in Growth › Goal templates | HR administrators | Available |
 | Check-ins | Regular written check-ins with your manager | People › Growth › All in Growth › Check-ins | Employees, managers | Available |
 | Continuous feedback | Praise and constructive feedback, feedback requests | People › Growth › Continuous feedback | Everyone | Available |
+| 360 feedback rounds | Structured feedback from manager, peers, subordinates and clients over a period | People › Growth › All in Growth › 360 feedback rounds | HR administrators (rounds); everyone (nominate and answer) | Available |
 | One-on-ones | Manager–employee meetings with shared and private notes | People › Growth › One-on-ones | Managers, employees | Available |
 | Improvement plans | Performance improvement plans with checkpoints | People › Growth › All in Growth › Improvement plans | HR administrators, managers | Available |
 | Rating scales, Competencies, KRA library | Reference data for reviews and goals | People › Growth › All in Growth | HR administrators | Available |
@@ -57,6 +62,43 @@ Growth is where your organisation helps people do their best work and move forwa
 
 Everything material you do here — launching a cycle, submitting a review, calibrating, finalising, assigning learning, recording readiness — is recorded in the audit trail: who did it, when, what changed and, where asked, why.
 
+## Performance desk
+
+**Status:** Available.
+
+### Overview
+
+The **Performance desk** is the HR administrator's starting page for performance work. It lists every performance register in the order HR works through a performance year (goals, reviews, continuous feedback, improvement plans, letters, reports and set-up) and says what is waiting. The desk adds no data and grants no access of its own: an entry is listed only when you may open its screen, and every count comes from that screen's own list, limited to your access scope.
+
+### Where to find it
+
+- **Menu path:** People › Growth › Performance desk (in the area bar)
+- **Who can open it:** Tenant HR Admin and Tenant Super Admin — people who see every appraisal and also run a performance process. Managers, employees and the Auditor do not see it.
+- **Set-up needed first:** none. The registers fill as you launch cycles and people set goals.
+
+### The screen at a glance
+
+![Performance desk](../../assets/screenshots/grow-22-performance-desk.png)
+*Figure 5.1 — The Performance desk for Kavya Menon (Tenant HR Admin), with the Goals section open. Demonstration data (fictional).*
+
+1. **Performance desk** — its place in the area bar of Growth.
+2. **Needs a look** — one line per register with something waiting, with its count (here **Performance review requests**: 9 reviews still to be written). Click a line to open that register on the right view. When nothing is waiting, the desk says **Nothing waiting**.
+3. **Sections** — down the left, each with the number of registers in it. Click a section to show its registers beside it.
+4. **A register** — here **Goal sheets** ("One sheet per employee and cycle: not created, draft, waiting, sent back, active"). Click it to open the screen.
+5. **Performance setup** — the settings behind the registers.
+
+| Section | Registers |
+|---|---|
+| **Goals** | **Employee goals** (the Goals list at employee level), **Goal sheets**, **Company goal** (the Goals list at company level), **Goal requests** (goal sheets submitted for approval, opened on those still waiting) |
+| **Reviews** | **Performance cycles**, **Performance reviews** (the appraisals), **Performance review requests** (who still has to review), **Normalise and publish ratings** (the calibration board), **9-box**, **Calibration sessions** |
+| **Continuous feedback** | **360 feedbacks** (the 360 feedback rounds), **360 nominations**, **Initiatives**, **1-on-1 meetings**, **Continuous feedback**, **Check-ins** |
+| **Performance improvement** | **PIP** (improvement plans) and **PIP evaluations** (plans at or after their evaluation) |
+| **Performance letters** | **Performance letters**, **PIP letters** and **PIP evaluation letters** — views of the Letters register |
+| **Reports** | **Report library**, **My reports**, **Performance analytics**, **Bulk runs** |
+| **Performance setup** | **Setup centre: performance** (settings and policies for goal sheets, improvement plans, 360 feedback and performance), **Policies**, **Goal templates**, **KRA library**, **Rating scales**, **Competencies** |
+
+When you have run bulk actions on these registers, **Your recent bulk runs** below the sections lists your last five, with their outcome.
+
 ## Performance cycles and templates
 
 **Status:** Available with limitations — a scheduled cycle does not launch by itself, and stages move on only when an HR administrator moves them.
@@ -74,7 +116,7 @@ A **performance cycle** is one review period, such as "FY 2026-27 annual review"
 ### The screen at a glance
 
 ![Performance cycles list](../../assets/screenshots/grow-01-performance-cycles-list.png)
-*Figure 5.1 — The Performance cycles list, with the FY 2026-27 cycle active at the Self review stage. Demonstration data (fictional).*
+*Figure 5.2 — The Performance cycles list, with the FY 2026-27 cycle active at the Self review stage. Demonstration data (fictional).*
 
 1. **All in Growth** — opens the menu with every Growth screen you may use.
 2. **New performance cycle** — starts a new cycle.
@@ -84,7 +126,7 @@ A **performance cycle** is one review period, such as "FY 2026-27 annual review"
 Other columns: **Name**, **Code**, **Type** (Annual, Half-yearly, Quarterly, Probation, Project), **Period start**, **Period end**, **Appraisals** (how many). Other row actions: **Add employees**, **Extend window** and **Withdraw from cycle**. You can search and filter by status. Open a cycle to see its **Appraisals** tab and its change history.
 
 ![New performance cycle form](../../assets/screenshots/grow-02-new-cycle-form.png)
-*Figure 5.2 — The New performance cycle wizard at its first step, **Cycle**, filled in with example values and not saved. Demonstration data (fictional).*
+*Figure 5.3 — The New performance cycle wizard at its first step, **Cycle**, filled in with example values and not saved. Demonstration data (fictional).*
 
 The wizard has five steps: **Cycle**, **Stages**, **Options**, **Eligibility** and **Review**. **Next** moves on; you can go back to any step.
 
@@ -182,7 +224,7 @@ An **appraisal** is one employee's review in one cycle. It collects a **self rev
 The list shows **Cycle**, **Code**, **Employee**, **Manager**, **Status**, **Reviews** (for example "Self …, Manager …"; a tick means submitted), and the **Self**, **Manager**, **Computed**, **Calibrated** and **Final** ratings. Filter by **Cycle** or **Status**; click **View** to open one.
 
 ![Appraisal as the employee sees it](../../assets/screenshots/grow-04-appraisal-employee-view.png)
-*Figure 5.3 — Priya Nair's appraisal in the FY 2026-27 cycle, as she sees it. Demonstration data (fictional).*
+*Figure 5.4 — Priya Nair's appraisal in the FY 2026-27 cycle, as she sees it. Demonstration data (fictional).*
 
 1. **Self review** — opens your self review form. The button appears only while your review is still to do.
 2. **Status** — where the appraisal is (here **In review**).
@@ -190,7 +232,7 @@ The list shows **Cycle**, **Code**, **Employee**, **Manager**, **Status**, **Rev
 4. **Reviews** — the reviews of this appraisal. Click **Read** on a submitted review to see its ratings and comments.
 
 ![Self review form](../../assets/screenshots/grow-05-self-review-form.png)
-*Figure 5.4 — The Self review wizard at its first step, **Goals** (not submitted). Demonstration data (fictional).*
+*Figure 5.5 — The Self review wizard at its first step, **Goals** (not submitted). Demonstration data (fictional).*
 
 1. **Goals** — one rating and an optional **Comment** per goal; the label shows the goal's weight and progress.
 2. **Competencies** step — one rating and an optional comment per competency of the cycle.
@@ -229,7 +271,7 @@ The list shows **Cycle**, **Code**, **Employee**, **Manager**, **Status**, **Rev
 
 **Purpose:** agree fair final ratings across teams, then publish them to employees.
 
-1. Open **People › Growth › All in Growth › Calibration** (see Figure 5.5). Click **Choose cycle** if needed. The toolbar also has **Filter**, **Distribution targets** and **Normalise ratings**.
+1. Open **People › Growth › All in Growth › Calibration** (see Figure 5.6). Click **Choose cycle** if needed. The toolbar also has **Filter**, **Distribution targets** and **Normalise ratings**.
 2. To change a rating, click **Calibrate** on the row, choose the **Calibrated rating**, enter a **Note** (required) and submit. This is possible from the **Calibration** stage onwards.
 3. When ready, click **Finalize**. Optionally choose a **Final rating** (leave empty to use the computed or calibrated rating), write a **Summary for the employee**, and tick **Recommend for promotion** or **Recommend an improvement plan**. Submit.
 
@@ -306,7 +348,7 @@ flowchart TD
 ### The screen at a glance
 
 ![Calibration board](../../assets/screenshots/grow-06-calibration-board.png)
-*Figure 5.5 — The Calibration board for the FY 2026-27 cycle. Demonstration data (fictional).*
+*Figure 5.6 — The Calibration board for the FY 2026-27 cycle. Demonstration data (fictional).*
 
 1. **Choose cycle** — switch to another cycle.
 2. Distribution — the number and share of appraisals at each rating label, and "rated of" the total.
@@ -324,6 +366,39 @@ flowchart TD
 5. When the meeting ends, click **Close session**.
 
 **If it fails:** "This appraisal is not in the session population.", "The calibration session is closed.", "The appraisal is finalized.", "The rating was changed by someone else. Reload and try again."
+
+## 9-box
+
+**Status:** Available.
+
+### Overview
+
+The **9-box** places the people of one performance cycle on a three-by-three grid: **performance** across (Low, Moderate, High) and **potential** up (Low, Moderate, High). Performance is the rating that stands for the appraisal — the final rating, or until then the calibrated or computed rating, marked as provisional. Potential is, as delivered, the appraisal's competency rating; an administrator can switch it to the potential of the person's latest final talent assessment with the setting **performance.nine_box.potential_source** (Admin › Setup › Settings), and then only people allowed to see talent data see it. Each box has a name, for example **Future leader** (high potential, high performance), **Core employee** (moderate, moderate) or **Under-performer** (low, low). Where the bands of each axis start is set for each cycle or as a default; without bands, each scale is cut into thirds.
+
+The grid records nothing about a person and moves nobody: it is a picture of ratings that already exist. HumIQ adds no prediction or score of its own.
+
+**Who sees what:** HR administrators (and the Auditor) see everyone in their access scope, with names. Managers see the people they manage. A role with only performance analytics sees counts, without names, and the grid is hidden when fewer than five people are placed, so nobody's rating can be worked out.
+
+### Where to find it
+
+- **Menu path:** People › Growth › All in Growth › 9-box (also on the **Performance desk**, under **Reviews**)
+- **Who can open it:** Tenant HR Admin, Tenant Super Admin and Auditor (everyone in scope); Manager (their team)
+- **Set-up needed first:** an active or closed cycle whose appraisals have ratings.
+
+### The screen at a glance
+
+![9-box](../../assets/screenshots/grow-26-nine-box.png)
+*Figure 5.7 — The 9-box for the FY 2026-27 cycle. Nobody has a rating yet, so every box shows 0 and **Not placed** lists the five appraisals with the reason. Demonstration data (fictional).*
+
+1. **Choose cycle** — show another active, closed or archived cycle.
+2. **Filter** — only one **Department** or **Grade** (the employee's current position).
+3. **Bands** — where **Moderate starts at** and **High starts at** on each axis, for **This cycle** or for **Every cycle without bands of its own (default)**. **Use thirds** removes a cycle's own bands. Both need the right to configure performance.
+4. **A box** — its name and how many people are in it, with their names below (a name opens the appraisal). An asterisk (*) marks a provisional rating.
+5. **Potential** — the band and its range on the scale, for each row.
+6. **Performance** — the band and its range, for each column.
+7. **Not placed** — appraisals without a rating or a potential score, with the reason ("No rating yet", "No competency rating yet").
+
+Next to a person's name, **Initiative** assigns them an initiative (an improvement or development action) from the grid; HR administrators can do this for anyone on their grid, managers for the people they manage, and nobody for themselves.
 
 ## Goals
 
@@ -344,7 +419,7 @@ Goals describe what a person or unit will achieve. Goals **cascade**: a company 
 ### The screen at a glance
 
 ![Goals list as an employee sees it](../../assets/screenshots/grow-07-goals-list-employee.png)
-*Figure 5.6 — Goals as Priya Nair sees them: her own goals and the department and company goals above them. Demonstration data (fictional).*
+*Figure 5.8 — Goals as Priya Nair sees them: her own goals and the department and company goals above them. Demonstration data (fictional).*
 
 1. **New goal** — create a goal.
 2. The line under a title (↳) shows the goal it is **aligned to**.
@@ -355,7 +430,7 @@ Goals describe what a person or unit will achieve. Goals **cascade**: a company 
 Columns: **Level**, **Title**, **Owner**, **Type**, **Cycle**, **Weight**, **Progress**, **Goal status** (Not started, On track, Behind, At risk), **KRs** (number of key results), **Due date**, **Status** (Draft, Active, Completed, Cancelled). Filters: **Level**, **Status**, **Cycle**. **Edit** is shown while a goal is not locked for review.
 
 ![New goal form](../../assets/screenshots/grow-09-new-goal-form.png)
-*Figure 5.7 — The New goal wizard at its first step, **Goal**, as an employee sees it, with an example title, not saved. Demonstration data (fictional).*
+*Figure 5.9 — The New goal wizard at its first step, **Goal**, as an employee sees it, with an example title, not saved. Demonstration data (fictional).*
 
 The wizard has five steps: **Goal**, **Measure**, **Owner, visibility and tags**, **Key results** and **Review**. The **Goal** step also holds **Employee**, **Cycle**, **Type**, **Perspective**, **Title** and **Description**.
 
@@ -388,7 +463,7 @@ The wizard has five steps: **Goal**, **Measure**, **Owner, visibility and tags**
 
 #### Task: Check in on a goal
 
-1. On the goal row, click **Check in** (see Figure 5.8).
+1. On the goal row, click **Check in** (see Figure 5.10).
 2. If the goal has key results, choose the **Key result** or "The goal itself".
 3. Enter the **Current value** (required), choose **Confidence** (On track, At risk, Off track) and, if it changed, the **Goal status**. Click **Next**.
 4. Optionally enter **Period from**, **Period to**, **How it was measured** and a **Note**. Click **Next**, check the **Review** step and click **Submit**.
@@ -397,7 +472,7 @@ The wizard has five steps: **Goal**, **Measure**, **Owner, visibility and tags**
 **If it fails:** "This goal is closed." or "This goal belongs to a closed cycle."
 
 ![Goal check-in window](../../assets/screenshots/grow-08-goal-check-in.png)
-*Figure 5.8 — The Check in window for a goal with a key result, at its first step, **Details** (not submitted). Demonstration data (fictional).*
+*Figure 5.10 — The Check in window for a goal with a key result, at its first step, **Details** (not submitted). Demonstration data (fictional).*
 
 The window has three steps: **Details**, **More details** and **Review**.
 
@@ -406,6 +481,88 @@ The window has three steps: **Details**, **More details** and **Review**.
 3. **Confidence** — On track, At risk or Off track. **Goal status** (Unchanged, Not started, On track, Behind, At risk) is shown on the goal and in its filters.
 
 > **Note:** When the cycle reaches the Self review stage, goals are locked for review. You can still check in, but the title, weight, measure, targets and alignment cannot change ("This goal is locked for review; its definition cannot change."). If two people edit the same goal, the second save is refused: "This goal was changed by someone else. Reload and try again."
+
+## Goal sheets
+
+**Status:** Available (read only — goals are changed on the Goals list).
+
+### Overview
+
+A **goal sheet** is one employee's set of goals for one performance cycle. **Goal sheets** gives HR one row per employee and cycle — every person with an appraisal in the cycle; people withdrawn from the cycle are left out — and works out where each sheet stands, so you can see at a glance who has not set goals yet and whose goals wait for approval.
+
+| Sheet status | What it means |
+|---|---|
+| Not created | The employee has no goals in the cycle yet |
+| Draft (not submitted) | Goals exist but the goal sheet has not been submitted (**Submit goal sheet** on the Goals list) |
+| Waiting for approval | The goal sheet, or one of its goals, waits for a decision |
+| Sent back | The approver sent the goal sheet back; its goals are drafts again |
+| Active | The goals are in force |
+
+### Where to find it
+
+- **Menu path:** People › Growth › All in Growth › Goal sheets (also on the **Performance desk**, under **Goals**)
+- **Who can open it:** Tenant HR Admin, Tenant Super Admin and Auditor, for the employees in their access scope
+- **Set-up needed first:** a launched cycle (it creates the appraisals the sheets follow).
+
+### The screen at a glance
+
+![Goal sheets](../../assets/screenshots/grow-23-goal-sheets.png)
+*Figure 5.11 — Goal sheets for the FY 2026-27 cycle: two sheets are active, three are not created yet. Demonstration data (fictional).*
+
+1. **Views** — ready-made lists: **Goal sheet not created**, **Draft (not submitted)**, **Waiting for approval**, **Sent back** and **Active**. You can also save your own. **Report** opens the goal reports (**Goal progress**, **Overdue goals**), and **Performance actions** holds the common performance actions, such as **Initiate goal or review cycle**, **Create company goal** and **Initiate 360 feedback**.
+2. **Sheet status** — see the table above. Filter by **Goal period**, **Sheet status** or the employee's organisation.
+3. **Not created** — Vikram Singh has no goals in the cycle yet.
+4. **Weightage** — the total weight of the sheet's goals (**Goals** is their number). **Version** counts the times the sheet was submitted for approval; **Latest request** and **Approval** show the latest submission and where its approval stands, each opening the request.
+5. **View sheet** (eye icon) — opens the sheet (Figure 5.12).
+6. **Goals** (flag icon) — opens the Goals list filtered to this employee and cycle, where goals are added and changed.
+
+When the table is wider than the window it scrolls sideways, and the row actions stay at the right edge as icons; point at an icon to see its name.
+
+![One goal sheet](../../assets/screenshots/grow-24-goal-sheet-view.png)
+*Figure 5.12 — Priya Nair's goal sheet opened with View sheet. Demonstration data (fictional).*
+
+1. **Sheet status** — as in the list. The goals are listed below it with their weight, progress and status, and each key result (↳) with its weight and target.
+2. **Weightage** — the total, and "of …% required" when the goal sheet policy asks for a total.
+3. **Competencies** — the share of the rating that competencies carry in the cycle (here 30%), and the competencies rated with these goals.
+4. **Goal requests (versions)** — every submission of the sheet: when and by whom it was requested, the decision and who made it, and the number and weight of its goals ("Never submitted for approval" if there is none).
+
+## Goal templates
+
+**Status:** Available.
+
+### Overview
+
+A **goal template** is a ready-made goal sheet: a set of KRAs (key result areas), each with its weight, measure and target, and the KPIs under it. When a template is used, each KRA becomes a goal and its KPIs become the goal's key results. Templates are used in two ways:
+
+- **Use template** on the Goals list (and on the New goal page) adds a template's KRAs and KPIs as draft goals for an employee and cycle; KRAs already on the goal sheet are skipped.
+- A **goal sheet policy** that has goals created by the system uses the template mapped to each employee (see **Map template** below).
+
+A template can also name the **feedback template** a manager answers about the goal sheet together with the manager review.
+
+### Where to find it
+
+- **Menu path:** People › Growth › All in Growth › Goal templates (also on the **Performance desk**, under **Performance setup**)
+- **Who can open it:** Tenant HR Admin and Tenant Super Admin (create and change); Auditor (read only)
+- **Set-up needed first:** optionally a **KRA library**, units of measure and KPI rating formulas.
+
+The list shows **Name**, **Code**, **KRAs** (how many), **Mapped to** ("Everyone" or the number of conditions), **Feedback** (the feedback template), **Status** and **Applies to**, with **Add template** at the top and **Edit** on each row.
+
+### The screen at a glance
+
+![New goal template wizard](../../assets/screenshots/grow-25-goal-template-form.png)
+*Figure 5.13 — The New goal template wizard at its second step, **KRAs and KPIs**, with one fictional KRA and KPI (not saved). Demonstration data (fictional).*
+
+The wizard has five steps: **Settings** (**Template name**, **Code**, **Description**, **Status** and **Feedback template**), **KRAs and KPIs**, **Map template**, **Applies to** and **Review**.
+
+1. **Settings** step — done; a tick marks a completed step.
+2. **From the KRA library** — fills the **KRA** name (and its perspective) from the library. You can also type a KRA yourself.
+3. **Weightage** — how much the KRA counts on the goal sheet. Each KRA also has a **Measure**, **Unit**, **Start value**, **Target**, **Perspective** and **Lower is better**.
+4. **KPI rating formula** — optional: how the KRA's KPIs turn into a rating.
+5. **KPIs** — the KPIs of this KRA, each with **KPI**, **Weightage**, **Measure**, **Unit**, **Start value**, **Target** and **Lower is better**. **Add to kPIs** adds one; **Add to goals** adds another KRA.
+6. **Map template** step — to whom the system maps this template when a goal sheet policy creates goals without naming a template: conditions on the employee (for example a department). Leave it empty for everyone.
+7. **Applies to** step — which companies use the template.
+
+On **Review**, check every detail, then save. Nothing is saved before that. On an existing template, **Add from KRA library** adds a library KRA with its suggested KPIs, and **Delete** is offered only while no goal has been made from the template.
 
 ## Check-ins
 
@@ -472,7 +629,7 @@ Anyone can give **Praise** or **Constructive** feedback to a colleague at any ti
 - **What you see:** feedback about you, feedback you wrote, requests sent to you, public feedback, and (for managers) feedback about your team marked "Recipient and their manager".
 
 ![Give feedback window](../../assets/screenshots/grow-10-give-feedback.png)
-*Figure 5.9 — The Give feedback window at its first step, **Details** (not submitted). Demonstration data (fictional).*
+*Figure 5.14 — The Give feedback window at its first step, **Details** (not submitted). Demonstration data (fictional).*
 
 1. **Visibility** — who can read the feedback (**Only the recipient**, **Recipient and their manager**, **Everyone in the tenant**).
 2. **More details** step — **Competency**, the **Message** (required) and **Give anonymously** ("Your name is hidden from the recipient, their manager and HR."). A **Review** step follows.
@@ -487,6 +644,51 @@ Anyone can give **Praise** or **Constructive** feedback to a colleague at any ti
 **If it fails:** "Feedback is about someone else." (you cannot give yourself feedback) / "Ask someone else for feedback."
 
 > **Note:** The author of anonymous feedback is kept for moderation. A person with the special "reveal author" permission can click **Reveal author**, must give a reason, and the reveal is audited. The audit trail itself records who performed each action, so people allowed to read the audit trail can see who created an anonymous entry. Your administrator should limit audit access accordingly.
+
+## 360 feedback rounds
+
+**Status:** Available — a round needs an active 360 feedback policy, and the demonstration organisation has none, so the screens below show no rounds.
+
+### Overview
+
+A **360 feedback round** asks the people around an employee — their manager and functional manager, peers, subordinates and, if you wish, clients outside the organisation — for structured feedback about them over one period. The **360 feedback policy** decides almost everything: how often rounds run and how long the answering window stays open, which sources are asked and with which feedback form, whether each source is anonymous, who nominates the peers, subordinates and clients (the employee, the reporting manager or a role), the least number of reviewers, whether nominations need approval, and when the employee sees the result.
+
+Anonymous sources are only ever shown added together, and only once enough people have answered; nobody, HR included, sees who gave an anonymous answer. Clients answer through a link sent by e-mail, without signing in.
+
+**How a round runs:**
+
+1. HR launches the round (below). Every employee in it gets a nomination set.
+2. The nominator chooses the reviewers in **You / Your pages › 360 feedback** (tabs **About me**, **To nominate**, **To approve**) with **Nominate reviewers**, then **Submit nominations**. If the policy asks for it, the reporting manager (or HR) clicks **Approve** or **Send back** (with a note).
+3. Reviewers find what they are asked in **You / Your pages › 360 feedback to give**, and click **Give feedback** or **Not taking part**.
+4. When the window ends (or HR clicks **Close round**), answers stop and the results become visible to the people the policy names.
+
+### Where to find it
+
+- **Menu path:** People › Growth › All in Growth › 360 feedback rounds (also on the **Performance desk**: **Continuous feedback › 360 feedbacks**)
+- **Who can open it:** Tenant HR Admin and Tenant Super Admin (launch and run rounds); Auditor (read only)
+- **Set-up needed first:** an active **360 feedback policy** (Performance desk › Performance setup › Policies) and, for each source, a feedback template.
+
+The list shows **Name**, **360 policy**, **Period**, **Window**, **Employees**, **Answered** (answers given / asked) and **Status** (**Open**, **Closed**, **Cancelled**). Open a round to see its details (period, window, extensions, the cycle it blends into, the sources with their forms and anonymity, and how nominations work) and the **Employees and nominations** list: who nominated, the nomination status (**To nominate**, **Waiting for approval**, **Approved**, **Sent back**, **Nothing to nominate**) and how many answered — never what they answered.
+
+### The screen at a glance
+
+![Launch 360 feedback window](../../assets/screenshots/grow-27-launch-360-feedback.png)
+*Figure 5.15 — The Launch 360 feedback window with an example round name, cancelled. With no active policy in the demonstration, the policy list is empty. Demonstration data (fictional).*
+
+1. **360 feedback policy** (required) — the active policy the round follows. **Round name** is optional; left blank, the round is named after the policy and the period.
+2. **Period containing** — any day in the period you want; the policy's frequency (yearly, half-yearly, quarterly or monthly) decides the period around it.
+3. **Window closes on** — leave it blank to use the policy's window.
+4. **Employees** — leave it blank for everyone the policy applies to, or choose some.
+5. **Performance cycle the 360 rating may blend into** — optional: a draft, scheduled or active cycle.
+
+Click **Next**, check **Review** and submit. HumIQ says how many employees the round was launched for.
+
+#### Task: Follow, extend and close a round (HR administrator)
+
+1. Open **360 feedback rounds** and **View** the round. Under **Employees and nominations**, check who has not nominated or is waiting for approval. Where the policy asks HR to decide, **Approve** and **Send back** appear on the row.
+2. To give people more time, click **Extend window**: choose **Everyone in the round** or some employees, a **New closing date** and a **Reason**.
+3. Click **Close round** when it is over ("Answers stop; employees and managers may read the results as the policy says. Clients' links stop working."), or **Cancel round** with a reason.
+4. Click **Results** on an employee's row to read their 360 feedback, or **Export results** for a CSV of the added-up results for the whole round (employee, source, whether anonymous, asked, answered, average score) — never single answers or comments.
 
 ## One-on-ones
 
@@ -585,7 +787,7 @@ The **course catalogue** lists what people can learn: e-learning links, videos, 
 ### The screen at a glance
 
 ![Course catalogue](../../assets/screenshots/grow-13-courses-list.png)
-*Figure 5.10 — The course catalogue with its lifecycle actions. Demonstration data (fictional).*
+*Figure 5.16 — The course catalogue with its lifecycle actions. Demonstration data (fictional).*
 
 1. **New course** — create a course.
 2. Status tabs — **All**, **Published**, **Active** (with counts).
@@ -641,12 +843,12 @@ An **enrolment** is one person on one piece of learning. Enrolments are created 
 
 - **Menu path:** People › Growth › All in Growth › Assignments / Enrolments. People without the "view all learning" right see the enrolments link labelled **My courses**.
 - **Who can open it:** Assignments — Tenant HR Admin, Tenant Super Admin, Manager, Auditor. Enrolments — everyone (own), managers (team), HR administrators (all).
-- **Who can assign:** HR administrators to anyone; managers only to people they manage and their own team. Organisation units and rule-defined populations need an HR administrator.
+- **Who can assign:** HR administrators to anyone; managers only to people they manage and their own team. Organisation units and rule-defined populations need an HR administrator. The **Who** step says so in plain words: "Managers assign to employees and teams they manage; organisation units and rule-defined populations need the “Configure courses, learning paths, assessments and sessions” permission." (Messages and screen text name a permission as the role editor shows it.)
 
 ### The screen at a glance
 
 ![Create Learning Assignment panel](../../assets/screenshots/grow-14-assign-learning-form.png)
-*Figure 5.11 — The Create Learning Assignment panel at its **Who** step, here targeting a rule-defined population (not submitted). Demonstration data (fictional).*
+*Figure 5.17 — The Create Learning Assignment panel at its **Who** step, here targeting a rule-defined population (not submitted). Demonstration data (fictional).*
 
 1. **What** step — **Name** (required) and the **Course** or **or learning path**.
 2. **Target** — One employee, A manager's team, An organisation unit or A rule-defined population. A population also shows **Keep enrolling people who match later (daily)** and **Conditions** (**Field**, **Operator**; **Add to conditions**).
@@ -681,7 +883,7 @@ To assign one course to one person quickly, managers can also use **Assign learn
 
 #### Task: Complete a course (employee)
 
-1. Open **My learning** and click the course name (see Figure 5.14).
+1. Open **My learning** and click the course name (see Figure 5.20).
 2. Click **Start**. If the course has prerequisites you have not completed, you see "Complete the prerequisites first: …".
 3. Work through the content and click **Mark module complete** for each module.
 4. If there is an assessment, click **More › Take assessment**. The window shows the pass mark and your attempt number. Answer every question and submit; you see "Passed — score …%" or "Not passed".
@@ -693,7 +895,7 @@ To assign one course to one person quickly, managers can also use **Assign learn
 > **Note:** Answers are checked by HumIQ, not in your browser, and the correct answers are never sent to the learner. Opening an enrolment with status **Enrolled** counts as starting it. HR administrators can also **Record completion** (score, grade, attendance, evidence note) and **Correct completion** with a reason; a correction is a new record and the original is kept.
 
 ![Enrolment opened by the learner](../../assets/screenshots/grow-12-enrolment-detail.png)
-*Figure 5.12 — An enrolment opened by the learner. Demonstration data (fictional).*
+*Figure 5.18 — An enrolment opened by the learner. Demonstration data (fictional).*
 
 1. **Start** — begin the learning. **Mark module complete** and **Update progress** are next to it.
 2. **Status** — here **Assigned**.
@@ -766,7 +968,7 @@ Training sessions are classroom or virtual deliveries of a course, with a traine
 - **Who can open it:** everyone (list and **Register me**); Tenant HR Admin, Tenant Super Admin and Managers schedule sessions and record attendance.
 
 ![Training session with attendees](../../assets/screenshots/grow-15-training-session.png)
-*Figure 5.13 — A classroom training session open for editing, with its Attendees list. Demonstration data (fictional).*
+*Figure 5.19 — A classroom training session open for editing, with its Attendees list. Demonstration data (fictional).*
 
 The session form is a wizard: **Session**, **Trainer and seats**, **When and where** and **Review**.
 
@@ -787,7 +989,7 @@ The session form is a wizard: **Session**, **Trainer and seats**, **When and whe
 **Status:** Available.
 
 ![My learning](../../assets/screenshots/grow-11-my-learning.png)
-*Figure 5.14 — Priya Nair's My learning page with the mandatory POSH awareness course. Demonstration data (fictional).*
+*Figure 5.20 — Priya Nair's My learning page with the mandatory POSH awareness course. Demonstration data (fictional).*
 
 1. **Request learning** — ask for a course.
 2. A course name — opens the enrolment (overdue items appear first, then pending requests, then open learning).
@@ -799,7 +1001,7 @@ The session form is a wizard: **Session**, **Trainer and seats**, **When and whe
 **Team learning** (People › My team › Team learning) is for managers. It shows, for each person you manage, **Open**, **Overdue**, **Mandatory overdue**, **Completed** and **Certificates expiring (60 d)**, plus **Requests awaiting your decision**, **Team skill gaps** and **Development plans**. Use **Assign learning** at the top.
 
 ![Team learning](../../assets/screenshots/grow-16-team-learning.png)
-*Figure 5.15 — Team learning for Amit Verma's team. Demonstration data (fictional).*
+*Figure 5.21 — Team learning for Amit Verma's team. Demonstration data (fictional).*
 
 1. **Team learning** — in the My team area bar, next to **My team**, **Team calendar** and **Team career**.
 2. **Assign learning** — assign a course or path to a team member.
@@ -865,7 +1067,7 @@ For HR, **Career architecture** (page heading "Career tracks") groups paths into
 - **Who can open it:** My career — every employee. Team career — managers with team members. The HR screens — Tenant HR Admin, Tenant Super Admin, Auditor (read).
 
 ![My career](../../assets/screenshots/grow-17-my-career.png)
-*Figure 5.16 — Priya Nair's My career page. Demonstration data (fictional).*
+*Figure 5.22 — Priya Nair's My career page. Demonstration data (fictional).*
 
 1. **Edit profile & sharing** — your profile and the three sharing switches.
 2. **Record aspiration** — **Term**, **Target role**, **Aspiration**.
@@ -882,7 +1084,7 @@ For HR, **Career architecture** (page heading "Career tracks") groups paths into
 **Expected result:** "Profile saved". Gaps for your target roles appear once HR has published requirements for them. Use **Update goal** to mark a career goal achieved, paused or abandoned, and **Withdraw interest** to end a mobility interest.
 
 ![Team career](../../assets/screenshots/grow-18-team-career.png)
-*Figure 5.17 — Team career as Amit Verma sees it. Demonstration data (fictional).*
+*Figure 5.23 — Team career as Amit Verma sees it. Demonstration data (fictional).*
 
 1. "Aspirations, goals and mobility appear only where the employee chose to share them with you."
 2. **Not shared** — the employee has not shared this.
@@ -918,7 +1120,7 @@ Everything here is a **fact recorded by a person**. HumIQ does not predict who w
 - **Set-up needed first:** designations and organisation units; ideally role requirements and skills, so successor gaps can be shown.
 
 ![Designate critical position](../../assets/screenshots/grow-19-designate-critical-position.png)
-*Figure 5.18 — The Designate critical position window at its first step, **Details** (not submitted). Demonstration data (fictional).*
+*Figure 5.24 — The Designate critical position window at its first step, **Details** (not submitted). Demonstration data (fictional).*
 
 1. **Role** — the designation that is critical (optionally only within one organisation unit).
 2. **Review every (months)** — how often the position must be reviewed (default 12).
@@ -1005,7 +1207,7 @@ flowchart TD
 **My Team** (People › My team) is a manager's daily view of the people who report to them. It opens for anyone with current direct reports. It shows the headcount and today's attendance (present, on leave, absent, late, missing punch, working from home or on duty), pending regularisations and overtime, a **Needs attention** list (for example leave approvals and attendance regularisations, each with **Go**), and the team list with **Open** to view each employee. The area bar links to **Team calendar**, **Team career** and **Team learning**.
 
 ![My team](../../assets/screenshots/grow-21-my-team.png)
-*Figure 5.19 — The My team page for Amit Verma. Demonstration data (fictional).*
+*Figure 5.25 — The My team page for Amit Verma. Demonstration data (fictional).*
 
 1. **My team** — today's team view.
 2. **Team career** — what team members chose to share about their careers.

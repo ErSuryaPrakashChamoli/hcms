@@ -1,4 +1,4 @@
-// Captures for the application fixes of 2 Dec 2026, on the current showcase state (run after 90-onboarding-*, 96-internal, 97-extra):
+// Captures for the application fixes of 2 Dec 2026, on the showcase database (run after 90-onboarding-*, 96-internal, 97-extra):
 //   - report builder: Group by and the aggregations now list the dataset's fields (F44 fixed);
 //   - Employee 360 › Documents: the uploader sees Verify / Reject switched off with the reason (no more server error);
 //   - feature flags: the new Workforce Intelligence description;
@@ -6,6 +6,11 @@
 // Forms are opened, filled and cancelled; the "saved" pictures open records the earlier scripts created. The only record this
 // script may save is the document upload of the uploader step, and only when no pending upload of that person is left.
 // Run all steps or name some: ONLY=report,doc node capture/98-fixes.mjs
+// The step-1 form pictures (designation, shift, calendar, workflow, tenant) show a live "Available" code check, so on a database
+// that already holds those records they are taken from a server running on a COPY of the snapshot made before them (2 Dec 2026:
+// decks-after-90c; see ~/.cache/humiq-recapture/fixes-1202/serve-snap.sh):
+//   SNAPSHOT=decks-after-90c ONLY=designation,shift,calendar,workflow,tenant node capture/98-fixes.mjs
+// All other steps run on the current showcase database. A run after this one supersedes 90-onboarding-z-forms for these pictures.
 import { start, open, go, shot, finish, idle, modal, setData, setForm, toasts, closeToasts, cancelModal, walkWizard, submitWizard } from './lib.mjs';
 import './d-accounts.mjs';
 import { fillForm } from './d-ui.mjs';
@@ -14,11 +19,17 @@ const s = await start('98-fixes');
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const step = async (name, fn) => { if (ONLY && !ONLY.includes(name)) return; try { await fn(); } catch (e) { console.log(`  ✗ ${name}: ${String(e).split('\n')[0].slice(0, 300)}`); } };
 const RECAP = 'Re-captured on 2 Dec 2026 after the application fixes of that day.';
-const FORM = 'Form re-opened and filled with the values used when the record was created, then cancelled (the record already exists).';
+const FORM = 'Form re-opened and filled with the values used when the record was created, then cancelled (the record exists in the training database).';
+// SNAPSHOT=<name>: the server runs on a copy of an earlier showcase snapshot (taken before the record existed), so a form's live
+// code check shows what the administrator saw when creating it. Used for the step-1 pictures of designation, shift, holiday
+// calendar, workflow and tenant (the current database already holds those codes).
+const SNAP = process.env.SNAPSHOT ? ` Captured on a copy of the showcase database as it stood before the record was created (snapshot ${process.env.SNAPSHOT}, 1 Dec 2026), running the current application; nothing was saved.` : '';
+const taken = (chk) => { if (/already used/i.test(chk)) console.log('    ! the code is taken on this database: run this step with SNAPSHOT (see above)'); };
 const mainNext = (page) => page.locator('main').getByRole('button', { name: /^\s*Next/ }).filter({ visible: true }).last();
 const pageNext = async (page) => { await mainNext(page).click(); await idle(page, 1500); };
 /** The availability note a unique-code field shows (Available / Taken …), for the console and the manifest note. */
-const codeCheck = async (page) => (await page.locator('main').getByText(/^\s*(Available|Taken|Already (used|taken)|In use)\b/i).filter({ visible: true }).allInnerTexts().catch(() => [])).map((t) => t.trim()).join(' / ');
+const codeCheck = async (page) => [...await page.locator('main').getByText(/^\s*Available\s*$/).filter({ visible: true }).allInnerTexts().catch(() => []),
+    ...await page.locator('main').getByText(/already used|already taken|is taken/i).filter({ visible: true }).allInnerTexts().catch(() => [])].map((t) => t.trim()).join(' / ');
 
 // 1. Report builder: Group by lists the dataset's fields (F44 fixed). Opened, filled, cancelled; nothing is saved.
 await step('report', async () => {
@@ -132,11 +143,11 @@ await step('designation', async () => {
     const p = await nw('/admin/designations/create', 1100);
     await fillForm(p, { name: 'Store Manager', code: 'STORE_MGR', description: 'Store Manager (training example)' });
     await idle(p, 1200);
-    const chk = await codeCheck(p); console.log('    code check:', chk || '(none)');
+    const chk = await codeCheck(p); console.log('    code check:', chk || '(none)'); taken(chk);
     await top(p);
     await shot(s, p, 'client-onboarding/90-onb-34-new-designation', { ...D, workflow: 'Job architecture set-up', screen: 'Admin › Setup › Designations › New designation › 01 Details',
         action: 'Step 1 of 6 (Details): name, code (checked as you type), description, status', expected: 'Then Links (the level), Role profile, Effective dates, Applies to and Review; designations are effective-dated and carry the job attributes used on hire',
-        note: `${FORM} Code check shown: ${chk || 'none'}. ${RECAP}`,
+        note: `${FORM} Code check shown: ${chk || 'none'}. ${RECAP}${SNAP}`,
         callouts: [{ loc: p.locator('[id="form.name"]'), n: 1, label: 'Name' }, { loc: p.locator('[id="form.code"]'), n: 2, label: 'Code' }, { loc: p.locator('[id="form.status"]'), n: 3, label: 'Status' }, { loc: mainNext(p), n: 4, label: 'Next' }] });
 });
 
@@ -144,11 +155,11 @@ await step('shift', async () => {
     const p = await nw('/admin/shifts/create', 1100);
     await fillForm(p, { name: 'General shift', code: 'GEN', start_time: '09:30', end_time: '18:30' });
     await idle(p, 1200);
-    const chk = await codeCheck(p); console.log('    code check:', chk || '(none)');
+    const chk = await codeCheck(p); console.log('    code check:', chk || '(none)'); taken(chk);
     await top(p);
     await shot(s, p, 'client-onboarding/90-onb-61-new-shift', { ...T, workflow: 'Attendance configuration: shifts and schedules', screen: 'Time & leave › Shifts › New shift › 01 Shift',
         action: 'Step 1 of 9 (Shift): name, code, type, start and end time, time zone, status', expected: 'Then Hours and thresholds, Absence criteria, Advanced, Breaks, Overtime, Effective dates, Applies to and Review; attendance status, late marks and overtime are computed from these values',
-        note: `${FORM} Code check shown: ${chk || 'none'}. Late-mark actions in the attendance policy are not applied (F40). ${RECAP}`,
+        note: `${FORM} Code check shown: ${chk || 'none'}. Late-mark actions in the attendance policy are not applied (F40). ${RECAP}${SNAP}`,
         callouts: [{ loc: p.locator('[id="form.name"]'), n: 1, label: 'Name' }, { loc: p.locator('[id="form.code"]'), n: 2, label: 'Code' }, { loc: p.locator('[id="form.type"]'), n: 3, label: 'Type' },
             { loc: p.locator('[id="form.start_time"]'), n: 4, label: 'Start time' }, { loc: p.locator('[id="form.end_time"]'), n: 5, label: 'End time' }, { loc: mainNext(p), n: 6, label: 'Next' }] });
 });
@@ -157,7 +168,11 @@ await step('schedule', async () => {
     const p = await nw('/admin/work-schedules/create', 1100);
     await fillForm(p, { name: 'Bengaluru five-day week', code: 'BLR5' });
     await idle(p, 1200);
-    console.log('    code check:', (await codeCheck(p)) || '(none)');
+    // Step 1 is not photographed: when BLR5 already exists (the schedule was created by 90-onboarding-i-time), a spare code
+    // lets Next through to the weekly pattern, which is the same for any code. Nothing is saved.
+    let spare = '';
+    if (/already used/i.test(await codeCheck(p))) { spare = 'BLR5-X'; await fillForm(p, { code: spare }); await idle(p, 1200); }
+    console.log('    code check:', (await codeCheck(p)) || '(none)', spare ? `(spare code ${spare})` : '');
     for (let k = 0; k < 3 && !(await p.locator('select[id$=".mon"]').filter({ visible: true }).count()); k++) {
         await setForm(p, 'effective_from', '2026-04-01').catch(() => {});
         await pageNext(p);
@@ -178,7 +193,7 @@ await step('schedule', async () => {
     await top(p);
     await shot(s, p, 'client-onboarding/90-onb-62-new-work-schedule', { ...T, workflow: 'Attendance configuration: shifts and schedules', screen: 'Time & leave › Work schedules › New work schedule › 02 Weekly pattern',
         action: 'Step 2 of 5 (Weekly pattern): the general shift Monday to Friday, weekly off at the weekend', expected: 'Schedules can rotate over several weeks (Add to weeks); the Applies to step decides who follows the schedule',
-        note: `${FORM} ${RECAP}`,
+        note: `${FORM}${spare ? ` Step 1 took the spare code ${spare} because BLR5 now exists; the weekly pattern does not depend on the code.` : ''} ${RECAP}`,
         callouts: [{ loc: p.locator('select[id$=".mon"]'), n: 1, label: 'Monday: General shift' }, { loc: p.locator('select[id$=".sat"]'), n: 2, label: 'Saturday: weekly off' }, { loc: p.getByRole('button', { name: 'Add to weeks' }), n: 3, label: 'Add a week (rotation)' }] });
 });
 
@@ -188,18 +203,18 @@ await step('schedule-saved', async () => {
     await shot(s, p, 'client-onboarding/90-onb-63-work-schedule-saved', { ...T, workflow: 'Attendance configuration: shifts and schedules', screen: 'Time & leave › Work schedules (after creating)',
         action: 'Open Work schedules after creating the schedule', expected: 'Bengaluru five-day week (BLR5): weekly, 5 days a week, people assigned, rules, status and Applies to; Edit and Companies per row',
         note: RECAP,
-        callouts: [{ loc: row.locator('td').first(), n: 1, label: 'The saved schedule' }, { loc: row.getByText(/All entities|entit/i).first(), n: 2, label: 'Applies to' }, { loc: row.getByText('Edit', { exact: true }), n: 3, label: 'Edit' }] });
+        callouts: [{ loc: row.locator('td').first(), n: 1, label: 'The saved schedule' }, { loc: row.getByText(/All entities|entit/i).first(), n: 2, label: 'Applies to' }, { loc: row.locator('td').last().locator('a[href$="/edit"]').first(), n: 3, label: 'Edit' }] });
 });
 
 await step('calendar', async () => {
     const p = await nw('/admin/holiday-calendars/create', 1100);
     await fillForm(p, { name: 'Karnataka holidays 2026', code: 'KA-2026', year: '2026' });
     await idle(p, 1200);
-    const chk = await codeCheck(p); console.log('    code check:', chk || '(none)');
+    const chk = await codeCheck(p); console.log('    code check:', chk || '(none)'); taken(chk);
     await top(p);
     await shot(s, p, 'client-onboarding/90-onb-64-new-holiday-calendar', { ...T, workflow: 'Attendance configuration: holiday calendar', screen: 'Time & leave › Holiday calendars › New holiday calendar › 01 Calendar',
         action: 'Step 1 of 4 (Calendar): name, code, year, status, a note for employees', expected: 'Then Restricted holidays, Applies to and Review; holidays are added on the saved calendar',
-        note: `${FORM} Code check shown: ${chk || 'none'}. ${RECAP}`,
+        note: `${FORM} Code check shown: ${chk || 'none'}. ${RECAP}${SNAP}`,
         callouts: [{ loc: p.locator('[id="form.name"]'), n: 1, label: 'Name' }, { loc: p.locator('[id="form.code"]'), n: 2, label: 'Code' }, { loc: p.locator('[id="form.year"]'), n: 3, label: 'Year' }, { loc: mainNext(p), n: 4, label: 'Next' }] });
 });
 
@@ -218,7 +233,7 @@ await step('holiday', async () => {
     await shot(s, p, 'client-onboarding/90-onb-65-new-holiday', { ...T, workflow: 'Attendance configuration: holiday calendar', screen: 'Holiday calendar › Holidays › New holiday',
         action: 'Date, name, type and half day', expected: 'The date counts as a holiday for everyone the calendar applies to',
         note: `Known limitation F39: the holiday type and the Half day switch are not used by the attendance engine; every date counts as a full holiday. Opened and filled, then cancelled (Christmas is already on the calendar). ${RECAP}`,
-        element: '.fi-modal-window:visible >> nth=-1',
+        clip: await (async () => { const b = await m.boundingBox(); const nb = await m.getByRole('button', { name: /^\s*Next/ }).first().boundingBox(); return { x: b.x, y: b.y, width: b.width, height: Math.min(b.height, nb.y + nb.height + 28 - b.y) }; })(),
         callouts: [{ loc: field(/^\s*Date/), n: 1, label: 'Date' }, { loc: m.locator('input[id$=".name"]').first(), n: 2, label: 'Name' }, { loc: field(/^\s*Type/), n: 3, label: 'Type' }, { loc: field(/Half day/), n: 4, label: 'Half day' }] });
     await cancelModal(p);
 });
@@ -230,11 +245,11 @@ await step('workflow', async () => {
     await p.locator('[id="form.subject_type"]').selectOption({ label: 'Employee' }).catch(() => {});
     await p.locator('[id="form.status"]').selectOption({ label: 'Active' }).catch(() => {});
     await idle(p, 1200);
-    const chk = await codeCheck(p); console.log('    key check:', chk || '(none)');
+    const chk = await codeCheck(p); console.log('    key check:', chk || '(none)'); taken(chk);
     await top(p);
     await shot(s, p, 'client-onboarding/90-onb-82-new-workflow', { ...D, workflow: 'Workflow and approval configuration', screen: 'Workflows › Process flows › New workflow › 01 Workflow',
         action: 'Step 1 of 4 (Workflow): name, key, trigger event, runs on, status, priority', expected: 'Then Start only when, Applies to and Review; the workflow starts automatically on its trigger (here: probation ending soon); steps are added in the builder after saving',
-        note: `${FORM} Key check shown: ${chk || 'none'}. ${RECAP}`,
+        note: `${FORM} Key check shown: ${chk || 'none'}. ${RECAP}${SNAP}`,
         callouts: [{ loc: p.locator('[id="form.name"]'), n: 1, label: 'Name' }, { loc: p.locator('[id="form.key"]'), n: 2, label: 'Key' }, { loc: p.locator('[id="form.trigger_event"]'), n: 3, label: 'Trigger event' }, { loc: p.locator('[id="form.subject_type"]'), n: 4, label: 'Runs on' }] });
 });
 
@@ -244,7 +259,7 @@ await step('workflow-saved', async () => {
     await shot(s, p, 'client-onboarding/90-onb-83-workflow-saved', { ...D, workflow: 'Workflow and approval configuration', screen: 'Workflows › Process flows (after creating)',
         action: 'Open Process flows after creating the workflow', expected: 'Probation review listed: trigger employee.probation_ending, runs on Employee, never published, a draft, 0 runs; Edit opens its versions and the step builder',
         note: RECAP,
-        callouts: [{ loc: row.locator('td').first(), n: 1, label: 'The saved workflow' }, { loc: row.getByText('Never', { exact: true }), n: 2, label: 'Never published' }, { loc: row.getByText('Edit', { exact: true }), n: 3, label: 'Edit: versions and builder' }] });
+        callouts: [{ loc: row.locator('td').first(), n: 1, label: 'The saved workflow' }, { loc: row.getByText('Never', { exact: true }), n: 2, label: 'Never published' }, { loc: row.locator('td').last().locator('a[href$="/edit"]').first(), n: 3, label: 'Edit: versions and builder' }] });
 });
 
 // Deck 6: the operator's New tenant form for Markedge's internal tenant (step 1), and the created tenant's record.
@@ -253,35 +268,35 @@ await step('tenant', async () => {
     op = await open(s, 'operator', '/admin/tenants/create');
     await op.setViewportSize({ width: 1440, height: 1100 });
     await op.locator('[id="form.name"]').fill('Markedge Technologies (internal workforce)');
-    await idle(op, 1500);
-    console.log('    suggested slug:', await op.locator('[id="form.slug"]').inputValue(), '·', (await codeCheck(op)) || '(no check)');
-    // The slug the provisioning script (96-internal) typed; the suggested one now belongs to the tenant created then.
-    await op.locator('[id="form.slug"]').fill('markedge-internal');
-    await idle(op, 1500);
-    const chk = await codeCheck(op); console.log('    slug check:', chk || '(none)');
+    await op.locator('[id="form.name"]').press('Tab');
+    await idle(op, 2000);
+    const chk = await codeCheck(op); console.log('    suggested slug:', await op.locator('[id="form.slug"]').inputValue(), '·', chk || '(no check)'); taken(chk);
     await top(op);
     await shot(s, op, 'internal-operations/96-int-01-provision-internal-tenant', { deck: [6, 4], workflow: 'Provision Markedge’s internal tenant (operator)', screen: 'Tenants › New tenant › 01 Tenant',
         action: 'The operator provisions the internal tenant exactly like a customer tenant: step 1 of 4 (Tenant): tier, data region, name, slug, status',
         expected: 'Then Locale defaults, First administrator (Markedge HR) and Review with the reason. A separate tenant: Markedge employee data never sits in the operator console', prereq: 'Platform operator with MFA',
-        note: `${FORM} Slug check shown: ${chk || 'none'}. ${RECAP}`,
-        callouts: [{ loc: op.locator('[id="form.tier"]'), n: 1, label: 'Tier' }, { loc: op.locator('[id="form.data_region"]'), n: 2, label: 'Data region' }, { loc: op.locator('[id="form.name"]'), n: 3, label: 'Internal tenant name' },
+        note: `${FORM} Slug check shown: ${chk || 'none'}. ${RECAP}${SNAP}`,
+        callouts: [{ loc: op.locator('[id="form.tier"]'), n: 1, label: 'Tier' }, { loc: op.locator('[id="form.region"]'), n: 2, label: 'Data region' }, { loc: op.locator('[id="form.name"]'), n: 3, label: 'Internal tenant name' },
             { loc: op.locator('[id="form.slug"]'), n: 4, label: 'Slug (checked as you type)' }, { loc: mainNext(op), n: 5, label: 'Next' }] });
 });
 
 await step('tenant-created', async () => {
+    // The created tenant in the operator's list, with the same row actions as every customer tenant (the "Created" notice of
+    // the 1 Dec 2026 run is not repeated: the tenant is not created again). The table is clipped so the row reads on a slide.
     if (!op) op = await open(s, 'operator', '/admin/tenants');
     await go(op, '/admin/tenants');
     await op.setViewportSize({ width: 1440, height: 900 });
     const row = op.locator('tbody tr', { hasText: 'Markedge Technologies' }).first();
-    await row.getByText('Edit', { exact: true }).click();
-    await idle(op, 2500);
-    await top(op);
-    console.log('    tenant record:', op.url());
-    const nameField = op.locator('[id="form.name"]');
-    await shot(s, op, 'internal-operations/96-int-02-tenant-created', { deck: [6, 4, 5], workflow: 'Provision Markedge’s internal tenant (operator)', screen: 'Tenants › Markedge Technologies (internal workforce)',
-        action: 'Open the tenant created with Create tenant ("Created" › Open)', expected: 'The internal tenant’s record, like any customer’s: provisioning added the system roles, default features and settings; its first administrator was invited by e-mail',
-        prereq: 'Platform operator with MFA', note: RECAP,
-        callouts: [{ loc: nameField, n: 1, label: 'The internal tenant' }, { loc: op.locator('[id="form.slug"]'), n: 2, label: 'Its slug' }] });
+    const tbl = op.locator('.fi-ta').first();
+    const tb = await tbl.boundingBox();
+    const cells = await row.locator('td').allInnerTexts();
+    console.log('    row:', cells.map((c) => c.trim()).filter(Boolean).join(' | '));
+    const actions = row.locator('td').last();
+    await shot(s, op, 'internal-operations/96-int-02-tenant-created', { deck: [6, 4, 5], workflow: 'Provision Markedge’s internal tenant (operator)', screen: 'Admin › Platform › Tenants (after Create tenant)',
+        action: 'Back on Tenants after Create tenant', expected: 'Markedge Technologies (internal workforce) is listed like any customer tenant, Active, with the same row actions (Enter, Suspend, Import & export, Edit); provisioning added the system roles, default features and settings and invited its first administrator',
+        prereq: 'Platform operator with MFA', note: `The "Created" notice and the invitation were observed when the tenant was created (96-internal, 1 Dec 2026); Markedge HR’s administrator has since activated the account, so Send invitation is no longer offered. ${RECAP}`,
+        clip: { x: tb.x - 70, y: tb.y - 12, width: tb.width + 82, height: Math.min(tb.height + 24, 900 - (tb.y - 12)) },
+        callouts: [{ loc: row.locator('td').first(), n: 1, label: 'The internal tenant' }, { loc: row.getByText('Active', { exact: true }).first(), n: 2, label: 'Active' }, { loc: actions, n: 3, label: 'The same actions as any customer' }] });
 });
 
 await finish(s);

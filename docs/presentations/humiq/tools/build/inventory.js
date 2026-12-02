@@ -32,9 +32,9 @@ let md = `# HumIQ training library: screenshot inventory
 
 | Item | Value |
 |---|---|
-| Application | Markedge HumIQ as of 1 December 2026 (branch \`production\` at \`bc02a603\` plus that day's working tree), after the rename from PeopleOS; no application file changed for the training |
+| Application | Markedge HumIQ as of 1 December 2026 (branch \`production\` at \`bc02a603\` plus that day's working tree), after the rename from PeopleOS; no application file changed for the training. 13 pictures were re-captured on 2 December 2026 (\`tools/capture/98-fixes.mjs\`, commit \`f541b4f6\` plus that day's working tree) after that day's fixes |
 | Instance | A local PHP server \`http://127.0.0.1:8098\` serving one disposable database |
-| Database | \`hcm_training_showcase\` (SQLite, disposable): migrated, then freshly seeded with \`UxShowcaseSeeder\` (fictional people only). Workflows were executed on it to produce the screens; employee import was switched on for Demo Group by the operator. No real tenant, person or customer data |
+| Database | \`hcm_training_showcase\` (SQLite, disposable): migrated, then freshly seeded with \`UxShowcaseSeeder\` (fictional people only). Workflows were executed on it to produce the screens; employee import was switched on for Demo Group by the operator. Five step-1 form pictures of 2 December 2026 were taken on a copy of an earlier snapshot of it (see each picture's note). No real tenant, person or customer data |
 | Browser | Chromium (Playwright 1.62) at 1440 × 900 CSS pixels, device scale 1.5 (images 2160 px wide), locale en-GB, time zone Asia/Kolkata |
 | Annotations | None in the image files. Numbered callouts in the decks are PowerPoint shapes drawn from the element boxes recorded at capture time |
 | Redaction | Only where noted: the operator's authenticator QR code and key were covered before capture |

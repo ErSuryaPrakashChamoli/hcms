@@ -221,43 +221,6 @@
     ]
   },
   {
-    "name": "analytics/80-ins-08-report-builder-f44",
-    "file": "screenshots/analytics/80-ins-08-report-builder-f44.png",
-    "captured_at": "2026-12-01T01:32:10.682Z",
-    "url": "/admin/reports/create",
-    "http_status": 200,
-    "persona": "admin",
-    "user": "Kavya Menon",
-    "role": "Tenant HR Admin + Employee",
-    "deck": [
-      12,
-      7
-    ],
-    "workflow": "Report builder",
-    "screen": "Insights › Analytics › Reports › New report › 04 Grouping & aggregation",
-    "action": "Choose a dataset on step 2, then open Grouping & aggregation",
-    "expected": "Observed: the dataset's fields can be chosen on step 2, but Group by offers only No grouping (list rows), so a report cannot be grouped yet",
-    "prereq": "report.view / report.manage and permission on the report’s dataset",
-    "status": "INCOMPLETE",
-    "note": "Known defect F44, now partly fixed: the Fields list works, the Group by list stays empty. Nothing was saved.",
-    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
-    "callouts": [
-      {
-        "n": "1",
-        "label": "Group by: no fields",
-        "x": 858,
-        "y": 665,
-        "w": 600,
-        "h": 66
-      }
-    ],
-    "missing_callouts": [],
-    "page_errors": [
-      "TypeError: Cannot read properties of null (reading 'style')",
-      "TypeError: Cannot read properties of null (reading 'style')"
-    ]
-  },
-  {
     "name": "analytics/80-ins-09-dashboard-builder",
     "file": "screenshots/analytics/80-ins-09-dashboard-builder.png",
     "captured_at": "2026-12-01T01:32:13.282Z",

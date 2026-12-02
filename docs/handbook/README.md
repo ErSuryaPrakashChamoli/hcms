@@ -59,10 +59,13 @@ node docs/handbook/tools/screenshots/time.mjs
   (through `org.mjs`) need `--password-file=<path>`: a file holding that user's password on the disposable database.
   The password is read from the file, never printed and never shown in a screenshot.
 - Each script writes the handbook's final file names and can capture single images (for example `node ws.mjs 07 11`,
-  `node pay.mjs 04`, `node ppl-b.mjs 09,10`, `node time.mjs self`). Forms are opened, filled and cancelled.
+  `node pay.mjs 04`, `node ppl-b.mjs 09,10`, `node time.mjs self`, `node time.mjs open`, `node grow.mjs grow-26`,
+  `node svc.mjs 25`, `node ins.mjs b2` or `node ins.mjs d2`). Forms are opened, filled and cancelled.
 - Example records: on a freshly seeded database, run `node org.mjs --create` once (scenario EX-GROWTH, plan EX-FY27
   with one line, position EX-DATA-01) and `node svc.mjs seed` once (a draft survey and one anonymous feedback item);
-  after that, both scripts are read-only. `ppl-c.mjs` stages an employee import from `ppl-import-example.csv` only when
+  after that, both scripts are read-only. For the Documents picture (ppl-10), run `node ppl-b.mjs seed-doc` once: Neha
+  Kapoor (HR Manager) uploads one fictional document, "Address proof (guide example)", to Vikram Singh's record, so the
+  picture can show that the uploader's **Verify** and **Reject** are switched off. `ppl-c.mjs` stages an employee import from `ppl-import-example.csv` only when
   Markedge has switched employee import on for the organisation; otherwise it captures **Admin › Data import**.
 - SQLite allows one writer at a time: serve the disposable database with a single PHP worker, or pages can fail with
   "database is locked".

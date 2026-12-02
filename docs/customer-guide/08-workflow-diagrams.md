@@ -1055,7 +1055,7 @@ flowchart TD
     B -- "Yes" --> C["Click Run on that report"]
     B -- "No" --> D["Click New report"]
     D --> E["Name the report, then choose a dataset and tick the fields"]
-    E --> F["Optional: calculated field, Show as, Row limit"]
+    E --> F["Optional: filters, grouping, calculated field, Show as, Row limit"]
     F --> G["Review step: check and click Create report"]
     G --> C
     C --> H{{"May you use this dataset?"}}

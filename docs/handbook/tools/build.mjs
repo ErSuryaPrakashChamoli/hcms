@@ -23,7 +23,7 @@ const SCRATCH = WORK;
 const OPT = `${WORK}/opt`;
 const ART = `${WORK}/artifact`;
 const MERMAID_JS = join(HERE, 'node_modules/mermaid/dist/mermaid.min.js');
-const EDITION = { date: '1 December 2026', build: 'bc02a603' };
+const EDITION = { date: '2 December 2026', build: 'f541b4f6' };
 const NO_PDF = process.argv.includes('--no-pdf');
 // --tagged also writes an accessibility-tagged PDF (screen-reader structure; about 40 % larger).
 const TAGGED = process.argv.includes('--tagged');
@@ -100,7 +100,8 @@ function chapterTitle(c) { return ((c.src.match(/^#\s+(.+)$/m) ?? [])[1] ?? c.fi
 function relFromGuide(c) { return c.module ? `modules/${c.file}` : c.file; }
 
 // ---------------------------------------------------------------- render Mermaid to SVG
-const browser = await chromium.launch();
+// The application's Playwright Chromium when installed, otherwise the system (snap) Chromium, as the capture scripts do.
+const browser = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { executablePath: '/snap/bin/chromium' });
 {
     const page = await browser.newPage();
     await page.setContent('<!doctype html><html><body><div id="x"></div></body></html>');

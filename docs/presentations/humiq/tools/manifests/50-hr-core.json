@@ -1551,32 +1551,6 @@
     "page_errors": []
   },
   {
-    "name": "security-compliance/50-doc-03-uploader-cannot-verify",
-    "file": "screenshots/security-compliance/50-doc-03-uploader-cannot-verify.png",
-    "captured_at": "2026-12-01T00:06:25.159Z",
-    "url": "/admin/employees/23#documents",
-    "http_status": 200,
-    "persona": "admin",
-    "user": "Kavya Menon",
-    "role": "Tenant HR Admin + Employee",
-    "deck": [
-      3,
-      8,
-      7
-    ],
-    "workflow": "Separation of duties: document verification",
-    "screen": "Employee 360 › Documents",
-    "action": "The person who uploaded the document tries to verify it",
-    "expected": "Refused, but as an unhandled error: Internal Server Error — RuntimeException \"The person who uploaded a document cannot verify it.\" (local debug page; production shows a generic server-error dialog). Nothing is changed.",
-    "prereq": "document.upload (Tenant HR Admin, HR Manager, HR Executive); document.verify (Tenant HR Admin, HR Manager); the uploader cannot verify",
-    "status": "VERIFIED IN RUNNING APPLICATION",
-    "note": "Separation of duties works (Documents::review); the refusal is not caught and shown as a message, so users see a server error. Not in documentation-gaps F1–F46.",
-    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
-    "callouts": [],
-    "missing_callouts": [],
-    "page_errors": []
-  },
-  {
     "name": "hr-admin/50-doc-04-verify-confirm",
     "file": "screenshots/hr-admin/50-doc-04-verify-confirm.png",
     "captured_at": "2026-12-01T00:06:33.524Z",

@@ -3,6 +3,9 @@
  * Every action here only opens screens or calls Livewire methods; the server decides access.
  */
 
+// Dropdowns drawn in the page instead of the browser's popup window (select-list.js).
+import './select-list.js';
+
 const isTyping = (e) => {
     const t = e.target;
     return t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName));

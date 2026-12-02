@@ -104,9 +104,7 @@ These screens help specialists run a process. Each is explained in its module ch
 *Figure 4.4 — The HR overview dashboard. Demonstration data (fictional).*
 
 > **Note.** As shipped, the Executive role has no permission on the report datasets, so report tiles on dashboards
-> show "You cannot report on the … dataset." Your administrator can add the dataset permissions. A known defect also
-> leaves the report builder's filter and grouping field lists empty when you create or edit a report; running
-> existing reports is not affected.
+> show "You cannot report on the … dataset." Your administrator can add the dataset permissions.
 
 ---
 

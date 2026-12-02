@@ -17,6 +17,7 @@ use App\Domain\Experience\Services\SelfServiceLock;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\People\Models\ProfileChangeRequest;
 use App\Domain\People\Support\ProfileEditSections;
 use App\Domain\Platform\Services\SettingsRepository;
@@ -524,7 +525,7 @@ final class ProfileChanges
             throw new ProfileChangeRefused('An approval workflow decides this change.');
         }
         if (! $this->mayDecide($actor, $request)) {
-            throw new ProfileChangeRefused('You cannot decide this change: it needs '.implode(', ', (array) $request->approver_permissions).' for this employee, and never your own.');
+            throw new ProfileChangeRefused('You cannot decide this change: it needs '.PermissionName::allOf((array) $request->approver_permissions).' for this employee, and never your own.');
         }
     }
 

@@ -93,8 +93,9 @@ DISABLED BY SAFETY OR COMMERCIAL GATES · INCOMPLETE · NOT IMPLEMENTED · UNABL
 - **What changed in the product since the first build:** most forms are step wizards with a Review step; the Employee
   360 has Profile, Time and Activity views instead of Records; payroll has a guided Run payroll page; employee import
   works end to end (a per-organisation switch the platform operator turns on); Northwind Retail is set up in Karnataka /
-  Bengaluru. Defects F8, F25, F38 and the Balances name search are fixed; F44 is partly fixed (fields can be chosen,
-  Group by offers only "No grouping"); the document self-verify refusal is still shown as a server error.
+  Bengaluru. Defects F8, F25, F38 and the Balances name search are fixed. On 2 December 2026 F44 (report grouping) and
+  the document self-verify server error were fixed too (the uploader now sees Verify switched off, with the reason); the
+  affected pictures were re-captured with `tools/capture/98-fixes.mjs`.
 - **Execution:** workflows were really executed on that database: leave requested, approved and rejected; attendance
   corrected and processed; people hired and imported; managers changed; documents verified; letters issued; exits
   completed; and two fictional customer tenants provisioned by the platform operator and configured from empty. Each
@@ -148,14 +149,16 @@ already-used database may find records in a different state.
 
 ## Maintenance
 
-- When a defect named in the decks is fixed (F44 report grouping, F18 notification rules, the document self-verify
-  error and others in `docs/reports/documentation-gaps.md`), re-capture the affected flow, change the slide's status
+- When a defect named in the decks is fixed (F18 notification rules, F45 executive datasets, F46 scheduled starter
+  reports and others in `docs/reports/documentation-gaps.md`), re-capture the affected flow, change the slide's status
   label, and update the accuracy register and the matrix. F8, F25, F38 and the Balances name search were fixed and the
-  decks updated on 1 December 2026.
-- Capture scripts record callout boxes in `tools/manifests/*.json` when a script finishes. A few pictures were rewritten
-  by runs that stopped early, so their recorded boxes are stale (for example `client-onboarding/90-onb-34`, `61`–`65`,
-  `82`, `83`, `internal-operations/96-int-01`); the slides that use them show no numbered callouts. Re-run those scripts
-  to refresh the boxes.
+  decks updated on 1 December 2026; F44 and the document self-verify error on 2 December 2026.
+- Capture scripts record callout boxes in `tools/manifests/*.json` when a script finishes. The pictures whose boxes had
+  gone stale (`client-onboarding/90-onb-34`, `61`–`65`, `82`, `83`, `internal-operations/96-int-01`, `02`) were
+  re-captured on 2 December 2026 by `tools/capture/98-fixes.mjs`, which runs last and supersedes
+  `90-onboarding-z-forms.mjs` for them. Its step-1 form pictures show a live "Available" code check, so on a database
+  that already holds those records run them against a copy of the snapshot made before them (`SNAPSHOT=…`, see the
+  script header).
 - When a release gate changes, update `tools/build/decks/common.js` (`statusDetailed`, `RELEASE_LINE` in `build/lib.js`)
   and rebuild every deck.
 - Contact details, prices, hosting region and service levels are not stated anywhere in the repository; the decks say

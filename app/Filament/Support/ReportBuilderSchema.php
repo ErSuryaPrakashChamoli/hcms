@@ -59,7 +59,7 @@ final class ReportBuilderSchema
             Section::make('Grouping & aggregation')->columns(2)->schema([
                 Select::make('definition.group_by')->label('Group by')->placeholder('No grouping (list rows)')->options(fn (Get $get, Component $component) => $fieldOptions($get, $component))->getOptionLabelUsing(fn ($value) => (string) $value)->live(),
                 Repeater::make('definition.aggregations')->label('Aggregations (per group)')->columns(3)->default([['fn' => 'count']])->schema([
-                    Select::make('fn')->options(config('humiq.analytics.aggregations'))->default('count')->required()->live(),
+                    Select::make('fn')->label('Calculation')->options(config('humiq.analytics.aggregations'))->default('count')->required()->live(),
                     Select::make('field')->options(fn (Get $get, Component $component) => $fieldOptions($get, $component, true))->getOptionLabelUsing(fn ($value) => (string) $value)->visible(fn (Get $get) => $get('fn') !== 'count')->required(fn (Get $get) => $get('fn') !== 'count'),
                     TextInput::make('label')->placeholder('Column label'),
                 ])->visible(fn (Get $get) => filled($get('definition.group_by'))),

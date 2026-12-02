@@ -1,78 +1,5 @@
 [
   {
-    "name": "client-onboarding/90-onb-82-new-workflow",
-    "file": "screenshots/client-onboarding/90-onb-82-new-workflow.png",
-    "captured_at": "2026-12-01T02:31:58.000Z",
-    "url": "/admin/workflows/create",
-    "http_status": 200,
-    "persona": "nwadmin",
-    "user": "Farah Khan",
-    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
-    "deck": [
-      4
-    ],
-    "workflow": "Workflow and approval configuration",
-    "screen": "Workflows › Workflows › New workflow",
-    "action": "Name, key, trigger event, subject type, conditions, status",
-    "expected": "The workflow starts automatically on its trigger (here: probation ending soon); steps are added in the builder after saving",
-    "prereq": "Signed in as the tenant administrator",
-    "status": "VERIFIED IN RUNNING APPLICATION",
-    "note": "Picture recaptured on 1 Dec 2026 by a run that stopped before writing its manifest; the callout boxes below come from the 21 Oct 2026 capture and may not match this picture (the slides show no markers where they do not).",
-    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8101",
-    "callouts": [
-      {
-        "n": "1",
-        "label": "Name",
-        "x": 462,
-        "y": 518,
-        "w": 369,
-        "h": 66
-      },
-      {
-        "n": "2",
-        "label": "Trigger event",
-        "x": 462,
-        "y": 650,
-        "w": 369,
-        "h": 66
-      },
-      {
-        "n": "3",
-        "label": "Subject",
-        "x": 855,
-        "y": 650,
-        "w": 369,
-        "h": 66
-      }
-    ],
-    "missing_callouts": [],
-    "page_errors": []
-  },
-  {
-    "name": "client-onboarding/90-onb-83-workflow-saved",
-    "file": "screenshots/client-onboarding/90-onb-83-workflow-saved.png",
-    "captured_at": "2026-12-01T02:32:08.000Z",
-    "url": "/admin/workflows/2/edit",
-    "http_status": 200,
-    "persona": "nwadmin",
-    "user": "Farah Khan",
-    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
-    "deck": [
-      4
-    ],
-    "workflow": "Workflow and approval configuration",
-    "screen": "Workflows › Process flows (after creating)",
-    "action": "Create workflow",
-    "expected": "Probation review listed as a draft (never published, 0 runs); Edit opens versions and the builder",
-    "prereq": "Signed in as the tenant administrator",
-    "status": "VERIFIED IN RUNNING APPLICATION",
-    "note": "Picture recaptured on 1 Dec 2026 by a run that stopped before writing its manifest; the callout boxes below come from the 21 Oct 2026 capture and may not match this picture (the slides show no markers where they do not).",
-    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8101",
-    "callouts": [],
-    "missing_callouts": [],
-    "page_errors": []
-  },
-  {
     "name": "client-onboarding/90-onb-84-notification-rules",
     "file": "screenshots/client-onboarding/90-onb-84-notification-rules.png",
     "captured_at": "2026-12-01T02:33:54.300Z",
@@ -147,47 +74,6 @@
     "note": "Several keys have no effect yet (F30), e.g. branding colour and locale.",
     "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
     "callouts": [],
-    "missing_callouts": [],
-    "page_errors": []
-  },
-  {
-    "name": "client-onboarding/90-onb-87-feature-flags",
-    "file": "screenshots/client-onboarding/90-onb-87-feature-flags.png",
-    "captured_at": "2026-12-01T02:34:14.501Z",
-    "url": "/admin/tenant-features",
-    "http_status": 200,
-    "persona": "nwadmin",
-    "user": "Farah Khan",
-    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
-    "deck": [
-      4
-    ],
-    "workflow": "Security and tenant settings",
-    "screen": "Admin › Setup › Feature flags",
-    "action": "Review feature flags",
-    "expected": "AI assistants on, external language model (ai.llm) off, configuration approval, sensitive-access audit …",
-    "prereq": "Signed in as the tenant administrator",
-    "status": "VERIFIED IN RUNNING APPLICATION",
-    "note": "",
-    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
-    "callouts": [
-      {
-        "n": "1",
-        "label": "External LLM off",
-        "x": 426,
-        "y": 449,
-        "w": 2570,
-        "h": 98
-      },
-      {
-        "n": "2",
-        "label": "Change approval",
-        "x": 426,
-        "y": 791,
-        "w": 2570,
-        "h": 98
-      }
-    ],
     "missing_callouts": [],
     "page_errors": []
   },

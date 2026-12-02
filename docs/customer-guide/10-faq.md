@@ -132,7 +132,11 @@ Statutory payroll rules exist for India (and one UAE rule). Payroll is blocked i
 statutory rules.
 
 **Is gratuity calculated?**
-No, not today. The final settlement has no gratuity line; calculate it separately.
+Yes, on statutory rules that are not yet verified. The salary breakup shows a monthly gratuity provision (inside or over
+the CTC, as your company chooses). At exit, the full and final settlement works out the service counted, the wages,
+whether the person is eligible and the amount. It adds a **Gratuity** line by itself only when the person is eligible
+and the gratuity rule is verified; until then it shows the provisional amount and what is missing, and HR adds the line
+by hand after checking it.
 
 **Can HumIQ produce statutory returns?**
 It prepares EPF (ECR), ESI, Professional Tax and LWF returns, TDS statements (Form 138) and TDS certificates

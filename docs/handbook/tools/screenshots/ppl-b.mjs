@@ -1,5 +1,8 @@
 // People chapter (modules/02), part B, read-only: Employee 360 actions (opened, filled, cancelled), the Documents view,
 // the manager's and the employee's view. Writes the final names ppl-08 … ppl-14. Usage: node ppl-b.mjs [08,09,…]
+// The one exception to read-only is the opt-in step 'seed-doc' (node ppl-b.mjs seed-doc), never run without being asked
+// for: on a disposable showcase database without it, Neha Kapoor (HR Manager) uploads one fictional document, "Address
+// proof (guide example)", to Vikram Singh's record, so that 10 can show the uploader's switched-off Verify and Reject.
 import { start, open, annotate, clearCallouts, shot, record, finish, settle } from './lib.mjs';
 import { pick, date } from './org/helpers.mjs';
 const s = await start('ppl');
@@ -70,6 +73,52 @@ await step('09', async () => {
   await p.close();
 });
 
+// Opt-in (see the header): one fictional document uploaded by Neha Kapoor, for image 10.
+if (only && only.includes('seed-doc')) await (async () => {
+  const p = await open(s, 'hr', '/admin/employees/5');
+  await view(p, 'Documents');
+  const docs = p.locator('.fi-ta', { hasText: 'Upload' }).first();
+  if (await docs.getByText('Address proof (guide example)').count()) { console.log('seed-doc: exists'); await p.close(); return; }
+  // A one-page PDF written here (fictional text only), kept in the gitignored work folder.
+  const { writeFileSync, mkdirSync } = await import('node:fs');
+  const dir = new URL('../.work/', import.meta.url).pathname; mkdirSync(dir, { recursive: true });
+  const body = 'BT /F1 18 Tf 72 720 Td (Address proof - guide example, fictional) Tj ET';
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${body.length} >>\nstream\n${body}\nendstream`, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  let pdf = '%PDF-1.4\n'; const offs = [];
+  objs.forEach((o, i) => { offs.push(pdf.length); pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  const file = `${dir}ppl-document-example.pdf`; writeFileSync(file, pdf);
+  await docs.getByRole('button', { name: 'Upload' }).first().click();
+  await modal(p).waitFor({ state: 'visible', timeout: 30_000 }); await settle(p, 1200);
+  const m = modal(p);
+  const typeField = m.locator('.fi-fo-field').filter({ hasText: 'Document type' }).first();
+  const native = typeField.locator('select');
+  if (await native.count()) { await native.first().selectOption({ label: 'Address proof' }); }
+  else {
+    await typeField.locator('.fi-select-input-btn').first().click(); await p.waitForTimeout(600);
+    const search = p.locator('.fi-select-input-search-ctn input:visible').last();
+    if (await search.count()) { await search.fill('Address proof'); await p.waitForTimeout(1200); }
+    await p.locator('[role=option]:visible').filter({ hasText: /^\s*Address proof\s*$/ }).first().click();
+  }
+  await settle(p, 900);
+  await m.locator('.fi-fo-field').filter({ hasText: /^\s*Title/ }).locator('input').first().fill('Address proof (guide example)');
+  await m.locator('input[type=file]').first().setInputFiles(file);
+  await p.waitForTimeout(4000);
+  for (let i = 0; i < 5; i++) {
+    const submit = m.getByRole('button', { name: /^(Submit|Upload|Save)$/ });
+    if (await submit.count() && await submit.last().isVisible()) break;
+    await m.getByRole('button', { name: 'Next' }).click(); await settle(p, 1000);
+  }
+  console.log('seed-doc form:', (await m.innerText()).replace(/\n+/g, ' | ').slice(0, 800));
+  await m.getByRole('button', { name: /^(Submit|Upload|Save)$/ }).last().click();
+  await p.waitForTimeout(3000);
+  console.log('seed-doc:', await p.locator('.fi-no-notification').first().innerText().catch(() => '-'));
+  await p.close();
+})();
+
 await step('10', async () => {
   const p = await open(s, 'hr', '/admin/employees/5');
   await view(p, 'Documents');
@@ -77,12 +126,18 @@ await step('10', async () => {
   const y = await docs.evaluate((e) => e.getBoundingClientRect().top + window.scrollY);
   await p.evaluate((y) => window.scrollTo(0, y - 120), y);
   await settle(p, 800);
+  // The letter (issued by HumIQ) can be verified by Neha; the example document she uploaded herself (seed-doc) cannot:
+  // its Verify and Reject are switched off, with the reason in a tooltip (hovered here).
+  const letter = docs.locator('tbody tr').filter({ hasText: 'Experience certificate' }).first();
+  const own = docs.locator('tbody tr').filter({ hasText: 'guide example' }).first();
+  if (await own.count()) { await own.getByRole('button', { name: 'Verify' }).first().hover({ force: true }).catch(() => {}); await p.waitForTimeout(900); }
   const m = await annotate(p, [
     { loc: docs.getByRole('button', { name: 'Upload' }).first(), n: 1 },
     { loc: docs.locator('th', { hasText: 'Status' }).first(), n: 2 },
-    { loc: docs.getByRole('button', { name: 'Verify' }).first(), n: 3 },
-    { loc: docs.getByRole('button', { name: 'Reject' }).first(), n: 4 },
-    { loc: docs.getByRole('link', { name: 'Download' }).or(docs.getByRole('button', { name: 'Download' })).first(), n: 5 },
+    { loc: letter.getByRole('button', { name: 'Verify' }).first(), n: 3 },
+    { loc: letter.getByRole('button', { name: 'Reject' }).first(), n: 4 },
+    { loc: letter.getByRole('link', { name: 'Download' }).or(letter.getByRole('button', { name: 'Download' })).first(), n: 5 },
+    ...((await own.count()) ? [{ loc: own.getByRole('button', { name: 'Verify' }).first().locator('xpath=ancestor::*[contains(@class,"fi-ta-actions")][1]'), n: 6 }] : []),
   ]);
   if (m.length) console.log('MISSING', m);
   await shot(p, 'ppl-10-360-documents');

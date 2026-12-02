@@ -91,7 +91,7 @@ class GoalTemplateResource extends Resource
                             ->options(fn () => KpiRatingFormula::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all()),
                         Toggle::make('is_reverse')->label('Lower is better')->inline(false),
                         Textarea::make('description')->rows(2)->maxLength(1000)->columnSpanFull(),
-                        Repeater::make('kpis')->relationship()->label($kpi.'s')->columns(4)->reorderable()->orderColumn('sort_order')->defaultItems(0)->columnSpanFull()
+                        Repeater::make('kpis')->relationship()->label($kpi.'s')->addActionLabel('Add '.$kpi)->columns(4)->reorderable()->orderColumn('sort_order')->defaultItems(0)->columnSpanFull()
                             ->schema([
                                 TextInput::make('title')->label($kpi)->required()->maxLength(255)->columnSpan(2),
                                 TextInput::make('weight')->label('Weightage')->numeric()->minValue(0)->maxValue(100)->default(0)->suffix('%'),

@@ -783,7 +783,7 @@ The **Scenarios** list (under **All in Workforce**) shows **Code**, **Name**, **
 2. **Forecast** — month-by-month planned seats, recorded exits and the scenario's attrition assumption.
 3. **Lines** — the plan's lines.
 
-Columns: **Plan** (code and name), **Version**, **Period**, **Scenario**, **Lines**, **Net headcount** and **Status**.
+Columns: **Plan** (code and name), **Version**, **Period**, **Scenario**, **Lines** (how many lines the version holds), **Net headcount** and **Status**.
 
 ![The Forecast dialog showing the attrition assumption](../../assets/screenshots/org-18-plan-forecast.png)
 *Figure 6.18 — The forecast of an example plan. Demonstration data (fictional).*

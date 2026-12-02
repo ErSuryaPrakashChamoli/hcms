@@ -155,6 +155,11 @@ Explained in [chapter 5.5](modules/05-performance-learning-and-talent.md).
 | **Competencies** | People › Growth › Competencies | Auditor, Tenant HR Admin |
 | **Courses** | People › Growth › Courses | Auditor, Employee, Manager, Tenant HR Admin |
 | **Critical positions** | People › Growth › Critical positions | Tenant HR Admin |
+| **Goal sheets** | People › Growth › Goal sheets | Auditor, Tenant HR Admin |
+| **Goal templates** | People › Growth › Goal templates | Auditor (read), Tenant HR Admin |
+| **9-box** | People › Growth › 9-box | Auditor, Manager (own team), Tenant HR Admin |
+| **Performance desk** | People › Growth › Performance desk | Tenant HR Admin |
+| **360 feedback rounds** | People › Growth › 360 feedback rounds | Auditor (read), Tenant HR Admin |
 | **Review cycles** | People › Growth › Review cycles | Auditor, Tenant HR Admin |
 | **Learning overview** | People › Growth › Learning overview | Auditor, Tenant HR Admin |
 | **Talent overview** | People › Growth › Talent overview | Tenant HR Admin |
@@ -249,6 +254,7 @@ Explained in [chapter 5.7](modules/07-services-and-communication.md).
 | **Categories & SLAs** | Services › Service Desk › Categories & SLAs | HR Manager, Tenant HR Admin |
 | **HR queue** | Services › Service Desk › HR queue | Auditor, Employee, HR Manager, Manager, Tenant HR Admin |
 | **SLA policies** | Services › Service Desk › SLA policies | Auditor, HR Manager, Tenant HR Admin |
+| **Resolver rules** | Services › Service Desk › Resolver rules | Auditor (read), HR Manager, Tenant HR Admin |
 | **Service analytics** | Services › Service Desk › Service analytics | HR Manager, Tenant HR Admin |
 | **Service catalogue** | Services › Service Desk › Service catalogue | Auditor, HR Manager, Tenant HR Admin |
 

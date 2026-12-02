@@ -509,7 +509,7 @@ class Deck {
         });
     }
 
-    /** Two screenshots side by side (allowed vs restricted, before vs after). */
+    /** Two screenshots side by side (allowed vs restricted, before vs after). A side with marks: true shows its numbered callouts. */
     compare({ title, eyebrow, left, right, notes }) {
         this.queue.push(async () => {
             const who = (x) => { const e = manifest()[x.img]; return e ? `${e.user} (${e.role}), ${e.screen}` : x.img; };
@@ -522,7 +522,8 @@ class Deck {
                 const se = entry(side.img);
                 s.addText(side.label, { x, y: 1.5, w: cw - 2.45, h: 0.36, fontSize: 13, bold: true, color: side.tone === 'bad' ? HEX.red : side.tone === 'good' ? HEX.green : this.C.text2, margin: 0, isTextBox: true });
                 this.pillSmall(s, side.status ?? se.status, x + cw - 2.3, 1.52, 2.3);
-                const im = await this.image(s, side.img, { x, y: 1.92, w: cw, h: 3.75 }, { crop: side.crop, callouts: false, badges: false, valign: 'top', maxAspect: side.maxAspect ?? 0.66 });
+                // marks: true draws that side's numbered callouts (side.callouts = the numbers, or all); otherwise none.
+                const im = await this.image(s, side.img, { x, y: 1.92, w: cw, h: 3.75 }, { crop: side.crop, callouts: side.marks ? (Array.isArray(side.callouts) ? side.callouts : undefined) : false, badges: !!side.marks, valign: 'top', maxAspect: side.maxAspect ?? 0.66 });
                 this.text(s, side.caption, { x, y: 5.78, w: cw, h: 0.8, fontSize: 13 });
                 s.addText(this.sourceLine(se, im.cropped), { x, y: 6.6, w: cw, h: 0.3, fontSize: 9, color: HEX.faint, margin: 0, valign: 'top', isTextBox: true });
             }

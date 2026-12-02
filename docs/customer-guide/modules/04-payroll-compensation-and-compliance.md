@@ -8,9 +8,9 @@ Pay is where HumIQ turns people records into money. Payroll staff open a monthly
 > - **No statutory rule is verified yet.** HumIQ ships its statutory rules as versioned data: 62 rule versions for nine laws (India: provident fund, ESI, gratuity, statutory bonus, wages under the Labour Codes, income tax on salary, professional tax for 19 states and labour welfare fund for 16 states; UAE: one pension rule). In the demonstration, **none of them is verified** against an official source (11 are in review, 51 are draft) and **7 regulatory notices are open**.
 > - **Payroll cannot be finalised while it relies on an unverified rule.** "Verified-rule enforcement" is always on in production (and is on in the demonstration). Any employee whose pay uses an unverified rule, or a rule with an open regulatory notice, gets a *blocking issue*. The run cannot be validated or finalised, and no payslips are issued. You can see this in the demonstration screenshots below.
 > - **Payroll is blocked in countries without rules.** HumIQ holds statutory rules only for India and one rule for the UAE. For any other country (for example the USA, the UK or EU countries) pay is blocked rather than paid with no tax or contributions.
-> - **Gratuity rules are not verified either.** The salary breakup on an employee's record shows a monthly **gratuity provision** estimated from them. Confirm with Markedge how gratuity at exit will be handled.
+> - **Gratuity is calculated on rules that are not verified either.** The salary breakup on an employee's record shows a monthly **gratuity provision** (inside or over the CTC, as the company chooses). At exit, the full and final settlement works out the gratuity and adds a **Gratuity** line by itself when the person is eligible — but only once the gratuity rule is verified; until then it shows a provisional amount for HR to check and add by hand.
 > - **Statutory returns depend on all of the above.** Returns are built only from finalised payroll, and exporting a return is refused until the rules, registrations, establishments and file layouts it uses are verified. HumIQ never files anything with an authority; you file on the authority's portal and record the reference.
-> - HumIQ is not yet generally released. **Confirm with Markedge (your provider)**: which statutory rules will be verified for your states before go-live and when; whether your country is supported for payroll; how gratuity will be handled; whether the return file layouts you need are verified; and how a parallel-run month (HumIQ beside your current payroll) will be organised. Prices, timelines and support terms are to be confirmed with the SaaS provider.
+> - HumIQ is not yet generally released. **Confirm with Markedge (your provider)**: which statutory rules will be verified for your states before go-live and when; whether your country is supported for payroll; when the gratuity rule will be verified, so that the final settlement adds gratuity by itself; whether the return file layouts you need are verified; and how a parallel-run month (HumIQ beside your current payroll) will be organised. Prices, timelines and support terms are to be confirmed with the SaaS provider.
 
 ## Modules in this area
 
@@ -59,14 +59,15 @@ The payroll overview is the starting page for payroll staff. It shows, in one pl
 
 ### The screen at a glance
 ![Payroll overview with readiness figures and the Demo Technologies card](../../assets/screenshots/pay-01-payroll-control-room.png)
-*Figure 4.1 — The payroll overview for Arjun Bose, Payroll Admin. Demonstration data (fictional).*
+*Figure 4.1 — The payroll overview for Arjun Bose, Payroll Admin, with the banner that payroll cannot be finalised while the statutory rules in force are unverified. Demonstration data (fictional).*
 
-1. **Run payroll** — opens the guided monthly run for a company and pay month. Its steps are **Pay month**, **Attendance**, **Pre-payroll checks**, **Run payroll**, **Review and approve**, **Close payroll**, **Publish payslips** and **Pay**.
-2. **Pay cycle** — opens the pay cycle settings.
-3. **Compliance control room** — opens the statutory side (see *Compliance control room*).
-4. **Readiness figures** — **Employees without a salary**, **Without a primary bank account**, **Without PAN** and **Statutory rules in force**. Numbers that need attention before you run payroll are marked in amber.
-5. **Company card** — one card per company for the current month, for example "Payroll for Nov 2026 · 1 Nov – 30 Nov 2026": the run's status, **Headcount**, **Without salary**, **Statutory profile**, **Net pay**, **Exceptions** and an **Open run** link.
-6. **Before you run payroll** — "Read-only checks for each company's pay month. They inform and never stop a run; statutory thresholds come only from verified rules." Choose a **Company** (or **Every company**) and **Active employees only**. The checks are grouped **Needs a look**, **All clear** and **Not checked**; each shows how many employees it concerns, what it means, and a **CSV** download. Examples: "Attendance not processed", "Salary structure missing", "PAN missing", "UAN missing".
+1. **Statutory banner** — "Payroll cannot be finalised yet: statutory rules are not verified", with the laws whose rules in force are not yet checked against official sources (here BONUS, CODE_WAGES, EPF, ESI, GRATUITY, LWF, PT and TDS). Runs can be calculated and reviewed; finalising waits until two platform administrators verify the rules a run uses. The banner disappears once every rule in force is verified.
+2. **Run payroll** — opens the guided monthly run for a company and pay month. Its steps are **Pay month**, **Attendance**, **Pre-payroll checks**, **Run payroll**, **Review and approve**, **Close payroll**, **Publish payslips** and **Pay**.
+3. **Pay cycle** — opens the pay cycle settings.
+4. **Compliance control room** — opens the statutory side (see *Compliance control room*).
+5. **Readiness figures** — **Employees without a salary**, **Without a primary bank account**, **Without PAN** and **Statutory rules in force**. Numbers that need attention before you run payroll are marked in amber.
+6. **Company card** — one card per company for the current month, for example "Payroll for Dec 2026 · 1 Dec – 31 Dec 2026": the run's status, **Headcount**, **Without salary**, **Statutory profile**, **Net pay**, **Exceptions** and an **Open run** link.
+7. **Before you run payroll** — "Read-only checks for each company's pay month. They inform and never stop a run; statutory thresholds come only from verified rules." Choose a **Company** (or **Every company**) and **Active employees only**. The checks are grouped **Needs a look**, **All clear** and **Not checked**; each shows how many employees it concerns, what it means, and a **CSV** download. Examples: "Attendance not processed", "Salary structure missing", "PAN missing", "UAN missing".
 
 Below is the run register: **Period**, **Company**, **Status**, **Employees**, **Net pay**, **Exceptions** and an **Open** action for each run.
 
@@ -129,10 +130,10 @@ Other buttons appear in the page header when the run reaches the right step: **A
 
 1. **Status** — **ok**, **warning** or **exception**. An exception blocks the run.
 2. **Issues** — the reasons, in short form (explained in the table below).
-3. **Breakdown** — opens the detail for one employee.
-4. **Mark as checked** — records that you have looked at this result; the **Verify** card counts them.
+3. **Breakdown** (eye icon) — opens the detail for one employee.
+4. **Mark as checked** (tick icon) — records that you have looked at this result; the **Verify** card counts them.
 
-The other columns are **Code**, **Employee**, **Paid days**, **LOP**, **Gross**, **Deductions**, **Net**, **Pay mode**, **Hold** and **Checked**.
+The other columns are **Code**, **Employee**, **Paid days**, **LOP**, **Gross**, **Deductions**, **Net**, **Pay mode**, **Hold** and **Checked**. On a normal screen the table is wider than the window: it scrolls sideways (**Pay mode**, **Hold** and **Checked** are to the right), and the row actions stay at the right edge as icons — point at an icon to see its name.
 
 ![Breakdown dialog showing the basis of each line and the list of exceptions](../../assets/screenshots/pay-05-entry-breakdown.png)
 *Figure 4.4 — Breakdown for Priya Nair: each line keeps its basis (formula, days, rule version and source), and the Exceptions section lists the blocking reasons in full. Demonstration data (fictional).*
@@ -482,12 +483,12 @@ With the standard roles: **HR Manager** can propose and review; **Tenant HR Admi
 4. **Print breakup** — a printable salary breakup.
 5. **Salary history** — next to it, **Audit trail**. Opening Rewards is recorded in the audit trail.
 
-The **Current salary** card shows **Annual CTC**, the monthly amount, the structure and the date it applies from, and where the monthly CTC goes (**Take-home**, **Deductions**, **Employer contributions**). **Breakup a month** lists **Earnings**, **Deductions** and **Employer contributions**, with amounts over and above the CTC (for example PF admin and EDLI charges, and the gratuity provision). Further down: **Statutory**, **Checks and payment**, **Revisions since joining**, the **Salary history** table (**From**, **To**, **Type**, **Structure**, **Annual CTC**, **Change**, **Monthly**, **Variable target**, **Fixed components (monthly)**, **Range position**, **Reason**, **Approved by**, with **Compare** on each row and **Propose from position** above it — it prefills a draft from the approved pay range of a position and moves nobody) and **Compensation changes** for this employee.
+The **Current salary** card shows **Annual CTC**, the monthly amount, the structure and the date it applies from, and where the monthly CTC goes (**Take-home**, **Deductions**, **Employer contributions**). **Breakup a month** lists **Earnings**, **Deductions** and **Employer contributions**, with amounts over and above the CTC (for example PF admin and EDLI charges, and the gratuity provision). A deduction made only in some months is not part of the monthly figures: the notes under the breakup name it with its months, for example "Deducted only in Dec: 50 from the employee and 100 by the employer (Labour welfare fund – Karnataka …), so it is not in the monthly figures." Further down: **Statutory**, **Checks and payment**, **Revisions since joining**, the **Salary history** table (**From**, **To**, **Type**, **Structure**, **Annual CTC**, **Change**, **Monthly**, **Variable target**, **Fixed components (monthly)**, **Range position**, **Reason**, **Approved by**, with **Compare** on each row and **Propose from position** above it — it prefills a draft from the approved pay range of a position and moves nobody) and **Compensation changes** for this employee.
 
 ![Revise salary form, Salary details step](../../assets/screenshots/pay-19-propose-compensation-change.png)
 *Figure 4.11 — The Revise salary form at its Salary details step, filled with fictional values (a 10% hike on CTC) and cancelled. Demonstration data (fictional).*
 
-The form has four steps: **Employee statutory**, **Salary details**, **Compare** and **Review**. On **Salary details**, **The salary in force → with this change** shows the annual CTC, gross pay a month and net pay a month before and after, with the change in rupees and per cent.
+The form has four steps: **Employee statutory**, **Salary details**, **Compare** and **Review**. On **Salary details**, **The salary in force → with this change** shows the annual CTC, gross pay a month and net pay a month (take-home) before and after, with the change in rupees and per cent. The figures are worked out the same way as the breakup on **Rewards**, so the take-home in force here (68,800 for Priya Nair) is the take-home shown on her Rewards; a deduction made only in some months, such as the Karnataka labour welfare fund in December, is left out of both and named with its months in the notes.
 
 ![Compensation changes list](../../assets/screenshots/pay-20-compensation-changes.png)
 *Figure 4.12 — The Compensation changes list for Kavya Menon (Tenant HR Admin). Demonstration data (fictional).*
@@ -497,7 +498,7 @@ The form has four steps: **Employee statutory**, **Salary details**, **Compare**
 3. **Proposed by** — with **Approved by** and **Request date**.
 4. **Views** — saved lists such as **Waiting for review**, **Reviewed, waiting for approval**, **Approved, to execute**, **Scheduled** and **In force (revisions)**.
 
-Tabs above the list: **All**, **Pending**, **Approved** and **Rejected**. The toolbar also has **Report**, **Upload** and the filters (**Status** and **Type**). Each row has **Print breakup**, and the steps you may take on that change: **Submit for review**, **Mark reviewed**, **Approve**, **Reject**, **Return to proposer**, **Execute (schedule)**, **Cancel**.
+Tabs above the list: **All**, **Pending**, **Approved** and **Rejected**. The toolbar also has **Report**, **Upload** and the filters (**Status** and **Type**). Names in **Proposed by** and **Approved by** wrap; the table scrolls sideways to its last columns, and the row actions stay at the right edge as icons (point at one to see its name). Each row has **Print breakup**, and the steps you may take on that change: **Submit for review**, **Mark reviewed**, **Approve**, **Reject**, **Return to proposer**, **Execute (schedule)**, **Cancel**.
 
 ### Tasks
 #### Task: Propose a salary change (proposer)
@@ -697,7 +698,7 @@ Statutory set-up tells HumIQ which statutes apply where and records your registr
 | Company statutory profiles (older setup) | The older per-company settings (applicability switches, PT and LWF state, registration numbers). Used only for establishments that have no statutory profiles; returns built on a legacy-profile state are blocked | People › Pay › All in Pay › Company statutory profiles (older setup) | Payroll Admin, Tenant HR Admin |
 
 ![Statutory registrations with Verify, Correct and New number actions](../../assets/screenshots/pay-16-statutory-registrations.png)
-*Figure 4.19 — Statutory registrations: (1) **New registration**; (2) the **Verification** status, here unverified; (3) **Verify**, which must be done by someone other than the person who recorded the registration. Demonstration data (fictional).*
+*Figure 4.19 — Statutory registrations, with the table scrolled to its last columns: (1) **New registration**; (2) the **Verification** status, here unverified; (3) **Verify** (tick icon), which must be done by someone other than the person who recorded the registration. The pencil and arrows icons next to it are **Correct** and **New number**; point at an icon to see its name. Long legal entity and establishment names wrap. Demonstration data (fictional).*
 
 #### Task: Add and verify a registration
 1. Open **Statutory registrations** and click **New registration**.
@@ -825,7 +826,7 @@ flowchart TD
 
 - **Statutory verification:** none of the 62 rule versions is verified (11 in review, 51 draft); 7 regulatory notices open. Payroll cannot be finalised in production until the rules your establishments need are verified. Confirm the plan and dates for your states.
 - **Countries:** payroll is blocked outside India and the UAE (one UAE pension rule only, also unverified). USA, UK and EU payroll rules do not exist in HumIQ.
-- **Gratuity:** the rules are not verified; the salary breakup shows a monthly gratuity provision estimated from them. Confirm with Markedge how gratuity at exit will be handled.
+- **Gratuity:** calculated on rules that are not verified — a monthly provision in the salary breakup and, at exit, a gratuity line in the final settlement when the person is eligible. While the rule is unverified, the settlement shows the amount as provisional and HR adds it by hand.
 - **Returns and filing:** export layouts unverified; no official utility files; HumIQ never files and never pays tax or contributions.
 - **Payroll scope:** monthly pay only; payslips on screen only (no PDF); automatic arrears from back-dated changes are not calculated (use arrear adjustments); loan and advance schedules are not built; ESI coverage continuity across a contribution period is detected, not applied; payroll approval is the in-app step with separation of duties, not routed through the workflow engine.
 - **Tax declarations:** proof records do not change the tax estimate.
@@ -835,5 +836,5 @@ flowchart TD
 ## Related chapters
 - **Organisation** — legal entities, establishments and establishment assignments that statutory calculations depend on.
 - **Time & leave** — attendance and unpaid leave feed loss-of-pay days.
-- **Lifecycle (exit)** — final settlements, which have no gratuity line.
+- **Lifecycle (exit)** — final settlements, including gratuity (provisional until its rule is verified).
 - **Admin** — roles, settings (such as adjustment approval and compensation self-service) and the audit trail.

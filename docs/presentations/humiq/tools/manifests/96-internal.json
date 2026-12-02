@@ -1,31 +1,5 @@
 [
   {
-    "name": "internal-operations/96-int-02-tenant-created",
-    "file": "screenshots/internal-operations/96-int-02-tenant-created.png",
-    "captured_at": "2026-12-01T02:46:32.000Z",
-    "url": "/admin/tenants/3/edit",
-    "http_status": 200,
-    "persona": "operator",
-    "user": "Markedge Platform Admin",
-    "role": "Platform operator",
-    "deck": [
-      6,
-      4,
-      5
-    ],
-    "workflow": "Provision Markedge’s internal tenant (operator)",
-    "screen": "Tenant (after Create tenant)",
-    "action": "Create tenant",
-    "expected": "\"Created\": the tenant record opens; system roles, default features and settings are provisioned and the invitation e-mail is sent to the first administrator",
-    "prereq": "Platform operator with MFA",
-    "status": "VERIFIED IN RUNNING APPLICATION",
-    "note": "Manifest entry written from the capture script after the run that took the screenshot stopped before recording it. Picture recaptured on 1 Dec 2026 by a run that stopped before writing its manifest; the callout boxes below come from the 21 Oct 2026 capture and may not match this picture (the slides show no markers where they do not).",
-    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8101",
-    "callouts": [],
-    "missing_callouts": [],
-    "page_errors": []
-  },
-  {
     "name": "internal-operations/96-int-03-tenants-side-by-side",
     "file": "screenshots/internal-operations/96-int-03-tenants-side-by-side.png",
     "captured_at": "2026-12-01T02:49:27.824Z",

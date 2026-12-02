@@ -173,7 +173,7 @@ Your organisation may make this step compulsory. If so, HumIQ takes you to the s
 4. **More details (2)** — **Reason** (required); a **Supporting document** (optional: upload one, or attach one of your
    documents if your policy asks for proof); and whether colleagues may see the leave (**No** shows you as "Away").
 5. **Who approves this** — who decides your request (for example your manager) and a link to the leave policy.
-6. **Your open requests** — your requests of this kind that are still waiting for a decision.
+6. **Your open requests** — your leave requests that are still waiting for a decision.
 7. **Review** — check every detail (**Edit** takes you back to a step), then click **Submit request**. Your manager
    is notified.
 

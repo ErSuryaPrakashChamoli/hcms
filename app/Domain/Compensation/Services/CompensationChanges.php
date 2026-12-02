@@ -541,7 +541,7 @@ final class CompensationChanges
                 return;
             }
         }
-        throw new CompensationRuleViolation('This needs '.implode(' or ', $permissions).'.');
+        throw new CompensationRuleViolation('This needs '.PermissionName::anyOf($permissions).'.');
     }
 
     private function requireText(?string $text, string $message): void

@@ -1,4 +1,4 @@
-// Insights chapter screenshots (prefix ins). Usage: node ins.mjs [part]  (parts: a b c d e; default all)
+// Insights chapter screenshots (prefix ins). Usage: node ins.mjs [part]  (parts: a b b2 c d d2 e; default all)
 import { start, open, annotate, clearCallouts, shot, record, finish, settle } from './lib.mjs';
 const part = process.argv[2] ?? 'all';
 const run = (p) => part === 'all' || part === p;
@@ -122,6 +122,63 @@ if (run('b')) {
   await clearCallouts(page);
   await page.close();
 }
+if (run('b2')) {
+  // 19. A grouped report being set up (HR): New report at step 4, Grouping & aggregation, with a filter on step 3. Never saved.
+  const page = await open(s, 'hr', '/admin/reports/create');
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  const act = () => page.locator('form.fi-sc-wizard-step.fi-active');
+  await page.locator('#form\\.name').fill('Headcount by location (example)');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await settle(page, 1200);
+  const dsField = page.locator('.fi-fo-field').filter({ hasText: 'Dataset' }).first();
+  await dsField.locator('.fi-select-input-btn').click();
+  await page.waitForTimeout(600);
+  await page.locator('[role=option]:visible', { hasText: 'Employees (' }).first().click();
+  await settle(page, 1500);
+  for (const f of ['Location', 'Tenure (months)', 'Headcount (1 per row)']) {
+    await page.locator('.fi-fo-checkbox-list').getByLabel(f, { exact: true }).check().catch(e => console.log('check fail', f, e.message.slice(0, 60)));
+  }
+  await page.getByRole('button', { name: 'Next' }).click(); await settle(page, 1200);
+  // Filters: one row, Lifecycle state is active.
+  await act().getByRole('button', { name: /Add to filters/ }).first().click(); await settle(page, 1200);
+  await act().locator('select').nth(0).selectOption({ label: 'Lifecycle state' }); await settle(page, 800);
+  await act().locator('select').nth(1).selectOption({ label: 'is' }); await settle(page, 800);
+  await act().locator('input[type=text]:visible').last().fill('active');
+  await page.getByRole('button', { name: 'Next' }).click(); await settle(page, 1200);
+  // Grouping: by location, with the count and the average tenure.
+  await act().locator('select').first().selectOption({ label: 'Location' }); await settle(page, 1500);
+  await act().getByRole('button', { name: /Add to aggregations/ }).first().click().catch(e => console.log('add agg', e.message.slice(0, 80)));
+  await settle(page, 1200);
+  const fnSel = act().locator('select').filter({ has: page.locator('option', { hasText: /^\s*Average\s*$/ }) });
+  console.log('fn selects', await fnSel.count());
+  if (await fnSel.count() > 1) { await fnSel.nth(1).selectOption({ label: 'Average' }).catch(e => console.log('avg', e.message.slice(0, 80))); await settle(page, 1200); }
+  const numSel = act().locator('select').filter({ has: page.locator('option', { hasText: /^\s*Tenure \(months\)\s*$/ }) });
+  if (await numSel.count() > 1) { await numSel.last().selectOption({ label: 'Tenure (months)' }).catch(e => console.log('tenure', e.message.slice(0, 80))); await settle(page, 1000); }
+  await act().locator('input[placeholder="Column label"]').last().fill('Average tenure (months)').catch(e => console.log('label', e.message.slice(0, 80)));
+  await page.locator('h1, .fi-header-heading').first().click().catch(() => {});
+  await settle(page, 800);
+  console.log('GROUPING STEP', (await act().innerText()).replace(/\n+/g, ' | ').slice(0, 900));
+  miss('19', await annotate(page, [
+    { loc: page.locator('.fi-sc-wizard-header').first(), n: 1 },
+    { loc: act().locator('.fi-fo-field').filter({ hasText: 'Group by' }).first().locator('select').first(), n: 2 },
+    { loc: act().getByText('Aggregations (per group)', { exact: false }).first(), n: 3 },
+    { loc: page.getByRole('button', { name: 'Next' }).first(), n: 4 },
+  ]));
+  const main = await page.locator('main').boundingBox();
+  const next = await page.getByRole('button', { name: 'Next' }).first().boundingBox();
+  await shot(page, 'ins-19-report-grouping', { clip: { x: main.x, y: 60, width: main.width, height: next.y + next.height + 28 - 60 } });
+  record(s, { name: 'ins-19-report-grouping', persona: 'hr', path: '/admin/reports/create', caption: 'New report wizard, step 4 Grouping & aggregation: grouped by location (not saved)' });
+  await page.close();
+  // The starter report opened for editing: does its wizard now show the saved filter and grouping? (log only)
+  const edit = await open(s, 'admin', '/admin/reports/1/edit');
+  for (const step of ['Filters', 'Grouping & aggregation']) {
+    await edit.locator('.fi-sc-wizard-header-step').filter({ hasText: step }).first().click().catch(e => console.log('step', step, e.message.slice(0, 60)));
+    await settle(edit, 1200);
+    const vals = await edit.locator('form.fi-sc-wizard-step.fi-active select').evaluateAll((els) => els.map((e) => e.options[e.selectedIndex]?.text?.trim()));
+    console.log('STARTER', step, JSON.stringify(vals), (await edit.locator('form.fi-sc-wizard-step.fi-active').innerText()).replace(/\n+/g, ' | ').slice(0, 300));
+  }
+  await edit.close();
+}
 if (run('c')) {
   // 12. Schedules tab and the Add schedule modal (admin; not saved)
   let page = await open(s, 'admin', '/admin/reports/1/edit');
@@ -211,9 +268,17 @@ if (run('d')) {
   await shot(page, 'ins-12-audit-event-detail', { element: 'main' });
   record(s, { name: 'ins-12-audit-event-detail', persona: 'admin', path: '/admin/audit-events/{id}', caption: 'One change: what happened, before and after, reason, who and where, integrity' });
   await page.close();
-  // 17. Change intelligence: Explain (HR Manager, organisation-scoped)
-  page = await open(s, 'admin', '/admin/change-intelligence?employee=21');
-  await settle(page, 1000);
+}
+if (run('d') || run('d2')) {
+  // 17. Change intelligence opened for one employee from the Employee 360 (More › All changes): the Employee filter
+  // shows that employee and can be cleared. (d2 = this image only.)
+  let page = await open(s, 'admin', '/admin/employees/21');
+  await page.locator('.pos-360-actions').getByRole('button', { name: 'More', exact: true }).first().click();
+  await page.waitForTimeout(700);
+  await page.locator('.fi-dropdown-panel:visible').getByRole('link', { name: 'All changes' }).or(page.locator('.fi-dropdown-panel:visible').getByText('All changes', { exact: true })).first().click();
+  await page.waitForURL(/change-intelligence/, { timeout: 60000 });
+  await settle(page, 1500);
+  console.log('CI URL', page.url());
   const crow = page.locator('table tbody tr').filter({ hasText: 'Moving abroad' }).filter({ hasText: 'Update' }).first();
   console.log('CI rows', await page.locator('table tbody tr').count(), await crow.count());
   await page.locator('.fi-ta button[title="Filter"]').first().click().catch(e => console.log('ci filter toggle', e.message.slice(0, 60)));

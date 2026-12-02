@@ -73,7 +73,7 @@ const HANDOVER = [
     ['Operations', 'Backup schedule, restore test and recovery objectives agreed and evidenced', 'Markedge infrastructure', 'Restore test record'],
     ['Operations', 'Monitoring and on-call contacts confirmed', 'Markedge', 'On-call rota'],
     ['Support', 'Support channel, hours and escalation route communicated to the customer', 'Markedge support', 'Support handbook'],
-    ['Support', 'Known defects and workarounds shared (F44 report grouping, F18 notification rules, document self-verify error)', 'Markedge support', 'Known-issues list'],
+    ['Support', 'Known defects and workarounds shared (F18 notification rules, F45 executive datasets, F46 scheduled starter reports)', 'Markedge support', 'Known-issues list'],
     ['Documentation', 'Training decks delivered; pilot users trained; exercise completion recorded', 'Markedge trainer', 'Attendance list'],
     ['Governance', 'Quarterly access review and policy review dates agreed', 'Customer HR lead', 'Calendar invite'],
     ['Sign-off', 'Go-live approval signed by the customer sponsor and Markedge, with the release gate decision recorded', 'Customer sponsor; Markedge', 'Signed approval'],

@@ -3707,7 +3707,14 @@ return [
             'retaining' => 'Retaining allowance',
         ],
         'run_statuses' => ['draft' => 'Draft', 'calculated' => 'Calculated', 'validated' => 'Validated', 'approved' => 'Approved', 'finalized' => 'Finalized', 'paid' => 'Paid'],
-        'exception_types' => ['no_salary' => 'No salary assignment', 'no_bank' => 'No primary bank account', 'no_pan' => 'PAN missing (TDS applies)', 'negative_net' => 'Negative net pay', 'attendance_missing' => 'Attendance not processed', 'no_structure' => 'Salary structure has no components', 'formula_error' => 'Formula error', 'statutory_override' => 'Statutory amount overridden', 'paid_days_adjusted_twice' => 'Paid days adjusted in attendance and loss of pay adjusted in payroll'],
+        'exception_types' => ['no_salary' => 'No salary assignment', 'no_bank' => 'No primary bank account', 'no_pan' => 'PAN missing (TDS applies)', 'negative_net' => 'Negative net pay', 'attendance_missing' => 'Attendance not processed', 'no_structure' => 'Salary structure has no components', 'formula_error' => 'Formula error', 'statutory_override' => 'Statutory amount overridden', 'paid_days_adjusted_twice' => 'Paid days adjusted in attendance and loss of pay adjusted in payroll',
+            // 2026-12-02: every issue the calculation raises has a name (the run's Issues column showed codes such as
+            // unverified_statutory_rule).
+            'attendance_incomplete' => 'Attendance not processed for every day', 'encashment_no_rate' => 'Leave encashment has no pay to value a day',
+            'invalid_component' => 'Salary component of an unknown type', 'overtime_unpaid' => 'Approved overtime has no pay component',
+            'statutory_change_pending' => 'Statutory rule affected by a regulatory change', 'statutory_jurisdiction_unsupported' => 'No statutory rules for this country',
+            'statutory_rule_missing' => 'No statutory rule in force', 'statutory_state_missing' => 'No state for professional tax',
+            'unverified_statutory_rule' => 'Statutory rule not yet verified'],
         // Advisory structure checks shown in the breakup preview (never blocking). wage_share: Code on
         // Wages, 2019 s.2(y): allowances above this share of total remuneration count as wages for PF,
         // gratuity and bonus. Verify against current notifications; null switches the check off.

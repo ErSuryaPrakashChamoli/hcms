@@ -403,6 +403,6 @@ final class WorkforcePlans
                 return;
             }
         }
-        throw new RuntimeException('This needs '.implode(' or ', $permissions).'.');
+        throw new RuntimeException('This needs '.PermissionName::anyOf($permissions).'.');
     }
 }

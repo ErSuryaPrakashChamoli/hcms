@@ -109,7 +109,7 @@ module.exports = (lib) => {
     // ---- 7. Separation of duties
     d.section(7, 'Separation of duties', 'Sensitive outcomes need more than one person.');
     d.table({ title: 'Where a second person is required', eyebrow: 'Separation of duties', columns: ['Process', 'Rule', 'Seen in this training'], colW: [2.6, 5.2, 4.33], rows: [
-        ['Employee documents', 'The uploader cannot verify', 'Yes (still shown as a server error)'],
+        ['Employee documents', 'The uploader cannot verify', 'Yes: Verify and Reject switched off for the uploader, with the reason'],
         ['Letters', 'The requester cannot approve', 'Yes: "The person who requested a letter cannot approve it."'],
         ['Compensation change', 'Four different people: propose, review, approve, execute', 'Yes: reviewer had no Approve'],
         ['Payroll run', 'Approver must differ from the creator', 'Not reached: validation blocked (statutory)'],
@@ -120,7 +120,8 @@ module.exports = (lib) => {
     ], notes: 'SOURCE: captures 50-doc-03, 62-comp-07, 95-pl-34, 95-pl-20; documentation-gaps F29; PayrollRunPolicy (approver ≠ creator).' });
     cmp({ title: 'Two refusals that protect people', eyebrow: 'Separation of duties',
         left: { label: 'Reviewer cannot approve', img: S('62-comp-07-reviewer-cannot-approve'), callouts: ['1'], caption: 'After reviewing a pay change, Kavya sees Reject, Return to proposer and Cancel: no Approve.' },
-        right: { label: 'Uploader cannot verify', tone: 'bad', img: S('50-doc-03-uploader-cannot-verify'), callouts: false, caption: '"The person who uploaded a document cannot verify it." Correct rule, but shown as a server error page (development mode).' } });
+        right: { label: 'Uploader cannot verify', tone: 'bad', img: S('50-doc-03-uploader-cannot-verify'), callouts: false, caption: 'Verify and Reject are switched off for the uploader: "You uploaded this document, so someone else verifies it."' },
+        notes: 'EVIDENCE: 50-doc-03 re-captured 2 Dec 2026; until then the uploader\'s click ended on a server error page (fixed). The rule is also enforced on the server.' });
     cmp({ title: 'Letters and HR roles', eyebrow: 'Separation of duties',
         left: { label: 'Requester cannot approve a letter', tone: 'bad', img: S('52-let-04-requester-cannot-approve'), callouts: ['1'], caption: '"Not allowed: The person who requested a letter cannot approve it."' },
         right: { label: 'HR Manager cannot import', tone: 'bad', img: S('75-imp-08-hr-manager-not-available'), callouts: ['1'], caption: '403: employee.import is not in the HR Manager role. Import itself is also switched on per organisation by the operator, with a reason.' } });

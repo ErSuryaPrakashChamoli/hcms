@@ -1,6 +1,6 @@
 # HumIQ training library: QA report
 
-**Date:** 2026-12-01 · **Application:** as of 1 December 2026, screenshots recaptured that day (no application file changed) ·
+**Date:** 2026-12-02 · **Application:** as of 1 December 2026, screenshots recaptured that day (no application file changed) ·
 **For:** the reviewers who accept the training library.
 
 ## 1. Summary
@@ -8,7 +8,7 @@
 | Item | Result |
 |---|---|
 | Presentations | 12 editable PPTX files (pptxgenjs; text, shapes, tables and callouts are native PowerPoint objects) |
-| Slides | 694 in total |
+| Slides | 695 in total |
 | Genuine screenshots captured | 445 (all from the running application on the disposable training database) |
 | Screenshots used in at least one deck | 444 |
 | Workflows in the feature matrix | 85; every one except C16 (implementation process outside the application) has screenshot evidence in a deck |
@@ -24,12 +24,12 @@
 |---|---|---|---|---|---|---|---|
 | 01-HumIQ-Employee-User-Training.pptx | 72 | 73 | 74 | 72/72 | 3 | 7 MB | PASSED |
 | 02-HumIQ-Manager-Self-Service-Training.pptx | 38 | 34 | 34 | 38/38 | 2 | 4.1 MB | PASSED |
-| 03-HumIQ-HR-Administrator-Training.pptx | 135 | 154 | 155 | 135/135 | 4 | 16.7 MB | PASSED |
-| 04-HumIQ-Client-Onboarding-and-Implementation-Playbook.pptx | 132 | 103 | 105 | 132/132 | 3 | 10.4 MB | PASSED |
+| 03-HumIQ-HR-Administrator-Training.pptx | 135 | 154 | 155 | 135/135 | 4 | 16.6 MB | PASSED |
+| 04-HumIQ-Client-Onboarding-and-Implementation-Playbook.pptx | 132 | 103 | 105 | 132/132 | 3 | 10.3 MB | PASSED |
 | 05-HumIQ-Platform-Administrator-Training.pptx | 42 | 35 | 36 | 42/42 | 1 | 3.6 MB | PASSED |
 | 06-Markedge-Internal-HumIQ-Operations.pptx | 25 | 18 | 19 | 25/25 | 1 | 2.3 MB | PASSED |
-| 07-HumIQ-Troubleshooting-and-Support-Playbook.pptx | 49 | 26 | 27 | 49/49 | 1 | 2.9 MB | PASSED |
-| 08-HumIQ-Security-Governance-and-Compliance.pptx | 43 | 34 | 35 | 43/43 | 2 | 3.8 MB | PASSED |
+| 07-HumIQ-Troubleshooting-and-Support-Playbook.pptx | 50 | 26 | 27 | 50/50 | 1 | 2.7 MB | PASSED |
+| 08-HumIQ-Security-Governance-and-Compliance.pptx | 43 | 34 | 35 | 43/43 | 2 | 3.6 MB | PASSED |
 | 09-HumIQ-Executive-and-Client-Demo.pptx | 31 | 25 | 26 | 31/31 | 1 | 3.3 MB | PASSED |
 | 10-HumIQ-HCM-System-Architecture-and-Workflows.pptx | 43 | 10 | 11 | 43/43 | 9 | 1.4 MB | PASSED |
 | 11-HumIQ-Implementation-UAT-and-Go-Live-Checklist.pptx | 46 | 21 | 22 | 46/46 | 2 | 3.1 MB | PASSED |
@@ -44,8 +44,8 @@ Major workflows documented (feature matrix rows): **85**. Status after capture:
 | VERIFIED IN RUNNING APPLICATION | 68 | E1 Sign in, Home, navigation; E2 Search and quick launch; E3 Own record (read only); E4 Documents and letters; E5 Request leave → decision → balance; E6 Check in and correct attendance; E7 My work and notifications; E8b Declare investments (tax declaration); E9 Goals, appraisal, career; E10 Learning; E11 My compensation; E12 HR requests and knowledge base; E13b Give feedback; E14 Announcements; E16 Account security, preferences, phone, dark mode; E17 Restricted access (employee); M1 Manager Home and team; M2 Team member record; M3–M4 Approve and reject leave; M5 Attendance corrections and exceptions; M6 Leave calendar; M7 Goals, reviews, one-on-ones, feedback; M8–M9 Team learning, career, HR requests, tasks; M10 Team insights; M11 Restricted access (manager); H1–H2 Directory, register, Employee 360; H3 Hire with duplicate check; H4–H5 Change manager, transfer, lifecycle state; H6 Onboarding plans and tasks; H7 Documents with verification; H8 Attendance administration; H9a Leave administration (balances, types, policy, calendar, apply on behalf); H10a Payroll overview, Run payroll, run checks; H12–H13 Performance and learning administration; H14 Workforce planning and positions; H15 Compensation (four-person chain); H16a Letters (generate, approve, issue); H16b Assets; H16c HR queue; H17 Exit and full & final settlement; H18 Audit history; C1 Tenant provisioning (operator); C2 First administrator activation; C3 Admin Centre and configuration finder; C4 Company, legal entity, establishment, location; C5 Organisation structure and designer; C6 Job architecture and positions; C7 Hire and person matching; C8 Roles, users and scope; C9 Shifts, schedules, holiday calendars; C10 Leave types and policy; C11 Salary components and structures; C12 Statutory registrations and profiles; C13 Workflows and policies; C14b Security policy, settings, feature flags; C15 Change Centre, audit, readiness; P1 Operator sign-in with MFA; P2 Tenant lifecycle (suspend, reactivate, enter); P6 Operations; P7 Platform audit trail; P8 Readiness; P9a Legal hold; R1 Dashboards, People analytics, Workforce pulse; R2 Reports run and CSV export; R4 Area dashboards (pay, growth, workforce, exit, service); R5 Ask HumIQ; S2 Markedge internal tenant; S3 Sign-in support (reset, invited, suspended) |
 | DISABLED BY SAFETY OR COMMERCIAL GATES | 6 | E8a Payslips; H10b Payroll approve, finalise, payslips, bank file; P3 Signups; P4 Plans, subscriptions, entitlements; P5 Billing, tax, payments, invoices, approvals; P9d Tenant deletion |
 | AVAILABLE ONLY AFTER CONFIGURATION | 4 | E13a Surveys; H11 Statutory configuration; H19 Employee import; P9c Retention policies |
-| IMPLEMENTED BUT NOT VERIFIED END-TO-END | 3 | E15 Resignation; P9b Tenant export; S1 Integrations: API keys, webhooks, SSO, hub, inbound events |
-| INCOMPLETE | 2 | C14a Notification rules; R3 Report builder |
+| IMPLEMENTED BUT NOT VERIFIED END-TO-END | 4 | E15 Resignation; P9b Tenant export; R3 Report builder; S1 Integrations: API keys, webhooks, SSO, hub, inbound events |
+| INCOMPLETE | 1 | C14a Notification rules |
 | NOT IMPLEMENTED | 1 | C16 UAT, go-live, hypercare, handover |
 | UNABLE TO VERIFY | 1 | P10 Statutory rule verification |
 
@@ -81,7 +81,7 @@ investments draft); manager one-on-one and feedback.
 ## 5. Visual review passes
 
 **Pass 1** (five independent reviewers, every slide of the build at that time, before later consolidation to the
-final 694 slides): findings included steps without markers and markers without
+final 695 slides): findings included steps without markers and markers without
 steps, compare slides without status pill or source line, captions describing parts of a page outside the crop,
 step text overprinting on some slides, small guest-page cards, a slide captioned as success that showed a development
 error page, two screenshots taken before the screen refreshed, a too-broad claim about small-group suppression, and
@@ -101,6 +101,13 @@ working imports, and the fixed defects (F8, F25, F38, Balances name search). Fix
 pictures. Pictures no deck uses any more were removed. This update was checked by the integrity and validator runs
 below and by inspecting the pictures; a fresh multi-reviewer visual pass of every rendered slide was not repeated.
 
+**Fix update (2 December 2026):** after that day's application fixes, 13 pictures were re-captured
+(`tools/capture/98-fixes.mjs`): the report builder's Grouping & aggregation step (F44 fixed), the uploader's switched-off
+Verify with its reason (self-verify server error fixed), the feature flags with the new Workforce Intelligence
+description, and ten Deck 4 / Deck 6 forms and saved records whose callout boxes were stale. The affected slides
+(Decks 3, 4, 6, 7, 8, 9, 11, 12, the UAT workbook and the matrix) were rewritten, rebuilt and their rendered pages
+inspected.
+
 ## 6. Known limitations of the decks
 
 - LibreOffice renders Calibri and Cambria with metric-compatible substitutes; PowerPoint should match, but check the
@@ -108,24 +115,26 @@ below and by inspecting the pictures; a fresh multi-reviewer visual pass of ever
 - Comparison slides show two screenshots at half width: overall layout is readable; small text inside them is
   described in the caption rather than read from the image.
 - Callout badges are placed automatically; on a few dense screens a badge may still sit close to a label.
-- One screenshot intentionally shows a development-mode error page (the document self-verify refusal, labelled as a
-  defect). In production the user sees a generic server-error dialog instead.
-- A few pictures were captured with stale element boxes; those slides show no numbered callouts and describe the screen
-  in text instead.
+- The pictures that had been recorded with stale element boxes (Deck 4 designation, shift, work schedule, holiday
+  calendar and workflow forms; Deck 6 tenant provisioning) were re-captured on 2 December 2026 with numbered callouts.
+  Five step-1 forms whose codes now exist in the training database (designation, shift, holiday calendar, workflow,
+  tenant) were taken on a copy of the earlier snapshot made before those records, so the live code check shows
+  "Available" as the administrator saw it; nothing was saved.
 - Screens were captured at 1440 × 900 in Chromium. Safari, Android Chrome and real devices were not used.
 
 ## 7. Unverified, incomplete, disabled or unimplemented features shown as such
 
 See section 3 and `FEATURE-TO-PRESENTATION-MATRIX.md`. Highlights: payroll finalisation, payslips and statutory returns
-(disabled until statutory rules are verified: 62 rule versions, none verified); report grouping (F44, partly fixed);
-executive dataset permissions (F45); notification rule creation (F18); the document self-verify refusal shown as a
-server error; employee import (works, but only after the operator switch); public signup, billing, payments and tenant
+(disabled until statutory rules are verified: 62 rule versions, none verified); executive dataset permissions (F45);
+scheduled starter reports (F46); notification rule creation (F18); employee import (works, but only after the operator switch); public signup, billing, payments and tenant
 deletion (disabled by gates); data export generation, integration round trips and statutory rule verification (not
 exercised); SAML, native mobile app, SMS/WhatsApp delivery (not implemented). Fixed since the first capture: F8, F25,
-F38 and the Balances name search; F17 was not seen again. Findings during capture are in the accuracy register.
+F38 and the Balances name search; on 2 December 2026 F44 (report grouping) and the document self-verify server error
+(Verify is now switched off for the uploader), both re-captured; F17 was not seen again. Findings during capture are in the accuracy register.
 
 ## 7a. Remaining blockers (product, not the training library)
 
-The HumIQ release gate is **NO-GO** (10 of 14 gates blocked; `docs/saas/SaaS-Final-Release-Gate.md`): credential
-remediation, operator MFA in the target, independent security review, statutory verification and gratuity, backup and
-DR, hosting and on-call, staging validation, owner decisions, deployment rehearsal. Every deck states this.
+The HumIQ release gate is **NO-GO** (10 of 14 gates blocked, 1 failing; `docs/saas/SaaS-Final-Release-Gate.md`, re-verified
+2 December 2026): credential remediation, operator MFA in the target, independent security review, statutory verification,
+backup and DR, hosting and on-call, staging validation, owner decisions, deployment rehearsal, and dependency updates
+(open advisories). Every deck states this.

@@ -30,7 +30,7 @@
     "conceptual_diagram_slides": 4,
     "distorted": [],
     "empty": [],
-    "size_mb": 16.7
+    "size_mb": 16.6
   },
   "04-HumIQ-Client-Onboarding-and-Implementation-Playbook.pptx": {
     "slides": 132,
@@ -41,7 +41,7 @@
     "conceptual_diagram_slides": 3,
     "distorted": [],
     "empty": [],
-    "size_mb": 10.4
+    "size_mb": 10.3
   },
   "05-HumIQ-Platform-Administrator-Training.pptx": {
     "slides": 42,
@@ -66,15 +66,15 @@
     "size_mb": 2.3
   },
   "07-HumIQ-Troubleshooting-and-Support-Playbook.pptx": {
-    "slides": 49,
+    "slides": 50,
     "pictures": 27,
     "screenshot_placements": 27,
-    "slides_with_notes": 49,
+    "slides_with_notes": 50,
     "slides_without_notes": 0,
     "conceptual_diagram_slides": 1,
     "distorted": [],
     "empty": [],
-    "size_mb": 2.9
+    "size_mb": 2.7
   },
   "08-HumIQ-Security-Governance-and-Compliance.pptx": {
     "slides": 43,
@@ -85,7 +85,7 @@
     "conceptual_diagram_slides": 2,
     "distorted": [],
     "empty": [],
-    "size_mb": 3.8
+    "size_mb": 3.6
   },
   "09-HumIQ-Executive-and-Client-Demo.pptx": {
     "slides": 31,

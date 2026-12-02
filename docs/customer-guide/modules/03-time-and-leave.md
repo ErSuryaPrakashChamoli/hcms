@@ -142,7 +142,7 @@ The other steps:
   "Away" on these dates, without the leave type or reason. Your approvers and HR still see it in full.").
 - **Who approves this** — the approval route, for example "Your manager, Amit Verma, approves these requests.", and
   **Read the policy**. Nothing is sent yet.
-- **Your open requests** — your requests of this kind still waiting for a decision.
+- **Your open requests** — "Your leave requests still waiting for a decision." Open the section to see them; it lists leave only, never attendance corrections or other requests. (On a time-office request — **You / Your pages › Time-office requests**, for example short leave, on duty or a shift change — the same step lists your open requests of the kind chosen at the top of the form.)
 - **Review** — every detail you entered, step by step, with **Edit** to go back to a step. **Submit request** sends
   the request.
 
@@ -759,7 +759,7 @@ employee asks for a correction. The manager or HR approves it and HumIQ recalcul
 
 1. **Steps** — **Details** (**Date**, **Type**, **Actual in**), **More details** (**Actual out**, **Reason**,
    **Supporting documents**), **Who approves this** (your approver, for example your manager), **Your open requests**
-   and **Review**.
+   ("Your attendance corrections still waiting for a decision." — see Figure 3.14) and **Review**.
 2. **Type** (required) — **Missed punch**, **Late coming**, **Early leaving**, **Work from home**, **On duty**, **Field
    duty** or **Marked absent by mistake**. **Date** (required) is the day to correct (today or earlier; yesterday by
    default).
@@ -767,6 +767,12 @@ employee asks for a correction. The manager or HR approves it and HumIQ recalcul
 4. **Reason** (required) — what happened.
 5. **Edit** — goes back to that step to change it.
 6. **Submit** — sends the request to your manager.
+
+![Fix my attendance, Your open requests step](../../assets/screenshots/time-21-fix-attendance-open-requests.png)
+*Figure 3.14 — Fix my attendance at its fourth step, **Your open requests**, opened. Priya Nair has a leave request waiting, but this form lists only attendance corrections, so it says "No open requests." Demonstration data (fictional; not submitted).*
+
+1. **Steps** — **Details**, **More details**, **Who approves this**, **Your open requests** and **Review**.
+2. **Your open requests** — "Your attendance corrections still waiting for a decision." Nothing here is sent; it only helps you avoid asking twice.
 
 ### Tasks
 
@@ -788,7 +794,7 @@ attendance policy.
 2. **Details:** choose the **Date** and the **Type**, enter **Actual in** if you know it, and click **Next**.
 3. **More details:** enter **Actual out** if you know it and a **Reason**; attach **Supporting documents** if you have
    them. Click **Next**.
-4. Read **Who approves this** and **Your open requests**, clicking **Next** after each.
+4. Read **Who approves this** and **Your open requests** (your attendance corrections still waiting for a decision — not your leave), clicking **Next** after each.
 5. On **Review**, check the details and click **Submit**.
 
 **Expected result:** "Correction sent to your manager" (on My day: "Regularisation requested"). The request is
@@ -831,7 +837,7 @@ Days that payroll has finalised are locked and are never recalculated.
 ### The screen at a glance
 
 ![Attendance records with Manual punch and Process day](../../assets/screenshots/time-16-attendance-records.png)
-*Figure 3.14 — Attendance records as the Tenant HR Admin sees them. The demonstration has no punches yet, so the list is empty. Demonstration data (fictional).*
+*Figure 3.15 — Attendance records as the Tenant HR Admin sees them. The demonstration has no punches yet, so the list is empty. Demonstration data (fictional).*
 
 1. **Manual punch** — record a punch by hand for an employee, with a required **Note** ("Why this punch is being
    recorded by hand."). Fields: **Employee**, **Punched at**, **Direction** (Auto, In, Out).
@@ -847,7 +853,7 @@ The columns are **Employee**, **Date**, **Shift**, **Status**, **In**, **Out**, 
 actions: **Regularise**, **Approve OT**, **Reject OT** and **Reprocess**, each shown only to people allowed to use it.
 
 ![Attendance exception centre](../../assets/screenshots/time-15-exception-centre.png)
-*Figure 3.15 — The exception centre. Demonstration data (fictional).*
+*Figure 3.16 — The exception centre. Demonstration data (fictional).*
 
 1. **Counts for the last 30 days** — **Exceptions (30d)**, **Missing punch**, **Late**, **Absent**, **OT pending**,
    **Regularisations** (waiting for a decision) and **Failed punches**.
@@ -966,7 +972,7 @@ within two days and those for days more than 20 days old are marked "Close to th
 ### The screen at a glance
 
 ![Regularisations waiting for a decision](../../assets/screenshots/time-14-regularisations.png)
-*Figure 3.16 — Regularisations as the manager sees them, filtered to pending requests. Demonstration data (fictional).*
+*Figure 3.17 — Regularisations as the manager sees them, filtered to pending requests. Demonstration data (fictional).*
 
 1. **Status: Pending** — the default filter. Remove it to see approved, rejected and cancelled requests too.
 2. **By** — who sent the request. **Reviewed by** shows who decided it.
@@ -1111,7 +1117,7 @@ The **Shifts** list shows **Name**, **Code**, **Timing** (for example "09:00 –
 (22:00–07:00) and Flexible (8 h).
 
 ![New shift form, filled with fictional values](../../assets/screenshots/time-17-new-shift.png)
-*Figure 3.17 — The New shift form, step 1 of 9. Demonstration data (fictional; not created).*
+*Figure 3.18 — The New shift form, step 1 of 9. Demonstration data (fictional; not created).*
 
 1. **Shift** — **Name**, **Code** (HumIQ shows **Available** when the code is free) and **Type** (**Fixed timing** or
    **Flexible (hours only)**) are required. For a fixed shift, **Start time** and **End time** are required; switch on
@@ -1134,7 +1140,7 @@ and **Leave allowed on this shift**) and **Applies to** (which companies use the
 entities** or **Current entity only**).
 
 ![Work schedule Monday to Friday](../../assets/screenshots/time-18-work-schedule.png)
-*Figure 3.18 — Editing the Monday to Friday schedule, step 2 (Weekly pattern): General shift on weekdays, Saturday and Sunday off. Demonstration data (fictional).*
+*Figure 3.19 — Editing the Monday to Friday schedule, step 2 (Weekly pattern): General shift on weekdays, Saturday and Sunday off. Demonstration data (fictional).*
 
 1. **Weekly pattern** — "One week is a plain schedule; add more weeks to rotate. Leave a day empty for a weekly off."
 2. **A day** — choose a shift for each day, or **Off**.
@@ -1179,7 +1185,7 @@ assignment.
 2. Choose the **Schedule**, the **Effective from** date and a **Reason for change**. Submit.
 
 **Expected result:** "Schedule assigned". From that date the person follows this schedule; an open earlier individual
-assignment ends the day before. (The Attendance tab's empty message calls this menu "Life events".)
+assignment ends the day before. (Until a schedule applies, the **Time** view's empty attendance list says "Assign a work schedule from the Action menu at the top of the page.")
 
 > **Tip:** Changing a shift or schedule does not change days already calculated. Use **Process day** (or **Reprocess**
 > on a record) for past days that should follow the new rules. Days locked by payroll never change.
@@ -1210,7 +1216,7 @@ The list shows **Name**, **Code**, **Year** ("Any" when blank), **Holidays** (ho
 demonstration has "National holidays 2026" with seven holidays and one rule.
 
 ![Holiday calendar National holidays 2026](../../assets/screenshots/time-19-holiday-calendar.png)
-*Figure 3.19 — A holiday calendar with its holidays. Demonstration data (fictional).*
+*Figure 3.20 — A holiday calendar with its holidays. Demonstration data (fictional).*
 
 1. **Holidays** — the dates on this calendar, with **Date**, **Name**, **Type**, **Half day** and **Source**.
 2. **Applies to** — the rules that decide who uses this calendar. **History** lists earlier changes.

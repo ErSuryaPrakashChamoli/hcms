@@ -284,6 +284,7 @@
     --pos-z-drawer: 61;
     --pos-z-command: 62;
     --pos-z-peek: 70;
+    --pos-z-select: 80;
 
     /* Data visualisation (ordered, distinguishable, redefined for dark); identity first */
     --pos-chart-1: #574bc4;
@@ -5310,6 +5311,29 @@ a.pos-adm-stat:focus-visible { outline: 2px solid var(--pos-hero-text); outline-
     color: var(--pos-tone, var(--pos-primary)); background: var(--pos-tone-bg, var(--pos-surface)); }
 .pos-edu-goes::before { content: '→ '; }
 .pos-edu-band-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-3); }
+
+/* In-page lists for native dropdowns (resources/js/select-list.js): what opens when a <select> is pressed on a mouse or
+   touchpad device, instead of the browser's popup window (which can close on its own under Linux/Wayland). Above
+   modals and drawers; a filter line with a count for long lists; the chosen option ticked, the active one washed. */
+.pos-sel-pop { position: fixed; z-index: var(--pos-z-select); display: grid; min-width: 12rem; max-width: min(36rem, calc(100vw - 16px)); padding: 4px;
+    border-radius: var(--pos-radius-md); background: var(--pos-surface); box-shadow: var(--pos-shadow-3), inset 0 0 0 1px var(--pos-border);
+    font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); color: var(--pos-text); animation: pos-fade-up var(--pos-dur-1) var(--pos-ease) backwards; }
+.pos-sel-filter { display: flex; align-items: baseline; justify-content: space-between; gap: var(--pos-space-3); margin: 0 0 4px; padding: 6px 10px;
+    border-bottom: 1px solid var(--pos-border); font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-muted); }
+.pos-sel-filter.is-typed > span:first-child { font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-sel-count { flex: none; font-variant-numeric: tabular-nums; }
+.pos-sel-list { max-height: var(--pos-sel-max, 20rem); margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.pos-sel-group { padding: 8px 10px 2px; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); font-weight: var(--pos-fw-semibold);
+    letter-spacing: var(--pos-tracking-label); text-transform: uppercase; color: var(--pos-text-muted); }
+.pos-sel-opt { display: flex; align-items: center; gap: var(--pos-space-2); padding: 7px 10px; border-radius: var(--pos-radius-sm); cursor: pointer; overflow-wrap: anywhere; }
+.pos-sel-opt.is-active { background: var(--pos-primary-soft); color: var(--pos-primary-strong); }
+.pos-sel-opt.is-placeholder { color: var(--pos-text-muted); }
+.pos-sel-opt[aria-selected='true'] { font-weight: var(--pos-fw-semibold); }
+.pos-sel-opt[aria-selected='true']::after { content: ''; flex: none; width: 16px; height: 16px; margin-inline-start: auto; background: var(--pos-primary);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.pos-sel-opt[aria-disabled='true'] { color: var(--pos-text-disabled); cursor: default; }
+.pos-sel-empty { padding: 8px 10px; color: var(--pos-text-muted); }
 
 /* ------------------------------------------------------------------ V. Employee 360: overview cards that open, and the Documents / Letters folders
    (workspace.blade.php cards → ViewEmployee::cardLinks; employees/documents-folder and letters-folder in a drawer) */

@@ -433,17 +433,20 @@ if (want('docs')) {
     await shot(s, p, 'hr-admin/50-doc-02-uploaded-pending', { ...D, screen: 'Employee 360 › Documents',
         action: 'Submit', expected: 'The document is listed as Pending verification with Download, Verify and Reject',
         callouts: [{ loc: row, n: 1, label: 'Uploaded document' }, { loc: row.locator('.fi-badge'), n: 2, label: 'Pending verification' }, { loc: row.getByRole('button', { name: 'Verify' }), n: 3, label: 'Verify' }] });
-    // The uploader tries to verify their own upload.
+    // The uploader cannot verify their own upload: Verify and Reject are switched off with the reason (since 2 Dec 2026;
+    // before, the click ended on a server error). Point at Verify so the reason shows; nothing is clicked.
     await closeToasts(p);
-    await row.getByRole('button', { name: 'Verify' }).click(); await idle(p, 1500);
-    if (await p.locator('.fi-modal-window:visible').count()) { await modal(p).getByRole('button', { name: /Submit|Confirm|Verify/ }).last().click(); await idle(p, 2000); }
-    await p.evaluate(() => { const f = document.querySelector('#livewire-error iframe'); f?.contentWindow?.scrollTo(0, 0); });
-    const t1 = await toasts(p);
-    console.log('    self-verify toast', t1.slice(0, 1));
+    await p.evaluate((y) => window.scrollBy(0, y - 240), (await tbl.boundingBox()).y); await idle(p, 600);
+    const own = row.getByRole('button', { name: 'Verify' });
+    await own.hover({ force: true }); await p.waitForTimeout(1200);
+    const tip = p.locator('.tippy-box:visible, [role=tooltip]:visible').filter({ hasText: /You uploaded this document/ });
+    const tipText = (await tip.allInnerTexts().catch(() => [])).join(' / ').trim();
+    console.log('    self-verify: verify disabled', await own.isDisabled().catch(() => '?'), '· reason', tipText || '(none shown)');
+    const tb = await tbl.boundingBox();
     await shot(s, p, 'security-compliance/50-doc-03-uploader-cannot-verify', { ...D, deck: [3, 8, 7], workflow: 'Separation of duties: document verification', screen: 'Employee 360 › Documents',
-        action: 'The person who uploaded the document tries to verify it', expected: 'Refused, but as an unhandled error: Internal Server Error — RuntimeException "The person who uploaded a document cannot verify it." (local debug page; production shows a generic server-error dialog). Nothing is changed.',
-        note: 'Separation of duties works (Documents::review); the refusal is not caught and shown as a message, so users see a server error. Not in documentation-gaps F1–F46.' });
-    await p.evaluate(() => { const d = document.getElementById('livewire-error'); if (d) { try { d.close(); } catch {} d.remove(); } });
+        action: 'The person who uploaded the document points at Verify', expected: `Verify and Reject are switched off for the uploader, with the reason${tipText ? ` "${tipText}"` : ''}; another HR person verifies it`,
+        clip: { x: Math.max(0, tb.x - 24), y: tb.y - 16, width: 1440 - Math.max(0, tb.x - 24), height: Math.min(tb.height + 32, 1100 - (tb.y - 16)) },
+        callouts: [{ loc: own, n: 1, label: 'Verify (switched off)' }, { loc: row.getByRole('button', { name: 'Reject' }), n: 2, label: 'Reject (switched off)' }, ...(tipText ? [{ loc: tip.first(), n: 3, label: 'The reason' }] : [])] });
     await p.close();
     // A second HR person verifies it.
     const h = await open(s, 'hr', `/admin/employees/${TANVI}`);

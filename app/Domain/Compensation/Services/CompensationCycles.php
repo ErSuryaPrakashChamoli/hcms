@@ -596,6 +596,6 @@ final class CompensationCycles
                 return;
             }
         }
-        throw new CompensationRuleViolation('This needs '.implode(' or ', $permissions).'.');
+        throw new CompensationRuleViolation('This needs '.PermissionName::anyOf($permissions).'.');
     }
 }

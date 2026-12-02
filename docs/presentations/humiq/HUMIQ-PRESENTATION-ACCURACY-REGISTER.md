@@ -5,6 +5,8 @@ the product changes. **Prepared:** 21 October 2026, application commit `72c96a73
 `feature/oct_20_humiq_phase_1`), training database `hcm_training_showcase` (fictional data). **Updated:** 1 December
 2026, after every screenshot was recaptured from the renamed product (HumIQ) on a freshly seeded disposable
 `hcm_training_showcase` database; rows below were re-checked against the new pictures (fixed defects are marked FIXED).
+**Updated:** 2 December 2026, after that day's application fixes: F44 and the document self-verify error re-captured
+(rows C9, D3), and the Deck 4 / Deck 6 form pictures with stale callout boxes re-shot with numbered callouts.
 
 Every material claim in the 12 decks is listed here with its evidence. Screenshot evidence refers to files in
 `screenshots/` (details in `SCREENSHOT-INVENTORY.md`). "Code" means the claim was confirmed by reading the named file at
@@ -76,7 +78,7 @@ AVAILABLE ONLY AFTER CONFIGURATION · DISABLED BY SAFETY OR COMMERCIAL GATES · 
 | C6 | Only a Tenant Super Admin edits role permissions; for a Tenant HR Admin the Roles list is read only and rows do not open (F5) | VERIFIED IN RUNNING APPLICATION | `security-compliance/85-acc-08-role-readonly-hr-admin`, `85-acc-09-role-permissions-edit` | 4, 7, 8 |
 | C7 | Sensitive fields need *.sensitive.* permissions and are masked and encrypted | IMPLEMENTED BUT NOT VERIFIED END-TO-END (configuration and code; masking not shown with real identifiers) | Code: `config/humiq.php` `data_classification`; ArchitectureTest "masks every highly sensitive attribute" | 3, 8, 10 |
 | C8 | Audit events are append-only and hash-chained; the event page has Who and where and Integrity sections (collapsed in the current captures) | VERIFIED IN RUNNING APPLICATION (chain verified: B19) | `security-compliance/80-ins-11`, `80-ins-11b`; Code: ImmutableBuilder / AuditRecorder | 8, 9, 10, 12 |
-| C9 | The document uploader cannot verify the same document | VERIFIED IN RUNNING APPLICATION (rule); INCOMPLETE (shown as a server error) | `security-compliance/50-doc-03-uploader-cannot-verify` | 3, 7, 8, 11 |
+| C9 | The document uploader cannot verify the same document: Verify and Reject are switched off for the uploader, with the reason "You uploaded this document, so someone else verifies it." | VERIFIED IN RUNNING APPLICATION (re-captured 2 Dec 2026; the earlier server error is FIXED) | `security-compliance/50-doc-03-uploader-cannot-verify`; Code: `DocumentsRelationManager` (verify / reject disabled for the uploader), `Documents::review` | 3, 7, 8, 11 |
 | C10 | Every queued job carries its tenant (TenantAwareJob) | IMPLEMENTED BUT NOT VERIFIED END-TO-END (architecture test; no worker runs locally) | `ArchitectureTest` "makes every queued job tenant-aware" | 10 |
 | C11 | Workflow instances keep the version they started on | IMPLEMENTED BUT NOT VERIFIED END-TO-END | Doc: architecture contract §8; versions screen `client-onboarding/85-wf-03` | 4, 10 |
 | C12 | Statutory rates are data, never PHP; payroll consumes attendance and leave outputs | IMPLEMENTED BUT NOT VERIFIED END-TO-END | `ArchitectureTest` "makes payroll consume attendance and leave outputs…" | 10 |
@@ -93,7 +95,7 @@ AVAILABLE ONLY AFTER CONFIGURATION · DISABLED BY SAFETY OR COMMERCIAL GATES · 
 |---|---|---|---|---|
 | D1 | F25: employee import Map columns failed ("Undefined variable $svc") | FIXED (1 Dec 2026: mapping saves; the whole flow runs) | `hr-admin/75-imp-06-mapped` to `75-imp-10`; `client-onboarding/90-onb-93-import-mapped` to `96` | 3, 4, 7, 11 |
 | D2 | F38: Leave requests › Apply on behalf server error | FIXED (1 Dec 2026: Apply on behalf opens the leave wizard, per the recapture log) | `hr-admin/55-lv-09` to `55-lv-12` | 3, 7, 11 |
-| D3 | F44: report builder: the dataset's fields can now be chosen, but Group by offers only "No grouping (list rows)" | INCOMPLETE (partly fixed) | `analytics/80-ins-08-report-builder-f44` | 4, 7, 9, 11, 12 |
+| D3 | F44: report builder field lists (Filters, Group by, aggregation field, Chart axis and value, Sort by) were empty | FIXED (2 Dec 2026: on Leave requests they list the dataset's fields; grouped by Department with Sum of Days; filled, not saved) | `analytics/80-ins-08-report-builder-grouping` | 4, 7, 9, 11, 12 |
 | D4 | F45: Executive role has no dataset permission; dashboards show "You cannot report on the … dataset." | AVAILABLE ONLY AFTER CONFIGURATION | `analytics/80-ins-20-dashboard-executive-f45` | 9, 12 |
 | D5 | F26: History tabs raised a lazy-loading error outside production | NOT SEEN AGAIN (1 Dec 2026: payroll run History works; Users › Edit after Create user shows no error; the 360 Records view was replaced) | `hr-admin/60-pay-10-run-history`, `client-onboarding/90-onb-57` | 3 |
 | D6 | F18: notification rules cannot be created or deleted from the screen | INCOMPLETE | `client-onboarding/90-onb-84-notification-rules` | 4, 7 |

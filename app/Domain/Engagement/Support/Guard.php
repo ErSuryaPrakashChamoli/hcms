@@ -5,6 +5,7 @@ namespace App\Domain\Engagement\Support;
 use App\Domain\Engagement\Exceptions\EngagementRuleViolation;
 use App\Domain\Identity\Enums\UserStatus;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 
 /** Phase 13: permission checks and approver lookup shared by engagement and communication services. */
 final class Guard
@@ -19,7 +20,7 @@ final class Guard
                 return $actor;
             }
         }
-        throw new EngagementRuleViolation('This needs '.implode(' or ', $permissions).'.');
+        throw new EngagementRuleViolation('This needs '.PermissionName::anyOf($permissions).'.');
     }
 
     /** Separation of duties: whoever prepared it never decides it. */

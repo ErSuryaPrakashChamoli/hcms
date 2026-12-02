@@ -24,4 +24,40 @@ final class PermissionName
     {
         return 'the '.self::of($key).' permission';
     }
+
+    /**
+     * Any one of several permissions in a sentence: the “…” permission, or one of the permissions “…” or “…”.
+     *
+     * @param  iterable<string>  $keys
+     */
+    public static function anyOf(iterable $keys): string
+    {
+        return self::listed($keys, ' or ', 'one of the permissions ');
+    }
+
+    /**
+     * Every one of several permissions in a sentence: the “…” permission, or the permissions “…” and “…”.
+     *
+     * @param  iterable<string>  $keys
+     */
+    public static function allOf(iterable $keys): string
+    {
+        return self::listed($keys, ' and ', 'the permissions ');
+    }
+
+    /** @param  iterable<string>  $keys */
+    private static function listed(iterable $keys, string $last, string $several): string
+    {
+        $keys = array_values(array_unique([...$keys]));
+        if ($keys === []) {
+            return 'a permission';
+        }
+        if (count($keys) === 1) {
+            return self::phrase($keys[0]);
+        }
+        $names = array_map(self::of(...), $keys);
+        $tail = array_pop($names);
+
+        return $several.($names === [] ? $tail : implode(', ', $names).$last.$tail);
+    }
 }

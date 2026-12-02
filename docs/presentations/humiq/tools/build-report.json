@@ -5,7 +5,7 @@
     "slides": 43,
     "screenshots": 10,
     "warnings": [],
-    "built_at": "2026-12-01T03:55:59.998Z"
+    "built_at": "2026-12-02T09:28:48.962Z"
   },
   "11": {
     "file": "11-HumIQ-Implementation-UAT-and-Go-Live-Checklist.pptx",
@@ -13,7 +13,7 @@
     "slides": 46,
     "screenshots": 21,
     "warnings": [],
-    "built_at": "2026-12-01T03:56:01.026Z"
+    "built_at": "2026-12-02T09:28:50.203Z"
   },
   "12": {
     "file": "12-HumIQ-Reporting-and-Analytics-Training.pptx",
@@ -21,7 +21,7 @@
     "slides": 38,
     "screenshots": 29,
     "warnings": [],
-    "built_at": "2026-12-01T03:56:02.567Z"
+    "built_at": "2026-12-02T09:28:52.172Z"
   },
   "04": {
     "file": "04-HumIQ-Client-Onboarding-and-Implementation-Playbook.pptx",
@@ -29,7 +29,7 @@
     "slides": 132,
     "screenshots": 103,
     "warnings": [],
-    "built_at": "2026-12-01T03:55:50.022Z"
+    "built_at": "2026-12-02T09:28:39.043Z"
   },
   "03": {
     "file": "03-HumIQ-HR-Administrator-Training.pptx",
@@ -37,7 +37,7 @@
     "slides": 135,
     "screenshots": 154,
     "warnings": [],
-    "built_at": "2026-12-01T03:55:42.397Z"
+    "built_at": "2026-12-02T09:28:31.305Z"
   },
   "05": {
     "file": "05-HumIQ-Platform-Administrator-Training.pptx",
@@ -45,7 +45,7 @@
     "slides": 42,
     "screenshots": 35,
     "warnings": [],
-    "built_at": "2026-12-01T03:55:52.332Z"
+    "built_at": "2026-12-02T09:28:41.371Z"
   },
   "06": {
     "file": "06-Markedge-Internal-HumIQ-Operations.pptx",
@@ -53,7 +53,7 @@
     "slides": 25,
     "screenshots": 18,
     "warnings": [],
-    "built_at": "2026-12-01T03:55:53.604Z"
+    "built_at": "2026-12-02T09:28:42.651Z"
   },
   "08": {
     "file": "08-HumIQ-Security-Governance-and-Compliance.pptx",
@@ -61,15 +61,15 @@
     "slides": 43,
     "screenshots": 34,
     "warnings": [],
-    "built_at": "2026-12-01T03:55:58.039Z"
+    "built_at": "2026-12-02T09:28:46.494Z"
   },
   "07": {
     "file": "07-HumIQ-Troubleshooting-and-Support-Playbook.pptx",
     "title": "Troubleshooting and Support Playbook",
-    "slides": 49,
+    "slides": 50,
     "screenshots": 26,
     "warnings": [],
-    "built_at": "2026-12-01T03:55:55.816Z"
+    "built_at": "2026-12-02T09:28:44.551Z"
   },
   "01": {
     "file": "01-HumIQ-Employee-User-Training.pptx",
@@ -77,7 +77,7 @@
     "slides": 72,
     "screenshots": 73,
     "warnings": [],
-    "built_at": "2026-12-01T03:55:31.276Z"
+    "built_at": "2026-12-02T09:28:21.011Z"
   },
   "02": {
     "file": "02-HumIQ-Manager-Self-Service-Training.pptx",
@@ -85,7 +85,7 @@
     "slides": 38,
     "screenshots": 34,
     "warnings": [],
-    "built_at": "2026-12-01T03:55:32.792Z"
+    "built_at": "2026-12-02T09:28:23.150Z"
   },
   "09": {
     "file": "09-HumIQ-Executive-and-Client-Demo.pptx",
@@ -93,6 +93,6 @@
     "slides": 31,
     "screenshots": 25,
     "warnings": [],
-    "built_at": "2026-12-01T03:55:59.204Z"
+    "built_at": "2026-12-02T09:28:47.897Z"
   }
 }

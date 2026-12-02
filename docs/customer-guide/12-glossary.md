@@ -39,7 +39,7 @@ Plain-English meanings of the words used in HumIQ and in this handbook.
 | **Establishment** | A place of business registered under a statutory scheme (for example an EPF establishment). Statutory registrations attach to establishments. |
 | **Exception (attendance)** | A day whose attendance needs attention: a missed punch, late arrival, absence without leave, and so on. |
 | **Feature flag** | A switch your administrator uses to turn a feature on or off for the organisation. |
-| **Final settlement (full & final)** | The last payment calculation when someone leaves: last month's pay, leave encashment, recoveries and manual lines. Gratuity is not calculated today. |
+| **Final settlement (full & final)** | The last payment calculation when someone leaves: last month's pay, leave encashment, gratuity, recoveries and manual lines. Gratuity is added by itself only once its statutory rule is verified; until then it is shown as a provisional amount to add by hand. |
 | **Grade / level** | Bands that group jobs by seniority and pay range. |
 | **Grievance** | A confidential complaint raised by an employee; only the assigned handlers can see the case and every view is recorded. |
 | **Headcount plan** | A plan of how many positions an organisation intends to have, with versions and scenarios. |

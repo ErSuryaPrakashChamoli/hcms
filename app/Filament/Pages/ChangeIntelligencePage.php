@@ -86,7 +86,11 @@ class ChangeIntelligencePage extends Page implements HasTable
                     Select::make('module')->options(fn () => AuditEvent::query()->distinct()->orderBy('module')->pluck('module', 'module')->all()),
                     Select::make('action')->multiple()->options(collect(AuditAction::cases())->mapWithKeys(fn (AuditAction $a) => [$a->value => $a->label()])->all()),
                     DatePicker::make('from'), DatePicker::make('to'),
-                    TextInput::make('source')->placeholder('admin_control_centre, api:…, console'),
+                    // Where a change came from, by name (the box asked for internal values: admin_control_centre, api:…, console).
+                    Select::make('source')->label('Made through')->placeholder('Anywhere')->options([
+                        'admin_control_centre' => 'The HumIQ screens', 'web' => 'Other web pages', 'api' => 'The API (an API key)',
+                        'console' => 'Scheduled jobs and commands', 'anonymous' => 'Anonymous submissions',
+                    ]),
                     TextInput::make('correlation_id')->label('Correlation / request id'),
                     TextInput::make('operation_id'),
                     TextInput::make('entity_id')->label('Record id'),

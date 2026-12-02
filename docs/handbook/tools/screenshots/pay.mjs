@@ -286,7 +286,7 @@ if (want('16')) try {
   const page = await open(s, 'admin', '/admin/statutory-registrations', { width: 1440, height: 1000 });
   // At 1440 px the table scrolls sideways: scroll it to its last columns (Verification) and point at the Verify icon, so
   // its tooltip shows the action's name.
-  await page.locator('main .fi-ta-content').first().evaluate((e) => { e.scrollLeft = e.scrollWidth; });
+  await page.locator('main .fi-ta-content-ctn').first().evaluate((e) => { e.scrollLeft = e.scrollWidth; });
   await settle(page, 600);
   await page.getByRole('button', { name: 'Verify' }).first().hover();
   await page.waitForTimeout(900);

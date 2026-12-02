@@ -1,4 +1,4 @@
-// Insights and analytics (Deck 12): analytics pages, dashboards, reports (run + export EXECUTED), report builder (F44),
+// Insights and analytics (Deck 12): analytics pages, dashboards, reports (run + export EXECUTED), report builder (grouping; F44 fixed 2 Dec 2026),
 // audit/change history, AI interactions, Ask HumIQ (one question EXECUTED). Disposable training database.
 import { start, open, go, shot, finish, idle, toasts, closeToasts, cancelModal } from './lib.mjs';
 import { mkdirSync } from 'node:fs';
@@ -65,25 +65,28 @@ await step('report builder', async () => {
     await adm.locator('[id="form.dataset"]').click(); await idle(adm, 800);
     const dsOpts = adm.locator('.fi-select-input-option:visible, [role=option]:visible');
     const opts = (await dsOpts.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
-    await dsOpts.filter({ hasText: /Leave/ }).first().click().catch(async () => dsOpts.first().click());
+    await dsOpts.filter({ hasText: /^\s*Leave requests/ }).first().click().catch(async () => dsOpts.filter({ hasText: /Leave/ }).first().click());
     await idle(adm, 2000);
     for (const f of ['Department', 'Leave type', 'Days', 'Status']) await adm.locator('main').getByLabel(f, { exact: true }).check({ force: true }).catch(() => console.log('    no field', f));
     await idle(adm, 800);
     await next();   // 03 Filters
     await next();   // 04 Grouping & aggregation
+    // F44 fixed on 2 Dec 2026: Group by (and the filter, chart and sort fields) list the dataset's fields.
     const gb = adm.locator('[id="form.definition.group_by"]');
-    let groupOpts = [];
-    if (await gb.count()) {
-        if (await gb.evaluate((e) => e.tagName) === 'SELECT') groupOpts = (await gb.locator('option').allInnerTexts()).map((t) => t.trim()).filter((t) => t && !/Select an option|No grouping/.test(t));
-        else { await gb.click(); await idle(adm, 800); groupOpts = (await adm.locator('.fi-select-input-option:visible, [role=option]:visible').allInnerTexts()).map((t) => t.trim()).filter((t) => t && !/No options|No grouping/i.test(t)); await adm.keyboard.press('Escape'); }
-    }
+    const groupOpts = (await gb.locator('option').allInnerTexts()).map((t) => t.trim()).filter((t) => t && !/Select an option|No grouping/.test(t));
+    await gb.selectOption({ label: 'Department' }); await idle(adm, 1500);
+    const fn = adm.locator('select[id^="form.definition.aggregations."][id$=".fn"]').first();
+    await fn.selectOption({ label: 'Sum' }); await idle(adm, 1500);
+    await adm.locator('select[id^="form.definition.aggregations."][id$=".field"]').first().selectOption({ label: 'Days' }); await idle(adm, 800);
+    await adm.locator('input[id^="form.definition.aggregations."][id$=".label"]').first().fill('Leave days'); await idle(adm, 800);
+    const agg = adm.locator('main li, main .fi-fo-repeater-item').filter({ has: fn }).last();
     console.log('    datasets:', opts.length, 'group options:', groupOpts.length);
-    await adm.evaluate(() => window.scrollTo(0, 0)); await idle(adm, 400);
-    await shot(s, adm, 'analytics/80-ins-08-report-builder-f44', { ...R, deck: [12, 7], workflow: 'Report builder', screen: 'Insights › Analytics › Reports › New report › 04 Grouping & aggregation',
-        action: 'Choose a dataset on step 2, then open Grouping & aggregation',
-        expected: `Observed: the dataset's fields can be chosen on step 2, but Group by offers ${groupOpts.length ? groupOpts.length + ' field(s)' : 'only No grouping (list rows)'}${groupOpts.length ? '' : ', so a report cannot be grouped yet'}`,
-        status: groupOpts.length ? 'VERIFIED IN RUNNING APPLICATION' : 'INCOMPLETE', note: groupOpts.length ? '' : 'Known defect F44, now partly fixed: the Fields list works, the Group by list stays empty. Nothing was saved.',
-        callouts: [{ loc: gb, n: 1, label: groupOpts.length ? 'Group by' : 'Group by: no fields' }] });
+    await adm.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0); }); await idle(adm, 400);
+    await shot(s, adm, 'analytics/80-ins-08-report-builder-grouping', { ...R, deck: [12, 7], workflow: 'Report builder', screen: 'Insights › Analytics › Reports › New report › 04 Grouping & aggregation',
+        action: 'Choose the Leave requests dataset and four fields, then on Grouping & aggregation group by Department and add Sum of Days',
+        expected: `Group by lists the dataset's fields (${groupOpts.length} for Leave requests); each aggregation per group takes a function (Count, Sum, Average, Minimum, Maximum), a field and a label`,
+        status: groupOpts.length ? 'VERIFIED IN RUNNING APPLICATION' : 'INCOMPLETE', note: groupOpts.length ? 'Opened and filled, not saved.' : 'Group by lists no fields (defect F44 back?). Nothing was saved.',
+        callouts: [{ loc: gb, n: 1, label: 'Group by: Department' }, { loc: agg, n: 2, label: 'Aggregation: Sum of Days' }, { loc: adm.getByRole('button', { name: /Add to aggregations/ }), n: 3, label: 'Add another aggregation' }] });
 });
 await step('dashboard builder', async () => {
     await go(adm, '/admin/dashboards');

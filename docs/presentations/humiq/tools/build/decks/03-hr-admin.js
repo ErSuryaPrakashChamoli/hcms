@@ -115,12 +115,14 @@ module.exports = (lib) => {
     d.section(5, 'Employee documents', 'Upload by one person, verification by another.');
     shot(H('50-doc-01-upload-form'), { title: 'Upload a document', eyebrow: 'Documents', steps: ['Document type.', 'Title (defaults to the type name).', 'File.', 'Next.'], result: 'Employee 360 › Documents › Upload: two steps, Details then Review, where you give the reason and Submit. Issued on and Expires on are optional.' });
     shot(H('50-doc-02-uploaded-pending'), { title: 'Pending verification', eyebrow: 'Documents', steps: ['The uploaded document.', 'Category of its type (Education).', 'Verify.'], result: '"Document uploaded": status Pending, with Download, Verify, Reject and Delete.' });
-    shot('security-compliance/50-doc-03-uploader-cannot-verify', { title: 'The uploader cannot verify', eyebrow: 'Documents', status: 'INCOMPLETE', steps: [],
-        result: 'The rule holds ("The person who uploaded a document cannot verify it.") but it surfaces as a server error instead of a message. Nothing is changed. Ask a second HR person to verify.', notes: `${DEBUG}\nFINDING (first seen 21 Oct 2026, still present on 1 Dec 2026): separation of duties works, but the refusal is an unhandled RuntimeException rather than a notification.` });
+    shot('security-compliance/50-doc-03-uploader-cannot-verify', { title: 'The uploader cannot verify', eyebrow: 'Documents', place: { 1: 'belowL', 2: 'below' },
+        steps: ['Verify is switched off for the person who uploaded the document.', 'Reject too.', 'Point at it for the reason: "You uploaded this document, so someone else verifies it."'],
+        result: 'Separation of duties: a second HR person with document verification verifies or rejects it. (Kavya uploaded the degree certificate again here, so it is version 2, pending; version 1 is archived.)',
+        notes: 'SAY: Whoever uploads a document never verifies it. HumIQ switches Verify and Reject off for the uploader and says why; another HR person checks the document against the original.\nEVIDENCE: re-captured 2 Dec 2026 (security-compliance/50-doc-03-uploader-cannot-verify), Kavya Menon (Tenant HR Admin). Until 2 Dec 2026 the click ended on a server error; that defect is fixed. The same rule is enforced on the server (Documents::review).' });
     cmp({ title: 'A second HR person verifies', eyebrow: 'Documents',
         left: { label: 'Verify', img: H('50-doc-04-verify-confirm'), callouts: false, caption: 'Neha Kapoor (HR Manager) verifies a document Kavya uploaded.' },
         right: { label: 'Verified', tone: 'good', img: H('50-doc-05-verified'), callouts: false, caption: 'Status Verified, with who verified it.' },
-        notes: 'KNOWN ISSUE (still open): when the uploader tries to verify their own document, the rule holds but the refusal appears as a server error (previous slide).' });
+        notes: 'SAY: The uploader saw Verify switched off (previous slide); Neha, a different HR person, verifies.' });
 
     // ---- 6. Attendance
     d.section(6, 'Attendance administration', 'Punches become records when the day is processed.');
