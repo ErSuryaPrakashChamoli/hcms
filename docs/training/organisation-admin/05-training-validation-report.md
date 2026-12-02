@@ -1,6 +1,6 @@
 # HumIQ Organisation Administrator: training validation report
 
-**Generated:** 2026-12-01 by `tools/build/registers.js`.
+**Generated:** 2026-12-02 by `tools/build/registers.js`.
 **For:** the people who maintain and review the HumIQ Organisation Administrator training. What was checked, how, and what remains open.
 
 ## Deliverable
@@ -45,7 +45,7 @@
 
 - Rail sections: 9. Navigation modules: 322. Screens inventoried: 440. Forms (new/edit): 104.
 - Actions seen on screens (header, toolbar, row): 1354. Workflows/procedures documented: 237.
-- Screenshots: 552. Slides: 1662.
+- Screenshots: 551. Slides: 1662.
 - Screens that did not open for the administrator: communication/announcements--edit, services/articles--edit.
 
 ## Method

@@ -1,6 +1,6 @@
 # HumIQ Organisation Administrator: screenshot register
 
-**Generated:** 2026-12-01 by `tools/build/registers.js`.
+**Generated:** 2026-12-02 by `tools/build/registers.js`.
 **For:** the people who maintain and review the HumIQ Organisation Administrator training. Every screenshot in the package: what it shows, where it was taken, and its callouts.
 
 All screenshots are genuine captures of HumIQ, signed in as the organisation administrator of the fictional example organisation (Demo Group) on a disposable training database. Personal identifiers (PAN, Aadhaar/UAN, bank account numbers, mobile numbers, personal e-mail addresses) are masked in the page before capture. No screen is edited or generated.
@@ -82,7 +82,7 @@ All screenshots are genuine captures of HumIQ, signed in as the organisation adm
 | `screenshots/admin/workforce-reasons.png` | M04 | Workforce reasons | Admin › Setup › Workforce reasons | index | 2160 × 1350 | 4 | 2026-11-30 |
 | `screenshots/communication/announcements.png` | M21 | Announcements | Communication › Messaging › Announcements | index | 2160 × 1350 | 7 | 2026-11-30 |
 | `screenshots/communication/announcements--create.png` | M21 | New announcement | Communication › Messaging › Announcements | create | 2160 × 1722 | 13 | 2026-11-30 |
-| `screenshots/communication/announcements--edit.png` | M21 | This page is not available to you | Communication › Messaging › Announcements | edit | 2160 × 1350 | 0 | 2026-12-01 |
+| `screenshots/communication/announcements--edit.png` | M21 | This page is not available to you | Communication › Messaging › Announcements | edit | 2160 × 1350 | 0 | 2026-12-02 |
 | `screenshots/communication/audiences.png` | M21 | Audiences | Communication › Engagement › Audiences | index | 2160 × 1350 | 4 | 2026-11-30 |
 | `screenshots/communication/audiences--create.png` | M21 | New audience | Communication › Engagement › Audiences | create | 2160 × 1350 | 6 | 2026-11-30 |
 | `screenshots/communication/badges.png` | M21 | Badges | Communication › Engagement › Badges | index | 2160 × 1350 | 7 | 2026-11-30 |
@@ -420,7 +420,7 @@ All screenshots are genuine captures of HumIQ, signed in as the organisation adm
 | `screenshots/people/workforce-uploads.png` | M07 | Workforce uploads | People › Lifecycle › Workforce uploads | index | 2160 × 1350 | 3 | 2026-11-30 |
 | `screenshots/services/articles.png` | M20 | Articles | Services › Knowledge › Articles | index | 2160 × 1350 | 7 | 2026-11-30 |
 | `screenshots/services/articles--create.png` | M20 | New article | Services › Knowledge › Articles | create | 2160 × 1656 | 8 | 2026-11-30 |
-| `screenshots/services/articles--edit.png` | M20 | This page is not available to you | Services › Knowledge › Articles | edit | 2160 × 1350 | 0 | 2026-12-01 |
+| `screenshots/services/articles--edit.png` | M20 | This page is not available to you | Services › Knowledge › Articles | edit | 2160 × 1350 | 0 | 2026-12-02 |
 | `screenshots/services/articles--view.png` | M20 | Leave policy | Services › Knowledge › Articles | view | 2160 × 1350 | 0 | 2026-11-30 |
 | `screenshots/services/cases.png` | M20 | Cases | Services › Grievances › Cases | index | 2160 × 1350 | 6 | 2026-11-30 |
 | `screenshots/services/cases--view.png` | M20 | GRV-2026-00001 | Services › Grievances › Cases | view | 2160 × 1350 | 6 | 2026-11-30 |
@@ -473,7 +473,6 @@ All screenshots are genuine captures of HumIQ, signed in as the organisation adm
 | `screenshots/flows/employee360/06-documents.png` | M07 | Employee 360: Documents | People › Directory › an employee › Documents | flow step | | 8 | 2026-11-30 |
 | `screenshots/flows/m01-command-empty/01-search-open.png` | M01 | Search (Ctrl K): recent and suggested | Top bar › Search | flow step | | 0 | 2026-11-30 |
 | `screenshots/flows/m01-shortcuts/01-keyboard-shortcuts.png` | M01 | Keyboard shortcuts | Press ? anywhere | flow step | | 0 | 2026-11-30 |
-| `screenshots/flows/m01-ask/01-ask-peopleos.png` | M01 | Ask PeopleOS | Rail › Ask PeopleOS | flow step | | 0 | 2026-11-16 |
 | `screenshots/flows/m01-view-as/01-view-as-payroll.png` | M01 | Home viewed as Payroll | Home › View as › Payroll | flow step | | 4 | 2026-11-30 |
 | `screenshots/flows/m01-view-as/02-view-as-people-operations.png` | M01 | Home viewed as People operations | Home › View as › People operations | flow step | | 0 | 2026-11-30 |
 | `screenshots/flows/m01-view-as/03-view-as-company.png` | M01 | Home viewed as Company | Home › View as › Company | flow step | | 0 | 2026-11-30 |
