@@ -260,8 +260,9 @@ it('will not switch ESI on for a salary whose wages under the Codes are above th
 
     expect($result)->toBeNull()->and(CompensationChange::query()->count())->toBe($changes)
         ->and(EmployeeStatutoryDetail::query()->where('employee_id', $above->id)->value('esic_applicable'))->not->toBeTrue();
-    expect(collect(session()->get('filament.notifications', []))->pluck('title')->all())->toContain('Salary not proposed')
-        ->and(collect(session()->get('filament.notifications', []))->pluck('body')->implode(' '))->toContain('ESI cannot be switched on for this salary');
+    $notices = collect(waitingNotices());
+    expect($notices->pluck('title')->all())->toContain('Salary not proposed')
+        ->and($notices->pluck('body')->implode(' '))->toContain('ESI cannot be switched on for this salary');
 });
 
 it('lets the salary change wizard pick the state from a list, shows PT and LWF as not applicable where the state has none, and locks ESI above the ceiling', function () {

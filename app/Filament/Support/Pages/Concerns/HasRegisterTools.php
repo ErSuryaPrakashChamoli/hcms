@@ -66,6 +66,9 @@ trait HasRegisterTools
 
     public function mountHasRegisterTools(): void
     {
+        // Read before the table is built (booted), because building it writes the filters to the session. The key is
+        // asked of the table (Filament 5.12), so a bare one stands in until then.
+        $this->table ??= $this->makeTable();
         $this->posFreshOpen = ! session()->has($this->getTableFiltersSessionKey());
     }
 

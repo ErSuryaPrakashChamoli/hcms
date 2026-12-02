@@ -7,10 +7,10 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "filament/filament": "^5.8",
-        "laravel/framework": "^13.17",
+        "filament/filament": "^5.12.1",
+        "laravel/framework": "^13.40",
         "laravel/tinker": "^3.0",
-        "league/csv": "^9.28",
+        "league/csv": "^9.29.1",
         "league/flysystem-aws-s3-v3": "^3.0",
         "mpdf/mpdf": "^8.3",
         "openspout/openspout": "^4.32"

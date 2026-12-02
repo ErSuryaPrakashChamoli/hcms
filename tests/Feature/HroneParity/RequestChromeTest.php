@@ -394,7 +394,7 @@ it('keeps "Notify others" off by default; switched on for a type, informs collea
 it('adds the follow-ups to the success message of one\'s own request only', function () {
     $leave = rq2Leave($this->asha);
     RequestChrome::confirmed('leave', $leave, 'Leave requested: 1.0 day(s)');
-    $sent = collect(session('filament.notifications'))->last();
+    $sent = collect(waitingNotices())->last();
     expect($sent['title'])->toBe('Leave requested: 1.0 day(s)')
         ->and(collect($sent['actions'])->pluck('name')->all())->toBe(['followRequest', 'raiseAnother', 'myRequests']);
 

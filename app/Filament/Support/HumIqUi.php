@@ -7,17 +7,11 @@ use App\Filament\Support\Actions\PeopleAction;
 use App\Filament\Support\Actions\PeopleBulkAction;
 use App\Filament\Support\Actions\PeopleCreateAction;
 use App\Filament\Support\Actions\PeopleEditAction;
-use App\Filament\Support\Forms\PeopleDatePicker;
-use App\Filament\Support\Forms\PeopleDateTimePicker;
-use App\Filament\Support\Forms\PeopleTimePicker;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\TimePicker;
 use Filament\Schemas\Components\Wizard;
 use Filament\Schemas\Components\Wizard\Step;
 use Filament\Support\Enums\IconPosition;
@@ -76,12 +70,6 @@ final class HumIqUi
         EditAction::configureUsing(fn (EditAction $action) => $action->slideOver()
             ->modalContentFooter(fn (EditAction $action) => $action->isWizard() ? null : view('filament.shell.form-review', ['mode' => 'edit', 'createLabel' => 'Create'])));
         ViewAction::configureUsing(fn (ViewAction $action) => $action->slideOver());
-
-        // Date and time pickers keep Filament's behaviour with an accessible trigger (Filament builds fields
-        // through the container, so the subclasses apply everywhere without touching a form).
-        app()->bind(DatePicker::class, PeopleDatePicker::class);
-        app()->bind(DateTimePicker::class, PeopleDateTimePicker::class);
-        app()->bind(TimePicker::class, PeopleTimePicker::class);
 
         // An empty table shows an empty tray, not Filament's default cross (it read as an error); a resource's own icon wins.
         FilamentIcon::register([TablesIconAlias::EMPTY_STATE => Heroicon::OutlinedInbox]);

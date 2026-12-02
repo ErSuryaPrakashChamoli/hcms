@@ -17,6 +17,7 @@ use App\Domain\Platform\Actions\ProvisionTenantAction;
 use App\Domain\Platform\Models\Tenant;
 use App\Support\Tenancy\TenantContext;
 use Faker\Provider\Base;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -184,4 +185,18 @@ function approveStructureVersion(string $structureCode, string $from, array $add
     $structures->submit($version, $preparer);
 
     return $structures->approve($version, $approver);
+}
+
+/**
+ * The notices (Filament notifications) waiting to be shown to the signed-in person, oldest first, taken out of the
+ * mailbox Filament keeps them in since 5.12.
+ *
+ * @return list<array<string, mixed>>
+ */
+function waitingNotices(): array
+{
+    $mailbox = app(NotificationMailbox::class);
+    $mailbox->flush();
+
+    return array_values($mailbox->pull());
 }
