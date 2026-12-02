@@ -57,7 +57,7 @@ class TrainingSessionResource extends Resource
                 Select::make('course_id')->label('Course')->required()->searchable()->options(fn () => Course::query()->where('status', 'published')->whereIn('type', ['classroom', 'virtual'])->orderBy('title')->pluck('title', 'id')->all()),
                 TextInput::make('title')->required()->maxLength(255),
                 Select::make('mode')->options(['classroom' => 'Classroom', 'virtual' => 'Virtual'])->default('classroom')->required()->live(),
-                Select::make('status')->options(config('peopleos.learning.session_statuses'))->default('scheduled')->required(),
+                Select::make('status')->options(config('humiq.learning.session_statuses'))->default('scheduled')->required(),
             ]),
             Section::make('Trainer and seats')->columns(3)->schema([
                 Select::make('trainer_id')->label('Internal trainer')->searchable()->placeholder('—')->options(fn () => LearningActions::peopleOptions()),
@@ -88,7 +88,7 @@ class TrainingSessionResource extends Resource
                 }),
             ])
             ->defaultSort('starts_at', 'desc')
-            ->filters([SelectFilter::make('status')->options(config('peopleos.learning.session_statuses'))])
+            ->filters([SelectFilter::make('status')->options(config('humiq.learning.session_statuses'))])
             ->recordActions([
                 Action::make('register')->label('Register me')->icon('heroicon-m-user-plus')->color('primary')
                     ->visible(fn (TrainingSession $record) => $record->status === 'scheduled' && LearningActions::me() !== null && $record->attendees()->where('employee_id', LearningActions::me()->id)->whereIn('status', ['registered', 'attended'])->doesntExist())

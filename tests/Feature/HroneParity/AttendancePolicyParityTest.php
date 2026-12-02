@@ -113,10 +113,10 @@ it('raises one absenteeism alert for a run of absences, and locks last month\'s 
     ($this->day)('2026-09-21');
 
     Event::fake([AttendanceEvent::class]);
-    $this->artisan('peopleos:attendance:absence-alerts', ['--date' => '2026-09-24'])->assertSuccessful();
+    $this->artisan('humiq:attendance:absence-alerts', ['--date' => '2026-09-24'])->assertSuccessful();
     Event::assertDispatched(AttendanceEvent::class, fn (AttendanceEvent $e) => $e->name === 'attendance.absence_alert' && $e->context['from'] === '2026-09-22' && $e->context['days'] === 3);
     Event::fake([AttendanceEvent::class]);
-    $this->artisan('peopleos:attendance:absence-alerts', ['--date' => '2026-09-25'])->assertSuccessful(); // the same run, a day later: no second alert
+    $this->artisan('humiq:attendance:absence-alerts', ['--date' => '2026-09-25'])->assertSuccessful(); // the same run, a day later: no second alert
     Event::assertNotDispatched(AttendanceEvent::class, fn (AttendanceEvent $e) => $e->name === 'attendance.absence_alert');
 
     $this->travelTo('2026-10-03 10:00:00');

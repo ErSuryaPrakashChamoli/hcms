@@ -75,12 +75,12 @@ class AssistantPage extends Page
 
     public function getDescription(): string
     {
-        return config("peopleos.ai.assistants.{$this->assistant}.description", '');
+        return config("humiq.ai.assistants.{$this->assistant}.description", '');
     }
 
     public function getHistory(): Collection
     {
-        return AiInteraction::query()->where('user_id', auth()->id())->where('assistant', $this->assistant)->latest('id')->limit((int) config('peopleos.ai.history_limit', 20))->get()->reverse()->values();
+        return AiInteraction::query()->where('user_id', auth()->id())->where('assistant', $this->assistant)->latest('id')->limit((int) config('humiq.ai.history_limit', 20))->get()->reverse()->values();
     }
 
     public function switchTo(string $assistant): void

@@ -76,7 +76,7 @@ final class DomainActionExecutor
                 throw new ServiceDeskRuleViolation('You cannot work this case.');
             }
             if ($fresh->domain_action_status !== 'ready' || ! $fresh->isOpen()) {
-                throw new ServiceDeskRuleViolation('This change is not ready to execute ('.config('peopleos.servicedesk.domain_action_statuses.'.$fresh->domain_action_status, (string) $fresh->domain_action_status).').');
+                throw new ServiceDeskRuleViolation('This change is not ready to execute ('.config('humiq.servicedesk.domain_action_statuses.'.$fresh->domain_action_status, (string) $fresh->domain_action_status).').');
             }
             $this->assertSeparation($fresh, $executor);
             $employee = Employee::query()->withoutGlobalScope(AccessScope::class)->findOrFail($fresh->employee_id);

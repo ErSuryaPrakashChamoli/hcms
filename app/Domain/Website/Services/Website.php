@@ -19,7 +19,7 @@ use Throwable;
 
 /**
  * The public website (platform configuration): the marketing site at "/", its header menus and pages, the footer and
- * the sign-in page's PeopleOS copy. Operators edit one shared draft (Platform → Public website), preview it, and
+ * the sign-in page's HumIQ copy. Operators edit one shared draft (Platform → Public website), preview it, and
  * publish it; visitors only ever see the published revision. Until the first publish the site is not live and "/"
  * goes to sign-in, as before. Every change is audited on the platform chain.
  */
@@ -45,7 +45,7 @@ final class Website
     /** Files and folders served from public/ that a page slug must never shadow. */
     private const PUBLIC_PATHS = ['build', 'css', 'js', 'fonts', 'vendor', 'storage', 'images', 'favicon.ico', 'favicon.svg', 'robots.txt', 'sitemap.xml', 'index.php'];
 
-    private const MEMO = 'peopleos.website.live';
+    private const MEMO = 'humiq.website.live';
 
     public function __construct(private readonly AuditRecorder $audit) {}
 
@@ -75,7 +75,7 @@ final class Website
     }
 
     /**
-     * The sign-in page's PeopleOS copy (headline, highlight, text, notice, help link, app badges) as published. Never
+     * The sign-in page's HumIQ copy (headline, highlight, text, notice, help link, app badges) as published. Never
      * throws: the sign-in page must render even if the website tables are unreachable (the defaults are used then).
      */
     public function signIn(): array
@@ -230,7 +230,7 @@ final class Website
     }
 
     /**
-     * Pages PeopleOS ships with (SiteDefaults) that the draft does not have — tools a release added since the site was
+     * Pages HumIQ ships with (SiteDefaults) that the draft does not have — tools a release added since the site was
      * first saved, or default pages an operator removed — as slug => title. Owner, 2026-11-29: the income tax, PF and
      * statutory bonus calculators reach a site saved before them this way (Website → Pages → Add from library).
      *
@@ -608,7 +608,7 @@ final class Website
     /** One editor at a time changes the draft (a lock row, not a gap lock on an empty status range). */
     private function locked(callable $callback): mixed
     {
-        return Cache::lock('peopleos:website:draft', 15)->block(10, $callback);
+        return Cache::lock('humiq:website:draft', 15)->block(10, $callback);
     }
 
     /** @param list<array> $items */

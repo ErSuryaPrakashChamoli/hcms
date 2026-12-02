@@ -38,7 +38,7 @@ class AttendeesRelationManager extends RelationManager
                 TextColumn::make('employee.person.full_name')->label('Employee'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'attended' => 'success', 'absent' => 'danger', 'cancelled' => 'gray', default => 'info'
-                })->formatStateUsing(fn (string $state) => config("peopleos.learning.attendee_statuses.{$state}", $state)),
+                })->formatStateUsing(fn (string $state) => config("humiq.learning.attendee_statuses.{$state}", $state)),
                 TextColumn::make('enrolment.status')->label('Enrolment')->badge()->color('gray')->placeholder('—'),
                 TextColumn::make('rating')->placeholder('—'),
             ])

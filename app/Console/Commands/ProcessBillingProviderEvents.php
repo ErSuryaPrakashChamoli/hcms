@@ -12,7 +12,7 @@ use Illuminate\Console\Command;
  */
 class ProcessBillingProviderEvents extends Command
 {
-    protected $signature = 'peopleos:billing:provider-events';
+    protected $signature = 'humiq:billing:provider-events';
 
     protected $description = 'Retry payment-provider events that are unresolved, failed or stuck (SaaS.7).';
 

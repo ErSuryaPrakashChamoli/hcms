@@ -97,9 +97,9 @@ final class EmployeeProfileDetails
             $this->fact('Birthday celebrated', $person?->celebratesOtherDay() ? $person->birthdayLabel() : null, situational: true),
             // Whether colleagues see the day (it was only in the 360's former "All details").
             $this->fact('Birthday shown to colleagues', $person === null ? null : ($person->birthday_shared ? 'Yes' : 'No')),
-            $this->fact('Gender', $gender ? (string) config("peopleos.people.genders.{$gender}", $gender) : null, key: true),
+            $this->fact('Gender', $gender ? (string) config("humiq.people.genders.{$gender}", $gender) : null, key: true),
             ...($familySection ? [
-                $this->fact('Marital status', $marital ? (string) config("peopleos.people.marital_statuses.{$marital}", $marital) : null, key: true),
+                $this->fact('Marital status', $marital ? (string) config("humiq.people.marital_statuses.{$marital}", $marital) : null, key: true),
                 $this->fact('Wedding anniversary', ($label = $person?->weddingAnniversaryLabel()) === null ? null : $label.($person->wedding_anniversary_shared ? ' · shown to colleagues' : ' · private'), situational: $marital !== 'married'),
             ] : []),
             ...($personalSection ? [
@@ -113,7 +113,7 @@ final class EmployeeProfileDetails
     private function contact(Employee $employee): array
     {
         $person = $employee->person;
-        $types = (array) config('peopleos.people.address_types', []);
+        $types = (array) config('humiq.people.address_types', []);
         $addresses = PersonAddress::query()->where('person_id', $employee->person_id)->currentlyEffective()->orderBy('type')->get();
         $address = fn (PersonAddress $a) => collect([$a->address_line_1, $a->address_line_2, $a->city, $this->stateName($a->state_code), $a->postal_code,
             $a->country_code && $a->country_code !== 'IN' ? Countries::name($a->country_code) : null])->filter()->implode(', ');
@@ -391,7 +391,7 @@ final class EmployeeProfileDetails
 
     private function stateName(?string $code): ?string
     {
-        return blank($code) ? null : (string) (config('peopleos.compliance.states')[strtoupper((string) $code)] ?? $code);
+        return blank($code) ? null : (string) (config('humiq.compliance.states')[strtoupper((string) $code)] ?? $code);
     }
 
     private function duration(int $months): string

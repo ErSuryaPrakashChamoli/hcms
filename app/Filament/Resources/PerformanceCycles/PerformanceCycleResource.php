@@ -64,7 +64,7 @@ class PerformanceCycleResource extends Resource
                 TextInput::make('name')->required()->maxLength(255),
                 TextInput::make('code')->required()->maxLength(32)->alphaDash()->disabled(fn (string $operation) => $operation === 'edit')->dehydrated(),
                 // HP-8b: the default type and, with a performance year set, the period of that type containing today.
-                Select::make('type')->options(config('peopleos.performance.cycle_types'))->default(fn () => PerformancePeriods::defaultType())->required()->disabled($locked)->live()
+                Select::make('type')->options(config('humiq.performance.cycle_types'))->default(fn () => PerformancePeriods::defaultType())->required()->disabled($locked)->live()
                     ->afterStateUpdated(function (Set $set, ?string $state, string $operation) {
                         if ($operation === 'create' && ($period = PerformancePeriods::containing((string) $state)) !== null) {
                             $set('period_start', $period[0]->toDateString());
@@ -81,8 +81,8 @@ class PerformanceCycleResource extends Resource
                 Select::make('rating_scale_id')->label('Rating scale')->required()->disabled($locked)->dehydrated()
                     ->options(fn () => RatingScale::query()->where('status', 'active')->pluck('name', 'id')->all())
                     ->default(fn () => RatingScale::default()?->id),
-                TextInput::make('weights.goals')->label('Goals weight')->numeric()->suffix('%')->default(config('peopleos.performance.default_weights.goals'))->required()->disabled($locked)->dehydrated(),
-                TextInput::make('weights.competencies')->label('Competencies weight')->numeric()->suffix('%')->default(config('peopleos.performance.default_weights.competencies'))->required()->disabled($locked)->dehydrated(),
+                TextInput::make('weights.goals')->label('Goals weight')->numeric()->suffix('%')->default(config('humiq.performance.default_weights.goals'))->required()->disabled($locked)->dehydrated(),
+                TextInput::make('weights.competencies')->label('Competencies weight')->numeric()->suffix('%')->default(config('humiq.performance.default_weights.competencies'))->required()->disabled($locked)->dehydrated(),
                 // HP-8c: competencies may be rated on their own scale (pinned with the template version at launch).
                 Select::make('competency_rating_scale_id')->label(PerformanceLabels::get('competency').' rating scale')->placeholder('Same as the rating scale')->disabled($locked)->dehydrated()
                     ->options(fn () => RatingScale::query()->where('status', 'active')->pluck('name', 'id')->all()),
@@ -97,7 +97,7 @@ class PerformanceCycleResource extends Resource
                 Repeater::make('stages')->hiddenLabel()->columns(4)->reorderable()->minItems(1)
                     ->default(fn (Get $get) => PerformanceCycle::defaultStages(Carbon::parse($get('period_end') ?? now()->endOfYear())))
                     ->schema([
-                        Select::make('key')->options(config('peopleos.performance.stages'))->required()->distinct(),
+                        Select::make('key')->options(config('humiq.performance.stages'))->required()->distinct(),
                         TextInput::make('name')->required(),
                         DatePicker::make('starts_on')->native(false),
                         DatePicker::make('ends_on')->native(false),
@@ -124,11 +124,11 @@ class PerformanceCycleResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('code'),
-                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.performance.cycle_types.{$state}", $state)),
+                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.performance.cycle_types.{$state}", $state)),
                 TextColumn::make('period_start')->date()->sortable(),
                 TextColumn::make('period_end')->date(),
                 TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state)),
-                TextColumn::make('current_stage')->label('Stage')->placeholder('—')->formatStateUsing(fn (?string $state) => config("peopleos.performance.stages.{$state}", $state)),
+                TextColumn::make('current_stage')->label('Stage')->placeholder('—')->formatStateUsing(fn (?string $state) => config("humiq.performance.stages.{$state}", $state)),
                 TextColumn::make('appraisals_count')->counts('appraisals')->label('Appraisals'),
             ])
             ->defaultSort('period_start', 'desc')

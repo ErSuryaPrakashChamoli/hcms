@@ -88,7 +88,7 @@ final class CloneLinks
         if ($snapshot->adapter === 'policy') {
             $type = (string) ($snapshot->identity['type'] ?? '');
             $rows = [
-                ['Kind', (string) config("peopleos.policies.types.{$type}.label", $type)],
+                ['Kind', (string) config("humiq.policies.types.{$type}.label", $type)],
                 ['Name', (string) ($snapshot->identity['name'] ?? '')],
                 ['Code', (string) ($snapshot->identity['code'] ?? '')],
                 ['Settings of', isset($snapshot->content['version']) ? 'v'.$snapshot->content['version'].' ('.($snapshot->content['version_status'] ?? '—').')' : 'No version yet'],

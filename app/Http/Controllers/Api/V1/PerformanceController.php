@@ -70,7 +70,7 @@ class PerformanceController extends Controller
             'measurement' => ['nullable', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:500'],
             // HROne parity GO-4: the goal status and the period the update covers (optional).
-            'health' => ['nullable', 'in:'.implode(',', array_keys((array) config('peopleos.performance.goal_health')))],
+            'health' => ['nullable', 'in:'.implode(',', array_keys((array) config('humiq.performance.goal_health')))],
             'period_start' => ['nullable', 'date'],
             'period_end' => ['nullable', 'date'],
         ]);

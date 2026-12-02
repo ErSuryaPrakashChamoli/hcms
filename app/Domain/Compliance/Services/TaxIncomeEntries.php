@@ -15,8 +15,8 @@ use RuntimeException;
  * year's active entries to the salary it projects, counts the tax already deducted on them, and counts the PF and PT
  * deducted outside the run like payroll's own. Entries are cancelled with a reason, never edited or deleted.
  *
- * Data import DI-4: a month paid before PeopleOS went live (previous_salary: counted like income paid outside payroll,
- * with its basic + DA and HRA for the HRA exemption; a month PeopleOS itself paid is refused) and tax deducted or
+ * Data import DI-4: a month paid before HumIQ went live (previous_salary: counted like income paid outside payroll,
+ * with its basic + DA and HRA for the HRA exemption; a month HumIQ itself paid is refused) and tax deducted or
  * collected elsewhere that the employee declares on Form 12BAA (tax_credit: TaxComputer counts it as tax already
  * deducted unless the TDS rule in force turns the credit off).
  */
@@ -27,7 +27,7 @@ final class TaxIncomeEntries
     public function recordPerquisite(Employee $employee, string $financialYear, string $type, string $description, float $value, float $recovered, User $by, ?string $reference = null): TaxIncomeEntry
     {
         $this->authorise($by);
-        if (! array_key_exists($type, (array) config('peopleos.compliance.perquisite_types', []))) {
+        if (! array_key_exists($type, (array) config('humiq.compliance.perquisite_types', []))) {
             throw new RuntimeException('Choose a perquisite type from the list.');
         }
         if (! preg_match('/^\d{4}-\d{2}$/', $financialYear)) {
@@ -61,8 +61,8 @@ final class TaxIncomeEntries
     }
 
     /**
-     * Data import DI-4 (Previous month salary): one month paid before PeopleOS went live this financial year, with what
-     * was deducted from it. A month already recorded is replaced (the earlier entry is cancelled); a month PeopleOS paid
+     * Data import DI-4 (Previous month salary): one month paid before HumIQ went live this financial year, with what
+     * was deducted from it. A month already recorded is replaced (the earlier entry is cancelled); a month HumIQ paid
      * itself (finalized or paid payroll) is refused, so nothing counts twice. The payment date decides the tax year.
      */
     public function recordPreviousSalary(Employee $employee, string $payMonth, ?string $paidOn, float $gross, float $taxable, float $basicDa, float $hra, float $tds, float $pf, float $pt, User $by, ?string $reference = null): TaxIncomeEntry
@@ -86,7 +86,7 @@ final class TaxIncomeEntries
             throw new RuntimeException('Tax, PF and PT deducted cannot be negative.');
         }
         if ($this->paidByPayroll($employee, $month)) {
-            throw new RuntimeException('PeopleOS has already paid '.$month->format('F Y').' to this employee; only months before going live are recorded.');
+            throw new RuntimeException('HumIQ has already paid '.$month->format('F Y').' to this employee; only months before going live are recorded.');
         }
 
         return DB::transaction(function () use ($employee, $month, $paidOn, $gross, $taxable, $basicDa, $hra, $tds, $pf, $pt, $by, $reference) {
@@ -95,7 +95,7 @@ final class TaxIncomeEntries
                 ->each(fn (TaxIncomeEntry $old) => $this->cancel($old, 'Replaced by a new previous month salary', $by));
 
             return $this->create($employee, [
-                'financial_year' => $this->fy->label($paidOn), 'kind' => 'previous_salary', 'description' => 'Salary for '.$month->format('F Y').' paid before PeopleOS',
+                'financial_year' => $this->fy->label($paidOn), 'kind' => 'previous_salary', 'description' => 'Salary for '.$month->format('F Y').' paid before HumIQ',
                 'paid_on' => $paidOn, 'pay_month' => $month->toDateString(), 'amount' => round($gross, 2), 'taxable_amount' => round($taxable, 2),
                 'basic_da' => round($basicDa, 2), 'hra' => round($hra, 2), 'tds_deducted' => round($tds, 2), 'pf_employee' => round($pf, 2),
                 'professional_tax' => round($pt, 2), 'reference' => $reference,
@@ -135,7 +135,7 @@ final class TaxIncomeEntries
         ], $by, 'Tax deducted or collected elsewhere declared (12BAA)');
     }
 
-    /** Whether finalized or paid payroll in PeopleOS already covers this month for the employee. */
+    /** Whether finalized or paid payroll in HumIQ already covers this month for the employee. */
     public function paidByPayroll(Employee $employee, Carbon $month): bool
     {
         return PayrollEntry::query()->where('employee_id', $employee->id)

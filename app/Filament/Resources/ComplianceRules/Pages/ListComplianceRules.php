@@ -108,7 +108,7 @@ class ListComplianceRules extends PeopleListRecords
     public function focusState(?string $state = null): void
     {
         $current = $this->tableFilters['state']['value'] ?? null;
-        $this->tableFilters['state']['value'] = $state !== null && $state !== $current && array_key_exists($state, (array) config('peopleos.compliance.states')) ? $state : null;
+        $this->tableFilters['state']['value'] = $state !== null && $state !== $current && array_key_exists($state, (array) config('humiq.compliance.states')) ? $state : null;
         $this->updatedTableFilters();
     }
 
@@ -182,7 +182,7 @@ class ListComplianceRules extends PeopleListRecords
     /** States by name (config holds them by code). @return array<string, string> */
     private static function statesByName(): array
     {
-        $states = (array) config('peopleos.compliance.states');
+        $states = (array) config('humiq.compliance.states');
         asort($states);
 
         return $states;

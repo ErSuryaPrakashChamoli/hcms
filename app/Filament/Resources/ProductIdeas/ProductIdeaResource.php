@@ -81,7 +81,7 @@ class ProductIdeaResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('What it is about')->description('The part of PeopleOS and the process the idea is for.')->columns(2)->schema([
+            Section::make('What it is about')->description('The part of HumIQ and the process the idea is for.')->columns(2)->schema([
                 Select::make('module')->label('Module')->options(fn () => ProductIdeas::moduleOptions())->searchable()->native(false)->required(),
                 TextInput::make('process')->label('Process')->placeholder('e.g. attendance regularisation, full and final settlement')->required()->minLength(3)->maxLength(150),
                 Radio::make('kind')->label('Is this a new feature or an improvement?')->required()->columnSpanFull()
@@ -102,7 +102,7 @@ class ProductIdeaResource extends Resource
                 TextInput::make('impact_people')->label('People affected (about)')->numeric()->integer()->minValue(0)->maxValue(10_000_000),
                 FileUpload::make('attachments')->label('Files')->multiple()->maxFiles(ProductIdeas::MAX_FILES)->columnSpanFull()
                     ->disk(ProductIdeas::diskName())->directory(rtrim(ProductIdeas::UPLOAD_AREA, '/'))->visibility('private')
-                    ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('peopleos.documents.max_kb', 10240))
+                    ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('humiq.documents.max_kb', 10240))
                     ->storeFileNamesIn('attachment_names')
                     ->helperText('Up to '.ProductIdeas::MAX_FILES.' files (PDF, JPG, PNG). Markedge\'s product team sees what you write here and these files: leave out employees\' personal data.'),
             ]),
@@ -165,7 +165,7 @@ class ProductIdeaResource extends Resource
             ])
             ->defaultSort('id', 'desc')
             ->emptyStateHeading('No product ideas yet')
-            ->emptyStateDescription('Tell Markedge what PeopleOS should do better: Suggest an improvement.')
+            ->emptyStateDescription('Tell Markedge what HumIQ should do better: Suggest an improvement.')
             ->recordActions([ViewAction::make()]);
     }
 

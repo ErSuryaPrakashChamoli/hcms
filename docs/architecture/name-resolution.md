@@ -3,7 +3,7 @@
 Written 2026-11-23. Describes what is implemented. Part C of the owner's master requirement "Universal entity applicability,
 consolidated master imports, name-based imports" (the other parts: `configuration-applicability.md`, `data-import.md`).
 
-**Principle: users manage names; PeopleOS manages codes and relationships.** Any import (a per-type upload, a worksheet
+**Principle: users manage names; HumIQ manages codes and relationships.** Any import (a per-type upload, a worksheet
 of a master workbook, or anything else that reads typed references) can name a master record by its name, its code, or
 both. One shared service turns the typed text into the record's id, or explains in plain English why it cannot. Internal
 ids and codes never change.
@@ -12,7 +12,7 @@ ids and codes never change.
 
 | Concern | Owner | What this part uses from it |
 |---|---|---|
-| Which companies a record applies to (all, selected, current only; effective-dated) | `App\Domain\Configuration\Applicability` (`EntityApplicability`, `ConfigurationTypes`) | `constrain($query, $companyId, $on)` decides whether a candidate applies to the row's company. `config('peopleos.configuration_types')` is the list of masters (with name, code, owner column, manage permission). |
+| Which companies a record applies to (all, selected, current only; effective-dated) | `App\Domain\Configuration\Applicability` (`EntityApplicability`, `ConfigurationTypes`) | `constrain($query, $companyId, $on)` decides whether a candidate applies to the row's company. `config('humiq.configuration_types')` is the list of masters (with name, code, owner column, manage permission). |
 | Consolidated workbooks, dependency order, the Data import page | `App\Domain\Employment\Imports\Workbooks`, `MasterImports`, `ReadsMasterRows` | They call this resolver from `lookup()` / `parentId()` / the employee import's organisation-code check (the import owner wires it in). They keep their own planned-code check first. |
 | Name → record, ambiguity, conflicts, suggestions, mappings, creating a missing master | **`App\Domain\Organisation\Resolution`** (this document) | — |
 
@@ -57,7 +57,7 @@ $upload->options['references'] = $session->report()->toArray();     // for the r
 | Piece | Job |
 |---|---|
 | `MasterResolver` | Entry point: `session(?User $actor, ?string $scope, $on)`, `resolve()` for a one-off lookup, `keyFor(Model::class)`. |
-| `MasterCatalogue` | The masters, built from `config('peopleos.configuration_types')` (59 types: organisation units, designations, levels, grades, leave types, shifts, salary components, templates, …) plus `company` and `employee`. Keyed like the registry (`department`); a model class is accepted too. |
+| `MasterCatalogue` | The masters, built from `config('humiq.configuration_types')` (59 types: organisation units, designations, levels, grades, leave types, shifts, salary components, templates, …) plus `company` and `employee`. Keyed like the registry (`department`); a model class is accepted too. |
 | `ResolutionSession` | One per file or worksheet. Each master is loaded once; each distinct value is decided once (memoised); the tenant is pinned (a session refuses to be used for another organisation). |
 | `Index\MasterIndex` | A master loaded whole (id, code, names, owner company, parent columns, live or not) in one query; the actor's access in one more (only when they are scoped); one `constrain()` query per company asked about. |
 | `Index\EmployeeIndex` | Employees fetched only for the values asked (by employee code, work e-mail or full name), with the company of the position in force. |

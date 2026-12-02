@@ -68,7 +68,7 @@ final class TeamCalendar
         if (! array_key_exists($audience, $this->audiences($viewer))) {
             return [];
         }
-        $all = (array) config('peopleos.calendar.events', []);
+        $all = (array) config('humiq.calendar.events', []);
         $chosen = app(SettingsRepository::class)->get(self::SETTINGS[$audience], array_keys($all));
         if (! is_array($chosen)) {
             return [];
@@ -106,7 +106,7 @@ final class TeamCalendar
                 report($e);
             }
         }
-        $order = array_flip(array_keys((array) config('peopleos.calendar.events', [])));
+        $order = array_flip(array_keys((array) config('humiq.calendar.events', [])));
         usort($events, fn (array $a, array $b) => [$a['date'], $order[$a['kind']] ?? 99, $a['name']] <=> [$b['date'], $order[$b['kind']] ?? 99, $b['name']]);
 
         $days = [];

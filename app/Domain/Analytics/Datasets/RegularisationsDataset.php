@@ -33,7 +33,7 @@ class RegularisationsDataset extends Dataset
             'date' => ['label' => 'Attendance date', 'type' => 'date', 'value' => fn ($r) => $r->date],
             'month' => ['label' => 'Month', 'type' => 'string', 'value' => fn ($r) => $r->date?->format('Y-m')],
             ...$this->employeeFields(fn ($r) => $r->employee),
-            'type' => ['label' => 'Type', 'type' => 'string', 'value' => fn ($r) => config('peopleos.attendance.regularisation_types.'.$r->type, $r->type)],
+            'type' => ['label' => 'Type', 'type' => 'string', 'value' => fn ($r) => config('humiq.attendance.regularisation_types.'.$r->type, $r->type)],
             'requested_in' => ['label' => 'Requested in', 'type' => 'string', 'value' => fn ($r) => $r->requested_in?->format('H:i')],
             'requested_out' => ['label' => 'Requested out', 'type' => 'string', 'value' => fn ($r) => $r->requested_out?->format('H:i')],
             'reason' => ['label' => 'Reason', 'type' => 'string', 'value' => fn ($r) => $r->reason],

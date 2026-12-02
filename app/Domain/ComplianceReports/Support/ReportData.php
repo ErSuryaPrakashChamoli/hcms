@@ -233,7 +233,7 @@ final class ReportData
      *  employed_any_day   — the largest number employed on any one day of the period (e.g. "20 or more persons on any day");
      *  employed_period_end — employed on the period's last day;
      *  employed_during    — everyone employed at any time in the period.
-     * Only employees PeopleOS holds are counted: contract labour, apprentices and others it does not hold are not.
+     * Only employees HumIQ holds are counted: contract labour, apprentices and others it does not hold are not.
      */
     public function headcount(Company $company, Establishment $establishment, ReportPeriod $period, string $measure = 'employed_any_day'): int
     {

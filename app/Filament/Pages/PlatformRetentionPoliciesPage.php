@@ -22,7 +22,7 @@ use UnitEnum;
 
 /**
  * SaaS.9 (D-8 as configuration): retention policies per data category and jurisdiction, versioned and effective-dated,
- * proposed by one operator and approved by another. PeopleOS ships none: a category without an approved policy is never
+ * proposed by one operator and approved by another. HumIQ ships none: a category without an approved policy is never
  * deletable. A legal minimum is entered with its basis and reference, or shown as LEGAL_MINIMUM_NOT_CONFIGURED.
  */
 class PlatformRetentionPoliciesPage extends Page

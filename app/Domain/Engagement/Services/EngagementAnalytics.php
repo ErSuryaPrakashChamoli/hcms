@@ -43,7 +43,7 @@ final class EngagementAnalytics
 
     public function textK(): int
     {
-        return max($this->k(), (int) config('peopleos.engagement.text_min_group', 10));
+        return max($this->k(), (int) config('humiq.engagement.text_min_group', 10));
     }
 
     /** 'hr' | 'manager' | 'employee' | null — the widest view this user has on the version's results. */

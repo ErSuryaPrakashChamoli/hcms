@@ -19,6 +19,8 @@ Take a database backup first, then one command does the rest:
 ```bash
 php artisan down --retry=60
 git fetch origin main && git checkout main && git merge --ff-only origin/main
+rm -f bootstrap/cache/config.php                # the last release's cached settings (§1 rename note)
+# .env: PEOPLEOS_… keys renamed HUMIQ_…, PeopleOS in APP_NAME / MAIL_FROM_NAME → HumIQ (once; copy in .env.before-humiq)
 composer install --no-dev --optimize-autoloader --no-interaction
 npm ci --include=dev --ignore-scripts --no-audit --no-fund
 npm run build                                  # public/build: the theme, calendars, every .pos-* screen
@@ -29,11 +31,27 @@ php artisan optimize                           # config, routes, events, views, 
 php artisan queue:restart
 php artisan db:seed --class='Database\Seeders\Demo\DemoOrganisationSeeder' --force   # only with --demo
 chown -R www-data:www-data storage bootstrap/cache   # the website's account (WEB_USER=…), as root or sudo -n
-php artisan peopleos:readiness                 # reported, never keeps the site down
+php artisan humiq:readiness                 # reported, never keeps the site down
 php artisan up
 ```
 
 Run these by hand only to repeat one step; the order matters (assets before caches, caches before the demo seeder).
+
+### The HumIQ rename (product renamed from PeopleOS, 2026-11-30)
+
+The first deploy after the rename does it all: `deploy.sh` renames the `PEOPLEOS_…` settings in `.env` to `HUMIQ_…`
+and the name in `APP_NAME` / `MAIL_FROM_NAME` (keeping the old file as `.env.before-humiq`), and the migration renames
+three columns, the website's stored copy and the other stored text. The application no longer reads the old names.
+
+- Changing `APP_NAME` renames the session cookie, so everyone signs in again once (set `SESSION_COOKIE` to keep it).
+- If `deploy.sh` lists settings whose values still mention PeopleOS (a password, a cookie name, a database name), change
+  them by hand: it prints only their names.
+- Artisan commands are `humiq:…` now (`peopleos:…` no longer exists); the cron line (`schedule:run`) is unchanged.
+- Rolling back to a release from before the rename needs `.env.before-humiq` back in place.
+- The domain is **humiq.one**. When it points at this server, set `APP_URL=https://humiq.one` in `.env`, then
+  `php artisan optimize` (signed links and links in e-mails are built from `APP_URL`). Move
+  `MAIL_FROM_ADDRESS` to an address @humiq.one only once the domain's mail records (SPF, DKIM) are set up.
+- Details: [architecture/humiq-rename.md](../architecture/humiq-rename.md).
 
 ## 2. First install on a new server (once)
 
@@ -43,7 +61,7 @@ php artisan key:generate
 composer install --no-dev --optimize-autoloader --no-interaction
 npm ci --include=dev --ignore-scripts && npm run build
 php artisan migrate --force        # first install: without --isolated (the cache table does not exist yet)
-php artisan db:seed --force        # baseline; creates the first operator when PEOPLEOS_BOOTSTRAP_OPERATOR_EMAIL is set
+php artisan db:seed --force        # baseline; creates the first operator when HUMIQ_BOOTSTRAP_OPERATOR_EMAIL is set
 php artisan optimize
 ```
 
@@ -55,7 +73,7 @@ Then set up the two background processes (they keep running; `deploy.sh` only re
 php artisan queue:work --sleep=3 --tries=3 --timeout=3700 --memory=512 --max-time=3600
 
 # Scheduler: the website's account's crontab (sudo crontab -u www-data -e), not root's
-* * * * * cd /path/to/peopleos && php artisan schedule:run >> /dev/null 2>&1
+* * * * * cd /path/to/humiq && php artisan schedule:run >> /dev/null 2>&1
 ```
 
 Both must run as the account PHP runs as for the website (usually `www-data`). Files on the private disk are created
@@ -79,17 +97,17 @@ already processed). Later runs take seconds and only add the attendance days sin
 
 ```bash
 # 1. In .env: one password for every demo account (12+ characters), then refresh the config cache
-PEOPLEOS_DEMO_PASSWORD=choose-a-long-demo-password
+HUMIQ_DEMO_PASSWORD=choose-a-long-demo-password
 php artisan config:cache
 
 # 2. Create it (or top it up; safe to repeat, nothing is duplicated)
 php artisan db:seed --class='Database\Seeders\Demo\DemoOrganisationSeeder' --force
 ```
 
-`./deploy.sh --demo` does step 2 on every deploy. Without `PEOPLEOS_DEMO_PASSWORD`, each run generates a password,
+`./deploy.sh --demo` does step 2 on every deploy. Without `HUMIQ_DEMO_PASSWORD`, each run generates a password,
 prints it once and gives it to every demo account. Changing the value and running again rotates them all.
 
-Sign in at `https://<your-domain>/admin/login`:
+Sign in at `https://humiq.one/admin/login`:
 
 | Lens | E-mail |
 |---|---|
@@ -103,10 +121,10 @@ Sign in at `https://<your-domain>/admin/login`:
 
 What to expect on production:
 - `demo.local` is undeliverable on purpose: production never sends mail to it (in-app notifications still arrive).
-- `peopleos:readiness` reports **FAIL "No demo or test sign-in accounts"** while the demo can sign in. That line is
+- `humiq:readiness` reports **FAIL "No demo or test sign-in accounts"** while the demo can sign in. That line is
   true; it is how an operator sees that demo data lives on this server.
 - Payroll is calculated but cannot be finalised until the statutory rules are verified (as for every tenant).
-- The platform operator is never a demo account (`PEOPLEOS_BOOTSTRAP_OPERATOR_EMAIL`, §2).
+- The platform operator is never a demo account (`HUMIQ_BOOTSTRAP_OPERATOR_EMAIL`, §2).
 - The seeder refuses to touch a tenant at the address `demo` that it did not create.
 
 To take the demo off a server, a platform operator suspends the Demo Group tenant on the Tenants page (tenant deletion
@@ -115,12 +133,12 @@ stays off); stop passing `--demo`.
 ## 4. Checks after a deploy
 
 ```bash
-php artisan peopleos:readiness                    # PASS / WARN / FAIL per area
-php artisan peopleos:config:validate --as-production
+php artisan humiq:readiness                    # PASS / WARN / FAIL per area
+php artisan humiq:config:validate --as-production
 php artisan about                                  # environment, caches, drivers
 php artisan migrate:status | tail -5               # nothing pending
 php artisan queue:failed                           # failed jobs, if any
-curl -s https://<your-domain>/health/ready
+curl -s https://humiq.one/health/ready
 tail -n 100 storage/logs/laravel.log
 ```
 
@@ -130,9 +148,9 @@ tail -n 100 storage/logs/laravel.log
 |---|---|
 | Old screens, a new page missing | `npm run build && php artisan optimize:clear --except=cache && php artisan optimize` |
 | A changed `.env` value is ignored | `php artisan config:cache` |
-| A new permission is missing from roles | `php artisan peopleos:sync-permissions` |
+| A new permission is missing from roles | `php artisan humiq:sync-permissions` |
 | Jobs stuck after a deploy | `php artisan queue:restart` (the supervisor starts fresh workers) |
 | Retry failed jobs once the cause is fixed | `php artisan queue:retry all` |
 | The deploy failed half-way, site in maintenance | fix the cause, run `./deploy.sh --yes` again; `php artisan up` only when code, assets and database match |
-| An operator lost their authenticator | `php artisan peopleos:mfa:reset <email> --reason="..."` |
+| An operator lost their authenticator | `php artisan humiq:mfa:reset <email> --reason="..."` |
 | Uploads fail: "The file could not be saved" (log: `Unable to create a directory at …/storage/app/private/tenants/…`) | a storage folder belongs to another account (root, the deploy user): `sudo chown -R www-data:www-data storage bootstrap/cache && sudo chmod -R u+rwX storage bootstrap/cache` (or `./deploy.sh --yes`, which does it), then run the queue worker and the scheduler as `www-data` (§2). `/health/ready` reports the closed folders as `PRIVATE_STORAGE_PERMISSIONS` |

@@ -85,6 +85,6 @@ class Loan extends Model
 
     public function typeLabel(): string
     {
-        return config("peopleos.loans.types.{$this->loan_type}", ucfirst(str_replace('_', ' ', (string) $this->loan_type)));
+        return config("humiq.loans.types.{$this->loan_type}", ucfirst(str_replace('_', ' ', (string) $this->loan_type)));
     }
 }

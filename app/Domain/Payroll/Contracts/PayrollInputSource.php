@@ -7,7 +7,7 @@ use App\Domain\Payroll\Services\PayrollComputation;
 
 /**
  * A system of record that pays or recovers money through payroll (HROne parity: leave encashments, attendance
- * arrears, loans, claims, variable pay …). Sources are tagged `peopleos.payroll_inputs`. The calculator asks each
+ * arrears, loans, claims, variable pay …). Sources are tagged `humiq.payroll_inputs`. The calculator asks each
  * for the lines due to the employee in the period (after adjustments, before statutory, so taxable lines are taxed);
  * each line names the source records it pays in `ids`. When a run is finalized the source settles exactly the
  * records its lines carried, and a reopening of that month gives them back (unsettle). A source never changes the

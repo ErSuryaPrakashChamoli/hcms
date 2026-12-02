@@ -25,7 +25,7 @@ final class FeedbackTemplates
     /** @return array<string, array<string, mixed>> code => the library's template */
     public static function library(): array
     {
-        $path = config('peopleos.configuration.packs_path').'/'.self::PACK.'.json';
+        $path = config('humiq.configuration.packs_path').'/'.self::PACK.'.json';
         $pack = is_file($path) ? json_decode((string) file_get_contents($path), true) : [];
 
         return collect($pack['feedback_templates'] ?? [])->keyBy('code')->all();
@@ -52,7 +52,7 @@ final class FeedbackTemplates
         if ($new === []) {
             return 0;
         }
-        $path = config('peopleos.configuration.packs_path').'/'.self::PACK.'.json';
+        $path = config('humiq.configuration.packs_path').'/'.self::PACK.'.json';
         $pack = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
         $banks = array_values(array_filter($pack['question_banks'] ?? [], fn (array $b) => ! QuestionBank::query()->where('code', $b['code'])->exists()));
         $this->blueprints->import(['format' => Blueprints::FORMAT, 'question_banks' => $banks, 'feedback_templates' => array_map(fn (string $c) => $library[$c], $new)], 'Added from the feedback template library');

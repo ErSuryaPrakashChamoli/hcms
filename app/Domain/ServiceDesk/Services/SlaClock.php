@@ -49,7 +49,7 @@ final class SlaClock
             return;
         }
         $category ??= $ticket->loaded('category');
-        $hours = $category ? $this->legacyHours($category, (string) $ticket->priority) : (int) config('peopleos.servicedesk.legacy_sla_hours', 48);
+        $hours = $category ? $this->legacyHours($category, (string) $ticket->priority) : (int) config('humiq.servicedesk.legacy_sla_hours', 48);
         $ticket->forceFill([
             'sla_policy_id' => null,
             'sla_mode' => 'calendar',
@@ -118,7 +118,7 @@ final class SlaClock
     {
         $policy = $ticket->sla_policy_id ? ($ticket->relationLoaded('slaPolicy') ? $ticket->slaPolicy : $ticket->slaPolicy()->first()) : null;
 
-        return $policy?->pauseStatuses() ?? config('peopleos.servicedesk.sla_pause_statuses', []);
+        return $policy?->pauseStatuses() ?? config('humiq.servicedesk.sla_pause_statuses', []);
     }
 
     private function resume(Ticket $ticket): void

@@ -22,7 +22,7 @@ return new class extends Migration
             $table->unique(['tenant_id', 'code']);
         });
 
-        // Files live in object/private storage (config peopleos.documents.disk); never a public path (§39, §83).
+        // Files live in object/private storage (config humiq.documents.disk); never a public path (§39, §83).
         Schema::create('employee_documents', function (Blueprint $table) {
             $table->id();
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();

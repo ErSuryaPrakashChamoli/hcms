@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
  * Enrolments, certificates, completions, evidence, program participations: L&D staff see all
  * (learning.view / learning.manage), learners their own, managers (learning.team or
  * learning.assign) the employees they manage through a configured relationship type (Phase 8:
- * the PeopleOS relationship resolver, never every reporting line). Organisation scope is applied
+ * the HumIQ relationship resolver, never every reporting line). Organisation scope is applied
  * underneath by the access scope on these models.
  */
 class EnrolmentPolicy

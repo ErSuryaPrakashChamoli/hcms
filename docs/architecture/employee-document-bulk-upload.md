@@ -43,7 +43,7 @@ Ravi Kumar exist) and a names guide (every active document type with the file na
   name pick the first name only … match it with emp code strictly"): named `employee code_First Last name`
   (`ME0001_Vikram_Singh`) or `employee code_First name` (`ME0001_Vikram`). The code is matched exactly: the longest
   beginning of the name, ending before an underscore or a space, that is an employee code (`MK-07_Kiran Shah` finds
-  MK-07 even when MK exists; `MK-99_Meera` is never read as MK). The rest must be that employee's name in PeopleOS —
+  MK-07 even when MK exists; `MK-99_Meera` is never read as MK). The rest must be that employee's name in HumIQ —
   the first name alone, first and last, first, middle and last, or the preferred name alone or with the last name.
   Case, accents, spaces, underscores, hyphens, dots and the order of the names do not matter; "copy", "documents",
   "kyc" and numbers like "(1)" are ignored. A missing, different or misspelt name, or the last name alone, means none of
@@ -56,7 +56,7 @@ Ravi Kumar exist) and a names guide (every active document type with the file na
   linked to). The longest phrase wins, a broad one (`WEAK`: "address proof", "degree", "photo") only when nothing more
   specific is there; two types at the same length are not guessed between. The types issued letters are kept under
   (`LETTER_*`, Letters::documentType()) answer only when no other type does: an uploaded "Experience letter.pdf" is the
-  previous employer's (Experience / service certificate), not a letter PeopleOS issued. Misspellings are corrected to the nearest
+  previous employer's (Experience / service certificate), not a letter HumIQ issued. Misspellings are corrected to the nearest
   word the phrases use and the name read again; then the folder the file is in. Only types the employee's company uses
   (configuration applicability) are matched or offered.
 - **Dates in a name**: after "exp / expiry / valid / till / upto / until" the expiry date, after "issued / dated / doi"
@@ -66,7 +66,7 @@ Ravi Kumar exist) and a names guide (every active document type with the file na
   type becomes the new version (the earlier archived) unless the person chose to keep what is on file. A second file of
   the same type in one upload (an ID's front and back) is added beside the first, not over it, and both are titled
   "Type · file name". The same file twice in one upload is uploaded once.
-- **Files**: the document allow-list and size (`peopleos.documents.mimes`, `max_kb`), content sniffing (FileSafety) when
+- **Files**: the document allow-list and size (`humiq.documents.mimes`, `max_kb`), content sniffing (FileSafety) when
   stored; empty files, other types and zips inside an employee's zip are listed as "cannot upload". Folders, hidden
   files, `__MACOSX`, `Thumbs.db`, `desktop.ini` and Office lock files are ignored. Nothing is ever extracted to a path
   taken from a zip; every read is capped at the allowed size.
@@ -77,7 +77,7 @@ Ravi Kumar exist) and a names guide (every active document type with the file na
 - **Zips** are kept on the documents disk under `tenants/{id}/document-uploads/{batch}` only until the upload has run or
   is discarded; an upload left unchecked for 7 days is discarded when the next check starts. Tenant deletion's
   stored-files sweep covers the folder; both tables are in `DataInventory` (documents).
-- **Limits** `peopleos.documents.bulk_upload`: zips_max 50, zip_max_kb 12288, zip_max_entries 2000, files_max 5000,
+- **Limits** `humiq.documents.bulk_upload`: zips_max 50, zip_max_kb 12288, zip_max_entries 2000, files_max 5000,
   zip_max_uncompressed_kb 512000.
 
 Tests: `tests/Feature/Documents/EmployeeDocumentBulkUploadTest.php`.

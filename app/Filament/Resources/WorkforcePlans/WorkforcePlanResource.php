@@ -53,7 +53,7 @@ class WorkforcePlanResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         // Versions of plans the user may see (the plan carries the organisation scope).
-        $signed = collect(config('peopleos.workforce.movement_types'))->map(fn ($m, $type) => "when '{$type}' then ".((int) $m['sign']).' * headcount')->implode(' ');
+        $signed = collect(config('humiq.workforce.movement_types'))->map(fn ($m, $type) => "when '{$type}' then ".((int) $m['sign']).' * headcount')->implode(' ');
         $net = WorkforcePlanLine::query()->whereColumn('workforce_plan_lines.workforce_plan_version_id', 'workforce_plan_versions.id')->selectRaw("coalesce(sum(case movement_type {$signed} else 0 end), 0)");
 
         return parent::getEloquentQuery()->with(['plan', 'scenario'])->whereHas('plan')->withCount('lines')->select('workforce_plan_versions.*')->selectSub($net->toBase(), 'net_headcount');
@@ -72,7 +72,7 @@ class WorkforcePlanResource extends Resource
                     Select::make('organisation_node_id')->label('Organisation unit')->options(fn () => TalentActions::nodeOptions())->searchable(),
                     Select::make('location_id')->label('Location')->options(fn () => Location::query()->orderBy('name')->pluck('name', 'id')->all()),
                     Select::make('workforce_scenario_id')->label('Scenario')->options(fn () => WorkforceScenario::query()->where('status', '!=', 'archived')->pluck('name', 'id')->all()),
-                    Select::make('period_type')->options(config('peopleos.workforce.period_types'))->required(),
+                    Select::make('period_type')->options(config('humiq.workforce.period_types'))->required(),
                     DatePicker::make('period_start')->native(false)->required(),
                     DatePicker::make('period_end')->native(false)->required()->afterOrEqual('period_start'),
                     Textarea::make('notes')->rows(2),
@@ -89,23 +89,23 @@ class WorkforcePlanResource extends Resource
             ->columns([
                 TextColumn::make('plan.code')->label('Plan')->searchable()->description(fn (WorkforcePlanVersion $record) => $record->plan?->name),
                 TextColumn::make('version')->prefix('v'),
-                TextColumn::make('period')->state(fn (WorkforcePlanVersion $record) => $record->period_start->toDateString().' – '.$record->period_end->toDateString())->description(fn (WorkforcePlanVersion $record) => config("peopleos.workforce.period_types.{$record->period_type}")),
+                TextColumn::make('period')->state(fn (WorkforcePlanVersion $record) => $record->period_start->toDateString().' – '.$record->period_end->toDateString())->description(fn (WorkforcePlanVersion $record) => config("humiq.workforce.period_types.{$record->period_type}")),
                 TextColumn::make('scenario.name')->label('Scenario')->placeholder('—'),
                 TextColumn::make('lines_count')->label('Lines'),
                 TextColumn::make('net_headcount')->label('Net headcount'),
-                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("peopleos.workforce.plan_statuses.{$state}", $state))
+                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("humiq.workforce.plan_statuses.{$state}", $state))
                     ->color(fn (string $state) => match ($state) {
                         'active' => 'success', 'approved' => 'info', 'submitted', 'under_review' => 'warning', 'rejected' => 'danger', default => 'gray'
                     }),
             ])
             ->defaultSort('id', 'desc')
-            ->filters([SelectFilter::make('status')->options(config('peopleos.workforce.plan_statuses'))])
+            ->filters([SelectFilter::make('status')->options(config('humiq.workforce.plan_statuses'))])
             ->recordActions([
                 Action::make('lines')->label('Lines')->icon(Heroicon::OutlinedListBullet)->color('gray')->modalSubmitAction(false)
                     ->schema(fn (WorkforcePlanVersion $record) => $record->lines()->with(['designation', 'organisationNode', 'createdPosition'])->orderBy('effective_date')->get()->map(fn (WorkforcePlanLine $l) => TextEntry::make("l{$l->id}")
-                        ->label(config("peopleos.workforce.movement_types.{$l->movement_type}.label").' · '.$l->effective_date->toDateString())
+                        ->label(config("humiq.workforce.movement_types.{$l->movement_type}.label").' · '.$l->effective_date->toDateString())
                         ->state(trim(sprintf('%d seat(s), %s FTE%s%s%s', $l->headcount, $l->fte, $l->designation ? ' · '.$l->designation->name : '', $l->organisationNode ? ' · '.$l->organisationNode->auditLabel() : '',
-                            auth()->user()->can('workforce.costs') && $l->planned_cost !== null ? ' · '.number_format((float) $l->planned_cost, 2).' '.$record->currency.' ('.config("peopleos.workforce.cost_bases.{$l->cost_basis}").')' : '')))
+                            auth()->user()->can('workforce.costs') && $l->planned_cost !== null ? ' · '.number_format((float) $l->planned_cost, 2).' '.$record->currency.' ('.config("humiq.workforce.cost_bases.{$l->cost_basis}").')' : '')))
                         ->helperText($l->createdPosition ? 'Proposed position '.$l->createdPosition->code : $l->notes))->all() ?: [TextEntry::make('none')->hiddenLabel()->state('No lines yet.')]),
                 Action::make('forecast')->label('Forecast')->icon(Heroicon::OutlinedChartBar)->color('gray')->modalSubmitAction(false)
                     ->schema(fn (WorkforcePlanVersion $record) => self::forecastEntries($record)),
@@ -113,7 +113,7 @@ class WorkforcePlanResource extends Resource
                     Action::make('addLine')->label('Add line')->icon(Heroicon::OutlinedPlus)
                         ->visible(fn (WorkforcePlanVersion $record) => $record->status === 'draft' && $user()->can('workforce.plan'))
                         ->schema([
-                            Select::make('movement_type')->label('Movement')->options(collect(config('peopleos.workforce.movement_types'))->map(fn ($m) => $m['label'])->all())->required(),
+                            Select::make('movement_type')->label('Movement')->options(collect(config('humiq.workforce.movement_types'))->map(fn ($m) => $m['label'])->all())->required(),
                             Select::make('position_id')->label('Existing position')->options(fn () => WorkforceActions::positionOptions())->searchable(),
                             Select::make('organisation_node_id')->label('Organisation unit')->options(fn () => TalentActions::nodeOptions())->searchable(),
                             Select::make('location_id')->label('Location')->options(fn () => Location::query()->orderBy('name')->pluck('name', 'id')->all()),
@@ -123,7 +123,7 @@ class WorkforcePlanResource extends Resource
                             TextInput::make('fte')->label('FTE')->numeric()->minValue(0),
                             DatePicker::make('effective_date')->native(false)->required(),
                             TextInput::make('planned_cost')->numeric()->visible(fn () => auth()->user()->can('workforce.costs')),
-                            Select::make('cost_basis')->options(config('peopleos.workforce.cost_bases'))->visible(fn () => auth()->user()->can('workforce.costs')),
+                            Select::make('cost_basis')->options(config('humiq.workforce.cost_bases'))->visible(fn () => auth()->user()->can('workforce.costs')),
                             Textarea::make('notes')->rows(2),
                         ])
                         ->action(fn (WorkforcePlanVersion $record, array $data) => WorkforceActions::run(fn () => app(WorkforcePlans::class)->addLine($record, WorkforceActions::filled($data), auth()->user()), 'Line added')),
@@ -157,7 +157,7 @@ class WorkforcePlanResource extends Resource
                         ->visible(fn (WorkforcePlanVersion $record) => in_array($record->status, ['approved', 'active'], true) && $user()->can('workforce.manage'))
                         ->schema(fn (WorkforcePlanVersion $record) => [
                             Select::make('line_id')->label('Line')->required()->options($record->lines()->whereIn('movement_type', ['new_position', 'expansion'])->whereNull('created_position_id')->get()
-                                ->mapWithKeys(fn ($l) => [$l->id => config("peopleos.workforce.movement_types.{$l->movement_type}.label").' · '.$l->headcount.' seat(s) · '.$l->effective_date->toDateString()])->all()),
+                                ->mapWithKeys(fn ($l) => [$l->id => config("humiq.workforce.movement_types.{$l->movement_type}.label").' · '.$l->headcount.' seat(s) · '.$l->effective_date->toDateString()])->all()),
                             TextInput::make('code')->label('Position code')->required()->alphaDash(),
                         ])
                         ->action(fn (WorkforcePlanVersion $record, array $data) => WorkforceActions::run(fn () => app(WorkforcePlans::class)->proposePositionFromLine($record->lines()->findOrFail($data['line_id']), $data['code'], auth()->user()), fn ($p) => "Position {$p->code} proposed — it still needs approval")),

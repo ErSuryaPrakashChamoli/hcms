@@ -300,8 +300,8 @@ it('links each register to the uploads of its subject and opens the upload with 
 // ---- TX-1: detail views --------------------------------------------------------------------------------------------
 
 it('shows a time-office request\'s detail: earlier and new shift, documents, the day now and the debited leave', function () {
-    Storage::fake(config('peopleos.documents.disk', 'local'));
-    Storage::disk(config('peopleos.documents.disk', 'local'))->put('time-office/ticket.pdf', '%PDF-1.4 test');
+    Storage::fake(config('humiq.documents.disk', 'local'));
+    Storage::disk(config('humiq.documents.disk', 'local'))->put('time-office/ticket.pdf', '%PDF-1.4 test');
     $late = generalShift(['name' => 'Late', 'code' => 'LATE', 'start_time' => '13:00:00', 'end_time' => '22:00:00']);
     $change = $this->requests->request($this->asha, 'shift_change', ['from_date' => '2026-09-28', 'to_date' => '2026-09-29', 'shift_id' => $late->id], 'Cover');
     $this->requests->approve($change, null, $this->hr);
@@ -376,15 +376,15 @@ it('lets HR raise a regularisation on behalf: approved now as today, or sent for
 // ---- TX-2: finer time-office rights --------------------------------------------------------------------------------
 
 it('declares each narrower right inside its module, split out of the broad key that still grants it', function () {
-    $catalogue = collect(config('peopleos.permissions'))->flatMap(fn (array $keys) => array_keys($keys));
-    foreach (config('peopleos.permission_splits') as $narrow => $broad) {
+    $catalogue = collect(config('humiq.permissions'))->flatMap(fn (array $keys) => array_keys($keys));
+    foreach (config('humiq.permission_splits') as $narrow => $broad) {
         expect($catalogue)->toContain($narrow)->toContain($broad)
             ->and(explode('.', $narrow)[0])->toBe(explode('.', $broad)[0]);
     }
-    expect(array_keys(config('peopleos.permission_splits')))->toEqualCanonicalizing(['attendance.roster', 'attendance.override', 'attendance.punch', 'attendance.process', 'attendance.arrears', 'attendance.holiday_change', 'leave.adjust', 'leave.carry_forward']);
+    expect(array_keys(config('humiq.permission_splits')))->toEqualCanonicalizing(['attendance.roster', 'attendance.override', 'attendance.punch', 'attendance.process', 'attendance.arrears', 'attendance.holiday_change', 'leave.adjust', 'leave.carry_forward']);
 
     $broad = tenantUser($this->tenant, ['attendance.manage', 'leave.manage']);
-    foreach (array_keys(config('peopleos.permission_splits')) as $narrow) {
+    foreach (array_keys(config('humiq.permission_splits')) as $narrow) {
         expect($broad->hasPermission($narrow))->toBeTrue("attendance.manage / leave.manage must still grant {$narrow}");
     }
     $narrowOnly = tenantUser($this->tenant, ['attendance.roster', 'leave.adjust']);
@@ -470,13 +470,13 @@ it('gives the narrower rights to the role templates holding the broad keys, and 
     $admin->permissions()->detach(Permission::query()->whereIn('key', $attendance)->pluck('id'));
     $admin->forceFill(['template_keys' => array_values(array_diff($admin->template_keys, $attendance))])->saveQuietly();
 
-    $this->artisan('peopleos:sync-permissions')->assertSuccessful();
+    $this->artisan('humiq:sync-permissions')->assertSuccessful();
     actAsTenant($this->tenant);
 
     expect($keys('tenant-hr-admin'))->not->toContain('attendance.manage')->not->toContain('attendance.roster')->not->toContain('attendance.punch')
         ->toContain('leave.adjust', 'leave.carry_forward')
         ->and($keys('attendance-admin'))->toContain(...$attendance);
-    $this->artisan('peopleos:sync-permissions')->assertSuccessful(); // later deploys do not hand them over either
+    $this->artisan('humiq:sync-permissions')->assertSuccessful(); // later deploys do not hand them over either
     actAsTenant($this->tenant);
     expect($keys('tenant-hr-admin'))->not->toContain('attendance.roster');
     expect(app(PermissionRegistry::class)->isKnown('attendance.roster'))->toBeTrue();

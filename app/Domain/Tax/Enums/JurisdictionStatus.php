@@ -3,7 +3,7 @@
 namespace App\Domain\Tax\Enums;
 
 /**
- * SaaS.7: what PeopleOS can honestly say about a jurisdiction. Technical support is not legal compliance:
+ * SaaS.7: what HumIQ can honestly say about a jurisdiction. Technical support is not legal compliance:
  * `supported` requires a tax and legal approval outside the software and is never computed; software reports at
  * most `configured` (a determiner exists and a verified rule is in force).
  */

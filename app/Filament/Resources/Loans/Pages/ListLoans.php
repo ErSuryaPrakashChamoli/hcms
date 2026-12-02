@@ -58,7 +58,7 @@ class ListLoans extends PeopleListRecords
     {
         $mine = fn () => Employee::query()->where('user_id', auth()->id())->first();
         $fields = fn () => [
-            Select::make('loan_type')->label('Type')->options(config('peopleos.loans.types'))->required()->native(false),
+            Select::make('loan_type')->label('Type')->options(config('humiq.loans.types'))->required()->native(false),
             TextInput::make('principal')->label('Amount')->numeric()->minValue(1)->required(),
             TextInput::make('installments')->label('Repay in (months)')->numeric()->minValue(1)->maxValue(120)->required(),
             TextInput::make('first_due_month')->label('Recovery from (YYYY-MM)')->default(now()->addMonthNoOverflow()->format('Y-m'))->regex('/^\d{4}-\d{2}$/')->required(),

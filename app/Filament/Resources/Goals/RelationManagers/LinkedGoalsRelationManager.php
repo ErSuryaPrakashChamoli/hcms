@@ -56,7 +56,7 @@ class LinkedGoalsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('index')->label('S.no')->rowIndex(),
                 TextColumn::make('goal.title')->label('Linked goal')->wrap()
-                    ->description(fn (GoalAlignment $record) => config("peopleos.performance.goal_levels.{$record->goal?->level}", $record->goal?->level)),
+                    ->description(fn (GoalAlignment $record) => config("humiq.performance.goal_levels.{$record->goal?->level}", $record->goal?->level)),
                 TextColumn::make('owner')->label('Owner')
                     ->state(fn (GoalAlignment $record) => $record->goal?->employee?->person?->full_name ?? $record->goal?->ownerEmployee?->person?->full_name ?? $record->goal?->organisationNode?->auditLabel() ?? '—')
                     ->description(fn (GoalAlignment $record) => $record->goal?->employee?->employee_code ?? $record->goal?->ownerEmployee?->employee_code)
@@ -76,7 +76,7 @@ class LinkedGoalsRelationManager extends RelationManager
                         'on_track' => 'success', 'behind' => 'warning', 'at_risk' => 'danger', default => 'gray'
                     }),
                 TextColumn::make('goal.status')->label('Status')->badge()->color('gray')
-                    ->formatStateUsing(fn (?string $state) => config("peopleos.performance.goal_statuses.{$state}", $state)),
+                    ->formatStateUsing(fn (?string $state) => config("humiq.performance.goal_statuses.{$state}", $state)),
                 TextColumn::make('last_period')->label('Last check-in')->placeholder('—')
                     ->state(fn (GoalAlignment $record) => self::lastCheckIn($record)?->periodLabel() ?? self::lastCheckIn($record)?->created_at?->format('d M Y'))
                     ->description(fn (GoalAlignment $record) => self::lastCheckIn($record)?->note),
@@ -91,7 +91,7 @@ class LinkedGoalsRelationManager extends RelationManager
                         'unlinked' => $query->whereNotNull('unlinked_at'),
                         default => $query,
                     }),
-                SelectFilter::make('status')->label('Status')->options(config('peopleos.performance.goal_statuses'))
+                SelectFilter::make('status')->label('Status')->options(config('humiq.performance.goal_statuses'))
                     ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn (Builder $q, string $status) => $q->whereHas('goal', fn (Builder $g) => $g->where('status', $status)))),
                 SelectFilter::make('type')->label('Type')->options(PerformanceLabels::goalTypes())
                     ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn (Builder $q, string $type) => $q->whereHas('goal', fn (Builder $g) => $g->where('type', $type)))),

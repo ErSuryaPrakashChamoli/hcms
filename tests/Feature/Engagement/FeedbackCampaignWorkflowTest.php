@@ -111,7 +111,7 @@ it('groups items in a campaign, launches approved items through their own module
 it('lets a configured workflow decide a survey version and refuses an approval completed by the preparer', function () {
     $workflowApprover = tenantUser($this->tenant, ['task.view', 'task.act']);
     sdApprovalWorkflow($workflowApprover, 'survey_approval');
-    config(['peopleos.engagement.approval_workflows.survey' => 'survey_approval']);
+    config(['humiq.engagement.approval_workflows.survey' => 'survey_approval']);
     $surveys = app(Surveys::class);
     $version = $surveys->create(['code' => 'WF', 'name' => 'Workflow survey', 'closes_at' => '2026-10-20', 'audience_criteria' => ['lifecycle_states' => ['active']]], $this->actors['preparer'])->versions()->first();
     $surveys->saveQuestion($version, ['key' => 'q', 'type' => 'yes_no', 'prompt' => 'Q?'], $this->actors['preparer']);
@@ -127,7 +127,7 @@ it('lets a configured workflow decide a survey version and refuses an approval c
     // SOD re-check: the preparer completing the workflow approval is refused.
     $self = tenantUser($this->tenant, ['engagement.manage', 'task.view', 'task.act']);
     sdApprovalWorkflow($self, 'survey_self');
-    config(['peopleos.engagement.approval_workflows.survey' => 'survey_self']);
+    config(['humiq.engagement.approval_workflows.survey' => 'survey_self']);
     $v2 = $surveys->create(['code' => 'WF2', 'name' => 'Self-approved', 'closes_at' => '2026-10-20', 'audience_criteria' => ['lifecycle_states' => ['active']]], $self)->versions()->first();
     $surveys->saveQuestion($v2, ['key' => 'q', 'type' => 'yes_no', 'prompt' => 'Q?'], $self);
     $v2 = $surveys->submit($v2->refresh(), $self);
@@ -166,6 +166,6 @@ it('carries tenant context on every engagement and communication job', function 
     foreach ([new SendSurveyInvitations($this->tenant->id, 1), new ProcessEngagement, new DeliverCommunication($this->tenant->id, 1), new ProcessCommunication] as $job) {
         expect($job->tenantId())->toBe($this->tenant->id)->and($job->middleware()[0])->toBeInstanceOf(BindTenantContext::class);
     }
-    $this->artisan('peopleos:engagement:process', ['--tenant' => $this->tenant->id])->assertSuccessful();
-    $this->artisan('peopleos:communication:process', ['--tenant' => $this->tenant->id])->assertSuccessful();
+    $this->artisan('humiq:engagement:process', ['--tenant' => $this->tenant->id])->assertSuccessful();
+    $this->artisan('humiq:communication:process', ['--tenant' => $this->tenant->id])->assertSuccessful();
 });

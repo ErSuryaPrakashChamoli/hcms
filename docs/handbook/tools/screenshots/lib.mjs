@@ -1,4 +1,4 @@
-// Documentation screenshot helper for the PeopleOS customer handbook.
+// Documentation screenshot helper for the HumIQ customer handbook.
 // Captures GENUINE screens from a disposable showcase database (a *_showcase database seeded with UxShowcaseSeeder:
 // fictional people only) served at DOCS_BASE_URL (default http://127.0.0.1:8097). See ../../README.md. Numbered callouts are drawn as an overlay on real elements just before capture.
 //
@@ -37,7 +37,8 @@ export async function start(area) {
     mkdirSync(OUT, { recursive: true });
     mkdirSync(AUTH, { recursive: true });
     mkdirSync(MANIFESTS, { recursive: true });
-    const browser = await chromium.launch();
+    // Playwright's own Chromium when installed, otherwise the system (snap) Chromium.
+    const browser = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { executablePath: '/snap/bin/chromium' });
     return { area, browser, contexts: {}, manifest: [] };
 }
 

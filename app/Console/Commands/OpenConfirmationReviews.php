@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
 /** HROne setup parity (Workforce → Confirmation policy): open the confirmation reviews coming due. Idempotent. */
 class OpenConfirmationReviews extends Command
 {
-    protected $signature = 'peopleos:lifecycle:confirmation-reviews {--date=} {--tenant=}';
+    protected $signature = 'humiq:lifecycle:confirmation-reviews {--date=} {--tenant=}';
 
     protected $description = 'Open confirmation reviews ahead of probation ends';
 

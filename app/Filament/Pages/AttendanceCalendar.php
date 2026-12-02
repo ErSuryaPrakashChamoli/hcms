@@ -67,7 +67,7 @@ use UnitEnum;
  * "Punches & corrections" opens the HR day drawer (DayDrawer) for that day. Before anyone is picked the month still shows,
  * with plain days, the holidays of the calendar everyone follows (an active rule without conditions) and empty totals.
  * The month is picked with a month and a year list (or the arrows), from the employee's joining month to the last month of
- * the payroll year (the financial year, peopleos.compliance.financial_year_start_month); the current month by default.
+ * the payroll year (the financial year, humiq.compliance.financial_year_start_month); the current month by default.
  */
 class AttendanceCalendar extends Page
 {
@@ -310,7 +310,7 @@ class AttendanceCalendar extends Page
             $label = match ($tone) {
                 'upcoming' => 'Upcoming',
                 'blank' => 'Search an employee to see their attendance',
-                default => config("peopleos.attendance.statuses.{$tone}", $tone),
+                default => config("humiq.attendance.statuses.{$tone}", $tone),
             };
             // Something to fix: a past working day absent, with a missed punch, a half day not taken as leave, late, left
             // early, or with nothing processed.
@@ -396,7 +396,7 @@ class AttendanceCalendar extends Page
             ->whereDate('date', '>=', $start->toDateString())->whereDate('date', '<=', $end->toDateString())->get(['date', 'type'])
             ->each(function (AttendanceRegularisation $ar) use (&$out) {
                 $out[$ar->date->toDateString()][] = ['label' => 'AR pending', 'state' => 'pending',
-                    'title' => 'Regularisation ('.config("peopleos.attendance.regularisation_types.{$ar->type}", $ar->type).') · waiting for approval'];
+                    'title' => 'Regularisation ('.config("humiq.attendance.regularisation_types.{$ar->type}", $ar->type).') · waiting for approval'];
             });
 
         return $out;
@@ -583,7 +583,7 @@ class AttendanceCalendar extends Page
             ->schema(fn (array $arguments) => [
                 RequestChrome::header(fn () => $this->subject()),
                 Text::make(fn () => ($d = $this->dayPanel($arguments['date'] ?? null)) ? 'The day shows: '.$d['label'].($d['in'] || $d['out'] ? ' · in '.($d['in'] ?? '–').', out '.($d['out'] ?? '–') : '') : ''),
-                Select::make('type')->label('What needs correcting')->options(config('peopleos.attendance.regularisation_types'))->required()->native(false),
+                Select::make('type')->label('What needs correcting')->options(config('humiq.attendance.regularisation_types'))->required()->native(false),
                 TimePicker::make('in')->label('Actual in')->seconds(false),
                 TimePicker::make('out')->label('Actual out')->seconds(false),
                 Textarea::make('reason')->required()->maxLength(255),
@@ -670,7 +670,7 @@ class AttendanceCalendar extends Page
         $holidays = $calendar === null ? [] : Holiday::query()->where('holiday_calendar_id', $calendar->id)->whereDate('date', '>=', $start->toDateString())->whereDate('date', '<=', $end->toDateString())->orderBy('date')->get()
             ->map(fn (Holiday $h) => ['date' => $h->date, 'name' => $h->name, 'kind' => $h->type === 'optional'
                 ? ($calendar->optional_requires_selection && $employee ? (in_array($h->id, $chosen, true) ? 'Optional · chosen' : 'Optional · not chosen') : 'Optional')
-                : config("peopleos.attendance.holiday_types.{$h->type}", ucfirst((string) $h->type)),
+                : config("humiq.attendance.holiday_types.{$h->type}", ucfirst((string) $h->type)),
                 'off' => $h->type !== 'optional' || ! $calendar->optional_requires_selection || in_array($h->id, $chosen, true)])
             ->all();
         if ($changes->isEmpty()) {

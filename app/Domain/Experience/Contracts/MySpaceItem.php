@@ -5,7 +5,7 @@ namespace App\Domain\Experience\Contracts;
 use App\Domain\Identity\Models\User;
 
 /**
- * HROne parity MS-1: one of the person's own pages in "My space" (tag: `peopleos.myspace_items`).
+ * HROne parity MS-1: one of the person's own pages in "My space" (tag: `humiq.myspace_items`).
  *
  * An item only LINKS. Whether the person sees it is the destination's OWN access rule — the page's or resource's
  * canAccess() (which reads the signed-in person) — never a rule of its own, so My space can neither show a page the person

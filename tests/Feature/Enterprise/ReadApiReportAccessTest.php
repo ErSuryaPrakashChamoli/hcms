@@ -130,7 +130,7 @@ it('returns only the rows the report owner may see', function () {
 
 it('returns only reviewed fields, refusing any report that uses another, while signed-in exports keep the fields their user may see', function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     actAsTenant($this->tenant);
     $birthdays = ($this->report)('employees', ['fields' => ['employee_code', 'date_of_birth']]);
     $derived = [
@@ -149,7 +149,7 @@ it('returns only reviewed fields, refusing any report that uses another, while s
         ($this->run)($report, $this->full)->assertStatus(403)->assertJsonMissingPath('data');
     }
 
-    $reviewed = fn (string $dataset) => config("peopleos.analytics.unattended_datasets.{$dataset}.fields");
+    $reviewed = fn (string $dataset) => config("humiq.analytics.unattended_datasets.{$dataset}.fields");
     $columns = array_keys(($this->run)($everything, $this->full)->assertOk()->json('data.columns'));
     expect($columns)->not->toBeEmpty()->and(array_diff($columns, $reviewed('employees')))->toBe([])
         ->and($columns)->not->toContain('date_of_birth', 'birthday', 'next_birthday', 'age', 'marital_status', 'personal_email', 'personal_phone', 'ctc_annual');
@@ -183,13 +183,13 @@ it('refuses a run without a user unless the dataset and every field it uses were
         ->and(array_keys($runner->execute('employees', ['fields' => ['employee_code', 'date_of_birth']], $this->owner)->columns))->toBe(['employee_code', 'date_of_birth']);
 
     // Every reviewed field exists, is neither sensitive nor permissioned, and every listed scope is a real API scope.
-    foreach (config('peopleos.analytics.unattended_datasets') as $key => $entry) {
+    foreach (config('humiq.analytics.unattended_datasets') as $key => $entry) {
         $fields = app(DatasetRegistry::class)->get($key)->fields();
         foreach ($entry['fields'] as $field) {
             expect($fields)->toHaveKey($field);
             expect(empty($fields[$field]['sensitive']) && empty($fields[$field]['permission']))->toBeTrue("{$key}.{$field} is flagged");
         }
-        expect(array_diff($entry['scopes'], array_keys(config('peopleos.api.scopes'))))->toBe([]);
+        expect(array_diff($entry['scopes'], array_keys(config('humiq.api.scopes'))))->toBe([]);
     }
-    expect(array_keys(config('peopleos.analytics.unattended_datasets')))->not->toContain('exits', 'family_members', 'statutory_bank', 'ctc_register');
+    expect(array_keys(config('humiq.analytics.unattended_datasets')))->not->toContain('exits', 'family_members', 'statutory_bank', 'ctc_register');
 });

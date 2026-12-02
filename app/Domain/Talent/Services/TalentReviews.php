@@ -87,7 +87,7 @@ final class TalentReviews
 
     public function recordDecision(TalentReviewItem $item, string $decision, string $reason, User $actor): TalentReviewItem
     {
-        if (! array_key_exists($decision, config('peopleos.talent.review_decisions'))) {
+        if (! array_key_exists($decision, config('humiq.talent.review_decisions'))) {
             throw new RuntimeException("Unknown review decision '{$decision}'.");
         }
         if (trim($reason) === '') {
@@ -136,7 +136,7 @@ final class TalentReviews
             $session->setRawAttributes($current->getAttributes(), true);
             $session->update(['decision_summary' => $summary]);
 
-            $key = config('peopleos.talent.review_workflow_key');
+            $key = config('humiq.talent.review_workflow_key');
             $workflow = $key ? Workflow::query()->where('key', $key)->where('status', 'active')->first() : null;
             if ($workflow && $workflow->published()->exists()) {
                 $instance = $this->workflows->start($workflow, $session, ['talent_review' => ['name' => $session->name]], $actor);

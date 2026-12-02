@@ -25,7 +25,7 @@ final class XlsxWorkbook
         }
 
         $writer = new Writer($options);
-        $writer->setCreator('Markedge PeopleOS');
+        $writer->setCreator('Markedge HumIQ');
         $writer->openToFile($path);
 
         $title = (new Style)->setFontBold()->setFontSize(13);

@@ -168,7 +168,7 @@ it('reports factual coverage and suppresses small people counts in analytics', f
         ->and(json_encode($summary))->not->toContain('flight', 'promot', 'rank', 'score');
 
     app(Readiness::class)->assess($this->candidate, $this->position->id, null, 'ready_now', 'Rotation complete', null, $this->hr->user, $this->successor);
-    config(['peopleos.talent.analytics_min_group' => 1]);
+    config(['humiq.talent.analytics_min_group' => 1]);
     $coverage = app(TalentAnalytics::class)->coverage();
     expect($coverage[0])->toMatchArray(['title' => 'Plant Head', 'criticality' => 'critical', 'open_plan' => true, 'successors' => 1, 'ready_now' => 1, 'incumbent_exit_on' => null])
         ->and(app(TalentAnalytics::class)->summary()['pools'][0])->toBe(['pool' => 'Operations leaders', 'count' => 1, 'suppressed' => false]);

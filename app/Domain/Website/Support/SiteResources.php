@@ -22,7 +22,7 @@ final class SiteResources
         return SiteDefaults::page('resources', 'Resources', [
             SiteDefaults::block('hero', [
                 'eyebrow' => 'Resources', 'title' => 'Know-how for', 'highlight' => 'people who run people ops.',
-                'text' => 'Plain-language guides, a glossary and templates you can adapt — written by the team that builds PeopleOS.',
+                'text' => 'Plain-language guides, a glossary and templates you can adapt — written by the team that builds HumIQ.',
                 'primary_label' => '', 'primary_url' => '', 'secondary_label' => '', 'secondary_url' => '', 'visual' => 'none', 'tone' => 'light', 'chips' => [],
             ]),
             SiteDefaults::block('features', ['eyebrow' => 'Learn', 'heading' => 'Guides and glossary', 'text' => '', 'columns' => '3', 'tone' => 'light', 'items' => [
@@ -40,7 +40,7 @@ final class SiteResources
                 $tile('calculator', 'gold', 'Gratuity calculator', 'Estimate gratuity from salary and service.', '/tools/gratuity-calculator'),
                 $tile('currency-rupee', 'green', 'CTC to in-hand', 'See the monthly breakup and take-home.', '/tools/ctc-calculator'),
             ]]),
-        ], 'Resources', 'HR guides, glossary, templates and free tools from PeopleOS.');
+        ], 'Resources', 'HR guides, glossary, templates and free tools from HumIQ.');
     }
 
     private static function glossary(): array
@@ -54,7 +54,7 @@ final class SiteResources
                 'primary_label' => '', 'primary_url' => '', 'secondary_label' => '', 'secondary_url' => '', 'visual' => 'none', 'tone' => 'light', 'chips' => [],
             ]),
             SiteDefaults::block('text', ['heading' => 'A to Z', 'body' => $body]),
-            SiteDefaults::block('cta', ['heading' => 'See these terms at work', 'text' => 'PeopleOS shows every number with its working, from CTC to final settlement.', 'primary_label' => 'Book a demo', 'primary_url' => '/contact', 'secondary_label' => 'Free HR tools', 'secondary_url' => '/tools']),
+            SiteDefaults::block('cta', ['heading' => 'See these terms at work', 'text' => 'HumIQ shows every number with its working, from CTC to final settlement.', 'primary_label' => 'Book a demo', 'primary_url' => '/contact', 'secondary_label' => 'Free HR tools', 'secondary_url' => '/tools']),
         ], 'HR glossary', 'HR and payroll terms explained in plain words: CTC, gross and net pay, PF, ESI, professional tax, gratuity, F&F and more.');
     }
 
@@ -63,7 +63,7 @@ final class SiteResources
         return SiteDefaults::page('resources/payroll-checklist', 'Payroll run checklist', [
             SiteDefaults::block('hero', [
                 'eyebrow' => 'Resources · Guide', 'title' => 'The payroll run checklist', 'highlight' => 'for a calm month end.',
-                'text' => 'What to check before you calculate, while you review and after you pay — the same steps PeopleOS guides you through.',
+                'text' => 'What to check before you calculate, while you review and after you pay — the same steps HumIQ guides you through.',
                 'primary_label' => '', 'primary_url' => '', 'secondary_label' => '', 'secondary_url' => '', 'visual' => 'none', 'tone' => 'light', 'chips' => [],
             ]),
             SiteDefaults::block('steps', ['eyebrow' => 'Three stages', 'heading' => 'Before, during and after', 'text' => '', 'items' => [
@@ -72,7 +72,7 @@ final class SiteResources
                 ['title' => 'After you pay', 'text' => 'Publish payslips, file challans and returns on time, and keep the finalised run locked.'],
             ]]),
             SiteDefaults::block('text', ['heading' => 'The full checklist', 'body' => "### Inputs\n\n- Attendance for the cycle is complete and locked; exceptions are resolved.\n- Leave, comp-off and regularisation requests for the cycle are approved or rejected.\n- Joiners have salary, bank and statutory details; leavers have their last working day.\n- One-off earnings and deductions (bonus, arrears, advances, loan instalments) are entered.\n\n### Review\n\n- Total gross and net pay are compared with the previous month and every big change is explained.\n- Employees with zero or negative pay are checked.\n- Statutory deductions look right for each employee's state and eligibility.\n- Full and final settlements match the exit records.\n\n### Close\n\n- The run is finalised and locked; any reopening is approved and recorded.\n- Payslips are published to employees.\n- Bank transfer files are generated and reconciled.\n- Statutory challans and returns are prepared and filed by their due dates."]),
-            SiteDefaults::block('cta', ['heading' => 'Let PeopleOS run the checklist', 'text' => 'Pre-payroll checks catch the problems before you calculate.', 'primary_label' => 'See payroll', 'primary_url' => '/product/payroll', 'secondary_label' => 'Book a demo', 'secondary_url' => '/contact']),
+            SiteDefaults::block('cta', ['heading' => 'Let HumIQ run the checklist', 'text' => 'Pre-payroll checks catch the problems before you calculate.', 'primary_label' => 'See payroll', 'primary_url' => '/product/payroll', 'secondary_label' => 'Book a demo', 'secondary_url' => '/contact']),
         ], 'Payroll run checklist', 'A practical payroll checklist: inputs to lock, what to review and how to close each month.');
     }
 
@@ -92,7 +92,7 @@ final class SiteResources
                 ['question' => 'Will employees actually use it?', 'answer' => 'Try the self-service screens on a phone. If checking a payslip or applying for leave takes more than a few taps, adoption will suffer.'],
                 ['question' => 'How is our data protected and returned?', 'answer' => 'Ask about isolation between customers, audit trails, two-step verification and single sign-on — and how you get a full export if you leave.'],
             ]]),
-            SiteDefaults::block('cta', ['heading' => 'Put PeopleOS to the test', 'text' => 'Bring your toughest questions to a walkthrough.', 'primary_label' => 'Book a demo', 'primary_url' => '/contact', 'secondary_label' => 'See pricing', 'secondary_url' => '/pricing']),
+            SiteDefaults::block('cta', ['heading' => 'Put HumIQ to the test', 'text' => 'Bring your toughest questions to a walkthrough.', 'primary_label' => 'Book a demo', 'primary_url' => '/contact', 'secondary_label' => 'See pricing', 'secondary_url' => '/pricing']),
         ], 'Choosing HR software', 'A buyer\'s guide to HR and payroll software: the questions to ask every vendor.');
     }
 
@@ -104,7 +104,7 @@ final class SiteResources
                 'primary_label' => '', 'primary_url' => '', 'secondary_label' => '', 'secondary_url' => '', 'visual' => 'none', 'tone' => 'light', 'chips' => [],
             ]),
             SiteDefaults::block('text', ['heading' => 'Template', 'body' => $body."\n\n---\n\n*A starting point only: adapt it to your organisation and have it reviewed against the laws that apply to you.*"]),
-            SiteDefaults::block('cta', ['heading' => 'Turn the policy into rules', 'text' => 'In PeopleOS, policies are configured step by step and applied automatically.', 'primary_label' => 'Book a demo', 'primary_url' => '/contact', 'secondary_label' => 'More resources', 'secondary_url' => '/resources']),
+            SiteDefaults::block('cta', ['heading' => 'Turn the policy into rules', 'text' => 'In HumIQ, policies are configured step by step and applied automatically.', 'primary_label' => 'Book a demo', 'primary_url' => '/contact', 'secondary_label' => 'More resources', 'secondary_url' => '/resources']),
         ], $title, $intro);
     }
 
@@ -117,7 +117,7 @@ final class SiteResources
     private static function leavePolicy(): array
     {
         return self::template('leave-policy-template', 'Leave policy template', 'Leave types, accrual, approvals and carry forward in one clear policy.',
-            "## 1. Leave year\n\nThe leave year runs from [start] to [end].\n\n## 2. Leave types and entitlement\n\n| Leave type | Days a year | Accrual | Carry forward |\n|---|---|---|---|\n| Earned / privilege leave | [n] | [monthly / yearly] | Up to [n] days |\n| Casual leave | [n] | [yearly] | No |\n| Sick leave | [n] | [yearly] | [rule] |\n\n## 3. Applying for leave\n\n- Apply through PeopleOS at least [n] days in advance for planned leave.\n- Unplanned leave is applied for on the day of return at the latest.\n- Your manager approves or declines within [n] working days.\n\n## 4. Holidays and weekly offs\n\nThe holiday calendar for each location is published at the start of the year. [Sandwich rule: describe whether weekly offs and holidays between leave days count as leave.]\n\n## 5. Leave without pay\n\nLeave taken without a balance is unpaid (loss of pay).\n\n## 6. Encashment\n\nUnused [leave type] can be encashed [when], at [basis].");
+            "## 1. Leave year\n\nThe leave year runs from [start] to [end].\n\n## 2. Leave types and entitlement\n\n| Leave type | Days a year | Accrual | Carry forward |\n|---|---|---|---|\n| Earned / privilege leave | [n] | [monthly / yearly] | Up to [n] days |\n| Casual leave | [n] | [yearly] | No |\n| Sick leave | [n] | [yearly] | [rule] |\n\n## 3. Applying for leave\n\n- Apply through HumIQ at least [n] days in advance for planned leave.\n- Unplanned leave is applied for on the day of return at the latest.\n- Your manager approves or declines within [n] working days.\n\n## 4. Holidays and weekly offs\n\nThe holiday calendar for each location is published at the start of the year. [Sandwich rule: describe whether weekly offs and holidays between leave days count as leave.]\n\n## 5. Leave without pay\n\nLeave taken without a balance is unpaid (loss of pay).\n\n## 6. Encashment\n\nUnused [leave type] can be encashed [when], at [basis].");
     }
 
     private static function exitChecklist(): array

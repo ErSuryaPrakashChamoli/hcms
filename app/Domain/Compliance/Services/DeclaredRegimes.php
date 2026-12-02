@@ -21,7 +21,7 @@ final class DeclaredRegimes
     /** @return array<string, string> regime => label, plus "no declaration" */
     public static function options(): array
     {
-        return (array) config('peopleos.compliance.tax_regimes', ['new' => 'New regime', 'old' => 'Old regime'])
+        return (array) config('humiq.compliance.tax_regimes', ['new' => 'New regime', 'old' => 'Old regime'])
             + [self::UNDECLARED => 'No declaration (new regime by default)'];
     }
 

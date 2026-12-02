@@ -115,7 +115,7 @@ final class Policies
      */
     public static function validateSettings(string $type, array $settings): void
     {
-        $validator = config("peopleos.policies.types.{$type}.validator");
+        $validator = config("humiq.policies.types.{$type}.validator");
         if (is_string($validator) && class_exists($validator)) {
             app($validator)->validatePolicySettings($settings);
         }

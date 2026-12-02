@@ -42,9 +42,9 @@ function letterSignatory(array $attributes = []): LetterSignatory
     ob_start();
     imagepng($image);
     $path = Letters::directory('signatures').'/sign.png';
-    Storage::disk(config('peopleos.documents.disk'))->put($path, (string) ob_get_clean());
+    Storage::disk(config('humiq.documents.disk'))->put($path, (string) ob_get_clean());
 
-    return LetterSignatory::create($attributes + ['name' => 'Neha Kapoor', 'designation' => 'Head of HR', 'signature_disk' => config('peopleos.documents.disk'), 'signature_path' => $path, 'is_default' => true]);
+    return LetterSignatory::create($attributes + ['name' => 'Neha Kapoor', 'designation' => 'Head of HR', 'signature_disk' => config('humiq.documents.disk'), 'signature_path' => $path, 'is_default' => true]);
 }
 
 /** A .docx whose body splits a variable over two runs (as Word does), with a header, an annexure line and a signature line. */
@@ -149,9 +149,9 @@ it('renders a written template: variable chips and typed variables, escaped valu
 it('fills an uploaded Word template, joining the runs Word split a variable over, with the annexure table and the signature', function () {
     letterSignatory();
     $path = Letters::directory('templates').'/offer.docx';
-    Storage::disk(config('peopleos.documents.disk'))->put($path, letterDocx());
+    Storage::disk(config('humiq.documents.disk'))->put($path, letterDocx());
     $template = LetterTemplate::create(['name' => 'Our offer', 'code' => 'OUR_OFFER', 'type' => 'offer', 'format' => 'docx', 'subject' => 'Offer – {{ employee.name }}', 'requires_approval' => true,
-        'file_disk' => config('peopleos.documents.disk'), 'file_path' => $path, 'file_name' => 'offer.docx']);
+        'file_disk' => config('humiq.documents.disk'), 'file_path' => $path, 'file_name' => 'offer.docx']);
 
     expect($this->letters->check($template))->toBe([
         'used' => ['employee.name', 'employee.first_name', 'salary.ctc.annual', 'salary.ctc.annual_words', 'salary.basic.monthly', 'salary.annexure', 'signatory.signature', 'signatory.name', 'signatory.designation', 'purpose', 'company.name'],
@@ -167,11 +167,11 @@ it('fills an uploaded Word template, joining the runs Word split a variable over
     $document = $parts['word/document.xml'];
     expect($document)->toContain('<w:t xml:space="preserve">Dear </w:t></w:r><w:r><w:t xml:space="preserve">'.$first.'</w:t>')
         ->toContain('<w:tbl>')->toContain('Cost to company (CTC)')->toContain('566,040.00')
-        ->toContain('r:embed="rIdPeopleOSSignature"')->toContain('Neha Kapoor, Head of HR &amp; a visa')
+        ->toContain('r:embed="rIdHumIQSignature"')->toContain('Neha Kapoor, Head of HR &amp; a visa')
         ->not->toContain('{{')
         ->and($parts['word/header1.xml'])->toContain($this->company->legal_name ?: $this->company->name)
-        ->and($parts['word/_rels/document.xml.rels'])->toContain('Target="media/peopleos-signature.png"')->toContain('Target="header1.xml"')
-        ->and($parts)->toHaveKey('word/media/peopleos-signature.png')
+        ->and($parts['word/_rels/document.xml.rels'])->toContain('Target="media/humiq-signature.png"')->toContain('Target="header1.xml"')
+        ->and($parts)->toHaveKey('word/media/humiq-signature.png')
         ->and($parts['[Content_Types].xml'])->toContain('<Default Extension="png" ContentType="image/png"/>');
     foreach (['word/document.xml', 'word/header1.xml', 'word/_rels/document.xml.rels', '[Content_Types].xml'] as $part) {
         expect((new DOMDocument)->loadXML($parts[$part]))->toBeTrue();
@@ -235,7 +235,7 @@ it('puts the variables guide beside New letter template, to view, download and s
     $screen()->assertActionExists('letterVariables')->mountAction('letterVariables')->assertActionMounted('letterVariables');
     $screen()->callAction([TestAction::make('letterVariables'), TestAction::make('downloadVariablesGuide')])->assertFileDownloaded('letter-variables.html');
     $screen()->callAction([TestAction::make('letterVariables'), TestAction::make('downloadVariablesList')])->assertFileDownloaded('letter-variables.csv');
-    $screen()->callAction([TestAction::make('letterVariables'), TestAction::make('downloadSampleWordTemplate')])->assertFileDownloaded('peopleos-letter-template.docx');
+    $screen()->callAction([TestAction::make('letterVariables'), TestAction::make('downloadSampleWordTemplate')])->assertFileDownloaded('humiq-letter-template.docx');
 });
 
 it('creates a template from an uploaded Word file through the form, warns about unknown variables, and previews it', function () {
@@ -281,7 +281,7 @@ it('writes a template in the editor with variable chips, and switching it to a W
         ->callAction(TestAction::make('edit')->table($template), ['format' => 'html', 'body' => $body])
         ->assertHasNoActionErrors();
     expect($template->refresh()->format)->toBe('html')->and($template->file_path)->toBeNull()
-        ->and(Storage::disk(config('peopleos.documents.disk'))->exists($file))->toBeFalse();
+        ->and(Storage::disk(config('humiq.documents.disk'))->exists($file))->toBeFalse();
 });
 
 it('sets up signing authorities with a private signature image, and shows a letter as issued', function () {

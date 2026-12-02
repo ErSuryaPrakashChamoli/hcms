@@ -28,13 +28,13 @@ its name in the search bar (**Ctrl K**). You only see what your roles allow.
 | Change my password or set up MFA | **avatar › Account security** |
 | Change theme, density or notification preferences | **avatar** (theme icons) / **avatar › Preferences** |
 | See my notifications | The **bell**, or **My work › Notifications** |
-| Ask the assistant | **Ask PeopleOS** (bottom of the menu) |
+| Ask the assistant | **Ask HumIQ** (bottom of the menu) |
 
 ## Managers
 
 | I want to… | Go to |
 |---|---|
-| Approve or reject leave and attendance corrections | **My work › Approvals** |
+| Approve or reject leave and attendance corrections | The **Approval Center** (**Review *N* decisions** on Home) |
 | See tasks assigned to me (for example onboarding, exit clearance) | **My work › Task inbox** |
 | See HR requests from my team | **My work › Team HR requests** |
 | See my team | **People › My team** |
@@ -54,11 +54,11 @@ its name in the search bar (**Ctrl K**). You only see what your roles allow.
 | Run onboarding | **People › Lifecycle › Onboarding** |
 | Generate a letter | **People › Lifecycle › Letters** |
 | Handle a resignation or exit | **People › Lifecycle › Exit cases** |
-| Apply leave on behalf of someone | Open the employee (**People › Directory**) › **Records › Time › Leave › Apply for leave** (the **Apply on behalf** button on Leave requests has a known defect) |
+| Apply leave on behalf of someone | **People › Time & leave › Leave requests › Apply on behalf**, or open the employee (**People › Directory**) › **Time** › **Apply for leave** |
 | Work the HR request queue | **Services › Service Desk › HR queue** |
 | Handle grievances | **Services › Grievances › Cases** |
 | Publish a knowledge article | **Services › Knowledge › Articles** |
-| Publish an announcement | **Communication › Communication › Announcements** |
+| Publish an announcement | **Communication › Messaging › Announcements** |
 | Run a survey | **Communication › Engagement › Surveys** |
 | Build a report | **Insights › Analytics › Reports** |
 
@@ -66,11 +66,11 @@ its name in the search bar (**Ctrl K**). You only see what your roles allow.
 
 | I want to… | Go to |
 |---|---|
-| Check readiness and blocking items | **People › Pay › Control room** (payroll) |
+| Check readiness and blocking items | **People › Pay › Payroll overview** |
 | Run monthly payroll | **People › Pay › Payroll runs** |
 | Add a one-off payment or deduction | **People › Pay › All in Pay › Adjustments** |
 | Review anomalies | **People › Pay › All in Pay › Payroll Auditor** |
-| Check statutory compliance | **People › Pay › Control room** (compliance) |
+| Check statutory compliance | **People › Pay › Compliance control room** |
 | Execute an approved pay change | **People › Pay › Compensation changes** |
 
 ## Administrators
@@ -86,7 +86,7 @@ its name in the search bar (**Ctrl K**). You only see what your roles allow.
 | Require MFA, set idle timeout or allowed networks | **Admin › Platform › Security policy** |
 | Set up single sign-on | **Admin › Platform › All in Platform › Single sign-on** |
 | Create an API key / webhook | **Admin › Platform › API keys** / **All in Platform › Webhooks** |
-| Configure workflows | **Workflows › Workflows** |
+| Configure workflows | **Workflows › Process flows › Workflows** |
 | Configure leave and other policies | **Workflows › Policies** |
 | Review or roll back a configuration change | **Admin › Setup › Change Centre** |
 | Investigate who changed something | **Insights › Audit › Change history** |
@@ -99,7 +99,7 @@ its name in the search bar (**Ctrl K**). You only see what your roles allow.
 | See the workforce at a glance | **Insights › Analytics › Workforce Command Centre** |
 | Open dashboards | **Insights › Analytics › Dashboards** |
 | Run a report | **Insights › Analytics › Reports** (needs report dataset permissions — not included in the Executive role by default) |
-| See workforce planning figures | **Organisation › Workforce › Dashboard** |
+| See workforce planning figures | **Organisation › Workforce › Workforce overview** |
 
 ## Keyboard shortcuts
 

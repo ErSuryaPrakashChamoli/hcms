@@ -54,7 +54,7 @@ Recorded on 8 October 2026 at `cc039cb` (branch `feature/oct_1_phase_1`, clean t
 **G. Are integrations and webhooks safe?**
 - **Outbound webhooks:** signed (HMAC with timestamp and a stable delivery id, so receivers can be replay-safe), sent through the SSRF guard, payload cleaned by `PayloadGuard`.
 - **Inbound events:** tenant API key plus HMAC, idempotency keys and leased claims.
-- **RMS:** outside PeopleOS (architecture test: no RecruitmentEdge or RMS dependency). Only the Integration Hub contract crosses the boundary.
+- **RMS:** outside HumIQ (architecture test: no RecruitmentEdge or RMS dependency). Only the Integration Hub contract crosses the boundary.
 - **Defect:** the workflow webhook node sent the run context *without* `PayloadGuard`.
 - **Defect:** the API rate-limit bucket was taken from the *presented* key prefix before verification.
 
@@ -63,7 +63,7 @@ Recorded on 8 October 2026 at `cc039cb` (branch `feature/oct_1_phase_1`, clean t
 - **Missing:**
   - per-tenant health;
   - a failed-job view;
-  - scheduled audit verification (`peopleos:audit:verify` existed but was never scheduled);
+  - scheduled audit verification (`humiq:audit:verify` existed but was never scheduled);
   - pruning of failed jobs and batches.
 - **Readiness page:** re-hashed every audit event of every tenant on each load.
 - **Backups:** documented in `backup-and-disaster-recovery.md`. A restore is unverified in any target environment, and that is operator evidence, not code.
@@ -165,4 +165,4 @@ The smallest coherent scope closes every P0 and P1 above. It finishes the WS1 it
 | SSO hardening (nonce, PKCE, ID token) | SaaS.2 W3, deferred and documented |
 | Audit partitioning or archive, 100k-employee scale, queue fairness | Need measurements with audit volume and many tenants (staging) |
 | Full script CSP | Needs Filament / Livewire nonces; framing is closed with `frame-ancestors` |
-| RMS / recruitment | Out of PeopleOS by contract |
+| RMS / recruitment | Out of HumIQ by contract |

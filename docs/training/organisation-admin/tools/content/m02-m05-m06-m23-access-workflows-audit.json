@@ -455,7 +455,7 @@
           "work/inbox",
           "work/task-inbox"
         ],
-        "source": "config/peopleos_setup.php (automation); app/Domain/Experience/Support/InboxActions.php; app/Filament/Pages/SetupCentre.php"
+        "source": "config/humiq_setup.php (automation); app/Domain/Experience/Support/InboxActions.php; app/Filament/Pages/SetupCentre.php"
       },
       {
         "sub": "2.2",
@@ -864,7 +864,7 @@
     ]
   },
   "M05": {
-    "intro": "This module is where you decide who can sign in to PeopleOS, what each person may do (roles and permissions) and whose data they may reach (access scope and data access groups). It also covers the security policy, single sign-on and the integration area: API keys, webhooks, the integration hub and the reference data that other systems rely on.",
+    "intro": "This module is where you decide who can sign in to HumIQ, what each person may do (roles and permissions) and whose data they may reach (access scope and data access groups). It also covers the security policy, single sign-on and the integration area: API keys, webhooks, the integration hub and the reference data that other systems rely on.",
     "why": "Access that is too wide exposes salaries, bank details and personal data; access that is too narrow stops approvals and payroll. Every grant you make is audited, so mistakes are traceable but not undone automatically.",
     "who": "Tenant Super Admin holds every permission and is the only role that can give Tenant Super Admin. Account Owner can invite users, give roles and set the security policy. Tenant HR Admin manages users, integrations and security but can only view roles. Auditor can view users and roles.",
     "where": "Admin › Setup › Users, Roles and Data access groups; Admin › Platform › Security policy, Single sign-on, API keys, API reference, Integration hub, Inbound events, Webhooks, Webhook deliveries, Log exports, JV codes, Exchange rates, Country packs, Data export and Product ideas.",
@@ -936,7 +936,7 @@
       {
         "id": "5.6",
         "name": "Webhooks and logs",
-        "desc": "Send PeopleOS events to other systems, watch deliveries and export call and delivery logs.",
+        "desc": "Send HumIQ events to other systems, watch deliveries and export call and delivery logs.",
         "screens": [
           "admin/webhooks",
           "admin/webhooks--create",
@@ -947,7 +947,7 @@
       {
         "id": "5.7",
         "name": "Reference data, data export and ideas",
-        "desc": "Exchange rates, JV codes, country packs, the full data export and product ideas to PeopleOS.",
+        "desc": "Exchange rates, JV codes, country packs, the full data export and product ideas to HumIQ.",
         "screens": [
           "admin/exchange-rates",
           "admin/jv-codes",
@@ -1030,7 +1030,7 @@
         "fields": [
           {
             "label": "Name",
-            "meaning": "The person's full name as shown in PeopleOS.",
+            "meaning": "The person's full name as shown in HumIQ.",
             "rule": "Required"
           },
           {
@@ -1192,7 +1192,7 @@
         "source": "app/Filament/Resources/Users/Pages/EditUser.php; app/Filament/Support/SignInActions.php; app/Domain/Identity/Services/RoleGrants.php"
       },
       "admin/roles": {
-        "purpose": "Lists the roles of your organisation: the 16 system roles PeopleOS provides and any custom roles you add, with their status, reliever, number of permissions and number of users.",
+        "purpose": "Lists the roles of your organisation: the 16 system roles HumIQ provides and any custom roles you add, with their status, reliever, number of permissions and number of users.",
         "when": "When you check what a role allows, create a custom role, or review who holds powerful roles.",
         "elements": [
           [
@@ -1205,7 +1205,7 @@
           ],
           [
             "System",
-            "Ticked for roles PeopleOS provides. System roles cannot be deleted or made inactive."
+            "Ticked for roles HumIQ provides. System roles cannot be deleted or made inactive."
           ],
           [
             "Reliever",
@@ -1229,7 +1229,7 @@
         "permission": "role.view to see; role.create, role.update, role.delete to manage. Tenant HR Admin and Account Owner have role.view only.",
         "depends": null,
         "limits": "In the example organisation 16 roles are listed; Tenant Super Admin holds 309 permissions, HR Manager 107 and Performance Admin only 3 (view company, organisation and people setup).",
-        "source": "app/Filament/Resources/Roles/Tables/RolesTable.php; app/Filament/Resources/Roles/Pages/ListRoles.php; app/Filament/Pages/RolesByPerson.php; config/peopleos.php roles"
+        "source": "app/Filament/Resources/Roles/Tables/RolesTable.php; app/Filament/Resources/Roles/Pages/ListRoles.php; app/Filament/Pages/RolesByPerson.php; config/humiq.php roles"
       },
       "admin/roles--create": {
         "purpose": "Creates a custom role: its name, identifier, status and reliever, the permissions it grants, and the self-service pages its holders should not find in My space.",
@@ -1292,7 +1292,7 @@
         "after": "The role is created and its permissions are recorded in the audit trail as Role Changed. Nobody holds it until you add members or give it on a user.",
         "permission": "role.create.",
         "depends": null,
-        "limits": "Permission keys come from the PeopleOS catalogue; you cannot invent new keys.",
+        "limits": "Permission keys come from the HumIQ catalogue; you cannot invent new keys.",
         "source": "app/Filament/Resources/Roles/Schemas/RoleForm.php; app/Filament/Resources/Roles/Pages/CreateRole.php"
       },
       "admin/roles--edit": {
@@ -1494,7 +1494,7 @@
         "permission": "user.assign_roles.",
         "depends": "Organisation units (M03) and users.",
         "limits": "A group can only narrow access, never widen it. Several active groups of the same module add up. A malformed group shows a warning and its members see nobody.",
-        "source": "app/Filament/Resources/AccessScopeGroups/AccessScopeGroupResource.php; app/Domain/Identity/Services/AccessScopeGroups.php; config/peopleos.php access.modules"
+        "source": "app/Filament/Resources/AccessScopeGroups/AccessScopeGroupResource.php; app/Domain/Identity/Services/AccessScopeGroups.php; config/humiq.php access.modules"
       },
       "admin/security-policy": {
         "purpose": "Sets your organisation's sign-in and retention rules in six steps: Access, Passwords, Disable login, Retention, Data warehouse feed and Review. Saved from Review with Save policy.",
@@ -1595,11 +1595,11 @@
         "after": "Rules apply from the next sign-in or request. Turning on MFA makes each person set up an authenticator at their next sign-in.",
         "permission": "security.manage.",
         "depends": null,
-        "limits": "Working statuses (Joined, Probation, Confirmed, Active) cannot be chosen under Disable login, so one setting can never lock out the whole workforce. Where the warehouse feed is delivered is set up by PeopleOS; ask PeopleOS support before turning it on.",
-        "source": "app/Filament/Pages/SecurityPolicyPage.php; app/Domain/Enterprise/Services/SecurityPolicy.php; config/peopleos.php settings"
+        "limits": "Working statuses (Joined, Probation, Confirmed, Active) cannot be chosen under Disable login, so one setting can never lock out the whole workforce. Where the warehouse feed is delivered is set up by HumIQ; ask HumIQ support before turning it on.",
+        "source": "app/Filament/Pages/SecurityPolicyPage.php; app/Domain/Enterprise/Services/SecurityPolicy.php; config/humiq.php settings"
       },
       "admin/single-sign-on": {
-        "purpose": "Lists single sign-on connections so people sign in with your identity provider (Microsoft Entra ID, Google Workspace, Okta or another OpenID Connect provider) instead of a PeopleOS password.",
+        "purpose": "Lists single sign-on connections so people sign in with your identity provider (Microsoft Entra ID, Google Workspace, Okta or another OpenID Connect provider) instead of a HumIQ password.",
         "when": "When your organisation wants staff to use their company account to sign in.",
         "elements": [
           [
@@ -1632,11 +1632,11 @@
         "permission": "sso.manage.",
         "depends": "An application registered at your identity provider (client ID and secret).",
         "limits": "The example organisation has no SSO connection. Only OpenID Connect providers are offered.",
-        "source": "app/Filament/Resources/SsoConnections/SsoConnectionResource.php; config/peopleos.php enterprise.sso_providers"
+        "source": "app/Filament/Resources/SsoConnections/SsoConnectionResource.php; config/humiq.php enterprise.sso_providers"
       },
       "admin/single-sign-on--create": {
         "purpose": "Creates an SSO connection: provider endpoints and credentials, allowed domains, whether new users are created on first login and which role they get.",
-        "when": "When you connect PeopleOS to your identity provider.",
+        "when": "When you connect HumIQ to your identity provider.",
         "elements": [
           [
             "Step Connection",
@@ -1730,8 +1730,8 @@
         "source": "app/Filament/Resources/SsoConnections/SsoConnectionResource.php; app/Domain/Enterprise/Services/Sso.php"
       },
       "admin/api-keys": {
-        "purpose": "Issues and manages API keys that let other systems (recruitment, attendance devices, finance) call the PeopleOS API. Each key has scopes, optional IP and rate limits, and a call log.",
-        "when": "When you connect another system to PeopleOS, rotate a key, or investigate API use.",
+        "purpose": "Issues and manages API keys that let other systems (recruitment, attendance devices, finance) call the HumIQ API. Each key has scopes, optional IP and rate limits, and a call log.",
+        "when": "When you connect another system to HumIQ, rotate a key, or investigate API use.",
         "elements": [
           [
             "Issue key",
@@ -1762,11 +1762,11 @@
         "after": null,
         "permission": "api_key.view to see keys, logs and the API reference; api_key.manage to issue, edit, regenerate and revoke.",
         "depends": null,
-        "limits": "The example organisation has no API keys. PeopleOS keeps only a hash: a lost secret cannot be shown again; regenerate the key. Without Requests per minute the API-wide limit applies (shown as a hint).",
-        "source": "app/Filament/Resources/ApiKeys/ApiKeyResource.php; app/Http/Middleware/AuthenticateApiKey.php; config/peopleos.php api"
+        "limits": "The example organisation has no API keys. HumIQ keeps only a hash: a lost secret cannot be shown again; regenerate the key. Without Requests per minute the API-wide limit applies (shown as a hint).",
+        "source": "app/Filament/Resources/ApiKeys/ApiKeyResource.php; app/Http/Middleware/AuthenticateApiKey.php; config/humiq.php api"
       },
       "admin/api-reference": {
-        "purpose": "Shows every endpoint of the PeopleOS integration API with its method, path, purpose, required scope and parameters, and lets you download the description as OpenAPI JSON for your developers.",
+        "purpose": "Shows every endpoint of the HumIQ integration API with its method, path, purpose, required scope and parameters, and lets you download the description as OpenAPI JSON for your developers.",
         "when": "When you plan an integration and must decide which scopes a key needs.",
         "elements": [
           [
@@ -1798,12 +1798,12 @@
         "after": null,
         "permission": "api_key.view or api_key.manage.",
         "depends": null,
-        "limits": "Maintained by PeopleOS: it is generated from the live API, so it always matches what PeopleOS offers. In the example it lists 132 endpoints.",
+        "limits": "Maintained by HumIQ: it is generated from the live API, so it always matches what HumIQ offers. In the example it lists 132 endpoints.",
         "source": "app/Filament/Pages/ApiReference.php"
       },
       "admin/integration-hub": {
         "purpose": "Registers the external systems your organisation exchanges data with. Each has a code used in its inbound address, a signing secret, accepted event types, external references and value mappings.",
-        "when": "When another system will post events to PeopleOS (for example background verification results) or keep its own ids for PeopleOS records.",
+        "when": "When another system will post events to HumIQ (for example background verification results) or keep its own ids for HumIQ records.",
         "elements": [
           [
             "New integration system",
@@ -1835,11 +1835,11 @@
         "permission": "integration.view to see; integration.manage to register, rotate, map, retire and reprocess.",
         "depends": "An API key with the integrations.write scope for the system to post with.",
         "limits": "The example organisation has no integration systems. Systems and references are retired, never deleted.",
-        "source": "app/Filament/Resources/IntegrationSystems/IntegrationSystemResource.php; RelationManagers/*; config/peopleos.php integration"
+        "source": "app/Filament/Resources/IntegrationSystems/IntegrationSystemResource.php; RelationManagers/*; config/humiq.php integration"
       },
       "admin/integration-hub--create": {
         "purpose": "Registers a new external system and its inbound security: whether events must be signed, the timestamp window, which API key may post and which event types are accepted.",
-        "when": "Before another system starts sending events to PeopleOS.",
+        "when": "Before another system starts sending events to HumIQ.",
         "elements": [
           [
             "Step Integration",
@@ -1894,11 +1894,11 @@
         "after": "The system is registered and a signing secret is shown once in a notice. Give it to the other system's team through a secure channel.",
         "permission": "integration.manage.",
         "depends": "An API key with the integrations.write scope.",
-        "limits": "PeopleOS accepts only the event types it has handlers for (reference.link, reference.retire and bgv.results).",
+        "limits": "HumIQ accepts only the event types it has handlers for (reference.link, reference.retire and bgv.results).",
         "source": "app/Filament/Resources/IntegrationSystems/IntegrationSystemResource.php; Pages/CreateIntegrationSystem.php"
       },
       "admin/inbound-events": {
-        "purpose": "Shows every event other systems have posted to PeopleOS, with its integration, type, status, attempts and error. Payload contents are never displayed, only their keys, size and checksum.",
+        "purpose": "Shows every event other systems have posted to HumIQ, with its integration, type, status, attempts and error. Payload contents are never displayed, only their keys, size and checksum.",
         "when": "When an integration reports that data did not arrive, or to check that events are being processed.",
         "elements": [
           [
@@ -1915,7 +1915,7 @@
           ],
           [
             "Attempts / Error",
-            "How often PeopleOS tried, and the last error."
+            "How often HumIQ tried, and the last error."
           ],
           [
             "Details",
@@ -1930,12 +1930,12 @@
         "after": null,
         "permission": "integration.view to see; integration.manage to reprocess.",
         "depends": "A registered integration system.",
-        "limits": "Event payloads are deleted after a short period set by PeopleOS; the event record stays. Events cannot be created or edited by hand.",
+        "limits": "Event payloads are deleted after a short period set by HumIQ; the event record stays. Events cannot be created or edited by hand.",
         "source": "app/Filament/Resources/InboundEvents/InboundEventResource.php; app/Domain/Integration/Models/InboundEvent.php"
       },
       "admin/webhooks": {
-        "purpose": "Lists webhook endpoints: addresses in your other systems that PeopleOS calls when chosen events happen (for example employee.joined or payroll.finalized), with their success rate and failures.",
-        "when": "When another system must react to PeopleOS events, or when deliveries start failing.",
+        "purpose": "Lists webhook endpoints: addresses in your other systems that HumIQ calls when chosen events happen (for example employee.joined or payroll.finalized), with their success rate and failures.",
+        "when": "When another system must react to HumIQ events, or when deliveries start failing.",
         "elements": [
           [
             "New webhook endpoint",
@@ -1970,11 +1970,11 @@
         "after": null,
         "permission": "webhook.manage.",
         "depends": null,
-        "limits": "The example organisation has no webhooks. PeopleOS tries a delivery up to 5 times before marking it Dead letter.",
+        "limits": "The example organisation has no webhooks. HumIQ tries a delivery up to 5 times before marking it Dead letter.",
         "source": "app/Filament/Resources/WebhookEndpoints/WebhookEndpointResource.php; app/Domain/Enterprise/Services/Webhooks.php"
       },
       "admin/webhooks--create": {
-        "purpose": "Creates a webhook endpoint: its name, HTTPS address, signing secret, status and the events PeopleOS sends to it.",
+        "purpose": "Creates a webhook endpoint: its name, HTTPS address, signing secret, status and the events HumIQ sends to it.",
         "when": "When a receiving system is ready and you know which events it needs.",
         "elements": [
           [
@@ -1983,7 +1983,7 @@
           ],
           [
             "Secret",
-            "Generated for you; the receiver uses it to check the X-PeopleOS-Signature header."
+            "Generated for you; the receiver uses it to check the X-HumIQ-Signature header."
           ],
           [
             "Events with Select all",
@@ -2017,7 +2017,7 @@
           },
           {
             "label": "Events",
-            "meaning": "Which PeopleOS events are sent, for example leave.approved or exit.completed.",
+            "meaning": "Which HumIQ events are sent, for example leave.approved or exit.completed.",
             "rule": "Required"
           }
         ],
@@ -2025,7 +2025,7 @@
         "permission": "webhook.manage.",
         "depends": "A receiving system that accepts HTTPS POST requests.",
         "limits": "Webhook edits are high-risk configuration: with configuration approval on they wait in the Change Centre.",
-        "source": "app/Filament/Resources/WebhookEndpoints/WebhookEndpointResource.php; config/peopleos.php enterprise.webhook_events"
+        "source": "app/Filament/Resources/WebhookEndpoints/WebhookEndpointResource.php; config/humiq.php enterprise.webhook_events"
       },
       "admin/webhook-deliveries": {
         "purpose": "Every delivery of every webhook endpoint with status, attempts, HTTP answer and latency. You can replay or acknowledge failures and export the log.",
@@ -2060,7 +2060,7 @@
         "after": null,
         "permission": "webhook.manage.",
         "depends": "At least one webhook endpoint.",
-        "limits": "Deliveries are created by PeopleOS only; you cannot add one by hand.",
+        "limits": "Deliveries are created by HumIQ only; you cannot add one by hand.",
         "source": "app/Filament/Resources/WebhookDeliveries/WebhookDeliveryResource.php; Pages/ListWebhookDeliveries.php; app/Filament/Support/WebhookDeliveryActions.php"
       },
       "admin/log-exports": {
@@ -2096,12 +2096,12 @@
         "source": "app/Filament/Resources/IntegrationLogExports/IntegrationLogExportResource.php; app/Domain/Integration/Policies/IntegrationLogExportPolicy.php"
       },
       "admin/jv-codes": {
-        "purpose": "Keeps the accounting (journal voucher) code of records such as companies, departments, branches, employees and pay components, used when PeopleOS builds the payroll journal for your books.",
+        "purpose": "Keeps the accounting (journal voucher) code of records such as companies, departments, branches, employees and pay components, used when HumIQ builds the payroll journal for your books.",
         "when": "Before you export the first payroll journal, and when your chart of accounts changes.",
         "elements": [
           [
             "Set a JV code",
-            "Choose a dimension, the PeopleOS code of the record, optionally an accounting system, and the JV code."
+            "Choose a dimension, the HumIQ code of the record, optionally an accounting system, and the JV code."
           ],
           [
             "Dimension",
@@ -2109,7 +2109,7 @@
           ],
           [
             "Record / JV code",
-            "The PeopleOS record and its ledger or segment code."
+            "The HumIQ record and its ledger or segment code."
           ],
           [
             "Accounting system",
@@ -2124,11 +2124,11 @@
         "after": null,
         "permission": "integration.view to see; integration.manage to set, change and remove.",
         "depends": "The records (M03) and pay components (M12) must exist with codes.",
-        "limits": "The example organisation has no JV codes yet. Without a JV code the payroll journal uses the PeopleOS code. Several records may share one code.",
+        "limits": "The example organisation has no JV codes yet. Without a JV code the payroll journal uses the HumIQ code. Several records may share one code.",
         "source": "app/Filament/Resources/JvCodes/JvCodeResource.php; app/Domain/Integration/Services/JvCodes.php; app/Domain/Payroll/Services/JournalVoucher.php"
       },
       "admin/exchange-rates": {
-        "purpose": "Keeps exchange rates into and out of your base currency, by effective date. PeopleOS uses the latest rate on or before a date, for example for foreign-currency expenses and salaries.",
+        "purpose": "Keeps exchange rates into and out of your base currency, by effective date. HumIQ uses the latest rate on or before a date, for example for foreign-currency expenses and salaries.",
         "when": "When you pay or reimburse in another currency, typically monthly.",
         "elements": [
           [
@@ -2160,7 +2160,7 @@
         "source": "app/Filament/Resources/ExchangeRates/ExchangeRateResource.php; Pages/ManageExchangeRates.php; app/Domain/Enterprise/Services/CurrencyRates.php"
       },
       "admin/country-packs": {
-        "purpose": "Shows the country packs PeopleOS provides (India, UAE, UK, US, Singapore, Australia, Canada): currency, time zone, financial year, tax and social security frameworks, labour defaults and which of your companies use each.",
+        "purpose": "Shows the country packs HumIQ provides (India, UAE, UK, US, Singapore, Australia, Canada): currency, time zone, financial year, tax and social security frameworks, labour defaults and which of your companies use each.",
         "when": "When you set up a company in a new country, or to check which rules apply to a company.",
         "elements": [
           [
@@ -2188,11 +2188,11 @@
         "after": null,
         "permission": "company.view.",
         "depends": "Each company's country (M03).",
-        "limits": "Maintained by PeopleOS; you can view it only. India uses the full statutory engine; packs marked generic do not have the same statutory calculations, so ask PeopleOS support before paying people there.",
+        "limits": "Maintained by HumIQ; you can view it only. India uses the full statutory engine; packs marked generic do not have the same statutory calculations, so ask HumIQ support before paying people there.",
         "source": "app/Filament/Pages/CountryPacksPage.php; resources/views/filament/pages/country-packs.blade.php; database/data/countries/packs.php"
       },
       "admin/data-export": {
-        "purpose": "Requests a complete, encrypted export of your organisation's data. PeopleOS prepares it in the background; you download it here and open it with a passphrase shown to you.",
+        "purpose": "Requests a complete, encrypted export of your organisation's data. HumIQ prepares it in the background; you download it here and open it with a passphrase shown to you.",
         "when": "For your own archive, an audit, or when moving data to another system.",
         "elements": [
           [
@@ -2220,8 +2220,8 @@
         "source": "app/Filament/Pages/DataExportPage.php; app/Domain/Offboarding/Services/TenantExports.php"
       },
       "admin/product-ideas": {
-        "purpose": "Sends your organisation's improvement ideas to Markedge's product team (the PeopleOS provider) and shows each idea's status and Markedge's response.",
-        "when": "When your team finds something PeopleOS should do better.",
+        "purpose": "Sends your organisation's improvement ideas to Markedge's product team (the HumIQ provider) and shows each idea's status and Markedge's response.",
+        "when": "When your team finds something HumIQ should do better.",
         "elements": [
           [
             "Suggest an improvement",
@@ -2248,7 +2248,7 @@
         "after": null,
         "permission": "product.feedback.",
         "depends": null,
-        "limits": "Ideas are answered by PeopleOS, not by your organisation. Do not put employees' personal data in the text or files (PDF, JPG, PNG only).",
+        "limits": "Ideas are answered by HumIQ, not by your organisation. Do not put employees' personal data in the text or files (PDF, JPG, PNG only).",
         "source": "app/Filament/Resources/ProductIdeas/ProductIdeaResource.php; Pages/ListProductIdeas.php; app/Domain/ProductFeedback/Enums/ProductIdeaStatus.php"
       }
     },
@@ -2652,7 +2652,7 @@
       {
         "sub": "5.7",
         "title": "Using an exchange rate in the other direction",
-        "intro": "If only one direction is entered, PeopleOS works out the reverse as 1 ÷ rate, rounded to 8 decimals, using the latest rate on or before the date. Illustrative numbers.",
+        "intro": "If only one direction is entered, HumIQ works out the reverse as 1 ÷ rate, rounded to 8 decimals, using the latest rate on or before the date. Illustrative numbers.",
         "lines": [
           [
             "",
@@ -2748,7 +2748,7 @@
         "title": "Roles for administrators",
         "level": "important",
         "headline": "Five roles carry organisation-wide or oversight rights.",
-        "body": "These roles come with PeopleOS. Their names and permissions can be edited, but they cannot be deleted.",
+        "body": "These roles come with HumIQ. Their names and permissions can be edited, but they cannot be deleted.",
         "points": [
           "Tenant Super Admin: every permission; the only role that can give Tenant Super Admin.",
           "Account Owner: companies, organisation, employees, users and role grants, settings, security, data export. No payroll or sensitive data.",
@@ -2805,18 +2805,18 @@
       },
       {
         "sub": "5.7",
-        "title": "Your settings and what PeopleOS maintains",
+        "title": "Your settings and what HumIQ maintains",
         "level": "important",
-        "headline": "Most of this area is yours to set; a few parts are provided and maintained by PeopleOS.",
-        "body": "Your organisation sets and is responsible for everything it can edit here. Parts maintained by PeopleOS you can view only.",
+        "headline": "Most of this area is yours to set; a few parts are provided and maintained by HumIQ.",
+        "body": "Your organisation sets and is responsible for everything it can edit here. Parts maintained by HumIQ you can view only.",
         "points": [
           "Yours: users, roles, access scope, data access groups, security policy, SSO, API keys, webhooks, integrations, JV codes, rates.",
-          "Maintained by PeopleOS: country packs, the API reference, the permission catalogue and the API-wide rate limit.",
-          "Also set by PeopleOS: webhook retry attempts (5), how long inbound payloads and export packages are kept, the warehouse feed location.",
-          "Some features are switched on per organisation by PeopleOS, for example bulk employee import and export.",
+          "Maintained by HumIQ: country packs, the API reference, the permission catalogue and the API-wide rate limit.",
+          "Also set by HumIQ: webhook retry attempts (5), how long inbound payloads and export packages are kept, the warehouse feed location.",
+          "Some features are switched on per organisation by HumIQ, for example bulk employee import and export.",
           "Product ideas are answered by Markedge's product team."
         ],
-        "todo": "Ask PeopleOS support about anything marked maintained by PeopleOS."
+        "todo": "Ask HumIQ support about anything marked maintained by HumIQ."
       },
       {
         "sub": "5.1",
@@ -2874,7 +2874,7 @@
         "title": "Secrets are shown once",
         "level": "important",
         "headline": "API keys, integration signing secrets and rotated webhook secrets are displayed a single time.",
-        "body": "PeopleOS keeps only a protected copy. If the secret is lost you must regenerate or rotate it, and the system using the old one stops working.",
+        "body": "HumIQ keeps only a protected copy. If the secret is lost you must regenerate or rotate it, and the system using the old one stops working.",
         "points": [
           "Regenerate stops the current API key at once.",
           "Rotate secret on a webhook keeps the old secret signing for 1 to 72 hours."
@@ -3019,7 +3019,7 @@
       "Only a Tenant Super Admin gives Tenant Super Admin; others give only roles within their own permissions or system roles.",
       "Administrators never see passwords: use invitations, reset links or a temporary password shown once.",
       "Suspend rather than delete; completing an exit suspends the sign-in and Roles held hands over the leaver's roles.",
-      "API keys, webhooks, SSO and integration secrets are your settings; country packs and the API reference are maintained by PeopleOS."
+      "API keys, webhooks, SSO and integration secrets are your settings; country packs and the API reference are maintained by HumIQ."
     ],
     "captures_needed": [
       {
@@ -3342,7 +3342,7 @@
         "permission": "workflow.update to edit and build; workflow.publish to publish; workflow.run to start a run; workflow.delete to delete.",
         "depends": "A draft version to build; publishing needs a valid definition.",
         "limits": "Only a draft can be edited; a published version is read-only. The builder is a form of nodes and edges, not a drawing canvas.",
-        "source": "app/Filament/Resources/Workflows/Pages/EditWorkflow.php; RelationManagers/VersionsRelationManager.php; app/Filament/Support/WorkflowBuilderSchema.php; config/peopleos.php workflows"
+        "source": "app/Filament/Resources/Workflows/Pages/EditWorkflow.php; RelationManagers/VersionsRelationManager.php; app/Filament/Support/WorkflowBuilderSchema.php; config/humiq.php workflows"
       },
       "workflows/runs": {
         "purpose": "Every workflow run in the organisation: which workflow, what it is about, its status, the node it is at and the outcome. Open one to see its tasks and its step-by-step log.",
@@ -3419,8 +3419,12 @@
             "Opens the policy page with Versions & settings, Assignment rules and History."
           ],
           [
-            "Duplicate",
-            "Copies the settings into a new draft policy that applies to nobody yet."
+            "Clone",
+            "Copies the policy into a new one with its own code, for the companies you choose."
+          ],
+          [
+            "Companies",
+            "Which companies the policy applies to, and any setting a company changes for itself."
           ]
         ],
         "fields": [],
@@ -4249,7 +4253,7 @@
     ]
   },
   "M23": {
-    "intro": "This module covers the record PeopleOS keeps of every change, and the place where you load data in bulk. Change history and Change intelligence show who changed what, when and why. Data import loads CSV files through checked, audited uploads.",
+    "intro": "This module covers the record HumIQ keeps of every change, and the place where you load data in bulk. Change history and Change intelligence show who changed what, when and why. Data import loads CSV files through checked, audited uploads.",
     "why": "Without a trustworthy trail you cannot answer an auditor, a dispute or a payroll query. Without a controlled import, one bad spreadsheet can overwrite hundreds of records at once.",
     "who": "Tenant Super Admin can use every page here. Change history and Change intelligence need audit.view (also held by Account Owner, Tenant HR Admin, HR Manager, Payroll Admin and Auditor). Verify integrity needs audit.verify (Tenant Super Admin and Auditor). AI interactions need ai.admin (Tenant Super Admin, Tenant HR Admin and Auditor). Data import needs employee.import plus each upload's own module permission.",
     "where": "Insights › Audit › Change history, Change intelligence and AI interactions. Admin › Data import (tabs Import and Recent uploads).",
@@ -4390,7 +4394,7 @@
         "after": "Upload and check stages the file and checks every row; nothing is written yet. Import N row(s) asks you to confirm, then approves and runs the file as one audited operation. Under maker-checker or workflow approval it waits in Recent uploads instead.",
         "permission": "employee.import plus the upload's own permission, e.g. organisation.create (Core masters), payroll.manage (most Payroll uploads), asset.manage (Asset). Tenant Super Admin holds all.",
         "depends": "Every code the file names must exist first: companies, branches, departments, designations, leave types, pay item codes.",
-        "limits": "Bonus slabs and PF arrear (before arrear) show as Not available as an upload. New hire, New hires (advance), Employee and Personal details appear only after PeopleOS switches on bulk employee import for you.",
+        "limits": "Bonus slabs and PF arrear (before arrear) show as Not available as an upload. New hire, New hires (advance), Employee and Personal details appear only after HumIQ switches on bulk employee import for you.",
         "source": "app/Filament/Pages/DataImport.php; resources/views/filament/pages/data-import.blade.php; app/Domain/Employment/Imports/ImportCatalogue.php, ImportTypes.php, RowImportTypes.php, ImportGovernance.php"
       },
       "admin/recent-uploads": {
@@ -4476,7 +4480,7 @@
           ],
           [
             "By",
-            "The person who made the change; System when PeopleOS itself did it (scheduled and background work)."
+            "The person who made the change; System when HumIQ itself did it (scheduled and background work)."
           ],
           [
             "Reason",
@@ -4549,7 +4553,7 @@
         "permission": "audit.view.",
         "depends": null,
         "limits": "Sensitive values (bank account number, PAN, Aadhaar reference, UAN, PF and ESI numbers, salary, CTC) are masked when written and cannot be revealed later.",
-        "source": "app/Filament/Resources/AuditEvents/Schemas/AuditEventInfolist.php; app/Domain/Audit/Models/AuditEvent.php; config/peopleos.php (audit)"
+        "source": "app/Filament/Resources/AuditEvents/Schemas/AuditEventInfolist.php; app/Domain/Audit/Models/AuditEvent.php; config/humiq.php (audit)"
       },
       "insights/change-intelligence": {
         "purpose": "A search lens on the same audit trail: find every change to one employee, department, module, request or bulk upload, and have each change explained in plain words. It stores nothing of its own.",
@@ -4565,7 +4569,7 @@
           ],
           [
             "Who, Why",
-            "Who made the change (System for PeopleOS jobs) and the reason given."
+            "Who made the change (System for HumIQ jobs) and the reason given."
           ],
           [
             "Hidden columns",
@@ -4635,7 +4639,7 @@
         "source": "app/Filament/Pages/ChangeIntelligencePage.php; resources/views/filament/pages/change-intelligence.blade.php; app/Domain/Audit/Services/ChangeIntelligence.php"
       },
       "insights/ai-interactions": {
-        "purpose": "The governance log of the AI assistants: who asked what, which assistant answered, the facts it used, whether any data left PeopleOS, and the feedback given.",
+        "purpose": "The governance log of the AI assistants: who asked what, which assistant answered, the facts it used, whether any data left HumIQ, and the feedback given.",
         "when": "When you review how the assistants are used, check an answer someone reported, or confirm that no personal data was sent outside.",
         "elements": [
           [
@@ -4652,7 +4656,7 @@
           ],
           [
             "Provider",
-            "deterministic: answered by PeopleOS from facts, without a language model; otherwise the external provider used."
+            "deterministic: answered by HumIQ from facts, without a language model; otherwise the external provider used."
           ],
           [
             "Inference, AI-generated",
@@ -4687,7 +4691,7 @@
         "permission": "ai.admin (Tenant Super Admin, Tenant HR Admin, Auditor). audit.view alone does not open it, because questions can carry personal context.",
         "depends": null,
         "limits": "Read-only. Insights shown on pages are logged under the plain key intelligence. Kept for the AI interactions retention period (365 days by default). Passwords, keys and tokens are never stored.",
-        "source": "app/Filament/Resources/AiInteractions/AiInteractionResource.php; app/Domain/Ai/Policies/AiInteractionPolicy.php; app/Domain/Ai/Services/AiGateway.php; config/peopleos.php (ai)"
+        "source": "app/Filament/Resources/AiInteractions/AiInteractionResource.php; app/Domain/Ai/Policies/AiInteractionPolicy.php; app/Domain/Ai/Services/AiGateway.php; config/humiq.php (ai)"
       }
     },
     "procedures": [
@@ -4722,7 +4726,7 @@
           ],
           [
             "Match columns if asked",
-            "If Match the columns appears, pick the PeopleOS field for each column (* = required) or Ignore column, then Save and check."
+            "If Match the columns appears, pick the HumIQ field for each column (* = required) or Ignore column, then Save and check."
           ],
           [
             "Review & fix",
@@ -4875,7 +4879,7 @@
           ],
           [
             "New hire, New hires (advance), Employee, Personal details",
-            "Add new employees (essentials or every field) and update employee or personal details. Shown only once PeopleOS switches on bulk employee import."
+            "Add new employees (essentials or every field) and update employee or personal details. Shown only once HumIQ switches on bulk employee import."
           ]
         ],
         "result": "You know which Workforce process holds which data before you prepare the file.",
@@ -5019,7 +5023,7 @@
           ],
           [
             "PF arrear (before arrear)",
-            "Not available yet: PF on arrears needs the separate EPFO arrear return, not yet verified in PeopleOS."
+            "Not available yet: PF on arrears needs the separate EPFO arrear return, not yet verified in HumIQ."
           ]
         ],
         "result": "You know which pay and statutory data can be loaded, and which comes only from verified rules.",
@@ -5059,7 +5063,7 @@
           ],
           [
             "Previous month salary",
-            "Salary paid before PeopleOS this financial year, for tax and year-to-date figures; not for payslips."
+            "Salary paid before HumIQ this financial year, for tax and year-to-date figures; not for payslips."
           ],
           [
             "Loans",
@@ -5219,7 +5223,7 @@
           "admin/recent-uploads",
           "admin/data-import"
         ],
-        "source": "app/Domain/Employment/Imports/ImportGovernance.php; config/peopleos_setup.php (governance); app/Filament/Support/ImportActions.php"
+        "source": "app/Domain/Employment/Imports/ImportGovernance.php; config/humiq_setup.php (governance); app/Filament/Support/ImportActions.php"
       },
       {
         "sub": "23.3",
@@ -5305,18 +5309,18 @@
           ],
           [
             "Check the data boundary",
-            "Not sent means nothing left PeopleOS; Sent shows the policy and how many values were redacted or removed."
+            "Not sent means nothing left HumIQ; Sent shows the policy and how many values were redacted or removed."
           ],
           [
             "Adjust the policy",
             "Setup › Governance: Data the assistant may send to an external AI provider: None, Allowed data or Restricted data too."
           ]
         ],
-        "result": "You know what the assistants answer, whether answers help, and that data leaves PeopleOS only under your policy.",
+        "result": "You know what the assistants answer, whether answers help, and that data leaves HumIQ only under your policy.",
         "screens": [
           "insights/ai-interactions"
         ],
-        "source": "app/Filament/Resources/AiInteractions/AiInteractionResource.php; config/peopleos.php (ai.data_policy); config/peopleos_setup.php (governance)"
+        "source": "app/Filament/Resources/AiInteractions/AiInteractionResource.php; config/humiq.php (ai.data_policy); config/humiq_setup.php (governance)"
       }
     ],
     "calculations": [
@@ -5438,15 +5442,15 @@
       },
       {
         "sub": "23.1",
-        "title": "Some uploads are not available, or need PeopleOS",
+        "title": "Some uploads are not available, or need HumIQ",
         "level": "important",
         "headline": "Not every process in the list can take a file.",
         "body": "Bonus slabs and PF arrear (before arrear) say Not available as an upload: bonus rates come only from the verified Payment of Bonus rule, and PF on arrears waits for the EPFO arrear return.",
         "points": [
-          "New hire, New hires (advance), Employee and Personal details appear only after PeopleOS switches on bulk employee import for your organisation.",
+          "New hire, New hires (advance), Employee and Personal details appear only after HumIQ switches on bulk employee import for your organisation.",
           "Employee statutory does not take LWF: LWF follows the establishment's statutory profile."
         ],
-        "todo": "Ask PeopleOS support if you need bulk employee import switched on."
+        "todo": "Ask HumIQ support if you need bulk employee import switched on."
       },
       {
         "sub": "23.1",
@@ -5492,7 +5496,7 @@
         "headline": "No one can edit or delete an audit event from the application.",
         "body": "Each event is chained to the one before it by a hash, so any alteration would break the chain. To correct a mistake, make a new change with a reason; both stay on record.",
         "points": [
-          "PeopleOS also verifies every organisation's chain each night.",
+          "HumIQ also verifies every organisation's chain each night.",
           "Give reasons a reader will understand later."
         ],
         "todo": null
@@ -5507,7 +5511,7 @@
           "Note the event id and reason shown.",
           "Note the time you ran the check."
         ],
-        "todo": "Contact PeopleOS support at once with the event id and reason."
+        "todo": "Contact HumIQ support at once with the event id and reason."
       },
       {
         "sub": "23.4",
@@ -5542,8 +5546,8 @@
       ],
       [
         "A process you expect is missing from Select process",
-        "Its type needs a permission you lack, or (employee record uploads) PeopleOS has not switched on bulk employee import.",
-        "Check your role's permissions; ask PeopleOS support for bulk employee import.",
+        "Its type needs a permission you lack, or (employee record uploads) HumIQ has not switched on bulk employee import.",
+        "Check your role's permissions; ask HumIQ support for bulk employee import.",
         ""
       ],
       [
@@ -5608,7 +5612,7 @@
       ],
       [
         "By shows System",
-        "PeopleOS made the change itself: scheduled jobs, background processing or organisation set-up.",
+        "HumIQ made the change itself: scheduled jobs, background processing or organisation set-up.",
         "Use Change intelligence Explain to see the source and any operation.",
         ""
       ],
@@ -5667,7 +5671,7 @@
       "Recent uploads keeps twelve months of uploads with counts, approver and audited downloads.",
       "Change history is append-only and hash-chained; Verify integrity proves no event was altered.",
       "Change intelligence searches the same trail by employee, department, upload or request and explains each change.",
-      "AI interactions shows what assistants answered and whether any data left PeopleOS."
+      "AI interactions shows what assistants answered and whether any data left HumIQ."
     ],
     "captures_needed": [
       {
@@ -5722,7 +5726,7 @@
       "The per-area upload screens (Data uploads, Workforce, Time office and Payroll uploads) where checkers approve and run files are outside this module and were not captured; button names come from source.",
       "Each upload's exact columns are not listed here: the on-screen format guide of each of the 106 processes is the reference.",
       "The Employee statutory about-text on the page mentions LWF, but the upload does not take LWF (it follows the establishment's statutory profile).",
-      "Change history has no export action on screen; whole-organisation exports belong to Data export (M05). Verify integrity results of the nightly PeopleOS check are not shown to the organisation."
+      "Change history has no export action on screen; whole-organisation exports belong to Data export (M05). Verify integrity results of the nightly HumIQ check are not shown to the organisation."
     ]
   }
 }

@@ -97,8 +97,8 @@ class ExitCaseResource extends Resource
     {
         return $schema->components([
             Section::make(fn (ExitCase $record) => "{$record->number} · {$record->employee->person?->full_name}")->columns(4)->schema([
-                TextEntry::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.exit.types.{$state}", $state)),
-                TextEntry::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.exit.statuses.{$state}", $state)),
+                TextEntry::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.exit.types.{$state}", $state)),
+                TextEntry::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.exit.statuses.{$state}", $state)),
                 TextEntry::make('resignation_date')->label('Resignation / decision')->date()->placeholder('—'),
                 TextEntry::make('last_working_day')->date()->weight('bold'),
                 TextEntry::make('notice_days')->suffix(' days'),
@@ -106,9 +106,9 @@ class ExitCaseResource extends Resource
                 TextEntry::make('knowledgeTransferTo.person.full_name')->label('Knowledge transfer to')->placeholder('—'),
                 TextEntry::make('is_rehire_eligible')->label('Rehire')->formatStateUsing(fn ($state, ExitCase $record) => $state ? 'Eligible' : 'Not eligible'.($record->rehireBlockReason ? ' — '.$record->rehireBlockReason->name : '')),
                 TextEntry::make('separationReason.name')->label('Separation reason')->placeholder('—')
-                    ->formatStateUsing(fn ($state, ExitCase $record) => $state.($record->separationReason?->separation_kind ? ' ('.config('peopleos.people.separation_kinds.'.$record->separationReason->separation_kind).')' : '')),
+                    ->formatStateUsing(fn ($state, ExitCase $record) => $state.($record->separationReason?->separation_kind ? ' ('.config('humiq.people.separation_kinds.'.$record->separationReason->separation_kind).')' : '')),
                 TextEntry::make('clearance')->label('Clearance')->state(fn (ExitCase $record) => $record->clearances->where('status', 'cleared')->count().' / '.$record->clearances->count().' cleared'.($record->clearances->where('status', 'blocked')->count() ? ' · '.$record->clearances->where('status', 'blocked')->count().' blocked' : '')),
-                TextEntry::make('settlement.status')->label('Settlement')->badge()->color('gray')->placeholder('Not started')->formatStateUsing(fn (?string $state) => config("peopleos.exit.settlement_statuses.{$state}", $state)),
+                TextEntry::make('settlement.status')->label('Settlement')->badge()->color('gray')->placeholder('Not started')->formatStateUsing(fn (?string $state) => config("humiq.exit.settlement_statuses.{$state}", $state)),
                 TextEntry::make('settlement.net_amount')->label('Net F&F')->numeric(2)->placeholder('—')->visible(fn () => auth()->user()->can('exit.settle') || auth()->user()->can('exit.view')),
                 TextEntry::make('interview.status')->label('Exit interview')->badge()->color('gray')->placeholder('Not done'),
                 // HROne setup parity P13: exit interviews on feedback templates (statuses; answers are read on Feedback).
@@ -119,7 +119,7 @@ class ExitCaseResource extends Resource
                 // HROne parity WO-11: the approver's reason (apart from the employee's), notice relaxation and shortfall, the
                 // settlement month, the rehire comment, the acceptance — each shown only once there is something to show.
                 TextEntry::make('approverReason.name')->label('Approver\'s reason')
-                    ->formatStateUsing(fn ($state, ExitCase $record) => $state.($record->approverReason?->separation_kind ? ' ('.config('peopleos.people.separation_kinds.'.$record->approverReason->separation_kind).')' : '').($record->approver_remark && self::readsDetails($record) ? ' — '.$record->approver_remark : ''))
+                    ->formatStateUsing(fn ($state, ExitCase $record) => $state.($record->approverReason?->separation_kind ? ' ('.config('humiq.people.separation_kinds.'.$record->approverReason->separation_kind).')' : '').($record->approver_remark && self::readsDetails($record) ? ' — '.$record->approver_remark : ''))
                     ->visible(fn (ExitCase $record) => $record->approver_reason_id !== null),
                 TextEntry::make('resignation_accepted_at')->label('Resignation accepted')->dateTime()->visible(fn (ExitCase $record) => $record->resignation_accepted_at !== null),
                 TextEntry::make('notice_shortfall')->label('Notice shortfall')
@@ -142,15 +142,15 @@ class ExitCaseResource extends Resource
             ->columns([
                 TextColumn::make('number')->searchable()->sortable(),
                 TextColumn::make('employee.person.full_name')->label('Employee')->searchable(query: EmployeeFilters::search('employee'))->description(fn (ExitCase $record) => $record->employee?->employee_code),
-                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.exit.types.{$state}", $state)),
+                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.exit.types.{$state}", $state)),
                 TextColumn::make('last_working_day')->date()->sortable()->color(fn (ExitCase $record) => $record->isOpen() && $record->last_working_day->lte(now()->addDays(7)) ? 'danger' : null),
-                TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.exit.statuses.{$state}", $state)),
+                TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.exit.statuses.{$state}", $state)),
                 TextColumn::make('clearance')->label('Clearance')->state(fn (ExitCase $record) => $record->clearances->whereIn('status', ['cleared', 'na'])->count().' / '.$record->clearances->count()),
                 TextColumn::make('settlement.status')->label('F&F')->badge()->color('gray')->placeholder('—'),
                 TextColumn::make('manager.person.full_name')->label('Manager')->placeholder('—')->toggleable(),
             ])
             ->defaultSort('id', 'desc')
-            ->filters([SelectFilter::make('status')->options(config('peopleos.exit.statuses'))->multiple()->default(ExitCase::OPEN), SelectFilter::make('type')->options(config('peopleos.exit.types')),
+            ->filters([SelectFilter::make('status')->options(config('humiq.exit.statuses'))->multiple()->default(ExitCase::OPEN), SelectFilter::make('type')->options(config('humiq.exit.types')),
                 // HROne parity WO-2: the shared employee filters, the resignation date and the last working day.
                 ...EmployeeFilters::forRegister('employee', 'resignation_date', 'Resignation date', excludeLeavers: false),
                 EmployeeFilters::dateRange('last_working_days', 'Last working day', 'last_working_day'),

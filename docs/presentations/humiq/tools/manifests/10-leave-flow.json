@@ -1,0 +1,680 @@
+[
+  {
+    "name": "employee/10-leave-01-home-request-leave",
+    "file": "screenshots/employee/10-leave-01-home-request-leave.png",
+    "captured_at": "2026-11-30T22:45:20.756Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      9,
+      11
+    ],
+    "workflow": "Request leave (employee)",
+    "screen": "Home",
+    "action": "Start a leave request from Home",
+    "expected": "Request leave is the primary button on an employee Home",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Request leave",
+        "x": 486,
+        "y": 441,
+        "w": 197,
+        "h": 72
+      },
+      {
+        "n": "2",
+        "label": "Next leave",
+        "x": 605,
+        "y": 1428,
+        "w": 773,
+        "h": 39
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/10-leave-02-validation",
+    "file": "screenshots/employee/10-leave-02-validation.png",
+    "captured_at": "2026-11-30T22:45:25.244Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      7,
+      11
+    ],
+    "workflow": "Request leave (employee)",
+    "screen": "Request leave (wizard): Details",
+    "action": "Press Next without choosing a leave type",
+    "expected": "A required-field message; the wizard stays on the step",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Required field message",
+        "x": 684,
+        "y": 614,
+        "w": 594,
+        "h": 42
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/10-leave-03-policy-refusal",
+    "file": "screenshots/employee/10-leave-03-policy-refusal.png",
+    "captured_at": "2026-11-30T22:45:47.220Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      7,
+      11
+    ],
+    "workflow": "Request leave (employee)",
+    "screen": "Request leave with a policy message",
+    "action": "Submit Earned leave while still on probation",
+    "expected": "Refused by the leave policy; nothing is saved",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Policy message",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 159
+      }
+    ],
+    "missing_callouts": [
+      "1:.fi-fo-field-wrp-error-message"
+    ],
+    "page_errors": []
+  },
+  {
+    "name": "employee/10-leave-04-form-completed",
+    "file": "screenshots/employee/10-leave-04-form-completed.png",
+    "captured_at": "2026-11-30T22:45:58.117Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      9,
+      11
+    ],
+    "workflow": "Request leave (employee)",
+    "screen": "Request leave (wizard): More details",
+    "action": "Choose Casual leave, then 21–22 Dec 2026 on the second step",
+    "expected": "Before → After shows the working days and the balance after approval",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "From date",
+        "x": 66,
+        "y": 548,
+        "w": 285,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "To date",
+        "x": 375,
+        "y": 548,
+        "w": 285,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Before → After preview",
+        "x": 90,
+        "y": 824,
+        "w": 335,
+        "h": 44
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/10-leave-04b-review",
+    "file": "screenshots/employee/10-leave-04b-review.png",
+    "captured_at": "2026-11-30T22:46:07.761Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      9,
+      11
+    ],
+    "workflow": "Request leave (employee)",
+    "screen": "Request leave (wizard): Review",
+    "action": "Check every detail on the Review step",
+    "expected": "Leave type, dates and reason listed; Edit goes back to a step; nothing is saved until Submit request",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Leave type",
+        "x": 562,
+        "y": 771,
+        "w": 292,
+        "h": 39
+      },
+      {
+        "n": "2",
+        "label": "Reason",
+        "x": 562,
+        "y": 1263,
+        "w": 286,
+        "h": 39
+      },
+      {
+        "n": "3",
+        "label": "Submit request",
+        "x": 1113,
+        "y": 1568,
+        "w": 201,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/10-leave-05-submitted",
+    "file": "screenshots/employee/10-leave-05-submitted.png",
+    "captured_at": "2026-11-30T22:46:11.871Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      11
+    ],
+    "workflow": "Request leave (employee)",
+    "screen": "Home (after submitting)",
+    "action": "Submit request",
+    "expected": "Confirmation message; the request waits for the manager",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Confirmation",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 189
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/10-leave-06-status-pending",
+    "file": "screenshots/employee/10-leave-06-status-pending.png",
+    "captured_at": "2026-11-30T22:46:17.460Z",
+    "url": "/admin/leave-requests",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      11
+    ],
+    "workflow": "Request leave (employee)",
+    "screen": "Leave requests (own)",
+    "action": "Open People › Time & leave › Leave requests to check the status",
+    "expected": "The new request is listed as pending; Cancel is available while pending",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "New request",
+        "x": 426,
+        "y": 364,
+        "w": 1692,
+        "h": 140
+      },
+      {
+        "n": "2",
+        "label": "Status",
+        "x": 1661,
+        "y": 414,
+        "w": 98,
+        "h": 42
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/10-leave-07-approval-center",
+    "file": "screenshots/manager/10-leave-07-approval-center.png",
+    "captured_at": "2026-11-30T22:46:29.080Z",
+    "url": "/admin/approvals",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      9,
+      11
+    ],
+    "workflow": "Approve leave (manager)",
+    "screen": "My work › Approvals (Approval Center)",
+    "action": "Open My work › Approvals",
+    "expected": "Decisions grouped Urgent / This week / Later, most urgent first",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Decisions waiting",
+        "x": 486,
+        "y": 327,
+        "w": 907,
+        "h": 75
+      },
+      {
+        "n": "2",
+        "label": "Summarise",
+        "x": 486,
+        "y": 603,
+        "w": 337,
+        "h": 60
+      },
+      {
+        "n": "3",
+        "label": "New request",
+        "x": 426,
+        "y": 1862,
+        "w": 612,
+        "h": 104
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/10-leave-08-decision-card",
+    "file": "screenshots/manager/10-leave-08-decision-card.png",
+    "captured_at": "2026-11-30T22:46:31.524Z",
+    "url": "/admin/approvals",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      9,
+      11
+    ],
+    "workflow": "Approve leave (manager)",
+    "screen": "Approval Center › decision card",
+    "action": "Select the request to see its context",
+    "expected": "Reason, team overlap, dates and the balance before → after",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Reason",
+        "x": 1110,
+        "y": 924,
+        "w": 972,
+        "h": 68
+      },
+      {
+        "n": "2",
+        "label": "Team overlap",
+        "x": 1146,
+        "y": 1004,
+        "w": 453,
+        "h": 44
+      },
+      {
+        "n": "3",
+        "label": "Balance before → after",
+        "x": 1134,
+        "y": 1166,
+        "w": 267,
+        "h": 44
+      },
+      {
+        "n": "4",
+        "label": "Approve",
+        "x": 1110,
+        "y": 1245,
+        "w": 127,
+        "h": 60
+      },
+      {
+        "n": "5",
+        "label": "Reject",
+        "x": 1237,
+        "y": 1245,
+        "w": 106,
+        "h": 60
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/10-leave-09-approve-confirm",
+    "file": "screenshots/manager/10-leave-09-approve-confirm.png",
+    "captured_at": "2026-11-30T22:46:33.397Z",
+    "url": "/admin/approvals",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      9,
+      11
+    ],
+    "workflow": "Approve leave (manager)",
+    "screen": "Approval Center › Approve",
+    "action": "Approve opens a confirmation with an optional note",
+    "expected": "Nothing is decided until Confirm",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Optional note",
+        "x": 1128,
+        "y": 608,
+        "w": 936,
+        "h": 99
+      },
+      {
+        "n": "2",
+        "label": "Confirm: Approve",
+        "x": 1128,
+        "y": 707,
+        "w": 211,
+        "h": 60
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/10-leave-10-approved",
+    "file": "screenshots/manager/10-leave-10-approved.png",
+    "captured_at": "2026-11-30T22:46:36.489Z",
+    "url": "/admin/approvals",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      9,
+      11
+    ],
+    "workflow": "Approve leave (manager)",
+    "screen": "Approval Center (after the decision)",
+    "action": "Confirm: Approve",
+    "expected": "Confirmation; the item leaves the queue and the count drops",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Decision recorded",
+        "x": 1626,
+        "y": 18,
+        "w": 588,
+        "h": 93
+      },
+      {
+        "n": "2",
+        "label": "Remaining decisions",
+        "x": 486,
+        "y": 327,
+        "w": 907,
+        "h": 75
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/10-leave-11-reject-reason-required",
+    "file": "screenshots/manager/10-leave-11-reject-reason-required.png",
+    "captured_at": "2026-11-30T22:46:41.021Z",
+    "url": "/admin/approvals",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      7,
+      11
+    ],
+    "workflow": "Reject leave with a reason (manager)",
+    "screen": "Approval Center › Reject",
+    "action": "Confirm a rejection without a reason",
+    "expected": "The rejection is refused until a reason is entered (the requester sees it)",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Reason required",
+        "x": 1128,
+        "y": 572,
+        "w": 476,
+        "h": 35
+      },
+      {
+        "n": "2",
+        "label": "Reason",
+        "x": 1128,
+        "y": 608,
+        "w": 936,
+        "h": 99
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/10-leave-12-rejected",
+    "file": "screenshots/manager/10-leave-12-rejected.png",
+    "captured_at": "2026-11-30T22:46:43.495Z",
+    "url": "/admin/approvals",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      7,
+      11
+    ],
+    "workflow": "Reject leave with a reason (manager)",
+    "screen": "Approval Center (after rejecting)",
+    "action": "Confirm: Reject with a reason",
+    "expected": "Rejection recorded; the item leaves the queue",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Decision recorded",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 93
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/10-leave-13-status-approved",
+    "file": "screenshots/employee/10-leave-13-status-approved.png",
+    "captured_at": "2026-11-30T22:46:47.353Z",
+    "url": "/admin/leave-requests",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      11
+    ],
+    "workflow": "Request leave (employee): result",
+    "screen": "Leave requests (own)",
+    "action": "Check the status after the manager decided",
+    "expected": "Status Approved, Reviewed by Amit Verma",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Approved",
+        "x": 1653,
+        "y": 507,
+        "w": 107,
+        "h": 42
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/10-leave-14-balances",
+    "file": "screenshots/employee/10-leave-14-balances.png",
+    "captured_at": "2026-11-30T22:46:51.638Z",
+    "url": "/admin/leave-balances",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      11
+    ],
+    "workflow": "Request leave (employee): result",
+    "screen": "Leave balances (own)",
+    "action": "Open Balances",
+    "expected": "Casual leave: Used and Available updated",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Casual leave row",
+        "x": 426,
+        "y": 547,
+        "w": 1692,
+        "h": 140
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/10-leave-15-ledger",
+    "file": "screenshots/employee/10-leave-15-ledger.png",
+    "captured_at": "2026-11-30T22:46:55.424Z",
+    "url": "/admin/leave-transactions",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      3,
+      10
+    ],
+    "workflow": "Request leave (employee): result",
+    "screen": "Leave ledger entries (own)",
+    "action": "Open Transactions",
+    "expected": "Append-only ledger entries explain every balance movement",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Latest movement",
+        "x": 426,
+        "y": 364,
+        "w": 1692,
+        "h": 104
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  }
+]

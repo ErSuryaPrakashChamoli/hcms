@@ -43,7 +43,7 @@ it('fails unsafe production configuration and exits non-zero', function () {
 
     expect($failed)->toContain('APP_DEBUG is off', 'Queue is not sync', 'Cache store is shared (scheduler locks, heartbeat)', 'Mailer is a real transport', 'Local private disk does not serve files directly')
         ->and($report['summary']['production_ready'])->toBeFalse();
-    expect(Artisan::call('peopleos:readiness', ['--skip-audit' => true]))->toBe(1);
+    expect(Artisan::call('humiq:readiness', ['--skip-audit' => true]))->toBe(1);
     expect(Artisan::output())->toContain('Statutory production gate: BLOCKED')->toContain('NOT DECLARED');
     app()->detectEnvironment(fn () => 'testing');
 });

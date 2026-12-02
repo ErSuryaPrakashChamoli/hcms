@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
  * - A duplicate arriving while the first is still in flight gets a 409. Either way the domain action
  *   runs once.
  * - A 5xx outcome releases the key so the caller can retry.
- * - SaaS.2: a key is remembered for `peopleos.api.idempotency_ttl_hours` (24 by default). After that it may
+ * - SaaS.2: a key is remembered for `humiq.api.idempotency_ttl_hours` (24 by default). After that it may
  *   be used again: the expired row is released (only if it is still the expired one) and the request
  *   claims the key afresh. retention:purge deletes expired rows, so the table no longer grows forever.
  */
@@ -40,7 +40,7 @@ class EnforceIdempotency
         $fingerprint = hash('sha256', $request->method().' '.$request->path().' '.$request->getContent());
         $claim = fn () => ApiIdempotencyKey::query()->create([
             'api_key_id' => $apiKey->id, 'idempotency_key' => $key, 'method' => $request->method(), 'path' => mb_substr($request->path(), 0, 255),
-            'request_sha256' => $fingerprint, 'status' => 'processing', 'expires_at' => now()->addHours((int) config('peopleos.api.idempotency_ttl_hours')),
+            'request_sha256' => $fingerprint, 'status' => 'processing', 'expires_at' => now()->addHours((int) config('humiq.api.idempotency_ttl_hours')),
         ]);
 
         try {

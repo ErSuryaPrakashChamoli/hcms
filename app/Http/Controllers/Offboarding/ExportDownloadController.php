@@ -29,6 +29,6 @@ class ExportDownloadController
             abort(403);
         }
 
-        return Storage::disk($export->disk)->download($export->path, "peopleos-export-{$export->reference}.zip", ['Cache-Control' => 'no-store, private']);
+        return Storage::disk($export->disk)->download($export->path, "humiq-export-{$export->reference}.zip", ['Cache-Control' => 'no-store, private']);
     }
 }

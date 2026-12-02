@@ -25,7 +25,7 @@ class AnnouncementAttachmentController extends Controller
         $announcement = Announcement::query()->whereNotNull('attachment_path')->findOrFail($announcement);
         abort_unless($communications->canDownload($announcement, $request->user()), 403);
 
-        $disk = Storage::disk(config('peopleos.documents.disk', 'local'));
+        $disk = Storage::disk(config('humiq.documents.disk', 'local'));
         abort_unless($disk->exists($announcement->attachment_path), 404);
         abort_unless($announcement->attachment_sha256 === null || hash_equals($announcement->attachment_sha256, hash('sha256', (string) $disk->get($announcement->attachment_path))), 409, 'The attachment no longer matches its fingerprint.');
 

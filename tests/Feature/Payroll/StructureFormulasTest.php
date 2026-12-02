@@ -53,7 +53,7 @@ function standardRows($version, array $overrides = [], array $extra = []): array
 it('documents every engine function and keeps variable names out of component codes', function () {
     expect(array_keys(FormulaVariables::FUNCTIONS))->toEqualCanonicalizing(array_keys(FormulaEngine::FUNCTIONS))
         ->and(FormulaVariables::reserved())->toContain('ctc_monthly', 'grade', 'lookup')
-        ->and(array_intersect(FormulaVariables::reserved(), array_map('strtolower', array_column(config('peopleos.payroll.defaults'), 'code'))))->toBe([]);
+        ->and(array_intersect(FormulaVariables::reserved(), array_map('strtolower', array_column(config('humiq.payroll.defaults'), 'code'))))->toBe([]);
 
     foreach ([...FormulaVariables::PAY, ...FormulaVariables::EMPLOYEE] as $row) {
         expect(fn () => app(FormulaEngine::class)->validate(end($row)))->not->toThrow(RuntimeException::class);
@@ -158,7 +158,7 @@ it('previews the breakup the payroll calculator pays, with guardrail warnings', 
         ->and($broken['errors'])->toContain('HRA: lookup() has no entry for "" and no final value for anything else.')
         ->and(collect($broken['warnings'])->first(fn ($w) => str_contains($w, 'less than monthly CTC')))->not->toBeNull();
 
-    config(['peopleos.payroll.guardrails.wage_share' => null]);
+    config(['humiq.payroll.guardrails.wage_share' => null]);
     expect($this->formulas->preview($version->formulaLines(), [], ['ctc_annual' => 600000, 'values' => ['CONV' => 1600], 'on' => '2026-09-30'])['warnings'])->toBe([]);
 });
 

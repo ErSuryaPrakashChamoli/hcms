@@ -87,7 +87,7 @@ it('lists, filters, calculates, groups, sorts, limits and charts', function () {
 
 it('exports CSV, records runs, and runs due schedules with notifications', function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $report = Report::create(['name' => 'Headcount by department', 'dataset' => 'employees', 'definition' => ['fields' => ['department'], 'group_by' => 'department', 'aggregations' => [['fn' => 'count']]], 'is_shared' => true, 'owner_id' => $this->hr->id]);
 
     $run = app(ReportExports::class)->export($report, $this->hr);

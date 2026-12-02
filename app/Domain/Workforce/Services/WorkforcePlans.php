@@ -152,7 +152,7 @@ final class WorkforcePlans
 
             return ['submitted_by' => $actor->id, 'submitted_at' => now(), 'reviewed_by' => null, 'reviewed_at' => null];
         }, 'plan_submitted', function (WorkforcePlanVersion $submitted) use ($actor) {
-            $key = config('peopleos.workforce.plan_workflow_key');
+            $key = config('humiq.workforce.plan_workflow_key');
             $workflow = $key ? Workflow::query()->where('key', $key)->where('status', 'active')->first() : null;
             if ($workflow && $workflow->published()->exists()) {
                 $instance = $this->workflows->start($workflow, $submitted, ['workforce_plan' => ['version' => $submitted->version]], $actor);
@@ -300,7 +300,7 @@ final class WorkforcePlans
     {
         $rows = WorkforcePlanLine::query()->where('workforce_plan_version_id', $version->id)
             ->selectRaw('movement_type, cost_basis, sum(headcount) as headcount, sum(fte) as fte, sum(planned_cost) as cost')->groupBy('movement_type', 'cost_basis')->get();
-        $sign = fn (string $type) => (int) config("peopleos.workforce.movement_types.{$type}.sign", 0);
+        $sign = fn (string $type) => (int) config("humiq.workforce.movement_types.{$type}.sign", 0);
 
         return [
             'headcount' => (int) $rows->sum(fn ($r) => $sign($r->movement_type) * (int) $r->headcount),

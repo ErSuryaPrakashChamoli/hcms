@@ -1,4 +1,4 @@
-# HROne vs PeopleOS — 20 Requests · Inbox · Team · Search (field by field)
+# HROne vs HumIQ — 20 Requests · Inbox · Team · Search (field by field)
 
 Prepared 2026-10-29, analysis only (no code, no tests, no HROne access). Recruitment is out of scope (separate RMS):
 such rows are N-A.
@@ -16,7 +16,7 @@ such rows are N-A.
 - `hrone-research/routes.json` (request, inbox, team and search routes).
 - Page text and screenshots under the session scratchpad `hrone/deep/<id>/` (read for structure only; no personal data
   copied). `docs/hrone-parity/hrone-feature-inventory.md` §1 (rail: Request tabs, Team flyout) and its "TEAM ACTIONS".
-- PeopleOS, checked in code: `app/Filament/Pages/{MyHr,MyDay,MyWork,MyTeam,TeamRequests,TeamWorkforce,Approvals,TaskInbox,OutOfOffice,RequestDiscussion,DeclareInvestments,AttendanceCalendar,LeaveCalendar,Home,SocialWall,PositionHierarchyPage,VacanciesPage,ReportLibraryPage}.php`,
+- HumIQ, checked in code: `app/Filament/Pages/{MyHr,MyDay,MyWork,MyTeam,TeamRequests,TeamWorkforce,Approvals,TaskInbox,OutOfOffice,RequestDiscussion,DeclareInvestments,AttendanceCalendar,LeaveCalendar,Home,SocialWall,PositionHierarchyPage,VacanciesPage,ReportLibraryPage}.php`,
   the request resources (`LeaveRequests`, `TimeOfficeRequests`, `AttendanceRegularisations`, `Loans`,
   `ReimbursementClaims`, `VariablePayRequests`, `ExpenseAdvances`, `ExpenseReceipts`, `ExpenseReports`,
   `TravelRequests`, `AssetRequests`, `Tickets`, `MyLeaveEncashments`, `MyInvestmentProofs`, `Goals`, `Positions`),
@@ -24,7 +24,7 @@ such rows are N-A.
   the services behind them (`Leaves`, `TimeOfficeRequests`, `Regularisations`, `Loans`, `ReimbursementClaims`,
   `VariablePay`, `ExpenseAdvances`, `TravelRequests`, `AssetRequests`, `Exits`, `GoalPlans`, `SelfServiceLock`),
   `app/Domain/Experience/Services/{ApprovalCenter,WorkInbox,ExperienceTasks,CommandSearch,QuickActions,InboxArchives,TaskDelegations}.php`,
-  the Approval Center sources in `app/Domain/Experience/Sources/`, `config/peopleos.php` (role templates, task sources),
+  the Approval Center sources in `app/Domain/Experience/Sources/`, `config/humiq.php` (role templates, task sources),
   `docs/architecture/hrone-parity.md` (P3, P4, P5 sections) and `docs/hrone-parity/setup/00-build-status.md`.
 
 **Progress.**
@@ -64,17 +64,17 @@ The counts below are the analysis-time counts.
 cover the HROne element. MISSING: nothing equivalent. N-A: UI chrome, vendor marketing, or recruitment.
 *(inferred)* marks a meaning taken from a control name because HROne's label or behaviour was not captured.
 
-**Conventions used in the build notes** (from PeopleOS docs and code): additive changes whose defaults reproduce
-today's behaviour; per-group options as fields of a Policy Engine type (`peopleos.policies.types`, applicability by
-`policy_assignment_rules`); organisation switches as typed settings listed in `config/peopleos_setup.php`; new models
+**Conventions used in the build notes** (from HumIQ docs and code): additive changes whose defaults reproduce
+today's behaviour; per-group options as fields of a Policy Engine type (`humiq.policies.types`, applicability by
+`policy_assignment_rules`); organisation switches as typed settings listed in `config/humiq_setup.php`; new models
 tenant-scoped (`BelongsToTenant` + `Auditable`), classified in `DataInventory`, guarded by a policy; Approval Center items
-through a tagged `ApprovalSource` (`peopleos.approval_sources`); payroll money through `PayrollInputSource`; wiring in
-`ParityServiceProvider`; permissions declared in `config/peopleos.php` then `php artisan peopleos:sync-permissions`;
+through a tagged `ApprovalSource` (`humiq.approval_sources`); payroll money through `PayrollInputSource`; wiring in
+`ParityServiceProvider`; permissions declared in `config/humiq.php` then `php artisan humiq:sync-permissions`;
 statutory values never hard-coded; every self-service path first calls `SelfServiceLock::assertOpen`.
 
 ---
 
-## 0. PeopleOS building blocks this matrix relies on
+## 0. HumIQ building blocks this matrix relies on
 
 | Building block | Where | Relevance |
 |---|---|---|
@@ -83,10 +83,10 @@ statutory values never hard-coded; every self-service path first calls `SelfServ
 | Approval Center: one queue of decisions grouped Urgent / This week / Later, built-in kinds (workflow step, leave, leave cancellation, regularisation, compensation change, letter) plus sources (loans, variable pay, reimbursement claims, loan guarantees; time office, time-office cancellation, location requests, leave donation, leave encashment; expense report, exceptional expense, advance, advance cancellation, travel, travel part, travel cancellation; asset request / return; goal plan, PIP, PIP evaluation; transfer); bulk approval, discussion, send back, archive, delegation (P3, P4) | `Approvals.php`, `ApprovalCenter.php`, `ApprovalDecisions`, `app/Domain/Experience/Sources/*` | HROne Inbox |
 | Task inbox: workflow tasks (Waiting for me, Onboarding tasks, Handled by me, Sent back to me, Archived, All open tasks), actions approve / reject / mark done / send back / reassign / discussion / archive | `TaskInbox.php`, `TaskActions.php` | HROne Inbox task cards that are not domain approvals |
 | My work: Decisions, Tasks, Follow-ups, Waiting on others (own pending leave, regularisations, tickets, letters, compensation proposals), Done | `MyWork.php`, `WorkInbox.php` | HROne "Initiated requests" / request tracking |
-| Employee tasks (My HR → Tasks): workflow tasks, service desk, policy acknowledgements, communications, asset acknowledgements, one-on-one feedback, feedback requests (exit interview, confirmation, probation, induction), surveys | `config/peopleos.php` → `experience.task_sources`, `ExperienceTasks.php` | HROne inbox "acknowledge" and "fill in" cards |
+| Employee tasks (My HR → Tasks): workflow tasks, service desk, policy acknowledgements, communications, asset acknowledgements, one-on-one feedback, feedback requests (exit interview, confirmation, probation, induction), surveys | `config/humiq.php` → `experience.task_sources`, `ExperienceTasks.php` | HROne inbox "acknowledge" and "fill in" cards |
 | Out of office (delegation), inbox archive (manual / auto), employee request lock | `OutOfOffice.php`, `TaskDelegations`, `InboxArchives`, `SelfServiceLock` (P4) | HROne Delegate, Archive inbox, "ESS is locked" |
 | Team pages for managers: My team (today's headcount, present / on leave / absent, needs attention), Team HR requests, Team positions (read-only seats), Team career, Team learning, Leave calendar | `MyTeam.php`, `TeamRequests.php`, `TeamWorkforce.php`, `TeamCareer.php`, `TeamLearning.php`, `LeaveCalendar.php` | HROne Team flyout |
-| Manager role template: no `analytics.*` permission, so managers have no report library | `config/peopleos.php` → roles → `manager` | HROne Team reports |
+| Manager role template: no `analytics.*` permission, so managers have no report library | `config/humiq.php` → roles → `manager` | HROne Team reports |
 
 ---
 
@@ -98,9 +98,9 @@ Items read from the flyout text on every request page: Asset, Attendance regular
 Confirm invest, Expense, Expense advance, Helpdesk ticket, Job requisition, Leave, Leave encashment, Loan, On duty,
 Propose invest, Reimbursement, Resignation, Restricted holiday, Short leave, Travel, Variable (20 types).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
-| 1 | "New Request" list (20 request types, alphabetical) | One launcher for every request the person may raise; each opens its form (route or flyer) | No single launcher. Entry points are spread over module lists (header actions), My day (leave, regularise, resign), My HR (Ask HR, service catalogue), Quick actions (only leave, regularise, HR request, services, bank details) | PARTIAL → built (RQ-1: request registry of 26 types; "New request" page in the My work rail, grouped by module, only what the person can raise now) | RQ-1: a request-type registry (tagged `peopleos.request_types`: key, label, icon, module, permission, availability check through the module's policy, form action) and a "New request" page / rail flyout listing what the viewer may raise now |
+| 1 | "New Request" list (20 request types, alphabetical) | One launcher for every request the person may raise; each opens its form (route or flyer) | No single launcher. Entry points are spread over module lists (header actions), My day (leave, regularise, resign), My HR (Ask HR, service catalogue), Quick actions (only leave, regularise, HR request, services, bank details) | PARTIAL → built (RQ-1: request registry of 26 types; "New request" page in the My work rail, grouped by module, only what the person can raise now) | RQ-1: a request-type registry (tagged `humiq.request_types`: key, label, icon, module, permission, availability check through the module's policy, form action) and a "New request" page / rail flyout listing what the viewer may raise now |
 | 2 | Flyout search (`placeholder: Search`) | Filters the request types by name | Command Center "actions" mode matches Quick actions only (no loan, claim, variable, travel, advance, asset, RH, short leave, on duty, shift, encashment, investments) | PARTIAL → built (RQ-1: search on "New request"; every type is a Quick action, so the Command Center finds it) | RQ-1: register every request type as a Quick action from the registry so search finds them |
 | 3 | "Favorites" / "My space" / "View all" entries in the flyout | Pin frequent requests; jump to My space; open the full list | `ExperiencePreferences` keeps recent items, pinned people and favourite reports; no favourite requests | MISSING → built (RQ-1: favourites (at most 12) shown first on "New request"; "View all" is the page itself; the My space jump → built (MS-1: "My space" in the avatar menu and the Me group)) | RQ-1: `favourite_requests` in `ExperiencePreferences` (same cap as pinned people) shown first in the launcher |
 | 4 | Tab "Pending" (feature inventory) | Own requests waiting for approval, all types | Each module list shows own records with a status filter; My work "Waiting on others" lists only own pending leave, regularisations, tickets, letters and compensation proposals | PARTIAL → built (RQ-1: "My requests" Pending tab over every type, cancellations waiting included) | RQ-1: "My requests" read model over the registry (each type supplies an own-records query and a status map to Pending / Approved / Rejected / Withdrawn / Draft) |
@@ -115,7 +115,7 @@ Propose invest, Reimbursement, Resignation, Restricted holiday, Short leave, Tra
 Components: `app-request-header-detail`, `app-view-request-workflow`, `app-policy-view-flyer`, `app-dialog-on-request`,
 `app-request-workflow`, `app-chat-firebase`, `app-hrone-document-viewer`, `app-view-pending-request`.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Request header: avatar, name (code), company, designation | Shows whose request it is (the employee, or the one picked "on behalf") | Filament action modals have no header; on-behalf forms show the picked employee in a select | PARTIAL → built (RQ-2: `RequestChrome::header`: initials, name (code), designation · company on every wired request form; "You are raising this request for …" on an on-behalf form, following its employee picker) | RQ-2: a shared request header component (photo, name, code, company, designation) on every request form |
 | 2 | "View workflow" → REQUEST WORKFLOW "Approver list –", "Intimation", "NO WORKFLOW MAPPED" | Before submitting, shows who will approve at each level and who is informed | Workflow definitions and `ApproverResolver` exist; nothing previews the route for a request not yet submitted | MISSING → built (RQ-2: "Who approves this" in the forms: `RequestWorkflows::preview` (a dry run: first match by priority, start conditions against the employee, approval steps resolved by `ApproverResolver` on an unsaved run) else the module's own approvers; intimation from the notification rules as kinds of people) | RQ-2: `RequestWorkflows::preview($type, $employee)` = the workflow that would start (P5 first-match / priority) and its approval nodes resolved through `ApproverResolver`, else the module's built-in approver (manager / role); intimation = notification-rule audience |
@@ -137,7 +137,7 @@ Components: `app-request-header-detail`, `app-view-request-workflow`, `app-polic
 
 No route in `routes.json` (the brief's `initiate-separation`); fields from the component's form controls.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Verify Details" step: "Please verify your profile details for future communication" | Before resigning, the employee confirms how to reach them after exit | No such step in "Resign" (`ExitActions::resign`); contact changes go through profile change requests | MISSING | RQ-6: optional first step (setting `exit.resign.verify_contact`, default off) prefilled from the person record; changes saved through the profile-change service so HR verification still applies |
 | 2 | Personal email id · `personalEmail` | Post-exit email | Person record holds personal email; not on the form | MISSING | RQ-6 row 1 |
@@ -158,9 +158,9 @@ No route in `routes.json` (the brief's `initiate-separation`); fields from the c
 
 ## 20.1.3 Loan (`/app/request/initiate-loan`; `app-loan-request-page` → `app-loan-request`, `app-view-loan-detail`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
-| 1 | Loan type · `payCode` (select, placeholder "Loan type") | Loan types are pay components of type loan | Type from `config('peopleos.loans.types')`, narrowed by the loan policy's `allowed_types` | HAVE | — |
+| 1 | Loan type · `payCode` (select, placeholder "Loan type") | Loan types are pay components of type loan | Type from `config('humiq.loans.types')`, narrowed by the loan policy's `allowed_types` | HAVE | — |
 | 2 | Loan amount · `loanAmount` ("Loan Amount should be greater than 0") | Principal | "Amount" (min 1; policy max, `allow_exception`) | HAVE | — |
 | 3 | No of EMI · `equatedMonthlyInstallments` ("No. of EMI should be greater than 0") | Instalments | "Repay in (months)" (1–120; policy `max_installments`) | HAVE | — |
 | 4 | Loan required date · `requireDate` ("You cannot apply loan for past date.") | When the money is needed | No needed-by date; "Recovery from (YYYY-MM)" instead | MISSING | RQ-5: `loans.required_on` (nullable, not in the past), shown to the approver; recovery month stays as is |
@@ -176,7 +176,7 @@ No route in `routes.json` (the brief's `initiate-separation`); fields from the c
 
 ## 20.1.4 Reimbursement (`/app/request/initiate-reimbursement`; `app-reimbursement-request-page`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Select component · `payCode` (required) | Reimbursement pay component | "Reimbursement" (components of type reimbursement paid on claim), helper "Available to claim" | HAVE | — |
 | 2 | "Paid till date" (read-only) | Amount already paid this financial year | Ledger exists (`reimbursement_ledger_entries`); the form shows only the balance | PARTIAL | RQ-5: show paid this FY next to "Available to claim" |
@@ -197,7 +197,7 @@ Both pages use `app-initiate-invest-dec-form` (steps `app-iid-form-step-one` …
 "Chapter VI A – Others", "Income from other", "Summary" (the steps follow the regime and the sections switched on).
 Rows apply to both unless the row says otherwise.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Add Investment": "Please select how you wish to proceed" — "Use last approved request" / "Make a new request" → PROCEED | Start from the last approved declaration or blank | The wizard opens the current year's declaration (draft or submitted); no copy of last year's | MISSING | RQ-7: "Start from last year's declaration" copying items (amounts editable) into a new draft |
 | 2 | Note "This investment will be considered from <month>" | From which payroll month the declaration counts | TDS uses the latest verified / submitted declaration from the next payroll run; not stated | PARTIAL | RQ-7: show the first payroll month the declaration will affect |
@@ -222,7 +222,7 @@ Rows apply to both unless the row says otherwise.
 
 ## 20.1.7 Restricted holiday (`/app/request/initiate-restricted-holiday`; `app-restricted-holiday-request`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Holiday type · `holidayId` (select) | Pick one of the restricted holidays of the employee's calendar | Time-office request "Restricted holiday" → "Optional holiday" select (`TimeOfficeActions::optionalHolidays`, calendars with `optional_requires_selection`) | HAVE | — |
 | 2 | "No. of restricted holidays already availed : N" | Count used this year | Quota enforced (`assertRestrictedHolidayQuota`, `restricted_holiday_quota`, `rh_prorate_rules`); not shown | PARTIAL | RQ-7: helper text "Taken N of M this year" from the same quota read |
@@ -232,7 +232,7 @@ Rows apply to both unless the row says otherwise.
 
 ## 20.1.8 Attendance regularization (`/app/request/initiate-attendance-regularization`; `app-attendance-regularization-request`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Month calendar (Su–Sa, month / year switch) "Select day(s) for which you wish to apply"; legend Today, Absent, Half day absent; "Dates marked 'Absent': …" | Pick one or more days straight from the attendance calendar | Single "Date" picker in "Regularise attendance" (My day, Home); Attendance calendar is read-only | PARTIAL | RQ-3: calendar day picker (multi-select) reusing `AttendanceCalendar` day states |
 | 2 | Per selected date row (`requestDetails`): type · `attendanceRegularizationType` — Forgot In / Forgot Out / Both | What is being corrected | "Type" (missed punch, late coming, early leaving, work from home, on duty, field duty, marked absent by mistake) | HAVE | Different list, equivalent purpose |
@@ -250,7 +250,7 @@ Rows apply to both unless the row says otherwise.
 
 ## 20.1.9 Short leave (`/app/request/initiate-short-leave`; `app-short-leave-request`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Month calendar "Select day for which you wish to apply for 'Short leave'"; legend Today / Absent / Half day absent | Pick the day on the calendar | Time-office request "Short leave" → "Date" picker | PARTIAL | RQ-3 picker |
 | 2 | From date / To date (`inDate`, `outDate`) | Day(s) of the short leave | "Date" | HAVE | — |
@@ -263,7 +263,7 @@ Rows apply to both unless the row says otherwise.
 
 ## 20.1.10 Help desk ticket (`/app/request/initiate-help-desk-ticket`; `app-help-desk-request`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Category · `categoryId` | Ticket category (only those the helpdesk policy allows) | "Ask HR" → "What is it about?" (active categories filtered by the helpdesk access policy, HD-C) | HAVE | — |
 | 2 | Subcategory · `subcategory` | Sub-category | Sub-categories are catalogue services (`service_definitions.subcategory`), raised through "Request" on My HR → Services; "Ask HR" has no sub-category | PARTIAL | RQ-7: "Ask HR" offers the category's services as a second select (opening the service form when it has fields) |
@@ -275,9 +275,9 @@ Rows apply to both unless the row says otherwise.
 
 ## 20.1.11 Expense advance (`/app/request/initiate-advance-request`; `app-advance-request`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
-| 1 | Project · `projectId` | Project the advance is for | No projects in PeopleOS | MISSING | Blocked: projects module (gap register; "project-based approval" blocked in 00-build-status) |
+| 1 | Project · `projectId` | Project the advance is for | No projects in HumIQ | MISSING | Blocked: projects module (gap register; "project-based approval" blocked in 00-build-status) |
 | 2 | Expense advance amount · `requestAmount` | Amount | "Amount" + "Currency" (policy max shown in the modal) | HAVE | — |
 | 3 | Purpose · `remarks` ("You can write your reason for this request here") | Reason | "Purpose" (required when the policy says) | HAVE | — |
 | 4 | Required Date · `requiredDate` | When needed | "Needed on" (not in the past) | HAVE | — |
@@ -291,7 +291,7 @@ Rows apply to both unless the row says otherwise.
 
 ## 20.1.12 Expense (`/app/request/initiate-expense-receipt-request`; tabs Amount / Mileage; `app-expense-receipt`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Tabs "Amount" / "Mileage" (expense type) | Amount-based vs distance-based expenses | Category decides amount vs mileage (`ExpenseReceiptForm`: amount fields or odometer / distance / from / to) | HAVE | — |
 | 2 | "Drag and drop receipts to parse them" / "Parse Receipt" (10 MB, png / jpeg / jpg / pdf); "Parse receipt?" confirm ("Following fields would be overridden": expense date, description, distance, amount, invoice no.); "PARSING Error!" | OCR fills the receipt from the image | Upload only | MISSING | RQ-7 (seam): `ReceiptParser` contract with a null implementation; a provider is an owner decision (external) |
@@ -309,13 +309,13 @@ Rows apply to both unless the row says otherwise.
 
 ## 20.1.13 Job requisition (`/app/request/initiate-job-opening`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Raise a job requisition — Choose a preferred option": Create a new requisition / Clone from an existing job / Copy details from team member; View workflow | Requisition request | — | N-A | Recruitment (separate RMS) |
 
 ## 20.1.14 Change goal (`/app/request/initiate-change-goal`; `app-edit-goal`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "No approved goal available" / EDIT | Open the last approved goal sheet for change | Goals list; the employee's changes to a system-mapped sheet become proposals (`GoalPlans::propose`, owner decision 2026-10-29) | HAVE | — |
 | 2 | Goal sheet rows (`app-goal-approval-view-form`): KRA name `keyResultAreaName`, KRA % weightage, group `groupId`, KPI name, KPI % weightage, KPI target, unit of measure, target due date; competencies (name, weightage); Attachment; Check-In; Period | Edit KRAs / KPIs / competencies | Goal form (KRA, weightage, target, measure, due date), competencies on performance templates, check-ins | HAVE | Field-level parity sits in 12-performance-engage |
@@ -327,7 +327,7 @@ Rows apply to both unless the row says otherwise.
 
 ## 20.1.15 Variable (`/app/request/initiate-variable`; `app-variable-request`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Pay month · `salaryDate` ("In which month's payroll do you want to pay the variable?", list of open months) | Payroll month | "Pay in (YYYY-MM)" text (this month or later) | PARTIAL | RQ-5: select of open / future payroll months from `PayCycle` (25th–24th months respected) |
 | 2 | Select employee * · `employeeVariableSalary[].employeeId` (several rows) | A manager raises variable pay for several reports in one request | One employee per request; "For an employee" for payroll.manage or leave.approve | PARTIAL | RQ-5: rows of (employee, component, amount) for the requester's reports, one request per row in one transaction |
@@ -341,7 +341,7 @@ Rows apply to both unless the row says otherwise.
 
 ## 20.1.16 Travel (`/app/request/initiate-travel`; `app-travel-request`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Purpose of travel · `purposeOfTravel` | Trip purpose | "Purpose" | HAVE | — |
 | 2 | From date / To date ("Please mention your overall travel duration") | Trip dates | "Starts on" / "Ends on" | HAVE | — |
@@ -365,7 +365,7 @@ Rows apply to both unless the row says otherwise.
 
 ## 20.1.17 Asset (`/app/request/initiate-asset-request`; `app-product-request`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Request Type · `requestType`: New / Return / Both | Ask for new assets, return held ones, or both in one request | "Request for": New asset / Replacement / Return | PARTIAL | RQ-7: "Both" = return (one or more held assets) plus new lines in one request; replacement stays |
 | 2 | New product details: Description · `requestDescription` | Why | "Reason" (required for return / replacement) | HAVE | — |
@@ -374,14 +374,14 @@ Rows apply to both unless the row says otherwise.
 | 5 | Period · `periodType`: Permanent / Temporary + Return date · `returnDate` | Temporary loan of an asset | — (assignment has `expected_return_on` set by the asset owner) | MISSING | RQ-7: period and return date on the line, copied to `expected_return_on` at fulfilment |
 | 6 | Comment · `requestComment` | Note | Reason | HAVE | — |
 | 7 | "Select product(s) you want to return" (asset cards: Code, Serial no., Product, Asset sub type, Period, Managed by, Assigned to, Return date; Return / Undo; SHOW MORE) | Pick held assets to return | "Asset" select of assets in custody (one) | PARTIAL | RQ-7: multi-select return lines |
-| 8 | (PeopleOS only) "Needed by" date | — | `needed_by` | HAVE | Extra in PeopleOS |
+| 8 | (HumIQ only) "Needed by" date | — | `needed_by` | HAVE | Extra in HumIQ |
 | 9 | Approver (`app-asset-details`) and owner fulfilment (`app-asset-task-owner-details`: Requested, New, Return asset(s), View product details, ASSIGN, Return date, task for expiring assets) | Decide and fulfil | Approval Center `asset_request` / `asset_return_request`; fulfilment by the owner role (AS-B) | HAVE | — |
 
 ## 20.1.18 Request types reached only from the flyout (no `/app/request` route)
 
 ### Leave (`app-initiate-leave` → `app-leave-request`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Month calendar "Select day(s) for which you wish to apply for Leave request" (Today, Absent, Half day absent) | Pick days on the calendar | From / To date pickers (My day, Home, Leave requests) | PARTIAL | RQ-3 picker |
 | 2 | Type of leaves · `leaveId` + "Leave balance :" (View more / View less) | Leave type with balances | "Leave type" (entitled types + unpaid; labels with balance, `LeaveActions::typeLabel`) | HAVE | — |
@@ -398,7 +398,7 @@ Rows apply to both unless the row says otherwise.
 
 ### Leave encashment (`app-initiate-leave-encashment`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Leave type · `leaveType` | Encashable type | "Leave type" (encashable, active) | HAVE | — |
 | 2 | "Specify leaves" · `leaveValue` | Days to encash | "Days" (0.5 steps) | HAVE | — |
@@ -409,7 +409,7 @@ Rows apply to both unless the row says otherwise.
 
 ### On duty (`app-initiate-on-duty` → `app-on-duty-request`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "1. Select on duty date(s)" calendar, Range / single, Absent / Today / Half day absent; "No absent days available to mark On duty for this month" | Pick dates | From / To pickers | PARTIAL | RQ-3 |
 | 2 | "2. Select reason" · `onDutyType` ("Same reason will be used for all selected dates") | On-duty type | "On-duty type" from the time-office policy's `on_duty_types` | HAVE | — |
@@ -426,7 +426,7 @@ Rows apply to both unless the row says otherwise.
 
 ### Change shift (`app-initiate-change-shift`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Calendar Range / Single Date ("Please select dates to continue") | Pick dates | "Shift change": From / To; "Week-off change": weekly off to work + day to take off | PARTIAL | RQ-3 |
 | 2 | Grid per date: Date, Shift ("Select shift"), Weekly off ("Select week-off"), Actions: Add next day, Remove date, Copy shift to all rows | Different shift or weekly off per date in one request | One shift for the whole range; week-off swap as a separate type | PARTIAL | RQ-3: per-date grid (shift and / or weekly off) stored as one request with day rows |
@@ -439,7 +439,7 @@ Rows apply to both unless the row says otherwise.
 
 ## 20.1.19 Request history lists (per type; `app-*-search` / `app-*-card`, reached from "All Searches", My space and the HR desk)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Common card statuses Pending / Undo / Rejected / Approved; "SHOW MORE"; Workflow (opens the tracker); FILTERS / CLEAR ALL / Apply | Track own requests per type | Each module's list: own records, status filter, view | PARTIAL → built (RQ-1: one list over every type with status tabs, a request-type filter and date filters; "Open" goes to the module screen) | RQ-1 (one list, per-type tabs) |
 | 2 | Help text "Once you submit cancel request from here, you need to go to insights page to approve it" (AR, OD, short leave, leave, encashment) | Cancellation of an approved request goes for approval | Leave cancellation request (`requestCancellation`), time-office `cancel_requested`, both in the Approval Center | HAVE | Regularisation and encashment cancel without approval (direct) |
@@ -473,7 +473,7 @@ The captured tabs of `/app/inbox/extended` (All, Confirmation, Create goal, Decl
 Leave cancel, New announcement, Relieving letter, each with a count) are this tenant's pending task categories, not a
 fixed list; the full set of task types is in 20.2.2.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Inbox" heading with layout toggle (list + detail ↔ expanded `/app/inbox/extended`) | Two reading modes | Approvals: list with a side detail on wide screens, drawer otherwise; Task inbox is a separate table | PARTIAL → built (RQ-8: Workflows → Unified inbox (`Inbox`): Approval Center items and the person's own tasks in one list with the item beside it, and "One at a time") | RQ-8: one inbox page over Approval Center items and workflow / employee tasks, with list + detail and focus modes |
 | 2 | "New – <count>" (collapsible) | All pending tasks with the total | Approvals heading "N decisions need you", navigation badges on Approvals and Task inbox | HAVE | — |
@@ -510,7 +510,7 @@ fixed list; the full set of task types is in 20.2.2.
 | 33 | Bulk "Move to archive" table: S.NO, EMPLOYEE CODE, EMPLOYEE NAME, ASSIGN DATE, DUE DATE, DETAILS; Hint | Archive many at once | Manual mode "Archive them" (items older than N days) | PARTIAL → built (RQ-8: tick-and-archive in the list (types offering Move to archive or past the archive period)) | RQ-8: tick-and-archive in the list |
 | 34 | Bulk approval ("Bulk Approval Inbox" setting) | Approve many | "Select all" + "Approve selected" for `inbox.bulk_approval.types` (P3) | HAVE | — |
 | 35 | Inbox actions settings (`app-inbox-actions`): Request Type, Bulk Approval Inbox, Move to archive, Delegate, Send Back, Update | Which request types get which inbox action | Setup → Automation "Inbox actions" (`inbox.bulk_approval.types`, `inbox.discussion.types`, `inbox.send_back.types`, `inbox.archive.types`, `inbox.delegation.types`) | HAVE | — |
-| 36 | Archive inbox settings (`app-archive-inbox-task`): enable bulk archiving, Auto / Manual, after N days (1–365), excluded tasks | Auto archive | `inbox.archive.enabled`, `.mode`, `.after_days`, `.excluded_types`, nightly `peopleos:inbox:archive` | HAVE | — |
+| 36 | Archive inbox settings (`app-archive-inbox-task`): enable bulk archiving, Auto / Manual, after N days (1–365), excluded tasks | Auto archive | `inbox.archive.enabled`, `.mode`, `.after_days`, `.excluded_types`, nightly `humiq:inbox:archive` | HAVE | — |
 | 37 | Feedback form inside a task (`app-inbox-dynamic-form`: rating, subjective answers, attachment ≤ 5 MB) | Answer a feedback template in the inbox | Feedback requests in My tasks (P13) | HAVE | — |
 | 38 | Inbox count on the home page ("Inbox N Pending tasks") | Entry point | Home decisions card, navigation badges | HAVE | — |
 | 39 | "Initiated" requests view (`app-initiated-request`: Select filter, Employee Code or Name, Start date, End date, Enter Ticket id, Go; "NO REQUEST") | Requests the person raised, searchable | My work "Waiting on others" (part of the types) | PARTIAL → built (RQ-1: My requests: request-type filter, date range, search by reference, reason or ID; a manager picks a team member) | RQ-1 |
@@ -518,10 +518,10 @@ fixed list; the full set of task types is in 20.2.2.
 
 ## 20.2.2 Inbox task types (the 78 task views whose header is `app-inbox-header2`)
 
-Each row is one HROne inbox card type: what the approver or assignee does in it, and where PeopleOS puts the same work.
+Each row is one HROne inbox card type: what the approver or assignee does in it, and where HumIQ puts the same work.
 "Approval Center" = `Approvals.php` through `ApprovalCenter` kinds; "My tasks" = `ExperienceTasks` sources.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | `app-leave` (leave detail: type, days, remaining balance, comments, comp-off dates, attachment, approver remarks) | Approve / reject leave | Approval Center `leave` (send back, bulk) | HAVE | — |
 | 2 | Leave cancel (category "Leave cancel") | Approve a leave cancellation | Approval Center `leave_cancellation` | HAVE | — |
@@ -612,7 +612,7 @@ Rail "Team" flyout (feature inventory §1): People, Team Analytics, Reports; rou
 
 ## 20.3.1 Team → People (`app-overview-team`, `app-peoples`, `app-my-team-action`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Tabs "People", "Search", "Action", "Imports" | Team home: list, search, actions on behalf, uploads | My team page (summary, needs attention, list); Command Center | PARTIAL | RQ-11: Team page with People / Actions tabs |
 | 2 | Scope filter: All Team / Direct reports / Indirect reports / Functional team | Which team | My team = current direct reports only (`directReports()`) | PARTIAL | RQ-11: indirect (whole line below) and functional (`functional` reporting relationship) through `PeopleVisibility` / relationship scope |
@@ -636,7 +636,7 @@ Rail "Team" flyout (feature inventory §1): People, Team Analytics, Reports; rou
 
 ## 20.3.2 Team actions (per team member; feature inventory "TEAM ACTIONS (inner)")
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | 1 on 1 | Member's 1-on-1s | One-on-ones (performance.team) | HAVE | — |
 | 2 | 360 feedback | Member's 360 | — (HP-8h) | MISSING | After HP-8h |
@@ -681,7 +681,7 @@ Rail "Team" flyout (feature inventory §1): People, Team Analytics, Reports; rou
 
 ## 20.3.3 Team analytics (`app-team-calendar`, `app-team-goal-dashboard`, `app-team-geo-dashboard`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Team calendar: Today / Weekly / Monthly | Team events by week or month | Leave calendar (leave only; managers via leave.approve) | PARTIAL | RQ-11: team calendar over leave, holidays, time-office requests, birthdays / anniversaries, trips (each source gated as today) |
 | 2 | Calendar sidebar "All Events" + process dialog (All, pin events, Apply) | Choose which processes show | — | MISSING | RQ-11 |
@@ -695,7 +695,7 @@ Rail "Team" flyout (feature inventory §1): People, Team Analytics, Reports; rou
 
 ## 20.3.4 Team reports (`/app/team/team-reports`, `/app/team/team-reports/search`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Team reports list (component not captured; same report search as `/app/processes/reports/search`) *(inferred)* | Ready-made reports limited to the manager's team | Report library (41 datasets, 149 templates) needs `analytics.reports`; the manager role template has no analytics permission | MISSING | RQ-11: "Team reports" = report-library templates flagged `team_safe`, run under the manager's access scope (datasets already scope through `AccessScope`), new permission `analytics.team` added to the manager template |
 | 2 | Report search (`app-report-search`: "Enter report name") | Find a report | Report library search (HR) | PARTIAL | RQ-11 |
@@ -703,7 +703,7 @@ Rail "Team" flyout (feature inventory §1): People, Team Analytics, Reports; rou
 
 ## 20.3.5 Team → Position management (`/app/team/position`; `app-position-management`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Heading "Position Management — Create, update, & track job positions from requisition to hire"; "Position list in which the employee is the hiring manager" | Hiring manager's positions | Team positions (`TeamWorkforce`: positions under the positions I hold and my reports'; code, title, status, seats, occupied; read-only) | PARTIAL | RQ-12: a hiring-manager lens (positions where I am hiring manager) next to the reporting lens |
 | 2 | Search positions | Find a position | — | MISSING | RQ-12 |
@@ -742,7 +742,7 @@ The crawl of `/app/search` captured the home page under the search overlay; its 
 (`MenuAccess/TeamAction`, `MenuAccess/globalAction`, `report/Master`, `MenuAccess/AvailableSearch`,
 `workforce/import/ImportList`).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Header box "Search for actions, pages, requests, reports, people…" | One search for everything | Command Center (answers, actions, people, navigation, requests, knowledge, documents, organisation, workflows & reports, HR services), ordered by role lens | HAVE | — |
 | 2 | Org-chart button beside the search box | Open the org chart | Organisation map | HAVE | — |
@@ -777,7 +777,7 @@ The crawl of `/app/search` captured the home page under the search overlay; its 
 parity of these cards sits with the Engage matrix (`docs/hrone-parity/setup/12-performance-engage.md`); rows here record
 what the page shows.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Greeting "Hello, <first name>! Hope you are having a great day" | Welcome | Home hero greeting and brief | HAVE | — |
 | 2 | "Profile – N% Completed" | Profile completeness | Onboarding profile sections (CA-4) as tasks; no percentage on Home | PARTIAL | RQ-13 (Home): completeness from `ProfileSections` |
@@ -823,13 +823,13 @@ Helpdesk 7 (4 / 3 / 0), Expense advance 11 (7 / 2 / 2), Expense 13 (4 / 4 / 5), 
 (3 / 4 / 2), Travel 19 (10 / 7 / 2), Asset 9 (5 / 2 / 2), Leave + encashment + on duty + change shift 38
 (16 / 14 / 8), history lists 21 (8 / 13 / 0) — figures are HAVE / PARTIAL / MISSING.
 
-Most PARTIAL rows in 20.1 are fields PeopleOS validates but does not show (balances, quotas, eligibility) or flows it
+Most PARTIAL rows in 20.1 are fields HumIQ validates but does not show (balances, quotas, eligibility) or flows it
 supports one item at a time (one date, one asset, one component, one employee per request).
 
 ## Biggest gaps
 
 1. **No request front door.** HROne has one "New Request" list of 20 types with search and favourites, and one
-   Pending / Approved / Rejected / Undo / Drafts tracker across all of them. PeopleOS spreads entry points over module
+   Pending / Approved / Rejected / Undo / Drafts tracker across all of them. HumIQ spreads entry points over module
    lists, My day, My HR and five Quick actions; "Waiting on others" covers only leave, regularisations, tickets, letters
    and compensation proposals (20.1.0, 20.1.19).
 2. **No route preview or requester-side tracking.** Nothing shows who will approve before submitting ("View workflow"),
@@ -849,7 +849,7 @@ supports one item at a time (one date, one asset, one component, one employee pe
 7. **Resignation request.** No contact-verification step, no resignation date or policy notice / LWD shown (the modal
    shows the global notice days, not the policy's), no LWD adjustment to a working day, no notice-recovery preview, no
    attachment; acceptance happens only through a workflow, not in the Approval Center (20.1.2, 20.2.2 row 26).
-8. **Inbox task kinds PeopleOS lacks.** Work-plan (WFH) request and approval, "claim your reimbursement" reminders,
+8. **Inbox task kinds HumIQ lacks.** Work-plan (WFH) request and approval, "claim your reimbursement" reminders,
    joiner tasks (declare statutory details, assign salary structure), declare-investment prompts, letter
    acknowledgement; confirmation reviews, settlements and tax-declaration verification are not Approval Center items
    (20.2.2).
@@ -872,19 +872,19 @@ filters, imports and download history (20.4.1).
 
 | # | Package | Scope (rows it closes) | Files likely touched | Depends on | Size (S/M/L) |
 |---|---|---|---|---|---|
-| 1 | **RQ-1 Request registry, "New request" and "My requests".** Contract `RequestType` (key, label, icon, module, permission, `availableTo($employee)` through the module's policy, form action, `onBehalf` permission, own-records query, status map to Pending / Approved / Rejected / Withdrawn / Draft, history columns and date filters) tagged `peopleos.request_types`; one adapter per module (leave, encashment, time office ×7, regularisation, loan, claim, variable pay, advance, expense report, travel, asset, ticket / service, tax declaration, proofs, resignation, goal plan, form submissions). "New request" page and rail flyout (search, favourites in `ExperiencePreferences::favourite_requests`), "My requests" page (tabs by status, per-type facets, date-range filters, hide closed), every type registered as a Quick action, `WorkInbox::waiting` read from the registry, HR bulk cancel where the module already cancels. Defaults: existing screens unchanged | 20.1.0 #1–8; 20.1.1 #7, #11, #15; 20.1.8 #10; 20.1.18 Leave #11, On duty #11; 20.1.19 #1, #3–10, #18, #21; 20.2.1 #39; 20.3.1 #16; 20.3.2 #9, #24 | `app/Domain/Experience/Contracts/RequestType.php` (new), `app/Domain/Experience/Services/RequestRegistry.php`, `MyRequests.php` (new read model), adapters under each module's `Support/`, `ParityServiceProvider`, `app/Filament/Pages/NewRequest.php`, `MyRequests.php` (new), `QuickActions.php`, `ExperiencePreferences.php`, `WorkInbox.php`, `AdminPanelProvider` (navigation) | — | L |
-| 2 | **RQ-2 Request chrome.** Shared request header; "Who approves this" preview (`RequestWorkflows::preview`: first matching workflow by P5 priority, approval nodes through `ApproverResolver`, else the module's built-in approver; intimation from notification rules); "Read the policy" link per type (kb category); confirmation panel (raise another / view my requests); requester timeline (submitted, each decision / send back / reassign from audit and `workflow_logs`, waiting with, due); "Send reminder" (`request.reminder`, min hours setting, default 24); "Notify others" (`request.intimated`, ≤ 500 chars, per-type setting `requests.notify_others.types`, empty = off); Discussion entry from the timeline (existing `TaskComments`) | 20.1.1 #1–3, #5, #6, #8, #9, #12; 20.1.2 #15, #16; 20.1.3 #11; 20.1.4 #12; 20.1.11 #9; 20.1.15 #8; 20.1.18 Leave #5; 20.2.1 #20, #26, #30, #40 | `app/Domain/Workflow/Support/RequestWorkflows.php`, `ApproverResolver`, `app/Filament/Support/RequestChrome.php` (new), `app/Domain/Experience/Services/RequestTimeline.php` (new), `config/peopleos.php` (settings, notification events), `config/peopleos_setup.php` (Automation group "Requests"), `RequestDiscussion.php` | RQ-1 | M |
+| 1 | **RQ-1 Request registry, "New request" and "My requests".** Contract `RequestType` (key, label, icon, module, permission, `availableTo($employee)` through the module's policy, form action, `onBehalf` permission, own-records query, status map to Pending / Approved / Rejected / Withdrawn / Draft, history columns and date filters) tagged `humiq.request_types`; one adapter per module (leave, encashment, time office ×7, regularisation, loan, claim, variable pay, advance, expense report, travel, asset, ticket / service, tax declaration, proofs, resignation, goal plan, form submissions). "New request" page and rail flyout (search, favourites in `ExperiencePreferences::favourite_requests`), "My requests" page (tabs by status, per-type facets, date-range filters, hide closed), every type registered as a Quick action, `WorkInbox::waiting` read from the registry, HR bulk cancel where the module already cancels. Defaults: existing screens unchanged | 20.1.0 #1–8; 20.1.1 #7, #11, #15; 20.1.8 #10; 20.1.18 Leave #11, On duty #11; 20.1.19 #1, #3–10, #18, #21; 20.2.1 #39; 20.3.1 #16; 20.3.2 #9, #24 | `app/Domain/Experience/Contracts/RequestType.php` (new), `app/Domain/Experience/Services/RequestRegistry.php`, `MyRequests.php` (new read model), adapters under each module's `Support/`, `ParityServiceProvider`, `app/Filament/Pages/NewRequest.php`, `MyRequests.php` (new), `QuickActions.php`, `ExperiencePreferences.php`, `WorkInbox.php`, `AdminPanelProvider` (navigation) | — | L |
+| 2 | **RQ-2 Request chrome.** Shared request header; "Who approves this" preview (`RequestWorkflows::preview`: first matching workflow by P5 priority, approval nodes through `ApproverResolver`, else the module's built-in approver; intimation from notification rules); "Read the policy" link per type (kb category); confirmation panel (raise another / view my requests); requester timeline (submitted, each decision / send back / reassign from audit and `workflow_logs`, waiting with, due); "Send reminder" (`request.reminder`, min hours setting, default 24); "Notify others" (`request.intimated`, ≤ 500 chars, per-type setting `requests.notify_others.types`, empty = off); Discussion entry from the timeline (existing `TaskComments`) | 20.1.1 #1–3, #5, #6, #8, #9, #12; 20.1.2 #15, #16; 20.1.3 #11; 20.1.4 #12; 20.1.11 #9; 20.1.15 #8; 20.1.18 Leave #5; 20.2.1 #20, #26, #30, #40 | `app/Domain/Workflow/Support/RequestWorkflows.php`, `ApproverResolver`, `app/Filament/Support/RequestChrome.php` (new), `app/Domain/Experience/Services/RequestTimeline.php` (new), `config/humiq.php` (settings, notification events), `config/humiq_setup.php` (Automation group "Requests"), `RequestDiscussion.php` | RQ-1 | M |
 | 3 | **RQ-8 Unified inbox.** One inbox over Approval Center items and employee / workflow tasks: type facets with counts and side search, quick filters (overdue, due today, due tomorrow, missed by me, relieved employees), filter panel (employee, requested-at range, leave type, ticket category, travel request, organisation unit), keyword search, relative due labels, list + detail with previous / next, tick-and-archive, "Not relevant" for system tasks (reason, audited), "More" launching give badge / reward points / schedule one-on-one, profile peek, approver "Insight" (decided count, on-time %, delayed % for a period). Approvals and Task inbox keep working | 20.2.1 #1, #4, #5, #7–12, #14, #21–24, #27, #32, #33 | `app/Filament/Pages/Approvals.php` (or a new `Inbox.php` over it), `resources/views/filament/pages/experience/approvals.blade.php`, `ApprovalCenter.php` (facets, filters), `ApprovalItem` (due label, employee facts), `app/Domain/Experience/Services/InboxInsight.php` (new), `TaskInbox.php` | RQ-1 (facet labels), RQ-2 (timeline in the card) | L |
-| 4 | **RQ-9 Workflow decision options.** `WorkflowEngine::addApprover` (ad-hoc approval node after a chosen level, this run only; permission `task.add_approver`), send back to an earlier approver of the run (that step reopens, then returns to the sender), one-item delegation for Approval Center items (`task_delegations.item_id`, `task.delegate`), escalation action `skip` (mark the task missed and move on; accepted on publish only where a later approval exists). Defaults off / unchanged | 20.1.1 #10; 20.2.1 #18, #19, #29 | `app/Domain/Workflow/Services/WorkflowEngine.php`, `WorkflowDefinition`, `TaskDelegations.php`, `ApprovalDecisions`, migration (`task_delegations.item_id`, ad-hoc node log), `config/peopleos.php` (permission, escalation actions) → `peopleos:sync-permissions` | — | M |
+| 4 | **RQ-9 Workflow decision options.** `WorkflowEngine::addApprover` (ad-hoc approval node after a chosen level, this run only; permission `task.add_approver`), send back to an earlier approver of the run (that step reopens, then returns to the sender), one-item delegation for Approval Center items (`task_delegations.item_id`, `task.delegate`), escalation action `skip` (mark the task missed and move on; accepted on publish only where a later approval exists). Defaults off / unchanged | 20.1.1 #10; 20.2.1 #18, #19, #29 | `app/Domain/Workflow/Services/WorkflowEngine.php`, `WorkflowDefinition`, `TaskDelegations.php`, `ApprovalDecisions`, migration (`task_delegations.item_id`, ad-hoc node log), `config/humiq.php` (permission, escalation actions) → `humiq:sync-permissions` | — | M |
 | 5 | **RQ-3 Calendar picking for attendance requests.** Month picker reusing `AttendanceCalendar` day states (absent / half-day absent / today) for AR, short leave, on duty, change shift and leave; per-date rows (AR: type, in date, out date for night shifts; OD: one or more time slots a day; shift change: shift and / or weekly off per date with copy-to-all, add next day, remove); balances shown ("N of M left") from the existing limit reads; soft warning for weekly offs / holidays / leave days; day drawer with own punches and day result; optional work mode / location per date (setting `attendance.regularisation.ask_location`, default off); request shortcuts from a calendar day (home and attendance calendar) | 20.1.8 #1, #3, #5, #8, #9, #11; 20.1.9 #1, #4, #5, #7; 20.1.18 On duty #1, #3, #4, #6, #9, #10, Change shift #1, #2, #4, #5, #7; 20.1.12 #13; 20.4.2 #15 | `TimeOfficeActions.php`, `MyDay.php`, `Home.php`, `AttendanceCalendar.php` (picker component), `Regularisations.php` (multi-date in one transaction, out date), `TimeOfficeRequests.php` (day rows / slots: new `time_office_request_days`), `RequestRules`, attendance policy fields, migrations | — | L |
 | 6 | **RQ-4 Leave and encashment forms.** Private leave flag (`leave_requests.is_private`, default false; calendars and home cards show "Away" without type), comp-off source dates, team-away panel for the chosen dates (calendar scope rules), encashment balance helper and attachment (required when the leave type's encashment rule says) | 20.1.18 Leave #8–10, Encashment #3, #5; 20.4.2 #6 | `LeaveActions.php`, `Leaves.php`, `LeaveCalendar.php`, `resources/views/filament/pages/home/team.blade.php`, `ListMyLeaveEncashments.php`, `LeaveEncashments` service, migrations | — | M |
-| 7 | **RQ-5 Payroll requests.** Loans: `required_on`, attachments, loan-policy guarantee terms document and signed-copy switch, "your open loans" panel. Claims: several component rows in one submission, FY paid / bills-already-submitted helpers, summary table, salary-component flag `claim_needs_leave` linking an approved leave (default off). Variable pay: rows of (employee, component, amount) for the requester's reports, pay-month select from `PayCycle`, attachments, FY eligibility / paid, approver amount edit (policy switch, default off) | 20.1.3 #4, #6, #8, #10; 20.1.4 #2, #5, #8–10; 20.1.15 #1, #2, #6, #7, #9; 20.2.2 #19 | `ListLoans.php`, `Loans.php`, `LoanGuarantor`, `ListReimbursementClaims.php`, `ReimbursementClaims.php`, `ListVariablePayRequests.php`, `VariablePay.php`, `VariablePayRequestResource.php`, `config/peopleos.php` (loan policy fields), migrations | RQ-2 (timeline rows) | M |
-| 8 | **RQ-6 Resignation.** "Resign" as a short wizard: optional contact check (setting `exit.resign.verify_contact`, default off; changes through the profile-change service), resignation date when the policy allows backdating, policy notice / LWD shown (fixes the global-notice text), proposed LWD with shortfall days, attachment; exit policy field `lwd_on_non_working_day` (blank = keep). Approval Center source "Resignation" (accept with relieving date, recovery relaxation days, rehire eligibility and blacklist reason; reject = withdraw), used when no workflow runs on resignations | 20.1.2 #1–8, #10, #11, #14; 20.2.2 #26 | `ExitActions.php`, `Exits.php`, `app/Domain/Experience/Sources/ResignationApprovalSource.php` (new), `ParityServiceProvider`, `config/peopleos.php` (exit policy field, setting), `config/peopleos_setup.php`, migration (`exit_cases` attachment) | — | M |
+| 7 | **RQ-5 Payroll requests.** Loans: `required_on`, attachments, loan-policy guarantee terms document and signed-copy switch, "your open loans" panel. Claims: several component rows in one submission, FY paid / bills-already-submitted helpers, summary table, salary-component flag `claim_needs_leave` linking an approved leave (default off). Variable pay: rows of (employee, component, amount) for the requester's reports, pay-month select from `PayCycle`, attachments, FY eligibility / paid, approver amount edit (policy switch, default off) | 20.1.3 #4, #6, #8, #10; 20.1.4 #2, #5, #8–10; 20.1.15 #1, #2, #6, #7, #9; 20.2.2 #19 | `ListLoans.php`, `Loans.php`, `LoanGuarantor`, `ListReimbursementClaims.php`, `ReimbursementClaims.php`, `ListVariablePayRequests.php`, `VariablePay.php`, `VariablePayRequestResource.php`, `config/humiq.php` (loan policy fields), migrations | RQ-2 (timeline rows) | M |
+| 8 | **RQ-6 Resignation.** "Resign" as a short wizard: optional contact check (setting `exit.resign.verify_contact`, default off; changes through the profile-change service), resignation date when the policy allows backdating, policy notice / LWD shown (fixes the global-notice text), proposed LWD with shortfall days, attachment; exit policy field `lwd_on_non_working_day` (blank = keep). Approval Center source "Resignation" (accept with relieving date, recovery relaxation days, rehire eligibility and blacklist reason; reject = withdraw), used when no workflow runs on resignations | 20.1.2 #1–8, #10, #11, #14; 20.2.2 #26 | `ExitActions.php`, `Exits.php`, `app/Domain/Experience/Sources/ResignationApprovalSource.php` (new), `ParityServiceProvider`, `config/humiq.php` (exit policy field, setting), `config/humiq_setup.php`, migration (`exit_cases` attachment) | — | M |
 | 9 | **RQ-7a Other request forms.** Restricted holiday "taken N of M" helper and approver facts; "Ask HR" sub-category (category's services) and attachment; advance preferred mode and employee advance ledger; travel passport expiry, trip type on journeys, nearby locations, guests, preferred return / check-out times, review step; asset request lines (several assets, "Both" = return + new), period permanent / temporary with return date, multi-asset return | 20.1.7 #2, #3, #5; 20.1.10 #2, #5; 20.1.11 #6, #8; 20.1.16 #6, #9–11, #13, #15, #17; 20.1.17 #1, #4, #5, #7 | `TimeOfficeActions.php`, `TimeOfficeApprovalSource.php`, `ServiceDeskActions.php`, `ListExpenseAdvances.php`, `ExpenseAdvances.php`, `TravelRequestForm.php`, `TravelRequests.php`, `ListAssetRequests.php`, `AssetRequests.php`, migrations (`expense_advances.preferred_mode`, travel leg fields, `asset_request_lines`) | — | M |
 | 10 | **RQ-7b Investment declaration details.** Start from last year's declaration; first affected payroll month; label map per tax-rule version ("new tax terminology", statutory data); regime-change approval switch (default off); rent periods (from, to, monthly rent, city with metro flag from statutory data), landlord relationship and "PAN not available"; 80D self / parents split with limits from rule data; 24B lender details; undertaking checkbox (tenant text); estimator breakup and printable slip; required remark when someone else edits; bulk proof download per declaration. PAN verification stays a seam (provider) | 20.1.5 #1–3, #5–7, #10, #12–15, #18, #20; 20.1.19 #19 | `DeclareInvestments.php`, `InvestmentCatalogue.php`, `InvestmentDeclarations`, `TaxEstimator`, `TaxSettings`, `MyInvestmentProofResource.php`, `TaxDeclarationResource.php`, statutory rule data, migrations | — | M |
 | 11 | **RQ-7c Expense capture tools.** Receipt "Claim reimbursement" toggle, pre-approval code and SAC / HSN on the form; clone (n ≤ 30) and split (date range, n receipts); bulk grid; Excel import on the staged pipeline (P2 governance); bulk edit of selected receipts; `ReceiptParser` contract with a null implementation (provider is an owner decision) | 20.1.12 #2, #3, #7–10 | `ExpenseReceiptForm.php`, `ListExpenseReceipts.php`, `ExpenseReceipts.php`, `app/Domain/Expense/Imports/*` (new type), `ImportTypes.php`, `app/Domain/Expense/Contracts/ReceiptParser.php` (new) | — | M |
-| 12 | **RQ-10 New inbox task kinds.** Work-plan request type and approval (time-office policy section "Work plan", default off); comp-off / OT verification switch; "claim your reimbursement" task (setting `payroll.claims.remind`, default off); "declare your investments" task while the window is open; joiner tasks for missing statutory details and salary structure; letter acknowledgement (template flag); Approval Center sources for confirmation reviews due, settlements due, and tax declarations / proofs awaiting verification | 20.2.2 #9, #10, #13, #14, #18, #20–23, #25, #27, #30 | `TimeOfficeRequest` (type), `TimeOfficeApprovalSource.php`, `config/peopleos.php` → `experience.task_sources` (new sources), new sources under `app/Domain/Experience/Sources/`, `Letters`, `ParityServiceProvider`, migrations | RQ-1 (registry entry for work plans) | L |
-| 13 | **RQ-11 Team workspace.** Team page: scope all / direct / indirect / functional, column choice, saved filters, OU filter, multi-select bulk actions over existing services (mark attendance with optional approval, change shift over `ShiftOverrides` with setting `team.shift_assign`, assign / remove holiday with `team.holiday_assign`, OT / comp-off on behalf, leave-balance adjust for holders of that permission, team announcement), member YTD attendance; team calendar (leave, holidays, time-office requests, celebrations, trips; process and people filters; per-person timeline); team geo list view (map blocked); Team reports (`team_safe` report templates under the manager's scope, permission `analytics.team` in the manager template) | 20.3.1 #1, #2, #4–13; 20.3.2 #6, #26, #37; 20.3.3 #1–4, #9; 20.3.4 #1, #2; 20.4.2 #8; 20.2.2 #11 | `MyTeam.php` (or `Team.php`), `LeaveCalendar.php` → team calendar, `ShiftOverrides`, `AttendanceOverrides`, `HolidayResolver`, `ReportLibrary.php` (template flag), `config/peopleos.php` (permission, manager template, settings) → `peopleos:sync-permissions`, `config/peopleos_setup.php` | RQ-1 (on-behalf forms) | L |
+| 12 | **RQ-10 New inbox task kinds.** Work-plan request type and approval (time-office policy section "Work plan", default off); comp-off / OT verification switch; "claim your reimbursement" task (setting `payroll.claims.remind`, default off); "declare your investments" task while the window is open; joiner tasks for missing statutory details and salary structure; letter acknowledgement (template flag); Approval Center sources for confirmation reviews due, settlements due, and tax declarations / proofs awaiting verification | 20.2.2 #9, #10, #13, #14, #18, #20–23, #25, #27, #30 | `TimeOfficeRequest` (type), `TimeOfficeApprovalSource.php`, `config/humiq.php` → `experience.task_sources` (new sources), new sources under `app/Domain/Experience/Sources/`, `Letters`, `ParityServiceProvider`, migrations | RQ-1 (registry entry for work plans) | L |
+| 13 | **RQ-11 Team workspace.** Team page: scope all / direct / indirect / functional, column choice, saved filters, OU filter, multi-select bulk actions over existing services (mark attendance with optional approval, change shift over `ShiftOverrides` with setting `team.shift_assign`, assign / remove holiday with `team.holiday_assign`, OT / comp-off on behalf, leave-balance adjust for holders of that permission, team announcement), member YTD attendance; team calendar (leave, holidays, time-office requests, celebrations, trips; process and people filters; per-person timeline); team geo list view (map blocked); Team reports (`team_safe` report templates under the manager's scope, permission `analytics.team` in the manager template) | 20.3.1 #1, #2, #4–13; 20.3.2 #6, #26, #37; 20.3.3 #1–4, #9; 20.3.4 #1, #2; 20.4.2 #8; 20.2.2 #11 | `MyTeam.php` (or `Team.php`), `LeaveCalendar.php` → team calendar, `ShiftOverrides`, `AttendanceOverrides`, `HolidayResolver`, `ReportLibrary.php` (template flag), `config/humiq.php` (permission, manager template, settings) → `humiq:sync-permissions`, `config/humiq_setup.php` | RQ-1 (on-behalf forms) | L |
 | 14 | **RQ-12 Team position management.** Hiring-manager lens (`hiring_manager_id` on position versions) next to the reporting lens; search, saved views, filters over existing fields; occupant and parent columns; managers propose positions (approved by `workforce.approve`); hiring type master, salary range (cost permission applies), floating positions with "assign actual position", clone N, position upload type (P2 pipeline), chart PDF; position-request approval in the Approval Center | 20.3.5 #1–5, #7, #9, #11, #14, #17, #21–24; 20.2.2 #51 | `TeamWorkforce.php`, `PositionResource.php`, `app/Domain/Workforce/*` (position versions, services, approval source), `ImportTypes.php`, migrations | RQ-11 (saved views store) | L |
 | 15 | **RQ-13 Search and home additions.** Search scopes Requests / Reports / Imports; designation in people search; organisation / location / manager-type filters; uploads as a search group; XLSX report export (PDF with the BP-14 decision); "My downloads" (own runs, last 3 months, re-run, delete); top signals in the idle state; HR prompt to switch on the request lock for an overdue goal cycle; person preview "Requests" tab from RQ-1; Home: profile completeness, personal to-dos, yesterday's attendance line | 20.4.1 #3, #5, #6, #10, #13, #14, #17, #18, #26; 20.4.2 #2, #17, #21 | `CommandSearch.php`, `CommandCenter.php`, `ReportExports.php`, `app/Filament/Pages/MyDownloads.php` (new), `RoleSignals.php`, `Home.php`, `ExperiencePreferences.php`, `ProfileSections` | RQ-1 | M |
 
@@ -912,13 +912,13 @@ histories among `myspace_*`; page text under `hrone/deep/<id>/`; `components.jso
 `app-trip-details-drawer`, `app-employee-trips`, the 41 `app-initiated-*` views, `app-shortcut-pins`,
 `app-opf-shortcuts`, `app-lego-inbox*`, `app-lego-initiated-requests`, `app-analytic-dashboard-home`,
 `app-team-calendar*`, `app-team-geo-dashboard`, `app-list-view`, `app-overview-team`, `app-peoples`,
-`app-my-team-action`). PeopleOS re-checked in code: `MyTeam.php`, `Approvals.php`, `TaskInbox.php`, `MyWork.php`,
+`app-my-team-action`). HumIQ re-checked in code: `MyTeam.php`, `Approvals.php`, `TaskInbox.php`, `MyWork.php`,
 `Home.php` (+ `home/day.blade.php`, `home/requests.blade.php`), `ApprovalCenter.php` (leave items), `WebPunch.php`,
 `ListLocationRequests.php`, `ListLeaveRequests.php`, `ListTimeOfficeRequests.php`, `ServiceDeskActions.php`,
 `ListTravelRequests.php`, `ListExpenseReceipts.php`, `ListAssetRequests.php`, `ListVariablePayRequests.php`,
 `ExitActions.php`, `TransferRequests.php`, `ImprovementPlans.php`, `ExperiencePreferences.php`, `DashboardViewer.php`,
 `ReportLibraryPage.php`, `NineBoxGrid.php`, `CalibrationBoard.php`, `InitiativeResource` (+ `ManageInitiatives` tabs),
-`config/peopleos.php` (role templates, task permissions, `experience.task_sources`). Code merged since this matrix was
+`config/humiq.php` (role templates, task permissions, `experience.task_sources`). Code merged since this matrix was
 written (14:55): only HP-8g (calibration aids, 9-box) and HP-8j (initiatives); P3 / P4 / P5 inbox work and EX-F trips
 were already credited above.
 
@@ -985,7 +985,7 @@ that matrices 22–27 rate in detail; their build note names that matrix (22 suc
 
 #### R.2.1 Request → New request [23]: the grantable request types and their rights (`MenuAccessPermission`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Asset {Create} | Raise an asset request | "Request an asset" (`asset.request`, Employee and Manager templates); own request cancellable while open | HAVE | Form: 20.1.17 |
 | 2 | Attendance regularization {Create, Cancel request} | Raise / withdraw an AR | "Regularise attendance" (`attendance.regularise`); own pending AR cancellable | HAVE | Form: 20.1.8 |
@@ -1014,7 +1014,7 @@ that matrices 22–27 rate in detail; their build note names that matrix (22 suc
 
 #### R.2.2 Request → New request → Location approval (`app-initiated-location-approval` → `app-attendance-location-view`; approver `app-location-inbox`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Place taken from the device: Source (Web / Mobile), Coordinates, Address, IP address | Ask to approve the place where the employee stands | "Request a location": typed Place, Latitude, Longitude, Radius (20–20,000 m, default 200), Address; no "use my position", no source or IP kept | PARTIAL | RQ-14: "Use my current location" fills latitude / longitude from the browser (as `WebPunch` does); source and IP stored on the request |
 | 2 | "You want to get location approval for — Forever / Specific (Days)" | Permanent or temporary place | "Needed from" / "Needed until" within the check-in policy's maximum (TO-2) | HAVE | — |
@@ -1029,7 +1029,7 @@ that matrices 22–27 rate in detail; their build note names that matrix (22 suc
 The approver side (`app-mark-attendance-inbox` → `app-mark-attendance-detail`) is the approval of a web / mobile
 check-in, rated in matrix 24 §24.3.1 (TX-10); 20.2.2 #11 is corrected accordingly (R.7).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Clock: "Last punch" / "Last check in time", Check in / Check out, "Clocked in" / "Clocked out" | Web clock | "Your day" card on Home and My day: "Checked in at", "Checked out at", Check in / Check out (check-in policy: location, devices, IP, windows) | HAVE | — |
 | 2 | "Hours worked" | Time worked so far today | Not shown (worked time exists only after processing) | MISSING | RQ-14: hours since the first check-in today on the day card |
@@ -1041,14 +1041,14 @@ check-in, rated in matrix 24 §24.3.1 (TX-10); 20.2.2 #11 is corrected according
 
 #### R.2.4 Request → New request → Start trip
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Start trip" (live trip: Start Point, End Point, Address, Coordinate, "TRIP DETAILS", "View on map") | The mobile app tracks a journey; its distance becomes a mileage receipt *(inferred)* | Mileage receipts take typed from / to and distance or odometer readings | MISSING | Blocked: background location in a mobile app and a map / distance provider (CA-8); not packaged |
 | 2 | Trip evidence on the receipt (`app-trip-details-drawer`) and "Invalid trip — the distance was manually edited as the trip was not completed successfully" | Show the tracked route behind a claim | — | MISSING | Same blocker |
 
 #### R.2.5 Request page `/app/request/initiatedrequest` (`rail_Request*`; API `POST /api/Request/InboxRequest/Search`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | The rail "Request" opens the tracker itself: "NEW REQUEST" button above tabs Pending / Approved / Rejected / Undo / Drafts | One place to raise and follow requests | Home "My requests" card (5 items) and My work "Waiting on others" (leave, regularisations, tickets, letters, compensation proposals) | PARTIAL → built (RQ-1: My requests in the My work rail carries the "New request" button; New request beside it) | RQ-1 ("My requests" page carries the "New request" launcher) |
 | 2 | "All Category" filter | One request family at a time | — | MISSING → built (RQ-1: request-type filter with counts) | RQ-1 per-type facet |
@@ -1057,7 +1057,7 @@ check-in, rated in matrix 24 §24.3.1 (TX-10); 20.2.2 #11 is corrected according
 
 #### R.2.6 My space request histories (`myspace_*`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | One My space page per request type with "View all your past and upcoming … requests here" and "No results found — Try adjusting the filters or come back later!" | Own history per type, all under My space | Own lists per module (Me and each module's navigation), not gathered in one place | PARTIAL → built (RQ-1: in part: My requests gathers the per-type histories in one place; MS-1: the My space hub lists each history page — leave, time-office, regularisation, location, loans, claims, variable pay, investments, expenses, travel, assets — plus My requests and New request) | Matrix 22 MS-1 (My space hub) + RQ-1 |
 | 2 | Location approval history card: "Location status : Active", "Requested Date :", status | Whether the approved place is still an active check-in location | Location requests (own): place, needed window, status; the resulting geo location's state not shown | PARTIAL | RQ-14 (matrix 22 §22.14.11 rates the list HAVE) |
@@ -1068,7 +1068,7 @@ check-in, rated in matrix 24 §24.3.1 (TX-10); 20.2.2 #11 is corrected according
 
 #### R.2.7 HR Desk global actions that open request forms (`globalAction`, rights "Request on behalf" / "Create" / "Apply reimbursement")
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | One grantable on-behalf action per request type (21 of the 68 global actions, opened from the HR Desk search) | HR raises any request for an employee through the employee's form | On behalf per module under module permissions (`leave.manage`, `attendance.manage`, `payroll.manage`, `expense.approve`, asset team / HR, `servicedesk.agent`, `exit.manage`, `employee.position`); AR and encashment by HR are applied and approved at once; no claim, advance, expense report or proof on behalf | PARTIAL → built (RQ-1: in part: the registry names each type's on-behalf form and permission ("Raise for someone"); the per-type gaps rated in matrices 23–26 remain) → built (AC-2: every HR "Request on behalf" form exists — claim, proposed and confirmed investments added; advance (XO-5) and resignation linked; encashment with PO-8) | RQ-1 `on_behalf` per type; per-type gaps rated in matrices 23–26 (table below) |
 
@@ -1103,24 +1103,24 @@ Cross-reference (not counted; status as rated in the module matrices):
 
 #### R.3.1 Inbox → Task → Action → All action (page-access rights)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "All action", "All action 2" | Open the inbox and act on tasks *(inferred: two generations of the inbox)* | `task.view` + `task.act` in every role template | HAVE | — |
-| 2 | "Ignore api" | Right to ignore system-generated tasks | No ignore (20.2.1 #27) | MISSING → built (RQ-8: permission `task.ignore` in the `task` prefix — Tenant HR Admin and HR Manager through their `task.*`; no other template) | RQ-8 extension: permission `task.ignore` gating "Not relevant" (→ `peopleos:sync-permissions`) |
+| 2 | "Ignore api" | Right to ignore system-generated tasks | No ignore (20.2.1 #27) | MISSING → built (RQ-8: permission `task.ignore` in the `task` prefix — Tenant HR Admin and HR Manager through their `task.*`; no other template) | RQ-8 extension: permission `task.ignore` gating "Not relevant" (→ `humiq:sync-permissions`) |
 | 3 | "View form based on only request" *(inferred: the approver sees the request's own form, not the employee's wider record)* | Limit what an approver sees | Approval cards show the request facts; the employee record opens only with `employee.view` in scope | HAVE | *(inferred)* |
 | 4 | "Team" *(inferred: team context on the card)* | Who else in the team is affected | Leave cards: "N other people in the team away on these dates" | HAVE | *(inferred)* |
 | 5 | "Employeeskillendorsecount" *(inferred: skill-endorsement count on the employee header)* | — | Skill endorsements are wall posts; no counts | MISSING | Waits for matrix 22 owner decision D-MS4 (skill endorsements) |
 
 #### R.3.2 Inbox page (`rail_Inbox*`; APIs `POST inbox/task/search`, `GET inbox/Filter/{category}`, `GET core/Workflow/PendingWith/{request}/{category}`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Filter set loaded per category (`inbox/Filter/{category}` on every category click) | The filter panel fits the task type (leave type for leave, category for tickets, travel code for expenses …) | — | MISSING → built (RQ-8: the panel offers leave type, ticket category and travel request only when the chosen request type has them) | RQ-8 extension: facet-specific filters (deepens 20.2.1 #10) |
 | 2 | "Pending with" for the open item *(inferred: who else holds the step)* | Shows the other approvers of the level / where it waits | Card shows requester, due, risk; not the other assignees | MISSING → built (RQ-2: "Waiting with" in the card's "Workflow and policy": every person who has it now, or the workflow step's assignees) | RQ-2 extension ("waiting with" on the approver's card too) |
 
 #### R.3.3 Inbox task cards seen live (deepen 20.2.2)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Leave cancel card: dates with weekday, Leave type, No of days, Remaining balance, Comments, "Cancellation remark", approver Comments, REJECT / ACCEPT REQUEST | Decide a cancellation knowing why and the balance | `leave_cancellation` item: title, dates, the leave's original reason, "Approve cancellation" / "Keep leave"; `cancel_reason` and the balance after cancellation not shown | PARTIAL → built (RQ-8: "Why cancel: …" and "<type> balance after cancelling" before → after on the item, on Approvals and the unified inbox) | RQ-8 extension: cancellation reason and "balance after cancellation" in the item (20.2.2 #2 stays HAVE for the decision) |
 | 2 | Initiate settlement card: View Profile, Write Notes, Date of joining / resignation, Expected last working day, Date of relieving, Resignation reason by employee / by approver, Employment status at resignation, Employee other status (+ remarks); steps 1 Review relieving details, 2 Review employee's attendance, 3 Review employee's salary (REVIEW each); pending clearance checklist; IGNORE / SUBMIT FOR APPROVAL | HR walks a settlement through three reviews and sends it for approval | Final settlement on the exit case (calculate, add line, approve, mark paid), clearances on the case; no task, no stepwise review, no notes | PARTIAL | RQ-10 extension: the settlement task (20.2.2 #25) opens a three-step review drawer over the existing services; matrix 25 PO-12 |
@@ -1131,7 +1131,7 @@ Cross-reference (not counted; status as rated in the module matrices):
 
 #### R.4.1 Team → People (`rail_Team`, `menu_Team__People`; APIs `MenuAccess/TeamAction`, `Team/Direct/Indirect/Employees`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Search "Search by name or code or designation or email id" | Find a member | My team table searches first / last name only | PARTIAL | RQ-11: search code, designation, work email |
 | 2 | Member card: avatar, name (#code), Total Experience, Current Org Experience, Goal Status ("Not created" …) | Quick facts | Code, employee, designation, state, today | PARTIAL | RQ-11: tenure here, prior experience (when shared) and current goal-plan status as optional columns (with 20.3.1 #4) |
@@ -1139,7 +1139,7 @@ Cross-reference (not counted; status as rated in the module matrices):
 
 #### R.4.2 Team → People → Action [9] (manager actions on behalf; `app-my-team-action` → `app-on-behalf-search-emp` "GO TO FORM")
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Payroll {Reimbursement, Loan request, Confirm invest, Propose invest, Increment calculator, Variable} | Manager raises payroll requests for a member | Variable pay "For an employee" (managers through `leave.approve`); loans, declarations on behalf need `payroll.manage`; claims never on behalf; increment calculator is HR (matrix 25 PO-17) | PARTIAL | RQ-16 (types switched on per tenant) |
 | 2 | Helpdesk {Ticket request} | Raise a ticket for a member | "Ask HR" for someone needs `servicedesk.agent`; managers see team requests read-only | PARTIAL | RQ-16 |
@@ -1163,7 +1163,7 @@ history #16); Engage (View badges and rewards #7); Payroll (Ctc #11, Payslip #30
 Position assigned #34); Asset (My assets #27, Asset request #3); Helpdesk (#18); Expense (Expense advance #13, Expense
 report #14, Travel #40).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Time office → "Add punch" | Manager adds a member's missed punch | Manual punch HR-only (`attendance.manage`) | MISSING | TX-7 with `team.punch_edit` (matrix 24 §24.13 #7) |
 | 2 | Time office → "Delete punch" | Remove a wrong punch | Punches are never deleted; exclusion pending | MISSING | TX-7 (exclude, never delete) |
@@ -1173,7 +1173,7 @@ report #14, Travel #40).
 
 #### R.4.4 Team → Team Analytics [4] (`/app/team/dashboard`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Tab "Custom Analytics": "Hi There! Please select from the curated list of dashboards we have for you", "Select Dashboard/s (n)": Workforce (10 widgets), Time Office (6 widgets); "Skip for Now", "Create DashBoard", "Share" (APIs `analytics/list/M`, `library/DefaultDashboardList/M`) | A manager's dashboards over team-scoped widgets | Dashboards need `analytics.view` (not in the Manager template); My team summary tiles only | MISSING | RQ-15: curated team boards (workforce, time office) over team-safe metrics |
 | 2 | Builder (`app-analytic-dashboard-home`): Create New Widget / dashboard, Add quick dashboard, Add from existing, Widget Glossary, Reorder, Share, star, widget size / position, copy widget | Build and share team boards | HR dashboard builder (matrix 21 §21.1.12) | MISSING | RQ-15 (personal boards only, over team-safe sources; AN-15) |
@@ -1186,7 +1186,7 @@ report #14, Travel #40).
 Matrices 24 and 27 rate their team-report pointer rows PARTIAL (the HR templates exist); here the team door is rated, as
 20.3.4 #1: managers can open none of them.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Team Reports" with module tiles and counts (Workforce 14, Time Office 24, Payroll 2, Performance 20 shown / 21 in the tree, Expense 12, Recruitment 1, Engage 8); "Modules" / "Processes" grouping | Team report catalogue | — (Manager template has no report permission) | MISSING | RQ-15 |
 | 2 | Tabs "All reports" / "Recent Reports" ("Reports that you access will be displayed here") / "Favorite Reports" | Recents and favourites | HR library without recents / favourites (`favourite_reports` preference key exists, unused) | MISSING | RQ-15 with AN-16 |
@@ -1202,7 +1202,7 @@ Matrices 24 and 27 rate their team-report pointer rows PARTIAL (the HR templates
 
 #### R.4.6 Team → Imports [3] (the "Imports" tab of Team → People)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Time office [5]: Geo work locations, Attendance check-ins, Shift, Attendance status, Leave balance | Manager uploads for the team | Uploads are HR screens; rows not limited to the uploader's scope | MISSING | RQ-15 with TX-13 (`team.uploads`, default off; D-TX9) |
 | 2 | Performance [6]: OKR total achievement, OKR final achievement, Goals, Normalize review ratings, Normalize performance ratings, Initiatives | Same | — | MISSING | RQ-15 with GO-10 (matrix 27) |
@@ -1210,7 +1210,7 @@ Matrices 24 and 27 rate their team-report pointer rows PARTIAL (the HR templates
 
 #### R.4.7 Team → Analytics [4] (team analytics views; not captured as pages)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Time office → Daily checkin | Team check-ins per day | My team: present / late / missing punch today | PARTIAL | RQ-15 over TX-14's templates |
 | 2 | Time office → Compensatory off trend | Comp-off over time | — | MISSING | RQ-15 / TX-14 |
@@ -1226,7 +1226,7 @@ Matrices 24 and 27 rate their team-report pointer rows PARTIAL (the HR templates
 
 ### R.5 Studio (`Studio → Studio`; `app-lego-inbox`, `app-lego-inbox-header`, `app-lego-initiated-requests`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Studio (HROne's app builder) as a grantable page | Build custom apps with forms and workflows | Configuration Forms (`form.*`: forms, versions, submissions, approvals through workflows) | PARTIAL | Builder depth belongs to setup matrix 02 (forms); the page has no route in `routes.json` and was not captured |
 | 2 | Studio inbox header: From, To, "Overall status", Date | Who raised it and where it stands | Form approvals arrive as workflow steps (Approval Center / Task inbox: run, requester, due) | PARTIAL → built (RQ-8: facet "Forms"; the item shows From, To and "Overall status" — the run's status and the submission's) | RQ-8 facet "Forms" (20.2.1 #8) shows the run's overall status |
@@ -1235,7 +1235,7 @@ Matrices 24 and 27 rate their team-report pointer rows PARTIAL (the HR templates
 
 ### R.6 Shortcuts, enterprise wall, smart search, dashboard
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Apps → Shortcuts {View} (`app-shortcut-pins`): pinned items grouped Request / Reports / Imports / Actions / Searches; Unpin; "Pop out in new tab"; "Seems like you've not pinned any item — Look for this icon to pin your favourite task" | Personal shortcuts to any request form, report, upload, action or list | Recent items and pinned people (`ExperiencePreferences`); `favourite_reports` unused; no pins for requests, reports, uploads, actions, lists | PARTIAL | RQ-13 extension: `pins` (type + key, cap 12) with a pin on request types (RQ-1 launcher), report cards, upload screens, Quick actions and lists; shown in the Command Center idle state |
 | 2 | Company shortcut links (`app-opf-shortcuts`: Shortcut name, Paste URL, Non-Editable, SSO Authentication, "share shortcut links automatically", else with the manager's welcome message) | Links pushed to employees' shortcut tab | — | MISSING | Setup SV-13 (matrix 13 WF-13) / matrix 23 WO-8 |
@@ -1255,8 +1255,8 @@ Matrices 24 and 27 rate their team-report pointer rows PARTIAL (the HR templates
 | 20.3.2 #17 Goals and initiatives | PARTIAL | HAVE | Initiatives "My team" tab (`ManageInitiatives`, performance managers) next to goals |
 | 20.3.2 #20 Initiative | MISSING | HAVE | Same tab; managers create, update, complete (`performance.initiatives` in the Manager template) |
 | 20.4.2 #19 Initiatives on Home | MISSING | PARTIAL | My initiatives page; no Home card (matrix 27 GO-20) |
-| 20.2.2 #11 `app-mark-attendance-inbox` | PARTIAL (inferred "attendance marked by a manager") | MISSING | Its detail (`app-mark-attendance-detail`) is the approval of a web / mobile check-in (source, coordinates, address, IP, photos, city / office / work mode, approve the place forever or for N days); PeopleOS cannot hold a check-in for approval — TX-10 (matrix 24 §24.3.1), no longer RQ-11 |
-| 20.3.1 #17 "Imports" tab | PARTIAL | MISSING | Team → Imports [3] = 12 manager uploads; PeopleOS uploads are HR-only and not limited to the uploader's team (RQ-15 with TX-13 / GO-10 / PO-6, `team.uploads` default off) |
+| 20.2.2 #11 `app-mark-attendance-inbox` | PARTIAL (inferred "attendance marked by a manager") | MISSING | Its detail (`app-mark-attendance-detail`) is the approval of a web / mobile check-in (source, coordinates, address, IP, photos, city / office / work mode, approve the place forever or for N days); HumIQ cannot hold a check-in for approval — TX-10 (matrix 24 §24.3.1), no longer RQ-11 |
+| 20.3.1 #17 "Imports" tab | PARTIAL | MISSING | Team → Imports [3] = 12 manager uploads; HumIQ uploads are HR-only and not limited to the uploader's team (RQ-15 with TX-13 / GO-10 / PO-6, `team.uploads` default off) |
 
 Text corrections, status unchanged: 20.1.0 #1 lists 23 types (adds Location approval, Mark attendance, Start trip);
 20.3.2 #22 "apply on behalf" is HR-only (`leave.manage`) — the row's HAVE is the member's leave view (manager on-behalf is
@@ -1296,7 +1296,7 @@ R.4.5 #5–10; R.4.6 #1–3; R.4.7 #8, #11; R.6 #2–7). The global-action cross
 3. **Check-in requests.** "Mark attendance" has no remark, work mode, hours worked or approval; location requests are
    typed coordinates without photos; "Start trip" (tracked mileage) is absent and blocked (R.2.2–R.2.4).
 4. **Request tracker breadth.** HROne's tracker spans 41 categories including what HR initiated, with an "All Category"
-   filter and per-type Create / Cancel rights; PeopleOS has none of the cross-type tracker (R.2.1 #24, R.2.5).
+   filter and per-type Create / Cancel rights; HumIQ has none of the cross-type tracker (R.2.1 #24, R.2.5).
 5. **Inbox depth.** Filters per category, "pending with", an ignore right; the leave-cancel card hides the cancellation
    remark and balance; settlements have no stepwise review task; relieving letters cannot be emailed (R.3).
 6. **Shortcuts.** No pins for requests, reports, uploads, actions or lists; no company shortcut links (R.6 #1–2).
@@ -1305,9 +1305,9 @@ R.4.5 #5–10; R.4.6 #1–3; R.4.7 #8, #11; R.6 #2–7). The global-action cross
 
 | # | Package | Scope (rows it closes) | Files likely touched | Depends on | Size (S/M/L) |
 |---|---|---|---|---|---|
-| 16 | **RQ-14 Check-in requests.** "Use my current location" on location requests (browser position as `WebPunch` reads it; source and IP stored), optional photo when the check-in policy asks; hours worked so far on the day card; optional remark on web check-in (`attendance.web_punch.ask_remark`, default off); a check-in held for approval shows its route (RQ-2 preview) and appears in the requester's history with request / approval date, status and the place's location status; work mode / city / office once SV-18 lands. Defaults reproduce today | R.2.1 #14; R.2.2 #1, #4, (#5 with SV-18); R.2.3 #2, #3, (#4), #6, #7; R.2.6 #2 | `app/Filament/Support/WebPunch.php`, `resources/views/filament/partials/web-punch.blade.php`, `home/day.blade.php`, `MyDay.php`, `ListLocationRequests.php`, `GeoLocations`, `LocationRequest` (migration: `source`, `ip_address`, `photos`), `config/peopleos_setup.php` | TX-10 (matrix 24: `outside_fence_action = approve`, kind `checkin_approval`), RQ-2, SV-18 | M |
-| 17 | **RQ-15 Team reports, analytics and uploads** (takes over the Team-reports part of RQ-11). `team_safe` flag on report-library templates, run under the manager's team scope; new permission `analytics.team` in the Manager template; Team → Reports page (module tiles with counts, Modules / Processes, All / Recent / Favourite tabs from AN-16, scheduled team reports with link delivery, xlsx with AN-17); team analytics views from TX-14 / matrix 23 / GO-3 templates; curated team boards (workforce, time office) and personal boards over team-safe metrics; headcount by sub-branch tile; scope-limited manager uploads behind `team.uploads` (default off, D-TX9) for the 12 Team → Imports types | 20.3.4 #1–2; R.4.4 #1, #2, #5 (tile); R.4.5 #1–10; R.4.6 #1–3; R.4.7 #1–5, #7, #8, #11 | `ReportLibrary.php`, `ReportRunner`, `app/Filament/Pages/TeamReports.php` (new), `DashboardViewer.php`, `Dashboards`, `WorkforceMetrics`, `ImportGovernance`, `config/peopleos.php` (permission, Manager template) → `peopleos:sync-permissions`, `config/peopleos_setup.php` | RQ-11 (team scope), AN-15 / AN-16 / AN-17 / AN-18 (matrix 21), TX-13, TX-14, GO-3, GO-10, PO-6 | L |
-| 18 | **RQ-16 Manager requests on behalf.** Setting `team.on_behalf.types` (empty = today: expense, travel, asset, variable pay only) letting line managers raise listed types for direct / indirect reports in scope, never for themselves, through each type's own service with the manager as actor: leave, AR / OD / RH / short leave / change shift / encashment (sent for approval, not applied at once), tickets (categories the helpdesk access policy allows), loans / claims / declarations where the tenant allows, transfer request for a report (approved as today), exit initiation behind its own switch, leave cancel by the manager (matrix 24 §24.13 #4) | R.4.2 #1–4; 20.3.1 #16 (with RQ-1) | `ListLeaveRequests.php`, `ListTimeOfficeRequests.php`, `ServiceDeskActions.php`, `ListLoans.php`, `ListReimbursementClaims.php`, `TransferRequests.php`, `ExitActions.php`, module policies (`onBehalf`), `config/peopleos_setup.php` | RQ-1 (`on_behalf` per type), RQ-11 (team Action tab) | M |
+| 16 | **RQ-14 Check-in requests.** "Use my current location" on location requests (browser position as `WebPunch` reads it; source and IP stored), optional photo when the check-in policy asks; hours worked so far on the day card; optional remark on web check-in (`attendance.web_punch.ask_remark`, default off); a check-in held for approval shows its route (RQ-2 preview) and appears in the requester's history with request / approval date, status and the place's location status; work mode / city / office once SV-18 lands. Defaults reproduce today | R.2.1 #14; R.2.2 #1, #4, (#5 with SV-18); R.2.3 #2, #3, (#4), #6, #7; R.2.6 #2 | `app/Filament/Support/WebPunch.php`, `resources/views/filament/partials/web-punch.blade.php`, `home/day.blade.php`, `MyDay.php`, `ListLocationRequests.php`, `GeoLocations`, `LocationRequest` (migration: `source`, `ip_address`, `photos`), `config/humiq_setup.php` | TX-10 (matrix 24: `outside_fence_action = approve`, kind `checkin_approval`), RQ-2, SV-18 | M |
+| 17 | **RQ-15 Team reports, analytics and uploads** (takes over the Team-reports part of RQ-11). `team_safe` flag on report-library templates, run under the manager's team scope; new permission `analytics.team` in the Manager template; Team → Reports page (module tiles with counts, Modules / Processes, All / Recent / Favourite tabs from AN-16, scheduled team reports with link delivery, xlsx with AN-17); team analytics views from TX-14 / matrix 23 / GO-3 templates; curated team boards (workforce, time office) and personal boards over team-safe metrics; headcount by sub-branch tile; scope-limited manager uploads behind `team.uploads` (default off, D-TX9) for the 12 Team → Imports types | 20.3.4 #1–2; R.4.4 #1, #2, #5 (tile); R.4.5 #1–10; R.4.6 #1–3; R.4.7 #1–5, #7, #8, #11 | `ReportLibrary.php`, `ReportRunner`, `app/Filament/Pages/TeamReports.php` (new), `DashboardViewer.php`, `Dashboards`, `WorkforceMetrics`, `ImportGovernance`, `config/humiq.php` (permission, Manager template) → `humiq:sync-permissions`, `config/humiq_setup.php` | RQ-11 (team scope), AN-15 / AN-16 / AN-17 / AN-18 (matrix 21), TX-13, TX-14, GO-3, GO-10, PO-6 | L |
+| 18 | **RQ-16 Manager requests on behalf.** Setting `team.on_behalf.types` (empty = today: expense, travel, asset, variable pay only) letting line managers raise listed types for direct / indirect reports in scope, never for themselves, through each type's own service with the manager as actor: leave, AR / OD / RH / short leave / change shift / encashment (sent for approval, not applied at once), tickets (categories the helpdesk access policy allows), loans / claims / declarations where the tenant allows, transfer request for a report (approved as today), exit initiation behind its own switch, leave cancel by the manager (matrix 24 §24.13 #4) | R.4.2 #1–4; 20.3.1 #16 (with RQ-1) | `ListLeaveRequests.php`, `ListTimeOfficeRequests.php`, `ServiceDeskActions.php`, `ListLoans.php`, `ListReimbursementClaims.php`, `TransferRequests.php`, `ExitActions.php`, module policies (`onBehalf`), `config/humiq_setup.php` | RQ-1 (`on_behalf` per type), RQ-11 (team Action tab) | M |
 
 Extensions of existing packages:
 

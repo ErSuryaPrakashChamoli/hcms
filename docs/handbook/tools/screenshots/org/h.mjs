@@ -1,61 +1,72 @@
+// Assets, read-only: org-19 Asset register, org-20 an assigned laptop (LT-0002) with the More menu open,
+// org-21 the Assign dialog of the in-stock LT-0004 (cancelled), org-22 the employee's custody history (Acknowledge receipt).
 import { start, open, annotate, clearCallouts, shot, record, finish, settle } from '../lib.mjs';
+import { modal } from './helpers.mjs';
 const s = await start('org');
 const log = (n, m) => { if (m.length) console.log('MISSING', n, m); else console.log('ok', n); };
-const modal = (page) => page.locator('.fi-modal-window:visible').last();
+const assetId = async (page, tag) => (await page.locator('main .fi-ta-row', { hasText: tag }).first().getByRole('link', { name: 'View' }).getAttribute('href')).split('/').pop();
 
+// org-19 Asset register
 let page = await open(s, 'admin', '/admin/assets');
 let m = await annotate(page, [
-  { sel: 'main a:has-text("Receive asset"), main button:has-text("Receive asset")', n: 1 },
-  { sel: 'main .fi-tabs', n: 2 },
+  { sel: 'main a:has-text("Receive asset"):visible, main button:has-text("Receive asset"):visible', n: 1 },
+  { loc: page.locator('main .pos-lens-chip').first().locator('xpath=..'), n: 2 },
   { sel: 'main .fi-ta-search-field', n: 3 },
-  { sel: 'main button[title="Filter"]', n: 4 },
+  { sel: 'main .fi-ta-filters-trigger-action-ctn, main button[title="Filter"]', n: 4, badge: 'tr' },
   { sel: 'main th:has-text("Custodian")', n: 5 },
   { sel: 'main .fi-ta-row .fi-ta-actions', n: 6 },
 ]);
-log('asset-list', m);
-await shot(page, 'org-as-asset-register');
+log('org-19', m);
+await shot(page, 'org-19-asset-register');
+record(s, { name: 'org-19-asset-register', persona: 'admin', path: '/admin/assets', caption: 'Asset register' });
+const lt2 = await assetId(page, 'LT-0002').catch(() => '2');
+const lt4 = await assetId(page, 'LT-0004').catch(() => '4');
 await page.close();
 
-// view LT-0002 as admin
-page = await open(s, 'admin', '/admin/assets/2');
-const hdr = page.locator('main .fi-header-actions-ctn, main .fi-header .fi-ac').first();
-console.log('HEADER', await page.locator('main header').first().innerText().catch(() => 'none'));
+// org-20 an assigned laptop with the More menu open
+page = await open(s, 'admin', `/admin/assets/${lt2}`);
+console.log('HEADER', (await page.locator('main header').first().innerText().catch(() => 'none')).replace(/\n+/g, ' | '));
+await page.locator('main header button:has-text("More")').first().click();
+await settle(page, 600);
+const dd = page.locator('.fi-dropdown-panel:visible').last();
+console.log('MORE', (await dd.innerText()).replace(/\n+/g, ' | '));
 m = await annotate(page, [
   { sel: 'main header button:has-text("Transfer")', n: 1 },
   { sel: 'main header button:has-text("Take back")', n: 2 },
-  { sel: 'main header button:has-text("Send for repair")', n: 3 },
-  { sel: 'main header button:has-text("Report lost")', n: 4 },
-  { loc: page.getByText('Custodian', { exact: true }).first(), n: 5 },
+  { loc: dd, n: 3 },
+  { loc: page.getByText('Custodian', { exact: true }).first(), n: 4 },
 ]);
-log('asset-view', m);
-await shot(page, 'org-as-asset-detail');
-await clearCallouts(page);
-// custody tab
-await page.locator('main .fi-tabs').last().evaluate(e => e.scrollIntoView({ block: 'center' }));
-await settle(page, 1200);
-await shot(page, 'org-as-custody-history');
+log('org-20', m);
+await shot(page, 'org-20-asset-detail');
+record(s, { name: 'org-20-asset-detail', persona: 'admin', path: `/admin/assets/${lt2}`, caption: 'An assigned laptop and its actions' });
+await page.keyboard.press('Escape');
 await page.close();
 
-// assign modal on in-stock LT-0004
-page = await open(s, 'admin', '/admin/assets/4');
-console.log('LT4 HEADER', await page.locator('main header').first().innerText().catch(() => 'none'));
+// org-21 Assign dialog for the in-stock laptop (cancelled)
+page = await open(s, 'admin', `/admin/assets/${lt4}`);
+await page.setViewportSize({ width: 1440, height: 1100 });
+console.log('LT4 HEADER', (await page.locator('main header').first().innerText().catch(() => 'none')).replace(/\n+/g, ' | '));
 await page.locator('main header button:has-text("Assign")').first().click();
-await page.locator('.fi-modal-window').first().waitFor({ state: 'visible' });
-await settle(page, 700);
-console.log('ASSIGN MODAL', await modal(page).innerText());
-await shot(page, 'org-as-assign-modal', { element: modal(page) });
+await page.locator('.fi-modal-window:visible').first().waitFor({ state: 'visible' });
+await settle(page, 900);
+console.log('ASSIGN MODAL', (await modal(page).innerText()).replace(/\n+/g, ' | '));
+const mb = await modal(page).boundingBox();
+const foot = await modal(page).getByRole('button', { name: /^(Next|Submit|Assign)$/ }).last().boundingBox();
+await shot(page, 'org-21-assign-asset', foot ? { clip: { x: mb.x, y: Math.max(0, mb.y), width: mb.width, height: foot.y + foot.height + 28 - Math.max(0, mb.y) } } : { element: modal(page) });
+record(s, { name: 'org-21-assign-asset', persona: 'admin', path: `/admin/assets/${lt4}`, caption: 'Assign dialog for an in-stock laptop (cancelled)' });
 await modal(page).getByRole('button', { name: 'Cancel' }).click();
 await page.close();
 
-// employee view
-page = await open(s, 'employee', '/admin/assets/2');
-await page.locator('main .fi-tabs').last().evaluate(e => e.scrollIntoView({ block: 'center' }));
+// org-22 the employee's view of their laptop: custody history with Acknowledge receipt
+page = await open(s, 'employee', `/admin/assets/${lt2}`);
+await page.setViewportSize({ width: 1440, height: 1180 }); // the whole record and its custody history, unscrolled
 await settle(page, 1200);
 m = await annotate(page, [
   { sel: 'main button:has-text("Acknowledge receipt")', n: 1 },
   { sel: 'main td:has-text("Pending")', n: 2 },
 ]);
-log('emp-ack', m);
-await shot(page, 'org-as-my-assets-acknowledge');
+log('org-22', m);
+await shot(page, 'org-22-my-assets-acknowledge');
+record(s, { name: 'org-22-my-assets-acknowledge', persona: 'employee', path: `/admin/assets/${lt2}`, caption: "The employee's custody history with Acknowledge receipt" });
 await page.close();
 await finish(s);

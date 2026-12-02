@@ -10,13 +10,13 @@ use Illuminate\Support\Facades\Schema;
  *
  * - integration_systems: an external system registered by a tenant, with its own inbound signing
  *   secret and optionally the one API key allowed to post for it.
- * - external_references: PeopleOS entity ↔ external system reference. PeopleOS ids stay canonical;
+ * - external_references: HumIQ entity ↔ external system reference. HumIQ ids stay canonical;
  *   an external id is never a primary key.
  * - inbound_events: received → processing → succeeded | retrying → dead_letter, or failed.
  *   - Unique per (tenant, system, idempotency key).
  *   - The payload is encrypted and purged after processing plus a retention window; metadata
  *     (keys, size, checksum) stays.
- * - integration_mappings: an external value (company, department, …) → PeopleOS record.
+ * - integration_mappings: an external value (company, department, …) → HumIQ record.
  * - webhook_deliveries (the existing outbox) gains a correlation id, a dead-letter state with replay,
  *   and one row per endpoint and event.
  */
@@ -96,8 +96,8 @@ return new class extends Migration
             $table->foreignId('integration_system_id')->constrained()->cascadeOnDelete();
             $table->string('dimension', 32);
             $table->string('external_value', 191);
-            $table->string('peopleos_type', 64);
-            $table->unsignedBigInteger('peopleos_id');
+            $table->string('humiq_type', 64);
+            $table->unsignedBigInteger('humiq_id');
             $table->string('status', 16)->default('active');
             $table->timestamps();
 

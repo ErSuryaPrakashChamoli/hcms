@@ -7,7 +7,7 @@ namespace App\Support\Http;
  * destination (webhook endpoints, workflow webhook nodes, SSO token and userinfo endpoints).
  *
  * A URL passes only when all of these hold:
- * - The scheme is https (http only when PEOPLEOS_OUTBOUND_ALLOW_HTTP is on).
+ * - The scheme is https (http only when HUMIQ_OUTBOUND_ALLOW_HTTP is on).
  * - It carries no credentials, and its port is on the allowed list.
  * - The host is not a reserved local name (localhost, *.localhost, *.local, *.internal, *.home.arpa,
  *   metadata hosts) and not an ambiguous numeric form (`127.1`, `2130706433`, `0x7f.0.0.1`).
@@ -19,7 +19,7 @@ namespace App\Support\Http;
  *
  * The result carries the validated address, so the connection is pinned to it (no second lookup, hence
  * no DNS rebinding). Callers never follow redirects. Operators may exempt exact host names through
- * PEOPLEOS_OUTBOUND_ALLOWED_HOSTS (for example an on-premises receiver); tenants cannot.
+ * HUMIQ_OUTBOUND_ALLOWED_HOSTS (for example an on-premises receiver); tenants cannot.
  */
 final class OutboundUrlGuard
 {
@@ -87,7 +87,7 @@ final class OutboundUrlGuard
             throw new UnsafeOutboundUrl('The destination is not a valid absolute URL.', 'invalid_url');
         }
         $scheme = strtolower($parts['scheme']);
-        $allowed = config('peopleos.outbound.allow_http', false) ? ['https', 'http'] : ['https'];
+        $allowed = config('humiq.outbound.allow_http', false) ? ['https', 'http'] : ['https'];
         if (! in_array($scheme, $allowed, true)) {
             throw new UnsafeOutboundUrl('Only '.implode(' or ', $allowed).' destinations are allowed.', 'scheme');
         }
@@ -95,7 +95,7 @@ final class OutboundUrlGuard
             throw new UnsafeOutboundUrl('Destinations may not carry credentials in the URL.', 'credentials');
         }
         $port = (int) ($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
-        if (! in_array($port, array_map('intval', (array) config('peopleos.outbound.allowed_ports', [443, 80, 8443, 8080])), true)) {
+        if (! in_array($port, array_map('intval', (array) config('humiq.outbound.allowed_ports', [443, 80, 8443, 8080])), true)) {
             throw new UnsafeOutboundUrl('That destination port is not allowed.', 'port');
         }
         $host = rtrim(strtolower(trim($parts['host'], '[]')), '.');
@@ -194,6 +194,6 @@ final class OutboundUrlGuard
     /** @return list<string> */
     private function allowedHosts(): array
     {
-        return array_values(array_filter(array_map(fn ($h) => strtolower(trim((string) $h)), (array) config('peopleos.outbound.allowed_hosts', []))));
+        return array_values(array_filter(array_map(fn ($h) => strtolower(trim((string) $h)), (array) config('humiq.outbound.allowed_hosts', []))));
     }
 }

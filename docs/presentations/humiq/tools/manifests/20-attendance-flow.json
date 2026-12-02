@@ -1,0 +1,715 @@
+[
+  {
+    "name": "employee/20-att-01-your-day-check-in",
+    "file": "screenshots/employee/20-att-01-your-day-check-in.png",
+    "captured_at": "2026-11-30T23:00:30.720Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      11
+    ],
+    "workflow": "Attendance: check in and correct a missed punch (employee)",
+    "screen": "Home › Your day",
+    "action": "Check in from Home (web punch)",
+    "expected": "Your day shows \"Not checked in yet\" and a Check in button",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Today’s status",
+        "x": 605,
+        "y": 1002,
+        "w": 773,
+        "h": 44
+      },
+      {
+        "n": "2",
+        "label": "Check in",
+        "x": 1384,
+        "y": 1002,
+        "w": 128,
+        "h": 60
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/20-att-02-checked-in",
+    "file": "screenshots/employee/20-att-02-checked-in.png",
+    "captured_at": "2026-11-30T23:00:33.303Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      11
+    ],
+    "workflow": "Attendance: check in and correct a missed punch (employee)",
+    "screen": "Home › Your day (after Check in)",
+    "action": "Check in",
+    "expected": "Confirmation; the day now shows the check-in time and offers Check out",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Confirmation",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 129
+      },
+      {
+        "n": "2",
+        "label": "Check out",
+        "x": 1370,
+        "y": 1002,
+        "w": 142,
+        "h": 60
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/20-att-03-fix-my-attendance",
+    "file": "screenshots/employee/20-att-03-fix-my-attendance.png",
+    "captured_at": "2026-11-30T23:00:42.718Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      11
+    ],
+    "workflow": "Attendance: check in and correct a missed punch (employee)",
+    "screen": "Fix my attendance (wizard): Details",
+    "action": "Home › Fix my attendance: the date, the type and the actual in time",
+    "expected": "Step 1 of 5 filled; Next goes on to the out time and the reason",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Date",
+        "x": 684,
+        "y": 482,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Type",
+        "x": 66,
+        "y": 614,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Actual in",
+        "x": 684,
+        "y": 614,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "4",
+        "label": "Next",
+        "x": 1180,
+        "y": 758,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/20-att-03b-more-details",
+    "file": "screenshots/employee/20-att-03b-more-details.png",
+    "captured_at": "2026-11-30T23:00:47.736Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      11
+    ],
+    "workflow": "Attendance: check in and correct a missed punch (employee)",
+    "screen": "Fix my attendance (wizard): More details",
+    "action": "The actual out time and the reason (documents are optional)",
+    "expected": "Reason is required; Next goes on to who approves it",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Actual out",
+        "x": 66,
+        "y": 482,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Reason",
+        "x": 684,
+        "y": 482,
+        "w": 594,
+        "h": 102
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/20-att-03c-review",
+    "file": "screenshots/employee/20-att-03c-review.png",
+    "captured_at": "2026-11-30T23:00:54.295Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      11
+    ],
+    "workflow": "Attendance: check in and correct a missed punch (employee)",
+    "screen": "Fix my attendance (wizard): Review",
+    "action": "Check the details, then Submit",
+    "expected": "Every detail listed with Edit per step; nothing is saved until Submit",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Reason",
+        "x": 562,
+        "y": 1032,
+        "w": 556,
+        "h": 39
+      },
+      {
+        "n": "2",
+        "label": "Submit",
+        "x": 1193,
+        "y": 1229,
+        "w": 121,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/20-att-04-correction-submitted",
+    "file": "screenshots/employee/20-att-04-correction-submitted.png",
+    "captured_at": "2026-11-30T23:00:58.161Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      11
+    ],
+    "workflow": "Attendance: check in and correct a missed punch (employee)",
+    "screen": "Home (after submitting)",
+    "action": "Submit",
+    "expected": "Confirmation; the correction waits for the manager",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Confirmation",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 189
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/20-att-05-regularisation-pending",
+    "file": "screenshots/employee/20-att-05-regularisation-pending.png",
+    "captured_at": "2026-11-30T23:01:02.122Z",
+    "url": "/admin/attendance-regularisations",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      11
+    ],
+    "workflow": "Attendance: check in and correct a missed punch (employee)",
+    "screen": "Regularisations (own)",
+    "action": "People › Time & leave › Regularisations",
+    "expected": "The correction is listed as pending",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Pending correction",
+        "x": 426,
+        "y": 419,
+        "w": 1692,
+        "h": 139
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/20-att-06-correction-card",
+    "file": "screenshots/manager/20-att-06-correction-card.png",
+    "captured_at": "2026-11-30T23:01:20.925Z",
+    "url": "/admin/approvals",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      11
+    ],
+    "workflow": "Approve an attendance correction (manager)",
+    "screen": "Approval Center › attendance correction",
+    "action": "Select the correction",
+    "expected": "Date, requested in/out times and reason; Approve / Reject",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Reason",
+        "x": 1110,
+        "y": 924,
+        "w": 972,
+        "h": 68
+      },
+      {
+        "n": "2",
+        "label": "Approve",
+        "x": 1110,
+        "y": 1236,
+        "w": 127,
+        "h": 60
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/20-att-07-correction-approved",
+    "file": "screenshots/manager/20-att-07-correction-approved.png",
+    "captured_at": "2026-11-30T23:01:25.129Z",
+    "url": "/admin/approvals",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      11
+    ],
+    "workflow": "Approve an attendance correction (manager)",
+    "screen": "Approval Center (after the decision)",
+    "action": "Approve → Confirm",
+    "expected": "Decision recorded",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Decision recorded",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 93
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/20-att-08-team-regularisations",
+    "file": "screenshots/manager/20-att-08-team-regularisations.png",
+    "captured_at": "2026-11-30T23:01:32.283Z",
+    "url": "/admin/attendance-regularisations",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      11
+    ],
+    "workflow": "Approve an attendance correction (manager)",
+    "screen": "Regularisations (team)",
+    "action": "People › Time & leave › Regularisations",
+    "expected": "Team corrections with status and reviewer; pending ones can be decided here too",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Approval Center link",
+        "x": 1796,
+        "y": 200,
+        "w": 304,
+        "h": 40
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/20-att-09-exception-centre",
+    "file": "screenshots/manager/20-att-09-exception-centre.png",
+    "captured_at": "2026-11-30T23:01:36.991Z",
+    "url": "/admin/attendance-exception-centre",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      11
+    ],
+    "workflow": "Team attendance (manager)",
+    "screen": "Exception centre",
+    "action": "People › Time & leave › Exception centre",
+    "expected": "Missing punches, late, absent and overtime for the last 30 days",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Exception counts",
+        "x": 658,
+        "y": 275,
+        "w": 142,
+        "h": 39
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/20-att-10-records-before",
+    "file": "screenshots/hr-admin/20-att-10-records-before.png",
+    "captured_at": "2026-11-30T23:01:54.144Z",
+    "url": "/admin/attendance-records",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Attendance administration (HR)",
+    "screen": "Attendance records",
+    "action": "People › Time & leave › Attendance records",
+    "expected": "Header actions Manual punch and Process day",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Manual punch",
+        "x": 1359,
+        "y": 311,
+        "w": 227,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Process day",
+        "x": 1586,
+        "y": 311,
+        "w": 206,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/20-att-11-manual-punch",
+    "file": "screenshots/hr-admin/20-att-11-manual-punch.png",
+    "captured_at": "2026-11-30T23:02:02.616Z",
+    "url": "/admin/attendance-records",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Attendance administration (HR)",
+    "screen": "Manual punch (dialog)",
+    "action": "Record a punch for an employee whose device was offline",
+    "expected": "Employee, punched at, direction and a note",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Punched at",
+        "x": 684,
+        "y": 416,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Direction",
+        "x": 66,
+        "y": 548,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Note",
+        "x": 684,
+        "y": 548,
+        "w": 594,
+        "h": 102
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/20-att-12-process-day",
+    "file": "screenshots/hr-admin/20-att-12-process-day.png",
+    "captured_at": "2026-11-30T23:02:10.667Z",
+    "url": "/admin/attendance-records",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Attendance administration (HR)",
+    "screen": "Process day (dialog)",
+    "action": "Process a date: punches and approved corrections become attendance records",
+    "expected": "Date chosen; Submit",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Date",
+        "x": 30,
+        "y": 144,
+        "w": 1284,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/20-att-13-day-processed",
+    "file": "screenshots/hr-admin/20-att-13-day-processed.png",
+    "captured_at": "2026-11-30T23:02:17.345Z",
+    "url": "/admin/attendance-records",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Attendance administration (HR)",
+    "screen": "Attendance records (after Process day)",
+    "action": "Submit",
+    "expected": "Confirmation; records for 26 Nov with status, in/out, worked hours and exceptions",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Confirmation",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 93
+      },
+      {
+        "n": "2",
+        "label": "Attendance record",
+        "x": 426,
+        "y": 457,
+        "w": 2163,
+        "h": 140
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/20-att-14-exception-centre",
+    "file": "screenshots/hr-admin/20-att-14-exception-centre.png",
+    "captured_at": "2026-11-30T23:02:27.533Z",
+    "url": "/admin/attendance-exception-centre",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      12
+    ],
+    "workflow": "Attendance administration (HR)",
+    "screen": "Exception centre",
+    "action": "People › Time & leave › Exception centre",
+    "expected": "Exception counts and the rows that need action",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Exception counts",
+        "x": 658,
+        "y": 275,
+        "w": 142,
+        "h": 39
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/20-att-15-punches",
+    "file": "screenshots/hr-admin/20-att-15-punches.png",
+    "captured_at": "2026-11-30T23:02:33.502Z",
+    "url": "/admin/attendance-punches",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Attendance administration (HR)",
+    "screen": "Punches",
+    "action": "All in Time & leave › Punches",
+    "expected": "Raw punches with source (web, manual, device) and processing status",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Punch",
+        "x": 426,
+        "y": 364,
+        "w": 1692,
+        "h": 104
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/20-att-16-my-attendance",
+    "file": "screenshots/employee/20-att-16-my-attendance.png",
+    "captured_at": "2026-11-30T23:02:38.090Z",
+    "url": "/admin/attendance-records",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      11
+    ],
+    "workflow": "Attendance: check in and correct a missed punch (employee)",
+    "screen": "Attendance records (own)",
+    "action": "People › Time & leave › Attendance records",
+    "expected": "The corrected day appears with in/out and worked time",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "The recorded callout marks the first row (Mon 30 Nov, Absent); the corrected day (Thu 26 Nov, Present 09:05–18:10) is the second row. The slides show no marker.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Corrected day",
+        "x": 426,
+        "y": 457,
+        "w": 1692,
+        "h": 140
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  }
+]

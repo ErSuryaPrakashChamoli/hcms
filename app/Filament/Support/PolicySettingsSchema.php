@@ -44,7 +44,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 
 /**
- * Builds the settings form for a policy type from config('peopleos.policies.types').
+ * Builds the settings form for a policy type from config('humiq.policies.types').
  *
  * Field types: number, boolean (toggle), yes_no (Yes / No radio), select, radio (inline options), multiselect,
  * checkboxes, time (HH:MM), tags (a list of strings, e.g. IP addresses), text, textarea, repeater, and section (a
@@ -59,7 +59,7 @@ final class PolicySettingsSchema
     /** @return array<int, Component> */
     public static function components(string $type): array
     {
-        $fields = config("peopleos.policies.types.{$type}.fields", []);
+        $fields = config("humiq.policies.types.{$type}.fields", []);
 
         if ($fields === []) {
             return [KeyValue::make(self::STATE)->label('Settings')->keyLabel('Setting')->valueLabel('Value')->columnSpanFull()];
@@ -78,7 +78,7 @@ final class PolicySettingsSchema
      */
     public static function steps(string $type): array
     {
-        $fields = config("peopleos.policies.types.{$type}.fields", []);
+        $fields = config("humiq.policies.types.{$type}.fields", []);
         if ($fields === []) {
             return [['key' => '_settings', 'label' => 'Settings', 'help' => null, 'components' => self::components($type)]];
         }
@@ -106,7 +106,7 @@ final class PolicySettingsSchema
      */
     public static function summary(string $type, array $settings): array
     {
-        $fields = config("peopleos.policies.types.{$type}.fields", []);
+        $fields = config("humiq.policies.types.{$type}.fields", []);
         if ($fields === []) {
             return $settings === [] ? [] : [['label' => 'Settings', 'rows' => array_map(fn ($k) => [(string) $k, is_scalar($settings[$k]) ? (string) $settings[$k] : json_encode($settings[$k])], array_keys($settings))]];
         }
@@ -143,7 +143,7 @@ final class PolicySettingsSchema
      */
     public static function entries(string $type): array
     {
-        $fields = config("peopleos.policies.types.{$type}.fields", []);
+        $fields = config("humiq.policies.types.{$type}.fields", []);
         if ($fields === []) {
             return [KeyValueEntry::make(self::STATE)->columnSpanFull()];
         }
@@ -154,7 +154,7 @@ final class PolicySettingsSchema
     /** Every field of a type, sections flattened. @return list<array<string, mixed>> */
     public static function flatFields(string $type): array
     {
-        return self::flatten(config("peopleos.policies.types.{$type}.fields", []));
+        return self::flatten(config("humiq.policies.types.{$type}.fields", []));
     }
 
     /** Human-readable value of a field, as the settings view shows it. */
@@ -295,7 +295,7 @@ final class PolicySettingsSchema
     {
         return match ($field['options_from'] ?? null) {
             'leave_types' => LeaveType::query()->where('status', 'active')->orderBy('sort_order')->orderBy('name')->get()->mapWithKeys(fn ($t) => [$t->code => "{$t->name} ({$t->code})"])->all(),
-            'loan_types' => (array) config('peopleos.loans.types', []),
+            'loan_types' => (array) config('humiq.loans.types', []),
             'shifts' => Shift::query()->where('status', 'active')->orderBy('name')->get()->mapWithKeys(fn ($s) => [$s->code => "{$s->name} ({$s->code})"])->all(),
             'roles' => Role::query()->orderBy('name')->pluck('name', 'slug')->all(),
             'clearance_checklists' => ClearanceChecklist::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all(),
@@ -309,7 +309,7 @@ final class PolicySettingsSchema
             'expense_categories' => ExpenseCategory::query()->with('group')->where('status', 'active')->orderBy('sort_order')->orderBy('name')->get()->mapWithKeys(fn (ExpenseCategory $c) => [$c->id => $c->displayLabel()])->all(),
             'expense_groups' => ExpenseGroup::query()->where('status', 'active')->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all(),
             'expense_location_groups' => ExpenseLocationGroup::query()->where('status', 'active')->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all(),
-            'expense_periods' => (array) config('peopleos.expense.periods', []),
+            'expense_periods' => (array) config('humiq.expense.periods', []),
             // HROne setup parity AS-B: asset types, sub types and products for the asset entitlement policy.
             'asset_categories' => AssetCategory::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all(),
             'asset_subtypes' => AssetSubtype::query()->with('category')->where('status', 'active')->orderBy('sort_order')->orderBy('name')->get()
@@ -317,13 +317,13 @@ final class PolicySettingsSchema
             'asset_models' => AssetModel::query()->with('category')->where('status', 'active')->orderBy('name')->get()
                 ->mapWithKeys(fn (AssetModel $m) => [$m->id => $m->name.' ('.$m->category?->name.')'])->all(),
             // Owner decision 2026-10-29 (AS-B): the same source as the Setup centre (SetupCatalogue::optionsFor).
-            'exit_types' => (array) config('peopleos.exit.types', []),
+            'exit_types' => (array) config('humiq.exit.types', []),
             'weekdays' => ['mon' => 'Monday', 'tue' => 'Tuesday', 'wed' => 'Wednesday', 'thu' => 'Thursday', 'fri' => 'Friday', 'sat' => 'Saturday', 'sun' => 'Sunday'],
             // HROne setup parity CA-1: the same sources as the Setup centre (SetupCatalogue::optionsFor).
             'articles' => SetupCatalogue::articleOptions(),
             'skill_scales' => SetupCatalogue::skillScaleOptions(),
             'dashboards' => Dashboard::query()->where('status', 'active')->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all(),
-            'industries' => (array) config('peopleos.organisation.industries', []),
+            'industries' => (array) config('humiq.organisation.industries', []),
             // HROne setup parity HP-9c: the same source as the Setup centre (SetupCatalogue::optionsFor).
             'certificate_templates' => SetupCatalogue::certificateTemplateOptions(),
             // HROne setup parity P2 / P3: upload types (import approval) and Approval Center request types (inbox actions).

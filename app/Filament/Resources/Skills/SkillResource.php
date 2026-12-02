@@ -42,7 +42,7 @@ class SkillResource extends Resource
                 TextInput::make('name')->required()->maxLength(255),
                 TextInput::make('code')->required()->maxLength(64)->alphaDash(),
                 TextInput::make('category')->maxLength(64)->placeholder('technical, behavioural, domain…'),
-                Select::make('skill_type')->label('Type')->options(config('peopleos.skills.types')),
+                Select::make('skill_type')->label('Type')->options(config('humiq.skills.types')),
                 Textarea::make('description')->rows(2)->columnSpanFull(),
             ]),
             Section::make('Scale and validity')->columns(2)->schema([

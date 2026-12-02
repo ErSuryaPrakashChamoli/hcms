@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * HROne parity WO-4 (§23.3.1 #11): "Download all documents" of one employee (an upcoming joiner), prepared as a zip by a
- * queued job (EmployeeDocumentDownloads). Only the person who asked fetches it, for `peopleos.lifecycle.joiners.download_hours`;
+ * queued job (EmployeeDocumentDownloads). Only the person who asked fetches it, for `humiq.lifecycle.joiners.download_hours`;
  * every document put in it is audited as a DOWNLOAD when the zip is made. Status moves are written without automatic auditing.
  */
 #[Fillable(['tenant_id', 'employee_id', 'requested_by', 'status', 'total', 'included', 'skipped', 'file_disk', 'file_path', 'expires_at', 'error'])]
@@ -38,7 +38,7 @@ class EmployeeDocumentDownload extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'file_path', 'file_disk'];
+        return [...config('humiq.audit.ignored_attributes', []), 'file_path', 'file_disk'];
     }
 
     public function employee(): BelongsTo

@@ -13,7 +13,7 @@ use Illuminate\Console\Command;
  */
 class ReconcileDeletions extends Command
 {
-    protected $signature = 'peopleos:deletions:reconcile
+    protected $signature = 'humiq:deletions:reconcile
         {--contain : Suspend tenants restored past a certified deletion and record the re-application (never deletes)}
         {--json : Machine-readable output}';
 

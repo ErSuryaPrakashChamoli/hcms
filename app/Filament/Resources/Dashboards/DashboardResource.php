@@ -98,13 +98,13 @@ class DashboardResource extends Resource
             ]),
             Section::make('Widgets')->schema([
                 Repeater::make('widgets')->hiddenLabel()->columns(4)->reorderable()->default([])->schema([
-                    Select::make('type')->options(config('peopleos.analytics.widget_types'))->default('kpi')->required()->live(),
+                    Select::make('type')->options(config('humiq.analytics.widget_types'))->default('kpi')->required()->live(),
                     TextInput::make('title')->required()->maxLength(64),
-                    Select::make('metric')->options(config('peopleos.analytics.metrics'))->visible(fn (Get $get) => in_array($get('type'), ['kpi', 'trend'], true))->required(fn (Get $get) => in_array($get('type'), ['kpi', 'trend'], true))
-                        ->options(fn (Get $get) => $get('type') === 'trend' ? ['headcount' => 'Headcount', 'joiners' => 'Joiners', 'exits' => 'Exits', 'people_cost' => 'People cost', 'absenteeism' => 'Absenteeism %'] : config('peopleos.analytics.metrics')),
+                    Select::make('metric')->options(config('humiq.analytics.metrics'))->visible(fn (Get $get) => in_array($get('type'), ['kpi', 'trend'], true))->required(fn (Get $get) => in_array($get('type'), ['kpi', 'trend'], true))
+                        ->options(fn (Get $get) => $get('type') === 'trend' ? ['headcount' => 'Headcount', 'joiners' => 'Joiners', 'exits' => 'Exits', 'people_cost' => 'People cost', 'absenteeism' => 'Absenteeism %'] : config('humiq.analytics.metrics')),
                     Select::make('report_id')->label('Report')->options(fn () => Report::query()->where('is_shared', true)->orderBy('name')->pluck('name', 'id')->all())->visible(fn (Get $get) => in_array($get('type'), ['chart', 'table', 'leaderboard'], true))->required(fn (Get $get) => in_array($get('type'), ['chart', 'table', 'leaderboard'], true)),
-                    Select::make('survey_kind')->label('Surveys')->options(config('peopleos.analytics.survey_widget_kinds'))->default('survey')->visible(fn (Get $get) => $get('type') === 'survey'),
-                    Select::make('size')->options(config('peopleos.analytics.widget_sizes'))->default('1')->required(),
+                    Select::make('survey_kind')->label('Surveys')->options(config('humiq.analytics.survey_widget_kinds'))->default('survey')->visible(fn (Get $get) => $get('type') === 'survey'),
+                    Select::make('size')->options(config('humiq.analytics.widget_sizes'))->default('1')->required(),
                     TextInput::make('limit')->numeric()->minValue(1)->placeholder('5')->visible(fn (Get $get) => in_array($get('type'), ['leaderboard', 'table'], true)),
                     Toggle::make('suppress')->label('Hide groups below the privacy threshold')->visible(fn (Get $get) => in_array($get('type'), ['chart', 'table'], true)),
                 ]),

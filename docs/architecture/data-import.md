@@ -27,7 +27,7 @@ staged pipeline (`ImportTypes`) plus an optional preset:
 | `mode` | The intent is fixed (`new` for New hire, `update` for Personal details) instead of asked. |
 | `defaults` | Field values for blank cells, kept on the upload as `options.defaults` and read by `RowImports` (e.g. Opening leave balance: `kind = opening`). A required field with a default needs no column. |
 | `columns` | The fields its CSV format, sample file and format guide show, in order. The upload still accepts every field. |
-| `na` | PeopleOS deliberately does not take this from a file; the page says why (Bonus slabs: rates come only from the verified Payment of Bonus rule). |
+| `na` | HumIQ deliberately does not take this from a file; the page says why (Bonus slabs: rates come only from the verified Payment of Bonus rule). |
 
 Several processes share a type: Leave balance, Opening leave balance and Restricted holiday balance are all
 `leave_balances`; New hire, New hires (advance), Employee and Personal details are all `employees`; the JV mappings
@@ -210,7 +210,7 @@ without a single error.
 | Designations | `designations` | `DesignationImports` | `people_setup.create` | `Designation` (level / grade / department / job family codes, experience range checked low to high, wage skill category, hazardous flag). |
 | Grades | `grades` | `GradeImports` | `people_setup.create` | `Grade` (level code, rank). |
 | Levels | `levels` | `LevelImports` | `people_setup.create` | `Level` (rank). |
-| Skill master | `skills` | `People\Imports\SkillImports` | `skills.manage` | `Skill` (category, type from `peopleos.skills.types`, scale by code). |
+| Skill master | `skills` | `People\Imports\SkillImports` | `skills.manage` | `Skill` (category, type from `humiq.skills.types`, scale by code). |
 | Designation wise skills | `designation_skills` | `Career\Imports\DesignationSkillImports` | `career.manage` | `CareerArchitecture::publishRequirements` (see below). |
 | States / Districts / Cities | `geo_states`, `geo_districts`, `geo_cities` | `GeoStateImports`, `GeoDistrictImports`, `GeoCityImports` | `organisation.create` | `GeoPlace` (one table with a kind; the model checks the links on every save). |
 | Dimension | `dimensions` | `DimensionImports` | `organisation.create` | `DimensionValue` (parent on file or an earlier row; no loops). |
@@ -227,7 +227,7 @@ existing choice.
 
 Design decisions of the package:
 
-- **Designation wise skills reuse role requirements.** PeopleOS already models the skills a designation needs:
+- **Designation wise skills reuse role requirements.** HumIQ already models the skills a designation needs:
   `Career\Models\RoleRequirementVersion` (immutable, effective-dated versions with skills on the pinned skill-scale
   version), maintained through `CareerArchitecture::publishRequirements` (Talent → Role requirements). No new table.
   Because versions are immutable and dated by day, all rows of one designation in a file are published as ONE new
@@ -308,7 +308,7 @@ Payroll, D2). Setup → Core HR also links Regions, Business regions, Places and
 ### Permissions
 
 New: `project.view`, `project.manage` (catalogue group `project`; Tenant HR Admin gets `project.*`, Auditor
-`project.view`) → run `php artisan peopleos:sync-permissions`. Existing keys used: `organisation.create`,
+`project.view`) → run `php artisan humiq:sync-permissions`. Existing keys used: `organisation.create`,
 `people_setup.create`, `skills.manage`, `career.manage`, `integration.manage`.
 
 ### Framework change
@@ -337,7 +337,7 @@ employee codes, duplicate rows) is the trait `Payroll\Imports\PayrollImportCells
 | `employee_statutory` (Employee statutory) | `Employment\Imports\EmployeeStatutoryImports` | `ChangeStatutoryApplicabilityAction` (PF / ESI / PT applicable, PT state, tax regime) and `ChangeStatutoryIdentityAction` (PAN, Aadhaar reference, UAN, PF number, ESI number; encrypted, masked; CA-4 linked documents first) | yes: only the cells filled in change | `employee.sensitive.update` |
 | `loans` (Loans) | `Loans\Imports\LoanImports` | `Loans::request` (raise on behalf, policy checked); status `approved` → `Loans::approve` by the person running the upload (never their own loan; interest only when the policy lets the approver change it; a loan beyond the policy stays requested); `Paid out on` → `Loans::markDisbursed` | adds only; the same open loan is skipped | `payroll.manage` |
 | `variable_pay` (Variable pay) | `Payroll\Imports\VariablePayImports` | `VariablePay::request` (or `VariablePayPlans::enterPayout` when the row names a plan); requests wait for someone else's decision; paid by `VariablePayInput` | adds only | `payroll.manage` |
-| `salary_arrears` (Salary arrear) | `Payroll\Imports\SalaryArrearImports` | a `PayrollAdjustment` of type `arrear` in the open pay month (the Adjustments screen's record and model guards; pending when `payroll.adjustments.require_approval`); reference period when PeopleOS has the arrear month; source `employee_import` | adds only | `payroll.manage` |
+| `salary_arrears` (Salary arrear) | `Payroll\Imports\SalaryArrearImports` | a `PayrollAdjustment` of type `arrear` in the open pay month (the Adjustments screen's record and model guards; pending when `payroll.adjustments.require_approval`); reference period when HumIQ has the arrear month; source `employee_import` | adds only | `payroll.manage` |
 | `reimbursement_claims` (pay on claim) | `Claims\Imports\ReimbursementClaimImports` | `ReimbursementClaims::claim` on the employee's behalf with the row's bill (`billsHeldByPayroll`: no attachment, the bill listed); every claim-screen rule pre-checked (balance with earlier rows of the file, one open claim, bills, window, limit, new-regime bills) | adds only | `payroll.manage` |
 | `reimbursement_bills` (pay by default) | `Claims\Imports\ReimbursementBillImports` | `ReimbursementBills::record` (new table `reimbursement_bills`; screen Payroll → Reimbursement bills) | adds only; the same bill is skipped | `payroll.manage` |
 | `reimbursement_opening` (opening balance, pay on claim) | `Claims\Imports\ReimbursementOpeningImports` | `ReimbursementClaims::opening` (ledger kind `opening`, once per employee, component and year) | adds only; never changed | `payroll.manage` |
@@ -376,7 +376,7 @@ status.
 `LWF_EE`, Override TDS `TDS`, PF (before salary) `PF_EE`, PT `PT`); the `about` texts say which other line codes the
 Line column takes. The statutory override and perquisite samples now have two rows. Perquisites (auto) takes the value
 for the year without the recovery column (TDS spreads the tax over the remaining months); Perquisites (manual) has the
-recovery. PeopleOS never values a perquisite from the pay group (no verified valuation rule).
+recovery. HumIQ never values a perquisite from the pay group (no verified valuation rule).
 
 **Reimbursement bills (pay by default).** `reimbursement_bills` (`Claims\Models\ReimbursementBill`: employee, pay-by-default
 reimbursement, financial year (start year, as the claims ledger), bill date, number, vendor, amount, description;
@@ -400,7 +400,7 @@ Owner instruction (2026-11-01): each open point decided the way leading HCM suit
 
 1. **12BAA TDS / TCS counts in salary TDS by default.** Since the October 2024 amendment of s.192(2B) Indian payroll
    suites (Keka, greytHR, Darwinbox, HROne) credit the TDS / TCS an employee declares against salary TDS, exactly as
-   PeopleOS already credits the previous employer's TDS and tax deducted outside payroll; the declared tax is a fact
+   HumIQ already credits the previous employer's TDS and tax deducted outside payroll; the declared tax is a fact
    about the employee, not a statutory rate. A TDS rule version can still switch it off (`other_tds_tcs_credit: false`),
    so the law stays in rule data. Test: "records 12BAA tax credits …".
 2. **Payroll may upload claims without attachments when it holds the bills.** HR-entered and imported claims in HROne,
@@ -413,27 +413,27 @@ Owner instruction (2026-11-01): each open point decided the way leading HCM suit
    is the organisation's choice (blank keeps today's behaviour); no limit is typed — the reimbursement's own payments
    and the bills decide. Test: "records bills behind monthly reimbursements …".
 4. **Loans may be approved in the upload by the person who runs it, never for their own loan.** HROne auto-approves
-   imported loans and Keka / greytHR import active loans for go-live; PeopleOS keeps a person's decision (the runner,
+   imported loans and Keka / greytHR import active loans for go-live; HumIQ keeps a person's decision (the runner,
    under the upload's own maker-checker when configured), the loan policy's limits (a loan beyond them stays requested)
    and the interest rule, and "Paid out on" records loans paid before go-live. Test: "raises loans …" (own loan refused).
 5. **Previous month salary feeds tax, not payslips.** Keka's "previous payroll" and greytHR's YTD import feed the tax
-   worksheet and Form 16 Part B, not payslips or returns already filed by the old system; PeopleOS does the same: TDS
-   counts the months (and their basic / HRA), payslip pages, registers and returns stay on PeopleOS payroll. Test:
+   worksheet and Form 16 Part B, not payslips or returns already filed by the old system; HumIQ does the same: TDS
+   counts the months (and their basic / HRA), payslip pages, registers and returns stay on HumIQ payroll. Test:
    "records months paid before go-live …".
 6. **LWF applicability is not an employee field.** LWF applies by establishment and state in every Indian suite;
-   PeopleOS keeps it on the establishment's statutory profile, so the employee statutory upload does not take it.
+   HumIQ keeps it on the establishment's statutory profile, so the employee statutory upload does not take it.
 7. **Compensation upload files are seen only by their uploader (or checker).** Their rows hold pay, as salary uploads:
    `RowImportTypes::UPLOADER_ONLY` narrows the upload policy, Recent uploads and the upload screens. Test: "turns
    component amounts …" (another administrator cannot view the file).
 
 ### Partial
 
-- `pf_arrears` (PF arrear, before arrear) — left unregistered, so the process stays hidden. PeopleOS pays arrears inside
+- `pf_arrears` (PF arrear, before arrear) — left unregistered, so the process stays hidden. HumIQ pays arrears inside
   the month's run (payroll adjustments of type arrear, attendance arrears): PF on a PF-wage arrear is part of the
   month's `PF_EE` / `PF_ER` line, computed by the verified EPF rule on the month's PF wages; an ad hoc arrear is not PF
   wages. HROne's process takes the *wages* of the arrear months (EPF / EPS / EDLI, U / D mode) for a separate arrear
   computation that EPFO receives as an **arrear ECR**. Doing it properly needs that arrear return, whose layout is
-  statutory format data not verified in PeopleOS (export layouts are verified data); folding PF on arrears into the
+  statutory format data not verified in HumIQ (export layouts are verified data); folding PF on arrears into the
   month's PF lines instead would make the month's ECR report wages and shares that belong to other wage months — a
   wrong statutory return. A statutory override only sets a whole line for the month, so it cannot carry "PF on the
   arrear" either. It waits for BP-10 / PO-20 (revision arrears, `payroll.pf.on_arrears`, arrear ECR layout verified).

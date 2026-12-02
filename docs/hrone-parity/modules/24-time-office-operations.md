@@ -1,4 +1,4 @@
-# HROne vs PeopleOS — 24 Time Office operations (HR Desk → Time Office), field by field
+# HROne vs HumIQ — 24 Time Office operations (HR Desk → Time Office), field by field
 
 Prepared 2026-10-29, analysis only (no code, no tests, no HROne access). Recruitment is out of scope (separate RMS):
 such rows are N-A (none occur in this area). Package prefix: **TX-**.
@@ -50,7 +50,7 @@ such rows are N-A (none occur in this area). Package prefix: **TX-**.
   `ChangeShift/WeeklyOff/Request/Search`).
 - Page text and screenshots under the session scratchpad `hrone/deep/<id>/` for the ids above (structure only; no personal
   data copied — card contents are described by field, never by value).
-- PeopleOS, checked in code: domains `Attendance` (models `AttendanceRecord`, `AttendancePunch`, `AttendanceRegularisation`,
+- HumIQ, checked in code: domains `Attendance` (models `AttendanceRecord`, `AttendancePunch`, `AttendanceRegularisation`,
   `TimeOfficeRequest`, `ShiftOverride`, `AttendanceOverride`, `AttendancePenalty`, `AttendanceArrear`, `GeoFence`,
   `LocationRequest`, `EmployeeDevice`, `HolidayCalendar`, `Holiday`, `HolidayLibrary*`; services `AttendanceProcessor`,
   `AttendanceOutput` (the quantities contract payroll reads), `PunchIngestion`, `CheckInGuard`, `Regularisations`,
@@ -69,10 +69,10 @@ such rows are N-A (none occur in this area). Package prefix: **TX-**.
   support classes `AttendanceActions`, `TimeOfficeActions`, `LeaveActions`; Approval Center source
   `TimeOfficeApprovalSource`; payroll inputs `AttendanceArrearInput`, `LeaveEncashmentInput`, `ShiftAllowanceInput`,
   payroll adjustment type `lop`; `PayrollRuns::finalize` (locks the period's attendance days); commands
-  `peopleos:attendance:process` (02:00 daily, `--date` / `--to`), `peopleos:leave:accrue` (`--close-year`),
-  `peopleos:leave:expire-comp-off`, `peopleos:attendance:absence-alerts`; `config/peopleos.php` (permissions `attendance.view /
+  `humiq:attendance:process` (02:00 daily, `--date` / `--to`), `humiq:leave:accrue` (`--close-year`),
+  `humiq:leave:expire-comp-off`, `humiq:attendance:absence-alerts`; `config/humiq.php` (permissions `attendance.view /
   manage / approve / regularise`, `leave.view / apply / approve / manage`; attendance statuses and exception types; time-office,
-  check-in, short-leave policy types), `config/peopleos_setup.php`; analytics datasets `attendance`, `attendance_monthly`,
+  check-in, short-leave policy types), `config/humiq_setup.php`; analytics datasets `attendance`, `attendance_monthly`,
   `attendance_punches`, `attendance_regularisations`, `shift_roster`, `holidays`, `leave`, `leave_balances`, `leave_ledger`,
   `leave_encashments`, `time_office_requests`, `attendance_penalties`, `attendance_arrears`, `checkin_devices`,
   `leave_donations` and their report-library templates; architecture test "keeps the attendance domain free of payroll money"
@@ -125,12 +125,12 @@ analysis-time counts.
 **Status key.** HAVE: HR can see / do the same today. PARTIAL: something exists but does not cover the HROne element
 (often: one-at-a-time where HROne works in bulk, a filter on a general list where HROne has a dedicated register, or the
 data is recorded but not shown). MISSING: nothing equivalent. N-A: UI chrome, vendor timing / marketing, or a deliberate
-PeopleOS rule (stated in the build note). *(inferred)* marks a meaning taken from a control name because HROne's label or
+HumIQ rule (stated in the build note). *(inferred)* marks a meaning taken from a control name because HROne's label or
 behaviour was not captured.
 
 **Conventions used in the build notes** (same as matrices 20–23): additive changes whose defaults reproduce today's
 behaviour; per-group options as Policy Engine type fields (`attendance`, `time_office`, `checkin`, `short_leave`, leave
-entitlements); organisation switches as typed settings in `config/peopleos_setup.php` (Time office / Leave modules); new
+entitlements); organisation switches as typed settings in `config/humiq_setup.php` (Time office / Leave modules); new
 models tenant-scoped (`BelongsToTenant` + `Auditable`, `HasEffectiveDates` where history matters), access-scoped when
 employee-linked, classified in `DataInventory`, guarded by a policy; every write through the owning domain service
 (`AttendanceOverrides`, `ShiftRoster`, `TimeOfficeRequests`, `Regularisations`, `PunchIngestion`, `GeoLocations`,
@@ -138,7 +138,7 @@ employee-linked, classified in `DataInventory`, guarded by a policy; every write
 `ApprovalSource`; uploads on the staged pipeline under P2 import governance (`RowImportTypes`, area `time_office`); bulk
 actions authorise and audit each record on its own and never hard-delete business records (cancel / exclude / inactivate
 instead); payroll-locked days keep today's rule (refused unless `attendance.allow_corrections_after_lock`, then an
-arrear); permissions declared in `config/peopleos.php` then `php artisan peopleos:sync-permissions`. **Architecture rule:**
+arrear); permissions declared in `config/humiq.php` then `php artisan humiq:sync-permissions`. **Architecture rule:**
 Attendance and Leave code never uses payroll words (`salary`, `deduction`, `earning`, `wage` …) and never computes money;
 attendance produces quantities (paid days, penalty days, arrear days, overtime minutes) and payroll reads them through
 `AttendanceOutput` / `LeaveOutput` and the `PayrollInputSource` inputs. HROne's "deduction" wording therefore becomes
@@ -146,7 +146,7 @@ attendance produces quantities (paid days, penalty days, arrear days, overtime m
 
 ---
 
-## 0. PeopleOS building blocks this matrix relies on
+## 0. HumIQ building blocks this matrix relies on
 
 | Building block | Where | Relevance |
 |---|---|---|
@@ -213,9 +213,9 @@ Reports** tabs, a search box, a "Filters" flyer, an "IMPORTS" (or "Imports ▾")
 "Leave request ▾") or "ACTIONS", cards with "SHOW MORE" paging and, on bulk-capable pages, a note such as "In order to do
 bulk cancel of leave, apply status filter". The rows below rate the shell once; page sections rate what differs.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
-| 1 | Rail "Time Office" panel: title, collapse toggle, panel search "Search", groups Shift (Shift rosters, Shift requests), Checkins (7), Overtime & comp off (2), Attendance (Attendance, Attendance calendar, Run attendance, Paid days), Leave (7), Holiday (2), then Reports and Time Office Setup | One home for every time-office register, grouped by subject | Navigation groups "Attendance" (≈20 entries: calendar, exception centre, shifts, punches, uploads, schedules, roster, holiday calendars, devices, records, regularisations, time-office requests, day overrides, penalties, arrears, geo locations, location requests, check-in devices, time office uploads) and "Leave" (calendar, requests, balances, transactions, encashments, donations, types); ordered by build history, not by HROne's groups; several HROne registers are one PeopleOS list with a type / status filter | PARTIAL → built (TX-1: Time office desk — Shift · Checkins · Overtime & comp off · Attendance · Leave · Holiday · Reports and uploads · Setup — over the existing registers, preset views, own rail area) | TX-1: a "Time office desk" cluster ordered Shift · Checkins · Overtime & comp off · Attendance · Leave · Holiday · Reports · Setup; each HROne register = an entry opening the existing resource with its preset filter (e.g. Time-office requests ▸ type On duty, status Cancellation requested); no new list where a resource exists |
+| 1 | Rail "Time Office" panel: title, collapse toggle, panel search "Search", groups Shift (Shift rosters, Shift requests), Checkins (7), Overtime & comp off (2), Attendance (Attendance, Attendance calendar, Run attendance, Paid days), Leave (7), Holiday (2), then Reports and Time Office Setup | One home for every time-office register, grouped by subject | Navigation groups "Attendance" (≈20 entries: calendar, exception centre, shifts, punches, uploads, schedules, roster, holiday calendars, devices, records, regularisations, time-office requests, day overrides, penalties, arrears, geo locations, location requests, check-in devices, time office uploads) and "Leave" (calendar, requests, balances, transactions, encashments, donations, types); ordered by build history, not by HROne's groups; several HROne registers are one HumIQ list with a type / status filter | PARTIAL → built (TX-1: Time office desk — Shift · Checkins · Overtime & comp off · Attendance · Leave · Holiday · Reports and uploads · Setup — over the existing registers, preset views, own rail area) | TX-1: a "Time office desk" cluster ordered Shift · Checkins · Overtime & comp off · Attendance · Leave · Holiday · Reports · Setup; each HROne register = an entry opening the existing resource with its preset filter (e.g. Time-office requests ▸ type On duty, status Cancellation requested); no new list where a resource exists |
 | 2 | Tabs "Records" / "Reports" on each page; Reports tab = the page's default report with a view picker, "Create View" and (some pages) "EDIT FILTER" | Register and its report side by side | Registers are Filament lists; reports live in Analytics → Report library | PARTIAL → built (TX-1: "Report" on every time-office / leave register, the library templates with the register's filters) | TX-1: "Report" header action on each register opening the matching library template with the register's filters (no second report engine; same as WO-1) |
 | 3 | "Looking for something else" banner menu | HROne navigation help | — | N-A | Vendor chrome |
 | 4 | Search "Search employee by name, code, designation, email" | Find records of an employee | Time-office lists search the employee's first / last name; the code is shown under the name but not searchable; designation and e-mail not searchable | PARTIAL → built (TX-1: WO-2 employee search on every time-office / leave register) | WO-2 shared employee search (code, names, work e-mail, designation) applied to every time-office register in TX-1 |
@@ -247,7 +247,7 @@ bulk cancel of leave, apply status filter". The rows below rate the shell once; 
 Captured: Records with "Imports ▾" and the split "Change shift ▾"; the Reports tab's default report (15 columns). Search
 rights on node "Shift": View, Update, Inactive. Import 45 (Shift). APIs of the Reports tab: `employeeReport/123/2025`.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of employees and their shift (one card per employee, "SHOW MORE") | Who works which shift | "Shift roster" lists only day overrides (employee, date, shift, source, reason, by); the base pattern sits in Work schedules / assignments; no per-employee roster view | PARTIAL → built (TX-5: Attendance → Roster board, employees × days of the resolved shift with leave / holiday / weekly-off marks) | TX-5 roster board: employee × day grid (week / month) of the resolved shift (schedule + overrides), with leave / holiday / weekly-off marks |
 | 2 | Card "Details" → `app-employee-attendance-flyer` → the employee's attendance calendar | Open the person's month | Attendance calendar (pick the employee) shows the shift code per day | PARTIAL → built (TX-5: "Calendar" on each board row opens the employee's attendance calendar for the month; a cell opens "Edit day") | TX-5: board cell / row opens the calendar for that employee and month; calendar content per matrix 22 §22.4 |
@@ -267,7 +267,7 @@ rights on node "Shift": View, Update, Inactive. Import 45 (Shift). APIs of the R
 Captured: empty register ("No results found"), "IMPORTS", split "Shift request ▾"; API
 `ChangeShift/WeeklyOff/Request/Search` (shift and weekly-off change requests together); Reports tab with "CREATE VIEW" only.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of shift and weekly-off change requests ("View all your past and upcoming Change shift requests here") | HR sees every change request | Time-office requests filtered by type Shift change / Week-off change (one list for all request types) | PARTIAL → built (TX-1: preset view "Shift requests") | TX-1 preset entry "Shift requests" |
 | 2 | Filter "Change shift date" | Requests for days in a window | — | MISSING → built (TX-1: day-asked-for range) | TX-1 effective-date range |
@@ -297,7 +297,7 @@ employee side (`app-wcr-mark-attendance`: last check-in, source, remark, work mo
 and the check-in policy (`app-to-ccs-step-one`, `mobileAttendanceType`) show that a web / mobile check-in can be a request
 that someone approves, and that approving it can approve the place as a work location.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of web / mobile check-ins awaiting or past approval | HR sees check-ins that needed approval | Check-ins outside every geo location are accepted-and-flagged or rejected (`outside_fence_action`); there is no approval of a check-in and no register of flagged ones (the Punches list does not show geo status) | MISSING | TX-10: check-in policy option `outside_fence_action = approve` (default stays `flag`): the punch is stored with `approval_status = pending`, not counted until approved; register = punches with an approval status |
 | 2 | Filters "Request date", "Approval date" | Windows | — | MISSING → TX-1 part built (date ranges on the punch register); check-in approvals with TX-10 | TX-10 (TX-1 date ranges) |
@@ -320,7 +320,7 @@ Captured: cards (avatar, name (#code), company, department, "Requested Date :", 
 split "Attendance regularization request ▾", "SHOW MORE"; API `attendance/regularization/Request/ForAdmin`; Reports tab
 (`employeeReport/44/4950`, 27 columns).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of AR requests | HR sees every AR | Regularisations: employee, date, type, in, out, reason, status, by, reviewed by; default filter pending | HAVE | — |
 | 2 | Filter "AR date" | Requests for days in a window | — | MISSING → built (TX-1: attendance-date range) | TX-1 |
@@ -342,7 +342,7 @@ split "Attendance regularization request ▾", "SHOW MORE"; API `attendance/regu
 
 Captured: empty register, same buttons as §24.3.2; Reports tab with the same 27 columns.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of requests to cancel an approved AR (each goes for approval; the day is reprocessed when approved) | Undo an approved regularisation | Only pending regularisations can be cancelled (`Regularisations::cancel` refuses others); an approved AR stays | MISSING | TX-9: `cancel_requested` on regularisations (requester or HR; approval through the Approval Center kind `regularisation_cancellation` or the workflow; on approval the day is reprocessed from the punches; payroll-locked days follow the lock rule) |
 | 2 | Filters (AR date, request date, approved date, status), cards and detail as §24.3.2 | Same register chrome | — (follows row 1) | MISSING | TX-9 with TX-1 filters |
@@ -353,7 +353,7 @@ Captured: empty register, same buttons as §24.3.2; Reports tab with the same 27
 Captured: empty register, "IMPORTS", split "On duty request ▾"; APIs `onduty/Request/ForAdmin`, `core/Project/All`;
 Reports tab "Create View", "EDIT FILTER" (`employeeReport/46/4952`).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of on-duty requests | HR sees every OD | Time-office requests with type On duty (one list) | PARTIAL → built (TX-1: preset view "On duty requests") | TX-1 preset entry "On duty requests" |
 | 2 | Filters "On Duty start date", "On Duty request date", "On Duty approval date" | Windows | — | MISSING → built (TX-1: day-asked-for, raised and decided ranges) | TX-1 |
@@ -374,7 +374,7 @@ Reports tab "Create View", "EDIT FILTER" (`employeeReport/46/4952`).
 
 Captured: empty register, same buttons and Reports tab as §24.3.4.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of OD cancellation requests (filters and cards as §24.3.4) | Undo an approved OD with approval | Time-office requests type On duty, status "Cancellation requested" / "Cancelled"; Approve cancellation / Keep request | PARTIAL → built (TX-1: preset view "On duty cancellations") | TX-1 preset entry "On duty cancellations" |
 | 2 | Reports tab (same report) | Cancellation report | `time_office_requests` has status and cancellation reason | HAVE | — |
@@ -385,7 +385,7 @@ Captured: cards (avatar, company, department, "Location status : Active", "Reque
 "Imports ▾" (import 66), "ACTIONS", "SHOW MORE"; API `mobile/checkin/Attendance/Request/ForAdmin`; Reports tab
 (`employeeReport/66/2002`).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of location requests | HR sees requested work locations | Location requests: employee, place, coordinates, needed until, reason, status; approve / reject / withdraw | HAVE | — |
 | 2 | Filters "Request date", "Approval date" | Windows | — | MISSING → built (TX-1: raised and decided ranges) | TX-1 |
@@ -405,7 +405,7 @@ Captured: cards (avatar, company, department, "Location status : Active", "Reque
 Captured: one card per employee (avatar, company, department, "DOJ :", "Locations mapped : n"), "Imports ▾" (import 66),
 "ACTIONS", "SHOW MORE"; API `mobile/checkin/EmployeesFromGeoLocationForAdmin`; Reports tab (`employeeReport/66/2002`).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register: one card per employee with joining date and number of locations mapped | Who can check in where | Geo work locations list is per place (name, applies to: work location / one employee / everyone, coordinates, area, valid, source, status); no per-employee view or count | PARTIAL | TX-10: "Locations by employee" view (employee, joining date, locations that apply: own + work location's + everyone's, count) |
 | 2 | Flyer list of an employee's approved locations: "Requested on", "Approved on", "Source", "Co-ordinates", SHOW MORE | One person's places | Geo locations (filter by status only; no employee filter) | PARTIAL | TX-10 (employee filter; requested / approved dates from the linked request) |
@@ -426,7 +426,7 @@ Captured: empty register, "Imports ▾" (import 54), "ACTIONS"; API `Overtime/Re
 "EDIT FILTER" (`employeeReport/50/2022`). HROne overtime cards are generated from attendance (verification) or raised by
 the employee.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of overtime (system-generated verification cards and claims) | One place for all OT to decide | Two places: recorded OT pending approval on attendance records (Exception centre, Approve OT / Reject OT) and overtime claims in Time-office requests | PARTIAL | TX-11: "Overtime" register over both sources (recorded OT with status, claims), one decision path each |
 | 2 | Filters "Start date", "Request date", "Approval date" | Windows | Date range on attendance records; none on claims | PARTIAL → built for claims (TX-1: preset "Overtime requests" with day / raised / decided ranges); recorded OT with TX-11 | TX-1 / TX-11 |
@@ -447,7 +447,7 @@ the employee.
 Captured: cards (avatar, company, department, "Requested Date:", "CO Date:", Pending), "Imports ▾" (import 146),
 "ACTIONS", "SHOW MORE"; API `CompOff/Request/ForAdmin`; Reports tab (`employeeReport/49/1999`, 21 columns).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of comp-off requests (generated from work on off days or raised) | HR sees every comp-off | Time-office requests type Comp-off claim; generated automatically when the time-office policy says so (`comp_off_auto`, auto-approve option, TO-4) | PARTIAL → built (TX-1: preset view "Comp off requests") | TX-1 preset entry "Comp off requests" |
 | 2 | Filters "Generated for date", "Request date", "Approved date"; FILTERS / CLEAR ALL | Windows | — | MISSING → built (TX-1: day-asked-for, raised and decided ranges) | TX-1 |
@@ -469,7 +469,7 @@ Seen on the live panel (Attendance group, first item) and captured as `route_app
 ("NEW REQUEST", "SHOW MORE"; APIs `setting/leave/AllWorkSchedule`, `POST timeoffice/attendance`); not in the menu crawl.
 Search rights on node "Attendance": View, Update, Inactive, Add punch, Delete punch. Imports 60, 41, 98; action 528.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of employees with the day's "IN" / "OUT" (cards, "SHOW MORE") | Daily attendance at a glance | Attendance records: employee, date, shift, status, in, out, worked, late, OT, exceptions, regularised; filters date range, status, department | HAVE | — |
 | 2 | Work-schedule filter (API `AllWorkSchedule`) *(inferred)* | Attendance of one schedule | — (no shift / schedule filter on records) | MISSING → built (TX-1: shift and work-schedule filters on attendance records) | TX-1 shift and work-schedule filters on attendance records |
@@ -487,7 +487,7 @@ Search rights on node "Attendance": View, Update, Inactive, Add punch, Delete pu
 Captured: one card per employee (avatar, name, company, department), "Imports ▾", split "Change attendance status ▾",
 "SHOW MORE"; Reports tab (`employeeReport/20/2019`, 15 columns).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of employees, each opening the month calendar | Browse calendars by person | Attendance calendar with an employee picker (`attendance.view`, in scope); no list | PARTIAL → built (TX-7: "Calendar" from Attendance records rows, Employee 360's Attendance tab (header and rows) and the roster board rows (TX-5)) | TX-7: calendar reachable from Attendance records, Employees and the roster board rows |
 | 2 | The employee calendar itself (month grid, legend, punch-source marks, summary, weekly hours breakup, late / early detail, day drawer, odd punches, visibility) | One person's month | Month grid, codes, in / out, late, holiday, shift, trip; totals; holidays; printable slip | PARTIAL | Rated field by field in matrix 22 §22.4 rows 1–22 (MS-11, RQ-3); not repeated |
@@ -509,12 +509,12 @@ general and attendance settings, pay groups, month list, financial years, leave 
 `AttendanceProcess/Card/{m}/{y}`, `AttendanceProcess/PendingRequest/{m}/{y}`. Action rights (Action → Time office →
 Attendance dashboard): Process attendance, View, Attendance pre-verification, Process arrear, Apply leave, Edit attendance.
 
-PeopleOS processes attendance continuously (on each punch when `attendance.process_on_punch`, nightly at 02:00 for the
+HumIQ processes attendance continuously (on each punch when `attendance.process_on_punch`, nightly at 02:00 for the
 previous day, "Process day" / "Process dates" on demand); days are locked only when a payroll run is finalized; a
 correction to a locked day becomes an attendance arrear when `attendance.allow_corrections_after_lock` is on. There is no
 attendance month as an object, no close / reopen and no dashboard.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Title and month selector ("October 2026 · Change", `app-month-selector`) | Work on one attendance month | Pay-cycle months exist (`PayCyclePage`, `PayCycleReader`); no attendance-month page | MISSING → built (TX-3: Attendance → Run attendance, company and pay-cycle month selectors, `attendance.process` / `attendance.arrears`) | TX-3: "Run attendance" page per pay-cycle month (company-aware), permission `attendance.process` (TX-2) |
 | 2 | Header "IMPORTS" | Uploads used before processing | Upload screens elsewhere | PARTIAL → TX-1 part built (upload links on Attendance records and the desk); the Run attendance page with TX-3 → built (TX-3: the page's Upload menu — monthly attendance, day overrides, punches, shift roster, overtime) | TX-1 upload links on the page (§24.9) |
@@ -544,7 +544,7 @@ attendance month as an object, no close / reopen and no dashboard.
 | 26 | Reminder "Employees with missing shift" | People without a shift | Exception `no_shift` on processed days; no count of employees without a work schedule | PARTIAL → built (TX-3: no work schedule by assignment or rule and no rostered day in the month) | TX-3: employees employed in the month with no schedule assignment or roster |
 | 27 | Reminder "Employees who joined after cut off date" | Joiners whose first days fall after the cycle cut-off | — (pay cycle known; no list) | MISSING → built (TX-3: joined after the month's last day within its calendar month, from the pay cycle) | TX-3 list from `PayCycleReader` and joining dates; the pay-in-next-month rule stays a payroll setting (payroll matrices) |
 | 28 | Action rights: Process attendance, View, Attendance pre-verification, Process arrear, Apply leave, Edit attendance | Grant each step separately | All under `attendance.manage` | PARTIAL → built (TX-2: `attendance.process`, `attendance.arrears`, `attendance.override`; the steps of TX-3 check them) | TX-2: `attendance.process` (steps 1 and 3, close / reopen), `attendance.arrears` (step 2), `attendance.override` (edit), `leave.manage` for "Apply leave" |
-| 29 | Scheduler types (API `scheduler/SchedulerType`) *(inferred: schedule the processing)* | Run processing on a schedule | Nightly `peopleos:attendance:process` (02:00, previous day) | HAVE | — |
+| 29 | Scheduler types (API `scheduler/SchedulerType`) *(inferred: schedule the processing)* | Run processing on a schedule | Nightly `humiq:attendance:process` (02:00, previous day) | HAVE | — |
 
 ### 24.5.4 Paid days (`/app/processes/search/attendanceytd/search`, `attendanceytd`; `app-attendance-ytd-search` → `app-attendance-ytd-grid`, `app-attendance-ytd-details`, `app-att-ytd-deduction`)
 
@@ -552,12 +552,12 @@ Captured: "Imports ▾" (import 44 Override paid days), "ACTIONS"; APIs employee
 general and attendance settings, pay groups, month list, financial years; Reports tab with "CREATE VIEW" only. The grid
 was empty for the crawl account; fields come from components.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register: one card per employee with paid days for the month / year *(inferred)* | Paid days of everyone before payroll | Paid days per employee on the calendar (one at a time) and on payroll entries after a run | MISSING → built (TX-4: Attendance → Paid days for a month or the financial year to it, with the ten columns, saved views, report and audited CSV) | TX-4 "Paid days" register for a pay-cycle month: present, paid leave, unpaid leave, holidays, weekly offs, absent, penalty days, arrear days, adjustments, paid days; FY-to-date view |
 | 2 | Filters from the page's APIs: pay group, month / year, financial year, employee type / status / other status *(inferred)* | Choose the population and period | — | MISSING → built (TX-4: company, attendance month, month / financial year to date, WO-2 filters and adjusted / penalty / arrear filters; pay group waits for the payroll pay-group decision) | TX-4 (month, FY, WO-2 filters); pay group with the payroll pay-group decision |
 | 3 | Details flyer (`app-attendance-ytd-details`): month / year select and the value | One employee's paid days by month | Calendar totals for one month | PARTIAL → built (TX-4: "Breakdown" — the months, the month's figures and hours by kind of day) | TX-4 per-employee breakdown; self view is matrix 22 §22.14.3 (MS-11) |
-| 4 | Breakdown table (`app-att-ytd-deduction`): Attendance Month, Arrear Days, Attendance Date, Value, Reason, Leave Code, Leave Name ("NO DATA FOUND") | Why paid days are lower: penalties and arrears per day | Late-mark penalties (date, late marks, action, days, waived) and attendance arrears (date, before / after, paid days) as separate HR lists | PARTIAL → built (TX-4: penalties, arrears and adjustments of the month in one breakdown; penalties never take leave in PeopleOS, so no leave code) | TX-4: one breakdown per employee and month (penalty days, arrear days, adjustments; leave code when a penalty takes leave) |
+| 4 | Breakdown table (`app-att-ytd-deduction`): Attendance Month, Arrear Days, Attendance Date, Value, Reason, Leave Code, Leave Name ("NO DATA FOUND") | Why paid days are lower: penalties and arrears per day | Late-mark penalties (date, late marks, action, days, waived) and attendance arrears (date, before / after, paid days) as separate HR lists | PARTIAL → built (TX-4: penalties, arrears and adjustments of the month in one breakdown; penalties never take leave in HumIQ, so no leave code) | TX-4: one breakdown per employee and month (penalty days, arrear days, adjustments; leave code when a penalty takes leave) |
 | 5 | "Change" on a breakdown row | Correct the day | Regularise / override from other screens | PARTIAL → built (TX-7: "Change" on the breakdown's penalty and arrear rows opens the day drawer) | TX-7 (day drawer from the row) |
 | 6 | "ACTIONS" *(inferred: Override paid days)* | Adjust paid days | — | MISSING → built (TX-4: "Adjust paid days" on a row and on the selected rows, "Reverse" in the breakdown) | TX-4 (as §24.5.3 #19–21) |
 | 7 | "Imports ▾" (import 44 Override paid days) | Upload paid-day adjustments | — | MISSING | §24.9 #5 |
@@ -573,7 +573,7 @@ Captured: cards (avatar, company, department, "Requested Date :", "Leave type :"
 Pending), note "In order to do bulk cancel of leave, apply status filter.", "Imports ▾" (import 134), split "Leave request
 ▾", "SHOW MORE"; API `request/employee/leave/ByAdmin/Search`; Reports tab (`employeeReport/43/4946`, 24 columns).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of leave requests | HR sees all leave | Leave requests: employee (+ code), type, from, to, days, reason, status, reviewed by, requested (toggle) | HAVE | — |
 | 2 | Filters "Leave start date", "Leave end date" | Leave in a window | "Period" filter (from / until, overlapping) | HAVE | — |
@@ -596,7 +596,7 @@ Pending), note "In order to do bulk cancel of leave, apply status filter.", "Imp
 Captured: cards (avatar, company, department, "Requested Date :", "Leave type :", "Leave Date :", status Pending / Approved),
 "Imports ▾" (134), split "Leave request ▾"; API `leave/Cancellation/Admin/Search`; Reports tab (same 24 columns).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of leave-cancellation requests (pending and decided) | HR sees cancellations | A cancellation request is a state of the leave (`cancel_requested_at`; Approval Center kind `leave_cancellation`); the register cannot list cancellations (no filter for "cancellation requested", no list of decided ones) | PARTIAL → built (TX-1: preset "Leave cancellations", cancellation filter) | TX-1 preset entry "Leave cancellations" (filter on cancellation requested / cancelled) |
 | 2 | Card: cancellation "Requested Date", leave type, leave dates, status | Summary | Leave dates and type; cancellation requested date not shown | PARTIAL → built (TX-1: "Cancellation requested" column) | TX-1 column |
@@ -608,7 +608,7 @@ Captured: cards (avatar, company, department, "Requested Date :", "Leave type :"
 Captured: one card per employee listing each leave type (name, code, "n available"), "Imports ▾" (42, 43), "ACTIONS",
 "SHOW MORE"; API `Employee/leaveBalance/Search`; Reports tab (`employeeReport/54/2010`). Search rights: View, Update.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register: per employee, each leave type with code and available days | Balances of everyone | Balances: employee, type, year, opening, accrued, adjusted, used, pending, encashed, lapsed, closing, available (a row per type) | HAVE | — |
 | 2 | Filters (leave type, year, workforce filters) | Narrow | Type and year filters | PARTIAL → built (TX-1: WO-2 employee filters on balances) | WO-2 organisation filters (TX-1) |
@@ -627,7 +627,7 @@ Captured: one card per employee listing each leave type (name, code, "n availabl
 Captured: empty registers ("No Leave Encashment", "No Cancel Leave Encashment"), "IMPORTS", split "Leave encashment request
 ▾"; APIs `setting/leave/Type`, `LeaveEncashment/Request/Search`, `…/Cancellation/Search`; Reports tabs with "CREATE VIEW".
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of encashment requests | HR sees encashments | Encashments: employee, type, year, days, reason, status, reviewed by; approve / reject / cancel | HAVE | — |
 | 2 | Filters "Requested Date", "Approve date" | Windows | — | MISSING → built (TX-1: raised and decided ranges) | TX-1 |
@@ -646,7 +646,7 @@ Captured: empty registers ("No Leave Encashment", "No Cancel Leave Encashment"),
 Captured: empty registers, "IMPORTS", split "Short leave request ▾"; API `shortLeave/Request/Admin`; Reports tab "Create
 View", "EDIT FILTER" (`employeeReport/28/4948`).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of short-leave requests | HR sees short leave | Time-office requests type Short leave (one list) | PARTIAL → built (TX-1: preset view "Short leave requests") | TX-1 preset entry |
 | 2 | Filters "Start date", "Request date", "Approval date" | Windows | — | MISSING → built (TX-1: day-asked-for, raised and decided ranges) | TX-1 |
@@ -662,11 +662,11 @@ View", "EDIT FILTER" (`employeeReport/28/4948`).
 
 ### 24.6.6 Carry forward leaves (global action "Carry forward leaves", `leavecarryforward_253`; Action → Time office → Process leave carry forward; `app-leave-carry-forward-search` → `app-leave-carry-forward-view`, `app-leave-carry-forward-filter`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Filter flyer: Leave policy, Search Employees / Add bulk employees, Organization, Location, Status, Type; APPLY / RESET FILTERS; "Filters Applied", CLEAR ALL | Choose who to carry forward | — (year close runs for everyone) | MISSING → built (TX-8a: Leave → Carry forward leaves — leave year, leave type, leave policy (resolved per employee at year end), WO-2 search, pasted codes, organisation and location, status and type; preset views) | TX-8 year-end screen (leave year, leave policy / type, WO-2 filters) |
 | 2 | Preview table: Select, Employee code, Employee name, Policy name, Leave type, No. of total leave, No. of leaves to be lapsed, No. of leaves to be carry forward; "Leave type" select; "Show" | See what will carry and lapse | `LeaveAccrual::closeYear` computes carry (all / zero / up to the limit) and lapse but posts at once; no preview | MISSING → built (TX-8a: per employee and leave type the closing balance, days to lapse and to carry forward from `LeaveAccrual::yearEnd` — the calculation `closeYear` posts — read without writing; status to carry forward / carried forward / not in the leave policy; leave type select; "Show" filter) | TX-8: dry-run of `closeYear` returning per employee and type: closing, carry, lapse |
-| 3 | "Carry forward" (selected) → "Leave carry forwarded successfully." / Ok | Post the carry forward | `peopleos:leave:accrue --close-year=YYYY` (command line, all employees, idempotent by key) | PARTIAL → TX-2 part built (right `leave.carry_forward`); the year-end screen with TX-8 → built (TX-8a: "Carry forward" on the selected rows through `LeaveAccrual::closeYear`, idempotent, audited as the year close, above 25 employees a WO-1 bulk run; refused until the leave year has ended; result "Leave carried forward successfully.") | TX-8: post for the selected rows (`leave.carry_forward`, TX-2), background batch, audit as today |
+| 3 | "Carry forward" (selected) → "Leave carry forwarded successfully." / Ok | Post the carry forward | `humiq:leave:accrue --close-year=YYYY` (command line, all employees, idempotent by key) | PARTIAL → TX-2 part built (right `leave.carry_forward`); the year-end screen with TX-8 → built (TX-8a: "Carry forward" on the selected rows through `LeaveAccrual::closeYear`, idempotent, audited as the year close, above 25 employees a WO-1 bulk run; refused until the leave year has ended; result "Leave carried forward successfully.") | TX-8: post for the selected rows (`leave.carry_forward`, TX-2), background batch, audit as today |
 | 4 | "Download" (preview) | Keep the list | — | MISSING → built (TX-8a: CSV of the filtered preview, one row per employee and leave type, audited as an export) | TX-8 CSV |
 | 5 | "Pending actions" | Employees still to carry forward | — | MISSING → built (TX-8a: count on the screen and the desk entry — employed, in scope, a closing balance in a leave type a leave policy carries and no carry / lapse entry for the year) | TX-8: count of employees with a closing balance and no carry / lapse entry for the year |
 
@@ -679,7 +679,7 @@ View", "EDIT FILTER" (`employeeReport/28/4948`).
 Captured: empty registers, "Imports ▾" (import 58), split "Restricted holiday request ▾"; API
 `restricted/holiday/Request/ForAdmin`; Reports tab "Create View", "EDIT FILTER" (`employeeReport/48/2024`).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of restricted-holiday requests | HR sees RH choices | Time-office requests type Restricted holiday (one list) | PARTIAL → built (TX-1: preset view "Restricted holidays") | TX-1 preset entry |
 | 2 | Filters "Restricted holiday date", "Request date", "Approved date" / "Approval date" | Windows | — | MISSING → built (TX-1: day-asked-for, raised and decided ranges) | TX-1 |
@@ -694,7 +694,7 @@ Captured: empty registers, "Imports ▾" (import 58), split "Restricted holiday 
 
 ### 24.7.2 Change holiday — Manage holiday (global action "Change holiday", `assignholiday_1160`; Action → Time office → Manage holiday; `app-assign-holiday-popup` → `app-assign-holiday-form`, `-step1`, `-step2`, `app-holiday-bank`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Choose your preference": "Assign holiday" / "Remove holiday" / "Replace holiday"; "Holiday" select | Give, take away or swap a holiday for chosen employees | Holidays come only from the employee's calendar (calendars apply by rules); no per-employee change | MISSING → built (TX-12: Attendance → Holiday changes → "Change holiday", step Preference — assign / remove / replace, the holiday to remove or replace from the holiday calendars; `employee_holiday_changes`, read by `HolidayResolver` after the calendar, the change wins) | TX-12 `employee_holiday_changes` (employee, date, action add / remove / replace-with, holiday name, restricted flag, reason) read by `HolidayResolver` after the calendar — D-TX3 |
 | 2 | Step 1 "Select Employee": Add bulk employees (codes), Search Employees, Organization, Location, Status, Type | Pick the people | — | MISSING → built (TX-12: step Employees — pasted codes, employee search, the WO-2 organisation dimensions incl. location, status, type, "everyone you can change"; live count, access scope) | TX-12 (WO-2 selector) |
@@ -711,7 +711,7 @@ Captured: empty registers, "Imports ▾" (import 58), split "Restricted holiday 
 Each Action node with its grantable right, the global action that opens it (Search for actions, the "Looking for something
 else" menu and the split buttons) and its dialog. "GO TO FORM" switches from the employee picker to the form.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Attendance regularization — "Request on behalf" (global "Attendance regularization request", form matrix 20 §20.1.8) | HR raises an AR that goes to the approver | HR "Regularise" on an attendance record: request + immediate approval when the user holds `attendance.manage`; no routed on-behalf request | PARTIAL → built (TX-1: "Raise on behalf" on Regularisations — approve now or send for approval) | TX-1: "Raise on behalf" on Regularisations with a choice "approve now" (today) / "send for approval" |
 | 2 | Leave — "Request on behalf" (global "Leave request") | HR applies leave | Leave requests → "Apply on behalf" (`leave.manage`) | HAVE | — |
@@ -732,12 +732,12 @@ else" menu and the split buttons) and its dialog. "GO TO FORM" switches from the
 ## 24.9 Imports — HR Desk → Imports → Time office [16] and Team → Imports → Time office [5]
 
 The import wizard, import log and import approval are rated once in matrix 23 §23.10.0 (WO-17: one upload picker,
-.xlsx and the organisation's date format, fix online). PeopleOS time-office uploads: Time office uploads (row types leave
+.xlsx and the organisation's date format, fix online). HumIQ time-office uploads: Time office uploads (row types leave
 balances, leave history, shift roster, geo locations, overtime hours, day overrides), Monthly attendance uploads (day
 codes for a pay-cycle month), Punch imports; all on the staged pipeline with P2 approval and Recent uploads. HROne's
 template columns are served by the server and were not captured; rows are rated by the import's name.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Attendance check-ins | Load punches | Punch imports: employee code, timestamp, timezone, direction, external punch id, device code (duplicates skipped by fingerprint) | HAVE | — |
 | 2 | Geo work locations | Load approved places | Geo location upload: name, latitude, longitude, radius, work location code, employee code, address; modes add and update / new / existing | HAVE | Polygons and valid dates in the upload with TX-10 |
@@ -763,11 +763,11 @@ template columns are served by the server and were not captured; rows are rated 
 ## 24.10 Inbox Insights → Time office [19]
 
 The Inbox Insights page (organisation-wide open-task counts, overdue, relieved owners, reminders, bulk archive) is rated
-in matrix 21 §21.3 (AN-30, MISSING). Each row rates whether PeopleOS has the **task kind** AN-30 would count (as matrix 23
+in matrix 21 §21.3 (AN-30, MISSING). Each row rates whether HumIQ has the **task kind** AN-30 would count (as matrix 23
 §23.11): HAVE = the kind exists and reaches its decision maker; PARTIAL = only in part or only on its own screen;
 MISSING = no such task.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Attendance regularization | ARs to decide | Approval Center kind `regularisation` | HAVE | — |
 | 2 | Attendance regularization cancel | AR cancellations to decide | — (approved ARs cannot be cancelled) | MISSING | TX-9 |
@@ -795,7 +795,7 @@ MISSING = no such task.
 
 The seven analytics views are not in components (server-side widgets); meanings come from their names.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Daily checkin *(inferred: check-ins per day, by source)* | Check-in volume | Templates `punch_log_today`, `punch_failures`; dataset `attendance_punches` (source, device); no daily series | PARTIAL | TX-14 template "Check-ins per day by source" (and AN-3 punch-source tile) |
 | 2 | Compensatory off trend | Comp-off earned / used by month | Template `comp_off_credits`; no monthly series | PARTIAL | TX-14 series from `leave_ledger` comp-off credits / debits (AN-3 row 8) |
@@ -811,7 +811,7 @@ The seven analytics views are not in components (server-side widgets); meanings 
 
 ## 24.12 Reports — HR Desk → Reports → Time office [44], the Time Office panel "Reports" page and Team → Reports → Time office [24]
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | HR Desk → Reports → Time office [44] (Clocking time … Leave Balance Summary (Pivoted) V2) | The time-office report catalogue | Rated report by report in matrix 21 §21.2.2 "Time Office (44)": 30 HAVE, 14 PARTIAL (geo location / requests, arrear calculation, Form 25, bulk slip, late deduction by duration, month-wise leave balances (4), mobile check-in, monthly register pivot, monthly deductions, day roster) | PARTIAL | Matrix 21 AN-24 / AN-28; no report row is missing from matrix 21 |
 | 2 | Time Office panel "Reports" page (`menu_Time_Office__Reports`): tabs Favourite, All, Shift, Checkins, Leave, Holiday, Attendance, History; per report: name, ".xlsx", description, "Download", "Open"; search | Report centre filtered to time office | Report library (category filter, run, CSV export, schedules) | PARTIAL | Matrix 21 §21.2.1 (favourites, history, xlsx: AN-*) |
@@ -824,7 +824,7 @@ The seven analytics views are not in components (server-side widgets); meanings 
 Team pages, team bulk actions and the per-member team profile are rated in matrix 20 §20.3.1–20.3.2 (RQ-11). The rows
 below place the eleven time-office team actions and the two team-profile rights matrix 20 does not list.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Team actions Attendance regularization, On duty, Leave, Restricted holiday, Short leave, Leave encashment, Change shift (raise for a team member) | Manager raises requests on behalf | On-behalf forms need `attendance.manage` / `leave.manage` (HR); managers decide but cannot raise | PARTIAL | Matrix 20 §20.3.1 #16 (RQ-1 / RQ-11) |
 | 2 | Team action "Assign shift" | Manager rosters the team | HR "Roster employees" only | PARTIAL → HR part built (TX-5: roster board and `ShiftRoster::assignPattern`); team action with RQ-11 | Matrix 20 §20.3.1 #10 (RQ-11 on TX-5's service, `team.shift_assign`) |
@@ -841,7 +841,7 @@ below place the eleven time-office team actions and the two team-profile rights 
 HROne's smart search answers five ready questions from the search bar. The search bar itself is rated in matrix 20
 §20.4.1 (RQ-13).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Often came late over last (90 days)" | Ranked late-comers | Template `late_summary_this_month` (this month only) | PARTIAL | TX-14: rolling-window template (90 days, top N by late days) reachable from search |
 | 2 | "Take leaves most frequently (180 days)" | Frequent leave takers | `leave_availed_by_employee` (this year) | PARTIAL | TX-14: rolling 180-day count of leave requests per employee |
@@ -898,7 +898,7 @@ By group: Panel chrome (§24.1) 22 rows (6 / 9 / 6 / 1) · Shift (§24.2) 26 row
 
 ## Biggest gaps
 
-1. **No attendance month desk, close or reopen** (§24.5.3 #1, #3–#16, #23–#27; §24.8 #12): PeopleOS processes days
+1. **No attendance month desk, close or reopen** (§24.5.3 #1, #3–#16, #23–#27; §24.8 #12): HumIQ processes days
    continuously and locks them only when payroll finalizes. HROne's "Run attendance" works on a month: pre-verification of
    absences (with bulk "apply leave" / "mark present"), arrear review, a processing run with counts and a completion
    notice, a close that freezes requests ("ESS is locked") and a reopen, readiness errors (no attendance policy, last month
@@ -958,24 +958,24 @@ office / city on check-ins and requests (SV-18).
 ## Build packages (ordered)
 
 Prefix **TX-**. Every package is additive and keeps today's defaults; bulk actions call the existing services per record
-(authorised and audited one by one); new settings in `config/peopleos_setup.php` (Time office / Leave), new permissions in
-`config/peopleos.php` then `php artisan peopleos:sync-permissions`; attendance and leave code keeps the "no payroll words,
+(authorised and audited one by one); new settings in `config/humiq_setup.php` (Time office / Leave), new permissions in
+`config/humiq.php` then `php artisan humiq:sync-permissions`; attendance and leave code keeps the "no payroll words,
 no money" rule and payroll reads new quantities through `AttendanceOutput` / payroll inputs.
 
 | # | Package | Scope (rows it closes) | Files likely touched | Depends on | Size (S/M/L) |
 |---|---|---|---|---|---|
 | 1 | **TX-1 Time office desk and register depth** → built (2026-10-29; `docs/architecture/hrone-parity.md` "TX-1 / TX-2") — navigation cluster in HROne's order with preset entries over the existing lists (shift requests, OD / short leave / RH / comp-off and their cancellations, leave and encashment cancellations); shared employee search and organisation / lifecycle / joining filters (WO-2), pasted codes, exclude lists, saved views (WO-1); request-, decision- and effective-date filters; on-duty type, leave type, shift and work-schedule filters; "Raised" columns; detail views (infolists) with attachments, earlier / new shift, swapped weekly off, balance after a leave, leave debited by a short leave, the day's current status; "Report" and "Upload" header links; AR "raise on behalf" with "approve now / send for approval" | §24.1 #1, 2, 4, 6–9, 11, 12, 15, 19; §24.2.1 #12; §24.2.2 #1–4, 7–9; §24.3.1 #2; §24.3.2 #2–4, 6, 9, 12; §24.3.4 #1, 2, 4, 10; §24.3.5 #1; §24.3.6 #2, 5; §24.4.1 #2; §24.4.2 #1, 2; §24.5.1 #2; §24.5.3 #2; §24.6.1 #3, 6, 8, 10; §24.6.2 #1, 2; §24.6.3 #2; §24.6.4 #2–4, 7; §24.6.5 #1, 2, 6, 9; §24.7.1 #1, 2, 5, 8; §24.8 #1; §24.10 #3 | `TimeOfficeRequestResource`, `AttendanceRegularisationResource`, `LeaveRequestResource`, `LeaveEncashmentResource`, `LocationRequestResource`, `AttendanceRecordResource`, `LeaveBalanceResource` (filters, columns, view pages), a navigation cluster class, `Regularisations` (on-behalf without approval), `AttendanceActions` | WO-1, WO-2 (matrix 23) | M |
-| 2 | **TX-2 Finer time-office rights** → built (2026-10-29; same section) — `attendance.roster`, `attendance.override`, `attendance.punch`, `attendance.process`, `attendance.arrears`, `leave.adjust`, `leave.carry_forward` (all inside `attendance.*` / `leave.*`, so HR admin and the time-office role keep today's access); policies and actions switch from `attendance.manage` / `leave.manage` to the narrower key with the old key still accepted | §24.2.1 #11; §24.5.1 #8; §24.5.3 #28; §24.6.3 #9; §24.6.6 #3 | `config/peopleos.php` (permissions, role templates), `AttendanceRecordPolicy`, `AttendanceConfigPolicy`, `LeaveRequestPolicy`, Filament actions | — | S |
-| 3 | **TX-3 Run attendance: attendance month desk, close and reopen** → built (2026-10-30; `docs/architecture/hrone-parity.md` "TX-3"; month close and bulk apply leave behind settings, both off by default) — page per company and pay-cycle month with the three steps: absences (count, CSV, selectable list, bulk "apply leave" (D-TX7) and "mark present"), arrears (pending rows of the month, hold / release, filters), processing (queued run for the filtered population with progress and a completion notice); month close / reopen (`attendance_month_closes`; closed days refuse requests and overrides like locked days; reopen until a finalized payroll covers the month) behind `attendance.month_close.enabled` (D-TX1, D-TX6); readiness errors (no attendance policy, previous month open / unprocessed, employees without schedule, joiners after cut-off); reminders of pending requests in the month with CSV; close blocked while requests are pending (setting); payroll warning through a read contract | §24.1 #10; §24.5.3 #1, 3–16, 23–27; §24.8 #12; §24.9 #4 (with TX-13) | new `app/Filament/Pages/RunAttendance.php`, `app/Domain/Attendance/Models/AttendanceMonthClose.php` + migration, `AttendanceMonthCloses` service, `ProcessAttendanceRange` batch, `AttendanceArrear` (status `held`), `AttendanceArrearInput` (skip held), `RequestRules` / `AttendanceOverrides` / `Leaves` (closed-day check), `PayCycleReader`, a payroll read contract `AttendancePeriodState`, `config/peopleos_setup.php`, notification event `attendance.month_processed`, `DataInventory` | TX-2; D-TX1 | L |
+| 2 | **TX-2 Finer time-office rights** → built (2026-10-29; same section) — `attendance.roster`, `attendance.override`, `attendance.punch`, `attendance.process`, `attendance.arrears`, `leave.adjust`, `leave.carry_forward` (all inside `attendance.*` / `leave.*`, so HR admin and the time-office role keep today's access); policies and actions switch from `attendance.manage` / `leave.manage` to the narrower key with the old key still accepted | §24.2.1 #11; §24.5.1 #8; §24.5.3 #28; §24.6.3 #9; §24.6.6 #3 | `config/humiq.php` (permissions, role templates), `AttendanceRecordPolicy`, `AttendanceConfigPolicy`, `LeaveRequestPolicy`, Filament actions | — | S |
+| 3 | **TX-3 Run attendance: attendance month desk, close and reopen** → built (2026-10-30; `docs/architecture/hrone-parity.md` "TX-3"; month close and bulk apply leave behind settings, both off by default) — page per company and pay-cycle month with the three steps: absences (count, CSV, selectable list, bulk "apply leave" (D-TX7) and "mark present"), arrears (pending rows of the month, hold / release, filters), processing (queued run for the filtered population with progress and a completion notice); month close / reopen (`attendance_month_closes`; closed days refuse requests and overrides like locked days; reopen until a finalized payroll covers the month) behind `attendance.month_close.enabled` (D-TX1, D-TX6); readiness errors (no attendance policy, previous month open / unprocessed, employees without schedule, joiners after cut-off); reminders of pending requests in the month with CSV; close blocked while requests are pending (setting); payroll warning through a read contract | §24.1 #10; §24.5.3 #1, 3–16, 23–27; §24.8 #12; §24.9 #4 (with TX-13) | new `app/Filament/Pages/RunAttendance.php`, `app/Domain/Attendance/Models/AttendanceMonthClose.php` + migration, `AttendanceMonthCloses` service, `ProcessAttendanceRange` batch, `AttendanceArrear` (status `held`), `AttendanceArrearInput` (skip held), `RequestRules` / `AttendanceOverrides` / `Leaves` (closed-day check), `PayCycleReader`, a payroll read contract `AttendancePeriodState`, `config/humiq_setup.php`, notification event `attendance.month_processed`, `DataInventory` | TX-2; D-TX1 | L |
 | 4 | **TX-4 Paid-days register and paid-day adjustments** → built (2026-10-30; `docs/architecture/hrone-parity.md` "TX-4"; adjustments behind `attendance.paid_day_adjustments.enabled`, off by default — TIM-2 / D-TX2) — "Paid days" register for a pay-cycle month and FY-to-date (present, paid / unpaid leave, holidays, weekly offs, absent, penalty days, arrear days, adjustments, paid days) with a per-employee breakdown; month summary adds hours by day type and arrear days; adjustments (`attendance_paid_day_adjustments`: set counts, or reduce per category none / partial % / full, with preview, reason, rounding from the attendance policy) read by `AttendanceOutput::summary` as quantities (D-TX2); help text in "reduction" wording; dataset `attendance_paid_days` | §24.5.3 #17–21; §24.5.4 #1–4, 6; §24.9 #5 (with TX-13) | new `app/Filament/Pages/PaidDays.php`, `app/Domain/Attendance/Models/PaidDayAdjustment.php` + migration, `PaidDayAdjustments` service, `AttendanceOutput`, `AttendanceDay`, `PayrollCalculator` basis (read only), analytics dataset, `DataInventory` | TX-3; D-TX2 | M |
 | 5 | **TX-5 Roster board and bulk shift assignment** → built (2026-10-30; `docs/architecture/hrone-parity.md` "TX-5"; `auto_shift` null / false keeps every rostered day as before) — employee × day board (week / month) of the resolved shift with leave / holiday / weekly-off marks, cell edit, select by WO-2 filters or pasted codes; "Assign shift" with weekly-off weekdays for the range and an `auto_shift` flag on rostered days (read by `ShiftResolver`); remove; result summary; roster upload gains the same columns; dataset `day_roster` shared with AN-28 | §24.2.1 #1, 2, 5, 7, 9; §24.8 #8; §24.13 #2 (with RQ-11) | new `app/Filament/Pages/RosterBoard.php`, `ShiftRoster::assignPattern`, `ShiftOverride` (`auto_shift`, migration), `ShiftResolver`, `ShiftRosterImports`, `ListShiftOverrides` | TX-1, TX-2 | L |
 | 6 | **TX-6 Attendance status by range and half day** → built (2026-10-31; `docs/architecture/hrone-parity.md` "TX-6"; both half columns null = the whole-day override exactly as before; the manager / HR windows of setup TO-6 (re-verification, SV-5) are not built yet, so none is applied) — "Change attendance status" for selected / filtered employees, a date range and a status per half (`attendance_overrides.first_half_status`, `second_half_status`, null = today's whole-day behaviour), through `AttendanceOverrides::set` per day with reasons and a result summary; row "Edit" on attendance records; manager / HR windows from setup TO-6 when built | §24.5.1 #4; §24.5.2 #4; §24.5.3 #6; §24.8 #9; §24.13 #3 (with RQ-11) | `AttendanceOverride` + migration, `AttendanceOverrides`, `AttendanceProcessor` (half statuses), `ListAttendanceOverrides`, `AttendanceActions`, `DayOverrideImports` (half columns) | TX-1, TX-2 | M |
 | 7 | **TX-7 Punch management and the HR day drawer** → built (2026-10-31; `docs/architecture/hrone-parity.md` "TX-7"; `team.punch_edit` off by default; with no excluded punch, processing counts exactly the punches it counted before) — "Exclude punch" / "Restore" with reason (`processing_status = excluded`, skipped by `punchesBetween`, day reprocessed; D-TX5); HR day drawer from records, the calendar and the roster board: punches with source, device, coordinates, photos, excluded mark; add / exclude punch; the day's leave with cancel; overrides; Reprocess; "Calendar" row action; team option for managers (`team.punch_edit`, default off) | §24.5.1 #3, 6, 7; §24.5.2 #1, 3; §24.5.4 #5; §24.13 #7 | `PunchIngestion`, `AttendancePunch`, `AttendancePunchResource`, a shared day-drawer component with matrix 20 RQ-3, `AttendanceCalendar` | TX-2; RQ-3 (matrix 20) | M |
-| 8 | **TX-8 Leave desk** (TX-8a carry forward → built 2026-10-31; `docs/architecture/hrone-parity.md` "TX-8a"; reminder `leave.carry_forward_alert_days` 0 = off; the year close command unchanged — the bulk balance change, donate on behalf and encashment parts stay with the other TX-8 builders) — year-end carry-forward screen (leave year, policy / type, filters, dry-run of `LeaveAccrual::closeYear` with closing / carry / lapse, select, post in background, CSV, pending count) and an HR-desk alert before a leave year ends (`leave.carry_forward_alert_days`, default 0); bulk "Adjust balance" for selected employees with an error CSV; HR "Donate on behalf"; encashment "request on behalf" left pending (choice); optional pay month on an encashment (`pay_period_id`, null = next run) honoured by `LeaveEncashmentInput` | §24.1 #22; §24.6.3 #6–8; §24.6.4 #8; §24.6.6 #1–5; §24.8 #6, 11 | new `app/Filament/Pages/LeaveYearEnd.php`, `LeaveAccrual` (dry-run), `LeaveAdjustments`, `LeaveDonations`, `LeaveEncashment` + migration, `LeaveEncashmentInput`, `ListLeaveBalances`, `config/peopleos_setup.php` | TX-1, TX-2, WO-1 | M |
+| 8 | **TX-8 Leave desk** (TX-8a carry forward → built 2026-10-31; `docs/architecture/hrone-parity.md` "TX-8a"; reminder `leave.carry_forward_alert_days` 0 = off; the year close command unchanged — the bulk balance change, donate on behalf and encashment parts stay with the other TX-8 builders) — year-end carry-forward screen (leave year, policy / type, filters, dry-run of `LeaveAccrual::closeYear` with closing / carry / lapse, select, post in background, CSV, pending count) and an HR-desk alert before a leave year ends (`leave.carry_forward_alert_days`, default 0); bulk "Adjust balance" for selected employees with an error CSV; HR "Donate on behalf"; encashment "request on behalf" left pending (choice); optional pay month on an encashment (`pay_period_id`, null = next run) honoured by `LeaveEncashmentInput` | §24.1 #22; §24.6.3 #6–8; §24.6.4 #8; §24.6.6 #1–5; §24.8 #6, 11 | new `app/Filament/Pages/LeaveYearEnd.php`, `LeaveAccrual` (dry-run), `LeaveAdjustments`, `LeaveDonations`, `LeaveEncashment` + migration, `LeaveEncashmentInput`, `ListLeaveBalances`, `config/humiq_setup.php` | TX-1, TX-2, WO-1 | M |
 | 9 | **TX-9 Cancellations and bulk decisions** — cancellation of approved regularisations with approval (`cancel_requested`, Approval Center kind `regularisation_cancellation` or workflow; day reprocessed; locked days per the lock rule); bulk cancel of leave, bulk approve / reject of shift requests, overtime and comp-off, bulk inactivate of geo locations — each through its service on WO-1's bulk framework with typed-count confirmation and a result summary | §24.1 #17; §24.2.2 #13; §24.3.1 #12; §24.3.3 #1–3; §24.3.6 #10; §24.4.1 #11; §24.4.2 #7; §24.6.1 #12; §24.10 #2 | `Regularisations`, `AttendanceRegularisation` (status), `ApprovalCenter` (kind), `RegularisationWorkflowBridge`, register bulk actions, `GeoLocations` | TX-1, WO-1 | M |
-| 10 | **TX-10 Check-in approvals and the location desk** — check-in policy option `outside_fence_action = approve` (D-TX4): pending punches not counted until approved; Approval Center kind `checkin_approval` (note, audit); register with request / decision dates, status and the resulting location's status; approving may save the place for the employee forever or N days; punch detail with source, coordinates (link out), nearest location and distance, IP, Wi-Fi, photos (private); "Locations by employee" view (joining date, places that apply, count) with an employee filter; inactivate a place with a reason; coordinate help text; source and IP on location requests | §24.3.1 #1–6, 8, 10, 11; §24.3.6 #4, 6; §24.3.7 #1, 2, 5, 6; §24.10 #16 | `CheckInGuard`, `AttendancePunch` (`approval_status`, migration), `PunchIngestion::punchesBetween`, new `CheckInApprovalSource` (tagged `peopleos.approval_sources`), `GeoLocations`, `GeoFenceResource`, `LocationRequestResource`, `AttendancePunchResource`, `config/peopleos.php` (policy option), `DataInventory` | TX-1; D-TX4 | M |
-| 11 | **TX-11 Overtime and comp-off desk** — one overtime register over recorded OT pending approval and OT claims (status filter, the day's shift and punches on claims); recorded OT as an Approval Center kind `overtime` for the manager in scope; one-benefit-per-day check both ways (attendance policy setting, default off) with an `ignored` outcome; "Record overtime / comp-off" form (employee, date rows with values, copy down, reason) through `TimeOfficeRequests::recordApproved`; overtime plans only with D-TX8 | §24.4.1 #1–3, 5, 7, 10; §24.4.2 #4, 6; §24.9 #10; §24.10 #14, 15 (with RQ-10) | new `app/Filament/Pages/OvertimeDesk.php` (or a resource over both sources), `Regularisations::approveOvertime`, `TimeOfficeRequests`, `CompOffGenerator`, new `OvertimeApprovalSource`, `config/peopleos.php` (policy field) | TX-1; RQ-10 (matrix 20) | M |
-| 12 | **TX-12 Holiday changes for chosen employees** → built (2026-10-31; `docs/architecture/hrone-parity.md` "TX-12"; no change row exists by default, so every holiday comes from the calendars as before; `team.holiday_assign` off) — assign / remove / replace a holiday for selected employees (WO-2 selector; optional restricted flag; holiday from the library or typed), stored as `employee_holiday_changes` and read by `HolidayResolver` after the calendar (D-TX3); back-dating limit `attendance.holiday_change_backdate_months` (default 2); affected days reprocessed; team version for RQ-11 | §24.7.2 #1–4, 6, 7; §24.8 #10; §24.13 #5 | new model + migration, `EmployeeHolidayChanges` service, `HolidayResolver`, a page or `HolidayCalendarResource` action, `config/peopleos_setup.php`, `DataInventory` | TX-1, TX-2; D-TX3 | M |
+| 10 | **TX-10 Check-in approvals and the location desk** — check-in policy option `outside_fence_action = approve` (D-TX4): pending punches not counted until approved; Approval Center kind `checkin_approval` (note, audit); register with request / decision dates, status and the resulting location's status; approving may save the place for the employee forever or N days; punch detail with source, coordinates (link out), nearest location and distance, IP, Wi-Fi, photos (private); "Locations by employee" view (joining date, places that apply, count) with an employee filter; inactivate a place with a reason; coordinate help text; source and IP on location requests | §24.3.1 #1–6, 8, 10, 11; §24.3.6 #4, 6; §24.3.7 #1, 2, 5, 6; §24.10 #16 | `CheckInGuard`, `AttendancePunch` (`approval_status`, migration), `PunchIngestion::punchesBetween`, new `CheckInApprovalSource` (tagged `humiq.approval_sources`), `GeoLocations`, `GeoFenceResource`, `LocationRequestResource`, `AttendancePunchResource`, `config/humiq.php` (policy option), `DataInventory` | TX-1; D-TX4 | M |
+| 11 | **TX-11 Overtime and comp-off desk** — one overtime register over recorded OT pending approval and OT claims (status filter, the day's shift and punches on claims); recorded OT as an Approval Center kind `overtime` for the manager in scope; one-benefit-per-day check both ways (attendance policy setting, default off) with an `ignored` outcome; "Record overtime / comp-off" form (employee, date rows with values, copy down, reason) through `TimeOfficeRequests::recordApproved`; overtime plans only with D-TX8 | §24.4.1 #1–3, 5, 7, 10; §24.4.2 #4, 6; §24.9 #10; §24.10 #14, 15 (with RQ-10) | new `app/Filament/Pages/OvertimeDesk.php` (or a resource over both sources), `Regularisations::approveOvertime`, `TimeOfficeRequests`, `CompOffGenerator`, new `OvertimeApprovalSource`, `config/humiq.php` (policy field) | TX-1; RQ-10 (matrix 20) | M |
+| 12 | **TX-12 Holiday changes for chosen employees** → built (2026-10-31; `docs/architecture/hrone-parity.md` "TX-12"; no change row exists by default, so every holiday comes from the calendars as before; `team.holiday_assign` off) — assign / remove / replace a holiday for selected employees (WO-2 selector; optional restricted flag; holiday from the library or typed), stored as `employee_holiday_changes` and read by `HolidayResolver` after the calendar (D-TX3); back-dating limit `attendance.holiday_change_backdate_months` (default 2); affected days reprocessed; team version for RQ-11 | §24.7.2 #1–4, 6, 7; §24.8 #10; §24.13 #5 | new model + migration, `EmployeeHolidayChanges` service, `HolidayResolver`, a page or `HolidayCalendarResource` action, `config/humiq_setup.php`, `DataInventory` | TX-1, TX-2; D-TX3 | M |
 | 13 | **TX-13 Remaining time-office uploads** — override arrear days (with TX-3), override paid days (with TX-4), restricted-holiday quota adjustments (`restricted_holiday_quota_adjustments` read by the quota check), comp-off credits with worked date and expiry (through `CompOffCredits`), previous-month overtime as overtime arrears when `attendance.allow_corrections_after_lock` is on, overtime plans (D-TX8); scope-limited team uploads for the five Team → Imports types behind `team.uploads` (D-TX9) | §24.9 #4, 5, 10, 11, 13, 15, 17 | new `RowImports` subclasses registered in `RowImportTypes` (area `time_office`), `HolidayResolver` (quota), `CompOffCredits`, `ImportGovernance` (scope check) | TX-3, TX-4, TX-11; WO-17 | M |
 | 14 | **TX-14 Time-office analytics views and smart search** — templates: check-ins per day by source, comp-off trend, overtime trend, planned vs unplanned leave (`planned` field; `leave.planned_notice_days`, default 1), on duty by type (`category` in `time_office_requests`), rolling-window rankings (late in 90 days, leave frequency in 180 days, decision lag in 90 days, most / least hours in 30 days) reachable from search; team versions with RQ-11's `team_safe` flag | §24.11 #1–5, 8; §24.14 #1–5 | `ReportLibrary`, `TimeOfficeRequestsDataset`, `LeaveDataset`, `AttendanceMonthlyDataset`, `CommandSearch` shortcuts | AN-3 (matrix 21), RQ-13 (matrix 20) | S |
 

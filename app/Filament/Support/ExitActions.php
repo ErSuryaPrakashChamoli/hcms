@@ -42,14 +42,14 @@ final class ExitActions
             ->visible(fn () => auth()->user()->can('exit.manage'))
             ->schema([
                 Select::make('employee_id')->label('Employee')->required()->searchable()->options(fn () => Employee::query()->with('person')->employed()->where('lifecycle_state', '!=', 'notice_period')->get()->mapWithKeys(fn ($e) => [$e->id => "{$e->employee_code} · {$e->person?->full_name}"])->all()),
-                Select::make('type')->options(config('peopleos.exit.types'))->default('resignation')->required()->live(),
+                Select::make('type')->options(config('humiq.exit.types'))->default('resignation')->required()->live(),
                 DatePicker::make('resignation_date')->label('Resignation / decision date')->native(false)->default(now())->required(),
-                TextInput::make('notice_days')->numeric()->minValue(0)->default(fn () => app(SettingsRepository::class)->get('exit.notice_days', 30))->visible(fn (Get $get) => ! in_array($get('type'), config('peopleos.exit.immediate_types'), true)),
+                TextInput::make('notice_days')->numeric()->minValue(0)->default(fn () => app(SettingsRepository::class)->get('exit.notice_days', 30))->visible(fn (Get $get) => ! in_array($get('type'), config('humiq.exit.immediate_types'), true)),
                 DatePicker::make('last_working_day')->native(false)->placeholder('Resignation date + notice'),
                 Select::make('knowledge_transfer_to')->label('Knowledge transfer to')->searchable()->placeholder('—')->options(fn () => Employee::query()->with('person')->employed()->get()->mapWithKeys(fn ($e) => [$e->id => "{$e->employee_code} · {$e->person?->full_name}"])->all()),
                 // HROne setup parity CA-3: the separation reason (reasons offered to HR) and why a person may not be rehired.
                 Select::make('workforce_reason_id')->label('Separation reason')->placeholder('—')->native(false)
-                    ->options(fn () => WorkforceReason::query()->ofKind('separation')->where('for_approver', true)->get()->mapWithKeys(fn (WorkforceReason $r) => [$r->id => $r->name.($r->separation_kind ? ' ('.config("peopleos.people.separation_kinds.{$r->separation_kind}").')' : '')])->all())
+                    ->options(fn () => WorkforceReason::query()->ofKind('separation')->where('for_approver', true)->get()->mapWithKeys(fn (WorkforceReason $r) => [$r->id => $r->name.($r->separation_kind ? ' ('.config("humiq.people.separation_kinds.{$r->separation_kind}").')' : '')])->all())
                     ->visible(fn () => WorkforceReason::query()->ofKind('separation')->where('for_approver', true)->exists()),
                 Toggle::make('is_rehire_eligible')->label('Eligible for rehire')->default(true)->live(),
                 Select::make('rehire_block_reason_id')->label('Why not eligible for rehire')->native(false)
@@ -105,8 +105,8 @@ final class ExitActions
                 // the employee answers that (Feedback, My tasks) instead of the standard questions; HR may still record one.
                 ->visible(fn (ExitCase $record) => ($record->isOpen() || $record->status === 'completed') && ($own($record) ? app(FeedbackRequests::class)->forSubject($record)->where('process', 'exit_interview')->where('status', '!=', 'cancelled')->isEmpty() : auth()->user()->can('exit.interview')))
                 ->schema(fn (ExitCase $record) => [
-                    Select::make('reason_for_leaving')->options(config('peopleos.exit.interview_reasons'))->required()->default($record->interview?->reason_for_leaving),
-                    Section::make('How would you rate…')->columns(2)->schema(collect(config('peopleos.exit.interview_dimensions'))->map(fn ($label, $key) => Radio::make("ratings.{$key}")->label($label)->options([1 => '1', 2 => '2', 3 => '3', 4 => '4', 5 => '5'])->inline()->default($record->interview?->ratings[$key] ?? null))->values()->all()),
+                    Select::make('reason_for_leaving')->options(config('humiq.exit.interview_reasons'))->required()->default($record->interview?->reason_for_leaving),
+                    Section::make('How would you rate…')->columns(2)->schema(collect(config('humiq.exit.interview_dimensions'))->map(fn ($label, $key) => Radio::make("ratings.{$key}")->label($label)->options([1 => '1', 2 => '2', 3 => '3', 4 => '4', 5 => '5'])->inline()->default($record->interview?->ratings[$key] ?? null))->values()->all()),
                     Toggle::make('would_recommend')->label('Would recommend the company as a place to work')->default($record->interview?->would_recommend),
                     Toggle::make('would_rejoin')->label('Would consider rejoining')->default($record->interview?->would_rejoin),
                     Textarea::make('liked_most')->label('What did you like most?')->rows(2)->default($record->interview?->liked_most),

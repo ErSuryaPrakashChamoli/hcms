@@ -91,7 +91,7 @@ final class ExpenseCategories
     /** @return array<string, mixed> */
     private function attributes(?ExpenseCategory $category, array $data): array
     {
-        $vocabulary = (array) config('peopleos.expense');
+        $vocabulary = (array) config('humiq.expense');
         $out = [];
 
         $out['name'] = trim((string) ($data['name'] ?? $category?->name ?? ''));
@@ -229,7 +229,7 @@ final class ExpenseCategories
             return [];
         }
         $column = ['amount' => 'amount', 'percent_of_ctc' => 'percent', 'km' => 'km_limit'][$basis];
-        $periods = (array) config('peopleos.expense.periods');
+        $periods = (array) config('humiq.expense.periods');
         $dimension = $category['limit_dimension'];
         $values = $dimension !== null ? self::dimensionOptions($dimension) : [];
         $out = [];
@@ -324,7 +324,7 @@ final class ExpenseCategories
         if (! is_array($rule) || blank($rule['mode'] ?? null) || $rule['mode'] === 'none') {
             return null;
         }
-        $mode = $this->choice($rule['mode'], (array) config('peopleos.expense.attendance_modes'), 'attendance restriction');
+        $mode = $this->choice($rule['mode'], (array) config('humiq.expense.attendance_modes'), 'attendance restriction');
         $minutes = null;
         if ($mode === 'min_hours') {
             $minutes = $rule['min_minutes'] ?? null;
@@ -336,7 +336,7 @@ final class ExpenseCategories
         $onDuty = null;
         $types = [];
         if ($mode === 'on_duty') {
-            $onDuty = $this->choice($rule['on_duty'] ?? 'any', (array) config('peopleos.expense.on_duty_kinds'), 'on-duty type');
+            $onDuty = $this->choice($rule['on_duty'] ?? 'any', (array) config('humiq.expense.on_duty_kinds'), 'on-duty type');
             $types = $onDuty === 'specific' ? array_values(array_unique(array_filter(array_map(fn ($t) => trim((string) $t), (array) ($rule['on_duty_types'] ?? [])), fn ($t) => $t !== ''))) : [];
             if ($onDuty === 'specific' && $types === []) {
                 throw new ExpenseRuleViolation('Name the on-duty types that allow the expense.');

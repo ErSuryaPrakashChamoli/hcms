@@ -80,7 +80,7 @@ it('filters by a pasted list of codes, with codes to leave out', function () {
         ->filterTable('employee_codes', ['exclude_codes' => $this->asha->employee_code])
         ->assertCanSeeTableRecords([$this->ravi, $third])->assertCanNotSeeTableRecords([$this->asha]);
 
-    config(['peopleos.bulk.pasted_codes_max' => 2]);
+    config(['humiq.bulk.pasted_codes_max' => 2]);
     expect(EmployeeFilters::parseCodes('A, B; C D'))->toBe(['A', 'B']);
 });
 

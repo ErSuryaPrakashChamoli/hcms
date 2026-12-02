@@ -57,6 +57,6 @@ class GoalCheckIn extends Model
 
     public function healthLabel(): ?string
     {
-        return $this->health === null ? null : (string) config("peopleos.performance.goal_health.{$this->health}", $this->health);
+        return $this->health === null ? null : (string) config("humiq.performance.goal_health.{$this->health}", $this->health);
     }
 }

@@ -111,7 +111,7 @@ final class CompanyImports extends MasterImports
         return array_filter([
             'name' => $this->text($r['name'] ?? null, 255, 'Name', $errors),
             'legal_name' => $this->text($r['legal_name'] ?? null, 255, 'Legal name', $errors),
-            'industry' => $this->choice($r['industry'] ?? null, (array) config('peopleos.organisation.industries', []), 'Industry', $errors),
+            'industry' => $this->choice($r['industry'] ?? null, (array) config('humiq.organisation.industries', []), 'Industry', $errors),
             'country_code' => $given,
             'state_code' => $state,
             'city' => $city,
@@ -129,7 +129,7 @@ final class CompanyImports extends MasterImports
                 ['Code', 'No', ReferenceGuide::ownCode('company').' Letters, digits, - and _ only.', ''],
                 ['Name', 'Yes', 'The company name people see.', 'Markedge Technologies'],
                 ['Legal name', 'No', 'The registered name.', 'Markedge Technologies Private Limited'],
-                ['Industry', 'No', 'One of: '.implode(', ', array_keys((array) config('peopleos.organisation.industries', []))).'. Blank takes your organisation\'s industry.', 'it_ites'],
+                ['Industry', 'No', 'One of: '.implode(', ', array_keys((array) config('humiq.organisation.industries', []))).'. Blank takes your organisation\'s industry.', 'it_ites'],
                 ['Country', 'Yes', 'The country\'s name; its two-letter ISO code works too.', 'India'],
                 ['State', 'No', 'The state\'s name; its code works too. Required where the country needs it (India and others).', 'Maharashtra'],
                 ['City', 'No', 'Required where the country needs a state.', 'Pune'],

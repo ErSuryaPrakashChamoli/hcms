@@ -43,7 +43,7 @@ from its effective date. A safe "prepared but not yet in force" state did not ex
 
 | # | Defect | Effect |
 |---|---|---|
-| D1 | The establishment **State** field offers only the 13 states in `peopleos.compliance.states` | Establishments in 23 states and UTs cannot be configured, so their state obligations never apply |
+| D1 | The establishment **State** field offers only the 13 states in `humiq.compliance.states` | Establishments in 23 states and UTs cannot be configured, so their state obligations never apply |
 | D2 | No record of the **appropriate government** (Central / State) per establishment | Central-rule forms (Forms I/IV/IX) are shown to every establishment, including state-sphere private ones |
 | D3 | Catalogue entries have **no effective dates or form variants** | A report for a period before 8 May 2026 cites forms not yet in force; legacy forms are never selected; state thresholds that changed in 2025–26 apply to earlier periods |
 | D4 | Missing establishment **state or type** is not flagged | State obligations silently vanish. A missing type reads as "applies to … only", the wrong reason |
@@ -125,7 +125,7 @@ quarterly TDS 31 July / 31 October / 31 January / 31 May; bonus 30 November; uni
 
 - **Wage slips (Form V):** issued from Payroll → Payslips. Only a checklist entry; acceptable.
 - **Factories Act registers and the annual return under state factories rules:** checklist only.
-- **Not held in PeopleOS** (contract labour, accidents, welfare amenities): checklist, correctly.
+- **Not held in HumIQ** (contract labour, accidents, welfare amenities): checklist, correctly.
 - **Data gaps:** no "configuration required" item where state, type or registration is missing (D4).
 
 ## 8. Incomplete tests

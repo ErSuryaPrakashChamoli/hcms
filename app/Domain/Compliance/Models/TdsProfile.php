@@ -58,7 +58,7 @@ class TdsProfile extends Model
 
     public function auditSensitiveAttributes(): array
     {
-        return [...config('peopleos.audit.sensitive_attributes', []), 'responsible_person_pan'];
+        return [...config('humiq.audit.sensitive_attributes', []), 'responsible_person_pan'];
     }
 
     public function legalEntity(): BelongsTo

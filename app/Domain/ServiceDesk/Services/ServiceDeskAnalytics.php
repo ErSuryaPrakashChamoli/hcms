@@ -29,7 +29,7 @@ final class ServiceDeskAnalytics
 {
     public function minGroup(): int
     {
-        return max(1, (int) config('peopleos.servicedesk.analytics_min_group', 5));
+        return max(1, (int) config('humiq.servicedesk.analytics_min_group', 5));
     }
 
     /** @return array<string, mixed> */
@@ -64,8 +64,8 @@ final class ServiceDeskAnalytics
             'sla_compliance_percent' => $resolved->filter(fn ($t) => $t->due_at !== null)->isEmpty() ? null
                 : round(100 * $resolved->filter(fn ($t) => $t->due_at !== null && $t->resolved_at->lessThanOrEqualTo($t->due_at))->count() / $resolved->filter(fn ($t) => $t->due_at !== null)->count(), 1),
             'breached' => $standard()->whereNotNull('due_at')->where(fn (Builder $q) => $q->whereColumn('resolved_at', '>', 'due_at')->orWhere(fn (Builder $o) => $o->whereNull('resolved_at')->whereIn('status', Ticket::OPEN)->where('due_at', '<', now())))->count(),
-            'by_status' => $this->breakdown($standard(), 'tickets.status', fn ($k) => config("peopleos.servicedesk.statuses.{$k}", $k)),
-            'by_priority' => $this->breakdown($standard(), 'tickets.priority', fn ($k) => config("peopleos.servicedesk.priorities.{$k}", $k)),
+            'by_status' => $this->breakdown($standard(), 'tickets.status', fn ($k) => config("humiq.servicedesk.statuses.{$k}", $k)),
+            'by_priority' => $this->breakdown($standard(), 'tickets.priority', fn ($k) => config("humiq.servicedesk.priorities.{$k}", $k)),
             'by_service' => $this->breakdown($standard()->leftJoin('service_definitions as sd', 'sd.id', '=', 'tickets.service_definition_id')->leftJoin('ticket_categories as tc', 'tc.id', '=', 'tickets.ticket_category_id'), DB::raw('coalesce(sd.name, tc.name)'), fn ($k) => $k ?? 'Unclassified'),
             'by_team' => $this->breakdown($standard()->leftJoin('roles as r', 'r.id', '=', 'tickets.assigned_role_id'), 'r.name', fn ($k) => $k ?? 'No team'),
             'by_organisation' => $this->byOrganisation($standard(), $to),

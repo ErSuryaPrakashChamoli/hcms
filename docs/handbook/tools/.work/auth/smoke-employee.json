@@ -11,7 +11,7 @@
       "sameSite": "Lax"
     },
     {
-      "name": "peopleos_docs_session",
+      "name": "humiq_docs_session",
       "value": "eyJpdiI6IlQ2VmJqZkVmYS93VVhIS0tLVmxmdHc9PSIsInZhbHVlIjoid0dlaTFpUzEwQzJzMi9hTHgrckUxZDI3VzJVcGxPRURQc2RoeXY1QWF6QTVkNlIyekx0d05NeGV2Q2VTaVZwZ2ZIZGlrdmR4MTlNQ0pBcldibkhNVmNJVDIxTHBlODdhajdRTEtBVXBBZzJ3bmRWTlg2NmxBZFU4Ui94cUtMM08iLCJtYWMiOiIzZGM1N2Q0YjYwNDQwMTA2N2JmZDU5YTEwZjAyY2E0YjlmMjgzMmQzMGMxZDZkODJiM2E2MmE3MjY1ODg1ZmJkIiwidGFnIjoiIn0%3D",
       "domain": "127.0.0.1",
       "path": "/",

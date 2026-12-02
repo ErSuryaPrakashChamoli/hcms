@@ -19,7 +19,7 @@ holds `parent_id`, `sort_order`, `depth`, a materialised `path` (`/1/7/23/`) and
 `path` and `depth` are derived from `parent_id` and excluded from field-level audit; `parent_id`
 itself is audited, so a move shows as `parent_id: 4 → 9` with the reason.
 
-Containment rules are configuration (§9): `config('peopleos.organisation.node_types')` lists
+Containment rules are configuration (§9): `config('humiq.organisation.node_types')` lists
 every node type, whether it may be a root, and which types it may contain. Add a type by adding a
 model + config entry; no service code changes.
 
@@ -36,7 +36,7 @@ employee categories, work modes). Designations link to level, grade, job family,
 default reporting level and many employment types (§11).
 
 New tenants receive starting employment types, employee categories, work modes and levels from
-`config('peopleos.organisation.defaults')` (a first configuration-pack seed, §76). Tenants edit
+`config('humiq.organisation.defaults')` (a first configuration-pack seed, §76). Tenants edit
 or retire them freely; codes are the stable handle.
 
 The masters were produced by a generator kept outside the repo; treat the generated files as

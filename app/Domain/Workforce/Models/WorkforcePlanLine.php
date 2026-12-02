@@ -26,10 +26,10 @@ class WorkforcePlanLine extends Model
     protected static function booted(): void
     {
         static::saving(function (self $l) {
-            if (! array_key_exists($l->movement_type, config('peopleos.workforce.movement_types'))) {
+            if (! array_key_exists($l->movement_type, config('humiq.workforce.movement_types'))) {
                 throw new \RuntimeException("Unknown plan movement '{$l->movement_type}'.");
             }
-            if ($l->cost_basis !== null && ! array_key_exists($l->cost_basis, config('peopleos.workforce.cost_bases'))) {
+            if ($l->cost_basis !== null && ! array_key_exists($l->cost_basis, config('humiq.workforce.cost_bases'))) {
                 throw new \RuntimeException("Unknown cost basis '{$l->cost_basis}'.");
             }
             if ($l->planned_cost !== null && $l->cost_basis === null) {
@@ -70,7 +70,7 @@ class WorkforcePlanLine extends Model
     /** +1 adds capacity, -1 removes it, per configuration. */
     public function sign(): int
     {
-        return (int) (config("peopleos.workforce.movement_types.{$this->movement_type}.sign") ?? 0);
+        return (int) (config("humiq.workforce.movement_types.{$this->movement_type}.sign") ?? 0);
     }
 
     public function planVersion(): BelongsTo

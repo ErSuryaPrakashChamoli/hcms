@@ -8,7 +8,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Sends a text message through the configured provider (peopleos.sms.driver): log (no provider: the message goes to the
+ * Sends a text message through the configured provider (humiq.sms.driver): log (no provider: the message goes to the
  * application log), msg91 (India: a DLT-approved Flow template; only the one-time code is passed, as the template's
  * variable) or twilio. Numbers are E.164 ("+919876543210"). Provider URLs are fixed, never taken from user input.
  */
@@ -18,7 +18,7 @@ final class SmsGateway
 
     public function driver(): string
     {
-        $driver = (string) config('peopleos.sms.driver', 'log');
+        $driver = (string) config('humiq.sms.driver', 'log');
 
         return in_array($driver, self::DRIVERS, true) ? $driver : 'log';
     }
@@ -66,7 +66,7 @@ final class SmsGateway
 
     private function msg91(string $e164, string $code): void
     {
-        $c = (array) config('peopleos.sms.msg91');
+        $c = (array) config('humiq.sms.msg91');
         if (blank($c['auth_key'] ?? null) || blank($c['template_id'] ?? null)) {
             throw new RuntimeException('Text messages are not set up yet.');
         }
@@ -85,7 +85,7 @@ final class SmsGateway
 
     private function twilio(string $e164, string $text): void
     {
-        $c = (array) config('peopleos.sms.twilio');
+        $c = (array) config('humiq.sms.twilio');
         if (blank($c['account_sid'] ?? null) || blank($c['auth_token'] ?? null) || blank($c['from'] ?? null)) {
             throw new RuntimeException('Text messages are not set up yet.');
         }

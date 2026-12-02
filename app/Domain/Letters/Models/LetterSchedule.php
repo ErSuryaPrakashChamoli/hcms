@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * confirmation, resignation, leaving, retirement, work anniversary, absconding) N days before or after.
  *
  * status: saved (kept for later use, does not run) → active → completed (one-time) | paused | cancelled. Runs as the
- * person who set it up (their access scope and rights); `peopleos:letters:tick` picks due schedules every day.
+ * person who set it up (their access scope and rights); `humiq:letters:tick` picks due schedules every day.
  */
 #[Fillable(['tenant_id', 'name', 'letter_template_id', 'signatory_ids', 'trigger', 'run_at', 'event', 'offset_days', 'audience', 'audience_criteria', 'employee_ids', 'extra', 'issue', 'email_to', 'status', 'created_by', 'last_run_on', 'runs_count', 'letters_count', 'last_error'])]
 class LetterSchedule extends Model
@@ -80,7 +80,7 @@ class LetterSchedule extends Model
         if (! $this->isEvent()) {
             return $this->run_at === null ? 'One time · publish now' : 'One time · publish later';
         }
-        $event = config("peopleos.letters.schedule_events.{$this->event}", (string) $this->event);
+        $event = config("humiq.letters.schedule_events.{$this->event}", (string) $this->event);
         $days = abs((int) $this->offset_days);
 
         return $days === 0 ? "{$event} · on the day" : "{$event} · {$days} day(s) ".($this->offset_days < 0 ? 'before' : 'after');

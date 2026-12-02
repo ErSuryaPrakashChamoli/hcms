@@ -113,7 +113,7 @@ class StatePtLwf extends Page implements HasTable
         $rules = app(ComplianceRules::class);
         $today = today();
         $out = [];
-        foreach ((array) config('peopleos.compliance.states') as $code => $name) {
+        foreach ((array) config('humiq.compliance.states') as $code => $name) {
             if (filled($search) && ! str_contains(mb_strtolower($name.' '.$code), mb_strtolower((string) $search))) {
                 continue;
             }

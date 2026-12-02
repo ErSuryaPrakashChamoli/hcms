@@ -54,7 +54,7 @@ final class SignInActions
                 ->visible($open)
                 ->authorize(fn () => ($u = $user()) !== null && auth()->user()->can('update', $u) && auth()->user()->can('security.manage'))
                 ->requiresConfirmation()
-                ->modalDescription(fn () => 'PeopleOS makes a temporary password and shows it to you once, to hand over. '
+                ->modalDescription(fn () => 'HumIQ makes a temporary password and shows it to you once, to hand over. '
                     .($invited() ? 'An earlier invitation stops working. ' : 'Their current password stops working and they are signed out everywhere. ')
                     .'They choose their own password when they sign in'.($user()?->hasVerifiedEmail() ? '.' : ', then confirm their e-mail address.'))
                 ->modalSubmitActionLabel('Generate')

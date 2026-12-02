@@ -149,7 +149,7 @@ it('routes the employee\'s proposals to the goal sheet workflow when the policy 
 it('reads older answers of who fills the mapped sheet safely and asks the question as the decision puts it', function () {
     gsmPolicy(['goal_creation' => 'system', 'goal_sheet_owner' => 'hr']);
     $rules = app(GoalSheetRules::class);
-    $field = collect(config('peopleos.policies.types.goal_sheet.fields'))->flatMap(fn (array $f) => $f['fields'] ?? [$f])->firstWhere('key', 'goal_sheet_owner');
+    $field = collect(config('humiq.policies.types.goal_sheet.fields'))->flatMap(fn (array $f) => $f['fields'] ?? [$f])->firstWhere('key', 'goal_sheet_owner');
     expect($rules->creation($this->employee)['owner'])->toBe('employee')
         ->and($rules->managerOwned($this->employee, 5))->toBeTrue()
         ->and($rules->managerOwned($this->employee, null))->toBeFalse() // goals outside a cycle are not on a goal sheet

@@ -25,7 +25,7 @@ use OpenSpout\Writer\XLSX\Writer;
 
 beforeEach(function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local', 'peopleos.imports.workbooks.queue' => false]);
+    config(['humiq.documents.disk' => 'local', 'humiq.imports.workbooks.queue' => false]);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['*']);

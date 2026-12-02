@@ -77,7 +77,7 @@ class LearningAssignmentResource extends Resource
                 TextInput::make('recur_months')->label('Repeat every')->numeric()->minValue(1)->suffix('months')->placeholder('Once'),
                 Toggle::make('is_mandatory')->label('Mandatory')->inline(false),
                 Toggle::make('is_required')->label('Required (not optional)')->default(true)->inline(false),
-                Select::make('priority')->options(config('peopleos.learning.priorities'))->default('normal')->required(),
+                Select::make('priority')->options(config('humiq.learning.priorities'))->default('normal')->required(),
                 DatePicker::make('effective_from')->native(false),
                 DatePicker::make('effective_to')->native(false)->afterOrEqual('effective_from'),
                 Select::make('status')->options(['active' => 'Active', 'paused' => 'Paused'])->default('active')->required(),

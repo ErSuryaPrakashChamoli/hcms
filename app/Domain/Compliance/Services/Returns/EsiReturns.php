@@ -105,7 +105,7 @@ final class EsiReturns extends PayrollLineReturns
 
     protected function extraValidation(StatutoryReturn $return, Collection $entries, callable $flag, callable $add): void
     {
-        $pattern = config('peopleos.compliance.formats.ESI_MC.ip_pattern');
+        $pattern = config('humiq.compliance.formats.ESI_MC.ip_pattern');
         $duplicates = $entries->whereNotNull('ip_number_hash')->groupBy('ip_number_hash')->filter(fn ($g) => $g->count() > 1);
 
         foreach ($entries as $entry) {

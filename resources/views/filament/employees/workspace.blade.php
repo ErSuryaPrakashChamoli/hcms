@@ -58,7 +58,7 @@
                     <div class="pos-360-next" aria-labelledby="next-title">
                         <p id="next-title" class="pos-label">What’s next @if (count($w['next'] ?? []))<span class="pos-sec-count">{{ count($w['next']) }}</span>@endif</p>
                         @if (($w['next'] ?? []) === [])
-                            <p class="pos-meta">Nothing scheduled ahead in PeopleOS. Probation, leave, onboarding steps, learning due dates and a last working day appear here when they apply and you can see them.</p>
+                            <p class="pos-meta">Nothing scheduled ahead in HumIQ. Probation, leave, onboarding steps, learning due dates and a last working day appear here when they apply and you can see them.</p>
                         @else
                             <div class="pos-tl">
                                 @foreach ($w['next'] as $n)

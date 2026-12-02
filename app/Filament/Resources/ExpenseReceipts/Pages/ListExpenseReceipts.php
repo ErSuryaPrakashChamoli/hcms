@@ -52,7 +52,7 @@ class ListExpenseReceipts extends PeopleListRecords
     {
         return ExpenseRegisters::reportFilters((array) ($this->tableFilters ?? []), [
             'status' => ['status', fn (string $v) => ExpenseReceipt::STATUSES[$v] ?? $v],
-            'type' => ['type', fn (string $v) => (string) config("peopleos.expense.types.{$v}", $v)],
+            'type' => ['type', fn (string $v) => (string) config("humiq.expense.types.{$v}", $v)],
         ], ['expense_dates' => 'expense_date']);
     }
 

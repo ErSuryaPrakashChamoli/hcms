@@ -1,6 +1,6 @@
 {{--
     Employee 360 → Profile (owner, 2026-11-27): every detail of the person by area, read-only. The areas run down the
-    left (one open at a time, as every PeopleOS browse); the open area shows its details, its lists and, for someone who
+    left (one open at a time, as every HumIQ browse); the open area shows its details, its lists and, for someone who
     may change them, what edits them. Key details that are not recorded are named at the top and in their area.
     $areas: ViewEmployee::profileAreas (EmployeeProfileDetails + edits).
 --}}

@@ -104,7 +104,7 @@ final class PolicySetup
     public function save(array $state, ?Policy $policy, User $actor, bool $publish, string $reason): Policy
     {
         $type = (string) ($policy?->type ?? $state['type'] ?? '');
-        if (! array_key_exists($type, (array) config('peopleos.policies.types'))) {
+        if (! array_key_exists($type, (array) config('humiq.policies.types'))) {
             throw new ConfigurationException('Choose the kind of policy.');
         }
         if (! $actor->can($policy ? 'policy.update' : 'policy.create')) {
@@ -160,7 +160,7 @@ final class PolicySetup
                 $f['type'] === 'section' ? $walk($f['fields'] ?? []) : $keys[] = $f['key'];
             }
         };
-        $walk((array) config("peopleos.policies.types.{$type}.fields", []));
+        $walk((array) config("humiq.policies.types.{$type}.fields", []));
 
         return $keys === [] ? $settings : array_intersect_key($settings, array_flip($keys));
     }

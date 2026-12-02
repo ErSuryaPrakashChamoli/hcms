@@ -35,7 +35,7 @@ final class LetterVariablesUi
     public static function sampleAction(string $name = 'downloadSampleWordTemplate'): Action
     {
         return Action::make($name)->label('Sample Word template')->icon('heroicon-m-document-arrow-down')->color('gray')
-            ->action(fn () => response()->streamDownload(fn () => print (DocxLetter::sample()), 'peopleos-letter-template.docx', ['Content-Type' => Letters::DOCX_MIME]));
+            ->action(fn () => response()->streamDownload(fn () => print (DocxLetter::sample()), 'humiq-letter-template.docx', ['Content-Type' => Letters::DOCX_MIME]));
     }
 
     /** The guide as a standalone page to keep, share or print. */

@@ -25,6 +25,7 @@ use App\Http\Controllers\SignIn\SignInLinkController;
 use App\Http\Controllers\Sso\SsoController;
 use App\Http\Controllers\TicketAttachmentController;
 use App\Http\Controllers\Website\SiteController;
+use App\Http\Controllers\WorkspaceBrandLogoController;
 use App\Http\Middleware\EnforceAccountSecurity;
 use App\Http\Middleware\EnforceSecurityPolicy;
 use App\Http\Middleware\EnsureSessionIsValid;
@@ -128,6 +129,12 @@ Route::get('/settings/files/{key}', SettingFileController::class)
     ->middleware($protected)
     ->where('key', '[a-z0-9_.]{1,100}')
     ->name('settings.file');
+
+// Workspace brand: the logo at the top of the menu (the organisation's or a company's, as Setup → Core HR → Workspace brand
+// says). The person's own brand is worked out again in the controller; `v` only changes the link when the file changes.
+Route::get('/workspace/brand-logo', WorkspaceBrandLogoController::class)
+    ->middleware([...$protected, 'throttle:240,1'])
+    ->name('workspace.brand-logo');
 
 Route::get('/announcements/{announcement}/attachment', AnnouncementAttachmentController::class)
     ->middleware($protected)

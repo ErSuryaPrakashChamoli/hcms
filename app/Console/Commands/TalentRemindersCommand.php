@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 
 class TalentRemindersCommand extends Command
 {
-    protected $signature = 'peopleos:talent:send-reminders {--tenant=} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
+    protected $signature = 'humiq:talent:send-reminders {--tenant=} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
 
     protected $description = 'Send talent and succession reminders (critical-position and plan reviews, expiring readiness, upcoming talent reviews) with throttling';
 

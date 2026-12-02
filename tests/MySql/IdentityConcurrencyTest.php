@@ -31,20 +31,20 @@ require_once __DIR__.'/ConcurrencyHelpers.php';
 
 /*
  | SaaS.2 §23: real concurrency on MySQL for the identity and tenant-governance changes. Same harness and
- | opt-in as the earlier suites (PEOPLEOS_MYSQL_CONCURRENCY_DB, name containing "concurrency"); SQLite runs
+ | opt-in as the earlier suites (HUMIQ_MYSQL_CONCURRENCY_DB, name containing "concurrency"); SQLite runs
  | skip these and claim nothing about MySQL locking.
  */
 
 beforeEach(function () {
-    $database = (string) env('PEOPLEOS_MYSQL_CONCURRENCY_DB', '');
+    $database = (string) env('HUMIQ_MYSQL_CONCURRENCY_DB', '');
     if ($database === '' || ! str_contains($database, 'concurrency') || ! function_exists('pcntl_fork')) {
-        $this->markTestSkipped('Set PEOPLEOS_MYSQL_CONCURRENCY_DB to a disposable MySQL database (name containing "concurrency") and enable pcntl.');
+        $this->markTestSkipped('Set HUMIQ_MYSQL_CONCURRENCY_DB to a disposable MySQL database (name containing "concurrency") and enable pcntl.');
     }
     config(['database.connections.concurrency' => array_merge(config('database.connections.mysql'), ['database' => $database]), 'database.default' => 'concurrency', 'queue.default' => 'sync']);
     DB::purge('concurrency');
-    if (! ($GLOBALS['peopleos_concurrency_migrated'] ?? false)) {
+    if (! ($GLOBALS['humiq_concurrency_migrated'] ?? false)) {
         Artisan::call('migrate:fresh', ['--database' => 'concurrency', '--force' => true]);
-        $GLOBALS['peopleos_concurrency_migrated'] = true;
+        $GLOBALS['humiq_concurrency_migrated'] = true;
     }
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->tenant = provisionTenant('Identity race '.uniqid());

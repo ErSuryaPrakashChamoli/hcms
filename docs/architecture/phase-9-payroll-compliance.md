@@ -21,7 +21,7 @@ Blueprint §29–§33, §70, §100, §101, §116. Built 2026-09-26.
 
 | Model | Purpose |
 |---|---|
-| `ComplianceRule` | Platform-owned, **no tenant_id**, versioned and effective-dated statutory parameters (EPF, ESI, PT per state, LWF per state, TDS per FY, gratuity). Loaded from `database/data/compliance/<jurisdiction>.php` by `peopleos:compliance:sync` (scheduled weekly). Tenants can read, never write (`ComplianceRulePolicy`). |
+| `ComplianceRule` | Platform-owned, **no tenant_id**, versioned and effective-dated statutory parameters (EPF, ESI, PT per state, LWF per state, TDS per FY, gratuity). Loaded from `database/data/compliance/<jurisdiction>.php` by `humiq:compliance:sync` (scheduled weekly). Tenants can read, never write (`ComplianceRulePolicy`). |
 | `CompanyStatutoryProfile` | Per legal entity: which statutes apply, PT/LWF state, PF ceiling restriction, registrations (PF code, ESI code, PT registration, TAN, PAN). Governed configuration (medium risk). |
 | `EmployeeTaxDeclaration` | Regime (`new` default / `old`), Chapter VI-A declarations, HRA rent, previous-employer income/TDS, status draft → submitted → verified. |
 

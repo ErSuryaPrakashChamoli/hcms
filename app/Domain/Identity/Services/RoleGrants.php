@@ -18,7 +18,7 @@ use RuntimeException;
  *
  * The rule:
  * - Unrestricted: a platform operator, a holder of the Tenant Super Admin role, and the console with no signed-in user
- *   (provisioning, seeders, `peopleos:sync-permissions`).
+ *   (provisioning, seeders, `humiq:sync-permissions`).
  * - Everyone else may grant any role whose permissions they all hold themselves (that raises nobody above the giver),
  *   and a system role other than Tenant Super Admin (fixed, Markedge-reviewed templates such as Payroll Admin: an
  *   explicit delegation). A custom role beyond their own permissions, and Tenant Super Admin (unless they already hold
@@ -50,7 +50,7 @@ final class RoleGrants
 
     /**
      * HROne parity SV-7: whether a role membership rule written by $actor may grant $role. Stricter than a manual grant:
-     * never a locked role (peopleos.access.rule_locked_roles: Tenant Super Admin, Account Owner) nor a role carrying a
+     * never a locked role (humiq.access.rule_locked_roles: Tenant Super Admin, Account Owner) nor a role carrying a
      * platform permission (tenant.*), whoever writes the rule; and, below the unrestricted, only a role whose permissions
      * the author holds every one of (no exception for system roles: a rule keeps granting to everyone who joins).
      */
@@ -69,7 +69,7 @@ final class RoleGrants
     /** SV-7: roles no membership rule may grant (checked again every time the rules are applied). */
     public function ruleLocked(Role $role): bool
     {
-        return in_array($role->slug, (array) config('peopleos.access.rule_locked_roles', []), true) || $role->slug === self::SUPER_ADMIN
+        return in_array($role->slug, (array) config('humiq.access.rule_locked_roles', []), true) || $role->slug === self::SUPER_ADMIN
             || $role->permissions()->where('key', 'like', 'tenant.%')->exists();
     }
 

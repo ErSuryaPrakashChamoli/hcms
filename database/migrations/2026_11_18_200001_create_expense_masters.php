@@ -42,7 +42,7 @@ return new class extends Migration
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
             $table->foreignId('expense_location_group_id')->constrained()->cascadeOnDelete();
             $table->char('country_code', 2)->default('IN');
-            $table->string('state_code', 64)->comment('IN: state code (peopleos.compliance.states); elsewhere the state as typed');
+            $table->string('state_code', 64)->comment('IN: state code (humiq.compliance.states); elsewhere the state as typed');
             $table->string('city', 120)->nullable()->comment('null = the whole state');
             $table->string('city_key', 120)->default('')->comment('lower-case city; empty = the whole state');
             $table->timestamps();

@@ -11,7 +11,7 @@
                     @endforeach
                 </select>
             </label>
-            <p class="text-gray-600 dark:text-gray-300 max-w-3xl">Commercial state is separate from a tenant's technical status, and nothing here is enforced: a lapsed subscription only means no plan is in force (UNKNOWN for entitlements). Dates are business dates in UTC. No price, payment or invoice exists in PeopleOS yet.</p>
+            <p class="text-gray-600 dark:text-gray-300 max-w-3xl">Commercial state is separate from a tenant's technical status, and nothing here is enforced: a lapsed subscription only means no plan is in force (UNKNOWN for entitlements). Dates are business dates in UTC. No price, payment or invoice exists in HumIQ yet.</p>
         </div>
     </x-filament::section>
 

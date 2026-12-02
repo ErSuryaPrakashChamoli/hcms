@@ -4,22 +4,27 @@ const part = process.argv[2] ?? 'all';
 const run = (p) => part === 'all' || part === p;
 const s = await start('ins');
 const miss = (name, m) => { if (m.length) console.log('MISSING in', name, m); };
+// Grow the viewport to the page's height (a full-page shot would cut the fixed sidebar short).
+async function tall(page, max = 2200) {
+  const h = await page.evaluate(() => document.documentElement.scrollHeight);
+  if (h > 900) { await page.setViewportSize({ width: 1440, height: Math.min(h, max) }); await settle(page, 800); }
+}
 
 if (run('a')) {
   // 1. Workforce pulse (executive)
   let page = await open(s, 'executive', '/admin/workforce-command-centre');
   miss('01', await annotate(page, [
     { loc: page.locator('.fi-sidebar').getByText('Insights', { exact: true }).first(), n: 1 },
-    { loc: page.locator('.fi-header-subheading, .fi-header p').first(), n: 2 },
-    { loc: page.locator('.pos-figure').filter({ hasText: 'Exits' }).first(), n: 3 },
+    { loc: page.getByText(/of headcount moved this month/).first(), n: 2 },
+    { loc: page.locator('.pos-figure').filter({ hasText: 'Promotions' }).first(), n: 3 },
     { loc: page.locator('.pos-ws-side .pos-section, .pos-ws-side section').filter({ hasText: 'Requires a decision' }).first(), n: 4 },
     { loc: page.locator('.pos-ws-side .pos-panel').last(), n: 5 },
   ]));
   await shot(page, 'ins-01-workforce-pulse');
   record(s, { name: 'ins-01-workforce-pulse', persona: 'executive', path: '/admin/workforce-command-centre', caption: 'Workforce pulse (Workforce Command Centre) for an executive' });
   await clearCallouts(page);
-  // 2. Drill-down drawer (aggregated for a viewer without people access)
-  await page.locator('.pos-figure').filter({ hasText: 'Exits' }).first().click();
+  // 2. Drill-down drawer (aggregated for a viewer without people access). Promotions: the demo month has no exits.
+  await page.locator('.pos-figure').filter({ hasText: 'Promotions' }).first().click();
   await page.waitForTimeout(2500);
   await shot(page, 'ins-02-pulse-drilldown');
   record(s, { name: 'ins-02-pulse-drilldown', persona: 'executive', path: '/admin/workforce-command-centre', caption: 'Drill-down drawer: counts by department, small groups shown as "fewer than 5"' });
@@ -27,6 +32,7 @@ if (run('a')) {
   // 4. Dashboards viewer (HR)
   page = await open(s, 'hr', '/admin/dashboard-viewer');
   await page.waitForTimeout(1500);
+  await tall(page);
   miss('04', await annotate(page, [
     { loc: page.locator('.fi-section-header-heading').filter({ hasText: /^\s*Headcount\s*$/ }).first(), n: 1 },
     { loc: page.getByText('Restricted: needs payroll.view or compensation.analytics').first(), n: 2 },
@@ -35,11 +41,12 @@ if (run('a')) {
     { loc: page.locator('.fi-section-header-heading').filter({ hasText: /^\s*Needs attention\s*$/ }).first(), n: 5 },
     { loc: page.getByText('You cannot report on the Learning enrolments dataset.').first(), n: 6 },
   ]));
-  await shot(page, 'ins-03-dashboard-hr-overview', { fullPage: true });
+  await shot(page, 'ins-03-dashboard-hr-overview');
   record(s, { name: 'ins-03-dashboard-hr-overview', persona: 'hr', path: '/admin/dashboard-viewer', caption: 'The default HR overview dashboard as an HR Manager sees it' });
   await page.close();
   // 5. People analytics (HR)
   page = await open(s, 'hr', '/admin/people-analytics');
+  await tall(page);
   miss('05', await annotate(page, [
     { loc: page.locator('input[type=date]').first(), n: 1 },
     { loc: page.locator('.fi-section').filter({ hasText: 'PEOPLE' }).first(), n: 2 },
@@ -47,7 +54,7 @@ if (run('a')) {
     { loc: page.getByText('Open leave detail').first(), n: 4 },
     { loc: page.getByText('Each area appears only with').first(), n: 5 },
   ]));
-  await shot(page, 'ins-04-people-analytics', { fullPage: true });
+  await shot(page, 'ins-04-people-analytics');
   record(s, { name: 'ins-04-people-analytics', persona: 'hr', path: '/admin/people-analytics', caption: 'People analytics with privacy suppression' });
   await page.close();
   // 6. Workforce Intelligence (executive)
@@ -77,52 +84,41 @@ if (run('b')) {
   // 8. Running a report (HR)
   page = await open(s, 'hr', '/admin/reports/1');
   await page.waitForTimeout(2500);
+  await tall(page);
   miss('08', await annotate(page, [
     { loc: page.getByRole('button', { name: 'Export CSV' }).or(page.getByRole('link', { name: 'Export CSV' })).first(), n: 1 },
     { loc: page.locator('canvas').first(), n: 2 },
     { loc: page.getByText(/Grouped results/i).first(), n: 3 },
   ]));
-  await shot(page, 'ins-07-report-run', { fullPage: true });
+  await shot(page, 'ins-07-report-run');
   record(s, { name: 'ins-07-report-run', persona: 'hr', path: '/admin/reports/1', caption: 'Running the starter report Headcount by department' });
   await page.close();
-  // 9. Report builder form (HR) — filled with fictional values, never saved. A tall viewport keeps the
-  // sticky "Review before creating" panel below the form instead of over it.
-  page = await open(s, 'hr', '/admin/reports/create', { width: 1439, height: 2300 });
-  await page.getByLabel('Name').first().fill('Headcount by location (demo)');
-  await page.getByLabel('Description').first().fill('Illustration only: people per location.');
-  await page.locator('select[id*="dataset"]').first().selectOption({ label: 'Employees (headcount, demographics, tenure, cost)' });
+  // 9. Report builder (HR): the New report wizard at step 2, Dataset & fields, filled with fictional values; never saved.
+  page = await open(s, 'hr', '/admin/reports/create');
+  await page.setViewportSize({ width: 1440, height: 1420 });
+  await page.locator('#form\\.name').fill('Headcount by location (demo)');
+  await page.locator('#form\\.description').fill('Illustration only: people per location.');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await settle(page, 1200);
+  const dsField = page.locator('.fi-fo-field').filter({ hasText: 'Dataset' }).first();
+  await dsField.locator('.fi-select-input-btn').click();
+  await page.waitForTimeout(600);
+  await page.locator('[role=option]:visible', { hasText: 'Employees (' }).first().click();
   await settle(page, 1500);
   for (const f of ['Location', 'Tenure (months)', 'Headcount (1 per row)']) {
     await page.locator('.fi-fo-checkbox-list').getByLabel(f, { exact: true }).check().catch(e => console.log('check fail', f, e.message.slice(0, 60)));
   }
-  const filtersHead = page.locator('.fi-section-header-heading').filter({ hasText: /^\s*Filters\s*$/ }).first();
-  await filtersHead.click().catch(() => {});
-  const calcHead = page.locator('.fi-section-header-heading').filter({ hasText: /^\s*Calculated fields\s*$/ }).first();
-  await calcHead.click().catch(() => {});
   await settle(page, 800);
-  await page.getByRole('button', { name: /Add to calculated/i }).first().click().catch(e => console.log('add calc fail', e.message.slice(0, 80)));
-  await settle(page, 1200);
-  await page.locator('input[id*="definition.calculated"][id$="key"]').first().fill('tenure_years');
-  await page.locator('input[id*="definition.calculated"][id$="label"]').first().fill('Tenure (years)');
-  await page.locator('input[id*="definition.calculated"][id$="formula"]').first().fill('round(tenure_months / 12)');
-  await page.locator('select[id*="visualization.type"]').first().selectOption({ label: 'Table' });
-  await settle(page, 1000);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  const top = await page.locator('main').boundingBox();
-  const buttons = await page.getByRole('button', { name: 'Cancel' }).last().boundingBox();
   miss('09', await annotate(page, [
-    { loc: page.getByLabel('Name').first(), n: 1 },
-    { loc: page.locator('select[id*="dataset"]').first(), n: 2 },
-    { loc: page.locator('.fi-fo-checkbox-list').first(), n: 3 },
-    { loc: page.getByRole('button', { name: /Add to filters/i }).first(), n: 4 },
-    { loc: page.locator('select[id*="group_by"]').first(), n: 5 },
-    { loc: page.locator('input[id*="definition.calculated"][id$="formula"]').first(), n: 6 },
-    { loc: page.locator('select[id*="visualization.type"]').first(), n: 7 },
-    { loc: page.locator('input[id*="definition.limit"]').first(), n: 8 },
-    { loc: page.getByRole('button', { name: 'Create report' }).first(), n: 9 },
+    { loc: page.locator('.fi-sc-wizard-header').first(), n: 1 },
+    { loc: dsField.locator('.fi-select-input-btn').first(), n: 2 },
+    { loc: page.getByText('Or start from a ready-made report', { exact: false }).first(), n: 3 },
+    { loc: page.locator('.fi-fo-checkbox-list').first(), n: 4 },
+    { loc: page.getByRole('button', { name: 'Next' }).first(), n: 5 },
   ]));
-  await shot(page, 'ins-08-report-builder', { clip: { x: top.x, y: 90, width: top.width, height: buttons.y + buttons.height + 30 - 90 } });
-  record(s, { name: 'ins-08-report-builder', persona: 'hr', path: '/admin/reports/create', caption: 'New report form filled with fictional values (not saved)' });
+  const top = await page.locator('main').boundingBox();
+  await shot(page, 'ins-08-report-builder', { clip: { x: top.x, y: 60, width: top.width, height: 1340 } });
+  record(s, { name: 'ins-08-report-builder', persona: 'hr', path: '/admin/reports/create', caption: 'New report wizard, step 2 Dataset & fields, filled with fictional values (not saved)' });
   await clearCallouts(page);
   await page.close();
 }
@@ -150,6 +146,7 @@ if (run('c')) {
   page = await open(s, 'admin', '/admin/dashboards');
   const edit = page.locator('table tbody tr').filter({ hasText: 'HR overview' }).getByText('Edit').first();
   await edit.click();
+  await page.waitForURL(/dashboards\/\d+\/edit/, { timeout: 60000 }).catch(() => {});
   await settle(page, 2000);
   console.log('DASH EDIT URL', page.url());
   console.log((await page.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 1500));
@@ -157,7 +154,7 @@ if (run('c')) {
     { loc: page.getByLabel('Name').first(), n: 1 },
     { loc: page.locator('.fi-fo-field').filter({ hasText: 'Visible to roles' }).first(), n: 2 },
     { loc: page.getByText('Default dashboard').first(), n: 3 },
-    { loc: page.locator('.fi-section-header-heading').filter({ hasText: /^\s*Widgets\s*$/ }).first(), n: 4 },
+    { loc: page.locator('.fi-sc-wizard-header-step').filter({ hasText: 'Widgets' }).first(), n: 4 },
   ]));
   await shot(page, 'ins-10-dashboard-builder');
   record(s, { name: 'ins-10-dashboard-builder', persona: 'admin', path: '/admin/dashboards/1/edit', caption: 'Dashboard builder: editing the HR overview dashboard (not saved)' });
@@ -179,6 +176,9 @@ if (run('d')) {
   await page.locator('h1').first().click().catch(() => {});
   await page.getByPlaceholder('Search audit events').fill('Omar');
   await settle(page, 2000);
+  // close the filter panel so the column headings show
+  if (await page.locator('.fi-dropdown-panel:visible').count()) { await page.locator('.fi-ta-header-toolbar button').first().click(); await settle(page, 800); }
+  if (await page.locator('.fi-dropdown-panel:visible').count()) { await page.keyboard.press('Escape'); await settle(page, 600); }
   const row = page.locator('table tbody tr').filter({ hasText: 'Moving abroad' }).first();
   console.log('rows15', (await page.locator('table tbody tr').allInnerTexts()).map(t => t.replace(/\s+/g, ' ')).slice(0, 6));
   miss('15', await annotate(page, [
@@ -189,10 +189,13 @@ if (run('d')) {
     { loc: row.getByText('View').first(), n: 5 },
   ]));
   await shot(page, 'ins-11-change-history-list');
+  // The event's address differs per database: take it from the row's View link.
+  const eventHref = await row.getByRole('link', { name: 'View' }).first().getAttribute('href').catch(() => null);
+  console.log('event href', eventHref);
   record(s, { name: 'ins-11-change-history-list', persona: 'admin', path: '/admin/audit-events', caption: 'Change history filtered to employment changes' });
   await page.close();
   // 16. One audit event with before / after, reason and integrity
-  page = await open(s, 'admin', '/admin/audit-events/01M599M3W1A9V679FN4X4RJV1R');
+  page = await open(s, 'admin', eventHref ? new URL(eventHref, 'http://x').pathname : '/admin/audit-events');
   for (const h of ['Who and where', 'Integrity']) {
     await page.locator('.fi-section-header-heading').filter({ hasText: new RegExp('^\\s*' + h + '\\s*$') }).first().click().catch(e => console.log('sect', h, e.message.slice(0, 60)));
     await page.waitForTimeout(600);
@@ -255,8 +258,8 @@ if (run('e')) {
       { loc: intel.locator('.pos-intel-item a, .pos-intel-item button').first(), n: 3 },
       { loc: intel.locator('.pos-intel-foot').first(), n: 4 },
     ]));
-    await shot(page, 'ins-16-peopleos-intelligence', { element: intel, });
-    record(s, { name: 'ins-16-peopleos-intelligence', persona: 'hr', path: '/admin/employees/4', caption: 'PeopleOS Intelligence card on an Employee 360' });
+    await shot(page, 'ins-16-humiq-intelligence', { element: intel, });
+    record(s, { name: 'ins-16-humiq-intelligence', persona: 'hr', path: '/admin/employees/4', caption: 'HumIQ Intelligence card on an Employee 360' });
     await clearCallouts(page);
   }
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -275,7 +278,7 @@ if (run('e')) {
   await shot(page, 'ins-15-employee360-summarise');
   record(s, { name: 'ins-15-employee360-summarise', persona: 'hr', path: '/admin/employees/4', caption: 'Summarise on an Employee 360 opens the assistant with a sourced summary' });
   await page.close();
-  // 22. Ask PeopleOS for an employee (Priya)
+  // 22. Ask HumIQ for an employee (Priya)
   page = await open(s, 'employee', '/admin');
   await page.locator('.pos-rail-ai').first().click();
   await page.waitForTimeout(1200);
@@ -290,8 +293,8 @@ if (run('e')) {
     { loc: epanel.locator('.pos-ai-ask').first(), n: 3 },
     { loc: epanel.getByText('Assistive only.').first(), n: 4 },
   ]));
-  await shot(page, 'ins-17-ask-peopleos-employee');
-  record(s, { name: 'ins-17-ask-peopleos-employee', persona: 'employee', path: '/admin', caption: 'Ask PeopleOS panel for an employee' });
+  await shot(page, 'ins-17-ask-humiq-employee');
+  record(s, { name: 'ins-17-ask-humiq-employee', persona: 'employee', path: '/admin', caption: 'Ask HumIQ panel for an employee' });
   await page.close();
   // 23. AI interactions log (admin) and one record
   page = await open(s, 'admin', '/admin/ai-interactions');

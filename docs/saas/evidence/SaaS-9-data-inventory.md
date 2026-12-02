@@ -4,7 +4,7 @@ Generated from `DataInventory` and the live foreign-key graph (`SchemaGraph`) on
 The code is authoritative: `ArchitectureTest` fails on any table not classified exactly once.
 
 Columns:
-- **Owner:** tenant = customer data; markedge = Markedge's own records; platform = PeopleOS.
+- **Owner:** tenant = customer data; markedge = Markedge's own records; platform = HumIQ.
 - **Deletion:** the category's action in a deletion. `delete` happens only when retention has ended, no hold covers it and nothing kept depends on it. `anonymise` is the fallback for identity. `retain` means never deleted with the tenant.
 - **Export:** whether the table is in the customer export.
 - **FK in / out:** the number of foreign keys pointing at the table, and from it.

@@ -29,7 +29,7 @@ require_once __DIR__.'/AttendanceTestHelpers.php';
 beforeEach(function () {
     $this->travelTo('2026-10-20 10:00:00'); // 1 October 2026 is a Thursday
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['employee.view', 'employee.import', 'attendance.view', 'attendance.manage']);

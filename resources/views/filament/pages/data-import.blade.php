@@ -55,7 +55,7 @@
                     <div class="pos-mu-band-intro">
                         <span class="pos-mu-band-eyebrow"><x-filament::icon icon="heroicon-m-sparkles" class="size-4" />Preferred imports</span>
                         <h2 id="di-preferred-title">Master uploads</h2>
-                        <p>One Excel workbook for many kinds of data: fill in the worksheets you need, and PeopleOS checks them together and imports them in the order they depend on each other. Every single upload is still below.</p>
+                        <p>One Excel workbook for many kinds of data: fill in the worksheets you need, and HumIQ checks them together and imports them in the order they depend on each other. Every single upload is still below.</p>
                     </div>
                     <ol class="pos-mu-band-steps" aria-label="How a master upload works">
                         <li><span aria-hidden="true">1</span>Download the template</li>
@@ -173,7 +173,7 @@
                         <ul class="pos-di-tips">
                             <li><x-filament::icon icon="heroicon-m-check-circle" />Save from Excel as CSV UTF-8 (comma delimited).</li>
                             <li><x-filament::icon icon="heroicon-m-check-circle" />Dates as YYYY-MM-DD or DD-MM-YYYY.</li>
-                            <li><x-filament::icon icon="heroicon-m-check-circle" />Columns in any order; columns PeopleOS does not use are left out.</li>
+                            <li><x-filament::icon icon="heroicon-m-check-circle" />Columns in any order; columns HumIQ does not use are left out.</li>
                         </ul>
                     </aside>
                 </div>
@@ -188,7 +188,7 @@
                             <span class="pos-di-step" aria-hidden="true">4</span>
                             <div>
                                 <h3 class="pos-di-card-title" id="di-map-title">Match the columns</h3>
-                                <p class="pos-di-card-sub">{{ $import->original_name }} · choose the PeopleOS field for each column of your file; fields marked * are required.</p>
+                                <p class="pos-di-card-sub">{{ $import->original_name }} · choose the HumIQ field for each column of your file; fields marked * are required.</p>
                             </div>
                         </div>
                         <div class="pos-di-note" data-tone="warning"><x-filament::icon icon="heroicon-m-exclamation-triangle" /><span>{{ $this->mappingError }}</span></div>
@@ -248,7 +248,7 @@
                             @endif
                         </div>
 
-                        {{-- Every column and the field it is read as; a heading PeopleOS did not recognise is flagged to choose its field. --}}
+                        {{-- Every column and the field it is read as; a heading HumIQ did not recognise is flagged to choose its field. --}}
                         @livewire(\App\Livewire\Imports\ColumnMatch::class, ['importId' => $import->id, 'options' => $review['map_options']], key('cols-'.$import->id.'-'.$this->referencesRevision))
 
                         @if ($review['errors']->isNotEmpty())

@@ -75,7 +75,7 @@ it('runs the whole setup and billing flow from the pages, each step reasoned and
     Livewire::test(PlatformTaxSetupPage::class)
         ->callAction('createSeries', data: ['entity' => 'MARKEDGE-IN-UI', 'prefix' => 'UI/', 'starts_on' => '2027-04-01', 'ends_on' => '2028-03-31', 'padding' => 5, 'reason' => 'Fictional series'])
         ->assertHasNoActionErrors()
-        ->callAction('draftRule', data: ['regime' => 'IN_GST', 'country' => 'IN', 'category' => 'peopleos.subscription', 'from' => '2027-04-01',
+        ->callAction('draftRule', data: ['regime' => 'IN_GST', 'country' => 'IN', 'category' => 'humiq.subscription', 'from' => '2027-04-01',
             'outcome_IN_GST_intra_state' => 'CGST 3.75; SGST 3.75', 'outcome_IN_GST_inter_state' => 'IGST 7.5', 'rounding' => 'half_up', 'classification' => 'sac=000000', 'reason' => 'Fictional rule'])
         ->assertHasNoActionErrors();
     $rule = TaxRule::query()->sole();
@@ -167,9 +167,9 @@ it('loads and verifies the statutory dataset, agrees a customer price and change
         'outcomes_json' => json_encode($india->outcomes), 'classification' => 'sac=000000', 'source' => 'CBIC', 'reason' => 'SAC confirmed (fictional)'])->assertHasNoActionErrors();
     expect(TaxRule::query()->where(['regime' => 'IN_GST', 'version' => 2])->sole()->classification)->toBe(['sac' => '000000']);
     $this->actingAs($this->checker);
-    Livewire::test(PlatformTaxSetupPage::class)->callAction('rejectRule', data: ['rule' => TaxRule::query()->where('dataset_key', 'GR.VAT.peopleos-subscription')->sole()->id,
+    Livewire::test(PlatformTaxSetupPage::class)->callAction('rejectRule', data: ['rule' => TaxRule::query()->where('dataset_key', 'GR.VAT.humiq-subscription')->sole()->id,
         'reason' => 'Rate not confirmed'])->assertHasNoActionErrors();
-    expect(TaxRule::query()->where('dataset_key', 'GR.VAT.peopleos-subscription')->sole()->status)->toBe(TaxRuleStatus::Rejected);
+    expect(TaxRule::query()->where('dataset_key', 'GR.VAT.humiq-subscription')->sole()->status)->toBe(TaxRuleStatus::Rejected);
 
     // A customer deal: recorded and drafted by one operator, published by another, pinned as the subscription's terms.
     $this->actingAs($this->op);

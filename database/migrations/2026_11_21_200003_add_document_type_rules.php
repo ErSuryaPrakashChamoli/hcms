@@ -21,7 +21,7 @@ return new class extends Migration
             $table->boolean('employee_can_upload')->default(false)->after('employee_can_view');
             $table->boolean('mandatory_for_employee')->default(false)->after('employee_can_upload');
             $table->unsignedSmallInteger('expiry_alert_days')->nullable()->after('mandatory_for_employee')->comment('null = documents.expiry.reminder_days');
-            $table->string('linked_field', 32)->nullable()->after('expiry_alert_days')->comment('peopleos.documents.linked_fields');
+            $table->string('linked_field', 32)->nullable()->after('expiry_alert_days')->comment('humiq.documents.linked_fields');
             $table->boolean('required_with_field')->default(false)->after('linked_field');
         });
     }

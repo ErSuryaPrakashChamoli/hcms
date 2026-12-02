@@ -53,7 +53,7 @@ they are:
 | Risk | Compensating control | Owner action |
 |---|---|---|
 | **The CSP limits framing only**: there is no script or style policy. Filament and Livewire rely on inline scripts, so a strict CSP needs nonce support and testing | Blade escaping everywhere; validated input; output-encoding tests; `nosniff` | The independent reviewer assesses XSS; a full CSP is a candidate hardening task once that review is done |
-| Leaked password usable elsewhere | Refused by every PeopleOS database here | O-1 |
+| Leaked password usable elsewhere | Refused by every HumIQ database here | O-1 |
 | Public repository | — | O-2, O-3 |
 | No alerting or error reporting | Logs and health endpoints | O-11 |
 | Operators not enrolled | Readiness fails production | O-14 |

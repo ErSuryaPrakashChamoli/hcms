@@ -95,7 +95,7 @@ final class ExpenseReceiptForm
             Section::make('Details')->columns(2)->visible(fn (Get $get) => $category($get) !== null)->schema([
                 TextInput::make('purpose')->label($label('purpose', 'Purpose'))->maxLength(500)->visible($shown('purpose'))->required($needed('purpose')),
                 TextInput::make('location_city')->label($label('location', 'Location'))->placeholder('City')->maxLength(120)->visible($shown('location'))->required($needed('location')),
-                Select::make('location_state')->label('State')->options(fn () => (array) config('peopleos.compliance.states'))->searchable()->native(false)->visible($shown('location')),
+                Select::make('location_state')->label('State')->options(fn () => (array) config('humiq.compliance.states'))->searchable()->native(false)->visible($shown('location')),
                 TextInput::make('merchant')->label($label('merchant', 'Merchant'))->maxLength(160)->visible($shown('merchant'))->required($needed('merchant')),
                 TextInput::make('invoice_number')->label($label('invoice_number', 'Invoice number'))->maxLength(64)->visible($shown('invoice_number'))->required($needed('invoice_number')),
                 TagsInput::make('participants')->label($label('participants', 'Other participants'))->visible($shown('participants'))->required($needed('participants'))->columnSpanFull(),
@@ -111,8 +111,8 @@ final class ExpenseReceiptForm
                     TextInput::make('amount')->numeric()->minValue(0)->required(),
                 ]),
             ]),
-            FileUpload::make('attachments')->label('Receipts and photos')->multiple()->disk(config('peopleos.documents.disk', 'local'))->directory(fn () => ExpenseReceipts::directory())->visibility('private')
-                ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('peopleos.documents.max_kb', 10240))
+            FileUpload::make('attachments')->label('Receipts and photos')->multiple()->disk(config('humiq.documents.disk', 'local'))->directory(fn () => ExpenseReceipts::directory())->visibility('private')
+                ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('humiq.documents.max_kb', 10240))
                 ->visible(fn (Get $get) => $category($get) !== null)
                 ->helperText(fn (Get $get) => $category($get)?->odometer_required ? 'Attach the two odometer photos (start and end).' : null),
             Textarea::make('exceptional_reason')->label('Reason for an exceptional expense')->maxLength(500)->rows(2)
@@ -174,7 +174,7 @@ final class ExpenseReceiptForm
         $parts = [];
         if ($limit->limit !== null) {
             $unit = $limit->unit === 'km' ? ' km' : '';
-            $parts[] = 'Limit '.number_format((float) $limit->limit, 2).$unit.' '.strtolower((string) config('peopleos.expense.periods.'.$limit->period, $limit->period)).', '.number_format((float) $limit->remaining, 2).$unit.' left';
+            $parts[] = 'Limit '.number_format((float) $limit->limit, 2).$unit.' '.strtolower((string) config('humiq.expense.periods.'.$limit->period, $limit->period)).', '.number_format((float) $limit->remaining, 2).$unit.' left';
         }
         if ($limit->frequency !== null) {
             $parts[] = $limit->frequency['remaining'].' of '.$limit->frequency['count'].' claim(s) left';

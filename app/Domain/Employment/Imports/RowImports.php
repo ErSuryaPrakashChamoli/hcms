@@ -135,7 +135,7 @@ abstract class RowImports
 
     public function register(string $path, string $originalName, User $user, ?string $reason = null, array $options = []): EmployeeImport
     {
-        $disk = config('peopleos.documents.disk', 'local');
+        $disk = config('humiq.documents.disk', 'local');
         if (! Storage::disk($disk)->exists($path)) {
             throw new RuntimeException('The uploaded file could not be found on the private disk.');
         }
@@ -146,10 +146,10 @@ abstract class RowImports
         return $import;
     }
 
-    /** The most data rows one upload of this type may have (config peopleos.imports.max_rows unless a type says otherwise). */
+    /** The most data rows one upload of this type may have (config humiq.imports.max_rows unless a type says otherwise). */
     protected function maxRows(): int
     {
-        return (int) config('peopleos.imports.max_rows', 50000);
+        return (int) config('humiq.imports.max_rows', 50000);
     }
 
     public function inspect(EmployeeImport $import): EmployeeImport

@@ -57,7 +57,7 @@ class ExpenseLocationGroupResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        $states = (array) config('peopleos.compliance.states', []);
+        $states = (array) config('humiq.compliance.states', []);
 
         return $schema->columns(2)->components([
             TextInput::make('name')->label('Location group name')->required()->maxLength(120)->placeholder('Tier 1'),

@@ -12,7 +12,7 @@ From esic.gov.in ("Contribution" and "Coverage", retrieved 28 September 2026):
 - Contribution periods: 1 April–30 September and 1 October–31 March.
 - Contributions are payable within 15 days of the last day of the month.
 
-The ESI rule version in PeopleOS is in **REVIEW** with this evidence attached. It is not VERIFIED:
+The ESI rule version in HumIQ is in **REVIEW** with this evidence attached. It is not VERIFIED:
 rounding is unconfirmed, and the disability limit and the ₹176 exemption are not modelled by
 payroll.
 
@@ -34,7 +34,7 @@ or for the ceiling test the earnings marked for the ESI ceiling.
   ceiling. The step checks the salary in force; submitting checks the proposed salary
   (`SalaryProposalPreview::esiEligibility`).
 
-## How PeopleOS builds it
+## How HumIQ builds it
 
 - One return per **establishment × month**, from finalized payroll entries that carry `ESI_EE`.
 - Tables: `esi_return_runs`, `esi_return_entries`.
@@ -63,7 +63,7 @@ entry count, establishment members, and return totals.
 CSV with IP number, name, days, total monthly wages, and empty columns for the zero-day reason code
 and last working day. The column layout follows the ESIC monthly upload template as commonly
 published but was **not** verified against the ESIC portal; files are prefixed
-`UNVERIFIED-FORMAT_`. PeopleOS does not submit to the ESIC portal.
+`UNVERIFIED-FORMAT_`. HumIQ does not submit to the ESIC portal.
 
 ## Known limitations
 

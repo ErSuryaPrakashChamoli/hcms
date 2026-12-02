@@ -20,11 +20,11 @@ class ViewPosition extends PeopleViewRecord
 
     protected function getHeaderActions(): array
     {
-        $moves = collect(config('peopleos.workforce.position_statuses'))->except(['draft'])->map(fn ($label, $status) => Action::make("move_{$status}")
+        $moves = collect(config('humiq.workforce.position_statuses'))->except(['draft'])->map(fn ($label, $status) => Action::make("move_{$status}")
             ->label(match ($status) {
                 'proposed' => 'Propose', 'approved' => 'Approve', 'planned' => 'Mark planned', 'open' => $this->record->status === 'frozen' ? 'Unfreeze' : 'Open', 'frozen' => 'Freeze', 'on_hold' => 'Put on hold', 'abolished' => 'Abolish', 'closed' => 'Close', default => $label
             })
-            ->visible(fn (Position $record) => in_array($status, config("peopleos.workforce.position_transitions.{$record->status}", []), true)
+            ->visible(fn (Position $record) => in_array($status, config("humiq.workforce.position_transitions.{$record->status}", []), true)
                 && auth()->user()->can($status === 'approved' ? 'workforce.approve' : 'workforce.manage'))
             ->color(in_array($status, ['abolished', 'closed', 'frozen'], true) ? 'danger' : 'primary')
             ->schema([WorkforceActions::effectiveFrom()->default(null)->helperText('Leave empty for today (never before the latest version).'), Textarea::make('reason')->rows(2)->required(in_array($status, ['frozen', 'on_hold', 'abolished', 'closed'], true) || $this->record->status === 'frozen')])

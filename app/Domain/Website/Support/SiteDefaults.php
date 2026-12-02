@@ -78,6 +78,7 @@ final class SiteDefaults
         'security' => 'Security and audit',
         'import' => 'Data import',
         'assistant' => 'AI assistant',
+        'tools' => 'Letters and calculators',
         'orbit' => 'Orbit (abstract)',
         'none' => 'No illustration',
     ];
@@ -95,7 +96,7 @@ final class SiteDefaults
         return [
             'site' => [
                 'enabled' => true,
-                'name' => 'PeopleOS',
+                'name' => 'HumIQ',
                 'tagline' => 'The employee operating system',
                 'contact_email' => '',
                 'contact_phone' => '',
@@ -135,8 +136,8 @@ final class SiteDefaults
                 'app_store_url' => '',
             ],
             'seo' => [
-                'title' => 'PeopleOS — HR, payroll and people operations in one place',
-                'description' => 'PeopleOS brings core HR, attendance, leave, payroll, compliance, performance and self-service into one connected workspace.',
+                'title' => 'HumIQ — HR, payroll and people operations in one place',
+                'description' => 'HumIQ brings core HR, attendance, leave, payroll, compliance, performance and self-service into one connected workspace.',
                 'allow_indexing' => false,
                 'share_image' => '',
                 'x_handle' => '',
@@ -170,7 +171,7 @@ final class SiteDefaults
                 'intro' => 'Practical notes on payroll, attendance, compliance and running HR well.',
                 'per_page' => 9,
                 'show_author' => true,
-                'cta_heading' => 'See PeopleOS with your own policies',
+                'cta_heading' => 'See HumIQ with your own policies',
                 'cta_text' => 'A 30-minute walkthrough with someone who has run payroll.',
                 'cta_label' => 'Book a demo',
                 'cta_url' => '/contact',
@@ -228,7 +229,7 @@ final class SiteDefaults
             ], [
                 'enabled' => true, 'eyebrow' => 'AI with guard-rails', 'title' => 'Answers with sources, never guesses',
                 'text' => 'Assistants answer from your own records, show the facts behind each answer and never act on their own.',
-                'cta_label' => 'See AI in PeopleOS', 'cta_url' => '/ai', 'visual' => 'assistant',
+                'cta_label' => 'See AI in HumIQ', 'cta_url' => '/ai', 'visual' => 'assistant',
             ]),
             $menu('Pricing', '/pricing', []),
             $menu('Resources', '/resources', [
@@ -243,7 +244,7 @@ final class SiteDefaults
                     self::menuLink('Exit checklist', 'Clearance to full and final', '/resources/exit-checklist', 'arrow-right-start-on-rectangle', 'slate'),
                 ]],
                 ['heading' => 'Company', 'links' => [
-                    self::menuLink('About us', 'Why we build PeopleOS', '/about', 'heart', 'coral'),
+                    self::menuLink('About us', 'Why we build HumIQ', '/about', 'heart', 'coral'),
                     self::menuLink('Talk to sales', 'Book a walkthrough', '/contact', 'chat-bubble-left-right', 'iris'),
                     self::menuLink('Security & trust', 'How we protect people data', '/platform/security', 'shield-check', 'slate'),
                 ]],
@@ -259,7 +260,7 @@ final class SiteDefaults
             ], [
                 'enabled' => true, 'eyebrow' => 'Free HR tools', 'title' => 'Letters and calculators, ready in a minute',
                 'text' => 'Fill in the details and copy, print or save. Everything stays in your browser.',
-                'cta_label' => 'See all tools', 'cta_url' => '/tools', 'visual' => 'none',
+                'cta_label' => 'See all tools', 'cta_url' => '/tools', 'visual' => 'tools',
             ]),
         ];
     }
@@ -341,7 +342,7 @@ final class SiteDefaults
                 'eyebrow' => 'HR · Payroll · People operations',
                 'title' => 'The operating system for',
                 'highlight' => 'everyone at work.',
-                'text' => 'PeopleOS brings hiring to exit, attendance, leave, payroll and compliance into one calm, connected workspace — so HR runs on facts, not follow-ups.',
+                'text' => 'HumIQ brings hiring to exit, attendance, leave, payroll and compliance into one calm, connected workspace — so HR runs on facts, not follow-ups.',
                 'primary_label' => 'Book a demo', 'primary_url' => '/contact',
                 'secondary_label' => 'Explore the product', 'secondary_url' => '/product',
                 'visual' => 'workspace', 'tone' => 'ink',
@@ -402,7 +403,7 @@ final class SiteDefaults
             self::block('faq', [
                 'heading' => 'Questions, answered',
                 'items' => [
-                    ['question' => 'Who is PeopleOS for?', 'answer' => 'Organisations that want HR, payroll and people operations in one place — from a single company to groups with several legal entities and locations.'],
+                    ['question' => 'Who is HumIQ for?', 'answer' => 'Organisations that want HR, payroll and people operations in one place — from a single company to groups with several legal entities and locations.'],
                     ['question' => 'Can we bring our existing data?', 'answer' => 'Yes. Sixty-plus importers with format guides bring across people, salaries, leave balances, attendance and history, and every row is checked before it is saved.'],
                     ['question' => 'Does it work on phones?', 'answer' => 'Yes. Employee self-service and manager approvals are designed for phones first and run in any modern browser.'],
                     ['question' => 'How is our data protected?', 'answer' => 'Organisation data is isolated by default, every change is recorded in a tamper-evident audit trail, and sign-in supports two-step verification and single sign-on.'],
@@ -410,7 +411,7 @@ final class SiteDefaults
                 ],
             ]),
             self::block('cta', [
-                'heading' => 'See PeopleOS with your own policies',
+                'heading' => 'See HumIQ with your own policies',
                 'text' => 'A 30-minute walkthrough shaped around how your organisation works.',
                 'primary_label' => 'Book a demo', 'primary_url' => '/contact',
                 'secondary_label' => 'See pricing', 'secondary_url' => '/pricing',
@@ -428,7 +429,7 @@ final class SiteDefaults
         return self::page('product', 'Product', [
             self::block('hero', [
                 'eyebrow' => 'Product', 'title' => 'Sixteen modules.', 'highlight' => 'One record of each person.',
-                'text' => 'Every PeopleOS module works from the same employee record, the same policies and the same audit trail — so nothing has to be typed twice.',
+                'text' => 'Every HumIQ module works from the same employee record, the same policies and the same audit trail — so nothing has to be typed twice.',
                 'primary_label' => 'Book a demo', 'primary_url' => '/contact', 'secondary_label' => 'See pricing', 'secondary_url' => '/pricing',
                 'visual' => 'orbit', 'tone' => 'ink', 'chips' => [],
             ]),
@@ -440,7 +441,7 @@ final class SiteDefaults
                 'heading' => 'Pick the modules you need today', 'text' => 'Start with what matters most and switch on more as you grow.',
                 'primary_label' => 'Talk to sales', 'primary_url' => '/contact', 'secondary_label' => 'See pricing', 'secondary_url' => '/pricing',
             ]),
-        ], 'Product', 'All PeopleOS modules: core HR, attendance, leave, payroll, compliance, performance, learning, engagement, helpdesk, assets, self-service and analytics.');
+        ], 'Product', 'All HumIQ modules: core HR, attendance, leave, payroll, compliance, performance, learning, engagement, helpdesk, assets, self-service and analytics.');
     }
 
     private static function pricing(): array
@@ -479,7 +480,7 @@ final class SiteDefaults
                 'heading' => 'Not sure which plan fits?', 'text' => 'Tell us about your organisation and we will recommend one.',
                 'primary_label' => 'Talk to sales', 'primary_url' => '/contact', 'secondary_label' => '', 'secondary_url' => '',
             ]),
-        ], 'Pricing', 'PeopleOS plans and pricing.');
+        ], 'Pricing', 'HumIQ plans and pricing.');
     }
 
     private static function about(): array
@@ -487,33 +488,33 @@ final class SiteDefaults
         return self::page('about', 'About us', [
             self::block('hero', [
                 'eyebrow' => 'About', 'title' => 'We build the calm', 'highlight' => 'behind great workplaces.',
-                'text' => 'PeopleOS exists so that the people who look after people can spend their time on people.',
+                'text' => 'HumIQ exists so that the people who look after people can spend their time on people.',
                 'primary_label' => 'Talk to us', 'primary_url' => '/contact', 'secondary_label' => '', 'secondary_url' => '',
                 'visual' => 'orbit', 'tone' => 'ink', 'chips' => [],
             ]),
             self::block('text', [
-                'heading' => 'Why PeopleOS',
-                'body' => "HR teams spend too much of their week reconciling spreadsheets, chasing approvals and answering the same questions. We think that time belongs to people.\n\nPeopleOS is one operating system for every employee moment: one record of each person, policies configured once, and every change recorded. It is designed to be clear on a phone, thorough for an auditor and calm for everyone in between.",
+                'heading' => 'Why HumIQ',
+                'body' => "HR teams spend too much of their week reconciling spreadsheets, chasing approvals and answering the same questions. We think that time belongs to people.\n\nHumIQ is one operating system for every employee moment: one record of each person, policies configured once, and every change recorded. It is designed to be clear on a phone, thorough for an auditor and calm for everyone in between.",
             ]),
             self::block('cta', [
                 'heading' => 'Let\'s talk', 'text' => 'We would love to hear how your organisation works.',
                 'primary_label' => 'Talk to sales', 'primary_url' => '/contact', 'secondary_label' => '', 'secondary_url' => '',
             ]),
-        ], 'About us', 'Why we build PeopleOS.');
+        ], 'About us', 'Why we build HumIQ.');
     }
 
     private static function contact(): array
     {
         return self::page('contact', 'Talk to sales', [
             self::block('contact', [
-                'eyebrow' => 'Talk to sales', 'heading' => 'See PeopleOS with your own policies',
+                'eyebrow' => 'Talk to sales', 'heading' => 'See HumIQ with your own policies',
                 'text' => 'Tell us a little about your organisation and we will set up a walkthrough around how you work.',
                 'points' => [['text' => 'A 30-minute walkthrough shaped around your policies'], ['text' => 'Answers on migration, pricing and timelines'], ['text' => 'No obligation, no spam']],
                 'success' => 'Thank you — we will be in touch within one working day.',
                 'phone' => 'verify',
                 'work_email_only' => true,
             ]),
-        ], 'Talk to sales', 'Book a PeopleOS walkthrough.');
+        ], 'Talk to sales', 'Book a HumIQ walkthrough.');
     }
 
     /** A product or platform page: hero, features, spotlight and a call to action. */
@@ -559,7 +560,7 @@ final class SiteDefaults
             ]),
             self::block('features', ['eyebrow' => 'By team and industry', 'heading' => 'Find your starting point', 'text' => '', 'columns' => '3', 'tone' => 'light', 'items' => $tiles]),
             self::block('cta', ['heading' => 'See it with your own policies', 'text' => 'A walkthrough shaped around how your organisation works.', 'primary_label' => 'Book a demo', 'primary_url' => '/contact', 'secondary_label' => '', 'secondary_url' => '']),
-        ], 'Solutions', 'PeopleOS for HR teams, payroll and finance, managers and employees, across industries.');
+        ], 'Solutions', 'HumIQ for HR teams, payroll and finance, managers and employees, across industries.');
     }
 
     private static function aiOverview(): array
@@ -576,17 +577,17 @@ final class SiteDefaults
                 'primary_label' => 'Book a demo', 'primary_url' => '/contact', 'secondary_label' => 'How we keep data safe', 'secondary_url' => '/ai/trust',
                 'visual' => 'assistant', 'tone' => 'ink', 'chips' => [['text' => 'Answers with sources'], ['text' => 'Never acts on its own'], ['text' => 'Secrets never leave']],
             ]),
-            self::block('features', ['eyebrow' => 'What it does', 'heading' => 'Intelligence across PeopleOS', 'text' => '', 'columns' => '2', 'tone' => 'light', 'items' => $tiles]),
+            self::block('features', ['eyebrow' => 'What it does', 'heading' => 'Intelligence across HumIQ', 'text' => '', 'columns' => '2', 'tone' => 'light', 'items' => $tiles]),
             self::block('steps', [
                 'eyebrow' => 'How an answer is made', 'heading' => 'Grounded, checked, explained', 'text' => '',
                 'items' => [
                     ['title' => 'Your records first', 'text' => 'The assistant gathers the facts the person is allowed to see.'],
-                    ['title' => 'Classified', 'text' => 'Every fact is checked against your data boundary before anything leaves PeopleOS.'],
+                    ['title' => 'Classified', 'text' => 'Every fact is checked against your data boundary before anything leaves HumIQ.'],
                     ['title' => 'Answered with sources', 'text' => 'The answer lists the facts it used and suggests next steps — a person decides.'],
                 ],
             ]),
             self::block('cta', ['heading' => 'See the assistants on your own data', 'text' => 'A walkthrough shaped around your policies.', 'primary_label' => 'Book a demo', 'primary_url' => '/contact', 'secondary_label' => '', 'secondary_url' => '']),
-        ], 'AI for HR', 'PeopleOS AI: assistants with sources, a payroll auditor and plain-English search, inside a data boundary you control.');
+        ], 'AI for HR', 'HumIQ AI: assistants with sources, a payroll auditor and plain-English search, inside a data boundary you control.');
     }
 
     private static function toolsOverview(): array
@@ -609,7 +610,7 @@ final class SiteDefaults
             ]),
             self::block('features', ['eyebrow' => 'Letter generators', 'heading' => 'HR letters', 'text' => 'Fill in the details, then copy, print or save as PDF.', 'columns' => '4', 'tone' => 'light', 'items' => $letters]),
             self::block('features', ['eyebrow' => 'Calculators', 'heading' => 'Pay calculators', 'text' => 'Quick estimates with the working shown.', 'columns' => '4', 'tone' => 'tint', 'items' => $calculators]),
-            self::block('cta', ['heading' => 'Letters for every employee, automatically', 'text' => 'PeopleOS fills letters from employee records, routes them for approval and keeps a copy on the profile.', 'primary_label' => 'See core HR', 'primary_url' => '/product/core-hr', 'secondary_label' => 'Book a demo', 'secondary_url' => '/contact']),
+            self::block('cta', ['heading' => 'Letters for every employee, automatically', 'text' => 'HumIQ fills letters from employee records, routes them for approval and keeps a copy on the profile.', 'primary_label' => 'See core HR', 'primary_url' => '/product/core-hr', 'secondary_label' => 'Book a demo', 'secondary_url' => '/contact']),
         ], 'Free HR tools', 'Free HR letter generators and pay calculators: offer, appointment, experience and relieving letters; income tax, PF, statutory bonus, gratuity, CTC, leave encashment and notice period calculators.');
     }
 
@@ -621,7 +622,7 @@ final class SiteDefaults
                 'eyebrow' => 'Free HR tool', 'heading' => $letter['title'], 'text' => $letter['intro'], 'template' => $letter['template'],
             ]),
             self::block('cta', [
-                'heading' => 'Generate letters for everyone at once', 'text' => 'In PeopleOS, letters fill themselves from employee records, go for approval and are filed on the profile.',
+                'heading' => 'Generate letters for everyone at once', 'text' => 'In HumIQ, letters fill themselves from employee records, go for approval and are filed on the profile.',
                 'primary_label' => 'See the letter studio', 'primary_url' => '/product/core-hr', 'secondary_label' => 'All free tools', 'secondary_url' => '/tools',
             ]),
         ], $letter['title'], $letter['intro']);
@@ -638,11 +639,11 @@ final class SiteDefaults
                 // Owner, 2026-11-29: the rules in force unless an administrator sets the figures on the page.
                 'income_tax' => ['figures' => 'rules'],
                 'pf' => ['figures' => 'rules', 'interest_rate' => (string) CalculatorRules::PF_INTEREST_RATE],
-                'bonus' => ['figures' => 'rules', 'wages' => 'peopleos'],
+                'bonus' => ['figures' => 'rules', 'wages' => 'humiq'],
                 default => [],
             }),
             self::block('cta', [
-                'heading' => 'Let payroll do the maths', 'text' => 'PeopleOS works these out from real records inside every payroll run and settlement.',
+                'heading' => 'Let payroll do the maths', 'text' => 'HumIQ works these out from real records inside every payroll run and settlement.',
                 'primary_label' => 'See payroll', 'primary_url' => '/product/payroll', 'secondary_label' => 'All free tools', 'secondary_url' => '/tools',
             ]),
         ], $calculator['title'], $calculator['intro']);
@@ -668,7 +669,7 @@ final class SiteDefaults
                 'visual' => 'orbit', 'tone' => 'ink', 'chips' => [],
             ]),
             self::block('features', [
-                'eyebrow' => 'Where PeopleOS helps', 'heading' => 'The modules that matter most', 'text' => '',
+                'eyebrow' => 'Where HumIQ helps', 'heading' => 'The modules that matter most', 'text' => '',
                 'columns' => count($items) % 3 === 0 ? '3' : '2', 'tone' => 'light', 'items' => $items,
             ]),
             self::block('cta', [

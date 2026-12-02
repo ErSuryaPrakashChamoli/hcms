@@ -228,7 +228,7 @@ final class CompensationCycles
                         }
                     }
                 })
-                ->whereHas('employee', fn ($q) => $q->withoutGlobalScope(AccessScope::class)->whereIn('lifecycle_state', config('peopleos.compensation.lifecycle.cycles', []))
+                ->whereHas('employee', fn ($q) => $q->withoutGlobalScope(AccessScope::class)->whereIn('lifecycle_state', config('humiq.compensation.lifecycle.cycles', []))
                     ->when($this->scopes->isScoped($actor), fn ($q) => $q->whereIn('id', $this->scopes->employeeKeys($actor))))
                 ->distinct()->count('employee_id');
             if ($count > 0) {
@@ -257,7 +257,7 @@ final class CompensationCycles
                 throw new CompensationRuleViolation("A compensation cycle needs {$field}.");
             }
         }
-        if (! array_key_exists($data['cycle_type'], config('peopleos.compensation.cycle_types', []))) {
+        if (! array_key_exists($data['cycle_type'], config('humiq.compensation.cycle_types', []))) {
             throw new CompensationRuleViolation("Unknown cycle type [{$data['cycle_type']}].");
         }
         if (CompensationCycle::query()->withoutGlobalScope(AccessScope::class)->where('code', strtoupper(trim((string) $data['code'])))->exists()) {
@@ -324,7 +324,7 @@ final class CompensationCycles
                     // A line a compensation rule refuses is skipped and reported; the other lines are still proposed.
                     DB::transaction(function () use ($cycle, $employee, $row, $result, $proposed, $date, $actor) {
                         $change = $this->changes->propose($employee, [
-                            'change_type' => config("peopleos.compensation.cycle_types.{$cycle->cycle_type}.change_type", 'annual_increment'),
+                            'change_type' => config("humiq.compensation.cycle_types.{$cycle->cycle_type}.change_type", 'annual_increment'),
                             'effective_from' => $date->toDateString(), 'salary_structure_id' => $row->structureId, 'ctc_annual' => $proposed,
                             'currency' => $row->currency, 'pay_frequency' => $row->payFrequency, 'component_values' => $row->componentValues,
                             'variable_target_annual' => $row->variableTargetAnnual,
@@ -487,7 +487,7 @@ final class CompensationCycles
         $this->calculator->applyPopulation($cycle, $positions, $employees);
 
         return $employees->whereIn('id', $positions)
-            ->whereIn('lifecycle_state', config('peopleos.compensation.lifecycle.cycles', []))
+            ->whereIn('lifecycle_state', config('humiq.compensation.lifecycle.cycles', []))
             ->when($this->scopes->isScoped($actor), fn ($q) => $q->whereIn('id', $this->scopes->employeeKeys($actor)))
             ->orderBy('id')->get()->keyBy('id');
     }

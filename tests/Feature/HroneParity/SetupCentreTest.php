@@ -28,14 +28,18 @@ beforeEach(function () {
 });
 
 it('declares only settings that exist, with a known type, and links that resolve to classes', function () {
-    $defaults = config('peopleos.settings');
-    foreach (config('peopleos_setup.modules') as $key => $module) {
+    $defaults = config('humiq.settings');
+    foreach (config('humiq_setup.modules') as $key => $module) {
         foreach ($module['settings'] as $setting) {
             expect(array_key_exists($setting['key'], $defaults))->toBeTrue("{$key}: {$setting['key']} has no default")
-                ->and($setting['type'])->toBeIn(['boolean', 'number', 'text', 'textarea', 'select', 'multiselect', 'roles', 'date', 'matrix', 'file']);
+                ->and($setting['type'])->toBeIn(['boolean', 'number', 'text', 'textarea', 'select', 'radio', 'multiselect', 'roles', 'date', 'matrix', 'file']);
+            // A conditional setting depends on another setting of the same module.
+            foreach (array_keys((array) ($setting['visible_when'] ?? [])) as $other) {
+                expect(collect($module['settings'])->pluck('key'))->toContain($other);
+            }
         }
         foreach ($module['policy_types'] as $type) {
-            expect(config("peopleos.policies.types.{$type}"))->not->toBeNull("{$key}: policy type {$type}");
+            expect(config("humiq.policies.types.{$type}"))->not->toBeNull("{$key}: policy type {$type}");
         }
         foreach ($module['links'] as $link) {
             expect(class_exists($link['target']))->toBeTrue("{$key}: {$link['target']}");
@@ -61,7 +65,7 @@ it('saves only changed settings, validates them, and keeps every change audited'
 
 it('renders every module of the Setup centre and its new configuration screens', function () {
     $page = Livewire::test(SetupCentre::class)->assertOk()->assertSee('Core HR')->assertSee('Time office');
-    foreach (array_keys(config('peopleos_setup.modules')) as $module) {
+    foreach (array_keys(config('humiq_setup.modules')) as $module) {
         $page->call('selectModule', $module)->assertOk()->assertSet('module', $module);
     }
     $page->call('selectModule', 'time_office')->assertSee('Short leave policy')->assertSee('Check-in policy')->assertSee('Shift roster');

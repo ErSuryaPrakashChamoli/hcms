@@ -60,7 +60,7 @@ function lut(?string $to = null): array
 function quoteOr(TaxParty $supplier, TaxParty $customer, string $currency = 'USD', ?string $day = null): TaxQuote|string
 {
     try {
-        return app(TaxEngine::class)->quote(new TaxContext($supplier, $customer, 'peopleos.subscription', $day ?? now()->toDateString(), Currency::of($currency)));
+        return app(TaxEngine::class)->quote(new TaxContext($supplier, $customer, 'humiq.subscription', $day ?? now()->toDateString(), Currency::of($currency)));
     } catch (TaxUnavailableException $e) {
         return $e->reasonCode;
     }
@@ -75,7 +75,7 @@ function shippedDatasetWithSac(User $maker, User $checker): TaxRule
     }
     $rules = app(TaxRules::class);
     $v1 = TaxRule::query()->where(['regime' => TaxRegime::InGst, 'country' => 'IN'])->sole();
-    $v2 = $rules->draft(TaxRegime::InGst, 'IN', null, 'peopleos.subscription', now()->toDateString(), $v1->outcomes, 'half_up', ['sac' => '000000'], 'SAC confirmed by the (fictional) adviser', $maker,
+    $v2 = $rules->draft(TaxRegime::InGst, 'IN', null, 'humiq.subscription', now()->toDateString(), $v1->outcomes, 'half_up', ['sac' => '000000'], 'SAC confirmed by the (fictional) adviser', $maker,
         ['rule_code' => 'IN-GST-TEST-18', 'source' => $v1->source, 'source_reference' => $v1->source_reference, 'source_url' => $v1->source_url]);
     $rules->submit($v2, 'Review please', $maker);
 
@@ -107,16 +107,16 @@ it('ships the current statutory values as data: loaded pending by one operator, 
         ->and(fn () => $this->dataset->activate('2026.10', 'TEST-VERIFY-AGAIN', $this->checker))->toThrow(RuntimeException::class, 'already verified');   // once
     $status = $this->dataset->status('2026.10');
     expect([$status['shipped_rules'], $status['rules'], $status['verified'], $status['pending'], $status['parameters_approved']])->toBe([36, 36, 35, 1, 1])
-        ->and($status['pending_items'][0]['key'])->toBe('GR.VAT.peopleos-subscription');
+        ->and($status['pending_items'][0]['key'])->toBe('GR.VAT.humiq-subscription');
 
     $rule = fn (string $key) => TaxRule::query()->where('dataset_key', $key)->sole();
-    expect($this->rules->state($rule('IN.GST.peopleos-subscription')))->toBe(TaxRuleState::Current)
-        ->and($this->rules->state($rule('GR.VAT.peopleos-subscription')))->toBe(TaxRuleState::PendingVerification)
-        ->and($this->rules->state($rule('US.CA.SALES.peopleos-subscription')))->toBe(TaxRuleState::Current)
-        ->and($this->rules->state($rule('US.CA.SALES.peopleos-subscription.2027')))->toBe(TaxRuleState::Scheduled)
-        ->and($rule('IN.GST.peopleos-subscription')->outcome('inter_state')['components'][0]->rate)->toBe('18')
-        ->and($rule('IN.GST.peopleos-subscription')->source_url)->toStartWith('https://')
-        ->and($rule('IN.GST.peopleos-subscription')->verified_by)->toBe($this->checker->id)
+    expect($this->rules->state($rule('IN.GST.humiq-subscription')))->toBe(TaxRuleState::Current)
+        ->and($this->rules->state($rule('GR.VAT.humiq-subscription')))->toBe(TaxRuleState::PendingVerification)
+        ->and($this->rules->state($rule('US.CA.SALES.humiq-subscription')))->toBe(TaxRuleState::Current)
+        ->and($this->rules->state($rule('US.CA.SALES.humiq-subscription.2027')))->toBe(TaxRuleState::Scheduled)
+        ->and($rule('IN.GST.humiq-subscription')->outcome('inter_state')['components'][0]->rate)->toBe('18')
+        ->and($rule('IN.GST.humiq-subscription')->source_url)->toStartWith('https://')
+        ->and($rule('IN.GST.humiq-subscription')->verified_by)->toBe($this->checker->id)
         ->and(app(CommercialConfiguration::class)->value(ConfigurationKey::InvoiceNumberMaxLength, 'IN'))->toBe(16)
         ->and(app(TaxEngine::class)->status('IN'))->toBe(JurisdictionStatus::Configured)
         ->and(app(TaxEngine::class)->status('JP'))->toBe(JurisdictionStatus::NotSupported);
@@ -225,12 +225,12 @@ it('keeps US sales tax state by state: dates per state, taxable share, registrat
     expect(quoteOr($texasPermit, customerParty('US', 'US-TX')))->toBe('PLACE_OF_SUPPLY_UNRESOLVED')       // no local jurisdiction recorded
         ->and(quoteOr($texasPermit, $austin))->toBe('TAX_CONFIGURATION_MISSING');                          // recorded, but no local rule: never the state rate alone
     try {
-        app(TaxEngine::class)->quote(new TaxContext($texasPermit, $austin, 'peopleos.subscription', now()->toDateString(), Currency::USD));
+        app(TaxEngine::class)->quote(new TaxContext($texasPermit, $austin, 'humiq.subscription', now()->toDateString(), Currency::USD));
     } catch (TaxUnavailableException $e) {
         expect($e->getMessage())->toContain('US-TX / TX-FICTIONAL-01');
     }
     // A fictional local rule (an operator would take it from a rate source): pending until verified, then its own leg on the same taxable share.
-    $local = $this->rules->draft(TaxRegime::UsSalesTax, 'US', 'US-TX', 'peopleos.subscription', now()->toDateString(),
+    $local = $this->rules->draft(TaxRegime::UsSalesTax, 'US', 'US-TX', 'humiq.subscription', now()->toDateString(),
         ['saas' => ['components' => [['type' => 'CITY', 'rate' => '1'], ['type' => 'COUNTY', 'rate' => '0.5']], 'treatment' => 'standard', 'taxable_percent' => '80']],
         'half_up', null, 'Fictional local rates for tests', $this->maker, ['locality' => 'tx-fictional-01', 'source' => 'Fictional', 'source_reference' => 'Test only']);
     $this->rules->submit($local, 'Review please', $this->maker);
@@ -240,7 +240,7 @@ it('keeps US sales tax state by state: dates per state, taxable share, registrat
     expect(array_map(fn ($l) => [$l->role, $l->rule->locality, array_map(fn ($c) => "{$c->type} {$c->rate}", $l->components)], $quote->legs()))
         ->toBe([['supplier', '', []], ['destination', '', ['STATE 5']], ['destination_local', 'TX-FICTIONAL-01', ['CITY 0.8', 'COUNTY 0.4']]])
         ->and(quoteOr($texasPermit, customerParty('US', 'US-TX', locality: 'TX-FICTIONAL-02')))->toBe('TAX_CONFIGURATION_MISSING')   // another locality's rule never applies
-        ->and($this->rules->inForce(TaxRegime::UsSalesTax, 'US', 'US-TX', 'peopleos.subscription', now()->toDateString())->locality)->toBe('')   // nor as the state rule
+        ->and($this->rules->inForce(TaxRegime::UsSalesTax, 'US', 'US-TX', 'humiq.subscription', now()->toDateString())->locality)->toBe('')   // nor as the state rule
         ->and($this->rules->state($local->fresh()))->toBe(TaxRuleState::Current);
 
     // California: not taxable today; taxable from 1 January 2027 by the scheduled version (it activates on its date).
@@ -257,7 +257,7 @@ it('keeps US sales tax state by state: dates per state, taxable share, registrat
 it('lets a checker reject a pending rule, which then never applies, and limits invoice numbers by the shipped statutory length (statutory parameters)', function () {
     $this->dataset->load('2026.10', 'Load the shipped statutory values', $this->maker);
     $this->dataset->activate('2026.10', 'TEST-VERIFY-2026.10', $this->checker);
-    $greece = TaxRule::query()->where('dataset_key', 'GR.VAT.peopleos-subscription')->sole();
+    $greece = TaxRule::query()->where('dataset_key', 'GR.VAT.humiq-subscription')->sole();
     expect(fn () => $this->rules->reject($greece, 'I loaded it', $this->maker))->toThrow(RuntimeException::class);
     $this->rules->reject($greece, 'Rate not confirmed against a current source', $this->checker);
     expect([$greece->fresh()->status, $this->rules->state($greece->fresh())])->toBe([TaxRuleStatus::Rejected, TaxRuleState::Rejected])
@@ -276,7 +276,7 @@ it('never falls back to an older version when the current one expires, applies a
     expect(quoteOr(supplierParty([lut()]), $nevada))->toBe('TAX_CONFIGURATION_MISSING');            // no rule: never 0 %
 
     // A fictional operator rule (Nevada is not in the dataset): 10 % on 80 % of the price, from today, then a version that expires.
-    $draft = fn (string $from, ?string $to, string $rate) => $this->rules->draft(TaxRegime::UsSalesTax, 'US', 'US-NV', 'peopleos.subscription', $from,
+    $draft = fn (string $from, ?string $to, string $rate) => $this->rules->draft(TaxRegime::UsSalesTax, 'US', 'US-NV', 'humiq.subscription', $from,
         ['saas' => ['components' => [['type' => 'STATE', 'rate' => $rate]], 'treatment' => 'standard', 'taxable_percent' => '80']], 'half_up', null, 'Fictional test rule', $this->maker,
         ['effective_to' => $to, 'source' => 'Fictional', 'source_reference' => 'Test only', 'source_url' => 'https://example.test/nevada']);
     $verify = function (TaxRule $rule) {
@@ -298,7 +298,7 @@ it('never falls back to an older version when the current one expires, applies a
     }
 
     foreach (['javascript:alert(1)', 'http://example.test/plain', 'https://example.test/"><script>'] as $url) {
-        expect(fn () => $this->rules->draft(TaxRegime::UsSalesTax, 'US', 'US-NV', 'peopleos.subscription', '2027-01-01', ['saas' => [['type' => 'STATE', 'rate' => '1']]], 'half_up', null,
+        expect(fn () => $this->rules->draft(TaxRegime::UsSalesTax, 'US', 'US-NV', 'humiq.subscription', '2027-01-01', ['saas' => [['type' => 'STATE', 'rate' => '1']]], 'half_up', null,
             'Bad source', $this->maker, ['source_url' => $url]))->toThrow(RuntimeException::class, 'https://');
     }
 });
@@ -308,7 +308,7 @@ it('issues a US invoice with the state leg and the local leg of the customer\'s 
     supplierVersion('MARKEDGE-IN-TEST', ['legal_name' => 'Markedge Test Pvt Ltd', 'address_line1' => '1 Test Street', 'city' => 'Mumbai', 'country' => 'IN', 'subdivision' => 'IN-MH',
         'tax_id_type' => 'IN_GSTIN', 'tax_id_value' => fictionalGstin('27'),
         'registrations' => [lut(), ['type' => 'US_STATE:US-TX', 'reference' => 'FICTIONAL-TX', 'valid_from' => '2026-01-01', 'valid_to' => null]]], now()->toDateString(), $this->maker, $this->checker);
-    $local = $this->rules->draft(TaxRegime::UsSalesTax, 'US', 'US-TX', 'peopleos.subscription', now()->toDateString(),
+    $local = $this->rules->draft(TaxRegime::UsSalesTax, 'US', 'US-TX', 'humiq.subscription', now()->toDateString(),
         ['saas' => ['components' => [['type' => 'CITY', 'rate' => '1'], ['type' => 'COUNTY', 'rate' => '0.5']], 'treatment' => 'standard', 'taxable_percent' => '80']],
         'half_up', null, 'Fictional local rates for tests', $this->maker, ['locality' => 'TX-FICTIONAL-01', 'source' => 'Fictional', 'source_reference' => 'Test only']);
     $this->rules->submit($local, 'Review please', $this->maker);
@@ -330,7 +330,7 @@ it('issues a US invoice with the state leg and the local leg of the customer\'s 
 
 it('keeps each loaded rule\'s statutory notes and the dataset\'s verification record with it (QA audit 2026-11-12)', function () {
     $this->dataset->load('2026.10', 'Load the shipped statutory values', $this->maker);
-    $shipped = collect(json_decode((string) file_get_contents(base_path('database/data/statutory/peopleos-statutory-2026.10.json')), true)['tax_rules'])->keyBy('key');
+    $shipped = collect(json_decode((string) file_get_contents(base_path('database/data/statutory/humiq-statutory-2026.10.json')), true)['tax_rules'])->keyBy('key');
     $rules = TaxRule::query()->where('dataset_version', '2026.10')->get();
 
     expect($rules)->toHaveCount($shipped->count());

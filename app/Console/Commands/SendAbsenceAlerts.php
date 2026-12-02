@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
  */
 class SendAbsenceAlerts extends Command
 {
-    protected $signature = 'peopleos:attendance:absence-alerts {--date= : Check up to this day (default yesterday)} {--tenant=}';
+    protected $signature = 'humiq:attendance:absence-alerts {--date= : Check up to this day (default yesterday)} {--tenant=}';
 
     protected $description = 'Raise absenteeism alerts for employees absent N working days in a row';
 

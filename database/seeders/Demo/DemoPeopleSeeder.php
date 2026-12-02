@@ -195,7 +195,7 @@ class DemoPeopleSeeder extends Seeder
         $by = fn (string $email) => Employee::query()->where('work_email', $email)->first();
         $team = array_filter(['priya' => $by('priya.nair@demo.local'), 'rahul' => $by('rahul.sharma@demo.local'), 'rohan' => $by('rohan.pillai@demo.local'), 'leela' => $by('leela.chandran@demo.local')]);
         // Balances come from the leave domain's own accrual run (as the scheduler would), not from direct writes.
-        rescue(fn () => Artisan::call('peopleos:leave:accrue', ['--tenant' => app(TenantContext::class)->current()?->slug]), null, true);
+        rescue(fn () => Artisan::call('humiq:leave:accrue', ['--tenant' => app(TenantContext::class)->current()?->slug]), null, true);
         $monday = now()->next('Monday');
         $friday = now()->next('Friday');
         foreach ([
@@ -209,7 +209,7 @@ class DemoPeopleSeeder extends Seeder
         try {
             if (isset($team['leela']) && ! $team['leela']->attendanceRegularisations()->where('status', 'pending')->exists()) {
                 $day = now()->subWeekdays(3);
-                app(Regularisations::class)->request($team['leela'], $day->toDateString(), array_key_first(config('peopleos.attendance.regularisation_types')), 'Badge reader was down at the main gate',
+                app(Regularisations::class)->request($team['leela'], $day->toDateString(), array_key_first(config('humiq.attendance.regularisation_types')), 'Badge reader was down at the main gate',
                     $day->copy()->setTime(9, 5)->toDateTimeString(), $day->copy()->setTime(18, 20)->toDateTimeString(), $team['leela']->user);
             }
         } catch (Throwable $e) {
@@ -304,7 +304,7 @@ class DemoPeopleSeeder extends Seeder
         }
         try {
             if (! $rahul->attendanceRegularisations()->where('status', 'pending')->exists()) {
-                app(Regularisations::class)->request($rahul, now()->subDays(2)->toDateString(), array_key_first(config('peopleos.attendance.regularisation_types')), 'Forgot to punch out after the release call',
+                app(Regularisations::class)->request($rahul, now()->subDays(2)->toDateString(), array_key_first(config('humiq.attendance.regularisation_types')), 'Forgot to punch out after the release call',
                     now()->subDays(2)->setTime(9, 30)->toDateTimeString(), now()->subDays(2)->setTime(19, 10)->toDateTimeString(), $rahul->user);
             }
         } catch (Throwable $e) {

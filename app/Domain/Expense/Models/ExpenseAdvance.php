@@ -66,7 +66,7 @@ class ExpenseAdvance extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'attachments'];
+        return [...config('humiq.audit.ignored_attributes', []), 'attachments'];
     }
 
     /** The amount the advance is for in the base currency: the approved amount once decided. */

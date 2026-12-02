@@ -1,6 +1,6 @@
 # Indian professional tax (PT) on salaried employees: state-by-state, as of 28 Nov 2026
 
-Researched 28 Nov 2026 for the PeopleOS payroll engine. No repository file was edited.
+Researched 28 Nov 2026 for the HumIQ payroll engine. No repository file was edited.
 
 Baselines compared:
 - `database/data/compliance/reports/in.php`, the `states.*.pt` entries, reviewed 27 Oct 2026.

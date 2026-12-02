@@ -18,7 +18,7 @@ final class ProviderRegistry
     public function all(): array
     {
         $providers = ['manual' => app(ManualBankTransferProvider::class)];
-        if ((bool) config('peopleos.billing.sandbox.enabled', false) && ! app()->environment('production')) {
+        if ((bool) config('humiq.billing.sandbox.enabled', false) && ! app()->environment('production')) {
             $providers['sandbox'] = app(SandboxProvider::class);
         }
         if (RazorpayProvider::testKeysConfigured()) {

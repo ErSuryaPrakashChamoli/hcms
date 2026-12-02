@@ -84,7 +84,7 @@ class DocumentsRelationManager extends RelationManager
                             ->orderBy('name')->get()))->searchable()->live(),
                         DocumentUploadHint::make(),
                         TextInput::make('title')->maxLength(255)->helperText('Defaults to the document type name.'),
-                        FileUpload::make('file')->required()->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(config('peopleos.documents.max_kb'))
+                        FileUpload::make('file')->required()->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(config('humiq.documents.max_kb'))
                             ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
                             // The file keeps the name it had on the uploader's computer (not the staging name).
                             ->storeFileNamesIn('file_name'),

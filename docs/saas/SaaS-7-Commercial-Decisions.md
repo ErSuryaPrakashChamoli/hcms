@@ -72,7 +72,7 @@ Each decision below follows the same structure. B-4, B-5 and B-7 to B-16 are ana
 | | |
 |---|---|
 | SaaS.7 supports | `PricingBasis`: `flat` and `per_active_employee` (representable); one basis per price; unit amount per market and interval |
-| Decision required | Which pricing metric PeopleOS sells on, per plan |
+| Decision required | Which pricing metric HumIQ sells on, per plan |
 | Depends on it | The billing calculation (amount = unit amount × quantity), the meaning of a "price", invoice line descriptions, and whether billable-quantity measurement (B-2) is needed at all |
 | Decision type | **BUSINESS** |
 
@@ -89,7 +89,7 @@ Options, judged on the criteria given:
 **Recommendation:** **per active employee per month (PEPM)**, with an optional **minimum billable quantity** per plan version and market (a contract floor that protects small tenants' cost-to-serve; its value is part of B-4).
 
 Reasons:
-- PeopleOS's value grows with the people it manages; per-seat pricing would make self-service a cost.
+- HumIQ's value grows with the people it manages; per-seat pricing would make self-service a cost.
 - PEPM is the established metric for HCM and payroll in India and internationally.
 - The architecture already measures exactly this unit (`BillableUnits::activeEmployees()`, SaaS.3).
 
@@ -121,7 +121,7 @@ Options for the number on the invoice:
 
 **Recommendation:** **monthly peak employed count**, computed from lifecycle history. The invoice line freezes the quantity together with its evidence: the day of the peak and the employee ids counted, kept as an audit snapshot. A later back-dated HR correction therefore never silently changes a billed quantity; a correction goes through a credit or debit note (B-12). For annual prepaid terms (B-3), **committed quantity + monthly true-up on peak above the commitment**.
 
-**Lifecycle mapping.** PeopleOS's lifecycle states are mapped to billing explicitly, not the other way round: the HR lifecycle never changes because of billing.
+**Lifecycle mapping.** HumIQ's lifecycle states are mapped to billing explicitly, not the other way round: the HR lifecycle never changes because of billing.
 
 | Situation | Counted? | Reason |
 |---|---|---|
@@ -182,7 +182,7 @@ Alternatives:
 | | |
 |---|---|
 | SaaS.7 supports | A zero amount is representable; SaaS.6 trials have explicit dates; no free plan exists |
-| Decision required | Whether PeopleOS offers a permanent free plan, a limited free tier, or trials only |
+| Decision required | Whether HumIQ offers a permanent free plan, a limited free tier, or trials only |
 | Depends on it | Plan content and limits (SaaS.4/5), conversion flow (SaaS.6/SaaS.8), support load, and billing (zero-amount invoices or none) |
 | Decision type | **BUSINESS** |
 
@@ -249,7 +249,7 @@ All five share the same plan catalogue, entitlement engine, subscription model, 
 | | |
 |---|---|
 | SaaS.7 supports | Versioned supplier profiles per entity code (legal name, address, country, subdivision, tax registration), one entity per market, multiple entities supported. None is configured. Nothing names any company in code |
-| Decision required | The legal entity that issues PeopleOS invoices (PeopleOS is a **Markedge Technologies** product; the exact legal name and form, e.g. Pvt Ltd or LLP, must come from the entity's records), its registered address, country and state, GSTIN(s), any foreign registrations, and which entity sells in which market |
+| Decision required | The legal entity that issues HumIQ invoices (HumIQ is a **Markedge Technologies** product; the exact legal name and form, e.g. Pvt Ltd or LLP, must come from the entity's records), its registered address, country and state, GSTIN(s), any foreign registrations, and which entity sells in which market |
 | Depends on it | Invoice issuer and snapshot, the GST determination (the supplier's state decides intra- vs inter-state), number series, and provider onboarding (merchant KYC needs the same entity) |
 | Decision type | **LEGAL** |
 | Recommendation | One Indian entity sells in India. The architecture already allows a different entity per foreign market later |
@@ -273,7 +273,7 @@ Checklist (each item's status). Items marked **[for adviser]** are context, not 
 
 | Item | Status | Note for the adviser |
 |---|---|---|
-| GST rate for PeopleOS subscriptions | PENDING TAX ADVISER | Software/SaaS is commonly charged at the standard services rate **[for adviser]**; no rate is configured |
+| GST rate for HumIQ subscriptions | PENDING TAX ADVISER | Software/SaaS is commonly charged at the standard services rate **[for adviser]**; no rate is configured |
 | SAC code | PENDING TAX ADVISER | Candidates often discussed for SaaS: 998314 / 998315 / 997331 **[for adviser]** |
 | Place of supply | PENDING TAX ADVISER | Implemented as the recipient's state on record (GSTIN state if registered, billing address otherwise), pending confirmation |
 | B2B / B2C | PENDING TAX ADVISER | Both representable; B2C at launch is a business choice (§7) |
@@ -282,7 +282,7 @@ Checklist (each item's status). Items marked **[for adviser]** are context, not 
 | Inter-state (IGST) | PENDING TAX ADVISER | Implemented as an outcome |
 | Union territory without legislature (CGST + UTGST) | PENDING TAX ADVISER | Implemented as an outcome; UT list to confirm |
 | Export of services (zero-rated, LUT) | PENDING TAX ADVISER | **Now required** (international launch from the Indian entity). Refused today; needs LUT status, export conditions (e.g. receipt in convertible foreign exchange) and invoice wording **[for adviser]** |
-| INR value of foreign-currency invoices | PENDING TAX ADVISER | GST reporting of an export invoice in USD/GBP/EUR/AED needs an INR value at a prescribed rate and date **[for adviser]**; PeopleOS would snapshot rate, source and date on the invoice (see §12) |
+| INR value of foreign-currency invoices | PENDING TAX ADVISER | GST reporting of an export invoice in USD/GBP/EUR/AED needs an INR value at a prescribed rate and date **[for adviser]**; HumIQ would snapshot rate, source and date on the invoice (see §12) |
 | Foreign-side wording on export invoices | PENDING TAX ADVISER | E.g. reverse-charge statements for EU, UK and UAE business customers **[for adviser]** |
 | SEZ supplies | DEFERRED | Refused today (zero-rating conditions) |
 | Tax-exclusive / inclusive | PENDING TAX ADVISER | Recommendation: exclusive for B2B; the B2C display rules need confirmation |
@@ -360,7 +360,7 @@ Comparison (facts as reported in October 2026; confirm fees and terms at onboard
 | Recurring / subscriptions | Manual | Subscriptions with cards, UPI AutoPay, eNACH (RBI e-mandate rules) | Yes | Yes |
 | Webhooks | Not applicable | HMAC-signed | Signed with timestamp | Signed |
 | Refunds | Manual | API | API | Via the MoR |
-| Tax / invoice | PeopleOS invoices | PeopleOS invoices; Markedge remains the seller everywhere | PeopleOS invoices | **The MoR is the seller**: it issues the customer invoice and handles VAT/GST/sales tax; Markedge invoices the MoR. This changes ADR-0046's invoice-of-record for those markets (a new ADR) |
+| Tax / invoice | HumIQ invoices | HumIQ invoices; Markedge remains the seller everywhere | HumIQ invoices | **The MoR is the seller**: it issues the customer invoice and handles VAT/GST/sales tax; Markedge invoices the MoR. This changes ADR-0046's invoice-of-record for those markets (a new ADR) |
 | Settlement | INR bank account | INR | Account-dependent | Payout from the MoR |
 | Laravel integration | n/a | SDK and REST | Cashier / SDK | SDK / REST |
 | Fees | Bank charges | Domestic and international rates differ **[verify]** | **[verify]** | About 5 % + $0.50 per transaction as published ([review](https://fungies.io/paddle-review-2026)) **[verify]** |
@@ -565,8 +565,8 @@ The SaaS.7 completion pass implemented every approved decision. It changed no de
 |---|---|
 | B-1 | PEPM unit amount on price versions, with an optional `minimum_quantity`; flat prices stay representable but are never billed by the run |
 | B-2 | `BillableQuantity`: monthly peak employed count rebuilt from `employee_lifecycle_transitions`, frozen with its evidence on the billing period and the invoice line |
-| B-3 | `billing_periods` and `peopleos:billing:run` (drafts only; scheduled only when enabled): monthly in arrears, annual in advance on the commitment, monthly true-up; calendar anchoring; proration B; trials not billed, grace billed |
-| B-5 | Billing profiles refuse B2C customers (`peopleos.billing.b2b_only`, on by default); prices stay tax-exclusive |
+| B-3 | `billing_periods` and `humiq:billing:run` (drafts only; scheduled only when enabled): monthly in arrears, annual in advance on the commitment, monthly true-up; calendar anchoring; proration B; trials not billed, grace billed |
+| B-5 | Billing profiles refuse B2C customers (`humiq.billing.b2b_only`, on by default); prices stay tax-exclusive |
 | B-6 | No change (trials are not billed) |
 | B-10 | Bank transfers (existing) and a `RazorpayProvider` adapter in **test mode only** (`rzp_test_` keys, never production) |
 | B-11 | Net 15 default due date; operator-declared customer TDS (amount due = total − credit notes − TDS; partially paid only while the certificate is pending); every other short or over payment stays an exception |
@@ -586,7 +586,7 @@ The SaaS.7 configuration pass made every commercial value data: prices, customer
 | Kind | Where it lives | Who changes it |
 |---|---|---|
 | Statute (tax rates, treatments, conditions, invoice-number length) | `tax_rules`, statutory `configuration_versions`; shipped as the statutory dataset with sources | One operator loads or drafts, another verifies |
-| Markedge policy (decisions B-3, B-5, B-11, B-15) | `configuration_versions` (company policy), shipped defaults in `config/peopleos.php` | One operator proposes from a date, another approves |
+| Markedge policy (decisions B-3, B-5, B-11, B-15) | `configuration_versions` (company policy), shipped defaults in `config/humiq.php` | One operator proposes from a date, another approves |
 | Customer contract | `negotiated_prices` and their versions, pinned as billing terms | One operator records and drafts, another publishes |
 
 **What each decision became in this pass:**

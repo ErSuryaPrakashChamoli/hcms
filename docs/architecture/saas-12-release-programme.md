@@ -10,7 +10,7 @@ loses the deletion and its proof, so a legitimately deleted tenant could come ba
 
 **Design.**
 - `DeletionRegister` (Offboarding/Services) writes each completed, certified deletion to
-  `deletion-register/<reference>.json` on `peopleos.offboarding.register_disk` (`PEOPLEOS_DELETION_REGISTER_DISK`).
+  `deletion-register/<reference>.json` on `humiq.offboarding.register_disk` (`HUMIQ_DELETION_REGISTER_DISK`).
   - The entry carries the signed certificate, its SHA-256 and the tenant's id and slug.
   - It is written once: a different entry under the same reference is refused.
   - `DeletionExecutor::finish` writes it after certification; a failure is logged and the offboarding tick retries it
@@ -41,11 +41,11 @@ loses the deletion and its proof, so a legitimately deleted tenant could come ba
   gates, maker-checker, cooling-off), linked to the original approval.
 
 **Entry points.**
-- `php artisan peopleos:deletions:reconcile [--contain] [--json]` (exit 1 while anything needs a person).
+- `php artisan humiq:deletions:reconcile [--contain] [--json]` (exit 1 while anything needs a person).
 - The offboarding tick (every 15 minutes): writes missing entries, contains.
 - Readiness: "Deletion register reconciled". FAIL in production while a resurrected tenant is operating, or while an
   entry is in doubt; WARN while one is contained or unregistered.
-- Validator: `PEOPLEOS_DELETION_REGISTER_DISK` is required when deletion is enabled, and must name a configured disk.
+- Validator: `HUMIQ_DELETION_REGISTER_DISK` is required when deletion is enabled, and must name a configured disk.
 
 **Conventions.**
 - The register disk is private and versioned (object lock where available), and it is backed up separately from the
@@ -55,7 +55,7 @@ loses the deletion and its proof, so a legitimately deleted tenant could come ba
 
 ## 2. System-role top-up on deploy
 
-**Problem.** `peopleos:sync-permissions` (deploy step) topped up system roles with `syncWithoutDetaching`. Tenants can
+**Problem.** `humiq:sync-permissions` (deploy step) topped up system roles with `syncWithoutDetaching`. Tenants can
 edit system-role permissions, so a deliberate removal came back, unaudited, at every deploy.
 
 **Design.**
@@ -73,7 +73,7 @@ audit trail shows each grant per tenant.
 
 | Rule | Where |
 |---|---|
-| `PEOPLEOS_DELETION_REGISTER_DISK` required with deletion; must be a configured disk | `ProductionConfigValidator::releaseGates` |
+| `HUMIQ_DELETION_REGISTER_DISK` required with deletion; must be a configured disk | `ProductionConfigValidator::releaseGates` |
 | `.env` not readable or writable by other accounts (`ENV_FILE_PERMISSIONS`); nothing checked without a file | `ProductionConfigValidator::operations` |
 | `storage/` and `bootstrap/cache` writable (`STORAGE_PERMISSIONS`) | `ProductionConfigValidator::operations` |
 | Showcase seeders refuse production whatever the database is called | `UxShowcaseSeeder`, `UxShowcaseNotificationsSeeder` |

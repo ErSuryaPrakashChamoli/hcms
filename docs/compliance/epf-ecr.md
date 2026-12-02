@@ -11,7 +11,7 @@ v3.0 (employer portal):
 - Return filing and payment are **separate steps** ("Segregation of Return and Payment").
 - The portal applies **system-based validations** on upload and can compute damages and interest.
 - The ECR **format is unchanged** ("No change in the existing format of the ECR"); the portal's Help
-  File holds the field layout. PeopleOS has not retrieved that Help File.
+  File holds the field layout. HumIQ has not retrieved that Help File.
 - Return types:
   - **Regular** — active members for the wage month; contribution rate selected as 12% or 10%.
   - **Supplementary** — only members not in an earlier return of the month; several are allowed;
@@ -32,7 +32,7 @@ pay counts only above half of it. Worked out, that is the greater of the core an
 `wage_definition: code_wages` and the wages used. Months ending before 21 Nov 2025 keep the earnings marked PF
 applicable.
 
-## How PeopleOS builds it
+## How HumIQ builds it
 
 - One return per **establishment × wage month × kind** (plus a sequence for supplementary and
   revised returns), from **finalized** payroll only. The establishment of each payroll entry was

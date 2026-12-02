@@ -20,17 +20,17 @@ final class ServiceDeskDefaults
 {
     public function seed(): void
     {
-        foreach (config('peopleos.servicedesk.defaults', []) as $i => $row) {
+        foreach (config('humiq.servicedesk.defaults', []) as $i => $row) {
             TicketCategory::query()->firstOrCreate(['code' => $row['code']], $row + ['sort_order' => ($i + 1) * 10, 'status' => 'active']);
         }
-        foreach (config('peopleos.grievance.defaults', []) as $row) {
+        foreach (config('humiq.grievance.defaults', []) as $row) {
             GrievanceCategory::query()->firstOrCreate(['code' => $row['code']], $row + ['status' => 'active']);
         }
 
-        $sla = config('peopleos.servicedesk.sla_defaults');
+        $sla = config('humiq.servicedesk.sla_defaults');
         $policy = $sla ? ServiceSlaPolicy::query()->firstOrCreate(['code' => $sla['code']], collect($sla)->except('code')->all() + ['effective_from' => Carbon::today()->startOfYear()->toDateString(), 'status' => 'active']) : null;
 
-        foreach (config('peopleos.servicedesk.service_defaults', []) as $i => $row) {
+        foreach (config('humiq.servicedesk.service_defaults', []) as $i => $row) {
             if (ServiceDefinition::query()->where('code', $row['code'])->exists()) {
                 continue;
             }

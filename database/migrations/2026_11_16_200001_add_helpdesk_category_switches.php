@@ -13,14 +13,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('ticket_categories', function (Blueprint $table) {
-            $table->string('purpose', 32)->default('general')->after('description')->comment('peopleos.servicedesk.category_purposes');
+            $table->string('purpose', 32)->default('general')->after('description')->comment('humiq.servicedesk.category_purposes');
             $table->boolean('rca_required')->default(false)->after('purpose');
             $table->boolean('feedback_enabled')->default(true)->after('rca_required');
         });
 
         Schema::table('tickets', function (Blueprint $table) {
             $table->text('root_cause')->nullable()->after('resolution');
-            $table->string('root_cause_code', 48)->nullable()->after('root_cause')->comment('peopleos.servicedesk.root_causes');
+            $table->string('root_cause_code', 48)->nullable()->after('root_cause')->comment('humiq.servicedesk.root_causes');
         });
     }
 

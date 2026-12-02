@@ -85,7 +85,7 @@ final class ChangeManagerAction
             ]);
             $relationship->withAuditReason($reason)->save();
 
-            $typeLabel = config("peopleos.people.reporting_types.{$type}", $type);
+            $typeLabel = config("humiq.people.reporting_types.{$type}", $type);
             $before = $current?->manager()->first()?->auditLabel();
             $after = $manager->auditLabel();
 

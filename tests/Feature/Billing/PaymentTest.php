@@ -36,7 +36,7 @@ require_once __DIR__.'/BillingTestHelpers.php';
 
 beforeEach(function () {
     $this->travelTo('2027-04-01 09:00:00');
-    config(['peopleos.billing.sandbox.enabled' => true, 'peopleos.billing.sandbox.webhook_secret' => 'sandbox-test-secret-0123456789']);
+    config(['humiq.billing.sandbox.enabled' => true, 'humiq.billing.sandbox.webhook_secret' => 'sandbox-test-secret-0123456789']);
     $this->setup = indiaBilling();
     $this->operator = $this->setup['operator'];
     $this->tenant = provisionTenant('Alpha');
@@ -72,7 +72,7 @@ it('settles an invoice from a recorded bank transfer of the exact amount, and fl
         ->toBe(['amount_mismatch', 100000, 'currency_mismatch', 'USD', InvoiceStatus::Issued]);
 
     // B-13: an exception is written off (or accepted) only with a second operator's approval.
-    $request = $this->payments->requestExceptionResolution($short, 'write_off', 'Refunded by bank transfer outside PeopleOS', $this->operator);
+    $request = $this->payments->requestExceptionResolution($short, 'write_off', 'Refunded by bank transfer outside HumIQ', $this->operator);
     expect($short->fresh()->reconciliation_status)->toBe(ReconciliationStatus::Exception);
     approveAs($request);
     expect([$short->fresh()->reconciliation_status, $second->fresh()->status])->toBe([ReconciliationStatus::Resolved, InvoiceStatus::Issued])
@@ -137,10 +137,10 @@ it('resolves an event that arrives before its payment is known, through the sche
 
     $payment = $this->payments->initiate($this->invoice, 'sandbox', 'Link sent', $this->operator);
     expect($payment->provider_reference)->toBe($reference);
-    $this->artisan('peopleos:billing:provider-events')->assertSuccessful();
+    $this->artisan('humiq:billing:provider-events')->assertSuccessful();
     expect([PaymentProviderEvent::query()->sole()->status, PaymentProviderEvent::query()->sole()->resolved_tenant_id, $payment->fresh()->status, $this->invoice->fresh()->status])
         ->toBe([ProviderEventStatus::Applied, $this->tenant->id, PaymentStatus::Succeeded, InvoiceStatus::Paid]);
-    $this->artisan('peopleos:billing:provider-events')->assertSuccessful();                                            // idempotent
+    $this->artisan('humiq:billing:provider-events')->assertSuccessful();                                            // idempotent
     expect(AuditEvent::query()->withoutTenancy()->where('action', 'INVOICE_PAID')->count())->toBe(2);                   // one per chain, once
 });
 

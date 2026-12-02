@@ -111,11 +111,11 @@ it('answers UNKNOWN without a tenant, records nothing when switched off, and is 
     expect(app(Entitlements::class)->evaluate(Capability::Payroll)->reason)->toBe(R::NoTenantContext);
 
     actAsTenant($this->tenant);
-    config(['peopleos.entitlements.mode' => 'off']);
+    config(['humiq.entitlements.mode' => 'off']);
     expect(app(Entitlements::class)->observe(Capability::Payroll, 'test.off')->reason)->toBe(R::ShadowDisabled)
         ->and(shadowRows()->where('surface', 'test.off'))->toHaveCount(0);
 
-    config(['peopleos.entitlements.mode' => 'enforce']); // there is no enforcing mode: anything else is shadow
+    config(['humiq.entitlements.mode' => 'enforce']); // there is no enforcing mode: anything else is shadow
     expect(app(Entitlements::class)->mode())->toBe('shadow')
         ->and(app(Entitlements::class)->observe(Capability::Payroll, 'test.enforce')->enforced())->toBeFalse();
 });

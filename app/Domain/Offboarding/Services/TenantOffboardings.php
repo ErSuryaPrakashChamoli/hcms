@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * SaaS.9: a tenant's exit from PeopleOS, as one case.
+ * SaaS.9: a tenant's exit from HumIQ, as one case.
  *
  *   request (the tenant keeps working; exports can be generated) ── cancel
  *      │

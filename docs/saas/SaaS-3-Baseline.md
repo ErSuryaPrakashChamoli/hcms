@@ -15,7 +15,7 @@ Recorded on 6 October 2026, before any SaaS.3 code change.
 | Area | State at `71c5f7f` (verified) | Consequence for SaaS.3 |
 |---|---|---|
 | Commercial model | None. No plans, subscriptions, billing, entitlements or metering (SaaS.1 §2, SaaS.2 §20) | The engine must work with **no commercial configuration** and must not invent plans |
-| Feature flags | 8 keys in `peopleos.features`, rows in `tenant_features`, `FeatureFlags` (per-tenant cache plus request memo). Read in code: `ai.llm`, `ai.payroll_auditor`, `ai.workforce_intelligence`, `configuration.approval`, `audit.sensitive_access`; `ai.assistants`, `organisation.designer` and `security.mfa` are never read | Flags stay operational switches; analysed, not migrated (SaaS.3 report §29 analysis) |
+| Feature flags | 8 keys in `humiq.features`, rows in `tenant_features`, `FeatureFlags` (per-tenant cache plus request memo). Read in code: `ai.llm`, `ai.payroll_auditor`, `ai.workforce_intelligence`, `configuration.approval`, `audit.sensitive_access`; `ai.assistants`, `organisation.designer` and `security.mfa` are never read | Flags stay operational switches; analysed, not migrated (SaaS.3 report §29 analysis) |
 | `tenants.tier`, `region`, `trial_ends_at` | Persisted (SaaS.2), read by nothing | Not interpreted by the engine |
 | Permissions | 254 keys in 49 groups, 51 key prefixes; `User::permissionKeys()` cached per user; `Gate::before` for operators | Authorisation is untouched; capabilities map onto key prefixes for the future |
 | API scopes | 37 scopes on `AuthenticateApiKey` routes | Each scope maps to one capability |

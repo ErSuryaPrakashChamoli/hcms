@@ -11,7 +11,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 
 /**
  * Phase 14 (ADR-0014 addendum): an external value for a dimension (company, department, grade, …)
- * → the PeopleOS record. Without an explicit mapping the PeopleOS code is the default mapping. Enum
+ * → the HumIQ record. Without an explicit mapping the HumIQ code is the default mapping. Enum
  * or label equality is never assumed.
  */
 final class IntegrationMappings
@@ -30,7 +30,7 @@ final class IntegrationMappings
         }
 
         try {
-            return IntegrationMapping::query()->create(['integration_system_id' => $system->id, 'dimension' => $dimension, 'external_value' => $externalValue, 'peopleos_type' => $alias, 'peopleos_id' => $target->getKey()]);
+            return IntegrationMapping::query()->create(['integration_system_id' => $system->id, 'dimension' => $dimension, 'external_value' => $externalValue, 'humiq_type' => $alias, 'humiq_id' => $target->getKey()]);
         } catch (UniqueConstraintViolationException) {
             throw new IntegrationRejected('That external value is already mapped.', 'duplicate', 409);
         }
@@ -41,6 +41,6 @@ final class IntegrationMappings
         $this->entities->classFor($dimension);
         $mapping = IntegrationMapping::query()->where('integration_system_id', $system->id)->where('dimension', $dimension)->where('external_value', trim($externalValue))->where('status', 'active')->first();
 
-        return $mapping !== null ? $this->entities->find($mapping->peopleos_type, $mapping->peopleos_id) : $this->entities->findByCodeOrId($dimension, trim($externalValue));
+        return $mapping !== null ? $this->entities->find($mapping->humiq_type, $mapping->humiq_id) : $this->entities->findByCodeOrId($dimension, trim($externalValue));
     }
 }

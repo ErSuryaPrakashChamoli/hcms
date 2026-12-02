@@ -1,0 +1,111 @@
+[
+  {
+    "name": "client-onboarding/90-onb-04-duplicate-tenant-refused",
+    "file": "screenshots/client-onboarding/90-onb-04-duplicate-tenant-refused.png",
+    "captured_at": "2026-12-01T02:59:46.573Z",
+    "url": "/admin/tenants/create",
+    "http_status": 200,
+    "persona": "operator",
+    "user": "Markedge Platform Admin",
+    "role": "Platform operator",
+    "deck": [
+      4,
+      5,
+      7
+    ],
+    "workflow": "Tenant provisioning (operator): duplicate checks",
+    "screen": "Tenants › New tenant (validation)",
+    "action": "Start New tenant again with the same slug (and the same first administrator)",
+    "expected": "The wizard does not move on: northwind-retail-pvt-ltd is already used by Northwind Retail Pvt Ltd. Choose another slug.. Nothing is created",
+    "prereq": "Northwind Retail already provisioned",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Refused",
+        "x": 1482,
+        "y": 863,
+        "w": 600,
+        "h": 72
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "security-compliance/85-acc-06b-user-company-scope",
+    "file": "screenshots/security-compliance/85-acc-06b-user-company-scope.png",
+    "captured_at": "2026-12-01T02:59:56.805Z",
+    "url": "/admin/users/19/edit?auditHistoryRelationManagerPage=2",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      8,
+      9,
+      4
+    ],
+    "workflow": "Access scope",
+    "screen": "Users › Edit user › Access scope",
+    "action": "Open the user and its Access scope step",
+    "expected": "Companies = Northwind Retail: the user reaches only that company’s people and units; dimensions combine with AND",
+    "prereq": "User with an access scope (90-onboarding-h-access)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Companies",
+        "x": 858,
+        "y": 392,
+        "w": 124,
+        "h": 42
+      },
+      {
+        "n": "2",
+        "label": "Northwind Retail",
+        "x": 858,
+        "y": 434,
+        "w": 600,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "security-compliance/80-ins-11b-audit-integrity",
+    "file": "screenshots/security-compliance/80-ins-11b-audit-integrity.png",
+    "captured_at": "2026-12-01T03:00:09.696Z",
+    "url": "/admin/audit-events/01M8QM5TB0WCNDPTGRXSFMCHDH",
+    "http_status": 200,
+    "persona": "superadmin",
+    "user": "Demo Admin",
+    "role": "Tenant Super Admin",
+    "deck": [
+      9,
+      10,
+      12,
+      8
+    ],
+    "workflow": "Audit trail",
+    "screen": "Change history › event (integrity)",
+    "action": "Open one event",
+    "expected": "Who, when, where, the reason and the field-level before → after; each event is chained to the previous one (hash) and cannot be edited",
+    "prereq": "audit.view",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  }
+]

@@ -69,7 +69,7 @@ class ListTaxIncomeEntries extends PeopleListRecords
                 ->schema([
                     $employee,
                     Select::make('financial_year')->label('Financial year')->options($years)->default($fy->label(now()))->required(),
-                    Select::make('perquisite_type')->label('Type')->options(fn () => (array) config('peopleos.compliance.perquisite_types'))->searchable()->required(),
+                    Select::make('perquisite_type')->label('Type')->options(fn () => (array) config('humiq.compliance.perquisite_types'))->searchable()->required(),
                     TextInput::make('description')->required()->maxLength(255),
                     TextInput::make('value')->label('Value for the year')->numeric()->minValue(0.01)->required(),
                     TextInput::make('recovered')->label('Recovered from the employee')->numeric()->minValue(0)->default(0),

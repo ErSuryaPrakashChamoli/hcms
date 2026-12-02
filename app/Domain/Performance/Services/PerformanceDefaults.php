@@ -13,10 +13,10 @@ final class PerformanceDefaults
 {
     public function seed(): void
     {
-        $scale = config('peopleos.performance.defaults.rating_scale');
+        $scale = config('humiq.performance.defaults.rating_scale');
         RatingScale::query()->firstOrCreate(['code' => $scale['code']], ['name' => $scale['name'], 'levels' => $scale['levels'], 'is_default' => true, 'status' => 'active']);
 
-        foreach (config('peopleos.performance.defaults.competencies', []) as $row) {
+        foreach (config('humiq.performance.defaults.competencies', []) as $row) {
             Competency::query()->firstOrCreate(['code' => $row['code']], $row + ['status' => 'active']);
         }
 
@@ -32,7 +32,7 @@ final class PerformanceDefaults
     public function seedMasters(): int
     {
         $added = 0;
-        foreach ((array) config('peopleos.performance.defaults.lookups', []) as $kind => $rows) {
+        foreach ((array) config('humiq.performance.defaults.lookups', []) as $kind => $rows) {
             foreach (array_values($rows) as $i => $row) {
                 $lookup = PerformanceLookup::query()->firstOrCreate(['kind' => $kind, 'code' => strtoupper($row['code'])], [
                     'name' => $row['name'], 'description' => $row['description'] ?? null, 'is_system' => true, 'status' => 'active', 'sort_order' => ($i + 1) * 10,
@@ -42,7 +42,7 @@ final class PerformanceDefaults
         }
 
         $currency = app(CurrencyRates::class)->baseCurrency();
-        foreach ((array) config('peopleos.performance.defaults.units', []) as $row) {
+        foreach ((array) config('humiq.performance.defaults.units', []) as $row) {
             $code = strtoupper(str_replace('{currency}', $currency, $row['code']));
             $unit = PerformanceUnit::query()->firstOrCreate(['code' => $code], [
                 'name' => $row['name'], 'measure_type' => $row['measure_type'] ?? null, 'default_target' => $row['default_target'] ?? null,

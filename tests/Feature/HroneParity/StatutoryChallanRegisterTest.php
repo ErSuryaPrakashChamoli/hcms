@@ -226,7 +226,7 @@ it('allocates a TDS challan per employee from finalized payroll only, never more
     $first = StatutoryChallan::query()->sole();
     expect($first->statute)->toBe('tds')->and($first->establishment_id)->toBeNull()->and($first->legal_entity_id)->toBe($this->entity->id)
         ->and((float) $first->amount)->toBe($withPan)->and((float) $first->interest)->toBe(150.0)->and($first->total())->toBe(round($withPan + 150, 2))
-        ->and($first->nature_of_payment)->toBe(config('peopleos.compliance.formats.TDS_FORM_138.section_code'))
+        ->and($first->nature_of_payment)->toBe(config('humiq.compliance.formats.TDS_FORM_138.section_code'))
         ->and($first->statutory_registration_id)->toBe(StatutoryRegistration::query()->where('registration_type', 'tan')->sole()->id)
         ->and(StatutoryChallanAllocation::query()->where('statutory_challan_id', $first->id)->pluck('employee_id')->all())->toBe([$this->withPan->id])
         ->and(AuditEvent::withoutTenancy()->where('entity_id', (string) $first->id)->where('action', 'ASSIGN')->value('metadata')['employee_ids'] ?? null)->toBe([$this->withPan->id]);

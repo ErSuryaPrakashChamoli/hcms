@@ -47,7 +47,7 @@ class ClearanceChecklistResource extends Resource
             Textarea::make('description')->maxLength(500)->columnSpanFull(),
             Repeater::make('items')->columnSpanFull()->columns(4)->minItems(1)->addActionLabel('Add an item')
                 ->schema([
-                    Select::make('stage')->options(collect(config('peopleos.exit.clearance_stages'))->map(fn ($s) => $s['name'])->all())->required()->native(false),
+                    Select::make('stage')->options(collect(config('humiq.exit.clearance_stages'))->map(fn ($s) => $s['name'])->all())->required()->native(false),
                     TextInput::make('item')->required()->maxLength(200),
                     TextInput::make('due_days')->label('Due (days before the last day)')->numeric()->minValue(0),
                     Toggle::make('mandatory')->default(true)->inline(false),

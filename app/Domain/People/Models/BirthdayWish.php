@@ -31,7 +31,7 @@ class BirthdayWish extends Model
     /** @return list<string> */
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'message', 'read_at'];
+        return [...config('humiq.audit.ignored_attributes', []), 'message', 'read_at'];
     }
 
     /** The person whose birthday it is. */

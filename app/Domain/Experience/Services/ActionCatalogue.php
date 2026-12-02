@@ -203,7 +203,7 @@ final class ActionCatalogue
                 fn () => $can('letter.issue') ? self::resource(LetterResource::class, ['action' => 'generate']) : null],
             ['invite_to_sign_in', 'workforce', 'Invite to sign in', 'Sign-ins from work e-mails, or reset links', 'Send login invitation', ['invite', 'login', 'password', 'access', 'sign in', 'activate'],
                 fn () => $bulk('employees.invite_users') || $bulk('employees.send_reset_links') ? self::resource(EmployeeResource::class, ['action' => 'bulkInvite']) : null],
-            ['suggest_improvement', 'workforce', 'Suggest a product improvement', 'Tell Markedge what PeopleOS should do better', 'Product enhancement request', ['feature request', 'product enhancement', 'suggestion', 'idea', 'improvement', 'feedback to markedge'],
+            ['suggest_improvement', 'workforce', 'Suggest a product improvement', 'Tell Markedge what HumIQ should do better', 'Product enhancement request', ['feature request', 'product enhancement', 'suggestion', 'idea', 'improvement', 'feedback to markedge'],
                 fn () => ProductIdeaResource::canAccess() && ProductIdeaResource::canCreate() ? ProductIdeaResource::suggestUrl() : null],
             ['resignation_for_employee', 'workforce', 'Resignation for an employee', 'Record a resignation and start the exit', 'Resignation request', ['resign', 'resignation', 'exit', 'separation', 'notice'],
                 $onBehalf('resignation')],

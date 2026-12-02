@@ -52,7 +52,7 @@ function bgvSigned(string $secret, string $body, ?int $timestamp = null, array $
 {
     $ts = (string) ($timestamp ?? now()->getTimestamp());
 
-    return ['X-PeopleOS-Timestamp' => $ts, 'X-PeopleOS-Signature' => Signature::sign($secret, $ts, $body)] + $extra;
+    return ['X-HumIQ-Timestamp' => $ts, 'X-HumIQ-Signature' => Signature::sign($secret, $ts, $body)] + $extra;
 }
 
 function bgvChecks(): array
@@ -75,7 +75,7 @@ it('1. applies results with a valid signature, audited, payload stored encrypted
 
 it('2–4. refuses an invalid signature, a missing signature and a modified body before touching any case', function () {
     $signed = bgvSigned($this->secret, $this->body);
-    bgvPost($this, $this->body, $this->key['plaintext'], ['X-PeopleOS-Timestamp' => $signed['X-PeopleOS-Timestamp'], 'X-PeopleOS-Signature' => 'sha256='.str_repeat('0', 64)])
+    bgvPost($this, $this->body, $this->key['plaintext'], ['X-HumIQ-Timestamp' => $signed['X-HumIQ-Timestamp'], 'X-HumIQ-Signature' => 'sha256='.str_repeat('0', 64)])
         ->assertStatus(401)->assertJsonPath('code', 'invalid_signature');
     bgvPost($this, $this->body, $this->key['plaintext'])->assertStatus(401);
     $tampered = str_replace('"address","status":"clear"', '"address","status":"failed"', $this->body);
@@ -165,9 +165,9 @@ it('never writes the callback payload, the signature or the secret to the logs',
     $handler = new TestHandler;
     Log::getLogger()->pushHandler($handler);
     $signed = bgvSigned($this->secret, $this->body);
-    bgvPost($this, $this->body, $this->key['plaintext'], ['X-PeopleOS-Timestamp' => $signed['X-PeopleOS-Timestamp'], 'X-PeopleOS-Signature' => 'sha256=bad']);
+    bgvPost($this, $this->body, $this->key['plaintext'], ['X-HumIQ-Timestamp' => $signed['X-HumIQ-Timestamp'], 'X-HumIQ-Signature' => 'sha256=bad']);
     bgvPost($this, $this->body, $this->key['plaintext'], $signed);
     $logged = collect($handler->getRecords())->map(fn ($r) => $r->message.json_encode($r->context))->implode("\n");
 
-    expect($logged)->not->toContain('Aadhaar')->not->toContain($this->secret)->not->toContain($signed['X-PeopleOS-Signature'])->not->toContain($this->key['plaintext']);
+    expect($logged)->not->toContain('Aadhaar')->not->toContain($this->secret)->not->toContain($signed['X-HumIQ-Signature'])->not->toContain($this->key['plaintext']);
 });

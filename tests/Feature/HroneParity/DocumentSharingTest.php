@@ -48,7 +48,7 @@ beforeEach(function () {
     $this->hr = tenantUser($this->tenant, ['document.share', 'document.view', 'employee.view', 'letter.view', 'letter.issue']);
     $this->actingAs($this->hr);
     Filament::getPanel('admin')->boot();
-    Storage::fake((string) config('peopleos.documents.disk'));
+    Storage::fake((string) config('humiq.documents.disk'));
     $this->type = DocumentType::query()->where('code', 'OFFER')->firstOrFail();
     $this->asha = employeeWithUser(null, ['document.own']);
     $this->ravi = employeeWithUser(null, ['document.own']);
@@ -90,11 +90,11 @@ function wo14Share(array $data, array $files, ?int $confirmed = null): DocumentS
 }
 
 it('keeps every default: the permission is declared and held by HR roles only, nothing is shared until someone does, the desk lists it only for sharers', function () {
-    expect(config('peopleos.permissions.document'))->toHaveKey('document.share')
-        ->and(config('peopleos.roles.hr-manager.permissions'))->toContain('document.share')
-        ->and(config('peopleos.roles.tenant-hr-admin.permissions'))->toContain('document.*')
-        ->and(config('peopleos.roles.employee.permissions'))->not->toContain('document.share')
-        ->and(config('peopleos.roles.hr-executive.permissions'))->not->toContain('document.share')
+    expect(config('humiq.permissions.document'))->toHaveKey('document.share')
+        ->and(config('humiq.roles.hr-manager.permissions'))->toContain('document.share')
+        ->and(config('humiq.roles.tenant-hr-admin.permissions'))->toContain('document.*')
+        ->and(config('humiq.roles.employee.permissions'))->not->toContain('document.share')
+        ->and(config('humiq.roles.hr-executive.permissions'))->not->toContain('document.share')
         ->and(DocumentShareBatch::query()->count())->toBe(0);
 
     // An ordinary upload is unchanged: pending verification, versions supersede, the upload event fires.
@@ -157,7 +157,7 @@ it('shares a zip mapped by a sheet: each employee gets their file, unknown codes
         ->and($batch->unused_files)->toBe(['extra.pdf'])
         // The files given were removed once the share had run; the shared files are employee documents.
         ->and($batch->source_path)->toBeNull()->and($batch->sheet_path)->toBeNull()
-        ->and(Storage::disk((string) config('peopleos.documents.disk'))->allFiles("tenants/{$this->tenant->id}/document-shares"))->toBe([]);
+        ->and(Storage::disk((string) config('humiq.documents.disk'))->allFiles("tenants/{$this->tenant->id}/document-shares"))->toBe([]);
 
     $asha = $items[0]->document;
     expect($asha->employee_id)->toBe($this->asha->id)->and($asha->document_type_id)->toBe($this->type->id)->and($asha->title)->toBe('Form 16 for 2025-26')
@@ -194,7 +194,7 @@ it('shares a zip mapped by a sheet: each employee gets their file, unknown codes
 });
 
 it('shares one common file with everyone chosen by the employee selection; pasted codes nobody has are listed', function () {
-    config(['peopleos.bulk.confirm_over' => 1]);
+    config(['humiq.bulk.confirm_over' => 1]);
     $file = UploadedFile::fake()->createWithContent('Holiday policy 2027.pdf', '%PDF-1.4 policy');
     $codes = ['mode' => 'common', 'selection' => ['source' => 'codes', 'codes' => $this->asha->employee_code.", NOPE-9\n".$this->ravi->employee_code]];
 
@@ -206,7 +206,7 @@ it('shares one common file with everyone chosen by the employee selection; paste
     expect($batch->status)->toBe('completed')->and($batch->mode)->toBe('common')->and($batch->shared)->toBe(2)->and($batch->failed)->toBe(1)
         ->and($items['NOPE-9']->reason)->toBe('No employee with this code in your access.')
         ->and($items[$this->asha->employee_code]->document->original_name)->toBe('Holiday policy 2027.pdf')
-        ->and(Storage::disk((string) config('peopleos.documents.disk'))->get($items[$this->ravi->employee_code]->document->path))->toBe('%PDF-1.4 policy')
+        ->and(Storage::disk((string) config('humiq.documents.disk'))->get($items[$this->ravi->employee_code]->document->path))->toBe('%PDF-1.4 policy')
         // Each employee has their own copy: unpublishing one never touches another's file.
         ->and($items[$this->asha->employee_code]->document->path)->not->toBe($items[$this->ravi->employee_code]->document->path);
 

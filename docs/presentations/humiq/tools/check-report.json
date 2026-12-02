@@ -1,0 +1,134 @@
+{
+  "01-HumIQ-Employee-User-Training.pptx": {
+    "slides": 72,
+    "pictures": 74,
+    "screenshot_placements": 74,
+    "slides_with_notes": 72,
+    "slides_without_notes": 0,
+    "conceptual_diagram_slides": 3,
+    "distorted": [],
+    "empty": [],
+    "size_mb": 7.0
+  },
+  "02-HumIQ-Manager-Self-Service-Training.pptx": {
+    "slides": 38,
+    "pictures": 34,
+    "screenshot_placements": 34,
+    "slides_with_notes": 38,
+    "slides_without_notes": 0,
+    "conceptual_diagram_slides": 2,
+    "distorted": [],
+    "empty": [],
+    "size_mb": 4.1
+  },
+  "03-HumIQ-HR-Administrator-Training.pptx": {
+    "slides": 135,
+    "pictures": 155,
+    "screenshot_placements": 155,
+    "slides_with_notes": 135,
+    "slides_without_notes": 0,
+    "conceptual_diagram_slides": 4,
+    "distorted": [],
+    "empty": [],
+    "size_mb": 16.7
+  },
+  "04-HumIQ-Client-Onboarding-and-Implementation-Playbook.pptx": {
+    "slides": 132,
+    "pictures": 105,
+    "screenshot_placements": 105,
+    "slides_with_notes": 132,
+    "slides_without_notes": 0,
+    "conceptual_diagram_slides": 3,
+    "distorted": [],
+    "empty": [],
+    "size_mb": 10.4
+  },
+  "05-HumIQ-Platform-Administrator-Training.pptx": {
+    "slides": 42,
+    "pictures": 36,
+    "screenshot_placements": 36,
+    "slides_with_notes": 42,
+    "slides_without_notes": 0,
+    "conceptual_diagram_slides": 1,
+    "distorted": [],
+    "empty": [],
+    "size_mb": 3.6
+  },
+  "06-Markedge-Internal-HumIQ-Operations.pptx": {
+    "slides": 25,
+    "pictures": 19,
+    "screenshot_placements": 19,
+    "slides_with_notes": 25,
+    "slides_without_notes": 0,
+    "conceptual_diagram_slides": 1,
+    "distorted": [],
+    "empty": [],
+    "size_mb": 2.3
+  },
+  "07-HumIQ-Troubleshooting-and-Support-Playbook.pptx": {
+    "slides": 49,
+    "pictures": 27,
+    "screenshot_placements": 27,
+    "slides_with_notes": 49,
+    "slides_without_notes": 0,
+    "conceptual_diagram_slides": 1,
+    "distorted": [],
+    "empty": [],
+    "size_mb": 2.9
+  },
+  "08-HumIQ-Security-Governance-and-Compliance.pptx": {
+    "slides": 43,
+    "pictures": 35,
+    "screenshot_placements": 35,
+    "slides_with_notes": 43,
+    "slides_without_notes": 0,
+    "conceptual_diagram_slides": 2,
+    "distorted": [],
+    "empty": [],
+    "size_mb": 3.8
+  },
+  "09-HumIQ-Executive-and-Client-Demo.pptx": {
+    "slides": 31,
+    "pictures": 26,
+    "screenshot_placements": 26,
+    "slides_with_notes": 31,
+    "slides_without_notes": 0,
+    "conceptual_diagram_slides": 1,
+    "distorted": [],
+    "empty": [],
+    "size_mb": 3.3
+  },
+  "10-HumIQ-HCM-System-Architecture-and-Workflows.pptx": {
+    "slides": 43,
+    "pictures": 11,
+    "screenshot_placements": 11,
+    "slides_with_notes": 43,
+    "slides_without_notes": 0,
+    "conceptual_diagram_slides": 9,
+    "distorted": [],
+    "empty": [],
+    "size_mb": 1.4
+  },
+  "11-HumIQ-Implementation-UAT-and-Go-Live-Checklist.pptx": {
+    "slides": 46,
+    "pictures": 22,
+    "screenshot_placements": 22,
+    "slides_with_notes": 46,
+    "slides_without_notes": 0,
+    "conceptual_diagram_slides": 2,
+    "distorted": [],
+    "empty": [],
+    "size_mb": 3.1
+  },
+  "12-HumIQ-Reporting-and-Analytics-Training.pptx": {
+    "slides": 38,
+    "pictures": 30,
+    "screenshot_placements": 30,
+    "slides_with_notes": 38,
+    "slides_without_notes": 0,
+    "conceptual_diagram_slides": 1,
+    "distorted": [],
+    "empty": [],
+    "size_mb": 3.3
+  }
+}

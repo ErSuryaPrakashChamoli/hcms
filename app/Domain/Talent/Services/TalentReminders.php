@@ -26,7 +26,7 @@ final class TalentReminders
     public function tick(): array
     {
         $today = now()->startOfDay();
-        $horizon = $today->copy()->addDays((int) config('peopleos.talent.review_reminder_days', 14));
+        $horizon = $today->copy()->addDays((int) config('humiq.talent.review_reminder_days', 14));
         $every = 7;
         $sent = ['position_reviews' => 0, 'plan_reviews' => 0, 'readiness_expiring' => 0, 'talent_reviews' => 0];
 

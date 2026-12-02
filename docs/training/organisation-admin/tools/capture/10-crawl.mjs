@@ -61,7 +61,7 @@ const EXTRACT = () => {
         return { label: txt(l).replace(/\*$/, '').trim(), required: !!wrap?.querySelector('sup, [class*=required]') || /\*\s*$/.test(txt(l)) };
     }).filter((f) => f.label);
     return {
-        title: document.title.replace(/ - PeopleOS$/, ''),
+        title: document.title.replace(/ - HumIQ$/, ''),
         h1: txt(document.querySelector('h1')),
         subheading: txt(document.querySelector('[class*=header-subheading]')),
         breadcrumbs: uniq(q('[class*=breadcrumbs-item-label]', document).map(txt)),

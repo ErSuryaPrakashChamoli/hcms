@@ -72,7 +72,7 @@ class AlumniProfileResource extends Resource
                 TextEntry::make('employee.employee_code')->label('Code'),
                 TextEntry::make('last_designation')->placeholder('—'),
                 TextEntry::make('last_department')->placeholder('—'),
-                TextEntry::make('exit_type')->badge()->color('gray')->formatStateUsing(fn (?string $state) => config("peopleos.exit.types.{$state}", $state)),
+                TextEntry::make('exit_type')->badge()->color('gray')->formatStateUsing(fn (?string $state) => config("humiq.exit.types.{$state}", $state)),
                 TextEntry::make('joined_on')->date()->placeholder('—'),
                 TextEntry::make('exited_on')->date(),
                 TextEntry::make('personal_email')->placeholder('—'),
@@ -93,13 +93,13 @@ class AlumniProfileResource extends Resource
                 TextColumn::make('employee.person.full_name')->label('Name')->searchable(['first_name', 'last_name']),
                 TextColumn::make('last_designation')->placeholder('—'),
                 TextColumn::make('exited_on')->date()->sortable(),
-                TextColumn::make('exit_type')->badge()->color('gray')->formatStateUsing(fn (?string $state) => config("peopleos.exit.types.{$state}", $state)),
+                TextColumn::make('exit_type')->badge()->color('gray')->formatStateUsing(fn (?string $state) => config("humiq.exit.types.{$state}", $state)),
                 IconColumn::make('is_rehire_eligible')->label('Rehire')->boolean(),
                 IconColumn::make('portal_enabled')->label('Portal')->boolean(),
                 TextColumn::make('open_requests_count')->label('Open requests')->badge()->color(fn ($state) => $state > 0 ? 'warning' : 'gray'),
             ])
             ->defaultSort('exited_on', 'desc')
-            ->filters([SelectFilter::make('exit_type')->options(config('peopleos.exit.types'))])
+            ->filters([SelectFilter::make('exit_type')->options(config('humiq.exit.types'))])
             ->recordActions([ViewAction::make(), EditAction::make()->visible(fn () => auth()->user()->can('alumni.manage'))]);
     }
 

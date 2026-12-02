@@ -24,7 +24,7 @@ final class DocumentCopies
     /** The upload field for one copy (shown only to people who may upload documents). */
     public static function upload(string $name, string $label, string|Closure $help): FileUpload
     {
-        return FileUpload::make($name)->label($label)->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(config('peopleos.documents.max_kb'))
+        return FileUpload::make($name)->label($label)->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(config('humiq.documents.max_kb'))
             ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])
             ->helperText($help)
             ->visible(fn () => auth()->user()?->can('document.upload') ?? false);

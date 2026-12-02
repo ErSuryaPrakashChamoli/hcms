@@ -72,7 +72,7 @@ final class AttendanceDayDetails
                 'other_day' => $p->punched_at->copy()->setTimezone($timezone)->toDateString() !== $date->toDateString(),
                 'in_window' => $p->punched_at->betweenIncluded($windowStart, $windowEnd),
                 'direction' => (string) $p->direction,
-                'source' => (string) config('peopleos.attendance.source_types.'.$p->source_type, (string) $p->source_type),
+                'source' => (string) config('humiq.attendance.source_types.'.$p->source_type, (string) $p->source_type),
                 'device' => $p->device !== null ? trim($p->device->name.' ('.$p->device->code.')') : ($p->device_identifier ?: null),
                 'status' => (string) $p->processing_status,
                 'counted' => ! in_array($p->processing_status, AttendancePunch::NOT_COUNTED, true),

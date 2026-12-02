@@ -145,7 +145,7 @@ it('guards the position hierarchy: no self parent, no cycle, no cross-company pa
     $ceo = openPosition(['code' => 'CEO', 'title' => 'CEO', 'company_id' => $this->org['company']->id], $this->planner, $this->approver);
     $head = openPosition(['code' => 'HEAD', 'title' => 'Business head', 'company_id' => $this->org['company']->id, 'parent_position_id' => $ceo->id], $this->planner, $this->approver);
     $config = ['workforce.change_approval.organisation' => false];
-    config(array_combine(array_map(fn ($k) => "peopleos.{$k}", array_keys($config)), $config));
+    config(array_combine(array_map(fn ($k) => "humiq.{$k}", array_keys($config)), $config));
 
     expect(fn () => $this->positions->change($ceo, ['parent_position_id' => $ceo->id], null, 'Loop', $this->planner))->toThrow(RuntimeException::class, 'own parent')
         ->and(fn () => $this->positions->change($ceo, ['parent_position_id' => $head->id], null, 'Loop', $this->planner))->toThrow(RuntimeException::class, 'circular');

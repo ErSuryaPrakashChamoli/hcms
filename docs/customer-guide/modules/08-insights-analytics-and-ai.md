@@ -1,8 +1,8 @@
 # Insights: analytics, reports, audit trail and AI assistance
 
-> **In this chapter:** how PeopleOS turns your HR records into figures, dashboards and reports, how it records every change in a trail that cannot be quietly altered, and how its assistant answers questions without ever making decisions. **Who should read it:** executives and business owners, HR managers and administrators, auditors, and anyone who uses **Ask PeopleOS**.
+> **In this chapter:** how HumIQ turns your HR records into figures, dashboards and reports, how it records every change in a trail that cannot be quietly altered, and how its assistant answers questions without ever making decisions. **Who should read it:** executives and business owners, HR managers and administrators, auditors, and anyone who uses **Ask HumIQ**.
 
-Insights is where you step back from day-to-day HR work and look at the whole picture. Executives see the month's workforce movement on one page. HR builds and runs reports, and exports them for Excel. Administrators and auditors can answer "who changed this, when, and why?" in a few clicks, because every important change is recorded with its before and after values and its reason. The assistant explains your own records in plain words and always shows where its answer came from. Throughout, PeopleOS shows each person only what their role allows, and hides figures about very small groups so that no individual can be identified.
+Insights is where you step back from day-to-day HR work and look at the whole picture. Executives see the month's workforce movement on one page. HR builds and runs reports, and exports them for Excel. Administrators and auditors can answer "who changed this, when, and why?" in a few clicks, because every important change is recorded with its before and after values and its reason. The assistant explains your own records in plain words and always shows where its answer came from. Throughout, HumIQ shows each person only what their role allows, and hides figures about very small groups so that no individual can be identified.
 
 | Module | What it is for | Where to find it | Who uses it | Status |
 |---|---|---|---|---|
@@ -15,14 +15,14 @@ Insights is where you step back from day-to-day HR work and look at the whole pi
 | Change history | The full audit trail: who changed what, when, before and after, and why | Insights › Audit › Change history | Tenant HR Admin, HR Manager, Payroll Admin, Auditor, Account Owner | Available |
 | Change intelligence | The audit trail as a story you can filter by employee, with a plain **Explain** view | Insights › Audit › Change intelligence | Same as Change history | Available |
 | AI interactions | The log of every question asked of the assistant and every answer it gave | Insights › Audit › AI interactions | Tenant HR Admin, Auditor | Available |
-| Ask PeopleOS and the Assistant page | Ask questions in plain words and get sourced answers | Sidebar › Ask PeopleOS; **Assistant** in the "You / Your pages" area bar | Employees, managers, HR, payroll, executives | Available with limitations (see AI assistance) |
-| PeopleOS Intelligence | Short, sourced notes on Home, the Approval Center and an employee's record | Inside those screens | Anyone the assistant is available to | Available |
+| Ask HumIQ and the Assistant page | Ask questions in plain words and get sourced answers | Sidebar › Ask HumIQ; **Assistant** in the "You / Your pages" area bar | Employees, managers, HR, payroll, executives | Available with limitations (see AI assistance) |
+| HumIQ Intelligence | Short, sourced notes on Home, the Approval Center and an employee's record | Inside those screens | Anyone the assistant is available to | Available |
 
 ---
 
 ## Finding your way around Insights
 
-Click **Insights** in the left sidebar. It opens two groups, **Audit** and **Analytics**, and takes you to your usual landing page: an executive lands on the **Workforce Command Centre**, an HR or payroll user on **Change intelligence**, and a manager on **People analytics**. At the top of each page, the **area bar** shows "Insights / Analytics" (or "Insights / Audit") followed by the other pages of that group that you may open.
+Click **Insights** in the left sidebar. If you may open pages in both of its groups, it shows them, **Audit** and **Analytics**; click one to open it (for an HR Manager, **Audit** opens **Change intelligence**). If you may open only one group, **Insights** opens it straight away: an executive lands on the **Workforce Command Centre**. At the top of each page, the **area bar** shows "Insights / Analytics" (or "Insights / Audit"), the page you are on with a star to keep it at the front of the bar, the other pages of that group that you may open, and an **All in …** menu with the rest.
 
 The Insights section appears only if your role may open at least one of its pages. An ordinary employee does not see it. The table below shows who can open each page with the standard roles. Your administrator can create other roles.
 
@@ -49,7 +49,7 @@ Every figure in this chapter follows the same rules. You do not have to switch t
 - **Small groups are hidden.** A count or share about fewer than five people is shown as "fewer than 5", or a note such as "Fewer than 5 employees in scope; no figures are shown." This stops anyone working out a colleague's details from a tiny group. Five is the standard threshold; Markedge (your provider) can set a different one for your organisation.
 - **Figures from protected areas need that area's access.** For example, people cost needs payroll or compensation access. Without it you see "—" and a short **Restricted** note that names the access needed (in system terms).
 - **Sensitive fields are removed.** In reports, a field such as **Annual CTC** (annual cost to company) appears only to people who may see both sensitive employee data and compensation.
-- **No individual scoring or prediction.** PeopleOS never scores, ranks or predicts whether a person will leave, be promoted or be let go. Its analytics are counts, shares and trends only.
+- **No individual scoring or prediction.** HumIQ never scores, ranks or predicts whether a person will leave, be promoted or be let go. Its analytics are counts, shares and trends only.
 
 ---
 
@@ -59,7 +59,7 @@ Every figure in this chapter follows the same rules. You do not have to switch t
 
 ### Overview
 
-The Workforce Command Centre tells the story of your workforce this month on a single page, under the heading **Workforce pulse**. It answers four questions: what changed, what needs attention, what is trending and what needs a decision. It is meant for senior leaders who want facts without building reports. Every figure comes from live records, uses the privacy rules above, and can be opened to see what is behind it.
+The Workforce Command Centre (also called the **Workforce pulse**) tells the story of your workforce this month on a single page. It answers four questions: what changed, what needs attention, what is trending and what needs a decision. It is meant for senior leaders who want facts without building reports. Every figure comes from live records, uses the privacy rules above, and can be opened to see what is behind it.
 
 ### Where to find it
 
@@ -73,22 +73,22 @@ The Workforce Command Centre tells the story of your workforce this month on a s
 *Figure 8.1 — The Workforce pulse as Meera Iyer (Executive) sees it. Demonstration data (fictional).*
 
 1. **Insights** — the sidebar section; the executive lands here.
-2. **Headline** — one sentence built only from the figures below, for example "Workforce movement is 14.3% of headcount this month, up from 0% last month: 1 internal move, 1 promotion and 1 exit."
+2. **Headline** — the movement this month as a share of headcount, with last month beside it, for example "9.5% of headcount moved this month · 4.8% last month". The line under the figures explains the sum: joiners, exits, promotions and internal moves divided by headcount.
 3. **Movement figures** — **Internal moves**, **Promotions**, **Joiners** and **Exits** this month, each compared with last month ("+1 vs last month"). Red means a change in the unwelcome direction. Click a figure to see what is behind it (Figure 8.2). **Critical positions affected** appears only to people with succession access.
 4. **Requires a decision** — items waiting for you, such as **Your approvals**, and (with the right access) **Headcount plans awaiting review** and **Configuration changes awaiting approval**. Each line opens the screen where you decide.
-5. **Go deeper** — links to **Change intelligence**, **Workforce intelligence** and **People analytics**, shown only if you may open them.
+5. **Go deeper** — links to **Workforce intelligence** ("Signals and their reasons"), **People analytics** ("Breakdowns with privacy thresholds") and **Reports**, shown only if you may open them.
 
 Further down the page:
 
 - **Size** — **Headcount today**, **Average tenure, months**, **Attrition, 12 months** (exits in the last 12 months divided by average headcount) and a 12-month headcount line.
 - **Attendance** — **Absenteeism, last 30 days** (absent days divided by scheduled working days) and **On leave today** (clickable).
 - **Performance and capability** — **High performers** (final rating of 4 or more in the latest closed cycle) and **Mandatory learning done**. "Some figures need the matching analytics permission and show "—"" appears if you lack that access.
-- **Critical skills** — skills with the fewest advanced or expert holders; "No expert" marks a skill nobody holds at that level.
+- **Critical skills** — skills with the fewest advanced or expert holders; "No expert" marks a skill nobody holds at that level. "No skills recorded yet." appears until skills are entered.
 - **Exceptions** — risks that cross a fixed threshold: attrition of 15% or more, absenteeism of 5% or more, mandatory learning below 80%, skills without an expert, and open grievance cases. When none applies you see "No workforce risk crosses its threshold."
 - **Planning** and **People cost** (side column) — **Open positions**, **Plans awaiting review** and the cost of the last finalised payroll, each only with the matching access.
 
 ![Drill-down drawer for an executive](../../assets/screenshots/ins-02-pulse-drilldown.png)
-*Figure 8.2 — Clicking **Exits** opens "Left this month". The executive has no access to people records, so she sees counts by department, and a department with fewer than five people shows "fewer than 5". Demonstration data (fictional).*
+*Figure 8.2 — Clicking **Promotions** opens "Promotions this month". The executive has no access to people records, so she sees counts by department, and a department with fewer than five people shows "fewer than 5" (here Engineering). Clicking **Exits** in the same way opens "Left this month"; "No one to show." means nothing was counted. Demonstration data (fictional).*
 
 **Flowchart — What a Workforce pulse drill-down shows you.** The same click shows different detail depending on your access. *Roles:* Executive, Tenant HR Admin, Auditor. *Starts:* you click a movement figure. *Ends:* the drawer lists people or department counts.
 
@@ -110,7 +110,7 @@ flowchart TD
 **Before you start:** you need one of the roles listed above.
 
 1. Open **Insights › Analytics › Workforce Command Centre**.
-2. Read the headline under **Workforce pulse**.
+2. Read the headline at the top of **Movement**.
 3. Under **Movement**, click a figure such as **Exits** or **Joiners**.
 4. Read the drawer: its title (for example "Left this month") says exactly what was counted. Close it with the **×**.
 5. Scroll to **Exceptions** to see whether any risk crosses its threshold.
@@ -142,7 +142,7 @@ flowchart TD
 
 ## Dashboards and the Dashboard builder
 
-**Status:** Available with limitations: a chart or table taken from a report shows a message instead of data to viewers who may not use that report's records, and the widget types are limited to the six listed below.
+**Status:** Available with limitations: a chart or table taken from a report shows a message instead of data to viewers who may not use that report's records, and the widget types are limited to the nine listed below.
 
 ### Overview
 
@@ -169,12 +169,19 @@ A dashboard is a board of tiles (widgets): key figures, 12-month trends, charts 
 If more than one dashboard is available to you, a **Switch dashboard** button appears at the top right.
 
 ![Dashboard builder](../../assets/screenshots/ins-10-dashboard-builder.png)
-*Figure 8.4 — Editing the HR overview dashboard in the Dashboard builder (nothing was saved). Demonstration data (fictional).*
+*Figure 8.4 — Editing the HR overview dashboard in the Dashboard builder, step 1 of 5 (nothing was saved). Demonstration data (fictional).*
 
-1. **Name** (required) — **Slug** is a short web name; leave it empty and PeopleOS makes one from the name.
-2. **Visible to roles** — choose roles; leave it empty to show the dashboard to everyone who may open Dashboards.
-3. **Default dashboard** — the board people see first. The default dashboard cannot be deleted.
-4. **Widgets** — one block per tile, in the order shown; drag the arrows to reorder or use the bin to remove.
+The dashboard form is a wizard with five steps: **Dashboard**, **Shared view**, **E-mail**, **Widgets** and **Review**. When you edit, you can open any step directly from the list on the left; a **History** list below the form shows past changes.
+
+1. **Name** (required) — **Slug** is a short web name; leave it empty and HumIQ makes one from the name.
+2. **Visible to roles** — choose roles; leave it empty ("Everyone with analytics.view") to show the dashboard to everyone who may open Dashboards.
+3. **Default dashboard** — the board people see first. The default dashboard cannot be deleted. The same step holds **Sort order**, **Status** and **Description**.
+4. **Widgets** — the step with one block per tile, in the order shown; drag the arrows to reorder or use the bin to remove.
+
+The other steps:
+
+- **Shared view** — **Applicable on** narrows the board to part of the organisation (the whole organisation, or chosen companies, locations, business units, divisions, departments, teams, establishments, designations, grades or levels); **Share view with (named people)** lists the board for named people as well as the roles; **Payroll figures move on day … of each month** keeps payroll figures on the previous finalised payroll until that day (blank means live). Every figure still follows each viewer's own access: a view only ever narrows it.
+- **E-mail** — **Recipients** and **Send** (**Never**, **Daily**, **Weekly** or **Monthly**). The e-mail is a notice with the view's link, never figures or attachments; people who cannot open the view are skipped.
 
 Each widget has a **Type**, a **Title** (required) and a **Size** (**Small**, **Half width** or **Full width**). The types are:
 
@@ -186,8 +193,11 @@ Each widget has a **Type**, a **Title** (required) and a **Size** (**Small**, **
 | Table from a report | The first rows of a shared report | **Report**, **Limit** |
 | Leaderboard (top rows of a report) | The top rows of a shared report | **Report**, **Limit** |
 | Needs attention counts | The viewer's own attention items | — |
+| Payroll summary (last finalized month) | The last finalised payroll month | — |
+| 9-box counts (latest cycle) | How many people sit in each box of the 9-box grid in the latest cycle | — |
+| Latest survey results | The results of the latest survey | **Surveys** (every type but pulse, or pulse surveys) |
 
-The **Metric** list includes Headcount, Joiners (last 30 days), Exits (last 30 days), Attrition rate (12 months, %), Absenteeism (last 30 days, %), On leave today, People cost (last finalized payroll), Cost per head (last payroll), Average tenure (months), Women in workforce (%), High performers (latest cycle), Mandatory learning completion (%), Open service desk tickets, Open grievances, Exits in progress and Pending approvals.
+The **Metric** list includes Headcount, Joiners (last 30 days), Exits (last 30 days), Attrition rate (12 months, %), Absenteeism (last 30 days, %), On leave today, People cost (last finalized payroll), Cost per head (last payroll), Average tenure (months), Women in workforce (%), High performers (latest cycle), Mandatory learning completion (%), Open service desk tickets, Open grievances, Exits in progress, Pending approvals, Expense reports waiting for approval, Expenses to pay (approved, unpaid), Expense advances outstanding, Expense advances past the settle-by date, Approvals decided on time (last 30 days, %) and Average days to decide an approval (last 30 days).
 
 ### Tasks
 
@@ -205,13 +215,13 @@ The **Metric** list includes Headcount, Joiners (last 30 days), Exits (last 30 d
 **Before you start:** you need the Tenant HR Admin role. Any report you want to show must be **Shared** (see Reports).
 
 1. Open **Insights › Analytics › Dashboard builder**.
-2. Click **New dashboard**, or **Edit** on an existing one (**Open** shows it as viewers see it).
-3. Enter the **Name**. Choose **Visible to roles**, **Status** (**Active** or **Draft**) and, if wanted, **Default dashboard**.
-4. Click **Add to widgets** for each tile. Choose the **Type**, enter a **Title**, pick the **Metric** or **Report**, and set the **Size**.
-5. When editing, enter a **Reason for change** ("Recorded in the audit trail alongside the before/after values").
-6. Review the changes listed and click **Create dashboard** or **Save changes**.
+2. Click **New dashboard**, or **Edit** on an existing one (**Open** shows it as viewers see it; **Clone** copies it). **Add a CXO view** and **Add the expense dashboard** add ready-made boards.
+3. On **Dashboard**, enter the **Name**. Choose **Visible to roles**, **Status** (**Active**, **Draft** or **Inactive**) and, if wanted, **Default dashboard**. Click **Next**.
+4. Optional: on **Shared view** and **E-mail**, narrow the board or choose who receives the link.
+5. On **Widgets**, click **Add to widgets** for each tile. Choose the **Type**, enter a **Title**, pick the **Metric** or **Report**, and set the **Size**.
+6. On **Review**, check every detail (when editing, your changes are marked before → after) and click **Create dashboard** or **Save changes**.
 
-**Expected result:** the dashboard appears in the list with its **Audience** and number of **Widgets**, and in **Dashboards** for the chosen roles.
+**Expected result:** the dashboard appears in the list with its **View**, **Audience**, **Applicable on**, number of **Widgets**, **E-mail** and **Status**, and in **Dashboards** for the chosen roles.
 **How to verify:** click **Open** in the list.
 **Common mistakes:** adding a report-based tile for an audience that may not use the report's records (for example the Executive role has no access to employee records by default). Those viewers see a message instead of the chart.
 
@@ -269,9 +279,9 @@ People analytics gives one factual overview across all HR areas on a chosen date
 
 ### Overview
 
-Workforce Intelligence shows aggregate attrition and capacity facts and the skills you are shortest of. It says plainly at the top: "Aggregate facts only. PeopleOS does not score, rank or predict whether any individual will leave, be promoted or be let go."
+Workforce Intelligence shows aggregate attrition and capacity facts and the skills you are shortest of. It says plainly at the top: "Aggregate facts only. HumIQ does not score, rank or predict whether any individual will leave, be promoted or be let go."
 
-> **Note:** earlier development versions of PeopleOS calculated an "attrition risk" score for individual employees on this page. That score was removed and is not part of the product. PeopleOS does not predict or rank individuals.
+> **Note:** earlier development versions of HumIQ calculated an "attrition risk" score for individual employees on this page. That score was removed and is not part of the product. HumIQ does not predict or rank individuals.
 
 ### Where to find it
 
@@ -306,7 +316,7 @@ Workforce Intelligence shows aggregate attrition and capacity facts and the skil
 ## Reports
 
 **Status:** Available with limitations:
-- In this version the **Filters**, **Group by**, **Chart axis / label**, **Chart value** and **Sort by** lists on the report form contain no fields to choose from. You can choose a dataset and fields, add calculated fields, pick how the result is shown and limit the rows, but you cannot yet add a filter or a grouping from the screen. The six starter reports come with their filters and grouping already set and run correctly.
+- In this version the **Field** list of a filter row and the **Group by** list on the report form contain no fields to choose from (**Group by** offers only "No grouping (list rows)"), **Chart axis / label** offers only **Auto**, and **Chart value** and **Sort by** offer only **Count** besides their defaults. You can choose a dataset and fields, add calculated fields, pick how the result is shown and limit the rows, but you cannot yet add a filter or a grouping from the screen. The six starter reports come with their filters and grouping already set and run correctly.
 - Exports are CSV only (Excel-compatible); there is no Excel or PDF file.
 - A run handles up to 10,000 rows; the screen shows the first 500.
 - Scheduled reports send an in-app notice, not an e-mail, and run with the report owner's access (see Schedule a report).
@@ -338,19 +348,21 @@ What each role can do:
 
 > **Important:** the standard Executive role can open Reports but has no access to any dataset. Its dataset list is empty, and the starter reports show "You cannot report on the … dataset." Executives get their figures from the Workforce Command Centre and Dashboards, or your administrator can give them a role with the record access they need.
 
-The datasets, and the access each needs:
+The datasets used by the starter reports and other common ones, and the access each needs:
 
 | Dataset (as shown) | One row per | Needs access to |
 |---|---|---|
-| Employees (headcount, demographics, tenure, cost) | Employee | People records (Annual CTC also needs sensitive data and compensation access) |
+| Employees (master, headcount, demographics, tenure, cost) | Employee | People records (Annual CTC also needs sensitive data and compensation access) |
 | Attendance records (one row per employee per day) | Employee per day | Attendance |
-| Leave requests | Leave request | Leave |
-| Payroll entries (finalized and paid runs) | Payslip line in a finalised or paid payroll | Payroll |
-| Exits and attrition | Exit case | Exit cases |
+| Leave requests (applied, approved, pending, cancelled) | Leave request | Leave |
+| Payroll entries (salary register, finalized and paid runs) | Payslip line in a finalised or paid payroll | Payroll |
+| Exits and attrition (resignations, notice, last working day) | Exit case | Exit cases |
 | Appraisals | Appraisal | Performance |
 | Learning enrolments | Enrolment | Learning |
 | Asset register | Asset | Assets |
 | HR service desk tickets | Ticket | Service desk |
+
+The **Dataset** list is much longer than this table: an HR Manager sees more than 40 datasets, for example transfers and promotions, lifecycle changes, documents, letters, the punch log, leave balances, the CTC register, salary revisions, expenses, onboarding progress and user accounts. Each one appears only if your role may use it.
 
 The starter reports:
 
@@ -368,7 +380,7 @@ The starter reports:
 ![Reports list](../../assets/screenshots/ins-06-reports-list.png)
 *Figure 8.7 — The Reports list with the six starter reports. Demonstration data (fictional).*
 
-1. **New report** — opens the report form.
+1. **New report** — opens the report wizard. **Report library**, next to it, opens ready-made reports you can start from.
 2. **Search reports** — find a report by name.
 3. **Filter** — narrow the list by **Dataset**.
 4. **Run** — runs the report and shows the result. People who may change a report also see **Edit**.
@@ -381,21 +393,26 @@ The starter reports:
 2. **Chart** — drawn for bar, line and pie reports.
 3. **Result table** — "Grouped results · 4 total" for a grouped report, or "Rows · … total (showing 500)" when a long list is cut on screen. "No rows match." means nothing met the report's conditions.
 
-![New report form](../../assets/screenshots/ins-08-report-builder.png)
-*Figure 8.9 — The New report form, filled with fictional values (not saved). Demonstration data (fictional).*
+![New report wizard](../../assets/screenshots/ins-08-report-builder.png)
+*Figure 8.9 — The New report wizard at step 2, Dataset & fields, filled with fictional values (not saved). Demonstration data (fictional).*
 
-1. **Name** (required). **Description** is optional. A Tenant HR Admin also sees **Shared with everyone who can see the dataset**.
+1. **Steps** — **Report**, **Dataset & fields**, **Filters**, **Grouping & aggregation**, **Calculated fields**, **Visualization & order** and **Review**. A tick marks a step you have completed.
 2. **Dataset** (required) — only datasets you may use are listed. It cannot be changed after the report is created.
-3. **Fields** (required) — tick the columns you want.
-4. **Filters** — **Add to filters** adds a row with **Field**, **Operator** and **Value**. *In this version the Field list is empty (see Status).*
-5. **Group by** — "No grouping (list rows)" lists one row per record. *In this version no field can be chosen (see Status).*
-6. **Calculated fields** — **Key** (letters, numbers, dashes and underscores, for example tenure_years), **Label** and **Formula** (for example round(tenure_months / 12)). Formulas use numeric field keys and the functions min, max, round, floor, ceil, abs and if. A field key is the field's short internal name (for example tenure_months for **Tenure (months)**); the form does not list the keys, so ask your administrator or Markedge if you are unsure. PeopleOS checks the formula when you save.
-7. **Show as** (required) — **Table**, **Bar chart**, **Line chart**, **Pie chart** or **Single number** (a total of the first numeric column, or the row count).
-8. **Row limit** — leave empty for all rows. **Sort by** and **Direction** (**Ascending** or **Descending**) order the rows.
-9. **Create report** — a **Review before creating** panel lists every value first. **Create & create another** saves and starts a fresh form.
+3. **Report library** — "Or start from a ready-made report in the Report library."
+4. **Fields** (required) — tick the columns you want.
+5. **Next** — moves to the next step; **Back** returns.
+
+What each step asks:
+
+- **Report** — **Name** (required) and an optional **Description**. A Tenant HR Admin also sees **Shared with everyone who can see the dataset**.
+- **Filters** — **Add to filters** adds a row with **Field**, **Operator** and **Value**. *In this version the Field list is empty (see Status).*
+- **Grouping & aggregation** — **Group by**; "No grouping (list rows)" lists one row per record. *In this version no field can be chosen (see Status).*
+- **Calculated fields** — **Add to calculated** adds a **Key** (letters, numbers, dashes and underscores, for example tenure_years), a **Label** and a **Formula** (for example round(tenure_months / 12)). Formulas use numeric field keys and functions such as min, max, round and if. A field key is the field's short internal name (for example tenure_months for **Tenure (months)**); the form does not list the keys, so ask your administrator or Markedge if you are unsure. HumIQ checks the formula when you save.
+- **Visualization & order** — **Show as** (required): **Table**, **Bar chart**, **Line chart**, **Pie chart** or **Single number** (a total of the first numeric column, or the row count). **Chart axis / label** and **Chart value** shape a chart. **Row limit** — leave empty for all rows. **Sort by** and **Direction** (**Ascending** or **Descending**) order the rows.
+- **Review** — every value you entered, step by step, with **Edit** to go back to a step. Nothing is saved until you click **Create report**.
 
 ![Schedules tab](../../assets/screenshots/ins-09-report-schedules-tab.png)
-*Figure 8.10 — The tabs below the form when you edit a report: (1) **Schedules**, (2) **Runs**, (3) **History**, (4) **Add schedule**. This is the starter report "Headcount by department": note that **Field** and **Group by** show empty here although the report is filtered and grouped (see the Important note under Edit or delete your report). Demonstration data (fictional).*
+*Figure 8.10 — Editing a report: the same seven-step wizard, with tabs below it: (1) **Schedules**, (2) **Runs**, (3) **History**, (4) **Add schedule**. This is the starter report "Headcount by department": its filter and grouping do not show in the wizard although the report is filtered and grouped (see the Important note under Edit or delete your report). Demonstration data (fictional).*
 
 - **Schedules** — **Frequency**, **When**, **Recipients**, **Last run at**, **Next run at** and **Status** (Active or Paused), with **Edit** and **Delete**.
 - **Runs** — every export: **Started at**, **By** ("Schedule" for a scheduled run), **Rows**, **Format**, **Status** and **Error**, with **Download**.
@@ -408,9 +425,9 @@ flowchart TD
     A["Open Insights › Analytics › Reports"] --> B{{"Does a starter report answer the question?"}}
     B -- "Yes" --> C["Click Run on that report"]
     B -- "No" --> D["Click New report"]
-    D --> E["Choose a dataset and tick the fields"]
+    D --> E["Name the report, then choose a dataset and tick the fields"]
     E --> F["Optional: calculated field, Show as, Row limit"]
-    F --> G["Review and click Create report"]
+    F --> G["Review step: check and click Create report"]
     G --> C
     C --> H{{"May you use this dataset?"}}
     H -- "No" --> I["Message: You cannot report on the dataset"]
@@ -419,7 +436,7 @@ flowchart TD
     K -- "Yes" --> L["Export CSV: file downloads, run saved in Runs and the audit trail"]
     J --> M{{"Your own report, needed regularly?"}}
     M -- "Yes" --> N["Edit › Schedules › Add schedule"]
-    N --> O["Every hour PeopleOS runs due schedules with the owner's access"]
+    N --> O["Every hour HumIQ runs due schedules with the owner's access"]
     O --> P["Export stored in Runs, recipients get an in-app notice"]
 ```
 
@@ -446,7 +463,7 @@ flowchart TD
 2. Click **Export CSV**.
 3. Open the downloaded file in Excel or another spreadsheet.
 
-**Expected result:** the file contains every row of the result (up to 10,000), with the same columns. PeopleOS records the export in the report's **Runs** and in the audit trail (action **Export**, with the number of rows).
+**Expected result:** the file contains every row of the result (up to 10,000), with the same columns. HumIQ records the export in the report's **Runs** and in the audit trail (action **Export**, with the number of rows).
 **Common mistakes:** expecting the file to include fields you cannot see on screen. It never does.
 **If it fails:** if the export fails, an error message appears and the run is recorded with status **failed** and the error.
 
@@ -456,31 +473,32 @@ flowchart TD
 **Before you start:** you need the HR Manager, Tenant HR Admin or Tenant Super Admin role (or Executive with dataset access).
 
 1. Open **Insights › Analytics › Reports** and click **New report**.
-2. Enter a **Name** (required) and, if you like, a **Description**.
-3. Choose the **Dataset** (required). The **Fields** list fills in.
-4. Tick the **Fields** you want (at least one is required).
-5. Optional: open **Calculated fields**, click **Add to calculated**, and enter a **Key**, **Label** and **Formula**. The formula can only use numeric fields you have ticked.
-6. Under **Visualization & order**, choose **Show as** (required) and, if needed, a **Row limit**, **Sort by** and **Direction**.
-7. Check the **Review before creating** panel, then click **Create report**.
+2. On **Report**, enter a **Name** (required) and, if you like, a **Description**. Click **Next**.
+3. On **Dataset & fields**, choose the **Dataset** (required). The **Fields** list fills in.
+4. Tick the **Fields** you want (at least one is required) and click **Next**.
+5. Leave **Filters** and **Grouping & aggregation** as they are (see Status) and click **Next**.
+6. Optional: on **Calculated fields**, click **Add to calculated** and enter a **Key**, **Label** and **Formula**. The formula can only use numeric fields you have ticked.
+7. On **Visualization & order**, choose **Show as** (required) and, if needed, a **Row limit**, **Sort by** and **Direction**.
+8. On **Review**, check every value, then click **Create report**.
 
-**Expected result:** PeopleOS opens the new report and runs it. You are its **Owner**. Only you (and the Tenant HR Admin) can see it unless a Tenant HR Admin shares it.
+**Expected result:** HumIQ opens the new report and runs it. You are its **Owner**. Only you (and the Tenant HR Admin) can see it unless a Tenant HR Admin shares it.
 **How to verify:** the report appears in the list with your name under **Owner**.
 **Common mistakes:** a calculated field that refers to a field you did not tick shows empty values; tick the field it uses. Do not add an empty filter row: **Field** and **Operator** are required in a filter row, and in this version the **Field** list is empty, so the form cannot be saved until you remove the row with its bin icon.
 **If it fails:** a formula error is shown under **Formula** (for example an unknown function). Correct it and save again.
 
 #### Task: Schedule a report
 
-**Purpose:** have PeopleOS run a report you own on a regular basis and keep the export ready.
+**Purpose:** have HumIQ run a report you own on a regular basis and keep the export ready.
 **Before you start:** you must be able to edit the report: your own report, or any report if you are Tenant HR Admin. Read the note below first.
 
-1. Open the report, click **Edit**, and scroll to the tabs below the form.
+1. Open the report, click **Edit**, and scroll to the tabs below the wizard.
 2. On **Schedules**, click **Add schedule**.
 3. Choose the **Frequency** (required): **Daily**, **Weekly** (then **Day of week**) or **Monthly** (then **Day of month**, from 1 to 28).
 4. Enter the **Time** (required; "24-hour, server time"; it starts at 07:00).
 5. Choose one or more **Recipients** (required) and the **Status** (**Active** or **Paused**).
 6. Click **Create**.
 
-**What happens next:** every hour, PeopleOS runs schedules that are due. It runs the report exactly as if the report's owner ran it, stores the CSV under **Runs** ("By" shows "Schedule") and sends each active recipient an in-app notification: "Report ready: *report name* (*number* rows)", or "Report failed: *report name*" with the reason.
+**What happens next:** every hour, HumIQ runs schedules that are due. It runs the report exactly as if the report's owner ran it, stores the CSV under **Runs** ("By" shows "Schedule") and sends each active recipient an in-app notification: "Report ready: *report name* (*number* rows)", or "Report failed: *report name*" with the reason.
 
 > **Important:** scheduled runs always use the access of the report's **owner**. The starter reports have no owner, so a schedule on a starter report produces a failed run ("The report owner is not an active user; scheduled runs use the owner's access."). Schedule reports that you created yourself. The same message appears if the owner's user account has been deactivated.
 
@@ -499,9 +517,9 @@ flowchart TD
 #### Task: Edit or delete your report
 
 1. Open the report and click **Edit** (or **Edit** in the list).
-2. Change the fields or settings and click **Save changes**; or open **More** and choose **Delete**.
+2. Open the step you want to change from the list on the left, change the fields or settings, go to **Review** and click **Save changes**; or open **More** and choose **Delete**.
 
-> **Important:** when you open a starter report for editing, its filter and grouping are not shown in the form in this version (Figure 8.10). Do not save changes to the starter reports until Markedge confirms this is fixed; ask your administrator or Markedge if a starter report needs to change.
+> **Important:** when you open a starter report for editing, its filter and grouping are not shown in the wizard in this version (Figure 8.10). Do not save changes to the starter reports until Markedge confirms this is fixed; ask your administrator or Markedge if a starter report needs to change.
 
 ### Statuses explained
 
@@ -530,13 +548,13 @@ flowchart TD
 
 ### Overview
 
-PeopleOS records every material change: creating, changing, approving, rejecting, importing, exporting and deleting records; sign-ins; role and setting changes; and every look at sensitive data such as an employee's record. Each entry says **who** did it, **what** changed (each field's value **before** and **after**), **when**, and **why** (the reason entered on the form).
+HumIQ records every material change: creating, changing, approving, rejecting, importing, exporting and deleting records; sign-ins; role and setting changes; and every look at sensitive data such as an employee's record. Each entry says **who** did it, **what** changed (each field's value **before** and **after**), **when**, and **why** (the reason entered on the form).
 
-The trail is **tamper-evident**. Each entry is sealed with a code calculated from its own content and from the entry before it, like links in a chain. If anyone altered or removed an entry, the chain would no longer match and a check would show it. Entries cannot be edited or deleted from any screen. PeopleOS checks every organisation's chain automatically once a day.
+The trail is **tamper-evident**. Each entry is sealed with a code calculated from its own content and from the entry before it, like links in a chain. If anyone altered or removed an entry, the chain would no longer match and a check would show it. Entries cannot be edited or deleted from any screen. HumIQ checks every organisation's chain automatically once a day.
 
 ### Where to find it
 
-- **Menu path:** Insights › Audit › Change history (the page heading reads "Audit events")
+- **Menu path:** Insights › Audit › Change history (one entry opens as **View Audit Event**)
 - **Who can open it:** Tenant HR Admin, HR Manager, Payroll Admin, Auditor, Account Owner, Tenant Super Admin. People whose access is limited to part of the organisation see only entries about employees in their scope.
 - **Set-up needed first:** none. Recording is always on.
 
@@ -547,11 +565,11 @@ The trail is **tamper-evident**. Each entry is sealed with a code calculated fro
 
 1. **Search audit events** — searches the **Record** and **By** columns.
 2. **Filter** — **Action** (for example Update, Approved, Export, Login), **Module** (for example employment, leave, payroll) and **From** / **Until** dates, then **Apply filters**. Active filters are listed under the search bar.
-3. **By** — who made the change; "System" means PeopleOS itself (for example an automatic step or an import).
+3. **By** — who made the change; "System" means HumIQ itself (for example an automatic step or an import).
 4. **Reason** — the reason given; "—" if none was required.
 5. **View** — opens the full entry.
 
-Other columns: **When**, **Action**, **Module**, **Record type** and **Record**. **Source** and **Request id** can be shown with the column button.
+Other columns: **When**, **Action**, **Module**, **Record type** and **Record**. **Source** and **Request id** can be shown with the column button next to the filter icon.
 
 ![One audit entry](../../assets/screenshots/ins-12-audit-event-detail.png)
 *Figure 8.12 — One change in full: Omar Farooq's lifecycle moved from probation to notice period. Demonstration data (fictional).*
@@ -609,7 +627,7 @@ Change intelligence reads the same audit trail but is built for investigations: 
 
 ### Where to find it
 
-- **Menu path:** Insights › Audit › Change intelligence (the Insights landing page for HR, payroll and administrators)
+- **Menu path:** Insights › Audit › Change intelligence (the first page of **Audit** for HR, payroll and administrators)
 - **Who can open it:** the same roles as Change history
 - **Set-up needed first:** none.
 
@@ -619,7 +637,7 @@ Change intelligence reads the same audit trail but is built for investigations: 
 *Figure 8.13 — Change intelligence showing every recorded change for one employee, from joining to exit. Demonstration data (fictional).*
 
 1. **Notice** — explains what is masked and that people with limited access see only their scope.
-2. **Filters** — **Employee** (search by employee code), **Department**, **Module**, **Action**, **From**, **To**, **Source**, **Correlation / request id**, **Operation id** and **Record id**; click **Apply filters**, or **Reset** to clear.
+2. **Filters** — shown above the list: **Employee** (search by employee code), **Department**, **Module**, **Action**, **From**, **To**, **Source**, **Correlation / request id**, **Operation id** and **Record id**; click **Apply filters**, or **Reset** to clear.
 3. **Explain** — opens a summary of the change: **What**, **Who**, **When**, **Why**, **Approval**, **Integration**, **Correlation**, **Operation** and **Changes** (each field as before → after).
 
 Columns: **When**, **Action**, **Module**, **Record**, **Who** and **Why**. **Source**, **Correlation** and **Operation** can be shown with the column button. A correlation id ties together everything that happened in one request, so you can see related changes at once.
@@ -670,7 +688,7 @@ flowchart TD
 
 ---
 
-## AI assistance: Ask PeopleOS, the Assistant page and PeopleOS Intelligence
+## AI assistance: Ask HumIQ, the Assistant page and HumIQ Intelligence
 
 **Status:** Available with limitations: the assistant understands questions by matching key words, so unusual phrasing may not be understood; each question is answered on its own (it does not remember the previous question); and answers appear when complete (no word-by-word typing).
 
@@ -681,15 +699,15 @@ The assistant answers questions about your HR records in plain words, for exampl
 1. **It only uses records you are allowed to see.** It reads your data through the same rules as your screens. If a topic needs access you do not have, it says so instead of answering.
 2. **It shows its sources.** Every answer lists where its facts came from, for example "Leave ledger" or "Employee 360".
 3. **It never decides or changes anything.** Suggested actions only open the screen where you can act; you review and confirm there, with the usual approvals and audit. "Assistive only. No employment, pay or compensation decisions are made here."
-4. **By default no outside AI service is used.** Answers are computed by PeopleOS itself. An external language model can rephrase answers only if your organisation switches it on (see below).
+4. **By default no outside AI service is used.** Answers are computed by HumIQ itself. An external language model can rephrase answers only if your organisation switches it on (see below).
 5. **Every interaction is logged** in **AI interactions**, so it can be reviewed later.
 
 ### Where to find it
 
-- **Ask PeopleOS** — the button at the bottom of the left sidebar ("Explains with sources. Never decides.") opens the **PeopleOS Assistant** panel on any page.
-- **Assistant page** — a full page with your conversation history. Open any personal page from the avatar menu (for example **My day**) and choose **Assistant** in the "You / Your pages" area bar, or search for "Assistant".
+- **Ask HumIQ** — the button at the bottom of the left sidebar ("Explains with sources. Never decides.") opens the **HumIQ Assistant** panel on any page.
+- **Assistant page** — a full page with your conversation history. Open any personal page from the avatar menu (for example **My day**) and choose **Assistant** in the "You / Your pages" area bar (or in its **All in Your pages** menu), or search for "Assistant".
 - **Summarise** — a button on an employee's record (Employee 360) for HR users.
-- **PeopleOS Intelligence** — short notes shown on Home, the Approval Center and an employee's record.
+- **HumIQ Intelligence** — short notes shown on Home, the Approval Center and an employee's record.
 - **Who can open it:** Employee, Manager, HR Manager, Payroll Admin, Executive, Tenant HR Admin and Tenant Super Admin, while the assistants are switched on for your organisation (they are on by default). Auditor and Account Owner do not get an assistant.
 
 ### The assistants
@@ -705,7 +723,7 @@ You see a tab for each assistant your role includes.
 | Payroll Auditor | Possible problems in the latest calculated payroll run, such as duplicate bank accounts, zero or negative net pay, unusually high deductions, missing bank or PAN details, large changes in net pay or tax, and people who have left but are still in the run | Payroll Admin, Tenant HR Admin |
 | Workforce Analyst | A workforce summary, 12-month trends, critical skills, attrition as an overall rate, cost and capacity | Executive, HR Manager, Tenant HR Admin |
 
-The Tenant Super Admin can use them all. Payroll Auditor findings are indicators to check, not decisions. If you ask the Manager Assistant or Workforce Analyst who is likely to leave or be promoted, it explains that PeopleOS does not score, rank or predict individuals, and offers factual alternatives.
+The Tenant Super Admin can use them all. Payroll Auditor findings are indicators to check, not decisions. If you ask the Manager Assistant or Workforce Analyst who is likely to leave or be promoted, it explains that HumIQ does not score, rank or predict individuals, and offers factual alternatives.
 
 ### The screen at a glance
 
@@ -722,10 +740,10 @@ The Tenant Super Admin can use them all. Payroll Auditor findings are indicators
 
 The page keeps your last 20 questions for each assistant. A badge **AI-generated** appears on an answer only if an external language model reworded it.
 
-![Ask PeopleOS for an employee](../../assets/screenshots/ins-17-ask-peopleos-employee.png)
-*Figure 8.15 — Priya Nair asks "Explain my leave balance" in the Ask PeopleOS panel. Demonstration data (fictional).*
+![Ask HumIQ for an employee](../../assets/screenshots/ins-17-ask-humiq-employee.png)
+*Figure 8.15 — Priya Nair asks "Explain my leave balance" in the Ask HumIQ panel. Demonstration data (fictional).*
 
-1. **Ask PeopleOS** — opens the panel from any page.
+1. **Ask HumIQ** — opens the panel from any page.
 2. **Answer** — the answer, **Key facts**, **Sources** and **Suggested actions** (here **Apply leave** and **Leave balances**). The footer reads **Assistive** and "Computed from data you can see", with thumbs to rate it.
 3. **Ask anything…** — type your own question, or pick a suggested question above it. **New** (top) clears the conversation.
 4. **Assistive only. No employment, pay or compensation decisions are made here.**
@@ -740,13 +758,13 @@ The page keeps your last 20 questions for each assistant. A badge **AI-generated
 5. **Suggested actions** — **Open the employee**.
 6. **Assistive** footer with the rating thumbs.
 
-![PeopleOS Intelligence](../../assets/screenshots/ins-16-peopleos-intelligence.png)
-*Figure 8.17 — PeopleOS Intelligence on an employee's record. Demonstration data (fictional).*
+![HumIQ Intelligence](../../assets/screenshots/ins-16-humiq-intelligence.png)
+*Figure 8.17 — HumIQ Intelligence on an employee's record. Demonstration data (fictional).*
 
-1. **Generated** — marks the card as produced by PeopleOS, not written by a person.
-2. **Source** — each note names its source, for example "Lifecycle record · probation end date 31 Oct 2026".
+1. **Generated** — marks the card as produced by HumIQ, not written by a person.
+2. **Source** — each note names its source, for example "Lifecycle record · probation end date 12 Dec 2026".
 3. **Link** — opens the screen where you can act (here **Review confirmation**).
-4. **Footnote** — "Computed by PeopleOS from records you can see. It suggests; you decide. No employment, pay or compensation decision is made here."
+4. **Footnote** — "Computed by HumIQ from records you can see. It suggests; you decide. No employment, pay or compensation decision is made here."
 
 **Flowchart — How an AI answer is produced.** *Roles:* everyone with an assistant. *Starts:* you ask a question or click **Summarise**. *Ends:* a sourced answer, logged, with suggestions you decide on.
 
@@ -759,7 +777,7 @@ flowchart TD
     D -- "Yes" --> F["The assistant reads facts through the same rules as your screens"]
     F --> G{{"Does the topic need access you do not have?"}}
     G -- "Yes" --> H["Polite refusal: it only answers from data you may see"]
-    G -- "No" --> I["PeopleOS computes the answer with key facts and sources"]
+    G -- "No" --> I["HumIQ computes the answer with key facts and sources"]
     I --> J{{"AI language model switched on and allowed by your data policy?"}}
     J -- "No, the default" --> L["Shown as Computed from data you can see"]
     J -- "Yes" --> K["Only permitted facts are sent, secrets never"]
@@ -771,19 +789,19 @@ flowchart TD
 
 ### The optional external language model
 
-PeopleOS can let an external language model reword its computed answers so they read more naturally. This is **off by default**.
+HumIQ can let an external language model reword its computed answers so they read more naturally. This is **off by default**.
 
 - **Admin › Setup › Feature flags** lists the feature **ai.llm** with **Enabled** set to **No**. With the standard roles, only the Tenant Super Admin can change feature flags, and each change is recorded with a reason.
 - Markedge (your provider) must also connect a model provider for your organisation. Without that, nothing is sent even if the feature is on. *Set up by Markedge (provider-assisted).*
-- The setting **ai.external_data_policy** (Admin › Setup › Settings) decides what may leave PeopleOS: **none** (never send anything), **allowed** (the default: allowed facts only) or **restricted** (also restricted personal data such as bank, salary or contact details). Passwords, keys, tokens and similar secrets are never sent and never stored in the log.
-- Only your question, the computed facts and PeopleOS's draft answer are sent, after the data policy has removed what may not leave, and with employee codes and similar identifiers hidden. The model is told to use only those facts and never to suggest changing a record. If it fails, PeopleOS shows its own computed answer.
+- The setting **ai.external_data_policy** (Admin › Setup › Settings) decides what may leave HumIQ: **none** (never send anything), **allowed** (the default: allowed facts only) or **restricted** (also restricted personal data such as bank, salary or contact details). Passwords, keys, tokens and similar secrets are never sent and never stored in the log.
+- Only your question, the computed facts and HumIQ's draft answer are sent, after the data policy has removed what may not leave, and with employee codes and similar identifiers hidden. The model is told to use only those facts and never to suggest changing a record. If it fails, HumIQ shows its own computed answer.
 - Every call to the outside model is recorded in the audit trail with counts of what was removed or hidden, never the content.
 
 ### Tasks
 
 #### Task: Ask the assistant a question
 
-1. Click **Ask PeopleOS** at the bottom of the sidebar.
+1. Click **Ask HumIQ** at the bottom of the sidebar.
 2. If you have more than one assistant, click its tab (for example **Policy Assistant** for rules, **Employee Assistant** for your own records).
 3. Click a suggested question, or type your own in **Ask anything…** and press Enter.
 4. Read the **Answer**, **Key facts** and **Sources**.
@@ -815,11 +833,11 @@ PeopleOS can let an external language model reword its computed answers so they 
 
 ### Overview
 
-AI interactions is the governance log of the assistant. It lists every question and answer, which assistant answered, whether any outside model was involved, and the rating the user gave. The notes shown by PeopleOS Intelligence are logged too (assistant "intelligence", question "Context: …"). Questions can contain personal context, so only people responsible for AI governance can open the log of everyone's questions.
+AI interactions is the governance log of the assistant. It lists every question and answer, which assistant answered, whether any outside model was involved, and the rating the user gave. The notes shown by HumIQ Intelligence are logged too (assistant "intelligence", question "Context: …"). Questions can contain personal context, so only people responsible for AI governance can open the log of everyone's questions.
 
 ### Where to find it
 
-- **Menu path:** Insights › Audit › AI interactions (the page heading reads "Ai interactions")
+- **Menu path:** Insights › Audit › AI interactions
 - **Who can open it:** Tenant HR Admin, Auditor, Tenant Super Admin
 - **Set-up needed first:** none.
 
@@ -830,12 +848,12 @@ AI interactions is the governance log of the assistant. It lists every question 
 
 1. **Search ai interactions** — search by user or question.
 2. **Filter** — by **Assistant** or **Feedback** (**Helpful**, **Not helpful**).
-3. **Provider** — **deterministic** means PeopleOS computed the answer itself, with no language model. If an outside model was used, its name appears here.
-4. **Data boundary** — for example "Not sent (allowed)": nothing left PeopleOS, under the "allowed" data policy. If something was sent, it shows how many items were hidden or removed.
+3. **Provider** — **deterministic** means HumIQ computed the answer itself, with no language model. If an outside model was used, its name appears here.
+4. **Data boundary** — for example "Not sent (allowed)": nothing left HumIQ, under the "allowed" data policy. If something was sent, it shows how many items were hidden or removed.
 5. **Feedback** — the user's rating, or "—".
 6. **Read** — opens the full **Question**, **Answer**, **Sources**, **Proposals (links only; confirmed on the domain screen)** and **Feedback note**. Click **Close** to return.
 
-Other columns: **Created at**, **User**, **Assistant**, **Intent** (the topic PeopleOS recognised, for example leave_balance or summary), **Question**, **Inference**, **AI-generated** and **ms** (time taken).
+Other columns: **Created at**, **User**, **Assistant**, **Intent** (the topic HumIQ recognised, for example leave_balance or summary), **Question**, **Inference**, **AI-generated** and **ms** (time taken).
 
 #### Task: Review AI use
 
@@ -843,12 +861,12 @@ Other columns: **Created at**, **User**, **Assistant**, **Intent** (the topic Pe
 2. Filter by **Feedback** › **Not helpful** to find answers people did not like, or by **Assistant**.
 3. Click **Read** on a line to see the full exchange.
 
-**Expected result:** you can show an auditor what the assistant was asked, what it answered, its sources, and that no data left PeopleOS.
+**Expected result:** you can show an auditor what the assistant was asked, what it answered, its sources, and that no data left HumIQ.
 **Common mistakes:** looking for a change to a record here. The assistant never changes records; changes are in **Change history**.
 
 ### Example from everyday work
 
-*Illustrative scenario.* During a quarterly governance review, Kavya Menon filters AI interactions to **HR Copilot**. Every line shows the provider **deterministic** and "Not sent (allowed)". She opens Neha Kapoor's question "What is our attrition?", sees the answer (5.1%) and its source "Workforce metrics", and records in her review that no data was sent outside PeopleOS.
+*Illustrative scenario.* During a quarterly governance review, Kavya Menon filters AI interactions to **HR Copilot**. Every line shows the provider **deterministic** and "Not sent (allowed)". She opens Neha Kapoor's question "What is our attrition?", sees the answer (5.1%) and its source "Workforce metrics", and records in her review that no data was sent outside HumIQ.
 
 ### Related modules
 
@@ -859,15 +877,15 @@ Other columns: **Created at**, **User**, **Assistant**, **Intent** (the topic Pe
 
 ## Other analytics pages
 
-These analytics pages belong to other areas of PeopleOS and are described in their own chapters. They follow the same privacy rules.
+These analytics pages belong to other areas of HumIQ and are described in their own chapters. They follow the same privacy rules.
 
 | Page (title) | What it shows | Where to find it | Who sees it | Chapter |
 |---|---|---|---|---|
 | Performance analytics | Review completion and rating figures by cycle and department | People › Growth › All in Growth › Analytics (Performance) | Tenant HR Admin, Auditor, Tenant Super Admin | 5 |
 | Talent analytics | Bench strength for critical positions and talent figures | People › Growth › All in Growth › Analytics (Talent) | Tenant HR Admin, Tenant Super Admin | 5 |
-| Learning & development | Enrolments, completion, mandatory compliance, learning hours | People › Growth › Dashboard | Tenant HR Admin, Auditor, Tenant Super Admin | 5 |
+| Learning & development | Enrolments, completion, mandatory compliance, learning hours | People › Growth › Learning overview | Tenant HR Admin, Auditor, Tenant Super Admin | 5 |
 | Compensation analytics | Approved pay totals, averages and range penetration by group | People › Pay › All in Pay › Analytics | Tenant HR Admin, HR Manager, Payroll Admin, Executive, Auditor, Tenant Super Admin | 4 |
-| Workforce analytics | Seats, FTE, occupied and vacant positions; plans and budgets against actuals | Organisation › Workforce › Analytics | Executive, Tenant HR Admin, Tenant Super Admin | 6 |
+| Workforce analytics | Seats, FTE, occupied and vacant positions; plans and budgets against actuals | Organisation › Workforce › Workforce analytics | Executive, Tenant HR Admin, Tenant Super Admin | 6 |
 | HR service analytics | Request volumes, backlog and response times | Services › Service Desk › Service analytics | HR Manager, Tenant HR Admin, Tenant Super Admin | 7 |
 | Exit insights | Why people leave, from exit interviews | People › Lifecycle › All in Lifecycle › Exit insights | HR Manager, Tenant HR Admin, Auditor, Tenant Super Admin | 2 |
 | Survey results | Results of a survey version, with anonymity protection | Communication › Engagement › Surveys › a survey › **Results** (employees: from My HR) | HR Manager, Tenant HR Admin, Auditor; managers and participants where the survey allows | 7 |
@@ -876,12 +894,12 @@ These analytics pages belong to other areas of PeopleOS and are described in the
 
 ## Known limitations at a glance
 
-> **Note:** PeopleOS is not yet generally released. The points below describe the current version.
+> **Note:** HumIQ is not yet generally released. The points below describe the current version.
 
-- **Report form field lists** — the Filters, Group by, Chart axis / label, Chart value and Sort by lists have no fields to choose from, so new reports cannot be filtered or grouped from the screen yet. The starter reports run correctly; avoid saving changes to them.
+- **Report form field lists** — the filter **Field** and **Group by** lists have no fields to choose from, and **Chart axis / label**, **Chart value** and **Sort by** offer only Auto or Count, so new reports cannot be filtered or grouped from the screen yet. The starter reports run correctly; avoid saving changes to them.
 - **Report output** — CSV only (no Excel or PDF files); up to 10,000 rows per run; 500 rows on screen.
 - **Scheduled reports** — in-app notices only (no e-mail); runs use the owner's access, so starter reports (no owner) cannot be scheduled; only the producer or owner can download a stored export.
 - **Executive role** — can open Reports but has no dataset access by default; report-based dashboard tiles show a message for executives.
-- **Dashboards** — six widget types; no heatmap, funnel or calendar views.
+- **Dashboards** — nine widget types; no heatmap, funnel or calendar views.
 - **Assistant** — key-word understanding, one question at a time, no word-by-word display; the optional external language model is off by default and needs Markedge to connect a provider.
 - **Analytics** — figures for groups of fewer than five people are always hidden, by design; some on-screen notes use system names for the access they need.

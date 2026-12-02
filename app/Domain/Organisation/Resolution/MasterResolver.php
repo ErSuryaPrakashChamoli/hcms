@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * "Users manage names; PeopleOS manages codes and relationships." The one place an import (a single upload, a worksheet
+ * "Users manage names; HumIQ manages codes and relationships." The one place an import (a single upload, a worksheet
  * of a master workbook, or anything else that reads typed references) turns a name or a code into a record id. See
  * docs/architecture/name-resolution.md.
  *

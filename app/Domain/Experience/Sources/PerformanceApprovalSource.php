@@ -107,7 +107,7 @@ final class PerformanceApprovalSource implements ApprovalSource, DescribesApprov
 
                 return new ApprovalItem(
                     id: ($evaluation ? 'pip_evaluation:' : 'pip:').$p->id, type: $evaluation ? 'pip_evaluation' : 'pip', typeLabel: 'Performance',
-                    title: $evaluation ? 'Improvement plan outcome: '.config("peopleos.performance.pip_statuses.{$p->requested_outcome}", (string) $p->requested_outcome) : 'Improvement plan from '.$p->start_date->format('d M Y'),
+                    title: $evaluation ? 'Improvement plan outcome: '.config("humiq.performance.pip_statuses.{$p->requested_outcome}", (string) $p->requested_outcome) : 'Improvement plan from '.$p->start_date->format('d M Y'),
                     subject: $p->employee?->display_name, subjectEmployeeId: $p->employee_id, reason: null,
                     impact: $evaluation ? 'Approving records the outcome; sending it back returns the plan to be evaluated again.' : 'Approving starts the plan until '.$p->end_date->format('d M Y').'; rejecting cancels it.',
                     effectiveOn: $evaluation ? null : $p->start_date, dueAt: $p->updated_at?->copy()->addDays(3), requestedAt: $p->updated_at, requestedBy: $p->creator?->name,

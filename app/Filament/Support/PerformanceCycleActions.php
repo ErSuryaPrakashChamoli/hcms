@@ -40,7 +40,7 @@ use Throwable;
  * business unit, division, department with its sub-departments, designation, grade, level, location) or pasted employee
  * codes — always inside the person's access scope (the employee query carries it). Adding and withdrawing run through the
  * WO-1 bulk framework (BulkRuns: bulk.run and performance.manage, one result per person, queued with retries and the
- * tenant bound, a typed count above `peopleos.bulk.confirm_over`); extensions are one service call (PerformanceWindows).
+ * tenant bound, a typed count above `humiq.bulk.confirm_over`); extensions are one service call (PerformanceWindows).
  * Every action is offered only to people holding its rights; the services check them again.
  */
 final class PerformanceCycleActions

@@ -37,7 +37,7 @@ Corrections made in the catalogue from this pass:
 - AP's 2025 amendment has been in force since 3 Nov 2025.
 - JK's 2025 Act has commenced.
 
-A primary S&E label still carries a legal-review note: the source is official, but the workbook uses the PeopleOS register
+A primary S&E label still carries a legal-review note: the source is official, but the workbook uses the HumIQ register
 layout with the form's particulars, which has not been compared with the printed state form (decision D6).
 
 ## 10. Secondary sources used only as leads

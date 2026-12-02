@@ -95,7 +95,7 @@ final class EntitlementStateStore
             }
             $state = $this->load($tenantId);
             if ($state->version >= (int) strtok($generation, '.')) {
-                $this->cache->put($key, $state->toArray(), (int) config('peopleos.entitlements.cache_seconds', 600));
+                $this->cache->put($key, $state->toArray(), (int) config('humiq.entitlements.cache_seconds', 600));
             }
 
             return $state;

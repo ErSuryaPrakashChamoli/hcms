@@ -12,7 +12,7 @@ use Illuminate\Console\Command;
  */
 class CheckExportLayoutChecksums extends Command
 {
-    protected $signature = 'peopleos:compliance:layout-checksums';
+    protected $signature = 'humiq:compliance:layout-checksums';
 
     protected $description = 'Report the checksum algorithm and integrity of every statutory export layout (read-only)';
 

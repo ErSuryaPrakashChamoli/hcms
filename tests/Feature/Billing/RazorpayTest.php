@@ -53,7 +53,7 @@ it('is available only in test mode: test keys, a webhook secret, never productio
     app()->detectEnvironment(fn () => 'production');
     expect($keys())->toBe(['manual']);
     app()->detectEnvironment(fn () => 'testing');
-    expect(config('peopleos.billing.razorpay.base_url'))->toBe('https://api.razorpay.com/v1');
+    expect(config('humiq.billing.razorpay.base_url'))->toBe('https://api.razorpay.com/v1');
 });
 
 it('creates one order per payment, idempotently, and confirms it only from a signed webhook or a server-side fetch (critical 24)', function () {
@@ -101,17 +101,17 @@ it('applies each Razorpay event once: duplicates, a capture and its order.paid, 
     postWebhook($this, $body, $headers, 'razorpay')->assertOk()->assertJson(['status' => 'duplicate']);
     // The same event id with another body is a conflict, never applied.
     [$forged] = razorpayWebhook('evt_FAKE_DUP', 'payment.captured', razorpayPayment($payment->provider_reference, 1, 'INR'));
-    postWebhook($this, $forged, ['X-Razorpay-Signature' => hash_hmac('sha256', $forged, (string) config('peopleos.billing.razorpay.webhook_secret')), 'X-Razorpay-Event-Id' => 'evt_FAKE_DUP'], 'razorpay')
+    postWebhook($this, $forged, ['X-Razorpay-Signature' => hash_hmac('sha256', $forged, (string) config('humiq.billing.razorpay.webhook_secret')), 'X-Razorpay-Event-Id' => 'evt_FAKE_DUP'], 'razorpay')
         ->assertStatus(409);
     // order.paid follows payment.captured for the same capture: recorded, applied as a duplicate.
     $orderPaid = json_encode(['entity' => 'event', 'event' => 'order.paid', 'payload' => ['payment' => ['entity' => $captured], 'order' => ['entity' => ['id' => $payment->provider_reference, 'status' => 'paid']]]]);
-    postWebhook($this, $orderPaid, ['X-Razorpay-Signature' => hash_hmac('sha256', $orderPaid, (string) config('peopleos.billing.razorpay.webhook_secret')), 'X-Razorpay-Event-Id' => 'evt_FAKE_ORDER'], 'razorpay')->assertOk();
+    postWebhook($this, $orderPaid, ['X-Razorpay-Signature' => hash_hmac('sha256', $orderPaid, (string) config('humiq.billing.razorpay.webhook_secret')), 'X-Razorpay-Event-Id' => 'evt_FAKE_ORDER'], 'razorpay')->assertOk();
     $events = PaymentProviderEvent::query()->orderBy('id')->get();
     expect($events->map(fn ($e) => [$e->event_id, $e->status, $e->outcome])->all())
         ->toBe([['evt_FAKE_DUP', ProviderEventStatus::Applied, 'applied'], ['evt_FAKE_ORDER', ProviderEventStatus::Ignored, 'duplicate']])
         ->and(app(TenantContext::class)->runAs($this->tenant, fn () => Payment::query()->count()))->toBe(1)
         ->and(AuditEvent::query()->withoutTenancy()->where('action', 'INVOICE_PAID')->whereNotNull('tenant_id')->count())->toBe(1);
-    // Events PeopleOS does not handle are recorded as ignored.
+    // Events HumIQ does not handle are recorded as ignored.
     [$other, $otherHeaders] = razorpayWebhook('evt_FAKE_X', 'settlement.processed', $captured);
     postWebhook($this, $other, $otherHeaders, 'razorpay')->assertOk()->assertJson(['status' => 'ignored']);
 });

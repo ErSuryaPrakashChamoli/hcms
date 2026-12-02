@@ -41,8 +41,8 @@ Nothing was pushed, merged or deployed. The branch is ahead of `origin/feature/o
 | F8 | Operators without MFA (1 of 1 in each local database) | P2 | Readiness gate `62f2603`; enrolment is an operator action |
 | S11-4 | The leaked credential is in the **current tree** of public `feature/sep_28_phase_1` | P1 | Owner action |
 | S11-5 | Deletion proof lives only in the database; a restore erases it | P1 for deletion | Procedure written; precondition for deletion |
-| S11-6 | No PeopleOS scheduler or worker anywhere; CI covers SQLite only | P3 | Deployment and CI |
-| F1 | Leaked credential in public history | P1 | Owner action; inactive in every PeopleOS database here |
+| S11-6 | No HumIQ scheduler or worker anywhere; CI covers SQLite only | P3 | Deployment and CI |
+| F1 | Leaked credential in public history | P1 | Owner action; inactive in every HumIQ database here |
 
 Detail and the history-cleanup plan: `SaaS-11-Security-Findings.md`.
 
@@ -68,7 +68,7 @@ Detail and the history-cleanup plan: `SaaS-11-Security-Findings.md`.
 | Category | Result |
 |---|---|
 | **SQLite** (`php artisan test --parallel --processes=2`) | **Final code `62f2603`: 1,451 passed, 0 failed**; 1,586 tests, 19,902 assertions, 19.2 min. Earlier run at `cf70e5d`: 1,450 passed, 0 failed (1,585 tests). In both, **135 skipped** are exactly the MySQL-gated tests, run in the MySQL suite and not counted as passed here |
-| **MySQL** (`PEOPLEOS_MYSQL_CONCURRENCY_DB=hcm_saas6_concurrency php artisan test tests/MySql`, at `62f2603`, MySQL 8.4) | **135/135 passed**, 820 assertions, 20.7 min. None skipped |
+| **MySQL** (`HUMIQ_MYSQL_CONCURRENCY_DB=hcm_saas6_concurrency php artisan test tests/MySql`, at `62f2603`, MySQL 8.4) | **135/135 passed**, 820 assertions, 20.7 min. None skipped |
 | **Concurrency** | Within the MySQL run: **132 tests in 18 concurrency files**, all passed. They use real processes against MySQL, among them SaaS.10's 7 signup races (duplicate starts, double link use, double provisioning, competing decisions, same-name slugs, lease expiry while committing, four provisionings at once with InnoDB's deadlock counter unchanged) and SaaS.9's 12 offboarding races |
 | **Mutation** | **44/44 killed** against today's code. SaaS.11: R1–R12, 12/12. SaaS.10: S01–S32 re-run, 32/32. The copy was compared file by file afterwards: identical |
 | **Isolation and authorisation** (run as their own group: `Tenancy`, `Security`, `Identity`, `Signup`, plus the isolation and access tests of platform, admin, statutory, documents, approvals, UX security and compensation) | **189/189 passed**, 1,678 assertions, none skipped |
@@ -76,7 +76,7 @@ Detail and the history-cleanup plan: `SaaS-11-Security-Findings.md`.
 | **Accessibility** (axe-core, WCAG 2.0 and 2.1 A and AA) | **12 states, 0 violations** |
 | **Visual regression** (UX.18 suite) | **120/120 passed**. 198 skipped by the suite's viewport and engine matrix, the same as SaaS.10; no baseline change |
 | **Browser suite** | **74/74 passed**; 6 skipped by design (phone-only tests on the desktop project), as before |
-| **Performance** | `peopleos:config:validate --as-production` 0.53 s; `peopleos:readiness --skip-audit` 0.59–0.73 s (each including boot, 3 runs). Local restore 16.1 s, restore to verified 31.0 s (15,965 rows; not production). MySQL scale probe (in the MySQL run, 15 to 10,000 employees): queries constant per page (Employee 360: 28; people analytics: 64; API page: 15); at 10,000 employees, people analytics 119 ms and the API page 53 ms. The SaaS.10 provisioning probe was **not re-run**: the provisioning path is unchanged, since SaaS.11 adds audit only in the role editor and the import |
+| **Performance** | `humiq:config:validate --as-production` 0.53 s; `humiq:readiness --skip-audit` 0.59–0.73 s (each including boot, 3 runs). Local restore 16.1 s, restore to verified 31.0 s (15,965 rows; not production). MySQL scale probe (in the MySQL run, 15 to 10,000 employees): queries constant per page (Employee 360: 28; people analytics: 64; API page: 15); at 10,000 employees, people analytics 119 ms and the API page 53 ms. The SaaS.10 provisioning probe was **not re-run**: the provisioning path is unchanged, since SaaS.11 adds audit only in the role editor and the import |
 | **Migration integrity** (new disposable MySQL schema, then dropped) | 125/125 from empty; a second migrate is a no-op; 0 pending. The 5 most recent rolled back and re-applied: identical schema fingerprint (columns, indexes, foreign keys). **Every `down()`** (`migrate:reset`) leaves only the migrations table; the full re-apply is identical. Development and showcase databases: 0 pending |
 | **Restore and recovery** | Local isolated rehearsal on fictional data, **14/14 steps** (`SaaS-11-Backup-and-DR-Test-Report.md`; evidence JSON). **Target DR: NOT VERIFIED** |
 

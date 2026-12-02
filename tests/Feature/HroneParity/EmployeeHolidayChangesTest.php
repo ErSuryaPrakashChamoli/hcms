@@ -115,7 +115,7 @@ it('keeps every holiday coming from the calendars by default: no change rows, th
     expect(Schema::hasTable('employee_holiday_changes'))->toBeTrue()->and(EmployeeHolidayChange::query()->count())->toBe(0)
         ->and(app(SettingsRepository::class)->get('attendance.holiday_change_backdate_months'))->toBe(2)
         ->and(app(SettingsRepository::class)->get('team.holiday_assign'))->toBeFalse()
-        ->and(collect(config('peopleos_setup.modules.time_office.settings'))->pluck('key'))->toContain('attendance.holiday_change_backdate_months', 'team.holiday_assign');
+        ->and(collect(config('humiq_setup.modules.time_office.settings'))->pluck('key'))->toContain('attendance.holiday_change_backdate_months', 'team.holiday_assign');
 
     $resolver = app(HolidayResolver::class);
     foreach (['2026-10-02', '2026-10-12', '2026-10-20', '2026-10-29'] as $date) {
@@ -255,7 +255,7 @@ it('refuses each employee on their own with the reason', function () {
         ->and($refusal(txholTyped('Locked', '2026-10-09'), $this->ravi))->toBe('09 Oct 2026 is locked (finalized days).');
 
     // A restricted holiday the employee chose: their request is cancelled instead.
-    $priya = employeeWithUser(null, config('peopleos.roles.employee.permissions'));
+    $priya = employeeWithUser(null, config('humiq.roles.employee.permissions'));
     assignSchedule($priya, $this->schedule);
     $requests = app(TimeOfficeRequests::class);
     $requests->approve($requests->request($priya, 'restricted_holiday', ['holiday_id' => $this->karva->id], 'Festival', $priya->user), 'ok', $this->hr);
@@ -319,7 +319,7 @@ it('recalculates only the days already processed, through the attendance process
 // ---- My holidays, the calendar, the board and the glance ---------------------------------------------------------------
 
 it('shows the employee\'s changed holidays on My holidays, the attendance calendar, the roster board and the glance', function () {
-    $priya = employeeWithUser(null, config('peopleos.roles.employee.permissions'));
+    $priya = employeeWithUser(null, config('humiq.roles.employee.permissions'));
     assignSchedule($priya, $this->schedule);
     txholApply($this, [$priya], txholTyped('Team day', '2026-11-13'));
     txholApply($this, [$priya], txholTyped('Chhath', '2026-11-16', true));
@@ -391,11 +391,11 @@ it('opens the wizard from ?action=changeHoliday and from the time office desk an
     $labels = collect((new TimeOfficeDesk)->deskSections())->flatMap(fn (array $s) => array_column($s['items'], 'label'));
     expect($labels)->toContain('Holiday changes')
         ->and(TimeOfficeDesk::OPERATOR_PERMISSIONS)->toContain('attendance.holiday_change')
-        ->and(collect(config('peopleos_setup.modules.time_office.links'))->pluck('target')->all())->toContain(HolidayChanges::class);
+        ->and(collect(config('humiq_setup.modules.time_office.links'))->pluck('target')->all())->toContain(HolidayChanges::class);
 });
 
 it('runs large selections as a WO-1 bulk run with the typed count, each employee done or refused', function () {
-    config(['peopleos.bulk.confirm_over' => 1]);
+    config(['humiq.bulk.confirm_over' => 1]);
     AttendanceRecord::create(['employee_id' => $this->ravi->id, 'date' => '2026-10-12', 'status' => 'present', 'is_locked' => true, 'processed_at' => now()]);
 
     Livewire::test(HolidayChanges::class)
@@ -440,8 +440,8 @@ it('opens only with attendance.view and the holiday change right (attendance.man
 });
 
 it('declares the narrower right split out of attendance.manage and gives it only to the roles holding the broad key', function () {
-    expect(config('peopleos.permission_splits')['attendance.holiday_change'] ?? null)->toBe('attendance.manage')
-        ->and(collect(config('peopleos.permissions.attendance'))->keys())->toContain('attendance.holiday_change')
+    expect(config('humiq.permission_splits')['attendance.holiday_change'] ?? null)->toBe('attendance.manage')
+        ->and(collect(config('humiq.permissions.attendance'))->keys())->toContain('attendance.holiday_change')
         ->and(tenantUser($this->tenant, ['attendance.manage'])->hasPermission('attendance.holiday_change'))->toBeTrue()
         ->and(tenantUser($this->tenant, ['attendance.holiday_change'])->hasPermission('attendance.manage'))->toBeFalse();
 
@@ -455,7 +455,7 @@ it('declares the narrower right split out of attendance.manage and gives it only
     $role = Role::query()->where('slug', 'tenant-hr-admin')->firstOrFail();
     $role->permissions()->detach(Permission::query()->whereIn('key', ['attendance.manage', 'attendance.holiday_change'])->pluck('id'));
     $role->forceFill(['template_keys' => array_values(array_diff($role->template_keys, ['attendance.holiday_change']))])->saveQuietly();
-    $this->artisan('peopleos:sync-permissions')->assertSuccessful();
+    $this->artisan('humiq:sync-permissions')->assertSuccessful();
     actAsTenant($this->tenant);
     expect($keys('tenant-hr-admin'))->not->toContain('attendance.holiday_change');
 });

@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  */
 class ExpireExpenseReceipts extends Command
 {
-    protected $signature = 'peopleos:expense:expire {--date= : Expire as of this date (default today)} {--tenant=}';
+    protected $signature = 'humiq:expense:expire {--date= : Expire as of this date (default today)} {--tenant=}';
 
     protected $description = 'Expire unreported expense receipts past the expense expiry period';
 

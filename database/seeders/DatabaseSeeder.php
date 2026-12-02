@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
      * organisation on a server is a separate, deliberate step: `--class=Database\Seeders\Demo\DemoOrganisationSeeder`.
      *
      * SaaS.2: the rest is development and demo data only, and it contains no password: every seeded account
-     * uses PEOPLEOS_SEED_PASSWORD, or a random password generated for this run and printed once to the console.
+     * uses HUMIQ_SEED_PASSWORD, or a random password generated for this run and printed once to the console.
      */
     public function run(): void
     {
@@ -45,12 +45,12 @@ class DatabaseSeeder extends Seeder
     /** The password every seeded account gets this run (never a literal in the repository). */
     private function seedPassword(): string
     {
-        $configured = (string) config('peopleos.seed.password', '');
+        $configured = (string) config('humiq.seed.password', '');
         if ($configured !== '') {
             return $configured;
         }
         $generated = Str::password(20);
-        $this->command?->warn("Seeded accounts use this generated password (shown once; set PEOPLEOS_SEED_PASSWORD to choose one): {$generated}");
+        $this->command?->warn("Seeded accounts use this generated password (shown once; set HUMIQ_SEED_PASSWORD to choose one): {$generated}");
 
         return $generated;
     }

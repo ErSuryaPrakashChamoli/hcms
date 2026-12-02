@@ -21,7 +21,7 @@ final class ProfileChangeGuard
     public function __construct(private readonly AccessScopes $scopes) {}
 
     /**
-     * HROne setup parity CA-4: a profile field a document type is "required with" (peopleos.documents.linked_fields) is
+     * HROne setup parity CA-4: a profile field a document type is "required with" (humiq.documents.linked_fields) is
      * entered or changed only while the employee has a current document of that type.
      */
     public function requireLinkedDocument(Employee $employee, string $field): void

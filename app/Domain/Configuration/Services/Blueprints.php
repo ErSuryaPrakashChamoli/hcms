@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class Blueprints
 {
-    public const FORMAT = 'peopleos.blueprint/1';
+    public const FORMAT = 'humiq.blueprint/1';
 
     public function __construct(
         private readonly PermissionRegistry $permissions,
@@ -232,7 +232,7 @@ final class Blueprints
     {
         $packs = [];
 
-        foreach (glob(config('peopleos.configuration.packs_path').'/*.json') ?: [] as $path) {
+        foreach (glob(config('humiq.configuration.packs_path').'/*.json') ?: [] as $path) {
             $data = json_decode((string) file_get_contents($path), true);
             $packs[basename($path, '.json')] = ['name' => $data['name'] ?? basename($path, '.json'), 'description' => $data['description'] ?? ''];
         }
@@ -243,7 +243,7 @@ final class Blueprints
     /** @return array<string, int> */
     public function applyPack(string $key, ?string $reason = null, CarbonInterface|string|null $policiesEffectiveFrom = null): array
     {
-        $path = config('peopleos.configuration.packs_path')."/{$key}.json";
+        $path = config('humiq.configuration.packs_path')."/{$key}.json";
 
         if (! is_file($path)) {
             throw new ConfigurationException("Unknown configuration pack [{$key}].");

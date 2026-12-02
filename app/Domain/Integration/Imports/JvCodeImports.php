@@ -19,7 +19,7 @@ use RuntimeException;
 /**
  * Data import DI-1 (Integration → JV … mapping): the accounting (journal voucher) code of companies, branches, sub
  * branches, business units, departments, sub departments, designations, dimension values, employees, grades, levels and
- * regions, by their name (names first: their PeopleOS code works too; employees by employee code, work e-mail or full
+ * regions, by their name (names first: their HumIQ code works too; employees by employee code, work e-mail or full
  * name). The process fixes the dimension (a blank Dimension cell is read as the process's).
  * Many records may share one JV code. A code can be set for every accounting system (Accounting system code blank) or
  * for one integration system. Written through JvCodes, as on Integrations → JV codes.
@@ -57,7 +57,7 @@ final class JvCodeImports extends RowImports
 
     protected function aliases(): array
     {
-        return ['peopleos_code' => 'code', 'record_code' => 'code', 'master_code' => 'code', 'employee_code' => 'code', 'branch_code' => 'code', 'department_code' => 'code',
+        return ['humiq_code' => 'code', 'record_code' => 'code', 'master_code' => 'code', 'employee_code' => 'code', 'branch_code' => 'code', 'department_code' => 'code',
             'jv' => 'jv_code', 'ledger_code' => 'jv_code', 'accounting_code' => 'jv_code', 'gl_code' => 'jv_code', 'system' => 'system_code', 'integration_system' => 'system_code',
             'accounting_system' => 'system_code', 'type' => 'dimension', 'mapping' => 'dimension', 'name' => 'code', 'record_name' => 'code'];
     }
@@ -172,7 +172,7 @@ final class JvCodeImports extends RowImports
         return [
             'columns' => [
                 ['Dimension', 'Yes', "What the code is for: {$dimensions}. Each JV process fills it in for blank cells.", 'department'],
-                ['Record', 'Yes', 'The record of the dimension, by its name (its PeopleOS code works too); an employee by employee code, work e-mail or full name. A branch is a location without a parent, a sub branch one with a parent (departments likewise).', 'Engineering'],
+                ['Record', 'Yes', 'The record of the dimension, by its name (its HumIQ code works too); an employee by employee code, work e-mail or full name. A branch is a location without a parent, a sub branch one with a parent (departments likewise).', 'Engineering'],
                 ['JV code', 'Yes', 'The code in your accounting system (ledger, cost centre or segment code; up to 64 characters). Several records may share one.', '4100-ENG'],
                 ['Accounting system code', 'No', 'Code of an integration system (Integrations → Systems) when the code is only for that system; blank for every system.', ''],
             ],

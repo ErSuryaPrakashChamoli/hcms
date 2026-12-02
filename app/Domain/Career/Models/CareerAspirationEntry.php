@@ -25,7 +25,7 @@ class CareerAspirationEntry extends Model
     protected static function booted(): void
     {
         static::saving(function (self $a) {
-            if (! array_key_exists($a->term, config('peopleos.career.aspiration_terms'))) {
+            if (! array_key_exists($a->term, config('humiq.career.aspiration_terms'))) {
                 throw new \RuntimeException("Unknown aspiration term '{$a->term}'.");
             }
         });

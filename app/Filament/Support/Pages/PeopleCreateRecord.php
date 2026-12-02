@@ -2,10 +2,10 @@
 
 namespace App\Filament\Support\Pages;
 
+use App\Filament\Support\HumIqText;
 use App\Filament\Support\Pages\Concerns\FollowsFormWizard;
 use App\Filament\Support\Pages\Concerns\PresentsRecordContext;
 use App\Filament\Support\Pages\Concerns\ReturnsToListing;
-use App\Filament\Support\PeopleOsText;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
@@ -25,7 +25,7 @@ abstract class PeopleCreateRecord extends CreateRecord
 
     public function getTitle(): string|Htmlable
     {
-        return static::$title ?? 'New '.PeopleOsText::inline((string) static::getResource()::getTitleCaseModelLabel());
+        return static::$title ?? 'New '.HumIqText::inline((string) static::getResource()::getTitleCaseModelLabel());
     }
 
     protected function recordPageNote(): string
@@ -37,7 +37,7 @@ abstract class PeopleCreateRecord extends CreateRecord
 
     protected function getCreateFormAction(): Action
     {
-        return parent::getCreateFormAction()->label('Create '.PeopleOsText::inline((string) static::getResource()::getTitleCaseModelLabel()));
+        return parent::getCreateFormAction()->label('Create '.HumIqText::inline((string) static::getResource()::getTitleCaseModelLabel()));
     }
 
     protected function getRedirectUrl(): string

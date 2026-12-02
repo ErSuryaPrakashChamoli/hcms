@@ -30,7 +30,7 @@ class LettersRelationManager extends RelationManager
             ->modifyQueryUsing(fn (Builder $query) => $staff ? $query : $query->where('status', 'issued'))
             ->columns([
                 TextColumn::make('number'),
-                TextColumn::make('type')->formatStateUsing(fn (string $state) => config("peopleos.letters.types.{$state}", $state)),
+                TextColumn::make('type')->formatStateUsing(fn (string $state) => config("humiq.letters.types.{$state}", $state)),
                 TextColumn::make('status')->badge(),
                 TextColumn::make('issued_at')->dateTime()->placeholder('—'),
             ])

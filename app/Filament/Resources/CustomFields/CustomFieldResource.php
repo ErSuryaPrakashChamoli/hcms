@@ -48,7 +48,7 @@ class CustomFieldResource extends Resource
                 ->columns(3)
                 ->schema([
                     Select::make('entity')
-                        ->options(collect(config('peopleos.custom_fields.entities'))->map(fn ($e) => $e['label'])->all())
+                        ->options(collect(config('humiq.custom_fields.entities'))->map(fn ($e) => $e['label'])->all())
                         ->required()
                         ->disabled(fn (string $operation) => $operation === 'edit')
                         ->dehydrated(),
@@ -65,7 +65,7 @@ class CustomFieldResource extends Resource
                         ->dehydrated()
                         ->helperText('Stable identifier used in reports and integrations.'),
                     Select::make('type')
-                        ->options(config('peopleos.custom_fields.types'))
+                        ->options(config('humiq.custom_fields.types'))
                         ->required()
                         ->live()
                         ->disabled(fn (string $operation) => $operation === 'edit')
@@ -111,16 +111,16 @@ class CustomFieldResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('entity')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.custom_fields.entities.{$state}.label", $state)),
+                TextColumn::make('entity')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.custom_fields.entities.{$state}.label", $state)),
                 TextColumn::make('label')->searchable()->sortable(),
                 TextColumn::make('key')->searchable(),
-                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("peopleos.custom_fields.types.{$state}", $state)),
+                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("humiq.custom_fields.types.{$state}", $state)),
                 IconColumn::make('is_required')->label('Required')->boolean(),
                 TextColumn::make('sort_order')->sortable()->toggleable(),
                 TextColumn::make('status')->badge(),
             ])
             ->filters([
-                SelectFilter::make('entity')->options(collect(config('peopleos.custom_fields.entities'))->map(fn ($e) => $e['label'])->all()),
+                SelectFilter::make('entity')->options(collect(config('humiq.custom_fields.entities'))->map(fn ($e) => $e['label'])->all()),
                 SelectFilter::make('status')->options(ActiveStatus::class),
             ])
             ->defaultSort('entity')

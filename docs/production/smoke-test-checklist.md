@@ -26,7 +26,7 @@ workstation (column "Automated evidence"), but that is not environment evidence.
 | 14 | API authentication | `GET /api/v1/employees` without a key; with a smoke key | 401; 200 | ApiPlatformTest, API suites | NOT EXECUTED | NOT EXECUTED |
 | 15 | API authorisation | A key without `employees.read` | 403 with the error envelope | API suites | NOT EXECUTED | NOT EXECUTED |
 | 16 | Webhook | Smoke endpoint on a public request-bin over https: publish an event; verify the signature with `Webhooks::verify` logic. An internal URL is refused at save | Delivered, signed; private destination refused | OutboundSsrfTest, EnterpriseTest | NOT EXECUTED | NOT EXECUTED |
-| 17 | Audit | Change Intelligence shows the smoke changes; `peopleos:audit:verify` passes | Chain valid | Audit suites | NOT EXECUTED | NOT EXECUTED |
+| 17 | Audit | Change Intelligence shows the smoke changes; `humiq:audit:verify` passes | Chain valid | Audit suites | NOT EXECUTED | NOT EXECUTED |
 | 18 | Health / readiness | `/health/live` 200; `/health/ready` with the token shows every check `ok` (configuration included) | 200 | OperationsHardeningTest, ProductionConfigurationTest | NOT EXECUTED | NOT EXECUTED |
 | 19 | Cache | Change a tenant setting; it applies on the next request on another node | Shared cache | ProductionConfigurationTest (per-tenant keys) | NOT EXECUTED | NOT EXECUTED |
 | 20 | Storage | `/health/ready` storage probe `ok`; the step 8 object exists in the bucket and is not publicly readable (anonymous GET → 403) | Private | StorageProductionTest | NOT EXECUTED | NOT EXECUTED |

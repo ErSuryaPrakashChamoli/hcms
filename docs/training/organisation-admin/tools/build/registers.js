@@ -22,11 +22,11 @@ for (const f of fs.existsSync(path.join(TOOLS, 'content')) ? fs.readdirSync(path
 const esc = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
 const list = (a, n = 12) => esc((a ?? []).filter(Boolean).slice(0, n).join(', ') + ((a ?? []).length > n ? ` (+${a.length - n})` : ''));
 const today = new Date().toISOString().slice(0, 10);
-const head = (title, purpose) => `# ${title}\n\n**Generated:** ${today} by \`tools/build/registers.js\`.\n**For:** the people who maintain and review the PeopleOS Organisation Administrator training. ${purpose}\n\n`;
+const head = (title, purpose) => `# ${title}\n\n**Generated:** ${today} by \`tools/build/registers.js\`.\n**For:** the people who maintain and review the HumIQ Organisation Administrator training. ${purpose}\n\n`;
 const statusOf = (c) => (!c ? 'Not captured' : c.error ? 'Error while opening' : c.ui?.notAvailable ? 'Restricted' : c.status === 200 ? 'Working' : `HTTP ${c.status}`);
 
 // ---------------------------------------------------------------- 01 inventory
-let inv = head('PeopleOS Organisation Administrator: complete application inventory',
+let inv = head('HumIQ Organisation Administrator: complete application inventory',
     'Every screen the organisation administrator (role Tenant Super Admin of the example organisation) can open, as the application itself grants it and as it renders.');
 inv += `Source of truth: the application's own navigation and access checks for the signed-in administrator (\`tools/discover.php\`) and the rendered interface of every screen (\`tools/capture/10-crawl.mjs\`). Screens that exist only for the service provider's platform operators are not shown to this role and are not listed.\n\n`;
 const totalScreens = Object.values(assignment).reduce((a, m) => a + m.screens.length, 0);
@@ -52,7 +52,7 @@ fs.writeFileSync(path.join(PKG, '01-complete-application-inventory.md'), inv);
 const roles = [['admin@demo.local', 'Tenant Super Admin (organisation administrator)', 'discovery.json'], ['kavya.menon@demo.local', 'Tenant HR Admin', 'discovery-kavya_menon_demo_local.json'], ['neha.kapoor@demo.local', 'HR Manager', 'discovery-neha_kapoor_demo_local.json'],
     ['arjun.bose@demo.local', 'Payroll Admin', 'discovery-arjun_bose_demo_local.json'], ['amit.verma@demo.local', 'Manager', 'discovery-amit_verma_demo_local.json'], ['priya.nair@demo.local', 'Employee', 'discovery-priya_nair_demo_local.json']]
     .map(([u, r, f]) => ({ user: u, role: r, d: j(path.join(W, f)) })).filter((x) => x.d);
-let nm = head('PeopleOS Organisation Administrator: navigation and permission matrix', 'The navigation the organisation administrator sees, and which other roles of the example organisation can open the same modules.');
+let nm = head('HumIQ Organisation Administrator: navigation and permission matrix', 'The navigation the organisation administrator sees, and which other roles of the example organisation can open the same modules.');
 nm += '## 1. Navigation map (organisation administrator)\n\n';
 for (const s of disc.sections) {
     nm += `### ${s.label}${s.landing ? ` (opens ${s.landing})` : ''}\n\n`;
@@ -64,11 +64,11 @@ const opens = roles.map((r) => new Set(r.d.catalogue.map((m) => m.class)));
 for (const m of MODULES) for (const s of (assignment[m.code]?.screens ?? []).filter((s) => s.kind === 'index' || s.kind === 'page')) {
     nm += `| ${m.code} | ${esc(s.path)} | ${opens.map((o) => (o.has(s.class) || s.class.endsWith('\\Home') ? 'Yes' : '—')).join(' | ')} |\n`;
 }
-nm += `\n## 3. Role templates\n\nRoles and their permission keys are defined in \`config/peopleos.php\` (\`roles\`). The organisation administrator holds **Tenant Super Admin** (all permissions of the organisation, ${disc.permissions?.length ?? '?'} keys). Platform roles of the service provider are not organisation roles and are not listed.\n`;
+nm += `\n## 3. Role templates\n\nRoles and their permission keys are defined in \`config/humiq.php\` (\`roles\`). The organisation administrator holds **Tenant Super Admin** (all permissions of the organisation, ${disc.permissions?.length ?? '?'} keys). Platform roles of the service provider are not organisation roles and are not listed.\n`;
 fs.writeFileSync(path.join(PKG, '02-navigation-and-permission-matrix.md'), nm);
 
 // ---------------------------------------------------------------- 03 coverage and gap register
-let cg = head('PeopleOS Organisation Administrator: module coverage and gap register', 'How much of each module the training covers, and what could not be covered or confirmed.');
+let cg = head('HumIQ Organisation Administrator: module coverage and gap register', 'How much of each module the training covers, and what could not be covered or confirmed.');
 cg += '| Module | Screens in the application | Screens with a screenshot | Screens explained | Callouts placed | Procedures | Calculations | Warnings | Troubleshooting rows | Status |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---|\n';
 const gaps = [];
 for (const m of MODULES) {
@@ -87,8 +87,8 @@ cg += `\n## Gaps, limitations and unverified items\n\n${gaps.length ? gaps.map((
 fs.writeFileSync(path.join(PKG, '03-module-coverage-and-gap-register.md'), cg);
 
 // ---------------------------------------------------------------- 04 screenshot register
-let sr = head('PeopleOS Organisation Administrator: screenshot register', 'Every screenshot in the package: what it shows, where it was taken, and its callouts.');
-sr += 'All screenshots are genuine captures of PeopleOS, signed in as the organisation administrator of the fictional example organisation (Demo Group) on a disposable training database. Personal identifiers (PAN, Aadhaar/UAN, bank account numbers, mobile numbers, personal e-mail addresses) are masked in the page before capture. No screen is edited or generated.\n\n| File | Module | Screen | Navigation path | Kind | Size (px) | Callouts | Captured |\n|---|---|---|---|---|---|---:|---|\n';
+let sr = head('HumIQ Organisation Administrator: screenshot register', 'Every screenshot in the package: what it shows, where it was taken, and its callouts.');
+sr += 'All screenshots are genuine captures of HumIQ, signed in as the organisation administrator of the fictional example organisation (Demo Group) on a disposable training database. Personal identifiers (PAN, Aadhaar/UAN, bank account numbers, mobile numbers, personal e-mail addresses) are masked in the page before capture. No screen is edited or generated.\n\n| File | Module | Screen | Navigation path | Kind | Size (px) | Callouts | Captured |\n|---|---|---|---|---|---|---:|---|\n';
 const where = {};
 for (const [code, a] of Object.entries(assignment)) for (const s of a.screens) where[s.id] = { code, s };
 for (const [id, c] of Object.entries(crawl).sort()) {
@@ -101,8 +101,8 @@ fs.writeFileSync(path.join(PKG, '04-screenshot-register.md'), sr);
 
 // ---------------------------------------------------------------- 05 validation report
 const shots = Object.values(crawl).filter((c) => c.shot).length + Object.keys(flows).length;
-let vr = head('PeopleOS Organisation Administrator: training validation report', 'What was checked, how, and what remains open.');
-vr += `## Deliverable\n\n- \`PeopleOS-Organisation-Administrator-Complete-Training.pptx\`: ${nav?.slides ?? '?'} slides, ${MODULES.length} modules in ${GROUPS.length} learning groups.\n- Internal links: ${navCheck ? `${navCheck.internal_links} checked, ${navCheck.failures.length} failures (\`tools/nav-map/nav-check-OA.json\`)` : 'not checked yet'}.\n- \`PeopleOS-Organisation-Administrator-Complete-Training.pdf\`: ${fs.existsSync(path.join(PKG, 'PeopleOS-Organisation-Administrator-Complete-Training.pdf')) ? 'one page per slide, rendered in chunks by tools/build/pdf.py, every internal link of the deck re-added as a PDF link and checked against the deck\'s link map' : 'not built yet (tools/build/pdf.py)'}.\n- Build warnings (text fit, layout): ${warnings.length}; each warned slide was rendered and checked by eye.\n\n## Coverage\n\n| Area | Pages/features identified | Pages/features documented | Screenshots | Status |\n|---|---:|---:|---:|---|\n`;
+let vr = head('HumIQ Organisation Administrator: training validation report', 'What was checked, how, and what remains open.');
+vr += `## Deliverable\n\n- \`HumIQ-Organisation-Administrator-Complete-Training.pptx\`: ${nav?.slides ?? '?'} slides, ${MODULES.length} modules in ${GROUPS.length} learning groups.\n- Internal links: ${navCheck ? `${navCheck.internal_links} checked, ${navCheck.failures.length} failures (\`tools/nav-map/nav-check-OA.json\`)` : 'not checked yet'}.\n- \`HumIQ-Organisation-Administrator-Complete-Training.pdf\`: ${fs.existsSync(path.join(PKG, 'HumIQ-Organisation-Administrator-Complete-Training.pdf')) ? 'one page per slide, rendered in chunks by tools/build/pdf.py, every internal link of the deck re-added as a PDF link and checked against the deck\'s link map' : 'not built yet (tools/build/pdf.py)'}.\n- Build warnings (text fit, layout): ${warnings.length}; each warned slide was rendered and checked by eye.\n\n## Coverage\n\n| Area | Pages/features identified | Pages/features documented | Screenshots | Status |\n|---|---:|---:|---:|---|\n`;
 for (const m of MODULES) {
     const a = assignment[m.code]?.screens ?? [];
     const c = content[m.code] ?? {};

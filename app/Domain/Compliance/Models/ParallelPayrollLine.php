@@ -13,15 +13,15 @@ use RuntimeException;
 
 /**
  * One compared value of a parallel run: an employee × component, or a statutory return total.
- * Statuses: matched, difference, missing_reference, missing_peopleos, resolved. Values never change
+ * Statuses: matched, difference, missing_reference, missing_humiq, resolved. Values never change
  * after reconciliation.
  */
-#[Fillable(['tenant_id', 'parallel_payroll_run_id', 'level', 'employee_id', 'employee_code', 'scope', 'component', 'peopleos_value', 'reference_value', 'difference', 'status', 'reason', 'resolution', 'reviewed_by', 'reviewed_at'])]
+#[Fillable(['tenant_id', 'parallel_payroll_run_id', 'level', 'employee_id', 'employee_code', 'scope', 'component', 'humiq_value', 'reference_value', 'difference', 'status', 'reason', 'resolution', 'reviewed_by', 'reviewed_at'])]
 class ParallelPayrollLine extends Model
 {
     use BelongsToTenant, ScopedByEmployee;
 
-    public const OPEN = ['difference', 'missing_reference', 'missing_peopleos'];
+    public const OPEN = ['difference', 'missing_reference', 'missing_humiq'];
 
     protected static function booted(): void
     {
@@ -36,7 +36,7 @@ class ParallelPayrollLine extends Model
 
     protected function casts(): array
     {
-        return ['peopleos_value' => 'decimal:2', 'reference_value' => 'decimal:2', 'difference' => 'decimal:2', 'reviewed_at' => 'datetime'];
+        return ['humiq_value' => 'decimal:2', 'reference_value' => 'decimal:2', 'difference' => 'decimal:2', 'reviewed_at' => 'datetime'];
     }
 
     public function employee(): BelongsTo

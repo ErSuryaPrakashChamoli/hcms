@@ -30,7 +30,7 @@ enum RequestStatus: string
         };
     }
 
-    /** The tone of the status badge (PeopleOS `pos-*` tones). */
+    /** The tone of the status badge (HumIQ `pos-*` tones). */
     public function tone(): string
     {
         return match ($this) {

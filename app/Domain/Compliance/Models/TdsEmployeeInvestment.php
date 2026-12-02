@@ -32,7 +32,7 @@ class TdsEmployeeInvestment extends Model
     /** @return list<string> */
     public function auditSensitiveAttributes(): array
     {
-        return [...config('peopleos.audit.sensitive_attributes', []), 'details'];
+        return [...config('humiq.audit.sensitive_attributes', []), 'details'];
     }
 
     public function auditModule(): string

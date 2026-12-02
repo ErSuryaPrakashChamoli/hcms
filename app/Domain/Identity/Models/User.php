@@ -154,7 +154,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         app(MultiFactor::class)->recoveryCodesChanged($this, $before, $codes);
     }
 
-    /** SaaS.2: the verification link goes through the PeopleOS panel's signed route (Filament's notification). */
+    /** SaaS.2: the verification link goes through the HumIQ panel's signed route (Filament's notification). */
     public function sendEmailVerificationNotification(): void
     {
         $notification = app(VerifyEmailNotification::class);
@@ -180,7 +180,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     public function auditExcludedAttributes(): array
     {
-        return ['app_authentication_secret', 'app_authentication_recovery_codes', ...config('peopleos.audit.ignored_attributes', []), 'last_login_at', 'email_verified_at', 'session_epoch'];
+        return ['app_authentication_secret', 'app_authentication_recovery_codes', ...config('humiq.audit.ignored_attributes', []), 'last_login_at', 'email_verified_at', 'session_epoch'];
     }
 
     public function tenant(): BelongsTo
@@ -265,7 +265,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
      * Exact-key permission check. Wildcards are expanded when roles are provisioned, so the
      * stored graph is always concrete.
      *
-     * HROne parity TX-2: a key split out of a broader one (`peopleos.permission_splits`, e.g. attendance.roster out of
+     * HROne parity TX-2: a key split out of a broader one (`humiq.permission_splits`, e.g. attendance.roster out of
      * attendance.manage) is also granted by that broader key, so roles holding only the broader key keep their access.
      */
     public function hasPermission(string $key, ?int $companyId = null): bool
@@ -279,7 +279,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             return true;
         }
         // Dotted keys are read from the parent array, never through config("a.{$key}").
-        $broader = ((array) config('peopleos.permission_splits', []))[$key] ?? null;
+        $broader = ((array) config('humiq.permission_splits', []))[$key] ?? null;
 
         return is_string($broader) && $keys->contains($broader);
     }

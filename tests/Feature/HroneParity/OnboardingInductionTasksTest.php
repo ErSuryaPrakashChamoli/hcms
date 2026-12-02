@@ -43,7 +43,7 @@ it('keeps onboarding templates as they were: kind onboarding, preboarding three 
 
     expect($template->refresh()->kind)->toBe('onboarding')->and($template->starts_days_before_joining)->toBeNull()
         ->and($this->onboarding->templateFor($employee)->key)->toBe('everyone')
-        ->and(array_slice(array_keys(config('peopleos.onboarding.item_types')), 0, 4))->toBe(['task', 'document', 'form', 'acknowledgement']);
+        ->and(array_slice(array_keys(config('humiq.onboarding.item_types')), 0, 4))->toBe(['task', 'document', 'form', 'acknowledgement']);
 
     $plan = $this->onboarding->start($employee);
     expect($plan->kind)->toBe('onboarding')->and($plan->tasks()->value('due_on')->toDateString())->toBe('2024-12-29')
@@ -67,7 +67,7 @@ it('runs an induction programme next to the checklist, from N days before joinin
         ->and($this->onboarding->startDue(now()))->toBe(0);
 
     $this->travelTo('2026-10-08 07:00:00');
-    Artisan::call('peopleos:onboarding:start-due', ['--tenant' => $this->tenant->id]);
+    Artisan::call('humiq:onboarding:start-due', ['--tenant' => $this->tenant->id]);
     expect($this->onboarding->startDue(now()))->toBe(0);
     $plan = OnboardingPlan::query()->where('employee_id', $joiner->id)->where('kind', 'induction')->sole();
     [$welcome, $evaluation] = $plan->tasks;

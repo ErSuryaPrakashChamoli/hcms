@@ -6,7 +6,7 @@ Companion documents: the [UX.17 audit](UX-17-Mobile-Responsive-Audit.md) (findin
 
 ## 1. Executive summary
 
-PeopleOS on a phone now follows the role, the same way the desktop does since UX.16. It is still one platform, one DOM, one security model and one design system: no separate mobile product, no mobile routes, no device sniffing.
+HumIQ on a phone now follows the role, the same way the desktop does since UX.16. It is still one platform, one DOM, one security model and one design system: no separate mobile product, no mobile routes, no device sniffing.
 
 - **A role-aware bar.** Each experience gets its own five places (for example Home · Approvals · Actions · Team · Work for a manager, Home · Admin · Actions · Users · Work for an administrator). Every place is a screen the person may already open; decisions are always counted on Approvals or Work; the bar follows a view switch at once.
 - **The first screen answers the role's question.** On a 390 × 844 phone, HR's first operations row moved from 828 px (below the first screen) to 676 px, the administrator's first governance row from 737 px to 573 px, and every role's Home got shorter (manager 5.1 → 4.1 screens).

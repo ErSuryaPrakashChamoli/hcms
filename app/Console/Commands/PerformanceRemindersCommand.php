@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 
 class PerformanceRemindersCommand extends Command
 {
-    protected $signature = 'peopleos:performance:reminders {--tenant=} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
+    protected $signature = 'humiq:performance:reminders {--tenant=} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
 
     protected $description = 'Send performance reminders (reviews due, check-ins awaiting a manager, PIP checkpoints) at most once per subject per day';
 

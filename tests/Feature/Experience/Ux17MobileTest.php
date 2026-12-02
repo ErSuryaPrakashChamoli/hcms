@@ -180,7 +180,7 @@ it('reads as cards on phones and keeps the filters one tap away in the directory
 
 it('gives the command center a Cancel button and a sheet sized to the visible viewport, keeping Ctrl+K', function () {
     $html = $this->actingAs($this->employee)->get(Home::getUrl())->assertOk()->getContent();
-    $js = file_get_contents(resource_path('js/peopleos.js'));
+    $js = file_get_contents(resource_path('js/humiq.js'));
 
     expect($html)->toContain('class="pos-command-cancel"')->toContain('x-ref="dialog"')->toContain('aria-keyshortcuts="Control+K Meta+K"')
         ->and($js)->toContain('visualViewport')->toContain('--pos-vvh');

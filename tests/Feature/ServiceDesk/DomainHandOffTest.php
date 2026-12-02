@@ -117,7 +117,7 @@ it('refuses an approval given by the requester, and resolves a rejected request 
 it('lets an employee request a change to their own record only, and HR change an address without approval when the service needs none', function () {
     $service = sdApprovedService('ADDRESS_X', ['domain_action' => 'profile.address', 'confidentiality' => 'sensitive'], 'PROFILE');
     $stranger = activeEmployee(null, ['servicedesk.request']);
-    $address = ['type' => array_key_first(config('peopleos.people.address_types')), 'address_line_1' => '12 MG Road', 'city' => 'Pune', 'country_code' => 'IN'];
+    $address = ['type' => array_key_first(config('humiq.people.address_types')), 'address_line_1' => '12 MG Road', 'city' => 'Pune', 'country_code' => 'IN'];
     expect(fn () => $this->requests->submit($service, $stranger, $this->employee->user, $address, ['source' => 'web']))->toThrow(ServiceDeskRuleViolation::class, 'own record');
 
     $ticket = $this->requests->submit($service, $this->employee, $this->employee->user, $address);

@@ -13,11 +13,11 @@ use App\Domain\ServiceDesk\Support\CalendarHoursCalendar;
 use Illuminate\Support\Carbon;
 
 /**
- * Phase 12: builds the SLA calendar for a request from what PeopleOS already knows:
+ * Phase 12: builds the SLA calendar for a request from what HumIQ already knows:
  * - the employee's attendance holiday calendar (HolidayResolver; public and company holidays stop the
  *   clock, optional holidays do not);
  * - the work location's timezone (AttendanceTimezone);
- * - the service hours from the SLA policy, else `peopleos.servicedesk.business_hours`.
+ * - the service hours from the SLA policy, else `humiq.servicedesk.business_hours`.
  *
  * Holidays are loaded once per calendar for the horizon. There is no second holiday calendar.
  */
@@ -34,7 +34,7 @@ final class SlaCalendars
         if ($mode !== 'business') {
             return new CalendarHoursCalendar;
         }
-        $hours = ($policy?->business_hours ?: null) ?? config('peopleos.servicedesk.business_hours');
+        $hours = ($policy?->business_hours ?: null) ?? config('humiq.servicedesk.business_hours');
         $today = Carbon::now();
         $timezone = $employee ? $this->timezones->for($employee, null, $today) : config('app.timezone', 'UTC');
         $calendar = $employee ? $this->holidays->calendarFor($employee, $today) : null;

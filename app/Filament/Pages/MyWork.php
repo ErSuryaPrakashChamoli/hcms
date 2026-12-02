@@ -171,7 +171,7 @@ class MyWork extends Page
         $safe = fn (callable $f, mixed $fallback) => rescue($f, $fallback);
         $url = fn (callable $u) => rescue($u, null, false);
         $lead = match ($experience) {
-            'employee' => ['About you', 'Dates and changes on your own record, from PeopleOS.', $safe(fn () => $signals->personal($user), []), null, null],
+            'employee' => ['About you', 'Dates and changes on your own record, from HumIQ.', $safe(fn () => $signals->personal($user), []), null, null],
             'manager' => ['Your team', 'What needs you about the people who report to you.', collect($safe(fn () => $signals->team($user), []))->reject(fn ($s) => $s['key'] === 'decisions')->values()->all(),
                 $url(fn () => MyTeam::canAccess() ? MyTeam::getUrl() : null), 'My team'],
             'hr' => ['People operations', 'Lifecycle, service, documents and workflows for the people you look after.', $safe(fn () => $signals->operations($user), []), null, null],
@@ -196,7 +196,7 @@ class MyWork extends Page
     {
         $link = $url(fn () => WorkforceCommandCentre::canAccess() ? WorkforceCommandCentre::getUrl() : null);
         $items = $workforce === null ? [] : [
-            ['key' => 'workforce_headline', 'count' => null, 'title' => $workforce['headline'], 'why' => 'Movement this month against last month, from PeopleOS records.', 'severity' => 'info', 'url' => $link],
+            ['key' => 'workforce_headline', 'count' => null, 'title' => $workforce['headline'], 'why' => 'Movement this month against last month, from HumIQ records.', 'severity' => 'info', 'url' => $link],
             ...$workforce['decisions'],
         ];
 

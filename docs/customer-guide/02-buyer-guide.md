@@ -1,7 +1,7 @@
 # 2. Your complete guide to buying and getting started
 
 > **In this chapter:** everything a prospective customer should know, ask and prepare — from the first demonstration to
-> the first successful day in PeopleOS. **Who should read it:** business owners, HR and finance leaders, IT and
+> the first successful day in HumIQ. **Who should read it:** business owners, HR and finance leaders, IT and
 > procurement teams.
 
 > **Important — what this guide does not contain.** Prices, subscription plans, contract terms, service levels (SLAs),
@@ -10,24 +10,24 @@
 
 ---
 
-## 2.1 What PeopleOS offers
+## 2.1 What HumIQ offers
 
-PeopleOS is one online system for the whole employee journey: people records, onboarding, attendance, leave, payroll,
+HumIQ is one online system for the whole employee journey: people records, onboarding, attendance, leave, payroll,
 statutory compliance (India), compensation, performance, learning, talent, HR requests, grievances, announcements,
 surveys, exit and alumni — with analytics, an audit trail and configurable workflows on top. See
-[1.2 What PeopleOS does](01-product-overview.md#12-what-peopleos-does--the-main-capabilities) for the full list and
+[1.2 What HumIQ does](01-product-overview.md#12-what-humiq-does--the-main-capabilities) for the full list and
 the status of each capability.
 
 ## 2.2 The business problems it addresses
 
-| Problem | How PeopleOS addresses it |
+| Problem | How HumIQ addresses it |
 |---|---|
 | Employee information is scattered across files and inboxes | One employee record with documents and full history |
 | Approvals are slow and invisible | Requests route to the right approver; everyone sees the status; reminders and escalations are configurable |
 | Leave and attendance are reconciled by hand | Punches, attendance records, exceptions and leave balances are calculated in one place |
 | Payroll inputs are collected by e-mail | Payroll reads attendance, leave, salary structures and approved changes directly |
 | Sensitive changes lack control | Separation of duties: the person who proposes, approves and executes payroll, pay and bank-detail changes must be different people |
-| Employees keep asking HR the same questions | My HR, the knowledge base and "Ask PeopleOS" provide self-service answers |
+| Employees keep asking HR the same questions | My HR, the knowledge base and "Ask HumIQ" provide self-service answers |
 | Nobody can prove who changed what | A tamper-evident audit trail with who, what, when, before/after and reason |
 | Leaders lack timely people data | Command centre, analytics, reports and dashboards, filtered by what each person may see |
 
@@ -60,7 +60,7 @@ the status of each capability.
 - Organisations with strict control needs: approvals, separation of duties, audit.
 - Organisations where many employees work on mobile phones (the web application adapts to small screens).
 
-PeopleOS is less suitable today if your priority is recruitment/applicant tracking, expense claims, timesheets,
+HumIQ is less suitable today if your priority is recruitment/applicant tracking, expense claims, timesheets,
 benefits administration, statutory payroll outside India, or a native mobile app (see
 [1.5](01-product-overview.md#15-is-this-product-right-for-your-business)).
 
@@ -70,7 +70,7 @@ benefits administration, statutory payroll outside India, or a native mobile app
 |---|---|---|
 | **Fit** | Do your main processes (leave, attendance, payroll, reviews, requests) work the way you need? | Ask for a demonstration of your three most frequent processes with your own rules. |
 | **Data** | Can you load your employees and history? | Ask for a demonstration of the employee import with a sample file (a known defect currently stops imports at the column-mapping step). |
-| **Policies** | Can PeopleOS express your leave, attendance and approval rules? | Bring your leave policy and approval matrix to the demonstration. |
+| **Policies** | Can HumIQ express your leave, attendance and approval rules? | Bring your leave policy and approval matrix to the demonstration. |
 | **Payroll and compliance** | Are the statutory rules you need verified? Does the payslip match yours? | Ask for the verification status and a parallel run against your current payroll. |
 | **Security** | MFA, single sign-on, IP allow-list, audit, data export | Ask to see the security policy screen and the audit trail. |
 | **Integrations** | Biometric devices, identity provider, recruitment, finance | Ask which connections need set-up and who does it. |
@@ -95,7 +95,7 @@ benefits administration, statutory payroll outside India, or a native mobile app
 
 7. Show a payroll run from draft to payslips, including who may approve each step.
 8. What is the verification status of the statutory rules we need? What happens if a rule is not verified?
-9. Can we run PeopleOS in parallel with our current payroll before switching?
+9. Can we run HumIQ in parallel with our current payroll before switching?
 
 **Configuration**
 
@@ -136,7 +136,7 @@ Get written answers to each of these. None of them is defined by the product its
 | Step | Available automatically | Your action | Provider (Markedge) assistance | Not currently supported |
 |---|---|---|---|---|
 | Purchase and agreement | — | Sign the agreement | Commercial process | Online purchase |
-| Create your organisation in PeopleOS | System roles, default features and settings are created with it | Give Markedge your organisation name and first administrator's e-mail | Markedge creates the organisation and sends the invitation | Self-service sign-up (switched off) |
+| Create your organisation in HumIQ | System roles, default features and settings are created with it | Give Markedge your organisation name and first administrator's e-mail | Markedge creates the organisation and sends the invitation | Self-service sign-up (switched off) |
 | First administrator account | Invitation e-mail with a one-time link (valid 72 hours) | Accept, set a password, set up MFA if required | Re-send the invitation if it expired | — |
 | Organisation structure | Configuration finder and recommended order | Enter companies, locations, departments, grades… | Optional, depending on agreement | — |
 | Users and roles | 14 ready-made roles | Invite users, assign roles and scopes | — | — |
@@ -193,12 +193,12 @@ Training services from Markedge: **To be confirmed with the SaaS provider.**
 
 ## 2.12 How to measure successful adoption
 
-Use figures PeopleOS already shows you:
+Use figures HumIQ already shows you:
 
 | Measure | Where to see it |
 |---|---|
 | Share of invited users who have activated their account | **Admin › Setup › Users** — compare users with status *Invited* and *Active* |
-| Requests handled in PeopleOS instead of e-mail | **Services › Service Desk › Service analytics**; leave requests in **People › Time & leave** |
+| Requests handled in HumIQ instead of e-mail | **Services › Service Desk › Service analytics**; leave requests in **People › Time & leave** |
 | Decisions waiting and how long they wait | **My work** and the Home brief ("the oldest has waited …") |
 | Leave and attendance processed without manual correction | **People › Time & leave › Exception centre** (fewer open exceptions over time) |
 | Policies acknowledged by employees | Knowledge base article acknowledgements |
@@ -209,12 +209,12 @@ Set your own targets with your project sponsor; this handbook does not prescribe
 
 ## 2.13 Limitations and prerequisites
 
-- **General availability:** PeopleOS is not yet generally released for live production use. The provider's release
+- **General availability:** HumIQ is not yet generally released for live production use. The provider's release
   checks (hosting environment, independent security review, backup and recovery tests, statutory verification) are
   open. **To be confirmed with the SaaS provider.**
 - **Statutory payroll:** the India statutory rules (EPF, ESI, Professional Tax, LWF, TDS) are provided by the platform
   but none has completed verification yet. With enforcement on — the default — payroll that relies on an unverified
-  rule cannot be finalised. Payroll is blocked in countries for which PeopleOS holds no statutory rules. Gratuity is
+  rule cannot be finalised. Payroll is blocked in countries for which HumIQ holds no statutory rules. Gratuity is
   not calculated.
 - **AI:** answers are generated from your records without an external AI model unless your administrator switches the
   language-model feature on (and the provider has configured one).
@@ -236,11 +236,11 @@ Contact details for demonstrations, commercial discussions and support: **To be 
 
 **Flowchart — From purchase to first successful use.** The real path an organisation follows today; organisation
 creation and invitations are done by Markedge. *Roles:* buyer, Markedge, first administrator, HR, managers, employees.
-*Starts:* evaluation. *Ends:* daily use of PeopleOS.
+*Starts:* evaluation. *Ends:* daily use of HumIQ.
 
 ```mermaid
 flowchart TD
-    A["Evaluate PeopleOS - read this handbook"] --> B["Request a demonstration from Markedge"]
+    A["Evaluate HumIQ - read this handbook"] --> B["Request a demonstration from Markedge"]
     B --> C["Confirm requirements - fit, payroll, security, integrations"]
     C --> D{{"Requirements met?"}}
     D -- "No" --> E["Discuss gaps or alternatives with Markedge"]
@@ -259,7 +259,7 @@ flowchart TD
 ```
 
 *Exception paths:* unmet requirements return to discussion; an unsuccessful pilot returns to configuration.
-*Successful outcome:* the organisation uses PeopleOS for its daily HR processes.
+*Successful outcome:* the organisation uses HumIQ for its daily HR processes.
 
 ## 2.16 Customer onboarding checklist
 
@@ -296,7 +296,7 @@ flowchart TD
 
 | # | Question | Yes / No / Notes |
 |---|---|---|
-| 1 | Do our top three HR processes work in PeopleOS without workarounds? | |
+| 1 | Do our top three HR processes work in HumIQ without workarounds? | |
 | 2 | Can our leave and attendance rules be configured? | |
 | 3 | Is the employee self-service simple enough for all staff, including on phones? | |
 | 4 | Do managers understand how to approve in My work? | |
@@ -308,7 +308,7 @@ flowchart TD
 | 10 | Do we know how to export all our data? | |
 | 11 | Are hosting, data residency, backups and recovery objectives acceptable? | |
 | 12 | Are price, term, support and service levels agreed in writing? | |
-| 13 | Are the features we need but PeopleOS lacks (1.5) acceptable or covered elsewhere? | |
+| 13 | Are the features we need but HumIQ lacks (1.5) acceptable or covered elsewhere? | |
 | 14 | Do we have an administrator and HR owner with time for set-up? | |
 
 ## 2.18 Pre-purchase questionnaire
@@ -318,14 +318,14 @@ Answer these questions and share them with Markedge before the demonstration, so
 1. How many employees do you have today, and how many in two years?
 2. In which countries do your employees work? Which ones need payroll?
 3. How many legal entities, companies and locations do you have?
-4. Which HR processes do you want in PeopleOS first (for example leave, attendance, payroll, reviews, HR requests)?
+4. Which HR processes do you want in HumIQ first (for example leave, attendance, payroll, reviews, HR requests)?
 5. How do you record attendance today (biometric devices, mobile, manual)? Which device brands?
 6. How do you run payroll today? Which statutory schemes apply (EPF, ESI, PT, LWF, TDS)?
 7. Who approves leave, attendance corrections, salary changes and letters?
-8. Which systems must connect to PeopleOS (identity provider, recruitment, finance, learning)?
+8. Which systems must connect to HumIQ (identity provider, recruitment, finance, learning)?
 9. Do you require multi-factor sign-in or single sign-on? Which identity provider?
 10. Are there data residency or regulatory requirements for where employee data is stored?
-11. Who will be your PeopleOS administrator and project owner?
+11. Who will be your HumIQ administrator and project owner?
 12. When do you want to go live, and is there a hard deadline (for example a financial year start)?
 13. What would make the project a success for you in six months?
 

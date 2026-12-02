@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 
 class ExportWarehouse extends Command
 {
-    protected $signature = 'peopleos:warehouse:export {--tenant=} {--dataset=*}';
+    protected $signature = 'humiq:warehouse:export {--tenant=} {--dataset=*}';
 
     protected $description = 'Export every dataset as JSON Lines to the warehouse disk, for tenants that enabled the feed';
 

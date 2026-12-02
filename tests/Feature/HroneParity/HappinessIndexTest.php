@@ -43,7 +43,7 @@ function hp9fOn(array $settings = []): void
 
 beforeEach(function () {
     $this->travelTo('2026-10-30 06:00:00'); // a Friday (ISO week 44)
-    config(['peopleos.engagement.analytics_min_group' => 3, 'peopleos.engagement.text_min_group' => 4]);
+    config(['humiq.engagement.analytics_min_group' => 3, 'humiq.engagement.text_min_group' => 4]);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->moods = app(MoodCheckIns::class);

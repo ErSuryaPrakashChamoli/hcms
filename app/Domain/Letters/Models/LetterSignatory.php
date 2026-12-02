@@ -61,7 +61,7 @@ class LetterSignatory extends Model
     /** @return array{bytes: string, mime: string, width: int, height: int}|null */
     public function signatureImage(): ?array
     {
-        $disk = $this->signature_disk ?: config('peopleos.documents.disk');
+        $disk = $this->signature_disk ?: config('humiq.documents.disk');
         if (blank($this->signature_path) || ! Storage::disk($disk)->exists($this->signature_path)) {
             return null;
         }

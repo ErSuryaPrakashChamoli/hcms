@@ -69,7 +69,7 @@ class NominationsRelationManager extends PersonSatelliteRelationManager
         return Action::make($name)->label($label)->icon($fromRecord ? 'heroicon-m-pencil-square' : 'heroicon-m-user-plus')
             ->visible(fn () => auth()->user()?->hasPermission(ChangeNominationsAction::PERMISSION) ?? false)
             ->modalHeading('Nominees for a benefit')
-            ->modalDescription('Choose who receives the benefit and in what share. The shares must total 100%. A nominee under '.((int) config('peopleos.people.nominee_majority_age', 18)).' needs a guardian.')
+            ->modalDescription('Choose who receives the benefit and in what share. The shares must total 100%. A nominee under '.((int) config('humiq.people.nominee_majority_age', 18)).' needs a guardian.')
             ->fillForm(fn (?PersonNomination $record) => $fromRecord && $record ? ['benefit' => $record->benefit, 'rows' => $this->rowsFor($record->benefit)] : ['rows' => []])
             ->schema([
                 Select::make('benefit')->label('Benefit')->required()->live()

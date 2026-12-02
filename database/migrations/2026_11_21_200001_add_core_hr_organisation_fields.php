@@ -15,7 +15,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('companies', function (Blueprint $table) {
-            $table->string('industry', 32)->nullable()->after('legal_name')->comment('peopleos.organisation.industries');
+            $table->string('industry', 32)->nullable()->after('legal_name')->comment('humiq.organisation.industries');
             $table->string('phone', 32)->nullable()->after('industry');
             $table->string('fax', 32)->nullable()->after('phone');
             $table->foreignId('contact_employee_id')->nullable()->after('fax')->constrained('employees')->nullOnDelete();
@@ -32,7 +32,7 @@ return new class extends Migration
             $table->decimal('max_experience_years', 4, 1)->nullable()->after('min_experience_years');
             $table->longText('job_description')->nullable()->after('max_experience_years')->comment('rich text');
             $table->boolean('is_hazardous')->default(false)->after('job_description');
-            $table->string('wage_skill_category', 16)->nullable()->after('is_hazardous')->comment('peopleos.compliance.wage_skill_categories');
+            $table->string('wage_skill_category', 16)->nullable()->after('is_hazardous')->comment('humiq.compliance.wage_skill_categories');
         });
 
         Schema::create('organisation_contacts', function (Blueprint $table) {

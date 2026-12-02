@@ -53,7 +53,7 @@ final class RazorpayProvider implements PaymentProvider
     /** Test keys, a secret and a webhook secret configured, outside production. */
     public static function testKeysConfigured(): bool
     {
-        $c = (array) config('peopleos.billing.razorpay', []);
+        $c = (array) config('humiq.billing.razorpay', []);
 
         return (bool) ($c['enabled'] ?? false) && ! app()->environment('production')
             && str_starts_with((string) ($c['key_id'] ?? ''), 'rzp_test_') && strlen((string) ($c['key_secret'] ?? '')) >= 8
@@ -72,7 +72,7 @@ final class RazorpayProvider implements PaymentProvider
 
     public function supportsCurrency(Currency $currency): bool
     {
-        return in_array($currency->value, (array) config('peopleos.billing.razorpay.currencies', ['INR']), true);
+        return in_array($currency->value, (array) config('humiq.billing.razorpay.currencies', ['INR']), true);
     }
 
     public function methods(): array
@@ -124,7 +124,7 @@ final class RazorpayProvider implements PaymentProvider
 
     public function verifyWebhook(string $rawBody, array $headers): VerifiedProviderEvent
     {
-        $secret = (string) config('peopleos.billing.razorpay.webhook_secret', '');
+        $secret = (string) config('humiq.billing.razorpay.webhook_secret', '');
         if (strlen($secret) < 16) {
             throw new WebhookRejectedException('not_configured');
         }
@@ -236,7 +236,7 @@ final class RazorpayProvider implements PaymentProvider
      */
     private function call(\Closure $request, bool $allowMissing = false): array
     {
-        $c = (array) config('peopleos.billing.razorpay');
+        $c = (array) config('humiq.billing.razorpay');
         try {
             $response = $request(Http::baseUrl((string) $c['base_url'])->withBasicAuth((string) $c['key_id'], (string) $c['key_secret'])
                 ->acceptJson()->asJson()->timeout((int) ($c['timeout_seconds'] ?? 15)));

@@ -38,7 +38,7 @@ require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 beforeEach(function () {
     $this->travelTo('2026-10-20 09:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $perms = ['employee.view', 'employee.import', 'employee.sensitive.view', 'employee.sensitive.update', 'attendance.manage', 'task.view', 'task.act'];
@@ -67,8 +67,8 @@ function igovSet(array $settings): void
 }
 
 it('keeps today\'s approval by default: the person working on the upload approves and runs it', function () {
-    expect(config('peopleos.settings')['imports.approval_mode'])->toBe('self')
-        ->and(config('peopleos.settings')['imports.approval_types'])->toBe([])
+    expect(config('humiq.settings')['imports.approval_mode'])->toBe('self')
+        ->and(config('humiq.settings')['imports.approval_types'])->toBe([])
         ->and(ImportGovernance::mode(GeoLocationImports::TYPE))->toBe('self');
 
     $import = igovGeo();

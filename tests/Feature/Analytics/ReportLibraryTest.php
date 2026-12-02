@@ -158,7 +158,7 @@ it('builds every library template from real fields and runs it for an HR admin',
             expect($fields)->toHaveKey($field, message: "{$template['key']} uses unknown field {$field}");
         }
         foreach ($definition['filters'] as $filter) {
-            expect(config('peopleos.analytics.operators'))->toHaveKey($filter['operator'], message: "{$template['key']} uses unknown operator {$filter['operator']}");
+            expect(config('humiq.analytics.operators'))->toHaveKey($filter['operator'], message: "{$template['key']} uses unknown operator {$filter['operator']}");
         }
         if ($sort = $definition['sort']['field'] ?? null) {
             expect(isset($fields[$sort]) || $aggregates->contains($sort))->toBeTrue("{$template['key']} sorts on {$sort}");

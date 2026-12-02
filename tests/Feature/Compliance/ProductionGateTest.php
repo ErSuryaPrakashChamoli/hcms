@@ -73,7 +73,7 @@ beforeEach(function () {
 
 it('blocks export under enforcement on draft rules, unverified structure and layouts, and says which checks fail', function () {
     $return = ($this->approvedReturn)();
-    config(['peopleos.payroll.enforce_verified_rules' => true]);
+    config(['humiq.payroll.enforce_verified_rules' => true]);
 
     try {
         $this->returns->export($return, $this->generator);
@@ -86,7 +86,7 @@ it('blocks export under enforcement on draft rules, unverified structure and lay
 
 it('lets a fully verified configuration progress to export, and then records the file as valid', function () {
     ($this->verifyEverything)();
-    config(['peopleos.payroll.enforce_verified_rules' => true]);
+    config(['humiq.payroll.enforce_verified_rules' => true]);
     $return = ($this->approvedReturn)();
 
     $return = $this->returns->export($return, $this->generator);

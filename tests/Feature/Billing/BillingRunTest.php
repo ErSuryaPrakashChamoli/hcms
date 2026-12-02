@@ -249,11 +249,11 @@ it('runs from the scheduler command for every tenant, idempotently, and is sched
     $this->terms->set($sub, $this->monthly, '2027-04-01', 'Order form', $this->op);
     staff($this->tenant, '2027-03-01');
     $this->travelTo('2027-05-01 06:00:00');
-    expect(Artisan::call('peopleos:billing:run'))->toBe(0)->and(Artisan::output())->toContain('1 period(s): 1 drafted')
-        ->and(Artisan::call('peopleos:billing:run'))->toBe(0)->and(billingPeriodsOf($this->tenant))->toHaveCount(1);
-    $event = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains($e->command, 'peopleos:billing:run'));
-    config(['peopleos.billing.run_enabled' => false]);
+    expect(Artisan::call('humiq:billing:run'))->toBe(0)->and(Artisan::output())->toContain('1 period(s): 1 drafted')
+        ->and(Artisan::call('humiq:billing:run'))->toBe(0)->and(billingPeriodsOf($this->tenant))->toHaveCount(1);
+    $event = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains($e->command, 'humiq:billing:run'));
+    config(['humiq.billing.run_enabled' => false]);
     expect($event->filtersPass(app()))->toBeFalse();
-    config(['peopleos.billing.run_enabled' => true]);
+    config(['humiq.billing.run_enabled' => true]);
     expect($event->filtersPass(app()))->toBeTrue();
 });

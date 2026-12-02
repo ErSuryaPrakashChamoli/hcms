@@ -39,7 +39,7 @@ class WorkforcePlanVersion extends Model
     protected static function booted(): void
     {
         static::saving(function (self $v) {
-            if (! array_key_exists($v->period_type, config('peopleos.workforce.period_types'))) {
+            if (! array_key_exists($v->period_type, config('humiq.workforce.period_types'))) {
                 throw new \RuntimeException("Unknown planning period type '{$v->period_type}'.");
             }
             if ($v->period_end !== null && $v->period_start !== null && $v->period_end->lt($v->period_start)) {

@@ -93,7 +93,7 @@ function go3Rows(array $ratings, string $key = 'appraisal_id'): array
 
 it('keeps today\'s behaviour by default: managers do not normalise, the team page only reads, calibrate is unchanged', function () {
     expect($this->settings->get('performance.normalise.by_managers'))->toBeFalse()
-        ->and(json_encode(config('peopleos_setup')))->toContain('performance.normalise.by_managers')
+        ->and(json_encode(config('humiq_setup')))->toContain('performance.normalise.by_managers')
         ->and($this->normalisation->byManagers())->toBeFalse()
         ->and($this->normalisation->mayNormalise($this->manager->user))->toBeFalse()
         ->and($this->normalisation->mayNormalise($this->hr))->toBeTrue();
@@ -234,7 +234,7 @@ it('normalises only the people chosen on the board: by name, organisation unit o
 });
 
 it('runs a large batch as a WO-1 bulk run with the typed count and a result per row', function () {
-    config(['peopleos.bulk.confirm_over' => 1]);
+    config(['humiq.bulk.confirm_over' => 1]);
     $cycle = go3Cycle();
     $a = go3System($cycle, $this->a, 3);
     $b = go3System($cycle, $this->b, 3);
@@ -256,7 +256,7 @@ it('runs a large batch as a WO-1 bulk run with the typed count and a result per 
 });
 
 it('shows a manager their own team\'s distribution, system against final, suppressing small groups', function () {
-    config(['peopleos.performance.analytics_min_group' => 2]);
+    config(['humiq.performance.analytics_min_group' => 2]);
     $cycle = go3Cycle();
     go3System($cycle, $this->a, 4);
     go3System($cycle, $this->b, 4);
@@ -275,14 +275,14 @@ it('shows a manager their own team\'s distribution, system against final, suppre
         ->and(collect($team['names'])->pluck('name')->all())->toBe(collect([$this->a, $this->b, $this->c])->map(fn ($e) => $e->person->full_name)->sort(fn ($x, $y) => strcasecmp($x, $y))->values()->all());
 
     // Below the minimum group, the curves are not shown (no count, no share).
-    config(['peopleos.performance.analytics_min_group' => 5]);
+    config(['humiq.performance.analytics_min_group' => 5]);
     $small = app(PerformanceDistribution::class)->team($cycle, $this->manager->user);
     expect($small['system']['suppressed'])->toBeTrue()->and($small['final']['suppressed'])->toBeTrue()
         ->and(collect($small['final']['rows'])->pluck('count')->unique()->all())->toBe([null])
         ->and(collect($small['final']['rows'])->pluck('actual')->unique()->all())->toBe([null]);
 
     // The page: the manager's team only (D is never named), read-only.
-    config(['peopleos.performance.analytics_min_group' => 2]);
+    config(['humiq.performance.analytics_min_group' => 2]);
     $this->actingAs($this->manager->user);
     Livewire::test(TeamRatingDistribution::class, ['cycle' => $cycle->id])->assertOk()
         ->assertSee('System calculated rating')->assertSee($this->a->person->full_name)->assertDontSee($this->d->person->full_name)
@@ -300,7 +300,7 @@ it('shows a manager their own team\'s distribution, system against final, suppre
 });
 
 it('counts and names nobody whose rating the performance policy keeps from the manager', function () {
-    config(['peopleos.performance.analytics_min_group' => 1]);
+    config(['humiq.performance.analytics_min_group' => 1]);
     $cycle = go3Cycle();
     go3System($cycle, $this->a, 4);
     go3System($cycle, $this->b, 2);

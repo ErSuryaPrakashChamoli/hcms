@@ -70,7 +70,7 @@ class PlatformOffboardingPage extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Organisations leaving PeopleOS: exports, legal holds, retention and deletion.';
+        return 'Organisations leaving HumIQ: exports, legal holds, retention and deletion.';
     }
 
     public static function canAccess(): bool
@@ -181,7 +181,7 @@ class PlatformOffboardingPage extends Page
                 ->visible(fn () => $case()?->status === OffboardingStatus::Closed && $this->directory()->inFlightDeletion($this->tenant) === null)
                 ->modalDescription(fn () => $this->deletionEnabled()
                     ? 'Records today\'s plan (shown on this page) for a second operator to approve. Nothing is deleted now; after approval and the cooling-off, a worker deletes only what is still eligible.'
-                    : 'Tenant deletion is switched off in this environment (PEOPLEOS_TENANT_DELETION_ENABLED): plans can be reviewed but not recorded.')
+                    : 'Tenant deletion is switched off in this environment (HUMIQ_TENANT_DELETION_ENABLED): plans can be reviewed but not recorded.')
                 ->schema([$this->reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(TenantDeletions::class)->request($case(), auth()->user(), $data['reason']), 'Deletion planned: a second operator approves it')),
             Action::make('proposeRetentionTerm')->label('Contract retention')->color('gray')->icon(Heroicon::OutlinedDocumentText)

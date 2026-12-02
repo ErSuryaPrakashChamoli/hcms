@@ -111,7 +111,7 @@ class TicketResource extends Resource
 
     public static function statusLabel(?string $state): string
     {
-        return (string) config("peopleos.servicedesk.statuses.{$state}", $state);
+        return (string) config("humiq.servicedesk.statuses.{$state}", $state);
     }
 
     public static function infolist(Schema $schema): Schema
@@ -123,19 +123,19 @@ class TicketResource extends Resource
                 TextEntry::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => self::statusLabel($state)),
                 TextEntry::make('priority')->badge()->color(fn (string $state) => match ($state) {
                     'urgent' => 'danger', 'high' => 'warning', default => 'gray'
-                })->formatStateUsing(fn (string $state) => config("peopleos.servicedesk.priorities.{$state}", $state)),
+                })->formatStateUsing(fn (string $state) => config("humiq.servicedesk.priorities.{$state}", $state)),
                 TextEntry::make('service')->label('Service')->state(fn (Ticket $record) => $record->serviceName().($record->serviceVersion ? ' (v'.$record->serviceVersion->version.')' : '')),
                 TextEntry::make('confidentiality')->badge()->color(fn (string $state) => match ($state) {
                     'restricted' => 'danger', 'sensitive' => 'warning', default => 'gray'
-                })->formatStateUsing(fn (string $state) => config("peopleos.servicedesk.confidentiality.{$state}", $state)),
+                })->formatStateUsing(fn (string $state) => config("humiq.servicedesk.confidentiality.{$state}", $state)),
                 TextEntry::make('employee.person.full_name')->label('Employee'),
                 TextEntry::make('raiser.name')->label('Raised by')->placeholder('—'),
-                TextEntry::make('source')->formatStateUsing(fn (string $state) => config("peopleos.servicedesk.sources.{$state}", $state)),
+                TextEntry::make('source')->formatStateUsing(fn (string $state) => config("humiq.servicedesk.sources.{$state}", $state)),
                 TextEntry::make('submitted_at')->label('Submitted')->dateTime()->placeholder('Draft'),
                 TextEntry::make('description')->label('Details')->columnSpanFull(),
                 TextEntry::make('resolution')->placeholder('—')->columnSpanFull()->visible(fn (Ticket $record) => $record->resolution !== null),
                 // HROne setup parity HD-A: the root cause recorded at resolution, for the people who work the case.
-                TextEntry::make('root_cause_code')->label('Root cause')->formatStateUsing(fn (?string $state) => config("peopleos.servicedesk.root_causes.{$state}", $state))
+                TextEntry::make('root_cause_code')->label('Root cause')->formatStateUsing(fn (?string $state) => config("humiq.servicedesk.root_causes.{$state}", $state))
                     ->visible(fn (Ticket $record) => $record->root_cause_code !== null && $works($record)),
                 TextEntry::make('root_cause')->label('Root cause analysis')->columnSpanFull()->visible(fn (Ticket $record) => $record->root_cause !== null && $works($record)),
                 TextEntry::make('article.title')->label('Related article')->placeholder('—')->url(fn (Ticket $record) => $record->article ? ArticleResource::getUrl('view', ['record' => $record->article]) : null),
@@ -171,7 +171,7 @@ class TicketResource extends Resource
             ]),
             Section::make('Domain change')->columns(4)->visible(fn (Ticket $record) => $record->domain_action !== null)->schema([
                 TextEntry::make('domain_action')->label('Hands off to')->formatStateUsing(fn (string $state) => app(DomainActions::class)->find($state)?->label() ?? $state),
-                TextEntry::make('domain_action_status')->label('Status')->badge()->formatStateUsing(fn (?string $state) => config("peopleos.servicedesk.domain_action_statuses.{$state}", $state))->placeholder('—'),
+                TextEntry::make('domain_action_status')->label('Status')->badge()->formatStateUsing(fn (?string $state) => config("humiq.servicedesk.domain_action_statuses.{$state}", $state))->placeholder('—'),
                 TextEntry::make('domain_reference')->label('Resulting record')->state(fn (Ticket $record) => $record->domain_reference_id ? class_basename((string) $record->domain_reference_type).' #'.$record->domain_reference_id : '—'),
                 TextEntry::make('approver.name')->label('Approved by')->placeholder('—'),
                 TextEntry::make('executor.name')->label('Executed by')->placeholder('—'),
@@ -193,7 +193,7 @@ class TicketResource extends Resource
                 TextColumn::make('employee.person.full_name')->label('Employee')->searchable(['first_name', 'last_name'])->visible($agent),
                 TextColumn::make('priority')->badge()->color(fn (string $state) => match ($state) {
                     'urgent' => 'danger', 'high' => 'warning', default => 'gray'
-                })->formatStateUsing(fn (string $state) => config("peopleos.servicedesk.priorities.{$state}", $state)),
+                })->formatStateUsing(fn (string $state) => config("humiq.servicedesk.priorities.{$state}", $state)),
                 TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => self::statusLabel($state)),
                 TextColumn::make('team.name')->label('Team')->placeholder('—')->visible($agent)->toggleable(),
                 TextColumn::make('assignee.name')->label('Agent')->placeholder('Unassigned')->visible($agent),
@@ -202,14 +202,14 @@ class TicketResource extends Resource
             ])
             ->defaultSort('id', 'desc')
             ->filters([
-                SelectFilter::make('status')->options(config('peopleos.servicedesk.statuses'))->multiple()->default(Ticket::OPEN),
+                SelectFilter::make('status')->options(config('humiq.servicedesk.statuses'))->multiple()->default(Ticket::OPEN),
                 SelectFilter::make('service_definition_id')->label('Service')->options(fn () => ServiceDefinition::query()->orderBy('name')->pluck('name', 'id')->all()),
                 SelectFilter::make('ticket_category_id')->label('Category')->relationship('category', 'name'),
-                SelectFilter::make('priority')->options(config('peopleos.servicedesk.priorities'))->multiple(),
+                SelectFilter::make('priority')->options(config('humiq.servicedesk.priorities'))->multiple(),
                 SelectFilter::make('assigned_role_id')->label('Team')->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all())->visible($agent),
                 Filter::make('unassigned')->label('Unassigned')->query(fn (Builder $q) => $q->whereNull('tickets.assignee_id'))->visible($agent),
                 Filter::make('mine')->label('Assigned to me')->query(fn (Builder $q) => $q->where('tickets.assignee_id', auth()->id()))->visible($agent),
-                Filter::make('sla_risk')->label('SLA at risk')->query(fn (Builder $q) => $q->whereIn('tickets.status', Ticket::OPEN)->whereNull('tickets.sla_paused_at')->whereBetween('tickets.due_at', [now(), now()->addHours((int) config('peopleos.servicedesk.sla_risk_hours', 8))]))->visible($agent),
+                Filter::make('sla_risk')->label('SLA at risk')->query(fn (Builder $q) => $q->whereIn('tickets.status', Ticket::OPEN)->whereNull('tickets.sla_paused_at')->whereBetween('tickets.due_at', [now(), now()->addHours((int) config('humiq.servicedesk.sla_risk_hours', 8))]))->visible($agent),
                 Filter::make('breached')->label('Overdue')->query(fn (Builder $q) => $q->whereIn('tickets.status', Ticket::OPEN)->whereNull('tickets.sla_paused_at')->where('tickets.due_at', '<', now())),
                 Filter::make('raised')->schema([DatePicker::make('from')->native(false), DatePicker::make('until')->native(false)])
                     ->query(fn (Builder $q, array $data) => $q->when($data['from'] ?? null, fn ($w, $d) => $w->whereDate('tickets.created_at', '>=', $d))->when($data['until'] ?? null, fn ($w, $d) => $w->whereDate('tickets.created_at', '<=', $d))),
@@ -223,7 +223,7 @@ class TicketResource extends Resource
                         ->schema([Select::make('assignee_id')->label('Agent')->required()->searchable()->options(fn () => User::forCurrentTenant()->get()->filter(fn (User $u) => $u->isActive() && $u->hasPermission('servicedesk.agent'))->pluck('name', 'id')->all()), TextInput::make('reason')->maxLength(255)])
                         ->action(fn (Collection $records, array $data) => self::bulkReport(app(ServiceDeskBulk::class)->assign($records->pluck('id')->all(), User::forCurrentTenant()->findOrFail($data['assignee_id']), auth()->user(), $data['reason'] ?? null))),
                     BulkAction::make('bulkMove')->label('Move status')->icon(Heroicon::OutlinedArrowsRightLeft)
-                        ->schema([Select::make('status')->required()->options(collect(config('peopleos.servicedesk.statuses'))->only(['acknowledged', 'in_progress', 'waiting_employee', 'waiting_hr'])->all()), TextInput::make('reason')->maxLength(255)])
+                        ->schema([Select::make('status')->required()->options(collect(config('humiq.servicedesk.statuses'))->only(['acknowledged', 'in_progress', 'waiting_employee', 'waiting_hr'])->all()), TextInput::make('reason')->maxLength(255)])
                         ->action(fn (Collection $records, array $data) => self::bulkReport(app(ServiceDeskBulk::class)->move($records->pluck('id')->all(), $data['status'], auth()->user(), $data['reason'] ?? null))),
                     BulkAction::make('bulkEscalate')->label('Escalate')->icon(Heroicon::OutlinedExclamationTriangle)->color('danger')
                         ->schema([TextInput::make('reason')->required()->maxLength(255)])

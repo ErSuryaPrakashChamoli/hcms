@@ -90,7 +90,7 @@ it('12 · hands every service change to the owning domain action / contract', fu
         'profile.family_member' => 'People\\Actions\\ChangeFamilyMemberAction', 'employment.manager_change' => 'Employment\\Actions\\ChangeManagerAction',
         'leave.request' => 'Leave\\Services\\Leaves', 'attendance.regularisation' => 'Attendance\\Services\\Regularisations', 'letter.request' => 'Letters\\Services\\Letters',
         'compensation.proposal' => 'Compensation\\Models\\CompensationChange'];
-    foreach (config('peopleos.servicedesk.domain_actions') as $key => $class) {
+    foreach (config('humiq.servicedesk.domain_actions') as $key => $class) {
         expect(is_subclass_of($class, ServiceDomainAction::class))->toBeTrue()
             ->and(serviceDeskSource((new ReflectionClass($class))->getFileName()))->toContain($owners[$key]);
     }
@@ -130,7 +130,7 @@ it('15 · keeps internal and restricted notes out of the employee API', function
 it('16–17 · runs the SLA processor tenant-bound, unique per tenant, without overlap, on one server', function () {
     expect(new ProcessServiceDesk)->toBeInstanceOf(TenantAwareJob::class)
         ->and(collect((new ProcessServiceDesk)->middleware())->contains(fn ($m) => $m instanceof BindTenantContext))->toBeTrue()
-        ->and(file_get_contents(base_path('routes/console.php')))->toContain("Schedule::command('peopleos:service-desk:process')->hourly()->withoutOverlapping()->onOneServer()");
+        ->and(file_get_contents(base_path('routes/console.php')))->toContain("Schedule::command('humiq:service-desk:process')->hourly()->withoutOverlapping()->onOneServer()");
     $processor = serviceDeskSource(app_path('Domain/ServiceDesk/Services/ServiceDeskProcessor.php'));
     expect(substr_count($processor, 'chunkById('))->toBeGreaterThanOrEqual(5)->and($processor)->not->toContain('Ticket::all(');
 });
@@ -188,7 +188,7 @@ it('P2 · Employee 360 changes profile data only through the canonical actions',
     expect($edit)->toContain('ChangeStatutoryIdentityAction')->toContain('ChangeStatutoryApplicabilityAction');
 });
 
-it('P4 · exposes no profile write API: profile data is changed only in PeopleOS through the actions', function () {
+it('P4 · exposes no profile write API: profile data is changed only in HumIQ through the actions', function () {
     $routes = file_get_contents(base_path('routes/api.php'));
     expect(preg_match('/Route::(post|put|patch)\([^)]*(bank|address|statutory|emergency|family|update-profile|profile)/i', $routes))->toBe(0);
 });

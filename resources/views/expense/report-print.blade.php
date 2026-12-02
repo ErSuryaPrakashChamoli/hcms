@@ -44,7 +44,7 @@
             <td>{{ $line->number }}</td>
             <td>{{ $line->expense_date?->format('j M Y') }}</td>
             <td>{{ $line->category?->name }}</td>
-            <td>{{ config('peopleos.expense.types.'.$line->type, $line->type) }}</td>
+            <td>{{ config('humiq.expense.types.'.$line->type, $line->type) }}</td>
             <td class="num">{{ $line->type === 'mileage' ? $money($line->distance_km) : '—' }}</td>
             <td class="num">{{ $money($line->claimable_amount) }}</td>
             <td class="num">{{ $money($line->approved_amount) }}</td>

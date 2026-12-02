@@ -18,7 +18,7 @@ it('reads the appropriate government of the Code the obligation falls under', fu
 
     expect($catalogue->find('maternity_register')->code)->toBe('ss')
         ->and($catalogue->find('maternity_register')->resolveFor($split, $june)->form)->toBe('Form XXII')
-        ->and($catalogue->find('employee_register')->resolveFor($split, $june)->form)->toStartWith('Register of employees — PeopleOS layout');
+        ->and($catalogue->find('employee_register')->resolveFor($split, $june)->form)->toStartWith('Register of employees — HumIQ layout');
 
     // Social security government not set: configuration required, even though the wages one is.
     $unset = $catalogue->find('maternity_register')->resolveFor(variantEstablishment('KA', 'state', null), $june);
@@ -33,7 +33,7 @@ it('applies a state\'s own forms only from its final rules under the Code, and t
     // Rajasthan Code on Wages Rules, 2026 (S.O. 40, 12 Aug 2026): Form IV is the employee register.
     $before = $register->resolveFor($rajasthan, ReportPeriod::month(2026, 7));
     $after = $register->resolveFor($rajasthan, ReportPeriod::month(2026, 9));
-    expect($before->form)->toStartWith('Register of employees — PeopleOS layout')
+    expect($before->form)->toStartWith('Register of employees — HumIQ layout')
         ->and($after->form)->toBe('Form IV')
         ->and($after->legalBasis)->toContain('Rajasthan Code on Wages Rules, 2026')
         ->and($after->effectiveFrom)->toBe('2026-08-12')
@@ -45,7 +45,7 @@ it('applies a state\'s own forms only from its final rules under the Code, and t
 
     // Maharashtra has draft rules only: the generic state variant, under legal review.
     $mh = $register->resolveFor(variantEstablishment('MH', 'state', 'state'), ReportPeriod::month(2026, 9));
-    expect($mh->form)->toStartWith('Register of employees — PeopleOS layout')->and($mh->legalStatus())->toBe('LEGAL_REVIEW_REQUIRED');
+    expect($mh->form)->toStartWith('Register of employees — HumIQ layout')->and($mh->legalStatus())->toBe('LEGAL_REVIEW_REQUIRED');
 
     // A central-sphere establishment in Rajasthan keeps the central form.
     expect($register->resolveFor(variantEstablishment('RJ', 'central', 'central'), ReportPeriod::month(2026, 9))->form)->toBe('Form I (= OSH Form XIII)');

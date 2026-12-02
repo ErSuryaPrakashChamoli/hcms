@@ -1,6 +1,6 @@
 # Production recovery runbook
 
-Date: 11 October 2026. **For:** whoever restores PeopleOS after an incident or runs the DR exercise.
+Date: 11 October 2026. **For:** whoever restores HumIQ after an incident or runs the DR exercise.
 
 **Status: prepared, never executed against a real environment.** No staging, production or isolated recovery target
 exists (O-7). RPO and RTO are **not approved** (O-6), so this runbook measures them and does not judge them. The local
@@ -41,24 +41,24 @@ This is the authoritative recovery procedure. Background, policy and the local t
    - record the point (RPO).
 2. Objects: documents, exports and warehouse to the same point (versioning).
 3. The **deletion register is not restored from the database backup**: it lives on its own versioned disk. Point
-   `PEOPLEOS_DELETION_REGISTER_DISK` at it (at a rehearsal register for an exercise, never the production one).
+   `HUMIQ_DELETION_REGISTER_DISK` at it (at a rehearsal register for an exercise, never the production one).
 4. Secrets from the store. **Keep the copy inert** until §5:
    - `MAIL_MAILER=array`;
-   - `PEOPLEOS_RAZORPAY_ENABLED=false`;
-   - `PEOPLEOS_TENANT_DELETION_ENABLED=false`;
+   - `HUMIQ_RAZORPAY_ENABLED=false`;
+   - `HUMIQ_TENANT_DELETION_ENABLED=false`;
    - integrations and webhooks pointed at sinks;
    - no worker, no scheduler.
 
 ## 4. Bring the application up internally
 
-1. `php artisan migrate --force` (only if the code is newer than the dump), then `php artisan peopleos:sync-permissions`.
+1. `php artisan migrate --force` (only if the code is newer than the dump), then `php artisan humiq:sync-permissions`.
    The sync preserves tenants' removals and audits only new permissions.
-2. **`php artisan peopleos:deletions:reconcile --contain`** before anything serves traffic. Then:
+2. **`php artisan humiq:deletions:reconcile --contain`** before anything serves traffic. Then:
    - a tenant restored past a certified deletion is suspended and flagged; nothing is deleted;
    - an identity mismatch or an invalid entry is never acted on;
    - an unreachable register makes the command fail (fail closed): fix access first.
-3. `php artisan peopleos:audit:verify`: every chain valid.
-4. `php artisan peopleos:readiness`: no FAIL, apart from the statutory gate (expected while blocked).
+3. `php artisan humiq:audit:verify`: every chain valid.
+4. `php artisan humiq:readiness`: no FAIL, apart from the statutory gate (expected while blocked).
 5. Spot checks:
    - row counts against the last known report;
    - a sample of documents against their fingerprints;

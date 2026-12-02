@@ -319,7 +319,7 @@ it('e-mails a view as a link on its cadence, to the recipients who may open it, 
     $view->update(['status' => 'active']);
     $this->travelTo('2026-11-02 08:00:00');
     actAsTenant(null);
-    $this->artisan('peopleos:reports:run-due', ['--tenant' => $this->tenant->id])->expectsOutputToContain('1 dashboard view notice(s) sent')->assertSuccessful();
+    $this->artisan('humiq:reports:run-due', ['--tenant' => $this->tenant->id])->expectsOutputToContain('1 dashboard view notice(s) sent')->assertSuccessful();
     actAsTenant($this->tenant);
 });
 
@@ -482,7 +482,7 @@ it('builds, edits, clones, inactivates and sends views on the dashboard screens'
 
 it('lists the CXO access setting and screen under Setup → Access rights', function () {
     $catalogue = app(SetupCatalogue::class);
-    expect(collect(config('peopleos_setup.modules.access.settings'))->pluck('key')->all())->toContain('analytics.views.email')
+    expect(collect(config('humiq_setup.modules.access.settings'))->pluck('key')->all())->toContain('analytics.views.email')
         ->and(app(SettingsRepository::class)->get('analytics.views.email'))->toBeTrue()
         ->and(collect($catalogue->links('access', $this->hr))->pluck('label')->all())->toContain('CXO views (dashboard builder)');
 });

@@ -7,7 +7,7 @@ use App\Domain\Identity\Models\User;
 use Illuminate\Contracts\Container\Container;
 use RuntimeException;
 
-/** HROne parity WO-1: the bulk operations registered under the `peopleos.bulk_operations` tag, by key. */
+/** HROne parity WO-1: the bulk operations registered under the `humiq.bulk_operations` tag, by key. */
 final class BulkOperations
 {
     /** @var array<string, BulkOperation>|null */
@@ -20,7 +20,7 @@ final class BulkOperations
     {
         if ($this->operations === null) {
             $this->operations = [];
-            foreach ($this->app->tagged('peopleos.bulk_operations') as $operation) {
+            foreach ($this->app->tagged('humiq.bulk_operations') as $operation) {
                 $this->operations[$operation->key()] = $operation;
             }
         }

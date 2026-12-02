@@ -26,7 +26,7 @@ class AppraisalsRelationManager extends RelationManager
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with(['employee.person', 'manager.person', 'reviews']))
             ->columns(AppraisalResource::columns())
-            ->filters([SelectFilter::make('status')->options(config('peopleos.performance.appraisal_statuses'))])
+            ->filters([SelectFilter::make('status')->options(config('humiq.performance.appraisal_statuses'))])
             ->recordActions([Action::make('open')->label('Open')->url(fn (Appraisal $record) => AppraisalResource::getUrl('view', ['record' => $record]))]);
     }
 }

@@ -82,7 +82,7 @@ it('keeps the deferred job encrypted at rest and never releases it while the ten
         ->and($this->deferred->pending($this->tenant))->toBe(1);
 });
 
-it('still runs a job that records what already happened outside PeopleOS (never deferred)', function () {
+it('still runs a job that records what already happened outside HumIQ (never deferred)', function () {
     $this->suspensions->suspend($this->tenant, 'Investigation', $this->operator);
     dispatch(new SaaS8RecordingJob($this->tenant->id, 'Provider event'));
 

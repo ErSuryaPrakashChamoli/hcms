@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Data import DI-1 (Integration → JV mappings): the accounting (journal voucher) code of one PeopleOS record in one
+ * Data import DI-1 (Integration → JV mappings): the accounting (journal voucher) code of one HumIQ record in one
  * dimension, for every accounting system (no system) or one system. Many records may share a code. Written only through
  * JvCodes (the JV codes screen and the JV mapping uploads).
  */

@@ -62,7 +62,7 @@ class Role extends Model
     /** SaaS.12: the template bookkeeping is not an access change; changes of the permissions themselves are audited. */
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'template_keys'];
+        return [...config('humiq.audit.ignored_attributes', []), 'template_keys'];
     }
 
     public function isInactive(): bool

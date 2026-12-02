@@ -75,7 +75,7 @@ final class SiteIcons
         'envelope' => 'E-mail',
     ];
 
-    /** @var array<string, string> hue key => label (the PeopleOS --pos-hue-* family) */
+    /** @var array<string, string> hue key => label (the HumIQ --pos-hue-* family) */
     public const HUES = [
         'iris' => 'Iris',
         'blue' => 'Blue',

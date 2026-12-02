@@ -17,7 +17,7 @@ use Throwable;
  *    (tenant, day, capability, outcome, reason, surface). NOT_APPLICABLE is not recorded.
  * 2. After the response (or at the end of the job or command: Laravel `defer`, `always`), the buffer is flushed.
  * 3. Each entry passes a cache gate: at most one database write per entry per window
- *    (peopleos.entitlements.shadow.window_seconds, 10 minutes) across all processes. The write is an upsert into
+ *    (humiq.entitlements.shadow.window_seconds, 10 minutes) across all processes. The write is an upsert into
  *    entitlement_shadow_observations that adds this request's count, so `occurrences` is a lower bound.
  * 4. DENY decisions and evaluation failures also produce one structured log line per window.
  *
@@ -86,7 +86,7 @@ final class ShadowRecorder
     /** At most one write per entry per window, across processes. A cache failure lets the write through. */
     private function gate(string $key): bool
     {
-        $window = max(1, (int) config('peopleos.entitlements.shadow.window_seconds', 600));
+        $window = max(1, (int) config('humiq.entitlements.shadow.window_seconds', 600));
         try {
             return (bool) $this->cache->add('entitlements:shadow:'.sha1($key).':'.intdiv(time(), $window), true, $window);
         } catch (Throwable) {

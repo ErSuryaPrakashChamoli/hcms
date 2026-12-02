@@ -106,7 +106,7 @@ class GoalResource extends Resource
         $unitOptions = fn (Get $get, ?Goal $record) => $masters->unitOptions($owner($get), $user, $record?->unit_id);
         $addUnit = $mayAddUnits ? [
             TextInput::make('name')->label('Label')->required()->maxLength(64),
-            Select::make('measure_type')->label('Progress is calculated as')->options(config('peopleos.performance.measure_types'))->placeholder('None'),
+            Select::make('measure_type')->label('Progress is calculated as')->options(config('humiq.performance.measure_types'))->placeholder('None'),
         ] : null;
         $hasFormulas = KpiRatingFormula::query()->where('status', 'active')->exists();
         // Without any unit of measurement (and no right to add one) the form keeps its free-text unit, as before.
@@ -149,7 +149,7 @@ class GoalResource extends Resource
 
         return $schema->components([
             Section::make('Goal')->columns(3)->schema([
-                Select::make('level')->options(config('peopleos.performance.goal_levels'))->default('employee')->required()->live()
+                Select::make('level')->options(config('humiq.performance.goal_levels'))->default('employee')->required()->live()
                     ->disabled(fn () => ! $user->can('performance.manage'))->dehydrated(),
                 Select::make('employee_id')->label('Employee')->searchable()
                     ->visible(fn (Get $get) => $get('level') === 'employee')
@@ -169,7 +169,7 @@ class GoalResource extends Resource
                     ->options(fn () => OrganisationNode::query()->with('nodeable')->get()->mapWithKeys(fn ($n) => [$n->id => $n->auditLabel()])->all()),
                 Select::make('parent_id')->label('Aligned to')->searchable()->placeholder('None')
                     // GO-4: only goals the person may see; a goal already aligned to a private goal keeps it, by title only.
-                    ->options(fn (?Goal $record) => Goal::query()->with('employee.person')->whereIn('status', ['draft', 'active'])->orderBy('level')->get()->mapWithKeys(fn ($g) => [$g->id => (config("peopleos.performance.goal_levels.{$g->level}") ?? $g->level).': '.$g->title.($g->employee ? ' ('.$g->employee->person?->full_name.')' : '')])
+                    ->options(fn (?Goal $record) => Goal::query()->with('employee.person')->whereIn('status', ['draft', 'active'])->orderBy('level')->get()->mapWithKeys(fn ($g) => [$g->id => (config("humiq.performance.goal_levels.{$g->level}") ?? $g->level).': '.$g->title.($g->employee ? ' ('.$g->employee->person?->full_name.')' : '')])
                         ->union($record?->parent_id ? [$record->parent_id => GoalVisibility::parentTitleFor($record, $user) ?? '—'] : [])->all()),
                 Select::make('performance_cycle_id')->label('Cycle')->placeholder('Not tied to a cycle')
                     ->options(fn () => PerformanceCycle::query()->where('status', '!=', 'closed')->orderByDesc('period_start')->pluck('name', 'id')->all())
@@ -207,7 +207,7 @@ class GoalResource extends Resource
                 self::governed(Textarea::make('description')->rows(2)->columnSpanFull(), 'description', $rights),
             ]),
             Section::make('Measure')->columns(4)->schema([
-                self::governed(Select::make('measure_type')->options(config('peopleos.performance.measure_types'))->default('percentage'), 'measure_type', $rights, required: true),
+                self::governed(Select::make('measure_type')->options(config('humiq.performance.measure_types'))->default('percentage'), 'measure_type', $rights, required: true),
                 self::governed(TextInput::make('start_value')->numeric()->default(0), 'start_value', $rights),
                 self::governed(TextInput::make('target_value')->label(PerformanceLabels::get('target', 'Target value'))->numeric()->default(100), 'target_value', $rights, required: true),
                 // HP-8a: a unit of measurement (its way of calculating progress and default target fill the goal).
@@ -231,7 +231,7 @@ class GoalResource extends Resource
                 self::governed(DatePicker::make('start_date')->native(false)->default(now()), 'start_date', $rights),
                 self::governed(DatePicker::make('due_date')->native(false), 'due_date', $rights),
                 // HP-8d: "pending approval" is set only by submitting the goal sheet.
-                Select::make('status')->options(fn (?Goal $record) => collect(config('peopleos.performance.goal_statuses'))->except($record?->status === 'pending_approval' ? [] : ['pending_approval'])->all())->default('active')->required()
+                Select::make('status')->options(fn (?Goal $record) => collect(config('humiq.performance.goal_statuses'))->except($record?->status === 'pending_approval' ? [] : ['pending_approval'])->all())->default('active')->required()
                     ->disabled($proposes)->helperText(fn (Get $get, ?Goal $record) => $proposes($get, $record) ? 'Your reporting manager owns this goal sheet: your changes wait for their confirmation.' : null),
                 Toggle::make('is_reverse')->label('Lower is better (reverse '.PerformanceLabels::get('kpi').')')->inline(false)->visible($showReverse),
                 Select::make('kpi_rating_formula_id')->label(PerformanceLabels::get('kpi').' rating formula')->placeholder('The unit\'s formula, if any')->native(false)
@@ -244,7 +244,7 @@ class GoalResource extends Resource
                     ->helperText('The person accountable for this organisation goal: they see it and check in on it.')
                     ->visible(fn (Get $get) => ($get('level') ?? 'employee') !== 'employee')
                     ->options(fn (?Goal $record) => self::employeeOptions($record?->owner_employee_id ? [$record->owner_employee_id] : [])),
-                Radio::make('visibility')->label('Visibility')->options(config('peopleos.performance.goal_visibility'))->default('public')->required()->live()
+                Radio::make('visibility')->label('Visibility')->options(config('humiq.performance.goal_visibility'))->default('public')->required()->live()
                     ->visible(fn (Get $get) => ($get('level') ?? 'employee') !== 'employee'),
                 Select::make('visible_to')->label('Visible to')->multiple()->searchable()->columnSpanFull()
                     ->helperText('Besides these people, the owner, the creator and performance HR in scope always see a private goal. Owners of goals aligned to it see only its title.')
@@ -262,7 +262,7 @@ class GoalResource extends Resource
                         ->minItems(fn (Get $get, ?Goal $record) => $rights($get, $record)->required('key_results') ? 1 : null)
                         ->schema([
                             TextInput::make('title')->required()->columnSpan(2),
-                            Select::make('measure_type')->options(config('peopleos.performance.measure_types'))->default('percentage')->required(),
+                            Select::make('measure_type')->options(config('humiq.performance.measure_types'))->default('percentage')->required(),
                             TextInput::make('start_value')->numeric()->default(0),
                             TextInput::make('target_value')->label(PerformanceLabels::get('target', 'Target value'))->numeric()->default(100)->required(),
                             TextInput::make('current_value')->label(PerformanceLabels::get('achievement', 'Current value'))->numeric()->default(0),
@@ -326,7 +326,7 @@ class GoalResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('level')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.performance.goal_levels.{$state}", $state)),
+                TextColumn::make('level')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.performance.goal_levels.{$state}", $state)),
                 // GO-4: the goal it is aligned to — by title only when that goal is private and this one is the viewer's.
                 TextColumn::make('title')->searchable()->wrap()->description(fn (Goal $record) => ($parent = GoalVisibility::parentTitleFor($record, auth()->user())) !== null ? '↳ '.$parent : null),
                 TextColumn::make('owner')->label('Owner')->state(fn (Goal $record) => $record->employee?->person?->full_name ?? $record->ownerEmployee?->person?->full_name ?? $record->organisationNode?->auditLabel() ?? '—')
@@ -357,15 +357,15 @@ class GoalResource extends Resource
             ])
             ->defaultSort('id', 'desc')
             ->filters([
-                SelectFilter::make('level')->options(config('peopleos.performance.goal_levels')),
-                SelectFilter::make('status')->options(config('peopleos.performance.goal_statuses')),
+                SelectFilter::make('level')->options(config('humiq.performance.goal_levels')),
+                SelectFilter::make('status')->options(config('humiq.performance.goal_statuses')),
                 SelectFilter::make('performance_cycle_id')->label('Cycle')->relationship('cycle', 'name'),
                 // HROne parity GO-4: owner person (organisation goals), goal status (health; closed = completed / cancelled),
                 // tags, visibility and overridden achievement.
                 SelectFilter::make('owner_employee_id')->label('Owner')->searchable()
                     ->options(fn () => Employee::query()->with('person')->whereIn('id', self::restrictToViewer(Goal::query())->whereNotNull('owner_employee_id')->select('owner_employee_id'))
                         ->orderBy('employee_code')->limit(1000)->get()->mapWithKeys(fn (Employee $e) => [$e->id => "{$e->employee_code} · {$e->person?->full_name}"])->all()),
-                SelectFilter::make('health')->label('Goal status')->options([...config('peopleos.performance.goal_health'), 'closed' => 'Closed'])
+                SelectFilter::make('health')->label('Goal status')->options([...config('humiq.performance.goal_health'), 'closed' => 'Closed'])
                     ->query(fn (Builder $query, array $data) => self::whereHealth($query, $data['value'] ?? null)),
                 SelectFilter::make('tags')->label('Tags')->multiple()->options(fn () => self::tagOptions())
                     ->query(fn (Builder $query, array $data) => $query->when(array_filter((array) ($data['values'] ?? [])), fn (Builder $q, array $tags) => $q->where(function (Builder $w) use ($tags) {

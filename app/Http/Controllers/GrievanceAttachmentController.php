@@ -29,7 +29,7 @@ class GrievanceAttachmentController extends Controller
         if (! $entry->visible_to_employee && ! $request->user()->can('update', $case)) {
             abort(403);
         }
-        $disk = config('peopleos.documents.disk', 'local');
+        $disk = config('humiq.documents.disk', 'local');
         abort_unless(Storage::disk($disk)->exists($entry->attachment_path), 404);
         // Phase 14: evidence must still match the fingerprint recorded when it was added.
         abort_unless($entry->attachment_sha256 === null || hash_equals($entry->attachment_sha256, hash('sha256', (string) Storage::disk($disk)->get($entry->attachment_path))), 409, 'The evidence no longer matches its fingerprint.');

@@ -17,7 +17,7 @@ use RuntimeException;
  * - The delegation ceiling applies to rule authors (RoleGrants::canAssignByRule): never Tenant Super Admin, Account Owner
  *   or a role with a platform permission; below the unrestricted, only roles whose permissions the author holds — checked
  *   when a rule is written, changed or switched on. Switching a rule off or deleting it only removes what it granted.
- * - Conditions are the policy rule fields (peopleos.rules.fields) and must be well formed: a rule with no condition, an
+ * - Conditions are the policy rule fields (humiq.rules.fields) and must be well formed: a rule with no condition, an
  *   unknown field or operator, or a malformed value is refused here and matches nobody if stored anyway.
  * - Every change is applied at once (RoleMembershipSync for the role).
  */
@@ -149,8 +149,8 @@ final class RoleMembershipRules
      */
     public static function problems(mixed $conditions, mixed $match = 'all'): array
     {
-        $fields = (array) config('peopleos.rules.fields', []);
-        $operators = (array) config('peopleos.rules.operators', []);
+        $fields = (array) config('humiq.rules.fields', []);
+        $operators = (array) config('humiq.rules.operators', []);
         if (! in_array($match, ['all', 'any'], true)) {
             return ['Choose whether every condition or any condition must match.'];
         }
@@ -201,7 +201,7 @@ final class RoleMembershipRules
      */
     private function assertValuesVisible(array $conditions): void
     {
-        $fields = (array) config('peopleos.rules.fields', []);
+        $fields = (array) config('humiq.rules.fields', []);
         foreach ($conditions as $c) {
             $definition = $fields[$c['field']] ?? [];
             if (! array_key_exists('value', $c) || ! in_array($definition['type'] ?? null, ['model', 'employee'], true)) {

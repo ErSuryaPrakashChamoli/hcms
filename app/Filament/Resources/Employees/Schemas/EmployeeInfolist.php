@@ -29,7 +29,7 @@ class EmployeeInfolist
                         ->description('Resolved today from the tenant\'s assignment rules.')
                         ->columns(3)
                         ->collapsed()
-                        ->schema(fn () => collect(config('peopleos.policies.types'))
+                        ->schema(fn () => collect(config('humiq.policies.types'))
                             ->map(fn (array $type, string $key) => TextEntry::make("policy_{$key}")
                                 ->label($type['label'])
                                 ->state(fn (Employee $record) => ($v = app(PolicyResolver::class)->resolve($key, $record)) ? $v->policy->name." (v{$v->version})" : null)

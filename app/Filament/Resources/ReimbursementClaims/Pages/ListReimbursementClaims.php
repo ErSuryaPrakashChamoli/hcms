@@ -172,7 +172,7 @@ class ListReimbursementClaims extends PeopleListRecords
                 TextInput::make('amount')->numeric()->minValue(0.01)->required(),
             ])->columns(4)->defaultItems(0)->addActionLabel('Add a bill'),
             FileUpload::make('attachments')->label('Bill images or PDFs')->multiple()->disk(EmployeeImports::disk())->directory('claims')->visibility('private')
-                ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('peopleos.documents.max_kb', 10240)),
+                ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('humiq.documents.max_kb', 10240)),
         ];
     }
 }

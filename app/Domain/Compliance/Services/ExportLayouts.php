@@ -133,7 +133,7 @@ final class ExportLayouts
             throw new RuntimeException("A {$layout->status} layout cannot be submitted.");
         }
         $host = strtolower((string) parse_url($sourceUrl, PHP_URL_HOST));
-        $official = str_starts_with(strtolower($sourceUrl), 'https://') && collect(config('peopleos.compliance.authoritative_domains.IN', []))->contains(fn ($d) => $host === $d || str_ends_with($host, '.'.$d));
+        $official = str_starts_with(strtolower($sourceUrl), 'https://') && collect(config('humiq.compliance.authoritative_domains.IN', []))->contains(fn ($d) => $host === $d || str_ends_with($host, '.'.$d));
         if (! $official) {
             throw new RuntimeException("{$sourceUrl} is not an official source. Use the authority's own upload specification.");
         }
@@ -143,7 +143,7 @@ final class ExportLayouts
 
         $sha = hash('sha256', $evidence);
         $path = "compliance-evidence/layouts/{$layout->getKey()}/{$sha}-".(preg_replace('/[^A-Za-z0-9._-]+/', '_', basename($filename)) ?: 'specification');
-        Storage::disk(config('peopleos.storage.compliance_disk', 'local'))->put($path, $evidence);
+        Storage::disk(config('humiq.storage.compliance_disk', 'local'))->put($path, $evidence);
 
         $layout->update(['status' => 'review', 'source_url' => $sourceUrl, 'source_title' => $sourceTitle, 'retrieved_at' => Carbon::parse($retrievedAt)->toDateString(), 'evidence_path' => $path, 'evidence_sha256' => $sha, 'submitted_by' => $actor->getKey(), 'submitted_at' => now(), 'submission_notes' => $notes]);
         $this->auditLayout($layout, AuditAction::ExportLayoutSubmitted, $notes ?? "Specification {$sourceTitle}", $actor);

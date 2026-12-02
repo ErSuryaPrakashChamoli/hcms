@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use RuntimeException;
 
 /**
- * HROne setup parity P13 (Forms & templates → Feedback templates): named questions for one process (peopleos.feedback.
+ * HROne setup parity P13 (Forms & templates → Feedback templates): named questions for one process (humiq.feedback.
  * processes: exit interviews by the employee, the manager and HR, confirmation, probation self-review, induction). A
  * feedback asked on it keeps a copy of the questions, so changing a template never changes answers already given.
  */
@@ -33,7 +33,7 @@ class FeedbackTemplate extends Model
             if (! preg_match('/^[A-Z0-9_-]{1,32}$/', $template->code)) {
                 throw new RuntimeException('A feedback template code is up to 32 letters, digits, dashes or underscores.');
             }
-            $process = config('peopleos.feedback.processes.'.$template->process);
+            $process = config('humiq.feedback.processes.'.$template->process);
             if ($process === null || ! array_key_exists((string) $template->status, self::STATUSES)) {
                 throw new RuntimeException('Unknown process or status.');
             }
@@ -73,6 +73,6 @@ class FeedbackTemplate extends Model
 
     public function processLabel(): string
     {
-        return (string) config("peopleos.feedback.processes.{$this->process}.label", $this->process);
+        return (string) config("humiq.feedback.processes.{$this->process}.label", $this->process);
     }
 }

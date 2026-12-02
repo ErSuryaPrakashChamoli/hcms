@@ -42,13 +42,13 @@ class PositionVersion extends Model
     protected static function booted(): void
     {
         static::saving(function (self $v) {
-            if (! array_key_exists($v->status, config('peopleos.workforce.position_statuses'))) {
+            if (! array_key_exists($v->status, config('humiq.workforce.position_statuses'))) {
                 throw new \RuntimeException("Unknown position status '{$v->status}'.");
             }
-            if (! array_key_exists($v->occupancy_mode, config('peopleos.workforce.occupancy_modes'))) {
+            if (! array_key_exists($v->occupancy_mode, config('humiq.workforce.occupancy_modes'))) {
                 throw new \RuntimeException("Unknown occupancy mode '{$v->occupancy_mode}'.");
             }
-            if (! array_key_exists($v->worker_type, config('peopleos.workforce.worker_types'))) {
+            if (! array_key_exists($v->worker_type, config('humiq.workforce.worker_types'))) {
                 throw new \RuntimeException("Unknown worker type '{$v->worker_type}'.");
             }
             if ((int) $v->headcount < 1 || (float) $v->fte <= 0 || (float) $v->fte_capacity <= 0) {

@@ -45,9 +45,9 @@ final class WorkbookImports
 
     /** What a workbook can be for: every worksheet whose upload asks (new or existing records) takes this choice. */
     public const MODES = [
-        'both' => ['Add and update', 'Adds what is not in PeopleOS yet and updates what is. Rows already true are skipped.'],
-        'new' => ['Add new records only', 'Rows for records already in PeopleOS are skipped and listed.'],
-        'update' => ['Update existing records only', 'Rows for records not in PeopleOS yet are skipped and listed.'],
+        'both' => ['Add and update', 'Adds what is not in HumIQ yet and updates what is. Rows already true are skipped.'],
+        'new' => ['Add new records only', 'Rows for records already in HumIQ are skipped and listed.'],
+        'update' => ['Update existing records only', 'Rows for records not in HumIQ yet are skipped and listed.'],
     ];
 
     public function __construct(private readonly AuditRecorder $audit) {}
@@ -157,7 +157,7 @@ final class WorkbookImports
             fclose($target);
             is_resource($source) && fclose($source);
 
-            $read = (new WorkbookReader)->read($local, $temp, (int) config('peopleos.imports.workbooks.max_sheet_rows', 20000));
+            $read = (new WorkbookReader)->read($local, $temp, (int) config('humiq.imports.workbooks.max_sheet_rows', 20000));
             $definitions = WorkbookCatalogue::sheets($key);
             $titles = [];
             foreach (array_keys($definitions) as $title) {
@@ -183,7 +183,7 @@ final class WorkbookImports
                 throw new RuntimeException('The workbook has no rows to import: fill in at least one worksheet under its header row.');
             }
             $total = array_sum(array_column($found, 'rows'));
-            $max = (int) config('peopleos.imports.workbooks.max_rows', 50000);
+            $max = (int) config('humiq.imports.workbooks.max_rows', 50000);
             if ($total > $max) {
                 throw new RuntimeException("The workbook has {$total} rows; one master upload takes up to {$max}. Split it into two workbooks.");
             }
@@ -273,7 +273,7 @@ final class WorkbookImports
     {
         $this->assert($master, ['uploaded', 'inspected', 'validated']);
         $master->update(['error' => null, 'options' => array_merge($master->options ?? [], ['checking' => true])]);
-        if (config('peopleos.imports.workbooks.queue', true)) {
+        if (config('humiq.imports.workbooks.queue', true)) {
             RunWorkbookImport::dispatch((int) $master->getKey(), RunWorkbookImport::CHECK);
         } else {
             RunWorkbookImport::dispatchSync((int) $master->getKey(), RunWorkbookImport::CHECK);
@@ -338,7 +338,7 @@ final class WorkbookImports
             throw new RuntimeException('Only the person who uploaded the workbook or approved it starts its run.');
         }
         $master->update(['status' => 'importing', 'options' => array_merge($master->options ?? [], ['progress' => ['sheet' => null, 'done' => []], 'started_by' => (int) $user->getKey()])]);
-        if (config('peopleos.imports.workbooks.queue', true)) {
+        if (config('humiq.imports.workbooks.queue', true)) {
             RunWorkbookImport::dispatch((int) $master->getKey());
         } else {
             RunWorkbookImport::dispatchSync((int) $master->getKey());

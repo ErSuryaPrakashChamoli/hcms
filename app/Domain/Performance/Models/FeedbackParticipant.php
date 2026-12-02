@@ -88,6 +88,6 @@ class FeedbackParticipant extends Model
 
     public function statusLabel(): string
     {
-        return (string) config("peopleos.performance.feedback_360.participant_statuses.{$this->nomination_status}", $this->nomination_status);
+        return (string) config("humiq.performance.feedback_360.participant_statuses.{$this->nomination_status}", $this->nomination_status);
     }
 }

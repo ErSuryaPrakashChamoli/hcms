@@ -36,7 +36,7 @@ class SettlementRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'paid' => 'success', 'approved' => 'primary', 'calculated' => 'info', default => 'gray'
-                })->formatStateUsing(fn (string $state) => config("peopleos.exit.settlement_statuses.{$state}", $state)),
+                })->formatStateUsing(fn (string $state) => config("humiq.exit.settlement_statuses.{$state}", $state)),
                 TextColumn::make('total_earnings')->numeric(2),
                 TextColumn::make('total_deductions')->numeric(2),
                 TextColumn::make('net_amount')->numeric(2)->weight('bold'),

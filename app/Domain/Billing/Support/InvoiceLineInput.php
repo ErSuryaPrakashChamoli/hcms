@@ -19,7 +19,7 @@ final readonly class InvoiceLineInput
         public string $description,
         public int $quantity,
         public Money $unitAmount,
-        public string $taxCategory = 'peopleos.subscription',
+        public string $taxCategory = 'humiq.subscription',
         public ?int $planPriceVersionId = null,
         public ?int $planVersionId = null,
         public ?string $periodStart = null,

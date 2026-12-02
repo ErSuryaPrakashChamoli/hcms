@@ -45,7 +45,7 @@ final class CommunicationDelivery
         if ($announcement->status !== 'published') {
             return $counts;
         }
-        $limit ??= (int) config('peopleos.communication.delivery_batch', 200);
+        $limit ??= (int) config('humiq.communication.delivery_batch', 200);
         $ids = $this->due($announcement, $retryFailed)->orderBy('id')->limit($limit)->pluck('id');
         foreach ($ids as $id) {
             $outcome = $this->deliverOne($announcement, (int) $id);
@@ -83,7 +83,7 @@ final class CommunicationDelivery
 
                 return 'skipped';
             }
-            $type = config("peopleos.communication.types.{$announcement->type}", $announcement->type);
+            $type = config("humiq.communication.types.{$announcement->type}", $announcement->type);
             $subject = ($announcement->priority === 'critical' ? 'Important — ' : '').$type.': '.$announcement->title;
             $body = $subject.'. Read it in My HR → Communications'.($announcement->requires_acknowledgement ? ' and acknowledge it.' : '.');
             $deliveries = $this->notifier->send([$user], $channels, $subject, $body, 'communication.published', $announcement);

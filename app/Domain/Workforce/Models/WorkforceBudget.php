@@ -26,7 +26,7 @@ class WorkforceBudget extends Model
     protected static function booted(): void
     {
         static::saving(function (self $b) {
-            if (! array_key_exists($b->cost_basis, config('peopleos.workforce.cost_bases'))) {
+            if (! array_key_exists($b->cost_basis, config('humiq.workforce.cost_bases'))) {
                 throw new \RuntimeException("Unknown cost basis '{$b->cost_basis}'.");
             }
             if ((float) $b->amount < 0) {

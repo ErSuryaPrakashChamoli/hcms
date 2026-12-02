@@ -1,10 +1,10 @@
 # Career, Talent & Succession Foundation (Phase 9)
 
-For: engineers extending PeopleOS career, talent and succession.
+For: engineers extending HumIQ career, talent and succession.
 
 Code lives in `app/Domain/Career`, `app/Domain/Talent` and `app/Domain/Succession`. The phase builds
 on Phase 7 (performance) and Phase 8 (learning, skills, development) through their contracts. It
-does not rebuild them. Discovery: `docs/PeopleOS-Phase-9-Discovery.md`.
+does not rebuild them. Discovery: `docs/HumIQ-Phase-9-Discovery.md`.
 
 ## 1. Model map
 
@@ -34,7 +34,7 @@ Succession
   ReadinessAssessment (configured label per employee and target; immutable; superseded)
 ```
 
-**A position is a role.** PeopleOS has no position-seat entity. A position is a `Designation`,
+**A position is a role.** HumIQ has no position-seat entity. A position is a `Designation`,
 optionally within an organisation unit. Incumbents and movements are read from
 `employee_positions`, and nothing new duplicates them.
 
@@ -125,7 +125,7 @@ successors is highly sensitive. Talent and succession records are confidential.
 (`tests/MySql/ConcurrencyHelpers.php`):
 
 ```bash
-PEOPLEOS_MYSQL_CONCURRENCY_DB=hcm_…_concurrency php artisan test tests/MySql
+HUMIQ_MYSQL_CONCURRENCY_DB=hcm_…_concurrency php artisan test tests/MySql
 ```
 
 Removing the readiness row lock makes its race fail (MySQL deadlock instead of a clean supersede).
@@ -152,13 +152,13 @@ Removing the readiness row lock makes its race fail (MySQL deadlock instead of a
     `talent.review.completed`.
 - **Workflows:** completing a talent review and activating a succession plan start the configured
   workflow, pinned to its published version. The workflows are set by
-  `PEOPLEOS_TALENT_REVIEW_WORKFLOW` and `PEOPLEOS_SUCCESSION_PLAN_WORKFLOW`.
+  `HUMIQ_TALENT_REVIEW_WORKFLOW` and `HUMIQ_SUCCESSION_PLAN_WORKFLOW`.
   `SuccessionWorkflowBridge` applies the outcome. Without a workflow the action completes directly.
 - **Reminders:** `TalentReminders` covers critical-position reviews, plan reviews, expiring
   readiness and upcoming talent reviews. Reminders go to the record owners and are throttled
   through `talent_reminder_logs`.
   - Jobs: `SendTalentReminders` (tenant-aware, unique).
-  - Schedule: `peopleos:talent:send-reminders` at 07:45, with `withoutOverlapping()->onOneServer()`.
+  - Schedule: `humiq:talent:send-reminders` at 07:45, with `withoutOverlapping()->onOneServer()`.
 - **Analytics (`TalentAnalytics`):**
   - Covers critical positions, coverage, ready-now coverage, positions without a ready-now
     successor, bench strength, readiness distribution, pools, development-action progress, review

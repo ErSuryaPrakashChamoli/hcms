@@ -66,7 +66,7 @@ class LetterTemplateResource extends Resource
             Section::make('Template')->columns(2)->schema([
                 TextInput::make('name')->required()->maxLength(255),
                 TextInput::make('code')->required()->maxLength(32)->alphaDash()->disabled(fn (string $operation) => $operation === 'edit')->dehydrated(),
-                Select::make('type')->options(config('peopleos.letters.types'))->default('custom')->required(),
+                Select::make('type')->options(config('humiq.letters.types'))->default('custom')->required(),
                 Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
                 ToggleButtons::make('format')->label('How is the letter made?')->inline()->live()->required()->default(LetterTemplate::HTML)->columnSpanFull()
                     ->options([LetterTemplate::HTML => 'Write it here', LetterTemplate::DOCX => 'Upload our own Word file'])
@@ -90,7 +90,7 @@ class LetterTemplateResource extends Resource
                     ->helperText('Click { } to insert a variable. {{ salary.annexure }} on a line of its own prints the salary table (monthly and yearly); {{ signatory.signature }} prints the signature.'),
                 FileUpload::make('file_path')->label('Word file (.docx)')->columnSpan(2)
                     ->visible($docx)->required($docx)
-                    ->disk(fn () => config('peopleos.documents.disk'))->directory(fn () => Letters::directory('templates'))->visibility('private')
+                    ->disk(fn () => config('humiq.documents.disk'))->directory(fn () => Letters::directory('templates'))->visibility('private')
                     ->acceptedFileTypes([Letters::DOCX_MIME])->maxSize(5120)->storeFileNamesIn('file_name')
                     ->rule(fn () => function (string $attribute, mixed $value, Closure $fail): void {
                         if ($value instanceof TemporaryUploadedFile && ($problem = DocxLetter::problem((string) $value->getRealPath()))) {
@@ -120,7 +120,7 @@ class LetterTemplateResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable(),
                 TextColumn::make('code'),
-                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.letters.types.{$state}", $state)),
+                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.letters.types.{$state}", $state)),
                 TextColumn::make('format')->label('Made as')->badge()->color(fn (string $state) => $state === LetterTemplate::DOCX ? 'info' : 'gray')
                     ->formatStateUsing(fn (string $state) => $state === LetterTemplate::DOCX ? 'Word file' : 'Written here'),
                 IconColumn::make('requires_approval')->label('Approval')->boolean(),
@@ -140,7 +140,7 @@ class LetterTemplateResource extends Resource
     public static function save(LetterTemplate $record, array $data): LetterTemplate
     {
         $reason = AuditReasonField::extract($data);
-        $disk = (string) config('peopleos.documents.disk');
+        $disk = (string) config('humiq.documents.disk');
         [$oldDisk, $oldPath] = [$record->file_disk, $record->file_path];
 
         if (($data['format'] ?? $record->format) === LetterTemplate::DOCX) {

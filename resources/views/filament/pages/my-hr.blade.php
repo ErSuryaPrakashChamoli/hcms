@@ -131,7 +131,7 @@
             </div>
         </x-filament::section>
     @elseif ($tab === 'tasks')
-        <x-filament::section heading="My tasks" description="Things waiting for you in PeopleOS. Each one opens where it is done.">
+        <x-filament::section heading="My tasks" description="Things waiting for you in HumIQ. Each one opens where it is done.">
             <ul class="divide-y divide-gray-200 text-sm dark:divide-gray-700">
                 @forelse ($this->getTasks() as $task)
                     <li class="flex items-center justify-between gap-4 py-2">
@@ -195,7 +195,7 @@
             <h3 class="mt-4 text-sm font-semibold">Letters</h3>
             <ul class="text-sm">
                 @forelse ($this->getLetters() as $letter)
-                    <li class="py-1">{{ $letter->number }} · {{ config('peopleos.letters.types.'.$letter->type, $letter->type) }} · {{ str_replace('_', ' ', $letter->status) }} @if ($letter->issued_at)(issued {{ $letter->issued_at->toDateString() }} — in your documents)@endif</li>
+                    <li class="py-1">{{ $letter->number }} · {{ config('humiq.letters.types.'.$letter->type, $letter->type) }} · {{ str_replace('_', ' ', $letter->status) }} @if ($letter->issued_at)(issued {{ $letter->issued_at->toDateString() }} — in your documents)@endif</li>
                 @empty
                     <li class="py-1 text-gray-500">No letters. Request one from <strong>Services</strong>.</li>
                 @endforelse
@@ -243,7 +243,7 @@
                         <span>
                             <span class="font-medium">{{ $v->survey->name }}</span>
                             <x-filament::badge :color="$v->anonymity_mode === 'anonymous' ? 'success' : ($v->anonymity_mode === 'confidential' ? 'warning' : 'gray')">{{ ucfirst($v->anonymity_mode) }}</x-filament::badge>
-                            <span class="text-xs text-gray-500">· {{ $v->status === 'open' ? 'closes '.$v->closes_at?->toDateString() : config('peopleos.engagement.statuses.'.$v->status) }}</span>
+                            <span class="text-xs text-gray-500">· {{ $v->status === 'open' ? 'closes '.$v->closes_at?->toDateString() : config('humiq.engagement.statuses.'.$v->status) }}</span>
                         </span>
                         <span class="flex items-center gap-3">
                             @if ($v->status === 'open' && in_array($p->status, ['invited', 'opened'], true))
@@ -251,7 +251,7 @@
                             @elseif ($v->status === 'open' && $p->status === 'submitted' && $v->response_rule !== 'once')
                                 <x-filament::badge color="success">Submitted</x-filament::badge> {{ ($this->takeSurveyAction)(['version' => $v->id]) }}
                             @else
-                                <x-filament::badge :color="$p->status === 'submitted' ? 'success' : 'gray'">{{ config('peopleos.engagement.participation_statuses.'.$p->status, $p->status) }}</x-filament::badge>
+                                <x-filament::badge :color="$p->status === 'submitted' ? 'success' : 'gray'">{{ config('humiq.engagement.participation_statuses.'.$p->status, $p->status) }}</x-filament::badge>
                             @endif
                             @if ($this->canSeeSurveyResults($v->id))
                                 <x-filament::link :href="\App\Filament\Pages\SurveyResults::getUrl(['version' => $v->id])">Results</x-filament::link>
@@ -269,8 +269,8 @@
             <ul class="divide-y divide-gray-200 text-sm dark:divide-gray-700">
                 @forelse ($this->getMyFeedback() as $item)
                     <li class="flex items-center justify-between gap-3 py-2">
-                        <span>{{ \Illuminate\Support\Str::limit($item->body, 120) }} <span class="text-xs text-gray-500">· {{ config('peopleos.engagement.feedback_categories.'.$item->category) }} · {{ $item->submitted_on?->toDateString() }}</span></span>
-                        <x-filament::badge>{{ config('peopleos.engagement.feedback_statuses.'.$item->status, $item->status) }}</x-filament::badge>
+                        <span>{{ \Illuminate\Support\Str::limit($item->body, 120) }} <span class="text-xs text-gray-500">· {{ config('humiq.engagement.feedback_categories.'.$item->category) }} · {{ $item->submitted_on?->toDateString() }}</span></span>
+                        <x-filament::badge>{{ config('humiq.engagement.feedback_statuses.'.$item->status, $item->status) }}</x-filament::badge>
                     </li>
                 @empty
                     <li class="py-3 text-gray-500">No identified feedback yet.</li>
@@ -286,7 +286,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="font-medium">@if ($a->is_pinned)📌 @endif{{ $a->title }}</span>
                             <span class="flex items-center gap-2 text-xs text-gray-500">
-                                <x-filament::badge color="gray">{{ config('peopleos.communication.types.'.$a->type, $a->type) }}</x-filament::badge>
+                                <x-filament::badge color="gray">{{ config('humiq.communication.types.'.$a->type, $a->type) }}</x-filament::badge>
                                 @if ($a->priority !== 'normal')<x-filament::badge :color="$a->priority === 'critical' ? 'danger' : 'warning'">{{ ucfirst($a->priority) }}</x-filament::badge>@endif
                                 {{ $a->publish_at?->toDateString() }}
                             </span>

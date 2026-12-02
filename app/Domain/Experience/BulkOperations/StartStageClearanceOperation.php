@@ -54,7 +54,7 @@ final class StartStageClearanceOperation extends BaseBulkOperation
         $status = $record->exitCase?->status;
 
         return in_array($status, ['initiated', 'notice'], true) ? null
-            : ($status === 'clearance' ? 'Clearance has already started for this exit.' : 'Clearance starts only on an exit serving its notice (this one is '.config('peopleos.exit.statuses.'.$status, $status).').');
+            : ($status === 'clearance' ? 'Clearance has already started for this exit.' : 'Clearance starts only on an exit serving its notice (this one is '.config('humiq.exit.statuses.'.$status, $status).').');
     }
 
     public function handle(Model $record, array $input, User $actor): string

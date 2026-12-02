@@ -78,7 +78,7 @@ final class BulkManagerChanges
             throw new RuntimeException($refusal);
         }
         $type = (string) ($data['type'] ?? 'line');
-        if (! array_key_exists($type, (array) config('peopleos.people.reporting_types', []))) {
+        if (! array_key_exists($type, (array) config('humiq.people.reporting_types', []))) {
             throw new RuntimeException('Choose the relationship that changes.');
         }
         try {

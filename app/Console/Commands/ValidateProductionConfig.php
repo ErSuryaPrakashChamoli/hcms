@@ -13,7 +13,7 @@ use Illuminate\Console\Command;
  */
 class ValidateProductionConfig extends Command
 {
-    protected $signature = 'peopleos:config:validate {--as-production : Apply production rules whatever APP_ENV says} {--json : Print JSON}';
+    protected $signature = 'humiq:config:validate {--as-production : Apply production rules whatever APP_ENV says} {--json : Print JSON}';
 
     protected $description = 'Validate the configuration for production (never prints secret values; non-zero exit on errors)';
 

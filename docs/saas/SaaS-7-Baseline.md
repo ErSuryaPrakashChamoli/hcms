@@ -47,7 +47,7 @@ Recorded on 7 October 2026, before any SaaS.7 code change. Every statement about
 | ADR-0031, 0032, 0033 | Accepted | Plans with immutable published versions; the engine reads plan assignments only |
 | ADR-0037 | Accepted | Price is never part of a plan or of entitlement. A price is "its own versioned definition referencing a published plan version: chosen by a subscription, read by billing, never read by the entitlement engine". **"No price table is created until the price decisions exist"** (D-1, D-3, intervals, D-10, D-12) |
 | ADR-0038 – 0041 | Accepted | The subscription timeline is the commercial truth; nothing automatic; lapse is never DENY |
-| ADR-0019 | Proposed | PeopleOS is the system of record (invoices, tax); providers are adapters behind a contract; verified, idempotent provider-event pipeline; money in integer minor units; no card data |
+| ADR-0019 | Proposed | HumIQ is the system of record (invoices, tax); providers are adapters behind a contract; verified, idempotent provider-event pipeline; money in integer minor units; no card data |
 | ADR-0021 | Proposed | Pinned versions; price and plan changes reach subscribers only explicitly |
 | ADR-0023 | Proposed | Commercial tax separate from statutory compliance, a pure calculator, unverified rules cannot finalise an invoice |
 | SaaS.1 D-1 … D-17 | **Recommendations only** | None was ever approved. SaaS.3–6 each recorded them as open |
@@ -225,7 +225,7 @@ TaxContext (supplier jurisdiction + registration, customer type + jurisdiction +
 ### 6.8 Queue and scheduler
 
 - **Job:** `ApplyProviderEvent` (tenant-aware, unique per event, leased claim, idempotent).
-- **Command:** `peopleos:billing:provider-events`, every five minutes, `withoutOverlapping()->onOneServer()`. It retries unresolved or failed events and expired leases. Idempotent; listed in the operations runbook.
+- **Command:** `humiq:billing:provider-events`, every five minutes, `withoutOverlapping()->onOneServer()`. It retries unresolved or failed events and expired leases. Idempotent; listed in the operations runbook.
 - **No billing-run scheduler** (blocked, §5).
 
 ### 6.9 Legacy tenants

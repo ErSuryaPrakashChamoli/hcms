@@ -319,7 +319,7 @@ final class AuditRecorder
         }
 
         if ($sensitive) {
-            return config('peopleos.audit.mask');
+            return config('humiq.audit.mask');
         }
 
         return match (true) {

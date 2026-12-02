@@ -1,0 +1,334 @@
+[
+  {
+    "name": "client-onboarding/90-onb-73-salary-components",
+    "file": "screenshots/client-onboarding/90-onb-73-salary-components.png",
+    "captured_at": "2026-12-01T02:30:12.723Z",
+    "url": "/admin/salary-components",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Payroll components and salary structures",
+    "screen": "People › Pay › Salary components",
+    "action": "Review the starting components every new tenant receives",
+    "expected": "Basic (40 % of monthly CTC), HRA (50 % of basic), Conveyance, Special allowance (balancing), Bonus …; each with a formula, order and flags; statutory lines are never configured here",
+    "prereq": "Signed in as the tenant administrator (payroll.manage, compliance.manage)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Formula-based component",
+        "x": 426,
+        "y": 364,
+        "w": 2316,
+        "h": 110
+      },
+      {
+        "n": "2",
+        "label": "New salary component",
+        "x": 1724,
+        "y": 218,
+        "w": 274,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-74-salary-component-edit",
+    "file": "screenshots/client-onboarding/90-onb-74-salary-component-edit.png",
+    "captured_at": "2026-12-01T02:30:15.454Z",
+    "url": "/admin/salary-components/7/edit",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Payroll components and salary structures",
+    "screen": "Salary components › Basic (edit)",
+    "action": "Open a component to review its formula",
+    "expected": "Formula validated on save; changes need a reason and may wait in the Change Centre when approval is on",
+    "prereq": "Signed in as the tenant administrator (payroll.manage, compliance.manage)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-75-salary-structures",
+    "file": "screenshots/client-onboarding/90-onb-75-salary-structures.png",
+    "captured_at": "2026-12-01T02:30:18.141Z",
+    "url": "/admin/salary-structures",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Payroll components and salary structures",
+    "screen": "People › Pay › Salary structures",
+    "action": "Review the salary structure",
+    "expected": "A Standard structure (v1) is seeded; new versions are drafted, submitted and approved",
+    "prereq": "Signed in as the tenant administrator (payroll.manage, compliance.manage)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Structure",
+        "x": 426,
+        "y": 364,
+        "w": 1750,
+        "h": 109
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-76a-registration-needs-establishment",
+    "file": "screenshots/client-onboarding/90-onb-76a-registration-needs-establishment.png",
+    "captured_at": "2026-12-01T02:30:31.137Z",
+    "url": "/admin/statutory-registrations",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      7
+    ],
+    "workflow": "Statutory configuration: common error",
+    "screen": "Statutory registrations › New registration (refused)",
+    "action": "Submit an EPF establishment code at entity level (no establishment chosen)",
+    "expected": "\"A EPF establishment code registration belongs to an establishment.\" Nothing is saved",
+    "prereq": "Signed in as the tenant administrator (payroll.manage, compliance.manage)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Rule message",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 123
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-76-new-statutory-registration",
+    "file": "screenshots/client-onboarding/90-onb-76-new-statutory-registration.png",
+    "captured_at": "2026-12-01T02:30:36.427Z",
+    "url": "/admin/statutory-registrations",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Statutory configuration",
+    "screen": "People › Pay › Statutory registrations › New registration",
+    "action": "Legal entity, establishment, registration type, number, name, jurisdiction, state, effective date, reason",
+    "expected": "The employer’s EPF / ESIC / PT / LWF / TAN registrations held as effective-dated records",
+    "prereq": "Signed in as the tenant administrator (payroll.manage, compliance.manage)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "The registration number is fictional.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Legal entity",
+        "x": 66,
+        "y": 416,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Establishment",
+        "x": 684,
+        "y": 416,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Registration type",
+        "x": 66,
+        "y": 548,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "4",
+        "label": "Number",
+        "x": 684,
+        "y": 548,
+        "w": 594,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-77-statutory-registrations",
+    "file": "screenshots/client-onboarding/90-onb-77-statutory-registrations.png",
+    "captured_at": "2026-12-01T02:30:51.258Z",
+    "url": "/admin/statutory-registrations",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Statutory configuration",
+    "screen": "People › Pay › Statutory registrations",
+    "action": "Back to the list",
+    "expected": "EPF establishment code for the legal entity, with its state and effective date",
+    "prereq": "Signed in as the tenant administrator (payroll.manage, compliance.manage)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [
+      "1:Registration"
+    ],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-78-new-establishment-statutory-profile",
+    "file": "screenshots/client-onboarding/90-onb-78-new-establishment-statutory-profile.png",
+    "captured_at": "2026-12-01T02:30:57.935Z",
+    "url": "/admin/establishment-statutory-profiles",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Statutory configuration",
+    "screen": "People › Pay › Statutory profiles › New profile",
+    "action": "Establishment, statute (EPF, ESI, PT, LWF, TDS), the registration that covers it, effective dates, reason",
+    "expected": "Tells payroll which statutes apply where",
+    "prereq": "Signed in as the tenant administrator (payroll.manage, compliance.manage)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Establishment",
+        "x": 66,
+        "y": 416,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Statute",
+        "x": 684,
+        "y": 416,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Registration",
+        "x": 684,
+        "y": 548,
+        "w": 594,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-80-compliance-control-room",
+    "file": "screenshots/client-onboarding/90-onb-80-compliance-control-room.png",
+    "captured_at": "2026-12-01T02:31:10.343Z",
+    "url": "/admin/compliance-control-room",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      3,
+      8
+    ],
+    "workflow": "Statutory configuration",
+    "screen": "People › Pay › Control room (compliance)",
+    "action": "Open the Compliance control room",
+    "expected": "Rules this tenant needs per establishment and whether each is verified; returns; production gate. Rule verification is a platform (Markedge) responsibility",
+    "prereq": "Signed in as the tenant administrator (payroll.manage, compliance.manage)",
+    "status": "AVAILABLE ONLY AFTER CONFIGURATION",
+    "note": "Statutory rules are unverified (62 rule versions, none verified: 11 in review, 51 draft), so payroll cannot be finalised; see the release gate.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-81-compliance-rules",
+    "file": "screenshots/client-onboarding/90-onb-81-compliance-rules.png",
+    "captured_at": "2026-12-01T02:31:14.624Z",
+    "url": "/admin/compliance-rules",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      5,
+      8
+    ],
+    "workflow": "Statutory configuration",
+    "screen": "People › Pay › Compliance rules (read only for the tenant)",
+    "action": "Open Compliance rules",
+    "expected": "The statutory rule versions shipped by the platform with their verification status",
+    "prereq": "Signed in as the tenant administrator (payroll.manage, compliance.manage)",
+    "status": "DISABLED BY SAFETY OR COMMERCIAL GATES",
+    "note": "Verification needs two platform administrators with official evidence; until then payroll finalisation is blocked.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  }
+]

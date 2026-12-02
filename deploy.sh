@@ -9,7 +9,7 @@
 # Usage: ./deploy.sh [branch, default main] [--yes] [--demo]
 #   --yes   skip the backup question (only when a fresh database backup was taken: §9 step 2)
 #   --demo  also create or top up the fictional demo organisation "Demo Group" (§9b): DemoOrganisationSeeder, after the
-#           caches are rebuilt so it reads the current .env (PEOPLEOS_DEMO_PASSWORD). Safe on every deploy.
+#           caches are rebuilt so it reads the current .env (HUMIQ_DEMO_PASSWORD). Safe on every deploy.
 # On a failure after maintenance mode is on, the application stays down: fix the cause and run the script again.
 #
 # WEB_USER / WEB_GROUP name the account PHP runs as for the website (default: found from the running PHP-FPM, Apache
@@ -77,6 +77,20 @@ git checkout "$BRANCH"
 git merge --ff-only "origin/$BRANCH"
 git log -1 --format='%h %s (%cr)'
 
+step "Settings: this release's names in .env, and no settings cached by the last release"
+# The cached config holds the last release's settings, which the commands below would read in place of this release's
+# config files (on 2026-11-30 every key was renamed: config('humiq.…') read through the old cache finds nothing).
+rm -f bootstrap/cache/config.php
+# 2026-11-30 the product was renamed HumIQ (from PeopleOS): its settings are HUMIQ_… and APP_NAME / MAIL_FROM_NAME say
+# HumIQ. Done on the first deploy after the rename, with the old file kept as .env.before-humiq; afterwards nothing matches.
+if grep -qE '^PEOPLEOS_|^(APP_NAME|MAIL_FROM_NAME)=.*PeopleOS' .env; then
+  cp -p .env .env.before-humiq
+  sed -i -E -e 's/^PEOPLEOS_/HUMIQ_/' -e '/^(APP_NAME|MAIL_FROM_NAME)=/s/PeopleOS/HumIQ/g' .env
+  echo "Renamed the settings in .env to HUMIQ_… (the file before: .env.before-humiq)."
+fi
+old_name_keys=$( (grep -iE '^[A-Za-z0-9_]+=.*peopleos' .env || true) | cut -d= -f1 | tr '\n' ' ')
+[ -z "$old_name_keys" ] || echo "Review these .env settings: their values still mention PeopleOS: $old_name_keys" >&2
+
 step "PHP dependencies (also publishes Filament's own assets)"
 composer install --no-dev --optimize-autoloader --no-interaction
 
@@ -123,7 +137,7 @@ if [ -n "$others" ]; then
 fi
 
 step "Readiness (reported, does not keep the application down)"
-php artisan peopleos:readiness || echo "Readiness reported FAIL lines above: review them (§9 step 8)." >&2
+php artisan humiq:readiness || echo "Readiness reported FAIL lines above: review them (§9 step 8)." >&2
 
 trap - ERR
 step "Back online"

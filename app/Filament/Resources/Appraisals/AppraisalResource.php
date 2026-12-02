@@ -90,7 +90,7 @@ class AppraisalResource extends Resource
             TextColumn::make('employee.employee_code')->label('Code')->searchable(),
             TextColumn::make('employee.person.full_name')->label('Employee')->searchable(['first_name', 'last_name']),
             TextColumn::make('manager.person.full_name')->label('Manager')->placeholder('—'),
-            TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.performance.appraisal_statuses.{$state}", $state)),
+            TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.performance.appraisal_statuses.{$state}", $state)),
             TextColumn::make('reviews')->label('Reviews')->state(fn (Appraisal $record) => $record->reviews->map(fn ($r) => ucfirst($r->type).($r->isSubmitted() ? ' ✓' : ' …'))->implode(', ')),
             TextColumn::make('self_rating')->label('Self')->placeholder('—')->state(fn (Appraisal $record) => AppraisalVisibility::selfReviewVisible($record, auth()->user()) ? $record->self_rating : null),
             TextColumn::make('manager_rating')->label('Manager')->placeholder('—')->state(self::rating('manager_rating', 'reviewer_ratings')),
@@ -120,8 +120,8 @@ class AppraisalResource extends Resource
                 TextEntry::make('cycle.name')->label('Cycle')->url(fn (Appraisal $record) => PerformanceCycleResource::getUrl('edit', ['record' => $record->cycle])),
                 TextEntry::make('employee.person.full_name')->label('Employee'),
                 TextEntry::make('manager.person.full_name')->label('Manager')->placeholder('—'),
-                TextEntry::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.performance.appraisal_statuses.{$state}", $state)),
-                TextEntry::make('cycle.current_stage')->label('Cycle stage')->placeholder('—')->formatStateUsing(fn (?string $state) => config("peopleos.performance.stages.{$state}", $state)),
+                TextEntry::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.performance.appraisal_statuses.{$state}", $state)),
+                TextEntry::make('cycle.current_stage')->label('Cycle stage')->placeholder('—')->formatStateUsing(fn (?string $state) => config("humiq.performance.stages.{$state}", $state)),
                 TextEntry::make('goal_score')->label('Goal score')->suffix('%')->placeholder('—')->visible($part('goal_score')),
                 TextEntry::make('competency_score')->label(PerformanceLabels::get('competency').' score')->suffix('%')->placeholder('—')->visible($part('competency_score')),
                 TextEntry::make('computed_rating')->label('Computed rating')->placeholder('—')->visible($part('computed_rating')),
@@ -181,7 +181,7 @@ class AppraisalResource extends Resource
             ->defaultSort('id', 'desc')
             ->filters([
                 SelectFilter::make('performance_cycle_id')->label('Cycle')->relationship('cycle', 'name'),
-                SelectFilter::make('status')->options(config('peopleos.performance.appraisal_statuses')),
+                SelectFilter::make('status')->options(config('humiq.performance.appraisal_statuses')),
                 // HROne parity GO-1 (§27.3.1 #5): created (launch) date, and the WO-2 employee filters — for performance HR only,
                 // so the employee's and the manager's lists are as before.
                 ...PerformanceRegisters::hrOnly([

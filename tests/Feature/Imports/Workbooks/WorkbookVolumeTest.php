@@ -25,7 +25,7 @@ beforeEach(function () {
         $this->markTestSkipped('Set WORKBOOK_VOLUME=100,1000,10000 to measure master uploads at volume.');
     }
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local', 'peopleos.imports.workbooks.queue' => false]);
+    config(['humiq.documents.disk' => 'local', 'humiq.imports.workbooks.queue' => false]);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['*']);
@@ -116,9 +116,9 @@ it('checks and runs an employees workbook at volume (new hires, managers in the 
             }
         })()],
     ]);
-    // The Employees worksheet is the employee upload, which takes up to peopleos.people.import_max_rows (5,000) people
+    // The Employees worksheet is the employee upload, which takes up to humiq.people.import_max_rows (5,000) people
     // per file. Above that the check refuses the worksheet, and the workbook cannot be approved: nobody is hired.
-    $limit = (int) config('peopleos.people.import_max_rows', 5000);
+    $limit = (int) config('humiq.people.import_max_rows', 5000);
     if ($n > $limit) {
         $import = app(WorkbookImports::class)->check(ImportTypes::register(WorkbookCatalogue::type('employees'), $path, 'volume.xlsx', $this->hr, ['mode' => 'both']));
         $sheets = collect(WorkbookImports::sheetSummaries($import))->keyBy('title');

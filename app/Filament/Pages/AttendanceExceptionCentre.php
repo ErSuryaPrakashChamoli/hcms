@@ -80,7 +80,7 @@ class AttendanceExceptionCentre extends Page implements HasTable
                         ->when($data['from'] ?? null, fn (Builder $q, $d) => $q->whereDate('date', '>=', $d))
                         ->when($data['until'] ?? null, fn (Builder $q, $d) => $q->whereDate('date', '<=', $d))),
                 SelectFilter::make('exception')
-                    ->options(config('peopleos.attendance.exception_types'))
+                    ->options(config('humiq.attendance.exception_types'))
                     ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn (Builder $q, $v) => $q->whereJsonContains('exceptions', $v))),
             ])
             ->defaultSort('date', 'desc')

@@ -1,6 +1,6 @@
 {
  "M24": {
-  "intro": "The routines that keep PeopleOS accurate: what to look at every day, week, month, quarter and year, each pointing to the module and screen where it is done.",
+  "intro": "The routines that keep HumIQ accurate: what to look at every day, week, month, quarter and year, each pointing to the module and screen where it is done.",
   "why": "Most payroll and compliance problems start as a small item left waiting: a missed punch, an unapproved request, a salary not executed.",
   "who": "The organisation administrator, with the HR, payroll and time-office leads who own each step.",
   "where": "Home and My work every day; the module screens named in each routine.",
@@ -282,7 +282,7 @@
   "objectives": [
    "Recognise the common messages and what causes them",
    "Fix the cause safely, without editing closed records",
-   "Know when to contact PeopleOS support and what to send"
+   "Know when to contact HumIQ support and what to send"
   ],
   "depends_on": [
    "M05 Users, access and integrations",
@@ -323,7 +323,7 @@
    },
    {
     "id": "25.6",
-    "name": "Contacting PeopleOS support",
+    "name": "Contacting HumIQ support",
     "desc": "What only the provider can do, and what to send.",
     "screens": []
    }
@@ -332,7 +332,7 @@
   "procedures": [
    {
     "sub": "25.6",
-    "title": "Before you contact PeopleOS support",
+    "title": "Before you contact HumIQ support",
     "before": "You have tried the fix in this module and in the module named.",
     "steps": [
      [
@@ -363,16 +363,16 @@
   "warnings": [
    {
     "sub": "25.6",
-    "title": "What only PeopleOS can do",
+    "title": "What only HumIQ can do",
     "level": "important",
-    "headline": "Some settings and records are maintained by PeopleOS, not by your organisation.",
+    "headline": "Some settings and records are maintained by HumIQ, not by your organisation.",
     "points": [
      "Verifying statutory rule versions and resolving regulatory changes.",
      "Switching on features that are turned off for your organisation.",
      "Session and sign-in settings that are not on your Security policy.",
      "Correcting records your screens refuse to change after payroll is closed."
     ],
-    "todo": "Ask PeopleOS support, with the details listed on the previous slide."
+    "todo": "Ask HumIQ support, with the details listed on the previous slide."
    }
   ],
   "troubleshooting": [],
@@ -604,7 +604,7 @@
    "Access problems are usually roles, scopes or a suspended account.",
    "Payroll problems are usually missing salaries, unprocessed attendance or late changes: recalculate after fixing.",
    "Never edit a closed month: correct it in the next month or reopen it while that is allowed.",
-   "Contact PeopleOS support for provider-maintained rules and switched-off features."
+   "Contact HumIQ support for provider-maintained rules and switched-off features."
   ],
   "gaps": []
  }

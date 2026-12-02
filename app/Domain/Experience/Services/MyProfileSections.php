@@ -183,7 +183,7 @@ final class MyProfileSections
             'Name' => $person?->full_name,
             'Preferred name' => $person?->preferred_name,
             'Date of birth' => $date($person?->date_of_birth),
-            'Gender' => $person?->gender ? (string) config("peopleos.people.genders.{$person->gender}", $person->gender) : null,
+            'Gender' => $person?->gender ? (string) config("humiq.people.genders.{$person->gender}", $person->gender) : null,
             'Blood group' => $person?->blood_group,
             'Nationality' => $person?->nationality,
             'Work email' => $employee->work_email,
@@ -203,7 +203,7 @@ final class MyProfileSections
             'Reporting manager' => $employee->currentManager?->manager?->person?->display_name,
             'Functional manager' => $functional?->manager?->person?->display_name,
             'Position' => $p?->position_id ? AccessScope::withoutScoping(fn () => Position::query()->whereKey($p->position_id)->value('code')) : null,
-            'Skill type' => $category ? (string) config("peopleos.compliance.wage_skill_categories.{$category}", $category) : null,
+            'Skill type' => $category ? (string) config("humiq.compliance.wage_skill_categories.{$category}", $category) : null,
             'Retirement date' => $retirement ? $date($retirement['date']) : null,
         ];
         // HROne parity 22.2.1 #18: exit dates while an exit case exists (never the organisation's reason or rehire status, PRV-3).
@@ -247,7 +247,7 @@ final class MyProfileSections
                 }
             }
         }
-        $types = (array) config('peopleos.people.address_types', []);
+        $types = (array) config('humiq.people.address_types', []);
 
         return [
             'identifiers' => $identifiers,
@@ -280,7 +280,7 @@ final class MyProfileSections
         $relations = app(OptionLists::class);
 
         return [
-            'marital_status' => $status ? (string) config("peopleos.people.marital_statuses.{$status}", $status) : null,
+            'marital_status' => $status ? (string) config("humiq.people.marital_statuses.{$status}", $status) : null,
             'members' => PersonFamilyMember::query()->where('person_id', $employee->person_id)->orderBy('id')->get()
                 ->map(fn (PersonFamilyMember $m) => ['name' => $m->name, 'relation' => $relations->label('family_relations', $m->relation), 'date_of_birth' => $m->date_of_birth?->format('j M Y'),
                     'dependent' => $m->is_dependent ? 'Yes' : 'No', 'nominee' => $m->is_nominee ? (($m->nominee_share !== null ? rtrim(rtrim((string) $m->nominee_share, '0'), '.').'%' : 'Yes')) : 'No',

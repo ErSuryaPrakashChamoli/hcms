@@ -2,7 +2,7 @@
     <div class="pos-di-card-head">
         <div>
             <h3 class="pos-di-card-title" id="refs-title">Names in your file</h3>
-            <p class="pos-di-card-sub">Departments, leave types, shifts and the other records your file names, and what PeopleOS matched each one to. A name that is not available can be pointed at an existing record or added as a new one; nothing is guessed, a near miss is only suggested.</p>
+            <p class="pos-di-card-sub">Departments, leave types, shifts and the other records your file names, and what HumIQ matched each one to. A name that is not available can be pointed at an existing record or added as a new one; nothing is guessed, a near miss is only suggested.</p>
         </div>
     </div>
 

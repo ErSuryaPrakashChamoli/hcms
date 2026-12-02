@@ -20,8 +20,8 @@ class TenantForm
                 Section::make('Tenant')
                     ->columns(2)
                     ->schema([
-                        Select::make('tier')->options(config('peopleos.enterprise.tiers'))->default('shared')->required(),
-                        Select::make('region')->label('Data region')->options(config('peopleos.enterprise.regions'))->placeholder('Default'),
+                        Select::make('tier')->options(config('humiq.enterprise.tiers'))->default('shared')->required(),
+                        Select::make('region')->label('Data region')->options(config('humiq.enterprise.regions'))->placeholder('Default'),
                         TextInput::make('name')
                             ->required()
                             ->maxLength(255)

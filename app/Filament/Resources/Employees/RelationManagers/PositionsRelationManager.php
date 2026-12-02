@@ -25,7 +25,7 @@ class PositionsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('effective_from')->label('From')->date()->sortable(),
                 TextColumn::make('effective_to')->label('To')->date()->placeholder('Current'),
-                TextColumn::make('change_type')->badge()->formatStateUsing(fn (string $state) => config("peopleos.people.position_change_types.{$state}", $state)),
+                TextColumn::make('change_type')->badge()->formatStateUsing(fn (string $state) => config("humiq.people.position_change_types.{$state}", $state)),
                 TextColumn::make('company.name')->label('Company')->placeholder('—'),
                 TextColumn::make('designation.name')->label('Designation')->placeholder('—'),
                 // Phase 10: the position (seat) this assignment occupied, and its FTE.

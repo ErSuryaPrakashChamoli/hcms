@@ -32,13 +32,13 @@ class SignupUpdate extends Notification
         $mail = (new MailMessage)->line("Registration {$this->reference} for {$this->company}.");
 
         return match ($this->kind) {
-            'review' => $mail->subject('Your PeopleOS registration is being reviewed')
+            'review' => $mail->subject('Your HumIQ registration is being reviewed')
                 ->line('Markedge reviews each registration before setting up the organisation. You will receive an e-mail when it is decided.'),
-            'setting_up' => $mail->subject('Your PeopleOS organisation is being set up')
+            'setting_up' => $mail->subject('Your HumIQ organisation is being set up')
                 ->line('Your registration is approved. When your organisation is ready you will receive an e-mail to choose your password.'),
-            'rejected' => $mail->subject('Your PeopleOS registration was not approved')
+            'rejected' => $mail->subject('Your HumIQ registration was not approved')
                 ->line('Markedge could not approve this registration. If you think this is a mistake, contact Markedge and quote the reference above.'),
-            'delayed' => $mail->subject('Your PeopleOS organisation needs a little longer')
+            'delayed' => $mail->subject('Your HumIQ organisation needs a little longer')
                 ->line('Setting up your organisation is taking longer than expected. Markedge has been notified and will contact you; you do not need to register again.'),
         };
     }

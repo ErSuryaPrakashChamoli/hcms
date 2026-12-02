@@ -25,12 +25,12 @@ use Illuminate\Validation\Rule;
  *    even if the integration does not require signatures elsewhere.
  *
  * The results are then stored once as an Integration Hub event (`bgv.results`, audited, payload
- * encrypted) under `Idempotency-Key`, else `X-PeopleOS-Event-Id`, else a digest of the signed timestamp
+ * encrypted) under `Idempotency-Key`, else `X-HumIQ-Event-Id`, else a digest of the signed timestamp
  * and body. A replayed or duplicate request returns the stored outcome without applying anything again.
  * The event is applied in the hub's processing transaction.
  *
  * Provider-specific signature schemes are not implemented; no provider contract is available. A
- * provider must sign with the PeopleOS scheme above, or an adapter must be added when its contract is
+ * provider must sign with the HumIQ scheme above, or an adapter must be added when its contract is
  * known.
  */
 class BgvCallbackController extends Controller
@@ -46,7 +46,7 @@ class BgvCallbackController extends Controller
         }
         $raw = $request->getContent();
         $headers = [
-            'x-peopleos-timestamp' => $request->header('X-PeopleOS-Timestamp'), 'x-peopleos-signature' => $request->header('X-PeopleOS-Signature'),
+            'x-humiq-timestamp' => $request->header('X-HumIQ-Timestamp'), 'x-humiq-signature' => $request->header('X-HumIQ-Signature'),
             'x-correlation-id' => $request->header('X-Correlation-Id'),
         ];
 
@@ -55,7 +55,7 @@ class BgvCallbackController extends Controller
             $payload = json_decode($raw, true);
             $validator = Validator::make(is_array($payload) ? $payload : [], [
                 'checks' => ['required', 'array', 'min:1', 'list'],
-                'checks.*.type' => ['required', Rule::in(array_keys(config('peopleos.bgv.check_types')))],
+                'checks.*.type' => ['required', Rule::in(array_keys(config('humiq.bgv.check_types')))],
                 'checks.*.status' => ['required', Rule::in(array_keys(BgvCheck::STATUSES))],
                 'checks.*.notes' => ['nullable', 'string', 'max:2000'],
             ]);
@@ -63,7 +63,7 @@ class BgvCallbackController extends Controller
                 return response()->json(['message' => 'The results are not valid.', 'code' => 'invalid_payload',
                     'errors' => is_array($payload) ? $validator->errors()->toArray() : ['body' => ['The body must be a JSON object.']]], 422);
             }
-            $idempotencyKey = trim((string) ($request->header('Idempotency-Key') ?: $request->header('X-PeopleOS-Event-Id') ?: 'sig-'.hash('sha256', $headers['x-peopleos-timestamp'].'.'.$raw)));
+            $idempotencyKey = trim((string) ($request->header('Idempotency-Key') ?: $request->header('X-HumIQ-Event-Id') ?: 'sig-'.hash('sha256', $headers['x-humiq-timestamp'].'.'.$raw)));
             $recorded = $events->record($system, 'bgv.results', $idempotencyKey, $idempotencyKey, ['case_reference' => $reference, 'checks' => $validator->validated()['checks']], $raw, $headers['x-correlation-id']);
         } catch (IntegrationRejected $e) {
             return $this->error($e->getMessage(), $e->reason, $e->status);

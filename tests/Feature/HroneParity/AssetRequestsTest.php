@@ -76,8 +76,8 @@ it('keeps today\'s behaviour by default: no requests at joining, any asset assig
     expect($settings->get('asset.onboarding.due_days'))->toBe(7)->and($settings->get('asset.exit.return_requests'))->toBeTrue()
         ->and($settings->get('asset.exit.due_days'))->toBe(0)->and($settings->get('asset.request.workflow_for'))->toBe('new')
         ->and($settings->get('asset.request.subtype_visible_to'))->toBe(['employee', 'manager', 'hr'])->and($settings->get('asset.request.model_visible_to'))->toBe(['hr'])
-        ->and(config('peopleos_setup.modules.asset.policy_types'))->toBe(['asset'])
-        ->and(config('peopleos.roles.employee.permissions'))->toContain('asset.request')->and(config('peopleos.roles.manager.permissions'))->toContain('asset.request')
+        ->and(config('humiq_setup.modules.asset.policy_types'))->toBe(['asset'])
+        ->and(config('humiq.roles.employee.permissions'))->toContain('asset.request')->and(config('humiq.roles.manager.permissions'))->toContain('asset.request')
         ->and(array_column(PolicySettingsSchema::steps('asset'), 'label'))->toContain('Asset assignment', 'Asset requests', 'Assignment by HR')
         ->and(app(SetupCatalogue::class)->optionsFor(['type' => 'select', 'options_from' => 'asset_subtypes']))->toBe([$this->premium->id => 'Premium series']);
 
@@ -225,5 +225,5 @@ it('shows My asset requests to employees, the queue to the asset team, and lists
     expect(AssetRequestResource::getNavigationLabel())->toBe('Asset requests');
     $this->get(AssetRequestResource::getUrl('index'))->assertOk();
     Livewire::test(SetupCentre::class)->call('selectModule', 'asset')->assertOk()->assertSee('Which asset requests follow a workflow')->assertSee('Asset entitlement policy');
-    expect(Str::of(json_encode(config('peopleos.permissions.asset')))->contains('asset.request'))->toBeTrue();
+    expect(Str::of(json_encode(config('humiq.permissions.asset')))->contains('asset.request'))->toBeTrue();
 });

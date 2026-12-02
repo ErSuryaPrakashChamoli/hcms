@@ -37,7 +37,7 @@ class QualificationResource extends Resource
         return $schema->columns(2)->components([
             TextInput::make('name')->required()->maxLength(120)->placeholder('B.Tech, MBA, Diploma …')
                 ->unique(ignoreRecord: true, modifyRuleUsing: TenantUnique::rule()),
-            Select::make('level')->options(config('peopleos.people.qualification_levels'))->native(false),
+            Select::make('level')->options(config('humiq.people.qualification_levels'))->native(false),
             Select::make('status')->options(['active' => 'Active', 'inactive' => 'Inactive'])->default('active')->required()->native(false),
             TextInput::make('sort_order')->numeric()->default(0),
             Repeater::make('specialisations')->relationship()->columnSpanFull()->defaultItems(0)->columns(2)
@@ -56,11 +56,11 @@ class QualificationResource extends Resource
             ->modifyQueryUsing(fn ($query) => $query->withCount('specialisations'))
             ->columns([
                 TextColumn::make('name')->searchable(),
-                TextColumn::make('level')->formatStateUsing(fn (?string $state) => config("peopleos.people.qualification_levels.{$state}", $state))->placeholder('—'),
+                TextColumn::make('level')->formatStateUsing(fn (?string $state) => config("humiq.people.qualification_levels.{$state}", $state))->placeholder('—'),
                 TextColumn::make('specialisations_count')->label('Specialisations'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),
             ])
-            ->filters([SelectFilter::make('level')->options(config('peopleos.people.qualification_levels'))])
+            ->filters([SelectFilter::make('level')->options(config('humiq.people.qualification_levels'))])
             ->defaultSort('sort_order')
             ->recordActions([
                 EditAction::make()->using(function (Qualification $record, array $data) {

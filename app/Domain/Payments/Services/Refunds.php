@@ -114,7 +114,7 @@ final class Refunds
         return $this->record($refund, $result, $actor);
     }
 
-    /** A refund of a bank transfer is made outside PeopleOS; an operator records the outgoing transfer's reference. */
+    /** A refund of a bank transfer is made outside HumIQ; an operator records the outgoing transfer's reference. */
     public function recordManual(Refund $refund, string $bankReference, string $reason, User $actor): Refund
     {
         OperatorChange::assert($actor, $reason, 'refunds');

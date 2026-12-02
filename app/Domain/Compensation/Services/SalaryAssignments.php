@@ -140,7 +140,7 @@ final class SalaryAssignments
      */
     public function whereRequest(Builder $employees, array $sources = [], ?string $from = null, ?string $until = null): Builder
     {
-        $sources = array_values(array_intersect($sources, array_keys((array) config('peopleos.compensation.sources', []))));
+        $sources = array_values(array_intersect($sources, array_keys((array) config('humiq.compensation.sources', []))));
         if ($sources === [] && blank($from) && blank($until)) {
             return $employees;
         }

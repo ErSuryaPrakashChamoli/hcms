@@ -50,7 +50,7 @@ require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 
 beforeEach(function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->travelTo('2026-10-05 10:00:00');
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
@@ -64,7 +64,7 @@ beforeEach(function () {
 /** Let employees change these sections; $approval false = applied at once. */
 function ms3Allow(array $sections, bool $approval = true): void
 {
-    $matrix = (array) app(SettingsRepository::class)->get('profile.self_edit.sections', config('peopleos.settings')['profile.self_edit.sections']);
+    $matrix = (array) app(SettingsRepository::class)->get('profile.self_edit.sections', config('humiq.settings')['profile.self_edit.sections']);
     foreach ($sections as $section) {
         $matrix[$section] = ['editable' => true, 'needs_approval' => $approval];
     }
@@ -91,10 +91,10 @@ function ms3File(string $name = 'proof.pdf'): UploadedFile
 }
 
 it('keeps today\'s behaviour by default: nothing on My profile is editable and no request type is offered', function () {
-    expect(config('peopleos.settings')['profile.self_edit.legal_identity'])->toBeFalse()
-        ->and(config('peopleos.settings')['profile.self_edit.lock_during_bgv'])->toBeFalse()
-        ->and(array_keys(config('peopleos.settings')['profile.self_edit.sections']))->toEqualCanonicalizing(array_keys(config('peopleos.profile.self_edit_sections')))
-        ->and(collect(config('peopleos.settings')['profile.self_edit.sections'])->every(fn ($row) => $row === ['editable' => false, 'needs_approval' => true]))->toBeTrue();
+    expect(config('humiq.settings')['profile.self_edit.legal_identity'])->toBeFalse()
+        ->and(config('humiq.settings')['profile.self_edit.lock_during_bgv'])->toBeFalse()
+        ->and(array_keys(config('humiq.settings')['profile.self_edit.sections']))->toEqualCanonicalizing(array_keys(config('humiq.profile.self_edit_sections')))
+        ->and(collect(config('humiq.settings')['profile.self_edit.sections'])->every(fn ($row) => $row === ['editable' => false, 'needs_approval' => true]))->toBeTrue();
 
     $this->actingAs($this->me);
     expect($this->changes->editableSections($this->me, $this->employee))->toBe([])
@@ -220,7 +220,7 @@ it('refuses while the employee request lock holds profile changes, or a backgrou
 
 it('lets an employee edit only what the profile-access matrix shows them, and their own record only', function () {
     ms3Allow(['contact', 'family'], approval: false);
-    $visibility = config('peopleos.settings')['profile.section_visibility'];
+    $visibility = config('humiq.settings')['profile.section_visibility'];
     $visibility['personal']['employee'] = false;
     app(SettingsRepository::class)->set('profile.section_visibility', $visibility, 'test');
     $this->actingAs($this->me);
@@ -374,7 +374,7 @@ it('shows Edit, the pending status, the history and the details on My profile; a
 
 it('classifies the new table and keeps the waiting values encrypted', function () {
     expect(DataInventory::TABLES['people'])->toContain('profile_change_requests')
-        ->and(config('peopleos.data_classification.highly_sensitive')[ProfileChangeRequest::class])->toBe(['payload'])
+        ->and(config('humiq.data_classification.highly_sensitive')[ProfileChangeRequest::class])->toBe(['payload'])
         ->and((new ProfileChangeRequest)->getCasts()['payload'])->toBe('encrypted:array');
     ms3Allow(['contact']);
     $request = ms3Submit('contact', ['personal_email' => 'secret@home.test']);

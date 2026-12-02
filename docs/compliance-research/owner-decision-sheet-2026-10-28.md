@@ -19,7 +19,7 @@ authorise sending.
 | # | Question | Options | Recommendation | Evidence still needed | Lawyer? | Deadline; consequence of delay |
 |---|---|---|---|---|---|---|
 | D6 | Who reviews the legal content, and may the pack be sent? | Name a reviewer and authorise; wait | Name a qualified Indian labour-law professional now (checklist: legal pack §7.1) | — | — | **Now.** A5, A6, A8 and C12-D1 all need the reviewer; without one, none of them can close |
-| A8 | Odisha PT: is the Repeal Act in force? | (a) confirm with the department, plus (b) prepare an inactive version; (c) wait | (a) + (b) | Assent, Act number, Gazette; Art. 213 text; counsel | Yes | **About 3 Nov 2026** (calculated). If the tax revives, PeopleOS under-deducts from that date |
+| A8 | Odisha PT: is the Repeal Act in force? | (a) confirm with the department, plus (b) prepare an inactive version; (c) wait | (a) + (b) | Assent, Act number, Gazette; Art. 213 text; counsel | Yes | **About 3 Nov 2026** (calculated). If the tax revives, HumIQ under-deducts from that date |
 | A3 | West Bengal PT: switch on the new slabs from 1 Oct 2026? | (a) get the final Schedule, then switch on; (b) use the draft; (c) wait | (a), urgently | Final Schedule 1607-F.T. | Only for (b) | **Now.** Each month over-deducts ₹110–₹130 per employee earning ₹10,001–₹20,000 |
 | A5 | Bonus: make results final after counsel answers B1–B3? | (a) S.O. 4711(E) + counsel, then switch on; (b) the old Act's version only; (c) stay provisional | (a) | S.O. 4711(E) on the e-Gazette; B1–B3; a minimum-wage source | Yes | **30 Nov 2026.** Bonus is paid on provisional figures, with a risk of underpayment |
 

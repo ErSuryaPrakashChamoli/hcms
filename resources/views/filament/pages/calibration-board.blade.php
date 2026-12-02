@@ -4,7 +4,7 @@
         {{-- HP-8g: actual against target per level (bell curve), for the appraisals on the board (filters applied). --}}
         @php($comparison = $this->getComparison())
         @php($filters = $this->getFilterLabels())
-        <x-filament::section :heading="$cycle->name" :description="'Stage: ' . (config('peopleos.performance.stages.' . $cycle->current_stage) ?? '—') . ' · ' . $comparison['rated'] . ' rated of ' . $comparison['total'] . ($filters ? ' · ' . implode(' · ', $filters) : '')">
+        <x-filament::section :heading="$cycle->name" :description="'Stage: ' . (config('humiq.performance.stages.' . $cycle->current_stage) ?? '—') . ' · ' . $comparison['rated'] . ' rated of ' . $comparison['total'] . ($filters ? ' · ' . implode(' · ', $filters) : '')">
             <div class="grid gap-3" style="grid-template-columns: repeat({{ max(1, count($comparison['rows'])) }}, minmax(0, 1fr));">
                 @foreach ($comparison['rows'] as $row)
                     <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 text-center">
@@ -29,7 +29,7 @@
                 </div>
                 <p class="mt-2 text-xs text-gray-500">
                     Targets: {{ $comparison['source'] === 'cycle' ? 'this cycle' : 'the default' }} · tolerance {{ \App\Domain\Performance\Services\PerformanceDistribution::format($comparison['tolerance']) }} points ·
-                    check on closing: {{ config('peopleos.performance.distribution_checks.' . $comparison['mode']) }}
+                    check on closing: {{ config('humiq.performance.distribution_checks.' . $comparison['mode']) }}
                     @if ($comparison['outside'])
                         · <span class="text-danger-600">outside the tolerance at {{ collect($comparison['rows'])->where('outside', true)->pluck('label')->implode(', ') }}</span>
                     @endif

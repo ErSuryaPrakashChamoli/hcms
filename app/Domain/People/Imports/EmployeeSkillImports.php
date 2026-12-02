@@ -257,8 +257,8 @@ final class EmployeeSkillImports extends RowImports
     private function scaleLevels(Skill $skill): ?array
     {
         if ($skill->skill_scale_id === null) {
-            $scale = SkillScale::query()->where('code', (string) config('peopleos.skills.default_scale.code'))->first();
-            $levels = $scale?->current_version_id ? SkillScaleVersion::query()->find($scale->current_version_id)?->levels : config('peopleos.skills.default_scale.levels');
+            $scale = SkillScale::query()->where('code', (string) config('humiq.skills.default_scale.code'))->first();
+            $levels = $scale?->current_version_id ? SkillScaleVersion::query()->find($scale->current_version_id)?->levels : config('humiq.skills.default_scale.levels');
         } else {
             $scale = SkillScale::query()->find($skill->skill_scale_id);
             $levels = $scale?->current_version_id ? SkillScaleVersion::query()->find($scale->current_version_id)?->levels : null;

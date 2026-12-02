@@ -37,7 +37,7 @@ use Throwable;
  *   absconding) N days before or after — and an audience: named employees, employees organisation-wise (the audience
  *   criteria announcements use, resolved inside the person's scope) or upcoming joiners. Saved for later use it does not
  *   run; active it runs. Needs letter.issue.
- * - run() (the queued job, from `peopleos:letters:tick` once a day or at the publish time): as the person who set it up —
+ * - run() (the queued job, from `humiq:letters:tick` once a day or at the publish time): as the person who set it up —
  *   their access scope and rights — one letter per employee and occurrence through Letters::generate (process `schedule`),
  *   issued at once when the template needs no approval and the schedule says so, and e-mailed when it asks and e-mailing is
  *   switched on. Each employee is handled on its own; what happened is kept per employee and occurrence (never twice).
@@ -192,7 +192,7 @@ final class LetterSchedules
         }
         $today = $now->startOfDay();
         $occurrence = $schedule->trigger === 'one_time' ? CarbonImmutable::parse($schedule->run_at ?? $schedule->created_at)->toDateString() : null;
-        $max = max(1, (int) config('peopleos.letters.schedule_max_employees', 2000));
+        $max = max(1, (int) config('humiq.letters.schedule_max_employees', 2000));
         $note = null;
         ScreenAccess::as($actor, function () use ($schedule, $actor, $template, $today, $occurrence, $max, &$counts, &$note) {
             [$signatory, $others] = $this->signatories($schedule);
@@ -423,7 +423,7 @@ final class LetterSchedules
             }
         } else {
             $event = (string) ($data['event'] ?? '');
-            if (! array_key_exists($event, (array) config('peopleos.letters.schedule_events'))) {
+            if (! array_key_exists($event, (array) config('humiq.letters.schedule_events'))) {
                 throw new RuntimeException('Choose the event the letter follows.');
             }
             $days = (int) ($data['offset_days'] ?? 0);
@@ -438,7 +438,7 @@ final class LetterSchedules
             throw new RuntimeException('Choose who the letter is for.');
         }
         $employeeIds = array_values(array_unique(array_map('intval', array_filter((array) ($data['employee_ids'] ?? []), 'is_numeric'))));
-        $max = max(1, (int) config('peopleos.letters.schedule_max_employees', 2000));
+        $max = max(1, (int) config('humiq.letters.schedule_max_employees', 2000));
         if (count($employeeIds) > $max) {
             throw new RuntimeException("At most {$max} named employees.");
         }

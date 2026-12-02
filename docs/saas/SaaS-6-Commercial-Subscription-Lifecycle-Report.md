@@ -16,7 +16,7 @@ Supporting documents:
 
 **SaaS.6 is COMPLETE**, within its scope (no money, shadow mode).
 
-PeopleOS now has a first-class commercial lifecycle per tenant:
+HumIQ now has a first-class commercial lifecycle per tenant:
 - a **subscription** (a commercial agreement's identity);
 - its **effective-dated timeline** of periods, each with one **commercial state** (`trial`, `active`, `grace`, `expired`, `cancelled`) and one pinned, immutable **plan version**.
 
@@ -68,7 +68,7 @@ Platform operator ──► Platform › Subscriptions (Filament)           page
                          └──► EntitlementConfiguration::projectSubscription
                                    └──► tenant_plan_assignments      plan truth (what the engine reads)
                                               │
-Scheduler 00:15 ──► peopleos:subscriptions:settle (TenantRunner, suspended included) ──► settle(tenant) ──┘
+Scheduler 00:15 ──► humiq:subscriptions:settle (TenantRunner, suspended included) ──► settle(tenant) ──┘
                                               ▼
                          EntitlementEvaluator (unchanged precedence) → Decision (+ commercialStatus, context only)
 ```
@@ -156,7 +156,7 @@ Stored states: `trial`, `active`, `grace`, `expired`, `cancelled`. Entitled (the
 | Source of truth | Assignments stay the engine's only plan source (ADR-0032, ADR-0033 unchanged). The subscription projects each entitled period as an assignment of its version for exactly its dates. The projection always equals the entitled periods: asserted after every MySQL race and in the feature tests |
 | One writer | Once projected, the tenant is `subscription_managed`: `assignPlan` and `endPlanAssignment` refuse it. An older SaaS.4 manual assignment is painted over from the subscription's start, and its history is kept. An architecture test restricts `projectSubscription()` to the guarded subscription service |
 | Lapse | An expired or cancelled period projects nothing: UNKNOWN / `NO_PLAN_IN_FORCE`, never DENY, never an authorisation failure (payroll runs to payslips under a lapsed subscription; test) |
-| Context | `Decision::$commercialStatus` (trial, active, grace; null without a subscription assignment); `toArray()['commercial_status']`; observations store `last_commercial_status`; `peopleos:entitlements:explain` and Platform › Entitlements show it. It never changes an outcome |
+| Context | `Decision::$commercialStatus` (trial, active, grace; null without a subscription assignment); `toArray()['commercial_status']`; observations store `last_commercial_status`; `humiq:entitlements:explain` and Platform › Entitlements show it. It never changes an outcome |
 | Shadow | `enforced()` is still false; `observe()` still never throws |
 | Legacy | Tenants without a subscription behave exactly as in SaaS.5 (UNKNOWN or their manual plan) |
 
@@ -206,7 +206,7 @@ Invariants 49–52 are recorded in [security-invariants.md](../architecture/secu
 
 | Property | How |
 |---|---|
-| Schedule | `peopleos:subscriptions:settle` daily at 00:15, `withoutOverlapping()->onOneServer()`; `--tenant=` for one tenant. Listed in the operations runbook's scheduler inventory (`docs/operations/queue-and-scheduler.md`, enforced by `OperationsHardeningTest`), as the second command that also runs for suspended tenants |
+| Schedule | `humiq:subscriptions:settle` daily at 00:15, `withoutOverlapping()->onOneServer()`; `--tenant=` for one tenant. Listed in the operations runbook's scheduler inventory (`docs/operations/queue-and-scheduler.md`, enforced by `OperationsHardeningTest`), as the second command that also runs for suspended tenants |
 | Scope | Every tenant through `TenantRunner` (failure isolation: one tenant's error never stops another), suspended tenants included |
 | What it does | Reads the timeline under the tenant (no lock unless due). If a lapse is due (the last entitled period ended before today with no successor), it applies an expiry under the lock, **effective the day after the end** (mutation S10), trigger `scheduler`, actor null |
 | Idempotent | A second run finds the expiry and writes nothing (test; MySQL race 4: two settlements at once record one expiry) |
@@ -251,7 +251,7 @@ Invariants 49–52 are recorded in [security-invariants.md](../architecture/secu
   - each confirms with "Now: {state} → {result}" and needs a reason (optional reference and dates);
   - errors from the service are shown as notifications.
 
-**Existing pages:** Platform › Entitlements and `peopleos:entitlements:explain` append "· {commercial status} · subscription #{id}" to the plan in force.
+**Existing pages:** Platform › Entitlements and `humiq:entitlements:explain` append "· {commercial status} · subscription #{id}" to the plan in force.
 
 ## 20. API/service changes
 
@@ -268,7 +268,7 @@ There is no public API change and no new tenant API; `routes/api.php` is untouch
 | `Decision` | `commercialStatus`, `withCommercialStatus()`, `toArray()['commercial_status']` |
 | `EntitlementEvaluator`, `ShadowRecorder` | Attach / store the commercial status |
 | `AuditAction` | 11 cases (§14) |
-| Console | `peopleos:subscriptions:settle {--tenant=}`; scheduled daily 00:15 |
+| Console | `humiq:subscriptions:settle {--tenant=}`; scheduled daily 00:15 |
 | Route | `GET /admin/platform-subscriptions` (`filament.admin.pages.platform-subscriptions`) |
 
 ## 21. Tests
@@ -290,7 +290,7 @@ Mutants: S01 illegal transition, S02 derived expiry ignored, S03 operator check,
 | Server | MySQL 8.4.11 |
 | Migration chain | migrate, rollback (3 steps), reapply: clean; schema identical after reapply (§17) |
 | SaaS.6 races (`tests/MySql/SubscriptionConcurrencyTest.php`, forked processes) | 7 pass: 1. convert vs cancel (cancel always lands; the end state is cancelled). 2. Two subscriptions at once (one). 3. The same conversion twice (one row, one audit). 4. Two settlements (one expiry, dated the day after the end). 5. Reactivation vs settlement (the same state on every day whichever wins: expired yesterday, active today; at most one expiry, closed the day before). 6. Cancel vs reactivate from grace (cancelled). 7. Extension vs lapse (refused as lapsed). After each race: no overlapping live periods, projections equal the entitled periods, both audit chains valid |
-| Full MySQL suite (`PEOPLEOS_MYSQL_CONCURRENCY_DB=hcm_saas6_concurrency php artisan test tests/MySql`) | **89 / 89 pass**, 411 assertions: every earlier race (tenancy, audit chain, payroll, entitlements, plans) plus the 7 subscription races. An earlier run of this suite exposed the race 5 finding (§7, §25), which was fixed before the final run |
+| Full MySQL suite (`HUMIQ_MYSQL_CONCURRENCY_DB=hcm_saas6_concurrency php artisan test tests/MySql`) | **89 / 89 pass**, 411 assertions: every earlier race (tenancy, audit chain, payroll, entitlements, plans) plus the 7 subscription races. An earlier run of this suite exposed the race 5 finding (§7, §25), which was fixed before the final run |
 
 ## 23. Browser/accessibility evidence
 
@@ -368,7 +368,7 @@ Same probe, same data, at `a7dc823` and at HEAD. Three interleaved rounds; array
 
 ## 27. Production-readiness implications
 
-- **PeopleOS remains NOT production-ready.** SaaS.6 neither improves nor worsens the existing blockers: statutory rules 0 of 24 verified, the leaked demo credential, and the production gates from earlier phases.
+- **HumIQ remains NOT production-ready.** SaaS.6 neither improves nor worsens the existing blockers: statutory rules 0 of 24 verified, the leaked demo credential, and the production gates from earlier phases.
 - **Deploying SaaS.6 would be low-risk** (additive migration, no data written, shadow only, no change for tenants without a subscription). Before any production use of subscriptions, Markedge must still decide:
   - who may operate them (D-15);
   - whether reminders are needed;

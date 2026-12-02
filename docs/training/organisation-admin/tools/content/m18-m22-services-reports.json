@@ -1,7 +1,7 @@
 {
  "M18": {
   "intro": "Assets is where you keep track of company property: laptops, phones, SIM cards, ID cards, vehicles, licences and more. You set up asset types, record each item in the asset register, hand it to employees, take it back and follow it to the end of its life.",
-  "why": "Without a register nobody knows who holds which laptop or phone, items go missing at exit and money for unreturned property is never recovered. PeopleOS links custody to the exit clearance and the full and final settlement.",
+  "why": "Without a register nobody knows who holds which laptop or phone, items go missing at exit and money for unreturned property is never recovered. HumIQ links custody to the exit clearance and the full and final settlement.",
   "who": "Tenant Super Admin and Tenant HR Admin have full access. The Asset Admin role manages assets and, by default, fulfils asset requests and clears the Asset clearance at exit. Auditors can view the register. Managers and employees see only My assets and My asset requests.",
   "where": "Organisation › Assets › Asset desk, Asset register, Asset requests, Categories, Sub types and Models. Asset settings: Admin › Setup › Setup (Asset).",
   "objectives": [
@@ -150,7 +150,7 @@
     "permission": "asset.view to see; asset.manage to add and change.",
     "depends": null,
     "limits": "Asset types cannot be deleted. Set Status to Inactive to stop using one. In the example organisation 11 starter types are ready.",
-    "source": "app/Filament/Resources/AssetCategories/AssetCategoryResource.php; config/peopleos.php (assets.defaults)"
+    "source": "app/Filament/Resources/AssetCategories/AssetCategoryResource.php; config/humiq.php (assets.defaults)"
    },
    "organisation/sub-types": {
     "purpose": "Optional finer types inside an asset type, e.g. Laptop › Premium series. A sub type decides whether serial numbers may repeat and whether employees must acknowledge receipt.",
@@ -328,7 +328,7 @@
     "permission": "asset.view to see; asset.manage to add and change.",
     "depends": "An active asset type (and sub type, if used).",
     "limits": "Products cannot be deleted; set them to Inactive. In the example organisation one product exists: Dell Latitude 5540.",
-    "source": "app/Filament/Resources/AssetModels/AssetModelResource.php; config/peopleos.php (assets.deployment_types, licence_bases)"
+    "source": "app/Filament/Resources/AssetModels/AssetModelResource.php; config/humiq.php (assets.deployment_types, licence_bases)"
    },
    "organisation/asset-register": {
     "purpose": "The inventory of every company asset with its status, custodian, location, condition and warranty. From here you receive new assets and open each one to act on it.",
@@ -962,7 +962,7 @@
      "organisation/asset-desk",
      "organisation/asset-requests"
     ],
-    "source": "config/peopleos_setup.php (asset); config/peopleos.php (policies.asset); AssetEntitlements.php"
+    "source": "config/humiq_setup.php (asset); config/humiq.php (policies.asset); AssetEntitlements.php"
    },
    {
     "sub": "18.4",
@@ -1030,7 +1030,7 @@
    {
     "sub": "18.4",
     "title": "Book value of an asset (suggested recovery at exit)",
-    "intro": "PeopleOS works out book value by straight-line depreciation over the product life (else the asset type's useful life). The cost and date are from the example organisation; the 36-month life is illustrative, because the example sets no life.",
+    "intro": "HumIQ works out book value by straight-line depreciation over the product life (else the asset type's useful life). The cost and date are from the example organisation; the 36-month life is illustrative, because the example sets no life.",
     "lines": [
      [
       "",
@@ -1331,7 +1331,7 @@
  },
  "M19": {
   "intro": "Workforce planning describes your organisation's capacity: positions with seats and FTE, the hierarchy between them, open seats, and the headcount plans, scenarios and budgets that say how capacity should change. It also holds the customers and projects your people work on.",
-  "why": "Without positions and plans you cannot see approved capacity against the people you actually have, or which seats are empty. Plans and budgets kept outside PeopleOS drift from the real organisation and cannot be compared with payroll cost.",
+  "why": "Without positions and plans you cannot see approved capacity against the people you actually have, or which seats are empty. Plans and budgets kept outside HumIQ drift from the real organisation and cannot be compared with payroll cost.",
   "who": "Tenant Super Admin and Tenant HR Admin hold every workforce and project permission. Executives see only Workforce overview and Workforce analytics. Auditors read positions, plans, customers and projects. Managers see only the positions under them, never plans or costs.",
   "where": "Organisation › Workforce: Workforce overview, Positions, Position hierarchy, Vacancies, Scenarios, Headcount plans, Headcount budgets, Workforce snapshots, Workforce analytics, Customers, Projects.",
   "objectives": [
@@ -1642,7 +1642,7 @@
     "after": null,
     "permission": "workforce.view.",
     "depends": "Positions in status Open.",
-    "limits": "Only positions open today are listed, not those approved or planned to open later (see Workforce overview). PeopleOS has no recruitment requisitions.",
+    "limits": "Only positions open today are listed, not those approved or planned to open later (see Workforce overview). HumIQ has no recruitment requisitions.",
     "source": "app/Filament/Pages/VacanciesPage.php; app/Domain/Workforce/Services/WorkforceSnapshot.php (vacancies)"
    },
    "organisation/scenarios": {
@@ -1797,7 +1797,7 @@
     "permission": "workforce.view, plan, review or approve to see; workforce.plan to create, add lines, submit, correct; workforce.review or approve to review, reject, return; workforce.approve to approve and publish; workforce.manage to propose a position; workforce.costs for planned cost.",
     "depends": "A company or organisation unit. Optionally a scenario.",
     "limits": "Lines can only be added (not edited) on screen; to change a submitted or approved version, create a New version (correction). A transfer is two lines, out and in.",
-    "source": "app/Filament/Resources/WorkforcePlans/WorkforcePlanResource.php; app/Domain/Workforce/Services/WorkforcePlans.php; app/Domain/Workforce/Services/WorkforceForecast.php; config/peopleos.php (workforce)"
+    "source": "app/Filament/Resources/WorkforcePlans/WorkforcePlanResource.php; app/Domain/Workforce/Services/WorkforcePlans.php; app/Domain/Workforce/Services/WorkforceForecast.php; config/humiq.php (workforce)"
    },
    "organisation/headcount-budgets": {
     "purpose": "Cost budgets for a company, unit or cost centre over a period, in one currency and on one declared cost basis, compared with planned cost from a plan and actual payroll cost.",
@@ -2441,7 +2441,7 @@
      "organisation/workforce-overview",
      "organisation/vacancies"
     ],
-    "source": "app/Filament/Resources/Positions/Pages/ViewPosition.php; config/peopleos.php (workforce.position_transitions)"
+    "source": "app/Filament/Resources/Positions/Pages/ViewPosition.php; config/humiq.php (workforce.position_transitions)"
    },
    {
     "sub": "19.2",
@@ -2506,7 +2506,7 @@
     "screens": [
      "organisation/positions"
     ],
-    "source": "app/Filament/Resources/Positions/Pages/ViewPosition.php; RelationManagers/ChangeRequestsRelationManager.php; app/Domain/Workforce/Services/Positions.php (change, decide); config/peopleos.php (workforce.change_approval)"
+    "source": "app/Filament/Resources/Positions/Pages/ViewPosition.php; RelationManagers/ChangeRequestsRelationManager.php; app/Domain/Workforce/Services/Positions.php (change, decide); config/humiq.php (workforce.change_approval)"
    },
    {
     "sub": "19.2",
@@ -2734,7 +2734,7 @@
    {
     "sub": "19.2",
     "title": "FTE capacity of a position",
-    "intro": "When you do not enter FTE capacity, PeopleOS sets it to seats × FTE per seat, rounded to two decimals. Illustrative numbers.",
+    "intro": "When you do not enter FTE capacity, HumIQ sets it to seats × FTE per seat, rounded to two decimals. Illustrative numbers.",
     "lines": [
      [
       "",
@@ -2849,7 +2849,7 @@
       "NET HEADCOUNT on Headcount plans; PLANNED NET CHANGE on Workforce analytics."
      ]
     ],
-    "source": "config/peopleos.php (workforce.movement_types); app/Domain/Workforce/Services/WorkforcePlans.php (totals)"
+    "source": "config/humiq.php (workforce.movement_types); app/Domain/Workforce/Services/WorkforcePlans.php (totals)"
    },
    {
     "sub": "19.3",
@@ -2993,8 +2993,8 @@
     "sub": "19.2",
     "title": "Vacancies are not recruitment",
     "level": "important",
-    "headline": "PeopleOS has no job requisitions or recruitment.",
-    "body": "A vacancy is unfilled capacity in an open position. Hiring happens outside PeopleOS; an integration can be told when a position opens or is vacated.",
+    "headline": "HumIQ has no job requisitions or recruitment.",
+    "body": "A vacancy is unfilled capacity in an open position. Hiring happens outside HumIQ; an integration can be told when a position opens or is vacated.",
     "points": [],
     "todo": "Use Vacancies as the list of seats to fill, and hire through your usual process."
    }
@@ -3160,7 +3160,7 @@
    "The example organisation has no positions, plans, scenarios or budgets, so these screens were captured empty; the position view page, Lifecycle menu, plan actions and forecast were not captured.",
    "The position view has two tabs both titled History (versions and audit trail); their exact on-screen order was not confirmed.",
    "Modal forms (New position, New plan, New budget, Add line) open as step wizards named Details / More details / Review; these were not captured.",
-   "Lifecycle moves and which position changes need approval are set by PeopleOS configuration; ask PeopleOS support to change them.",
+   "Lifecycle moves and which position changes need approval are set by HumIQ configuration; ask HumIQ support to change them.",
    "Workforce analytics' subtitle mentions joiners and leavers over time, but the page shows today's capacity only.",
    "If your organisation has a plan approval workflow, Start review, Approve, Reject and Return are not shown on the plan; the decision is made in the workflow task."
   ]
@@ -4623,7 +4623,7 @@
     "screens": [
      "services/hr-queue--view"
     ],
-    "source": "app/Filament/Support/ServiceDeskActions.php; config/peopleos.php (servicedesk.transitions)"
+    "source": "app/Filament/Support/ServiceDeskActions.php; config/humiq.php (servicedesk.transitions)"
    },
    {
     "sub": "20.4",
@@ -4858,7 +4858,7 @@
       "While paused (e.g. Waiting for employee) the clock stops; on resuming, both due times move later by the paused service time."
      ]
     ],
-    "source": "app/Domain/ServiceDesk/Support/BusinessHoursCalendar.php; app/Domain/ServiceDesk/Services/SlaCalendars.php; config/peopleos.php servicedesk.business_hours"
+    "source": "app/Domain/ServiceDesk/Support/BusinessHoursCalendar.php; app/Domain/ServiceDesk/Services/SlaCalendars.php; config/humiq.php servicedesk.business_hours"
    },
    {
     "sub": "20.1",
@@ -4972,7 +4972,7 @@
     "title": "Starter services are drafts",
     "level": "important",
     "headline": "No catalogue service is available until a second person approves it.",
-    "body": "PeopleOS provides starter services (salary certificate, address change, bank account change and others) as Draft version 1. In the example organisation all 13 show Not available.",
+    "body": "HumIQ provides starter services (salary certificate, address change, bank account change and others) as Draft version 1. In the example organisation all 13 show Not available.",
     "points": [
      "Complete each draft: SLA policy, team, confidentiality, approval workflow.",
      "The approver must be a different person with servicedesk.catalogue_approve.",
@@ -5234,7 +5234,7 @@
   "gaps": [
    "Service analytics figures could not be shown: the example organisation has requests from fewer than 5 employees.",
    "The administrator login has no employee record, so Raise a grievance, My HR and the article acknowledgement button were not seen as an employee sees them.",
-   "Access granted to a restricted request or a grievance cannot be withdrawn from the screen; ask PeopleOS support if it must be removed.",
+   "Access granted to a restricted request or a grievance cannot be withdrawn from the screen; ask HumIQ support if it must be removed.",
    "Article review needs a second person with kb.review; the Review action was not captured.",
    "Employee-side raising (My HR, New request, Request a service) and the Helpdesk access policy belong to other modules and are only referred to here.",
    "Request, grievance and article notices go by in-app and email only (see M21: SMS, WhatsApp and Push are not connected); which events notify whom depends on your notification rules."
@@ -5435,8 +5435,8 @@
     "after": "The change is saved and audited; rules that use the template send the new wording from then on.",
     "permission": "notification.view to see; notification.update to edit.",
     "depends": null,
-    "limits": "Today you can edit existing templates but there is no button to add or delete one. In the example organisation one template exists (Welcome new joiner). Ask PeopleOS support for a new template.",
-    "source": "app/Filament/Resources/NotificationTemplates/NotificationTemplateResource.php; Pages/ManageNotificationTemplates.php; config/peopleos.php (permissions)"
+    "limits": "Today you can edit existing templates but there is no button to add or delete one. In the example organisation one template exists (Welcome new joiner). Ask HumIQ support for a new template.",
+    "source": "app/Filament/Resources/NotificationTemplates/NotificationTemplateResource.php; Pages/ManageNotificationTemplates.php; config/humiq.php (permissions)"
    },
    "communication/notification-rules": {
     "purpose": "Rules that decide who is told about a system event (for example a joiner), through which channels and with which template.",
@@ -5517,7 +5517,7 @@
     "permission": "notification.view to see; notification.update to edit.",
     "depends": "An active notification template.",
     "limits": "You can edit existing rules but cannot add or delete rules from this screen today. SMS, WhatsApp and Push are not connected: such messages are only recorded on the server, not sent.",
-    "source": "app/Filament/Resources/NotificationRules/NotificationRuleResource.php; app/Domain/Notifications/Channels/LogChannel.php; config/peopleos.php notifications.channels"
+    "source": "app/Filament/Resources/NotificationRules/NotificationRuleResource.php; app/Domain/Notifications/Channels/LogChannel.php; config/humiq.php notifications.channels"
    },
    "communication/delivery-log": {
     "purpose": "Every notification and announcement message the system tried to deliver, with recipient, channel, event, subject and status.",
@@ -5781,7 +5781,7 @@
     "permission": "communication.manage.",
     "depends": "For a saved audience: an active audience. For a linked article: a published article.",
     "limits": "Submitting freezes the message and audience; any later correction is a new version.",
-    "source": "app/Filament/Resources/Announcements/AnnouncementResource.php form; Pages/CreateAnnouncement.php; config/peopleos.php communication"
+    "source": "app/Filament/Resources/Announcements/AnnouncementResource.php form; Pages/CreateAnnouncement.php; config/humiq.php communication"
    },
    "communication/announcements--edit": {
     "purpose": "Change a draft announcement. Only drafts can be edited; a submitted or published announcement opens as \"This page is not available to you\".",
@@ -5905,7 +5905,7 @@
     "permission": "engagement.manage.",
     "depends": null,
     "limits": null,
-    "source": "app/Filament/Resources/Surveys/SurveyResource.php form; Pages/CreateSurvey.php; config/peopleos.php engagement"
+    "source": "app/Filament/Resources/Surveys/SurveyResource.php form; Pages/CreateSurvey.php; config/humiq.php engagement"
    },
    "communication/surveys--edit": {
     "purpose": "Manage one survey: its details and, in the Versions tab, each version's questions, settings, approval, publishing, closing and results.",
@@ -6150,7 +6150,7 @@
     "permission": "recognition.manage; Preview certificate also needs letter.issue or letter.manage.",
     "depends": "Certificates need a letter template of type Badge certificate or Appreciation. Core values come from Mission & values.",
     "limits": "Standard badges can be edited but not deleted. The badge quota (10 per person per month in the example organisation) is set in Setup › Engage.",
-    "source": "app/Filament/Resources/Badges/BadgeResource.php; Pages/ManageBadges.php; config/peopleos_setup.php engage"
+    "source": "app/Filament/Resources/Badges/BadgeResource.php; Pages/ManageBadges.php; config/humiq_setup.php engage"
    },
    "communication/recognition": {
     "purpose": "Every badge given in your scope: who received which badge from whom, why, and whether it is public or private.",
@@ -6349,7 +6349,7 @@
     "permission": "engagement.events.",
     "depends": "A saved audience if you want to reuse one; feedback templates for pre- and post-event feedback.",
     "limits": "A recurring event may generate at most 60 sessions.",
-    "source": "app/Filament/Resources/CompanyEvents/CompanyEventResource.php form; Pages/CreateCompanyEvent.php; config/peopleos.php engagement.event_*"
+    "source": "app/Filament/Resources/CompanyEvents/CompanyEventResource.php form; Pages/CreateCompanyEvent.php; config/humiq.php engagement.event_*"
    },
    "communication/fundraisers": {
     "purpose": "Fundraisers for a cause: set a target, dates and who may donate; employees pledge an amount; you record payments and follow collected against target.",
@@ -6798,7 +6798,7 @@
     "screens": [
      "communication/surveys--edit"
     ],
-    "source": "SurveyResults.php; EngagementAnalytics.php; config/peopleos.php engagement"
+    "source": "SurveyResults.php; EngagementAnalytics.php; config/humiq.php engagement"
    },
    {
     "sub": "21.4",
@@ -6928,7 +6928,7 @@
     "screens": [
      "communication/reward-points"
     ],
-    "source": "RewardPointActions; RewardPoints.php; config/peopleos_setup.php engage"
+    "source": "RewardPointActions; RewardPoints.php; config/humiq_setup.php engage"
    },
    {
     "sub": "21.6",
@@ -7040,7 +7040,7 @@
      "communication/mood-reasons",
      "communication/happiness-index"
     ],
-    "source": "MissionStatementResource.php; ManageMoodReasons.php; HappinessIndex.php; config/peopleos_setup.php"
+    "source": "MissionStatementResource.php; ManageMoodReasons.php; HappinessIndex.php; config/humiq_setup.php"
    },
    {
     "sub": "21.1",
@@ -7216,7 +7216,7 @@
      "Announcements always use In-app and Email only.",
      "Email depends on each user having a correct email address."
     ],
-    "todo": "Remove SMS, WhatsApp and Push from your rules until PeopleOS support confirms a provider is connected."
+    "todo": "Remove SMS, WhatsApp and Push from your rules until HumIQ support confirms a provider is connected."
    },
    {
     "sub": "21.3",
@@ -7283,7 +7283,7 @@
    [
     "No button to add a notification rule or template",
     "Adding and deleting are not offered to administrators today",
-    "Edit an existing rule or template, or ask PeopleOS support for a new one",
+    "Edit an existing rule or template, or ask HumIQ support for a new one",
     ""
    ],
    [
@@ -7463,7 +7463,7 @@
    }
   ],
   "gaps": [
-   "Notification rules and templates: no add or delete for administrators (missing create/delete permissions); confirm with PeopleOS whether this is intended.",
+   "Notification rules and templates: no add or delete for administrators (missing create/delete permissions); confirm with HumIQ whether this is intended.",
    "The Engage desk screenshot was captured mid fade-in; it needs a re-shoot.",
    "Announcement edit could not be shown with a draft: both example announcements are published.",
    "No audiences, campaigns, events, fundraisers, feedback or mission statements exist in the example organisation; those screens show empty states.",
@@ -7474,7 +7474,7 @@
   ]
  },
  "M22": {
-  "intro": "Reports and analytics turns your PeopleOS data into answers: 231 ready-made reports, your own reports built step by step, dashboards for different audiences, and overview pages for leaders. Everything follows each viewer's own permissions and data access.",
+  "intro": "Reports and analytics turns your HumIQ data into answers: 231 ready-made reports, your own reports built step by step, dashboards for different audiences, and overview pages for leaders. Everything follows each viewer's own permissions and data access.",
   "why": "Without it, people export raw lists and build spreadsheets by hand, figures differ from meeting to meeting, and personal data leaves the system without control.",
   "who": "Tenant Super Admin and Tenant HR Admin hold every analytics key. HR Manager views dashboards, builds, runs and exports reports. The Executive role opens dashboards, the Workforce Command Centre and Workforce Intelligence. Auditors can view dashboards.",
   "where": "Insights › Analytics: Dashboards, Dashboard builder, Reports, Report library, People analytics, Workforce Command Centre, Workforce Intelligence.",
@@ -7718,7 +7718,7 @@
     "permission": "analytics.reports or analytics.manage; sharing needs analytics.manage.",
     "depends": "Permission to read the chosen dataset.",
     "limits": "A run reads at most 10,000 rows; when more match, the run says it was capped.",
-    "source": "app/Filament/Resources/Reports/ReportResource.php; app/Filament/Support/ReportBuilderSchema.php; config/peopleos.php analytics"
+    "source": "app/Filament/Resources/Reports/ReportResource.php; app/Filament/Support/ReportBuilderSchema.php; config/humiq.php analytics"
    },
    "insights/reports--view": {
     "purpose": "The results of one report, run live under your own access: rows or grouped results, with a chart for bar, line and pie reports.",
@@ -7979,7 +7979,7 @@
     "permission": "analytics.manage.",
     "depends": "Shared reports for report-based widgets.",
     "limits": "Every figure still follows each viewer's own rights and data access: a view never widens access.",
-    "source": "app/Filament/Resources/Dashboards/DashboardResource.php form; Pages/CreateDashboard.php; config/peopleos.php analytics.widget_types, metrics"
+    "source": "app/Filament/Resources/Dashboards/DashboardResource.php form; Pages/CreateDashboard.php; config/humiq.php analytics.widget_types, metrics"
    },
    "insights/dashboard-builder--edit": {
     "purpose": "Change an existing dashboard (in the example, HR overview) in the same five steps.",
@@ -8151,7 +8151,7 @@
     "source": "app/Filament/Pages/WorkforceCommandCentre.php; resources/views/filament/pages/workforce-command-centre.blade.php"
    },
    "insights/workforce-intelligence": {
-    "purpose": "Attrition and capacity facts and critical-skill coverage in aggregate only. PeopleOS does not score, rank or predict whether any individual will leave.",
+    "purpose": "Attrition and capacity facts and critical-skill coverage in aggregate only. HumIQ does not score, rank or predict whether any individual will leave.",
     "when": "When you plan capacity or skills and need the organisation-level facts.",
     "elements": [
      [
@@ -8681,7 +8681,7 @@
     "sub": "22.2",
     "title": "Exports contain personal data",
     "level": "important",
-    "headline": "Every CSV export leaves PeopleOS and is audited.",
+    "headline": "Every CSV export leaves HumIQ and is audited.",
     "body": "An export holds every matching row the person may see. Store and share files under your data protection policy.",
     "points": [
      "Give analytics.export only to people who need files.",

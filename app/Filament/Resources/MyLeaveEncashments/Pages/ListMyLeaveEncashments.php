@@ -44,8 +44,8 @@ class ListMyLeaveEncashments extends PeopleListRecords
                     Textarea::make('reason')->maxLength(255),
                     // HROne parity RQ-4 (§20.1.18 Encashment #5): a supporting file, required when the leave type's rule says so.
                     FileUpload::make('attachments')->label('Supporting file')->multiple()->maxFiles(LeaveAdjustments::MAX_FILES)
-                        ->disk(config('peopleos.documents.disk', 'local'))->directory(rtrim(LeaveAdjustments::UPLOAD_AREA, '/'))->visibility('private')
-                        ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('peopleos.documents.max_kb', 10240))
+                        ->disk(config('humiq.documents.disk', 'local'))->directory(rtrim(LeaveAdjustments::UPLOAD_AREA, '/'))->visibility('private')
+                        ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('humiq.documents.max_kb', 10240))
                         ->storeFileNamesIn('attachment_names')
                         ->required(fn (Get $get) => self::needsFile($mine(), $get('leave_type_id')))
                         ->helperText(fn (Get $get) => self::needsFile($mine(), $get('leave_type_id')) ? 'Required for this leave type.' : 'Optional.'),

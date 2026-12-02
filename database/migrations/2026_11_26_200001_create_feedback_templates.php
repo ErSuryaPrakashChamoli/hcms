@@ -31,7 +31,7 @@ return new class extends Migration
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
             $table->foreignId('question_bank_id')->constrained()->cascadeOnDelete();
             $table->string('title', 500);
-            $table->string('type', 16)->comment('peopleos.engagement.question_types');
+            $table->string('type', 16)->comment('humiq.engagement.question_types');
             $table->json('options')->nullable()->comment('[{value, label}] for choice questions');
             $table->unsignedTinyInteger('scale_max')->nullable()->comment('rating questions: 1 to this');
             $table->boolean('is_mandatory')->default(true);
@@ -46,7 +46,7 @@ return new class extends Migration
             $table->string('code', 32);
             $table->string('name', 120);
             $table->string('module', 16)->default('workforce');
-            $table->string('process', 32)->comment('peopleos.feedback.processes');
+            $table->string('process', 32)->comment('humiq.feedback.processes');
             $table->string('description', 500)->nullable();
             $table->json('questions')->comment('[{key, title, type, options, scale_max, mandatory, bank_question_id}]');
             $table->string('status', 16)->default('active');

@@ -22,7 +22,7 @@ beforeEach(function () {
         $this->markTestSkipped('root writes into any folder, so a closed folder cannot be reproduced.');
     }
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local', 'peopleos.imports.workbooks.queue' => false]);
+    config(['humiq.documents.disk' => 'local', 'humiq.imports.workbooks.queue' => false]);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->actingAs(tenantUser($this->tenant, ['*']));

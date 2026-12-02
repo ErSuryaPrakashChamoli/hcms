@@ -8,7 +8,7 @@ use App\Domain\Engagement\Exceptions\EngagementRuleViolation;
 use App\Domain\Identity\Scopes\AccessScope;
 
 /**
- * Phase 13: `peopleos:communication:process` for one tenant. It:
+ * Phase 13: `humiq:communication:process` for one tenant. It:
  * - releases scheduled announcements whose date has come (snapshot and delivery);
  * - delivers recipients still due (new, or failed below the retry limit).
  *

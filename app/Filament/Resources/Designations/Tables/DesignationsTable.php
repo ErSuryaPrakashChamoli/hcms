@@ -27,7 +27,7 @@ class DesignationsTable
                     ->state(fn ($record) => $record->min_experience_years === null && $record->max_experience_years === null ? null
                         : (string) (float) ($record->min_experience_years ?? 0).' – '.($record->max_experience_years === null ? 'any' : (string) (float) $record->max_experience_years)),
                 TextColumn::make('wage_skill_category')->label('Wage skill category')->toggleable(isToggledHiddenByDefault: true)->placeholder('—')
-                    ->formatStateUsing(fn (?string $state) => config("peopleos.compliance.wage_skill_categories.{$state}", $state)),
+                    ->formatStateUsing(fn (?string $state) => config("humiq.compliance.wage_skill_categories.{$state}", $state)),
                 IconColumn::make('is_hazardous')->label('Hazardous')->boolean()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')->badge(),
                 TextColumn::make('effective_from')->date()->sortable()->placeholder('Open')->toggleable(),

@@ -11,7 +11,7 @@ use League\Csv\Writer;
 
 class ExportAudit extends Command
 {
-    protected $signature = 'peopleos:audit:export {--tenant=} {--from=} {--to=}';
+    protected $signature = 'humiq:audit:export {--tenant=} {--from=} {--to=}';
 
     protected $description = 'Export a tenant\'s audit trail (with hash chain) to CSV on the warehouse disk';
 
@@ -30,7 +30,7 @@ class ExportAudit extends Command
                         }
                     });
                 $path = "warehouse/{$tenant->slug}/audit-".now()->format('Ymd-His').'.csv';
-                Storage::disk(config('peopleos.enterprise.warehouse_disk', 'local'))->put($path, $writer->toString());
+                Storage::disk(config('humiq.enterprise.warehouse_disk', 'local'))->put($path, $writer->toString());
                 $this->info("{$tenant->slug}: {$path}");
             }));
 

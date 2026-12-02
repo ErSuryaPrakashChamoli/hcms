@@ -4,8 +4,8 @@
         window.peoplePunch = async (wire, direction, needsLocation) => {
             const client = {};
             try {
-                let id = localStorage.getItem('peopleos.device');
-                if (! id) { id = 'web-' + (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); localStorage.setItem('peopleos.device', id); }
+                let id = localStorage.getItem('humiq.device');
+                if (! id) { id = 'web-' + (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); localStorage.setItem('humiq.device', id); }
                 client.device_identifier = id;
             } catch (e) {}
             if (needsLocation && navigator.geolocation) {

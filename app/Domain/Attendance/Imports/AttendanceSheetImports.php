@@ -251,7 +251,7 @@ final class AttendanceSheetImports
     public function inspect(EmployeeImport $import): EmployeeImport
     {
         $this->assert($import, ['uploaded', 'inspected']);
-        $max = (int) config('peopleos.attendance.import_max_rows', 50000);
+        $max = (int) config('humiq.attendance.import_max_rows', 50000);
 
         $csv = Reader::from(Storage::disk($import->disk)->readStream($import->path));
         $csv->setHeaderOffset(0);

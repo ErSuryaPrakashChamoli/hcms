@@ -47,7 +47,7 @@ class ConfirmPayPassword extends SimplePage
 
     public function getSubheading(): string|Htmlable|null
     {
-        return 'Your pay details are protected. Enter the password you sign in to PeopleOS with to open them.';
+        return 'Your pay details are protected. Enter the password you sign in to HumIQ with to open them.';
     }
 
     public function form(Schema $schema): Schema

@@ -1,6 +1,6 @@
 {
   "M14": {
-    "intro": "Statutory compliance and tax covers provident fund (PF), ESI, professional tax (PT), labour welfare fund (LWF), income tax deducted at source (TDS) and gratuity. Payroll calculates them from rule versions that PeopleOS maintains. You record your registrations, choose which statutes apply at each establishment, look after declarations and proofs, and produce returns, challans and registers.",
+    "intro": "Statutory compliance and tax covers provident fund (PF), ESI, professional tax (PT), labour welfare fund (LWF), income tax deducted at source (TDS) and gratuity. Payroll calculates them from rule versions that HumIQ maintains. You record your registrations, choose which statutes apply at each establishment, look after declarations and proofs, and produce returns, challans and registers.",
     "why": "Wrong registrations, profiles or employee details give wrong deductions, returns that fail validation and late or short payments. Payroll cannot be finalised while a rule version your establishments need is unverified.",
     "who": "Tenant Super Admin (everything). Tenant HR Admin (all payroll and compliance permissions). Payroll Admin (payroll, statutory overrides, compliance view and compliance reports, but not registrations, returns or TDS proofs unless given those permissions). Auditor (view only). Employees declare their own investments and send proofs (payroll.payslip).",
     "where": "People › Pay › Compliance control room, Compliance rules, Rule verification, Regulatory notices, Statutory registrations, Statutory profiles, TDS deductor profiles, PF options (VPF), Statutory overrides, Tax declarations, Declare investments, TDS investment proofs, Perquisites and other income, EPF returns (ECR), ESI returns, Professional tax returns, LWF returns, Challans, TDS statements (Form 138), TDS certificates (Form 130), Compliance reports. Income tax settings: Admin › Setup › Payroll (group Income tax).",
@@ -22,7 +22,7 @@
       {
         "id": "14.1",
         "name": "Rules and readiness",
-        "desc": "The control room, the rule versions PeopleOS maintains, their verification history and regulatory notices.",
+        "desc": "The control room, the rule versions HumIQ maintains, their verification history and regulatory notices.",
         "screens": [
           "people/compliance-control-room",
           "people/compliance-rules",
@@ -125,43 +125,39 @@
         "after": null,
         "permission": "compliance.returns.view or compliance.view to open.",
         "depends": "Establishments (M03), statutory profiles and registrations (14.2).",
-        "limits": "The subheading says whether verified-rule enforcement is ON (always in live use). In the example organisation 0 of 5 required rules are verified and 5 notices are open; PeopleOS maintains these.",
+        "limits": "The subheading says whether verified-rule enforcement is ON (always in live use). In the example organisation 0 of 5 required rules are verified and 5 notices are open; HumIQ maintains these.",
         "source": "app/Filament/Pages/ComplianceControlRoom.php; resources/views/filament/pages/compliance-control-room.blade.php; app/Domain/Compliance/Services/ComplianceReadiness.php, RequiredRules.php"
       },
       "people/compliance-rules": {
-        "purpose": "The library of statutory rule versions (EPF, ESI, PT and LWF per state, TDS per tax year, gratuity, bonus) with dates, official source and verification status. Maintained by PeopleOS; you can view it.",
+        "purpose": "The library of statutory rules, by law: central laws (provident fund, ESI, gratuity, bonus, wages under the Labour Codes, income tax), state-wise laws (professional tax, labour welfare fund) and other countries, each with its versions, dates, official source and verification status. Maintained by HumIQ; you can view it.",
         "when": "When a payroll exception names a rule, or to check which version and values applied to a month.",
         "elements": [
+          [
+            "Laws (left)",
+            "Central laws, state-wise laws and other countries, each with its number of rules and the version in force. Choose one to see its rules."
+          ],
           [
             "All / Active / Proposed",
             "Active versions are used by payroll. Proposed versions are prepared for review and used only, as provisional, in compliance reports."
           ],
           [
-            "Columns",
-            "CODE, STATE (blank = All India), NAME, VERSION, EFFECTIVE FROM, EFFECTIVE TO, AUTHORITY, OFFICIAL SOURCE, VERIFICATION, VERIFIED AT."
+            "All rules, by law",
+            "A short brief: a law has its own rule with versions for each period; Today shows what payroll uses; Verification shows Draft, In review or Verified."
           ],
           [
-            "Filters",
-            "Code (EPF, ESI, Professional tax, LWF, Income tax, Gratuity) and Verification."
+            "Rows",
+            "Grouped by law: rule, where it applies, its dates and its standing today. Open shows the version: its values, verification history and evidence."
           ],
           [
-            "Parameters",
-            "Shows the values the version holds, such as wage_ceiling, employee_rate or slabs."
-          ],
-          [
-            "Verification history",
-            "Each step on the version (submitted, verified, rejected) with who, when and the source."
-          ],
-          [
-            "Evidence & coverage",
-            "Evidence documents, parameter coverage and the gaps that still block verification."
+            "State PT & LWF",
+            "Opens the state-wise professional tax and labour welfare fund page."
           ]
         ],
         "fields": [],
         "after": null,
-        "permission": "compliance.view or payroll.view to see. Evidence, verification and corrections are done only by PeopleOS.",
+        "permission": "compliance.view or payroll.view to see. Evidence, verification and corrections are done only by HumIQ.",
         "depends": null,
-        "limits": "In the example organisation 35 versions are listed and none is Verified (all Draft or In review). Ask PeopleOS support when a version you need will be verified.",
+        "limits": "Payroll steps that need verified rules wait until HumIQ verifies the versions they use; the Verification column and each law's brief show where a rule stands.",
         "source": "app/Filament/Resources/ComplianceRules/ComplianceRuleResource.php; app/Domain/Compliance/Services/ComplianceRules.php; q.php compliance_rules"
       },
       "people/rule-verification": {
@@ -193,11 +189,11 @@
         "after": null,
         "permission": "compliance.view or payroll.view.",
         "depends": null,
-        "limits": "Rows are written by PeopleOS; your organisation cannot add or change them.",
+        "limits": "Rows are written by HumIQ; your organisation cannot add or change them.",
         "source": "app/Filament/Resources/RuleVerifications/RuleVerificationResource.php; app/Domain/Compliance/Services/RuleVerifications.php"
       },
       "people/regulatory-notices": {
-        "purpose": "Notices PeopleOS records when an official change makes a rule version out of date before its replacement is established. While open, a notice blocks verification and raises a blocking payroll exception.",
+        "purpose": "Notices HumIQ records when an official change makes a rule version out of date before its replacement is established. While open, a notice blocks verification and raises a blocking payroll exception.",
         "when": "When payroll says a rule is 'affected by a regulatory change', to read what changed and from when.",
         "elements": [
           [
@@ -225,7 +221,7 @@
         "after": null,
         "permission": "compliance.view or payroll.view.",
         "depends": null,
-        "limits": "In the example organisation 5 notices are open (3 EPF, 2 TDS). Only PeopleOS resolves a notice, by publishing and verifying a new version.",
+        "limits": "In the example organisation 5 notices are open (3 EPF, 2 TDS). Only HumIQ resolves a notice, by publishing and verifying a new version.",
         "source": "app/Filament/Resources/RuleNotices/RuleNoticeResource.php; q.php compliance_rule_notices"
       },
       "people/statutory-registrations": {
@@ -308,7 +304,7 @@
         "permission": "compliance.registrations.view to see; compliance.registrations.manage to add, correct, verify or give a new number.",
         "depends": "Legal entities and establishments (M03).",
         "limits": "A number cannot be active for two establishments. In the example organisation only the EPF code and TAN are recorded, so ESI, PT and LWF show as missing.",
-        "source": "app/Filament/Resources/StatutoryRegistrations/StatutoryRegistrationResource.php, Pages/ManageStatutoryRegistrations.php; app/Domain/Compliance/Services/StatutoryRegistrations.php; config/peopleos.php compliance.registration_types"
+        "source": "app/Filament/Resources/StatutoryRegistrations/StatutoryRegistrationResource.php, Pages/ManageStatutoryRegistrations.php; app/Domain/Compliance/Services/StatutoryRegistrations.php; config/humiq.php compliance.registration_types"
       },
       "people/statutory-profiles": {
         "purpose": "Which statutes apply at each establishment and from when: EPF, ESI, PT, LWF and TDS. Profiles hold yes/no choices only; rates and ceilings come from the rule versions.",
@@ -384,7 +380,7 @@
         "after": "Payroll uses it for months whose period end falls within its dates. Recalculate any open run for it to take effect.",
         "permission": "compliance.registrations.view to see; compliance.registrations.manage to add, close, reopen or delete.",
         "depends": "Establishments with a state (M03); registrations (14.2).",
-        "limits": "Profiles of one statute cannot overlap. A change that would alter a month whose payroll is approved or finalised is refused: date it after that month, or ask PeopleOS support.",
+        "limits": "Profiles of one statute cannot overlap. A change that would alter a month whose payroll is approved or finalised is refused: date it after that month, or ask HumIQ support.",
         "source": "app/Filament/Resources/EstablishmentStatutoryProfiles/EstablishmentStatutoryProfileResource.php; app/Domain/Compliance/Models/EstablishmentStatutoryProfile.php; Services/StatutoryContexts.php"
       },
       "people/company-statutory-profiles-older-setup": {
@@ -824,7 +820,7 @@
         "source": "app/Filament/Resources/TdsInvestments/TdsInvestmentResource.php, Pages/ManageTdsInvestments.php; app/Domain/Compliance/Services/InvestmentProofs.php, TaxDeclarationAmounts.php"
       },
       "people/perquisites-and-other-income": {
-        "purpose": "Taxable value that does not come through the payroll run: perquisites (Form 12BA heads), income paid outside payroll, salary paid before PeopleOS and TDS/TCS the employee declared. TDS counts them.",
+        "purpose": "Taxable value that does not come through the payroll run: perquisites (Form 12BA heads), income paid outside payroll, salary paid before HumIQ and TDS/TCS the employee declared. TDS counts them.",
         "when": "When you give a perquisite, pay something outside the run, or go live part way through a year.",
         "elements": [
           [
@@ -892,7 +888,7 @@
         "after": "Active entries count in the employee's TDS at the next payroll calculation.",
         "permission": "payroll.manage.",
         "depends": null,
-        "limits": "PeopleOS does not value perquisites: it takes your value less the amount recovered as taxable.",
+        "limits": "HumIQ does not value perquisites: it takes your value less the amount recovered as taxable.",
         "source": "app/Filament/Resources/TaxIncomeEntries/TaxIncomeEntryResource.php, Pages/ListTaxIncomeEntries.php; app/Domain/Compliance/Services/TaxIncomeEntries.php"
       },
       "people/epf-returns-ecr": {
@@ -993,7 +989,7 @@
         "after": "Created from finalised payroll; validation checks the ESIC code, IP numbers (10 digits), days and wages.",
         "permission": "compliance.returns.view to see; compliance.returns.generate, .approve, .export, .file per step.",
         "depends": "Finalised payroll; an ESIC employer code; each covered employee's ESIC (IP) number.",
-        "limits": "PeopleOS warns, but does not apply, continued coverage to the end of a contribution period. No example employee has ESI (all above the ceiling in the rule version).",
+        "limits": "HumIQ warns, but does not apply, continued coverage to the end of a contribution period. No example employee has ESI (all above the ceiling in the rule version).",
         "source": "app/Filament/Resources/EsiReturns/*; app/Filament/Support/GenerateMonthlyReturnAction.php; app/Domain/Compliance/Services/Returns/EsiReturns.php, PayrollLineReturns.php"
       },
       "people/professional-tax-returns": {
@@ -1163,7 +1159,7 @@
         "after": "The challan is recorded and the cell shows Paid. It files nothing; a different person verifies it.",
         "permission": "compliance.returns.view to open; compliance.returns.file to record, verify or cancel; compliance.returns.generate to generate returns.",
         "depends": "Finalised payroll and the month's return for the establishment.",
-        "limits": "You cannot record the payment of a return you approved, or verify a challan you recorded. PeopleOS does not pay: payment happens at the bank or portal.",
+        "limits": "You cannot record the payment of a return you approved, or verify a challan you recorded. HumIQ does not pay: payment happens at the bank or portal.",
         "source": "app/Filament/Pages/StatutoryChallansPage.php; app/Domain/Compliance/Services/StatutoryChallans.php"
       },
       "people/tds-statements-form-138": {
@@ -1277,14 +1273,14 @@
           ],
           [
             "Configuration required",
-            "WHERE, MISSING, WHAT IT AFFECTS, WHAT TO DO: facts PeopleOS needs and never assumes."
+            "WHERE, MISSING, WHAT IT AFFECTS, WHAT TO DO: facts HumIQ needs and never assumes."
           ],
           [
             "Report groups",
             "Registers, Challans & contributions, Returns & statements, Payroll checks; each row has its due date, determination and Download."
           ],
           [
-            "Kept outside PeopleOS",
+            "Kept outside HumIQ",
             "Obligations kept on portals, in physical registers or other systems."
           ],
           [
@@ -1358,11 +1354,11 @@
             "In Regulatory notices, open Details to see what changed and from when."
           ],
           [
-            "Ask PeopleOS",
-            "For red rule rows, contact PeopleOS support: only PeopleOS verifies rule versions and resolves notices."
+            "Ask HumIQ",
+            "For red rule rows, contact HumIQ support: only HumIQ verifies rule versions and resolves notices."
           ]
         ],
-        "result": "You know which gaps are yours to fix and which wait for PeopleOS.",
+        "result": "You know which gaps are yours to fix and which wait for HumIQ.",
         "screens": [
           "people/compliance-control-room",
           "people/compliance-rules",
@@ -1570,7 +1566,7 @@
           "people/declare-investments",
           "people/tax-declarations"
         ],
-        "source": "DeclareInvestments.php; InvestmentDeclarations.php; TaxDeclarationResource.php; config/peopleos_setup.php; TaxDeclarationWorkflowBridge.php"
+        "source": "DeclareInvestments.php; InvestmentDeclarations.php; TaxDeclarationResource.php; config/humiq_setup.php; TaxDeclarationWorkflowBridge.php"
       },
       {
         "sub": "14.4",
@@ -1723,7 +1719,7 @@
           ],
           [
             "File and record",
-            "Export file, file outside PeopleOS, then record submission and acknowledgement."
+            "Export file, file outside HumIQ, then record submission and acknowledgement."
           ],
           [
             "Year end",
@@ -1824,7 +1820,7 @@
           ],
           [
             "Not legal advice",
-            "Rates are parameters of rule versions maintained by PeopleOS, shown as the software applies them."
+            "Rates are parameters of rule versions maintained by HumIQ, shown as the software applies them."
           ]
         ],
         "source": "StatutoryEngine.php; q.php payroll_entry_lines (entry 5), payroll_entries"
@@ -1967,7 +1963,7 @@
           ],
           [
             "No PAN",
-            "Without a PAN PeopleOS applies the higher of the computed tax and 20% of taxable income, and warns 'no_pan'."
+            "Without a PAN HumIQ applies the higher of the computed tax and 20% of taxable income, and warns 'no_pan'."
           ],
           [
             "Fix",
@@ -2062,7 +2058,7 @@
           ],
           [
             "Valuation",
-            "You supply the value; PeopleOS does not value perquisites."
+            "You supply the value; HumIQ does not value perquisites."
           ],
           [
             "Where you see it",
@@ -2134,14 +2130,14 @@
           "Message on validate: 'N employee(s) have blocking exceptions. Fix the inputs and recalculate.'",
           "Statutory overrides do not remove these exceptions."
         ],
-        "todo": "Check Rules this tenant needs in the control room and ask PeopleOS support for the verification of each red rule."
+        "todo": "Check Rules this tenant needs in the control room and ask HumIQ support for the verification of each red rule."
       },
       {
         "sub": "14.1",
         "title": "Software, not legal advice",
         "level": "important",
-        "headline": "PeopleOS applies rule versions; it does not confirm that you are compliant.",
-        "body": "Rates, ceilings and slabs are parameters of rule versions maintained by PeopleOS. A rule is 'Verified against an official source' only after PeopleOS checks official evidence. Exporting a file is not filing; PeopleOS never files or pays.",
+        "headline": "HumIQ applies rule versions; it does not confirm that you are compliant.",
+        "body": "Rates, ceilings and slabs are parameters of rule versions maintained by HumIQ. A rule is 'Verified against an official source' only after HumIQ checks official evidence. Exporting a file is not filing; HumIQ never files or pays.",
         "points": [
           "Software ready ≠ statutory rules verified ≠ production payroll ready ≠ return filed.",
           "Proposed versions appear only in compliance reports, labelled provisional.",
@@ -2173,7 +2169,7 @@
           "Example organisation: Export layouts verified 0 of 5.",
           "The Form 138 export is a working schedule, not an upload-ready file."
         ],
-        "todo": "Verify establishments and registrations yourself; ask PeopleOS support about rules and layouts."
+        "todo": "Verify establishments and registrations yourself; ask HumIQ support about rules and layouts."
       },
       {
         "sub": "14.2",
@@ -2195,7 +2191,7 @@
         "body": "Creating, changing or deleting a profile that would alter such a month is refused. There is no screen to request a correction of those months.",
         "points": [
           "Date the change after the last approved or finalised month.",
-          "Ask PeopleOS support if a past month must be corrected."
+          "Ask HumIQ support if a past month must be corrected."
         ],
         "todo": "Set profiles up correctly before the first payroll run."
       },
@@ -2229,13 +2225,13 @@
       [
         "Payroll exception: '… is review, not verified against an official source'",
         "The rule version is Draft or In review and enforcement is on.",
-        "Nothing to fix on your side; ask PeopleOS support. Check status in Compliance rules.",
+        "Nothing to fix on your side; ask HumIQ support. Check status in Compliance rules.",
         ""
       ],
       [
         "Payroll exception: '… affected by a regulatory change from …'",
         "An open regulatory notice covers that rule version on that date.",
-        "Read Regulatory notices › Details; PeopleOS resolves it with a new version.",
+        "Read Regulatory notices › Details; HumIQ resolves it with a new version.",
         ""
       ],
       [
@@ -2265,7 +2261,7 @@
       [
         "'This would change whether … applied in …, whose payroll is approved or finalised…'",
         "The change affects a month already approved or finalised.",
-        "Make it effective after that month, or ask PeopleOS support.",
+        "Make it effective after that month, or ask HumIQ support.",
         ""
       ],
       [
@@ -2301,7 +2297,7 @@
       [
         "Export refused: 'production gate blocks'",
         "One or more gate checks fail.",
-        "See the PRODUCTION GATE tooltip; fix your items, ask PeopleOS about rules and layouts.",
+        "See the PRODUCTION GATE tooltip; fix your items, ask HumIQ about rules and layouts.",
         ""
       ],
       [
@@ -2378,11 +2374,11 @@
       ]
     ],
     "summary": [
-      "Statutory rates come from rule versions maintained and verified by PeopleOS; you can view them, not change them.",
+      "Statutory rates come from rule versions maintained and verified by HumIQ; you can view them, not change them.",
       "You record registrations and, per establishment, which statutes apply from when.",
       "Unverified rules or open notices block payroll finalisation, and returns need finalised payroll.",
       "TDS projects the year from pay, declarations, verified proofs, perquisites and outside income; recalculate after changes.",
-      "Returns follow generate, validate, approve, export and record filing, by different people; PeopleOS never files or pays.",
+      "Returns follow generate, validate, approve, export and record filing, by different people; HumIQ never files or pays.",
       "Compliance reports give registers, challan workings and statements for any period as Excel or a ZIP pack."
     ],
     "captures_needed": [
@@ -2452,7 +2448,7 @@
       "No rule version is verified and 5 notices are open, so the November 2026 run cannot be validated and no month can be finalised; the end-to-end return flow cannot be shown with data.",
       "No employee in the example organisation has statutory details (PAN, UAN, ESIC number) recorded, so every entry warns 'PAN not on file' and an ECR would fail on missing UANs.",
       "Declare investments was captured with only the Employee and Financial year selectors (the administrator has no employee record); the wizard steps are from source.",
-      "There is no screen to request a correction of an establishment statutory profile for months already approved or finalised; the error message mentions a correction but customers must ask PeopleOS support.",
+      "There is no screen to request a correction of an establishment statutory profile for months already approved or finalised; the error message mentions a correction but customers must ask HumIQ support.",
       "Export layouts (0 of 5) and the Form 138 file schema are unverified, so under enforcement exports are refused and the Form 138 export is only a working schedule.",
       "Gratuity has no screen of its own in this module: it appears in the gratuity register (Compliance reports) and in full and final settlements (M09); no gratuity rule version is verified.",
       "Not modelled today: ESI coverage continuing to the end of a contribution period (warned, not applied), EPS eligibility, the EPF 10% option, ESI disability exemption, state LWF manager and supervisor exclusions.",
@@ -2647,7 +2643,7 @@
         "permission": "expense.manage to add or change; expense.view to see.",
         "depends": null,
         "limits": "Groups are not deleted: set them to Inactive. Every new organisation starts with five groups (Travel, Accommodation, Meals, Local conveyance, Other), as in the example organisation.",
-        "source": "app/Filament/Resources/ExpenseGroups/ExpenseGroupResource.php; config/peopleos.php (expense.defaults.groups)"
+        "source": "app/Filament/Resources/ExpenseGroups/ExpenseGroupResource.php; config/humiq.php (expense.defaults.groups)"
       },
       "people/expense-categories": {
         "purpose": "What employees can claim, by amount or by mileage, with limits, receipts, claim frequency, tax, travel and eligibility rules. Expense policies choose the categories each group of employees may claim.",
@@ -3141,7 +3137,7 @@
         "after": "Active heads appear in the Tax section of the expense form for categories with tax.",
         "permission": "expense.manage to add or change; expense.view to see.",
         "depends": null,
-        "limits": "PeopleOS supplies names only, never rates. Any usual rate is your own entry: confirm rates with your tax adviser.",
+        "limits": "HumIQ supplies names only, never rates. Any usual rate is your own entry: confirm rates with your tax adviser.",
         "source": "app/Filament/Resources/ExpenseTaxTypes/ExpenseTaxTypeResource.php, Pages/ManageExpenseTaxTypes.php"
       },
       "people/expense-and-travel-forms": {
@@ -3350,7 +3346,7 @@
         "source": "app/Filament/Resources/ExpenseAdvances/*; app/Domain/Expense/Services/ExpenseAdvances.php; Support/ExpenseAdvanceRules.php"
       },
       "people/dispense-advances": {
-        "purpose": "Approved advances waiting to be paid. You pay outside PeopleOS (bank transfer, cash) and record the payment reference and date here.",
+        "purpose": "Approved advances waiting to be paid. You pay outside HumIQ (bank transfer, cash) and record the payment reference and date here.",
         "when": "When finance has paid an approved advance.",
         "elements": [
           [
@@ -3399,7 +3395,7 @@
         "after": "The advance becomes Dispensed; its settle-by date is set (payment or trip end plus the policy's days) and, for payroll recovery, the recovery date.",
         "permission": "expense.pay (never for your own advance).",
         "depends": "An approved advance.",
-        "limits": "PeopleOS does not move money; it records the payment. An advance a payroll run is already paying cannot be dispensed here.",
+        "limits": "HumIQ does not move money; it records the payment. An advance a payroll run is already paying cannot be dispensed here.",
         "source": "app/Filament/Pages/DispenseAdvances.php; app/Domain/Expense/Services/ExpenseAdvances.php (dispense)"
       },
       "people/expense-receipts": {
@@ -3723,7 +3719,7 @@
         "after": "An outside payment marks the report Paid at once. A payroll schedule marks it Paid only when that payroll run is finalized.",
         "permission": "expense.pay (never for your own reports).",
         "depends": "Approved or partly approved reports with net payable above 0.",
-        "limits": "PeopleOS records payments; it does not transfer money. In the example organisation EXR-2026-00002 (1,630.00) is waiting for payment.",
+        "limits": "HumIQ records payments; it does not transfer money. In the example organisation EXR-2026-00002 (1,630.00) is waiting for payment.",
         "source": "app/Filament/Pages/PayExpenses.php; app/Domain/Payroll/Inputs/ExpenseReportInput.php"
       },
       "people/advance-recovery": {
@@ -3952,7 +3948,7 @@
           "people/location-groups",
           "people/tax"
         ],
-        "source": "ExpenseGroupResource.php; ExpenseLocationGroupResource.php; ManageExpenseTaxTypes.php; config/peopleos_setup.php"
+        "source": "ExpenseGroupResource.php; ExpenseLocationGroupResource.php; ManageExpenseTaxTypes.php; config/humiq_setup.php"
       },
       {
         "sub": "15.1",
@@ -4021,7 +4017,7 @@
         "screens": [
           "people/expense-categories"
         ],
-        "source": "config/peopleos.php (policies.types expense, expense_advance); ExpenseLimits.php; ExpenseAdvanceRules.php"
+        "source": "config/humiq.php (policies.types expense, expense_advance); ExpenseLimits.php; ExpenseAdvanceRules.php"
       },
       {
         "sub": "15.1",
@@ -4101,7 +4097,7 @@
             "Click Approve and keep or lower the amount, or Reject with a note."
           ],
           [
-            "Pay outside PeopleOS",
+            "Pay outside HumIQ",
             "Finance pays the employee by bank transfer or cash."
           ],
           [
@@ -4568,9 +4564,9 @@
       },
       {
         "sub": "15.6",
-        "title": "PeopleOS records payments; it does not pay",
+        "title": "HumIQ records payments; it does not pay",
         "level": "important",
-        "headline": "Record payment and Dispense only record a payment made outside PeopleOS.",
+        "headline": "Record payment and Dispense only record a payment made outside HumIQ.",
         "body": "Pay the employee through your bank first, then record the reference and date. Only Pay with payroll and payroll advance payouts move money through salary.",
         "points": [
           "Record the bank reference exactly as in the bank statement.",
@@ -4767,7 +4763,7 @@
       "Categories, location groups and tax heads set the rules; an expense policy decides who may claim what.",
       "Expenses go into reports; reports split into approval parts and are approved line by line, returned or rejected.",
       "Net payable = reimbursable approved minus advances settled; pay it outside payroll or with payroll.",
-      "PeopleOS records outside payments; payroll items are settled only when the run is finalized, never twice.",
+      "HumIQ records outside payments; payroll items are settled only when the run is finalized, never twice.",
       "Advances: approve, dispense, then settle with reports, refunds, payroll recovery or write-off.",
       "Salary reimbursement claims and bills are payroll processes, separate from business expenses."
     ],

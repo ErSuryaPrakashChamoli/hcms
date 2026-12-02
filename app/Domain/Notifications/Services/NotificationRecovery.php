@@ -19,7 +19,7 @@ use RuntimeException;
  * outcome, the delivery stayed `sending` for ever; if its job was lost (a dropped or deleted queue entry), it stayed
  * `queued` for ever; and a failed delivery could not be sent again at all.
  *
- * - recover() (bound tenant; peopleos:notifications:recover every five minutes):
+ * - recover() (bound tenant; humiq:notifications:recover every five minutes):
  *   - `sending` past the lease → `failed`, outcome unknown. Never sent again automatically: it may have been received.
  *   - async `queued` past the requeue window → dispatched again. Each row is touched with a conditional update first, so
  *     two sweeps dispatch it once; the delivery claim makes a duplicate job harmless anyway.
@@ -38,12 +38,12 @@ final class NotificationRecovery
         if (! $this->tenants->has()) {
             throw new RuntimeException('Notification recovery runs for one tenant at a time.');
         }
-        $lease = now()->subMinutes((int) config('peopleos.notifications.sending_lease_minutes', 15));
+        $lease = now()->subMinutes((int) config('humiq.notifications.sending_lease_minutes', 15));
         $stale = NotificationDelivery::query()->where('status', 'sending')->where('updated_at', '<', $lease)
             ->update(['status' => 'failed', 'error' => self::UNKNOWN_OUTCOME, 'updated_at' => now()]);
 
-        $window = now()->subMinutes((int) config('peopleos.notifications.requeue_after_minutes', 60));
-        $async = (array) config('peopleos.notifications.async_channels', []);
+        $window = now()->subMinutes((int) config('humiq.notifications.requeue_after_minutes', 60));
+        $async = (array) config('humiq.notifications.async_channels', []);
         $requeued = 0;
         NotificationDelivery::query()->where('status', 'queued')->where('updated_at', '<', $window)->whereIn('channel', $async)
             ->orderBy('id')->limit(500)->pluck('id')
@@ -85,7 +85,7 @@ final class NotificationRecovery
         }
 
         $delivery->refresh();
-        if (in_array($delivery->channel, (array) config('peopleos.notifications.async_channels', []), true)) {
+        if (in_array($delivery->channel, (array) config('humiq.notifications.async_channels', []), true)) {
             DeliverNotification::dispatch($delivery->getKey())->afterCommit();
         } else {
             $this->notifier->deliver($delivery);

@@ -118,7 +118,7 @@ final class WorkforceBudgets
                 $employees->when($budget->getAttribute($column), fn ($q, $id) => $q->where($column, $id));
             }
             $cost = $this->costs->employerCost((int) $budget->company_id, $budget->period_start, $budget->period_end, $employees);
-            $minGroup = max(1, (int) config('peopleos.workforce.analytics_min_group', 5));
+            $minGroup = max(1, (int) config('humiq.workforce.analytics_min_group', 5));
             if ($cost['employees'] > 0 && $cost['employees'] < $minGroup) {
                 $note = "Actual cost covers fewer than {$minGroup} employees and is suppressed (it would disclose individual pay).";
             } elseif ($cost['currency'] !== null && strtoupper($cost['currency']) !== $budget->currency) {
@@ -127,7 +127,7 @@ final class WorkforceBudgets
                 $actual = $cost['amount'];
             }
         } else {
-            $note = 'Actual cost is employer cost from finalized payroll; this budget is on another basis ('.config("peopleos.workforce.cost_bases.{$budget->cost_basis}").') and is not compared.';
+            $note = 'Actual cost is employer cost from finalized payroll; this budget is on another basis ('.config("humiq.workforce.cost_bases.{$budget->cost_basis}").') and is not compared.';
         }
 
         return [

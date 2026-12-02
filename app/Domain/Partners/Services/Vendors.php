@@ -22,7 +22,7 @@ use RuntimeException;
  *   written.
  * - Validation here, whoever calls (ValidationException keyed by field): code (letters, digits, - _ /, at most 32, unique in
  *   the organisation without regard to case), name, kind (option list `vendor_kinds`), the GST registration number in the
- *   format of the `gstin` registration type (peopleos.compliance.registration_types: pattern, check character, the state
+ *   format of the `gstin` registration type (humiq.compliance.registration_types: pattern, check character, the state
  *   code it starts with when an Indian state is given — RegistrationNumberFormat, as Statutory registrations check it), PAN
  *   (ABCDE1234F; when both are given it must be the one inside the GST number), contact, address, ISO country, status.
  * - update() takes the fields given and keeps the others (an upload may send only some columns); tenant_id and unknown keys
@@ -144,7 +144,7 @@ final class Vendors
     {
         $kinds = array_keys($this->kinds());
         $currentKind = $vendor?->getAttributes()['kind'] ?? null;
-        $gstType = (array) (config('peopleos.compliance.registration_types')['gstin'] ?? []);
+        $gstType = (array) (config('humiq.compliance.registration_types')['gstin'] ?? []);
 
         $validator = Validator::make($values, [
             'code' => ['required', 'string', 'max:32', 'regex:'.self::CODE_PATTERN],

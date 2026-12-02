@@ -590,7 +590,7 @@ final class PayrollReadiness
         $wageRule = $this->verifiedThreshold('wage_share', $end);
         $esiRule = $this->verifiedThreshold('esi_ceiling', $end);
         $minimumWageAnywhere = $this->minimumWageAnywhere();
-        $classes = (array) config('peopleos.payroll.guardrails.wage_share.classifications', ['basic', 'da']);
+        $classes = (array) config('humiq.payroll.guardrails.wage_share.classifications', ['basic', 'da']);
 
         // Per batch: the statutory contexts and the compensation on each person's date, read together, let go after it (I.8).
         foreach ($employees->chunk(self::BATCH) as $batch) {

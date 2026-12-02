@@ -51,7 +51,7 @@ class PolicyResource extends Resource
                 ->columns(2)
                 ->schema([
                     Select::make('type')
-                        ->options(collect(config('peopleos.policies.types'))->map(fn ($t) => $t['label'])->all())
+                        ->options(collect(config('humiq.policies.types'))->map(fn ($t) => $t['label'])->all())
                         ->required()
                         ->disabled(fn (string $operation) => $operation === 'edit')
                         ->dehydrated(),
@@ -71,7 +71,7 @@ class PolicyResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('code')->searchable(),
-                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("peopleos.policies.types.{$state}.label", $state)),
+                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("humiq.policies.types.{$state}.label", $state)),
                 TextColumn::make('current')->label('Current version')->state(fn (Policy $record) => ($v = $record->versionEffectiveOn()) ? "v{$v->version} from ".$v->effective_from?->toDateString() : null)->placeholder('None published'),
                 // HROne setup parity EX-B: an expense policy's grid shows how many categories it offers (listing expense policies).
                 TextColumn::make('expense_categories')->label('Categories')
@@ -82,7 +82,7 @@ class PolicyResource extends Resource
                 TextColumn::make('status')->badge(),
             ])
             ->filters([
-                SelectFilter::make('type')->options(collect(config('peopleos.policies.types'))->map(fn ($t) => $t['label'])->all()),
+                SelectFilter::make('type')->options(collect(config('humiq.policies.types'))->map(fn ($t) => $t['label'])->all()),
                 SelectFilter::make('status')->options(ActiveStatus::class),
             ])
             ->defaultSort('name')

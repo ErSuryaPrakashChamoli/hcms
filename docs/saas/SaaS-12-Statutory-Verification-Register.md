@@ -72,7 +72,7 @@ fact: the specialist confirms or rejects it and resolves it with a new rule vers
 
 ## 3. Known gaps for the specialist
 
-- **Gratuity.** The rule is stored (Payment of Gratuity Act 1972, as amended), but **no calculation uses it**: PeopleOS
+- **Gratuity.** The rule is stored (Payment of Gratuity Act 1972, as amended), but **no calculation uses it**: HumIQ
   does not compute gratuity in final settlements. The specialist and owner decide whether launch requires it. Building
   it is a product change, outside this programme.
 - **LWF** has the thinnest test coverage (2 files) of the active India statutes.
@@ -83,7 +83,7 @@ fact: the specialist confirms or rejects it and resolves it with a new rule vers
 
 | Check | Evidence |
 |---|---|
-| Enforcement is always on in production, even when `PEOPLEOS_ENFORCE_VERIFIED_RULES=false` | `RegulatoryReadinessTest` ("forces verified-rule enforcement in production regardless of the development override"); mutant G1 |
+| Enforcement is always on in production, even when `HUMIQ_ENFORCE_VERIFIED_RULES=false` | `RegulatoryReadinessTest` ("forces verified-rule enforcement in production regardless of the development override"); mutant G1 |
 | An unverified rule raises a **blocking** exception at calculation | `StatutorySafetyTest`; mutant G2 |
 | Finalisation re-checks every rule version used (verified, unchanged checksum) | `StatutorySafetyTest`; mutant G3 |
 | A statutory export must pass the production gate first | `ProductionGateTest`; mutant G4 |

@@ -126,8 +126,8 @@ it('records an authorised review by someone other than the requester, and audits
 });
 
 it('reports a failing report as failed with no workbook, keeps the index true to the ZIP, cleans up and retries in place', function () {
-    config(['peopleos.compliance.report_builders.employee_register' => FailingComplianceBuilder::class]);
-    $before = glob(sys_get_temp_dir().'/peopleos-compliance-pack-*') ?: [];
+    config(['humiq.compliance.report_builders.employee_register' => FailingComplianceBuilder::class]);
+    $before = glob(sys_get_temp_dir().'/humiq-compliance-pack-*') ?: [];
 
     $pack = $this->reports->request($this->company, ReportPeriod::month(2026, 9), $this->hr);
     $failed = collect($pack->manifest)->where('key', 'employee_register');
@@ -146,11 +146,11 @@ it('reports a failing report as failed with no workbook, keeps the index true to
     $zip->close();
     unlink($zipPath);
     expect($inZip)->toEqual(collect($pack->manifest)->pluck('file')->filter()->push('00 Index.xlsx')->sort()->values()->all())
-        ->and(glob(sys_get_temp_dir().'/peopleos-compliance-pack-*') ?: [])->toEqual($before);
+        ->and(glob(sys_get_temp_dir().'/humiq-compliance-pack-*') ?: [])->toEqual($before);
 
     // A failed pack is retried in place: same record, same file path, one file.
     $pack->update(['status' => 'failed']);
-    config(['peopleos.compliance.report_builders.employee_register' => EmployeeRegister::class]);
+    config(['humiq.compliance.report_builders.employee_register' => EmployeeRegister::class]);
     $retried = $this->reports->retry($pack, $this->hr);
     expect($retried->id)->toBe($pack->id)->and($retried->status)->toBe('completed')->and($retried->path)->toBe($pack->path)
         ->and(Storage::disk('local')->files("tenants/{$this->tenant->id}/compliance-reports"))->toHaveCount(1)

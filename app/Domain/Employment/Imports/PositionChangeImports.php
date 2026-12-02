@@ -187,7 +187,7 @@ final class PositionChangeImports extends RowImports
         try {
             if ($positionChanges !== []) {
                 $position = app(AssignPositionAction::class)->handle($employee, $dimensions, $type, $from, $reason);
-                $done[] = (string) config("peopleos.people.position_change_types.{$type}", ucfirst($type)).' ('.implode(', ', $positionChanges).')'
+                $done[] = (string) config("humiq.people.position_change_types.{$type}", ucfirst($type)).' ('.implode(', ', $positionChanges).')'
                     .($position->requirementWarnings === [] ? '' : ' — warning: '.implode(' ', $position->requirementWarnings));
             }
             if ($managerChange) {
@@ -203,7 +203,7 @@ final class PositionChangeImports extends RowImports
 
     public function format(): array
     {
-        $types = array_diff_key((array) config('peopleos.people.position_change_types', []), ['hire' => true]);
+        $types = array_diff_key((array) config('humiq.people.position_change_types', []), ['hire' => true]);
         $columns = [
             ['Employee code', 'Yes', "The employee's code.", 'EMP0001'],
             ['Effective date', 'Yes', 'The day the change starts: YYYY-MM-DD, DD-MM-YYYY or DD/MM/YYYY. After the start of the employee\'s current position; one employee\'s rows in date order.', now()->startOfMonth()->toDateString()],
@@ -278,7 +278,7 @@ final class PositionChangeImports extends RowImports
         if (! isset($r['effective_from'])) {
             $errors[] = 'Effective date is required.';
         }
-        $types = array_diff_key((array) config('peopleos.people.position_change_types', []), ['hire' => true]);
+        $types = array_diff_key((array) config('humiq.people.position_change_types', []), ['hire' => true]);
         $type = 'transfer';
         if (isset($r['change_type'])) {
             $type = self::codeIn($types, $r['change_type']) ?? '';

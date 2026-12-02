@@ -81,7 +81,7 @@ abstract class Builder implements ReportBuilder
             return [];
         }
 
-        return ['No '.config("peopleos.compliance.registration_types.{$type}.label", $type).' is recorded for '.($context->establishment?->name ?? $context->legalEntity?->legal_name ?? 'this report').' (Compliance → Statutory registrations).'];
+        return ['No '.config("humiq.compliance.registration_types.{$type}.label", $type).' is recorded for '.($context->establishment?->name ?? $context->legalEntity?->legal_name ?? 'this report').' (Compliance → Statutory registrations).'];
     }
 
     /**

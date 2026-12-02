@@ -9,7 +9,7 @@ final class AssetDefaults
 {
     public function seed(): void
     {
-        foreach (config('peopleos.assets.defaults.categories', []) as $row) {
+        foreach (config('humiq.assets.defaults.categories', []) as $row) {
             AssetCategory::query()->firstOrCreate(['code' => $row['code']], $row + ['status' => 'active']);
         }
     }

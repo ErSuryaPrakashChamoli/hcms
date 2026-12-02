@@ -5,7 +5,7 @@ namespace App\Domain\Offboarding\Support;
 /**
  * SaaS.9: HMAC-SHA256 signatures of export manifests and deletion certificates, with a key derived from the application
  * key for that purpose only. Anyone holding the application key (Markedge) can verify that a manifest or certificate is
- * the one PeopleOS produced; the canonical JSON is what is signed.
+ * the one HumIQ produced; the canonical JSON is what is signed.
  */
 final class Signatures
 {
@@ -43,7 +43,7 @@ final class Signatures
             $appKey = (string) base64_decode(substr($appKey, 7));
         }
 
-        return hash_hmac('sha256', 'peopleos-saas9-'.$purpose, $appKey, true);
+        return hash_hmac('sha256', 'humiq-saas9-'.$purpose, $appKey, true);
     }
 
     private static function sortKeys(mixed $value): mixed

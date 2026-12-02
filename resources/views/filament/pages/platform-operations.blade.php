@@ -20,7 +20,7 @@
                             <td class="py-1">platform audit chain</td>
                             @php($run = $platform['platform_audit'])
                             <td><x-filament::badge size="sm" :color="$run === null ? 'warning' : ($run->valid ? 'success' : 'danger')">{{ $run === null ? 'NOT VERIFIED' : ($run->valid ? 'INTACT' : 'BROKEN') }}</x-filament::badge></td>
-                            <td class="text-gray-600 dark:text-gray-300">{{ $run === null ? 'Run peopleos:audit:verify (scheduled daily)' : $run->checked.' events, '.$run->finished_at->diffForHumans() }}</td>
+                            <td class="text-gray-600 dark:text-gray-300">{{ $run === null ? 'Run humiq:audit:verify (scheduled daily)' : $run->checked.' events, '.$run->finished_at->diffForHumans() }}</td>
                         </tr>
                     </tbody>
                 </table>

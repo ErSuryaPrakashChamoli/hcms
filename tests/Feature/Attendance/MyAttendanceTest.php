@@ -35,7 +35,7 @@ beforeEach(function () {
     leavePolicy(['EL' => ['days' => 12, 'accrual_frequency' => 'annual'], 'CL' => ['days' => 6, 'accrual_frequency' => 'annual']]);
     $this->el = LeaveType::query()->where('code', 'EL')->sole();
     $this->schedule = weeklySchedule(generalShift());
-    $this->user = tenantUser($this->tenant, (array) config('peopleos.roles.employee.permissions'));
+    $this->user = tenantUser($this->tenant, (array) config('humiq.roles.employee.permissions'));
     $this->employee = Employee::factory()->create(['joining_date' => '2025-01-01']);
     $this->employee->update(['user_id' => $this->user->id]);
     forceLifecycle($this->employee, LifecycleState::Active);
@@ -117,7 +117,7 @@ it('applies for leave from a day, starting on that day, while paid leave is left
     expect($page->instance()->dayPanel('2026-09-29'))->apply_leave->toBeFalse();
 
     // Someone with no paid leave left is told so instead.
-    $user = tenantUser($this->tenant, (array) config('peopleos.roles.employee.permissions'));
+    $user = tenantUser($this->tenant, (array) config('humiq.roles.employee.permissions'));
     $other = Employee::factory()->create(['joining_date' => '2025-01-01']);
     $other->update(['user_id' => $user->id]);
     assignSchedule($other, $this->schedule);
@@ -293,7 +293,7 @@ it('shows the shift of each day, and marks the days with no shift assigned, for 
         ->and($own->instance()->calendar()['shifts'])->toBe(['assigned' => [['code' => 'GEN', 'label' => 'General · 09:00–18:00']], 'unassigned' => 0]);
 
     // No schedule at all: every day is marked, in the header and on the day, with a note in the day panel.
-    $user = tenantUser($this->tenant, (array) config('peopleos.roles.employee.permissions'));
+    $user = tenantUser($this->tenant, (array) config('humiq.roles.employee.permissions'));
     $unassigned = Employee::factory()->create(['joining_date' => '2025-01-01']);
     $unassigned->update(['user_id' => $user->id]);
     $this->actingAs($user);

@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
  * lines"): every key sits in a module (its first segment: `leave.apply` → leave), every module in an area of the
  * product, and each has one plain line saying what it covers. Areas follow the rail (People, Organisation, Workflows,
  * Services, Communication, Insights, Admin). Presentation only: the keys, their descriptions and what they grant stay
- * in `config/peopleos.php`. A module not listed here still shows, under "Other permissions", so nothing is ever left
+ * in `config/humiq.php`. A module not listed here still shows, under "Other permissions", so nothing is ever left
  * ticked out of sight.
  */
 final class PermissionAreas
@@ -54,13 +54,13 @@ final class PermissionAreas
             'hint' => 'Dashboards, reports and AI assistants. They only ever show data the person is already allowed to see.',
             'modules' => ['analytics', 'ai', 'warehouse']],
         'setup' => ['label' => 'Setup & configuration',
-            'hint' => 'Settings that shape PeopleOS for the whole organisation, and the Change Centre that publishes them.',
+            'hint' => 'Settings that shape HumIQ for the whole organisation, and the Change Centre that publishes them.',
             'modules' => ['settings', 'features', 'custom_field', 'configuration', 'blueprint', 'currency', 'product']],
         'access' => ['label' => 'Users, access & security',
             'hint' => 'Who can sign in, what they may do, how other systems connect, and how the organisation\'s data is protected.',
             'modules' => ['user', 'role', 'audit', 'security', 'sso', 'data', 'api_key', 'integration', 'webhook']],
         'platform' => ['label' => 'Platform (Markedge operators)',
-            'hint' => 'Rights for the people who run PeopleOS itself. Roles inside an organisation never need these.',
+            'hint' => 'Rights for the people who run HumIQ itself. Roles inside an organisation never need these.',
             'modules' => ['tenant']],
     ];
 
@@ -123,16 +123,16 @@ final class PermissionAreas
         'configuration' => ['Change Centre & cloning', 'Proposing, approving, publishing and rolling back configuration changes, and cloning configuration as inactive copies inside a company or into other companies.'],
         'blueprint' => ['Blueprints', 'Exporting and importing ready-made configuration packs.'],
         'currency' => ['Currencies', 'Exchange rates and the base currency.'],
-        'product' => ['Product ideas', 'Suggesting improvements to PeopleOS and following them.'],
+        'product' => ['Product ideas', 'Suggesting improvements to HumIQ and following them.'],
         'user' => ['Users', 'Sign-in accounts and which roles people hold.'],
         'role' => ['Roles', 'Roles and their permissions — this page.'],
         'audit' => ['Audit trail', 'The record of who changed what, and checking it has not been tampered with.'],
         'security' => ['Security policy', 'Multi-factor sign-in, passwords, sessions, the IP allowlist and data retention.'],
         'sso' => ['Single sign-on', 'Signing in through the organisation\'s identity provider.'],
         'data' => ['Full data export', 'Downloading an encrypted copy of all the organisation\'s data.'],
-        'api_key' => ['API keys', 'Keys that let other systems call PeopleOS.'],
+        'api_key' => ['API keys', 'Keys that let other systems call HumIQ.'],
         'integration' => ['Integrations', 'Connections to other systems and the data they exchange.'],
-        'webhook' => ['Webhooks', 'Messages PeopleOS sends to other systems when something happens.'],
+        'webhook' => ['Webhooks', 'Messages HumIQ sends to other systems when something happens.'],
         'tenant' => ['Organisations', 'Creating, changing and suspending customer organisations.'],
     ];
 
@@ -152,14 +152,14 @@ final class PermissionAreas
 
     /**
      * The catalogue's options in areas and modules, for GroupedCheckboxList. Within a module, keys keep the order of
-     * `config/peopleos.php` (view, create, update … as declared); keys it does not declare follow alphabetically.
+     * `config/humiq.php` (view, create, update … as declared); keys it does not declare follow alphabetically.
      *
      * @param  array<int|string, string>  $keysByValue  option value (a permission id) => permission key
      * @return list<array{key: string, label: string, hint: string, sections: list<array{label: string, hint: string, options: list<int|string>}>}>
      */
     public static function groups(array $keysByValue): array
     {
-        $order = array_flip(array_keys(array_merge(...array_values((array) config('peopleos.permissions', [])))));
+        $order = array_flip(array_keys(array_merge(...array_values((array) config('humiq.permissions', [])))));
         $byModule = [];
         foreach ($keysByValue as $value => $key) {
             $byModule[self::moduleOf((string) $key)][$value] = (string) $key;

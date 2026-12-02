@@ -1,6 +1,6 @@
-# MARKEDGE PEOPLEOS — Final master completion report
+# MARKEDGE HUMIQ — Final master completion report
 
-Date: 11 October 2026. **For:** the owner of Markedge PeopleOS.
+Date: 11 October 2026. **For:** the owner of Markedge HumIQ.
 
 > **Overall status: COMPLETE WITH EXTERNAL BLOCKERS.**
 >
@@ -17,7 +17,7 @@ Date: 11 October 2026. **For:** the owner of Markedge PeopleOS.
 | Stack (installed) | PHP 8.5.4, Laravel 13.33.0, Filament 5.8.4, Livewire 4.4.6, MySQL 8.4.11, Node 22.22 |
 | Repository | Public; PR #1 open; remote unchanged since 8 Oct; no `gh` or `cloud` CLI, so no authenticated GitHub or hosting access |
 | Environments | Development workstation only (MySQL shared with other projects; showcase on 8090). **No staging, production or recovery target** |
-| Credential exposure | Value still in the public `feature/sep_28_phase_1` (2 files); accepted by 0 of 19 PeopleOS databases, 0 MySQL accounts, 0 `.env` values (11 Oct) |
+| Credential exposure | Value still in the public `feature/sep_28_phase_1` (2 files); accepted by 0 of 19 HumIQ databases, 0 MySQL accounts, 0 `.env` values (11 Oct) |
 | Local secrets | `.env` 600; 0 current secrets in 2,956 tracked files or logs |
 | Operators | 1 per local database, 0 enrolled in MFA |
 | Statutory | 24 rules (India 23, UAE 1), 0 verified, 5 notices; **no rules for the USA, UK or EU** |
@@ -42,7 +42,7 @@ by earlier reports. Their tests passed:
 
 | Commit | Change |
 |---|---|
-| `064c262` | **Payroll is blocked in a jurisdiction PeopleOS holds no statutory rules for.** Three of the five launch markets (USA, UK, EU) have none. With the company's switches off, pay was produced with no deductions and passed the production gate. Now a blocking exception under enforcement (always in production). No rule, rate or formula invented. Tested; mutants J1–J3 |
+| `064c262` | **Payroll is blocked in a jurisdiction HumIQ holds no statutory rules for.** Three of the five launch markets (USA, UK, EU) have none. With the company's switches off, pay was produced with no deductions and passed the production gate. Now a blocking exception under enforcement (always in production). No rule, rate or formula invented. Tested; mutants J1–J3 |
 | (documents) | `SaaS-Final-Release-Gate.md`, `SaaS-Final-Owner-Action-Register.md` (adds O-18), `SaaS-Final-Security-Evidence.md`, `SaaS-Final-Statutory-Verification-Register.md`, `SaaS-Final-Production-Recovery-Runbook.md`, `SaaS-Final-Deployment-and-Rollback-Runbook.md`, this report; the master register updated; superseded registers marked |
 
 **Investigations with no code change:**
@@ -76,7 +76,7 @@ not CI, staging or production. Skipped tests are not counted as passed.
 | # | Suite | Command | Result |
 |---|---|---|---|
 | 1 | Full application suite, CI-equivalent (a copy prepared as CI does: `.env` from `.env.example`, key generated) | `vendor/bin/pint --test`; `php artisan test --parallel --processes=2` (CI runs serially) | Pint passed. **1,470 passed, 0 failed**; 1,605 tests, 20,063 assertions, 25.6 min. **135 skipped**: exactly the MySQL-gated tests (row 2) |
-| 2 | MySQL and concurrency | `PEOPLEOS_MYSQL_CONCURRENCY_DB=hcm_saas6_concurrency php artisan test tests/MySql` | **135/135 passed**, 821 assertions, 34.9 min, clean tree; 132 tests in 18 concurrency files (export, offboarding, deletion and legal-hold races; billing; signup; identity) |
+| 2 | MySQL and concurrency | `HUMIQ_MYSQL_CONCURRENCY_DB=hcm_saas6_concurrency php artisan test tests/MySql` | **135/135 passed**, 821 assertions, 34.9 min, clean tree; 132 tests in 18 concurrency files (export, offboarding, deletion and legal-hold races; billing; signup; identity) |
 | 3 | Tenant isolation and authorisation; permission sync and role escalation; MFA and operator access; audit integrity; export, deletion and legal holds; subscription, entitlement and billing | Inside rows 1 and 2 (tenancy, security, identity, offboarding, billing and architecture tests) | Passed as part of rows 1 and 2. Permission sync re-verified on real development data in SaaS.13 (790 pairs identical) |
 | 4 | Mutation (final change) | Private copy, one mutant at a time | **3/3 killed** (J1–J3); baseline 8/8 |
 | 5 | Signup and provisioning browser flow with axe | Disposable fixture on 8096 with registration on for that process only, local SMTP sink; Chromium | First run: 33/34, 1 colour-contrast violation, investigated (§3: a toast measured mid-animation). Probe run: **35/35 checks, 13 states, 0 violations**, 0 console errors |

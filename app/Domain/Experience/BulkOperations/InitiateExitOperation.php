@@ -62,10 +62,10 @@ final class InitiateExitOperation extends BaseBulkOperation
     public function schema(): array
     {
         return [
-            Select::make('type')->options(config('peopleos.exit.types'))->default('resignation')->required()->live(),
+            Select::make('type')->options(config('humiq.exit.types'))->default('resignation')->required()->live(),
             DatePicker::make('resignation_date')->label('Resignation / decision date')->native(false)->default(now())->required(),
             TextInput::make('notice_days')->numeric()->minValue(0)->placeholder('Each employee\'s notice from the exit policy')
-                ->visible(fn (Get $get) => ! in_array($get('type'), config('peopleos.exit.immediate_types', []), true)),
+                ->visible(fn (Get $get) => ! in_array($get('type'), config('humiq.exit.immediate_types', []), true)),
             DatePicker::make('last_working_day')->native(false)->placeholder('Resignation date + notice'),
             Select::make('workforce_reason_id')->label('Separation reason')->placeholder('—')->native(false)
                 ->options(fn () => WorkforceReason::query()->ofKind('separation')->where('for_approver', true)->pluck('name', 'id')->all())
@@ -82,7 +82,7 @@ final class InitiateExitOperation extends BaseBulkOperation
     public function prepare(array $data, User $actor): array
     {
         $type = (string) ($data['type'] ?? '');
-        if (! array_key_exists($type, config('peopleos.exit.types'))) {
+        if (! array_key_exists($type, config('humiq.exit.types'))) {
             throw new RuntimeException('Choose an exit type.');
         }
         $date = fn ($value) => filled($value) ? Carbon::parse($value)->toDateString() : null;

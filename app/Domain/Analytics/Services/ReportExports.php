@@ -36,7 +36,7 @@ final class ReportExports
 
         try {
             $result = $this->runner->run($report, $user);
-            $disk = config('peopleos.documents.disk', 'local');
+            $disk = config('humiq.documents.disk', 'local');
             $path = "tenants/{$report->tenant_id}/reports/".Str::slug($report->name).'-'.now()->format('Ymd-His').'-'.$run->id.'.csv';
             Storage::disk($disk)->put($path, $this->csv($result));
             $run->update(['status' => 'completed', 'row_count' => $result->total, 'disk' => $disk, 'path' => $path, 'finished_at' => now()]);

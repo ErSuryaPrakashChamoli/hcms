@@ -223,7 +223,7 @@ final class LeaveAdjustments
 
     private function documentsDisk(): Filesystem
     {
-        return Storage::disk(config('peopleos.documents.disk', 'local'));
+        return Storage::disk(config('humiq.documents.disk', 'local'));
     }
 
     /** @param  string|null  $payMonth  HROne parity PO-8: 'YYYY-MM' of the pay run that pays it (null = as requested, else the next run) */

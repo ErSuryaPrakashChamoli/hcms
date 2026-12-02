@@ -38,7 +38,7 @@ final class CareerProfiles
         $this->authorise($actor, $employee);
         $data = array_intersect_key($data, array_flip(['career_track_id', 'preferred_job_family_ids', 'preferred_location_ids', 'target_designation_ids', 'mobility', 'development_priorities', 'share_aspirations_with_manager', 'share_goals_with_manager', 'share_mobility_with_manager']));
         if (isset($data['mobility'])) {
-            $unknown = array_diff(array_keys(array_filter((array) $data['mobility'])), array_keys(config('peopleos.career.mobility_options')));
+            $unknown = array_diff(array_keys(array_filter((array) $data['mobility'])), array_keys(config('humiq.career.mobility_options')));
             if ($unknown !== []) {
                 throw new RuntimeException('Unknown mobility option: '.implode(', ', $unknown).'.');
             }

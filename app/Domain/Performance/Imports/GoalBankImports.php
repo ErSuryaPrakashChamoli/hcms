@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Data import DI-35 ("Goal bank", HROne Import → Performance; matrix 27 §27.10 #7): the ready-made goals people pick from —
- * PeopleOS's KRA library (Performance → KRA library: a KRA with its suggested KPIs, perspective, unit and weight), keyed by
+ * HumIQ's KRA library (Performance → KRA library: a KRA with its suggested KPIs, perspective, unit and weight), keyed by
  * code. A new code creates the KRA, a code on file updates it (through the Configuration Change Centre when the organisation
  * makes the library wait for approval); blank cells keep what is on file, and a KPIs cell replaces the suggested KPIs.
  * Names first: the code may be left blank (the KRA of that name is changed, or one is added with a code made from the

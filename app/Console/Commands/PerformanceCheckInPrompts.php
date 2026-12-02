@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
  */
 class PerformanceCheckInPrompts extends Command
 {
-    protected $signature = 'peopleos:performance:check-in-prompts {--tenant=} {--force : Run even before the scheduled hour or if today\'s run is done}';
+    protected $signature = 'humiq:performance:check-in-prompts {--tenant=} {--force : Run even before the scheduled hour or if today\'s run is done}';
 
     protected $description = 'Prompt goal owners to check in on their goals on the days set in Setup → Performance (each tenant at its scheduled hour)';
 

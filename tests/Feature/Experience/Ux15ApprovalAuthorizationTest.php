@@ -57,7 +57,7 @@ beforeEach(function () {
     foreach ($this->people as $i => $e) {
         LeaveRequest::query()->create(['employee_id' => $e->id, 'leave_type_id' => $this->type->id, 'from_date' => '2026-10-2'.$i, 'to_date' => '2026-10-2'.$i,
             'from_session' => 'full', 'to_session' => 'full', 'days' => 1, 'reason' => 'Case', 'status' => 'pending']);
-        AttendanceRegularisation::query()->create(['employee_id' => $e->id, 'date' => '2026-10-0'.($i + 1), 'type' => array_key_first(config('peopleos.attendance.regularisation_types')),
+        AttendanceRegularisation::query()->create(['employee_id' => $e->id, 'date' => '2026-10-0'.($i + 1), 'type' => array_key_first(config('humiq.attendance.regularisation_types')),
             'reason' => 'Case', 'status' => 'pending']);
     }
     // Another tenant's request: never reachable from this tenant, whatever the path.

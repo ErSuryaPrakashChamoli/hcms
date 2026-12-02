@@ -35,7 +35,7 @@ final class StateLevyChanges
             throw new RuntimeException('Only platform administrators change where professional tax and LWF apply.');
         }
         $code = ReportCatalogue::canonicalState($state);
-        if ($code === null || ! array_key_exists($code, (array) config('peopleos.compliance.states'))) {
+        if ($code === null || ! array_key_exists($code, (array) config('humiq.compliance.states'))) {
             throw new RuntimeException('Choose a state or union territory.');
         }
         $levy = strtoupper($levy);

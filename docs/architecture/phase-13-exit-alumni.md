@@ -25,7 +25,7 @@ Blueprint §40, §59–§62, §121 Phase 13. Built 2026-09-27.
 
 **Events** — `ExitEvent` (`exit.*`, `letter.*`, `alumni.*`) with recipient user ids; bridged to notification rules with in-app fallback. `exit.initiated`, `letter.requested` and `alumni.request.created` are workflow trigger events.
 
-**Automation** — `peopleos:exit:tick` daily at 04:00.
+**Automation** — `humiq:exit:tick` daily at 04:00.
 
 ## Admin UI
 

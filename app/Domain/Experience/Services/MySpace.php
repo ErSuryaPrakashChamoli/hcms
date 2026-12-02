@@ -10,7 +10,7 @@ use Illuminate\Contracts\Container\Container;
 use Throwable;
 
 /**
- * HROne parity MS-1: "My space" — the person's own pages registered under the `peopleos.myspace_items` tag, by key, and
+ * HROne parity MS-1: "My space" — the person's own pages registered under the `humiq.myspace_items` tag, by key, and
  * the ones the signed-in person may open now. Read only: every entry links to an existing page or list.
  *
  * Availability is each destination's own canAccess() for the signed-in person (asked only for them; fail closed: an item
@@ -56,7 +56,7 @@ final class MySpace
     {
         if ($this->items === null) {
             $this->items = [];
-            foreach ($this->app->tagged('peopleos.myspace_items') as $item) {
+            foreach ($this->app->tagged('humiq.myspace_items') as $item) {
                 $this->items[$item->key()] = $item;
             }
         }

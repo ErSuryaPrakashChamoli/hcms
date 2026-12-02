@@ -44,7 +44,7 @@ class Preferences extends Page
 
     public function getSubheading(): ?string
     {
-        return 'How PeopleOS looks and opens for you. These settings are yours alone.';
+        return 'How HumIQ looks and opens for you. These settings are yours alone.';
     }
 
     #[Computed]

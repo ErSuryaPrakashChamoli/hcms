@@ -212,6 +212,6 @@ it('does not hold the move from the company settings to establishment profiles (
     $run = ($this->finalise)(9);
     expect($run->entries()->where('employee_id', $staff->id)->value('inputs')['statutory_context']['profile_source'])->toBe('legacy_company_profile');
 
-    $this->artisan('peopleos:legal-entities:backfill', ['--tenant' => $this->tenant->slug])->assertSuccessful();
+    $this->artisan('humiq:legal-entities:backfill', ['--tenant' => $this->tenant->slug])->assertSuccessful();
     expect(EstablishmentStatutoryProfile::query()->where('establishment_id', $this->ka->id)->count())->toBe(5);
 });

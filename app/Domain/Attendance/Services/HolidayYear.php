@@ -67,7 +67,7 @@ final class HolidayYear
 
             return [
                 'id' => (int) $h->id, 'name' => (string) $h->name, 'date' => $h->date->copy(), 'weekday' => $h->date->format('l'),
-                'type' => config("peopleos.attendance.holiday_types.{$h->type}", ucfirst((string) $h->type)), 'half_day' => (bool) $h->is_half_day,
+                'type' => config("humiq.attendance.holiday_types.{$h->type}", ucfirst((string) $h->type)), 'half_day' => (bool) $h->is_half_day,
                 'past' => $h->date->lt($today),
                 'choice' => ! $restricted ? null : (array_intersect($statuses, TimeOfficeRequest::EFFECTIVE) !== [] ? 'chosen' : (in_array('pending', $statuses, true) ? 'requested' : 'not_chosen')),
             ];

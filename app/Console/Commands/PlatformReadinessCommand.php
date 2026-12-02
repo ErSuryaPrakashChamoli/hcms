@@ -12,7 +12,7 @@ use Illuminate\Console\Command;
  */
 class PlatformReadinessCommand extends Command
 {
-    protected $signature = 'peopleos:readiness {--json : Print the report as JSON} {--skip-audit : Skip the audit-chain verification (large databases)}';
+    protected $signature = 'humiq:readiness {--json : Print the report as JSON} {--skip-audit : Skip the audit-chain verification (large databases)}';
 
     protected $description = 'Production readiness report: configuration, health, audit chains, statutory gate and operator evidence (never declares readiness on its own)';
 

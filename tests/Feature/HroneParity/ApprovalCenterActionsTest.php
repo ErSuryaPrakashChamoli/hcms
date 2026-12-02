@@ -65,9 +65,9 @@ function acxSwitch(string $action, array $kinds): void
 }
 
 it('keeps today\'s inbox by default: one decision at a time, approve or reject, no discussion', function () {
-    expect(config('peopleos.settings')['inbox.bulk_approval.types'])->toBe([])
-        ->and(config('peopleos.settings')['inbox.discussion.types'])->toBe([])
-        ->and(config('peopleos.settings')['inbox.send_back.types'])->toBe([]);
+    expect(config('humiq.settings')['inbox.bulk_approval.types'])->toBe([])
+        ->and(config('humiq.settings')['inbox.discussion.types'])->toBe([])
+        ->and(config('humiq.settings')['inbox.send_back.types'])->toBe([]);
 
     $item = app(ApprovalCenter::class)->pending($this->manager->user)->firstWhere('id', 'leave:'.$this->first->id);
     expect($item->decisions)->toBe(['approve', 'reject']);

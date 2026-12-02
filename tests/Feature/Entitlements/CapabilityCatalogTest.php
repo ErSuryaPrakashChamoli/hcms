@@ -7,12 +7,12 @@ use App\Domain\Entitlements\Enums\EnforcementClass;
 /* SaaS.3: the catalogue is complete, unambiguous and keeps commercial entitlement apart from authorisation. */
 
 it('maps every permission-key prefix and every API scope to exactly one capability', function () {
-    $prefixes = collect(config('peopleos.permissions'))->flatMap(fn (array $keys) => array_keys($keys))->map(fn (string $k) => explode('.', $k)[0])->unique()->sort()->values();
+    $prefixes = collect(config('humiq.permissions'))->flatMap(fn (array $keys) => array_keys($keys))->map(fn (string $k) => explode('.', $k)[0])->unique()->sort()->values();
     $mapped = collect(Capability::cases())->flatMap(fn (Capability $c) => $c->permissionPrefixes());
     expect($mapped->duplicates()->all())->toBe([])
         ->and($mapped->sort()->values()->all())->toBe($prefixes->all());
 
-    $scopes = collect(array_keys(config('peopleos.api.scopes')))->sort()->values();
+    $scopes = collect(array_keys(config('humiq.api.scopes')))->sort()->values();
     $mappedScopes = collect(Capability::cases())->flatMap(fn (Capability $c) => $c->apiScopes());
     expect($mappedScopes->duplicates()->all())->toBe([])
         ->and($mappedScopes->sort()->values()->all())->toBe($scopes->all());

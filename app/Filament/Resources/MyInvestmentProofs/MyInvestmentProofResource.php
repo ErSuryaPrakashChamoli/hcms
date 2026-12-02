@@ -88,7 +88,7 @@ class MyInvestmentProofResource extends Resource
                     ->fillForm(fn (TdsEmployeeInvestment $record) => ['amount' => (float) ($record->proof_claimed_amount ?? $record->declared_amount)])
                     ->schema([
                         FileUpload::make('files')->label('Proof (image or PDF)')->multiple()->required()->disk(EmployeeImports::disk())->directory('investment-proofs')->visibility('private')
-                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('peopleos.documents.max_kb', 10240)),
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('humiq.documents.max_kb', 10240)),
                         TextInput::make('amount')->label('Amount the proof shows')->prefix('₹')->numeric()->minValue(1)->required(),
                     ])
                     ->action(function (TdsEmployeeInvestment $record, array $data) {

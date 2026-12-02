@@ -29,7 +29,7 @@ final class IntegrationSystems
             throw new IntegrationRejected('An integration needs a short code (letters, digits, - or _) and a name.');
         }
         $kind = $data['kind'] ?? 'other';
-        if (! array_key_exists($kind, config('peopleos.integration.kinds'))) {
+        if (! array_key_exists($kind, config('humiq.integration.kinds'))) {
             throw new IntegrationRejected('Unknown integration kind.');
         }
         $secret = $this->newSecret();

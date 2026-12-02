@@ -64,7 +64,7 @@ class SuccessorResource extends Resource
                 TextColumn::make('employee.person.full_name')->label('Employee')->searchable()->description(fn (Successor $record) => $record->employee?->employee_code),
                 TextColumn::make('plan.position.title')->label('Critical position')->wrap(),
                 TextColumn::make('current_readiness')->label('Readiness')
-                    ->formatStateUsing(fn (?string $state) => config("peopleos.talent.readiness_levels.{$state}", $state))->placeholder('Not assessed')->badge()->color('gray'),
+                    ->formatStateUsing(fn (?string $state) => config("humiq.talent.readiness_levels.{$state}", $state))->placeholder('Not assessed')->badge()->color('gray'),
                 TextColumn::make('added_at')->date(),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),
             ])
@@ -73,7 +73,7 @@ class SuccessorResource extends Resource
                 Action::make('readiness')->label('Record readiness')->icon(Heroicon::OutlinedFlag)
                     ->visible(fn (Successor $record) => $record->status === 'active' && auth()->user()->can('succession.assess'))
                     ->schema([
-                        Select::make('level')->label('Readiness')->options(config('peopleos.talent.readiness_levels'))->required(),
+                        Select::make('level')->label('Readiness')->options(config('humiq.talent.readiness_levels'))->required(),
                         Textarea::make('reason')->required()->maxLength(1000),
                         Textarea::make('evidence')->maxLength(2000),
                         DatePicker::make('effective_from')->native(false)->default(now()),
@@ -83,7 +83,7 @@ class SuccessorResource extends Resource
                 Action::make('develop')->label('Development action')->icon(Heroicon::OutlinedAcademicCap)->color('primary')
                     ->visible(fn (Successor $record) => $record->status === 'active' && auth()->user()->can('succession.manage'))
                     ->schema([
-                        Select::make('type')->options(config('peopleos.talent.development_action_types'))->required(),
+                        Select::make('type')->options(config('humiq.talent.development_action_types'))->required(),
                         TextInput::make('title')->required()->maxLength(255)->helperText('Shown to the employee in their development plan — keep it neutral; do not mention succession.'),
                         Select::make('skill_id')->label('Skill')->options(fn () => Skill::query()->orderBy('name')->pluck('name', 'id')->all())->searchable(),
                         TextInput::make('target_level')->numeric(),

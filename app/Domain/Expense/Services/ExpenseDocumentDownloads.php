@@ -27,14 +27,14 @@ use ZipArchive;
  * expense reports as one zip, prepared by a queued job — the WO-13 LetterDownloads pattern.
  *
  * - Asked for by someone who sees expense reports in scope (`expense.view`, `expense.approve` or `expense.pay`), for at
- *   most `peopleos.expense.documents.bulk_max` reports (the rows chosen, or every report matching the register's filters).
+ *   most `humiq.expense.documents.bulk_max` reports (the rows chosen, or every report matching the register's filters).
  *   Cover letters only while expense.report.cover_letter is on.
  * - The job runs as that person: only reports and receipts inside their access scope that pass the `view` policy go in,
  *   and only files kept under the tenant's own folder on the documents disk; each receipt file put in the zip is audited
  *   (ATTACHMENT_DOWNLOADED, purpose bulk_download), each cover letter by ExpenseCoverLetters (DOWNLOAD). Reports with
  *   nothing to include are counted as skipped.
- * - The zip is kept on the documents disk (tenants/{id}/expense/downloads) for `peopleos.expense.documents.download_hours`
- *   and fetched only by the person who asked, through a signed link (audited); peopleos:expense:expire removes expired zips.
+ * - The zip is kept on the documents disk (tenants/{id}/expense/downloads) for `humiq.expense.documents.download_hours`
+ *   and fetched only by the person who asked, through a signed link (audited); humiq:expense:expire removes expired zips.
  */
 final class ExpenseDocumentDownloads
 {
@@ -48,7 +48,7 @@ final class ExpenseDocumentDownloads
 
     public static function max(): int
     {
-        return max(1, (int) config('peopleos.expense.documents.bulk_max', 200));
+        return max(1, (int) config('humiq.expense.documents.bulk_max', 200));
     }
 
     /** @return array<string, string> the documents a zip may hold now (cover letters only while they are switched on) */
@@ -101,20 +101,20 @@ final class ExpenseDocumentDownloads
         }
 
         $path = null;
-        $tmp = (string) tempnam(sys_get_temp_dir(), 'peopleos-expense-');
+        $tmp = (string) tempnam(sys_get_temp_dir(), 'humiq-expense-');
         try {
             [$included, $files] = ScreenAccess::as($actor, fn () => $this->fill($download, $actor, $tmp));
             if ($files === 0) {
                 return $this->finish($download, 'failed', skipped: $download->total, error: 'None of the chosen reports had documents you may open.');
             }
             $path = self::directory().'/'.Str::ulid().'.zip';
-            $disk = (string) config('peopleos.documents.disk');
+            $disk = (string) config('humiq.documents.disk');
             Storage::disk($disk)->put($path, (string) file_get_contents($tmp));
 
             $download = $this->finish($download, 'ready', $included, max(0, $download->total - $included), $files, $disk, $path);
         } catch (Throwable $e) {
             if ($path !== null) {
-                Storage::disk((string) config('peopleos.documents.disk'))->delete($path);
+                Storage::disk((string) config('humiq.documents.disk'))->delete($path);
             }
             throw $e;
         } finally {
@@ -138,7 +138,7 @@ final class ExpenseDocumentDownloads
         if (! $download->isReady()) {
             throw new RuntimeException('This download is not ready or has expired.');
         }
-        $disk = Storage::disk($download->file_disk ?: (string) config('peopleos.documents.disk'));
+        $disk = Storage::disk($download->file_disk ?: (string) config('humiq.documents.disk'));
         if (! $disk->exists((string) $download->file_path)) {
             throw new RuntimeException('This download has expired.');
         }
@@ -158,7 +158,7 @@ final class ExpenseDocumentDownloads
         $count = 0;
         ExpenseDocumentDownload::query()->where('status', 'ready')->where('expires_at', '<', now())->each(function (ExpenseDocumentDownload $download) use (&$count) {
             if (filled($download->file_path)) {
-                Storage::disk($download->file_disk ?: (string) config('peopleos.documents.disk'))->delete($download->file_path);
+                Storage::disk($download->file_disk ?: (string) config('humiq.documents.disk'))->delete($download->file_path);
             }
             $download->withoutAuditing()->update(['status' => 'expired', 'file_path' => null]);
             $count++;
@@ -192,7 +192,7 @@ final class ExpenseDocumentDownloads
         $documents = (array) $download->documents;
         $covers = in_array('cover_letters', $documents, true) && $this->coverLetters->enabled();
         $receipts = in_array('receipts', $documents, true);
-        $disk = Storage::disk((string) config('peopleos.documents.disk', 'local'));
+        $disk = Storage::disk((string) config('humiq.documents.disk', 'local'));
         $own = 'tenants/'.$download->tenant_id.'/';
         $folders = [];
         $reports = 0;
@@ -266,7 +266,7 @@ final class ExpenseDocumentDownloads
     private function finish(ExpenseDocumentDownload $download, string $status, int $included = 0, int $skipped = 0, int $files = 0, ?string $disk = null, ?string $path = null, ?string $error = null): ExpenseDocumentDownload
     {
         $download->withoutAuditing()->update(['status' => $status, 'included' => $included, 'skipped' => $skipped, 'files' => $files, 'file_disk' => $disk, 'file_path' => $path, 'error' => $error,
-            'expires_at' => $status === 'ready' ? now()->addHours(max(1, (int) config('peopleos.expense.documents.download_hours', 24))) : null]);
+            'expires_at' => $status === 'ready' ? now()->addHours(max(1, (int) config('humiq.expense.documents.download_hours', 24))) : null]);
 
         return $download;
     }

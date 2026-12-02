@@ -186,7 +186,7 @@ final class AssignPositionAction
 
     private function writeTimeline(Employee $employee, ?EmployeePosition $before, EmployeePosition $after, string $changeType, Carbon $from, ?string $reason): void
     {
-        $label = config("peopleos.people.position_change_types.{$changeType}", ucfirst($changeType));
+        $label = config("humiq.people.position_change_types.{$changeType}", ucfirst($changeType));
         $lines = array_map(
             fn (array $c) => sprintf('%s: %s → %s', $this->labelFor($c['field']), $c['before'] ?? '—', $c['after'] ?? '—'),
             $this->diff($before, $after),

@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 
 class ProcessEngagementCommand extends Command
 {
-    protected $signature = 'peopleos:engagement:process {--tenant=} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
+    protected $signature = 'humiq:engagement:process {--tenant=} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
 
     protected $description = 'Engagement: open and close surveys on their dates (audience snapshot), send invitations and reminders, launch and complete campaigns (idempotent)';
 

@@ -19,7 +19,7 @@ abstract class BaseDomainAction implements ServiceDomainAction
 
     public function key(): string
     {
-        return (string) array_search(static::class, config('peopleos.servicedesk.domain_actions', []), true);
+        return (string) array_search(static::class, config('humiq.servicedesk.domain_actions', []), true);
     }
 
     public function sources(): array

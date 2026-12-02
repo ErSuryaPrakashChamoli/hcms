@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * SaaS.8: the result of every audit-chain verification (one row per chain per run), written by the scheduled
- * peopleos:audit:verify. The readiness page reads the latest results instead of re-hashing every audit event of every
+ * humiq:audit:verify. The readiness page reads the latest results instead of re-hashing every audit event of every
  * tenant on each page load. Platform-level (subject_tenant_id names the chain verified; null = the platform chain).
  */
 return new class extends Migration

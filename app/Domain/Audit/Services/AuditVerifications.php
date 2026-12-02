@@ -10,12 +10,12 @@ use Throwable;
 /**
  * SaaS.8: audit-chain verification as a scheduled, recorded job.
  *
- * peopleos:audit:verify existed but was never scheduled, and the readiness page re-hashed every audit event of every
+ * humiq:audit:verify existed but was never scheduled, and the readiness page re-hashed every audit event of every
  * tenant on each page load. Now the daily schedule verifies every chain (each tenant, then the platform chain) and
  * records one row per chain; the readiness page and the operations page read the latest rows.
  *
  * status() is FAIL when the latest result of any chain is broken, STALE when a chain was never verified or its latest
- * result is older than peopleos.audit.verification_max_age_hours, and PASS otherwise.
+ * result is older than humiq.audit.verification_max_age_hours, and PASS otherwise.
  */
 final class AuditVerifications
 {
@@ -78,7 +78,7 @@ final class AuditVerifications
         $latest = AuditVerificationRun::query()->whereKey($latestIds)->get()->keyBy(fn (AuditVerificationRun $r) => $r->subject_tenant_id ?? 'platform');
         $tenants = Tenant::query()->orderBy('id')->pluck('slug', 'id');
         $chains = $tenants->all() + ['platform' => 'platform'];
-        $maxAge = now()->subHours(max(1, (int) config('peopleos.audit.verification_max_age_hours', 48)));
+        $maxAge = now()->subHours(max(1, (int) config('humiq.audit.verification_max_age_hours', 48)));
 
         $broken = $never = $stale = [];
         $checked = 0;

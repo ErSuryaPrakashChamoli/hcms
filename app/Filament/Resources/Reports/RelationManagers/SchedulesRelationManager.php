@@ -30,7 +30,7 @@ class SchedulesRelationManager extends RelationManager
     public function form(Schema $schema): Schema
     {
         return $schema->columns(3)->components([
-            Select::make('frequency')->options(config('peopleos.analytics.schedule_frequencies'))->default('weekly')->required()->live(),
+            Select::make('frequency')->options(config('humiq.analytics.schedule_frequencies'))->default('weekly')->required()->live(),
             Select::make('day_of_week')->options([1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'])->default(1)->visible(fn (Get $get) => $get('frequency') === 'weekly'),
             TextInput::make('day_of_month')->numeric()->minValue(1)->maxValue(28)->default(1)->visible(fn (Get $get) => $get('frequency') === 'monthly'),
             TextInput::make('time')->default('07:00')->required()->regex('/^\d{2}:\d{2}$/')->helperText('24-hour, server time'),

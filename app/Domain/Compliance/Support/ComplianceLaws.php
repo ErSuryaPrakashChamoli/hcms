@@ -130,7 +130,7 @@ final class ComplianceLaws
         return self::LAWS;
     }
 
-    /** A law by its rule code; a code PeopleOS does not describe yet still gets a plain entry. */
+    /** A law by its rule code; a code HumIQ does not describe yet still gets a plain entry. */
     public static function for(string $code): array
     {
         return self::LAWS[$code] ?? [
@@ -148,7 +148,7 @@ final class ComplianceLaws
     public static function place(ComplianceRule $rule): string
     {
         if (filled($rule->state)) {
-            return (string) config("peopleos.compliance.states.{$rule->state}", $rule->state);
+            return (string) config("humiq.compliance.states.{$rule->state}", $rule->state);
         }
         $country = strtoupper((string) ($rule->country ?: $rule->jurisdiction));
 

@@ -10,11 +10,11 @@ use App\Domain\Integration\Services\ExternalReferences;
 use App\Domain\Integration\Support\LinkableEntities;
 
 /**
- * Phase 14 built-in, vendor-neutral handler for `reference.link`: the external system tells PeopleOS
- * its id for a PeopleOS record identified by PeopleOS code (e.g. its employee id for employee
+ * Phase 14 built-in, vendor-neutral handler for `reference.link`: the external system tells HumIQ
+ * its id for a HumIQ record identified by HumIQ code (e.g. its employee id for employee
  * EMP-00042). Writes only the Integration Hub's own reference table.
  *
- * data: {entity_type, peopleos_code, external_entity_type, external_entity_id, external_reference?}
+ * data: {entity_type, humiq_code, external_entity_type, external_entity_id, external_reference?}
  */
 final class LinkReferenceHandler implements InboundEventHandler
 {
@@ -22,13 +22,13 @@ final class LinkReferenceHandler implements InboundEventHandler
 
     public function handle(InboundEvent $event, IntegrationSystem $system, array $data): array
     {
-        foreach (['entity_type', 'peopleos_code', 'external_entity_type', 'external_entity_id'] as $field) {
+        foreach (['entity_type', 'humiq_code', 'external_entity_type', 'external_entity_id'] as $field) {
             if (! is_scalar($data[$field] ?? null) || trim((string) $data[$field]) === '') {
                 throw new IntegrationRejected("reference.link needs data.{$field}.", 'invalid_payload');
             }
         }
-        $entity = $this->entities->findByCodeOrId((string) $data['entity_type'], (string) $data['peopleos_code'])
-            ?? throw new IntegrationRejected('No PeopleOS record has that code.', 'not_found');
+        $entity = $this->entities->findByCodeOrId((string) $data['entity_type'], (string) $data['humiq_code'])
+            ?? throw new IntegrationRejected('No HumIQ record has that code.', 'not_found');
         $reference = $this->references->link($system, $entity, (string) $data['external_entity_type'], (string) $data['external_entity_id'],
             is_scalar($data['external_reference'] ?? null) ? (string) $data['external_reference'] : null, ['inbound_event_id' => $event->id]);
 

@@ -29,7 +29,7 @@ it('sends the security headers on panel, API and health responses, and HSTS only
     }
 
     $this->get('https://localhost/health/live')->assertHeader('Strict-Transport-Security', 'max-age=31536000');
-    config(['peopleos.security.hsts_max_age' => 0]);
+    config(['humiq.security.hsts_max_age' => 0]);
     $this->get('https://localhost/health/live')->assertHeaderMissing('Strict-Transport-Security');
 });
 
@@ -39,7 +39,7 @@ it('gives a key its own rate-limit bucket only once verified, so a known prefix 
     $issued = app(ApiKeys::class)->issue('Reader', ['employees.read']);
     actAsTenant(null);
     [$prefix] = explode('.', $issued['plaintext'], 2);
-    config(['peopleos.api.rate_limit_per_minute' => 2]);
+    config(['humiq.api.rate_limit_per_minute' => 2]);
 
     // An attacker who saw the prefix sends garbage secrets from another address: their own IP bucket runs out, not the key's.
     foreach ([401, 401, 429] as $status) {
@@ -55,7 +55,7 @@ it('gives a key its own rate-limit bucket only once verified, so a known prefix 
     }
 });
 
-it('cleans the workflow webhook payload like every payload that leaves PeopleOS', function () {
+it('cleans the workflow webhook payload like every payload that leaves HumIQ', function () {
     Queue::fake([SendWebhook::class]);
     $tenant = provisionTenant();
     actAsTenant($tenant);

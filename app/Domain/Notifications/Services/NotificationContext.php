@@ -23,7 +23,7 @@ final class NotificationContext
 
         return array_replace_recursive([
             'tenant' => ['name' => $this->tenants->current()?->name],
-            'app' => ['name' => config('peopleos.name'), 'url' => url('/admin')],
+            'app' => ['name' => config('humiq.name'), 'url' => url('/admin')],
             'initiator' => $initiator ? ['id' => $initiator->id, 'name' => $initiator->name, 'email' => $initiator->email] : null,
             'employee' => $employee ? $this->employeeVars($employee) : null,
             'subject' => $subject ? $this->subjectVars($subject) : null,
@@ -76,7 +76,7 @@ final class NotificationContext
     {
         $vars = ['type' => class_basename($subject), 'id' => $subject->getKey()];
         $classified = app(ChangeIntelligence::class)->classified($subject::class);
-        $sensitive = (array) (config('peopleos.data_classification.highly_sensitive')[$subject::class] ?? []);
+        $sensitive = (array) (config('humiq.data_classification.highly_sensitive')[$subject::class] ?? []);
 
         foreach ($subject->getAttributes() as $key => $value) {
             if (in_array($key, $subject->getHidden(), true) || in_array($key, $sensitive, true)

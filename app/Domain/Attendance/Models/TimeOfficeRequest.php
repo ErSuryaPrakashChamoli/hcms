@@ -73,7 +73,7 @@ class TimeOfficeRequest extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'effects'];
+        return [...config('humiq.audit.ignored_attributes', []), 'effects'];
     }
 
     public function employee(): BelongsTo

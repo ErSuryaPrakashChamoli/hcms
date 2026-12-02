@@ -35,7 +35,7 @@ class AttendancePunchesDataset extends Dataset
             'month' => ['label' => 'Month', 'type' => 'string', 'value' => fn ($p) => $p->punched_at?->format('Y-m')],
             ...$this->employeeFields(fn ($p) => $p->employee),
             'direction' => ['label' => 'Direction', 'type' => 'string', 'value' => fn ($p) => $p->direction],
-            'source' => ['label' => 'Source', 'type' => 'string', 'value' => fn ($p) => config('peopleos.attendance.sources.'.$p->source, $p->source)],
+            'source' => ['label' => 'Source', 'type' => 'string', 'value' => fn ($p) => config('humiq.attendance.sources.'.$p->source, $p->source)],
             'device' => ['label' => 'Device', 'type' => 'string', 'value' => fn ($p) => $p->device?->name],
             'geo_tagged' => ['label' => 'Has location', 'type' => 'boolean', 'value' => fn ($p) => $p->latitude !== null && $p->longitude !== null],
             'processing_status' => ['label' => 'Processing status', 'type' => 'string', 'value' => fn ($p) => $p->processing_status],

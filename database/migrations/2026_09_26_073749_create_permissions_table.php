@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // The permission catalogue is platform-owned (config/peopleos.php) and synced here so
+        // The permission catalogue is platform-owned (config/humiq.php) and synced here so
         // tenants can attach permissions to roles; tenants never define new permission keys.
         Schema::create('permissions', function (Blueprint $table) {
             $table->id();

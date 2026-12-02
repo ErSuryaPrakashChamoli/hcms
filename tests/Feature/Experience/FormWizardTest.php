@@ -48,7 +48,7 @@ beforeEach(function () {
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->actingAs(tenantUser($this->tenant, ['*']));
-    Filament::getPanel('admin')->boot(); // as a request does: the panel's PeopleOS defaults (drawers, wizard actions)
+    Filament::getPanel('admin')->boot(); // as a request does: the panel's HumIQ defaults (drawers, wizard actions)
 });
 
 /** The page's (or mounted drawer's) wizard. */

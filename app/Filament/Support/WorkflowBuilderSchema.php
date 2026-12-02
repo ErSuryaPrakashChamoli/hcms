@@ -33,7 +33,7 @@ final class WorkflowBuilderSchema
                 ->schema([
                     TextInput::make('id')->label('Node id')->required()->maxLength(64)->regex('/^[a-z][a-z0-9_]*$/')->distinct()
                         ->helperText('Short stable key used by edges, e.g. manager_approval'),
-                    Select::make('type')->options(config('peopleos.workflows.node_types'))->required()->live(),
+                    Select::make('type')->options(config('humiq.workflows.node_types'))->required()->live(),
                     TextInput::make('name')->required()->maxLength(255)->live(onBlur: true)
                         ->afterStateUpdated(fn ($state, callable $set, Get $get) => filled($get('id')) ?: $set('id', Str::snake(Str::limit($state, 40, '')))),
                     ...self::approvalFields(),
@@ -48,7 +48,7 @@ final class WorkflowBuilderSchema
                 ->columns(3)
                 ->collapsible()
                 ->reorderable()
-                ->itemLabel(fn (array $state) => trim(($state['name'] ?? '').' ('.(config('peopleos.workflows.node_types')[$state['type'] ?? ''] ?? '?').')'))
+                ->itemLabel(fn (array $state) => trim(($state['name'] ?? '').' ('.(config('humiq.workflows.node_types')[$state['type'] ?? ''] ?? '?').')'))
                 ->columnSpanFull(),
             Repeater::make('definition.edges')
                 ->label('Edges (who goes where)')
@@ -68,7 +68,7 @@ final class WorkflowBuilderSchema
     public static function approverSpec(string $prefix, string $label = 'Approver'): array
     {
         return [
-            Select::make("{$prefix}.type")->label("{$label} type")->options(config('peopleos.workflows.approver_types'))->live(),
+            Select::make("{$prefix}.type")->label("{$label} type")->options(config('humiq.workflows.approver_types'))->live(),
             Select::make("{$prefix}.role_id")->label('Role')->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all())
                 ->visible(fn (Get $get) => $get("{$prefix}.type") === 'role')->required(fn (Get $get) => $get("{$prefix}.type") === 'role'),
             Select::make("{$prefix}.user_id")->label('User')->options(fn () => User::query()->forCurrentTenant()->orderBy('name')->pluck('name', 'id')->all())->searchable()
@@ -100,8 +100,8 @@ final class WorkflowBuilderSchema
 
         return [
             Fieldset::make('Approval')->visible($is)->columns(3)->columnSpanFull()->schema([
-                Select::make('config.mode')->label('Mode')->options(config('peopleos.workflows.approval_modes'))->default('single')->live(),
-                TextInput::make('config.sla_hours')->label('SLA (hours)')->numeric()->minValue(1)->default(config('peopleos.workflows.default_sla_hours')),
+                Select::make('config.mode')->label('Mode')->options(config('humiq.workflows.approval_modes'))->default('single')->live(),
+                TextInput::make('config.sla_hours')->label('SLA (hours)')->numeric()->minValue(1)->default(config('humiq.workflows.default_sla_hours')),
                 TextInput::make('config.title')->label('Task title')->placeholder('Approve {{ workflow.name }} for {{ employee.name }}')->maxLength(255),
                 ...array_map(fn (Component $c) => $c->visible(fn (Get $get) => ($get('config.mode') ?? 'single') === 'single'), self::approverSpec('config.approver')),
                 Repeater::make('config.approvers')->label('Approvers')->schema(self::approverSpec('', 'Approver'))->columns(3)
@@ -120,7 +120,7 @@ final class WorkflowBuilderSchema
                 Repeater::make('config.conditions')->schema([
                     TextInput::make('field')->required()->placeholder('department_id, tenure_months, data.amount, subject.status')
                         ->helperText('Employee dimensions, subject.* attributes, data.* form answers, or context keys.'),
-                    Select::make('operator')->options(config('peopleos.rules.operators'))->required()->default('equals'),
+                    Select::make('operator')->options(config('humiq.rules.operators'))->required()->default('equals'),
                     TextInput::make('value')->placeholder('Comma-separate for "any of"'),
                 ])->columns(3)->minItems(1),
             ]),
@@ -132,7 +132,7 @@ final class WorkflowBuilderSchema
         return [
             Fieldset::make('Task')->visible(fn (Get $get) => $get('type') === 'task')->columns(3)->columnSpanFull()->schema([
                 TextInput::make('config.title')->label('Task title')->maxLength(255)->columnSpan(2),
-                TextInput::make('config.sla_hours')->label('Due in (hours)')->numeric()->minValue(1)->default(config('peopleos.workflows.default_sla_hours')),
+                TextInput::make('config.sla_hours')->label('Due in (hours)')->numeric()->minValue(1)->default(config('humiq.workflows.default_sla_hours')),
                 Textarea::make('config.instructions')->rows(2)->columnSpanFull(),
                 ...self::approverSpec('config.assignee', 'Assignee'),
                 ...self::fallbackSpec(),
@@ -146,11 +146,11 @@ final class WorkflowBuilderSchema
         return [
             Fieldset::make('Notification')->visible(fn (Get $get) => $get('type') === 'notification')->columns(2)->columnSpanFull()->schema([
                 Repeater::make('config.audience')->schema([
-                    Select::make('type')->options(config('peopleos.notifications.audience_types'))->required()->live(),
+                    Select::make('type')->options(config('humiq.notifications.audience_types'))->required()->live(),
                     Select::make('role_id')->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all())->visible(fn (Get $get) => $get('type') === 'role'),
                     Select::make('user_id')->options(fn () => User::query()->forCurrentTenant()->orderBy('name')->pluck('name', 'id')->all())->searchable()->visible(fn (Get $get) => $get('type') === 'user'),
                 ])->columns(3)->minItems(1)->columnSpanFull(),
-                CheckboxList::make('config.channels')->options(collect(config('peopleos.notifications.channels'))->map(fn ($c) => $c['label'])->all())->default(['in_app'])->columns(3),
+                CheckboxList::make('config.channels')->options(collect(config('humiq.notifications.channels'))->map(fn ($c) => $c['label'])->all())->default(['in_app'])->columns(3),
                 TextInput::make('config.subject')->required()->maxLength(255)->placeholder('{{ employee.name }} has joined'),
                 Textarea::make('config.body')->rows(3)->columnSpanFull()->placeholder('Hello {{ employee.first_name }}, …'),
             ]),
@@ -205,7 +205,7 @@ final class WorkflowBuilderSchema
     {
         return Repeater::make('config.escalation')->label('Escalation steps')->schema([
             TextInput::make('after_hours')->numeric()->minValue(1)->required(),
-            Select::make('action')->options(config('peopleos.workflows.escalation_actions'))->required()->live(),
+            Select::make('action')->options(config('humiq.workflows.escalation_actions'))->required()->live(),
             Select::make('role_id')->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all())->visible(fn (Get $get) => $get('action') === 'escalate_to_role'),
             // HROne setup parity P5 (turnaround time at the last level): what the automatic decision is.
             Select::make('decision')->label('Decision')->options(['approve' => 'Approve', 'reject' => 'Reject'])->default('approve')
@@ -222,7 +222,7 @@ final class WorkflowBuilderSchema
     /** Human-readable rendering of a definition for previews. */
     public static function describe(array $definition): array
     {
-        $types = config('peopleos.workflows.node_types');
+        $types = config('humiq.workflows.node_types');
         $lines = [];
 
         foreach ($definition['nodes'] ?? [] as $node) {

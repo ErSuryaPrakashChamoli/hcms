@@ -36,9 +36,9 @@ class RequestsRelationManager extends RelationManager
             ->modifyQueryUsing(fn ($query) => app(CaseAccess::class)->visible($query->with(['category', 'service', 'assignee']), auth()->user()))
             ->columns([
                 TextColumn::make('number'),
-                TextColumn::make('service')->label('Service')->state(fn (Ticket $record) => $record->serviceName())->description(fn (Ticket $record) => $record->confidentiality !== 'standard' ? config("peopleos.servicedesk.confidentiality.{$record->confidentiality}") : null),
+                TextColumn::make('service')->label('Service')->state(fn (Ticket $record) => $record->serviceName())->description(fn (Ticket $record) => $record->confidentiality !== 'standard' ? config("humiq.servicedesk.confidentiality.{$record->confidentiality}") : null),
                 TextColumn::make('status')->badge()->color(fn (string $state) => TicketResource::statusColor($state))->formatStateUsing(fn (string $state) => TicketResource::statusLabel($state)),
-                TextColumn::make('domain_action_status')->label('Change')->badge()->placeholder('—')->formatStateUsing(fn (?string $state) => config("peopleos.servicedesk.domain_action_statuses.{$state}", $state)),
+                TextColumn::make('domain_action_status')->label('Change')->badge()->placeholder('—')->formatStateUsing(fn (?string $state) => config("humiq.servicedesk.domain_action_statuses.{$state}", $state)),
                 TextColumn::make('assignee.name')->label('Agent')->placeholder('—'),
                 TextColumn::make('created_at')->since(),
                 TextColumn::make('resolved_at')->label('Resolved')->date()->placeholder('—'),

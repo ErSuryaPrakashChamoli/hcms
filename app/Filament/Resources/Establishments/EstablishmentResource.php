@@ -54,19 +54,19 @@ class EstablishmentResource extends Resource
                     ->options(fn () => LegalEntity::query()->orderBy('legal_name')->pluck('legal_name', 'id')->all()),
                 TextInput::make('code')->required()->maxLength(32)->disabledOn('edit'),
                 TextInput::make('name')->required()->maxLength(255),
-                Select::make('establishment_type')->options(config('peopleos.organisation.establishment_types'))->default('office')->required(),
+                Select::make('establishment_type')->options(config('humiq.organisation.establishment_types'))->default('office')->required(),
             ]),
             Section::make('Law and industry')->columns(2)->schema([
-                Select::make('appropriate_government')->label('Appropriate government (Code on Wages, OSH Code)')->options(config('peopleos.organisation.appropriate_governments'))
+                Select::make('appropriate_government')->label('Appropriate government (Code on Wages, OSH Code)')->options(config('humiq.organisation.appropriate_governments'))
                     ->helperText('Decides which rules and register forms apply. Usually the State Government for private shops, offices and factories; compliance reports ask for it rather than assume it.'),
-                Select::make('ss_appropriate_government')->label('Appropriate government (Code on Social Security)')->options(config('peopleos.organisation.appropriate_governments'))
+                Select::make('ss_appropriate_government')->label('Appropriate government (Code on Social Security)')->options(config('humiq.organisation.appropriate_governments'))
                     ->helperText('Can differ: the Central Government where the establishment has departments or branches in more than one state (s.2(3)). Governs gratuity, maternity and employment information.'),
-                Select::make('industry')->options(config('peopleos.organisation.industries'))->searchable(),
+                Select::make('industry')->options(config('humiq.organisation.industries'))->searchable(),
             ]),
             Section::make('Address')->columns(2)->schema([
                 Textarea::make('address')->rows(2)->columnSpanFull(),
                 TextInput::make('country')->required()->length(2)->default('IN'),
-                Select::make('state')->options(config('peopleos.compliance.states'))->searchable()->helperText('Selects the state rules: professional tax, labour welfare fund, shops and establishments.'),
+                Select::make('state')->options(config('humiq.compliance.states'))->searchable()->helperText('Selects the state rules: professional tax, labour welfare fund, shops and establishments.'),
                 TextInput::make('district')->maxLength(128),
                 TextInput::make('postal_code')->maxLength(16),
             ]),
@@ -89,7 +89,7 @@ class EstablishmentResource extends Resource
                 TextColumn::make('legalEntity.legal_name')->label('Legal entity'),
                 TextColumn::make('company.name')->label('Company')->toggleable(),
                 TextColumn::make('state')->placeholder('—'),
-                TextColumn::make('establishment_type')->label('Type')->formatStateUsing(fn (?string $state) => config("peopleos.organisation.establishment_types.{$state}", $state)),
+                TextColumn::make('establishment_type')->label('Type')->formatStateUsing(fn (?string $state) => config("humiq.organisation.establishment_types.{$state}", $state)),
                 IconColumn::make('is_primary')->label('Principal')->boolean(),
                 TextColumn::make('status')->badge(),
                 RecordVerificationActions::column(),
@@ -97,7 +97,7 @@ class EstablishmentResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('status')->options(ActiveStatus::class),
-                SelectFilter::make('state')->options(config('peopleos.compliance.states')),
+                SelectFilter::make('state')->options(config('humiq.compliance.states')),
             ])
             ->defaultSort('name')
             ->recordActions([

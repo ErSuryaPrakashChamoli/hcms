@@ -27,7 +27,7 @@ def register_variants(central_form, central_basis, central_src, legacy_form, leg
         {'sphere': 'central', 'from': '2026-05-08', 'form': central_form, 'legal_basis': central_basis, 'confidence': WAGES_CONF if central_src is WAGES else 'OFFICIAL_PRIMARY_SOURCE_VERIFIED', 'sources': [central_src], 'verified_on': V27 if central_src in (WAGES, OSH) else V},
         {'sphere': 'central', 'to': '2026-05-07', 'form': legacy_form, 'legal_basis': legacy_basis, 'confidence': 'OFFICIAL_SOURCE_PARTIALLY_VERIFIED', 'sources': legacy_src, 'verified_on': V,
          'legal_review': 'Periods before the central rules (8 May 2026); confirm the treatment of May 2026, which straddles them.'},
-        {'sphere': 'state', 'form': f'{state_label} — PeopleOS layout with the particulars of {central_form}; keep it in the form the state prescribes', 'legal_basis': STATE_RULES,
+        {'sphere': 'state', 'form': f'{state_label} — HumIQ layout with the particulars of {central_form}; keep it in the form the state prescribes', 'legal_basis': STATE_RULES,
          'confidence': 'LEGAL_REVIEW_REQUIRED', 'sources': [PIB], 'verified_on': V, 'legal_review': 'The state form depends on whether the state has notified final rules under the Codes (see the state matrix).'},
         {'sphere': 'unknown', 'form': f'{central_form} (Central Government) or the state\'s form (State Government)', 'legal_basis': central_basis + '; or ' + STATE_RULES,
          'confidence': 'LEGAL_REVIEW_REQUIRED', 'sources': [central_src, PIB], 'verified_on': V, 'configuration': CFG},
@@ -63,7 +63,7 @@ C['maternity_register'] = dict(code='ss', title='Register of women employees (ma
     variants=[
         {'sphere': 'central', 'from': '2026-05-08', 'form': 'Form XXII', 'legal_basis': 'Code on Social Security, 2020 Chapter VI; SS (Central) Rules, 2026 (register of women employees)', 'confidence': 'OFFICIAL_PRIMARY_SOURCE_VERIFIED', 'sources': [SS], 'verified_on': V},
         {'sphere': 'central', 'to': '2026-05-07', 'form': 'Register under the Maternity Benefit Act, 1961 and its central rules', 'legal_basis': 'Maternity Benefit Act, 1961 s.20; Maternity Benefit (Mines and Circus) Rules, 1963', 'confidence': 'LEGAL_REVIEW_REQUIRED', 'sources': [PIB], 'verified_on': V, 'legal_review': 'Form under the earlier rules not verified.'},
-        {'sphere': 'state', 'form': 'Register of women employees — PeopleOS layout with the particulars of Form XXII; keep it in the form the state\'s maternity benefit rules prescribe', 'legal_basis': 'State rules under the Code on Social Security where notified; otherwise the state\'s Maternity Benefit Rules', 'confidence': 'LEGAL_REVIEW_REQUIRED', 'sources': [PIB], 'verified_on': V, 'legal_review': 'State form not verified.'},
+        {'sphere': 'state', 'form': 'Register of women employees — HumIQ layout with the particulars of Form XXII; keep it in the form the state\'s maternity benefit rules prescribe', 'legal_basis': 'State rules under the Code on Social Security where notified; otherwise the state\'s Maternity Benefit Rules', 'confidence': 'LEGAL_REVIEW_REQUIRED', 'sources': [PIB], 'verified_on': V, 'legal_review': 'State form not verified.'},
         {'sphere': 'unknown', 'form': 'Form XXII (Central Government) or the state\'s form', 'legal_basis': 'Code on Social Security, 2020 Chapter VI', 'confidence': 'LEGAL_REVIEW_REQUIRED', 'sources': [SS], 'verified_on': V, 'configuration': CFG},
     ])
 # Challans
@@ -101,7 +101,7 @@ C['half_yearly_return'] = dict(title='Half-yearly return working sheet (factorie
     confidence='UNVERIFIED', sources=[], verified_on=V, legal_review='State form and due date not verified.')
 # Payroll checks
 C['salary_variance'] = dict(title='Salary variance report', category='payroll', frequency='monthly', scope='company', builder='salary_variance', output='check', obligation='internal_control',
-    form='PeopleOS payroll check', legal_basis='Internal control (not a statutory obligation): month-on-month payroll review', due_text='Before payroll is approved',
+    form='HumIQ payroll check', legal_basis='Internal control (not a statutory obligation): month-on-month payroll review', due_text='Before payroll is approved',
     sources=[], verified_on=V, notes=['Reads the newest calculated run of each month, finalized or not, and says so: it is the one report on unfinalized payroll.'])
 C['joiners_leavers'] = dict(title='Joiners and leavers — statutory actions', category='payroll', frequency='monthly', scope='establishment', builder='joiners_leavers', source='people', output='check', obligation='internal_control',
     filing='EPFO and ESIC portals (registration of joiners; date of exit of leavers)', form='UAN / ESIC registration of joiners; date of exit of leavers',
@@ -140,7 +140,7 @@ C['gratuity_register'] = dict(code='ss', title='Gratuity eligibility and liabili
     threshold_basis='Code on Social Security, 2020 First Schedule, Chapter V: every factory, mine, oilfield, plantation, port and railway company, and every shop or establishment in which ten or more employees are or were employed on any day of the preceding twelve months; s.1(8): coverage continues when the number later falls (India Code text, as on 21 Nov 2025; checked 2026-10-27)', threshold_confidence='OFFICIAL_PRIMARY_SOURCE_VERIFIED',
     output='register', obligation='statutory', form='No register prescribed; nominations in Form III, applications Form IV, employer notice Form V',
     legal_basis='Code on Social Security, 2020 Chapter V s.53–58; SS (Central) Rules, 2026 r.32–33', due_text='Paid by the 30th day after the application', confidence='OFFICIAL_SOURCE_PARTIALLY_VERIFIED', sources=[SS, ['Code on Social Security, 2020 (India Code, as on 21 Nov 2025): s.1(8), First Schedule', 'https://www.indiacode.nic.in/bitstream/123456789/16823/1/aA2020-36.pdf']], verified_on='2026-10-27',
-    notes=['A liability and eligibility working register; the statute prescribes no register.', 'Coverage is decided as the First Schedule decides it (GratuityEntitlements::coverage): factories, mines and plantations whatever their size; others from ten employees on their busiest day, and once covered, always. Contract labour and others PeopleOS does not hold are not counted.'])
+    notes=['A liability and eligibility working register; the statute prescribes no register.', 'Coverage is decided as the First Schedule decides it (GratuityEntitlements::coverage): factories, mines and plantations whatever their size; others from ten employees on their busiest day, and once covered, always. Contract labour and others HumIQ does not hold are not counted.'])
 C['equal_remuneration'] = dict(title='Equal remuneration check', category='annual', frequency='yearly', basis='financial', scope='establishment', builder='equal_remuneration', output='check', obligation='internal_control',
     form='No form prescribed under the Code (earlier Form D of the Equal Remuneration Rules, 1976)', legal_basis='Code on Wages, 2019 s.3 (no discrimination on the ground of gender)', due_text='Review yearly',
     confidence='OFFICIAL_SOURCE_PARTIALLY_VERIFIED', sources=[WAGES], verified_on=V27)
@@ -176,7 +176,7 @@ C['accident_register'] = chk(title='Register of accidents and dangerous occurren
     due_text='Death forthwith; injuries preventing work for 48 hours or more within 12 hours after the 48 hours; dangerous occurrences within 12 hours', confidence='OFFICIAL_SOURCE_PARTIALLY_VERIFIED', sources=[OSH])
 C['contract_labour'] = chk(title='Contract labour: principal employer return and contractors\' half-yearly returns', frequency='half_yearly', basis='calendar', legal_basis='OSH Code, 2020 Chapter XI; OSH (Central) Rules, 2026 r.98(7) and (9)',
     form='Form XVIII (contractor, half-yearly); Form XVII Part III (principal employer, yearly)', due={'months_after': 1, 'day': 30}, due_text='contractor returns by 30 July and 30 January; principal employer by the end of February',
-    notes=['PeopleOS does not hold contract labour.'], confidence='OFFICIAL_SOURCE_PARTIALLY_VERIFIED', sources=[OSH])
+    notes=['HumIQ does not hold contract labour.'], confidence='OFFICIAL_SOURCE_PARTIALLY_VERIFIED', sources=[OSH])
 C['vacancy_reporting'] = chk(title='Vacancy reporting to the Career Centre', frequency='event', legal_basis='Code on Social Security, 2020 Chapter XIII; SS (Central) Rules, 2026 r.56(3)–(4)', form='Form XXV',
     due_text='15 days (regional) or 40 days (central) before the last date for applications, from the date the appropriate government notifies', confidence='OFFICIAL_SOURCE_PARTIALLY_VERIFIED', sources=[SS])
 C['gratuity_nominations'] = chk(title='Gratuity nominations', frequency='event', legal_basis='Code on Social Security, 2020 s.55; SS (Central) Rules, 2026 r.32', form='Form III',
@@ -253,5 +253,5 @@ _insert('employee_register', [_variant(st, d[0], d[1], d[2], d[3], d[6]) for st,
 _insert('wage_register', [_variant(st, d[0], d[1], d[2], d[4], d[6]) for st, d in WAGES_RULES.items()])
 _insert('muster_roll', [_variant(st, d[0], d[1], d[2], d[5], d[6] if 'not cited' not in d[5] else 'Form XIII is appended to the rules but no rule cites it.') for st, d in WAGES_RULES.items()])
 _insert('leave_register', [_variant(st, d[0], d[1], d[2], d[3], d[5]) for st, d in OSH_RULES.items()])
-_insert('annual_return', [_variant(st, d[0], d[1], d[2], d[4], d[5], note='Due date and form from the state\'s rules; PeopleOS\'s due date follows the central return.') for st, d in OSH_RULES.items()])
+_insert('annual_return', [_variant(st, d[0], d[1], d[2], d[4], d[5], note='Due date and form from the state\'s rules; HumIQ\'s due date follows the central return.') for st, d in OSH_RULES.items()])
 _insert('maternity_register', [_variant(st, d[0], d[1], d[2], d[3]) for st, d in SS_RULES.items()])

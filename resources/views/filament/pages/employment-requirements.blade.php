@@ -65,7 +65,7 @@
                     This organisation has more than {{ number_format(app(\App\Domain\Employment\Requirements\EmploymentRequirementsPreflight::class)->threshold()) }} people,
                     so the pre-flight reads them on the queue. Asked {{ $run->created_at?->diffForHumans() }}{{ $run->requester ? ' by '.$run->requester->name : '' }}.
                     @if ($run->isOpen() && $run->progress() !== null) {{ number_format($run->processed) }} of {{ number_format($run->total) }} people read ({{ $run->progress() }}%). @endif
-                    @if ($run->status === 'completed' && ! $report) It no longer matches the policy, the companies it reaches or their own values, or it is older than {{ (int) config('peopleos.employment_requirements.preflight_evidence_hours', 24) }} hours: run it again before switching to Block. @endif
+                    @if ($run->status === 'completed' && ! $report) It no longer matches the policy, the companies it reaches or their own values, or it is older than {{ (int) config('humiq.employment_requirements.preflight_evidence_hours', 24) }} hours: run it again before switching to Block. @endif
                 </p>
                 @if ($run->isOpen() && $run->progress() !== null)
                     <div class="mt-2 h-2 rounded-full bg-gray-100 dark:bg-white/10" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $run->progress() }}" aria-label="Pre-flight progress">

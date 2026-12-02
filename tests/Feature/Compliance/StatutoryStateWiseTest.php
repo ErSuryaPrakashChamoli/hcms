@@ -53,7 +53,7 @@ it('knows which states levy professional tax and LWF, including Odisha\'s repeal
         ->and($levies->options()['KA'])->toBe('Karnataka — PT and LWF');
 
     // 20 states and UTs levy PT on salaries (Odisha's repealed), 16 have a payroll LWF.
-    $codes = array_keys((array) config('peopleos.compliance.states'));
+    $codes = array_keys((array) config('humiq.compliance.states'));
     expect(collect($codes)->filter(fn ($c) => $levies->pt($c))->count())->toBe(20)
         ->and(collect($codes)->filter(fn ($c) => $levies->lwf($c))->count())->toBe(16);
 });

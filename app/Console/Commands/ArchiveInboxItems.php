@@ -16,7 +16,7 @@ use Illuminate\Console\Command;
  */
 class ArchiveInboxItems extends Command
 {
-    protected $signature = 'peopleos:inbox:archive {--tenant=}';
+    protected $signature = 'humiq:inbox:archive {--tenant=}';
 
     protected $description = 'Archive Approval Center items waiting longer than each tenant\'s archive period (automatic archiving)';
 

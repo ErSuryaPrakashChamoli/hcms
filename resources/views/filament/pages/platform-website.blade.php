@@ -175,7 +175,7 @@
                         </div>
                         <div class="pos-site-signin-form">
                             @if ($s['notice_enabled'] ?? false)<p class="pos-site-signin-notice" data-tone="{{ $s['notice_tone'] ?? 'info' }}">{{ $s['notice_text'] ?? '' }}</p>@endif
-                            <p class="pos-site-row-title">Sign in to PeopleOS</p>
+                            <p class="pos-site-row-title">Sign in to HumIQ</p>
                             <span class="pos-site-signin-field"></span><span class="pos-site-signin-field"></span><span class="pos-site-signin-button"></span>
                             <p class="pos-site-row-meta">
                                 {{ filled($s['help_url'] ?? null) ? ($s['help_label'] ?: 'Help').' → '.$s['help_url'] : 'No help link' }}
@@ -183,7 +183,7 @@
                             </p>
                         </div>
                     </div>
-                    <p class="pos-site-note">This is the PeopleOS sign-in page. A browser that remembers an organisation shows that organisation's own branding instead (each organisation sets it in Setup → Core HR → Sign-in page); the notice and the help and app links show on both.</p>
+                    <p class="pos-site-note">This is the HumIQ sign-in page. A browser that remembers an organisation shows that organisation's own branding instead (each organisation sets it in Setup → Core HR → Sign-in page); the notice and the help and app links show on both.</p>
                 @elseif ($area === 'site')
                     @php($site = $draft->section('site'))
                     <dl class="pos-site-facts">
@@ -192,8 +192,8 @@
                         <div><dt>Tagline</dt><dd>{{ $site['tagline'] ?: '—' }}</dd></div>
                         <div><dt>Sales e-mail</dt><dd>{{ $site['contact_email'] ?: '—' }}</dd></div>
                         <div><dt>Sales phone</dt><dd>{{ $site['contact_phone'] ?: '—' }}</dd></div>
-                        <div><dt>Logo</dt><dd>{{ ($m = app(\App\Domain\Website\Services\MediaLibrary::class)->find($site['logo'] ?? null)) ? $m->title : 'PeopleOS monogram and name' }}</dd></div>
-                        <div><dt>Favicon</dt><dd>{{ ($m = app(\App\Domain\Website\Services\MediaLibrary::class)->find($site['favicon'] ?? null)) ? $m->title : 'PeopleOS mark' }}</dd></div>
+                        <div><dt>Logo</dt><dd>{{ ($m = app(\App\Domain\Website\Services\MediaLibrary::class)->find($site['logo'] ?? null)) ? $m->title : 'HumIQ monogram and name' }}</dd></div>
+                        <div><dt>Favicon</dt><dd>{{ ($m = app(\App\Domain\Website\Services\MediaLibrary::class)->find($site['favicon'] ?? null)) ? $m->title : 'HumIQ mark' }}</dd></div>
                         <div><dt>Page not found</dt><dd>{{ $site['not_found_title'] ?: '—' }}</dd></div>
                     </dl>
                 @elseif ($area === 'legal')

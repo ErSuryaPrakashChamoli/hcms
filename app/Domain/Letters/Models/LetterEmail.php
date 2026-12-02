@@ -37,7 +37,7 @@ class LetterEmail extends Model implements MailEnvelope
 
     public function auditSensitiveAttributes(): array
     {
-        return [...config('peopleos.audit.sensitive_attributes', []), 'recipients', 'cc', 'bcc'];
+        return [...config('humiq.audit.sensitive_attributes', []), 'recipients', 'cc', 'bcc'];
     }
 
     public function letter(): BelongsTo

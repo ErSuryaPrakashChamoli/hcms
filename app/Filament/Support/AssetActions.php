@@ -30,7 +30,7 @@ final class AssetActions
     {
         $assign = fn (Asset $record) => auth()->user()->can('assign', $record);
         $manage = fn () => auth()->user()->can('asset.manage');
-        $conditions = config('peopleos.assets.conditions');
+        $conditions = config('humiq.assets.conditions');
 
         return [
             Action::make('assign')->label('Assign')->icon(Heroicon::OutlinedUserPlus)->color('primary')
@@ -95,7 +95,7 @@ final class AssetActions
                 ->visible(fn (Asset $record) => in_array($record->status, ['in_stock', 'retired', 'in_repair', 'lost'], true) && $manage())
                 ->requiresConfirmation()
                 ->schema([
-                    Select::make('method')->options(config('peopleos.assets.disposal_methods'))->required(),
+                    Select::make('method')->options(config('humiq.assets.disposal_methods'))->required(),
                     DatePicker::make('disposed_on')->native(false)->default(now())->required(),
                     TextInput::make('value')->numeric()->minValue(0)->label('Realised value'),
                     TextInput::make('reference')->maxLength(255)->placeholder('Invoice / gate pass'),

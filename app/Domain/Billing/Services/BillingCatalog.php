@@ -216,7 +216,7 @@ final class BillingCatalog
     }
 
     /**
-     * What PeopleOS costs in a market on a day: every priced plan version with the version on sale (for a future
+     * What HumIQ costs in a market on a day: every priced plan version with the version on sale (for a future
      * pricing page; no page is built in SaaS.7).
      *
      * @return Collection<int, array{price: PlanPrice, version: PlanPriceVersion, amount: Money}>

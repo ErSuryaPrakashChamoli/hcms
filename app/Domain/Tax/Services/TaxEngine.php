@@ -120,7 +120,7 @@ final class TaxEngine
     }
 
     /**
-     * What PeopleOS can honestly say about a country today; never "supported" (that needs approval outside software):
+     * What HumIQ can honestly say about a country today; never "supported" (that needs approval outside software):
      * configured when a verified rule of its regime is in force for it, pending tax review when the determination
      * exists but no rule is verified, not supported otherwise.
      */
@@ -270,7 +270,7 @@ final class TaxEngine
                     $expected = (bool) $expected;
                     break;
                 default:
-                    $fail(TaxUnavailableException::TAX_CONFIGURATION_MISSING, "the condition \"{$key}\" cannot be evaluated by this version of PeopleOS.");
+                    $fail(TaxUnavailableException::TAX_CONFIGURATION_MISSING, "the condition \"{$key}\" cannot be evaluated by this version of HumIQ.");
             }
             $met[$key] ??= $expected;
         }

@@ -69,7 +69,7 @@
             @forelse ($day['regularisations'] as $ar)
                 <div class="pos-cal-sheet-row">
                     <span class="min-w-0">
-                        <strong>{{ config("peopleos.attendance.regularisation_types.{$ar->type}", $ar->type) }}</strong>
+                        <strong>{{ config("humiq.attendance.regularisation_types.{$ar->type}", $ar->type) }}</strong>
                         <span>
                             @if ($ar->requested_in || $ar->requested_out)
                                 In {{ $ar->requested_in?->setTimezone(config('app.timezone'))->format('H:i') ?? '–' }}, out {{ $ar->requested_out?->setTimezone(config('app.timezone'))->format('H:i') ?? '–' }} ·

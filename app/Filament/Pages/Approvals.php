@@ -105,7 +105,7 @@ class Approvals extends Page
         return ucfirst(implode(' · ', $parts)).'. Most urgent first; the context comes with each decision.'.$more;
     }
 
-    /** UX.15: PeopleOS Intelligence for the queue (contextual, sourced, gated by the AI policy). */
+    /** UX.15: HumIQ Intelligence for the queue (contextual, sourced, gated by the AI policy). */
     #[Computed]
     public function intelligence(): ?array
     {

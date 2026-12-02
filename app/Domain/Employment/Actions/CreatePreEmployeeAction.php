@@ -21,7 +21,7 @@ use InvalidArgumentException;
 
 /**
  * RMS hand-over (§89): offer accepted -> pre-employee -> preboarding. Positions are given by
- * codes so the recruitment system never needs PeopleOS ids. Idempotent on external_reference.
+ * codes so the recruitment system never needs HumIQ ids. Idempotent on external_reference.
  */
 final class CreatePreEmployeeAction
 {

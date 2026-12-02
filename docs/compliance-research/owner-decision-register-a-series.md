@@ -42,12 +42,12 @@ in the database.
 - **Software today.** Deducts the old ₹20 / ₹40 each December. The new version exists but is switched off.
 - **Evidence.** Official: Karnataka Act 05 of 2025, and the law department's dated history of the rates. Act 05 of
   2026 widens coverage to ten or more persons from 7 Jan 2026.
-- **Legal uncertainty.** None on the rates. PeopleOS does not check the ten-person coverage test.
+- **Legal uncertainty.** None on the rates. HumIQ does not check the ten-person coverage test.
 - **Options.**
   - Switch on, and correct the start date (recommended).
   - Switch on only.
   - Wait.
-- **If accepted.** The December 2026 deduction is right. If PeopleOS ran December 2025, that year was underpaid by
+- **If accepted.** The December 2026 deduction is right. If HumIQ ran December 2025, that year was underpaid by
   ₹30 / ₹60 per person, and arrears may be due.
 - **If rejected.** Underpayment continues.
 - **Work.** Data only, plus tests.
@@ -138,7 +138,7 @@ in the database.
 - **Legal uncertainty.** Yes: B1–B3. B2 decides most amounts. At ₹7,000 the bonus can be about a third of what the
   minimum-wage ceiling gives.
 - **Options.**
-  - (a) Obtain S.O. 4711(E), get counsel's answers, hold minimum wages in PeopleOS, then switch on (recommended).
+  - (a) Obtain S.O. 4711(E), get counsel's answers, hold minimum wages in HumIQ, then switch on (recommended).
   - (b) Switch on the old Act's version only.
   - (c) Keep everything provisional (what happens now).
 - **If accepted.** Decisive bonus figures.
@@ -208,11 +208,11 @@ in the database.
   - (a) Confirm with the department, and (b) prepare an inactive version now (recommended).
   - (c) Wait.
 - **If accepted.** Ready either way.
-- **If rejected.** If the tax revives, PeopleOS under-deducts from the date it revives.
+- **If rejected.** If the tax revives, HumIQ under-deducts from the date it revives.
 - **Work.** Data only (an inactive version).
 - **Deadline.** About 3 Nov 2026. This is calculated; the constitutional text could not be re-read today because
   India Code timed out.
-- **Consequence of delay.** If the Ordinance ceases around 3 Nov 2026 without the Repeal Act in force and the tax revives, PeopleOS under-deducts from that date, with no version ready.
+- **Consequence of delay.** If the Ordinance ceases around 3 Nov 2026 without the Repeal Act in force and the tax revives, HumIQ under-deducts from that date, with no version ready.
 - **Evidence still needed.** Assent, Act number and Gazette publication of the Odisha Repeal Act (Law or Commercial Tax Department); the text of Art. 213(2)(a) on an official host; counsel on what follows if the Ordinance ceases first.
 - **Qualified legal reviewer needed to resolve it?** Yes.
 ## A9 — Tamil Nadu labour welfare fund: which month
@@ -273,9 +273,9 @@ in the database.
   - All at once.
   - None.
 - **If accepted.** Deductions start once each version is verified.
-- **If rejected.** Employers there get no deduction from PeopleOS.
+- **If rejected.** Employers there get no deduction from HumIQ.
 - **Work.** Data. States that collect yearly or quarterly need an engine change.
 - **Deadline.** None set; the gap is ongoing.
-- **Consequence of delay.** Employers in the eleven states keep getting no deduction from PeopleOS and must compute it by hand.
+- **Consequence of delay.** Employers in the eleven states keep getting no deduction from HumIQ and must compute it by hand.
 - **Evidence still needed.** Each state's Act and rates on an official host; Punjab's income test; Meghalaya's conflicting sources.
 - **Qualified legal reviewer needed to resolve it?** Yes for Punjab and Meghalaya.

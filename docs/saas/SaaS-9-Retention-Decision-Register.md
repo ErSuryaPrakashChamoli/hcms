@@ -37,7 +37,7 @@ confirmation.
 |---|---|---|---|---|---|---|
 | L1 | CGST Act 2017, s.36 | "shall retain them until the expiry of seventy-two months from the due date of furnishing of annual return for the year pertaining to such accounts and records" (+ proviso: one year after final disposal of an appeal, proceeding or investigation) | 72 months from the annual return's due date | Every registered person (Markedge, for its own accounts) | taxinformation.cbic.gov.in (CGST Act, chapter 8, s.36) | Verified (official text read) |
 | L2 | Income-tax Rules 2026 (G.S.R. 198(E), under the Income-tax Act 2025), r.46(9) | "shall be kept and maintained for a period of seven tax years from the end of the relevant tax year" | 7 tax years from the end of the tax year | Persons required to keep books (Markedge; employers for their own books) | incometax.gov.in: notified Income-tax Rules 2026 | Verified (official text read) |
-| L2a | Income-tax Rules 2026, r.46(8) | books in electronic mode "shall remain accessible in India at all times, and the backup … shall be kept on a daily basis in servers physically located in India" | — | Same | Same | Verified. **Hosting implication for the lawyers** if PeopleOS holds books of account |
+| L2a | Income-tax Rules 2026, r.46(8) | books in electronic mode "shall remain accessible in India at all times, and the backup … shall be kept on a daily basis in servers physically located in India" | — | Same | Same | Verified. **Hosting implication for the lawyers** if HumIQ holds books of account |
 | L3 | Code on Wages (Central) Rules 2026 (G.S.R. 343(E), 8 May 2026), r.51(4) | "The registers maintained under these rules shall be preserved for a period of five years after the date of last entry made therein." | 5 years after the last entry | The employer, where the Central Government is the appropriate government. State rules govern most private employers; **not researched** | labour.gov.in: G.S.R. 343(E) | Verified (official text read) |
 | L4 | Social Security (Central) Rules 2026 (G.S.R. 344(E), 8 May 2026), r.53(1)(e) | "all the registers and other records shall be preserved in original for a period of five calendar years from the date of last entry made therein" | 5 calendar years from the last entry | The employer | labour.gov.in: G.S.R. 344(E) | Verified (official text read) |
 | L5 | Digital Personal Data Protection Act 2023, s.8(7) | "A Data Fiduciary shall, unless retention is necessary for compliance with any law for the time being in force,— (a) erase personal data … (b) cause its Data Processor to erase any personal data …" | Erase when the purpose is no longer served or on withdrawal of consent | The customer (data fiduciary), which must make Markedge (processor) erase | meity.gov.in: DPDP Act 2023 | Text verified. **When s.8 starts applying was not verified** |
@@ -118,10 +118,10 @@ The same entries apply in every jurisdiction today: `IN` and `*` are both unconf
 
 | Copy | Handling today | Status in a deletion |
 |---|---|---|
-| Export packages | Deleted after 7 days (`PEOPLEOS_EXPORT_EXPIRY_DAYS`), and removed by the deletion itself if still stored. The record, checksums and manifest are kept | Listed in the certificate (`export_packages_removed`) |
+| Export packages | Deleted after 7 days (`HUMIQ_EXPORT_EXPIRY_DAYS`), and removed by the deletion itself if still stored. The record, checksums and manifest are kept | Listed in the certificate (`export_packages_removed`) |
 | Warehouse snapshots | A deletable category (`warehouse_exports`); the purge keeps a configurable window (`warehouse.retention_days`, default 30) and respects holds | Deleted with the tenant when eligible |
-| Database backups | Outside PeopleOS (35 daily and 12 monthly targets in the DR runbook) | External copy: `PENDING` until an operator records `REQUESTED` / `RETENTION_REQUIRED` (with a date) / `FAILED` / `CONFIRMED` |
-| File storage backups and replicas | Outside PeopleOS | External copy, as above |
+| Database backups | Outside HumIQ (35 daily and 12 monthly targets in the DR runbook) | External copy: `PENDING` until an operator records `REQUESTED` / `RETENTION_REQUIRED` (with a date) / `FAILED` / `CONFIRMED` |
+| File storage backups and replicas | Outside HumIQ | External copy, as above |
 | Integration systems, webhook receivers, payment provider, delivered e-mail | Third parties | External copies; never claimed deleted until confirmed |
 
 ## 3. Decisions you must provide or approve
@@ -134,9 +134,9 @@ Facts are in §1. Everything below is a decision, and none is made for you.
 | D8-2 | Whether Markedge keeps anything **on the customer's behalf** for its statutory periods | payroll, attendance, statutory, tax / IN | L3 5 years, L4 5 calendar years, L2 7 tax years (employer's duty) | Contractual (C), per customer, if offered | No contract terms | No change | Not affected |
 | D8-3 | Markedge's own records (B for its records; SaaS.7 B-16) | invoices, payments, billing, subscriptions / IN | L1 72 months from the annual return due date; L2 7 tax years; L6 8 financial years (to confirm) | Owner and accountant | Always retained by the deletion engine | No deletion schedule for Markedge's own records | Never deleted with a tenant |
 | D8-4 | Audit trail after exit | audit / all | None identified | Owner | Not configured | Chain retained | Blocked |
-| D8-5 | Backup retention and the evidence that a deleted tenant has aged out of backups | external copies | None identified | Confirm the DR targets (35 daily, 12 monthly) and how ageing out is proven | DR targets documented; production backups not verified | A deletion can never be shown complete outside PeopleOS | Certificates stay "not complete including external copies" |
+| D8-5 | Backup retention and the evidence that a deleted tenant has aged out of backups | external copies | None identified | Confirm the DR targets (35 daily, 12 monthly) and how ageing out is proven | DR targets documented; production backups not verified | A deletion can never be shown complete outside HumIQ | Certificates stay "not complete including external copies" |
 | D8-6 | Export package expiry | export packages | — | Confirm 7 days | 7 days default | — | — |
-| D8-7 | India-hosting of books (L2a) | hosting | L2a | Counsel | Unknown | Possible non-compliance if PeopleOS holds customers' books outside India | — |
+| D8-7 | India-hosting of books (L2a) | hosting | L2a | Counsel | Unknown | Possible non-compliance if HumIQ holds customers' books outside India | — |
 | D8-8 | State labour rules and non-India markets | all | Not researched | Commission advice | Unconfigured | Unconfigured stays safe | Blocked |
 
 **How to configure, once decided:** on the Retention policies page:

@@ -36,7 +36,7 @@ function sdHireAt(Company $company, Location $location, string $first, ?Employee
 beforeEach(function () {
     $this->travelTo('2026-09-21 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant('Tenant A');
     $this->tenantB = provisionTenant('Tenant B');
     actAsTenant($this->tenant);

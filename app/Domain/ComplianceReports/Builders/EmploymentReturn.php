@@ -45,7 +45,7 @@ final class EmploymentReturn extends Builder
         return [$this->sheet($context, ['date' => 'Employment on', 'category' => 'Category (skill)', 'men' => 'Men', 'women' => 'Women', 'others' => 'Transgender / not recorded', 'total' => 'Total'], $rows, [
             'message' => 'No employees at this establishment in the period.',
             'warnings' => $this->attributionGaps($employees),
-            'notes' => ['Form XXVI counts contract and outsourced workers and excludes part-time workers and apprentices: adjust these figures for workers PeopleOS does not hold. Persons with disability are reported separately on the form.'],
+            'notes' => ['Form XXVI counts contract and outsourced workers and excludes part-time workers and apprentices: adjust these figures for workers HumIQ does not hold. Persons with disability are reported separately on the form.'],
         ])];
     }
 }

@@ -63,7 +63,7 @@ function expLocationGroup(string $code, array $places, string $status = 'active'
 it('declares the expense module: capability, permissions, role templates, navigation, inventory and Setup centre', function () {
     expect(Capability::Expense->permissionPrefixes())->toBe(['expense'])
         ->and(Capability::Expense->commercial())->toBeTrue()
-        ->and(array_keys(config('peopleos.permissions.expense')))->toBe(['expense.view', 'expense.manage', 'expense.claim', 'expense.approve', 'expense.pay', 'expense.travel_desk']);
+        ->and(array_keys(config('humiq.permissions.expense')))->toBe(['expense.view', 'expense.manage', 'expense.claim', 'expense.approve', 'expense.pay', 'expense.travel_desk']);
 
     $keys = fn (string $slug) => Role::query()->where('slug', $slug)->firstOrFail()->permissions()->pluck('key')->filter(fn ($k) => str_starts_with($k, 'expense.'))->sort()->values()->all();
     expect($keys('employee'))->toBe(['expense.claim'])
@@ -82,8 +82,8 @@ it('declares the expense module: capability, permissions, role templates, naviga
 
     expect(ExpenseCategoryResource::getNavigationGroup())->toBe('Expense & travel')
         ->and(collect(filament()->getPanel('admin')->getNavigationGroups())->map(fn ($g) => $g->getLabel())->all())->toContain('Expense & travel')
-        ->and(config('peopleos_setup.modules.expense.policy_types'))->toBe(['expense', 'expense_advance'])
-        ->and(config('peopleos.custom_fields.entities'))->toHaveKeys(['expense_receipt', 'travel_request']);
+        ->and(config('humiq_setup.modules.expense.policy_types'))->toBe(['expense', 'expense_advance'])
+        ->and(config('humiq.custom_fields.entities'))->toHaveKeys(['expense_receipt', 'travel_request']);
 });
 
 it('seeds starter groups and the country\'s tax types (names only), and lets an organisation add missing ones', function () {

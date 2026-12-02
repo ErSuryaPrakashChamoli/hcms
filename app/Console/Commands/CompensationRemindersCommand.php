@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 
 class CompensationRemindersCommand extends Command
 {
-    protected $signature = 'peopleos:compensation:send-reminders {--tenant=} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
+    protected $signature = 'humiq:compensation:send-reminders {--tenant=} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
 
     protected $description = 'Remind reviewers, approvers and executors of compensation changes and cycles waiting for them (throttled)';
 

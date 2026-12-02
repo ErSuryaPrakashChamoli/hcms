@@ -11,7 +11,7 @@ use UnitEnum;
 
 /**
  * Workforce Intelligence (§94): aggregate attrition and capacity facts, and critical-skill coverage.
- * Phase 14: the per-employee attrition-risk score was retired. PeopleOS does not score, rank or predict
+ * Phase 14: the per-employee attrition-risk score was retired. HumIQ does not score, rank or predict
  * individuals (flight risk, promotion, termination).
  */
 class WorkforceIntelligence extends Page

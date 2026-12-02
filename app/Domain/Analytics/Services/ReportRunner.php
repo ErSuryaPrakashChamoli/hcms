@@ -53,7 +53,7 @@ final class ReportRunner
 
         // Phase 14: rows are streamed and filtered first, then capped. The cap used to apply before the
         // filters and silently dropped matching rows on large tenants; now a capped run says so.
-        $max = (int) config('peopleos.analytics.max_rows', 10000);
+        $max = (int) config('humiq.analytics.max_rows', 10000);
         $rows = collect();
         $truncated = false;
         $query = $dataset->query();
@@ -146,7 +146,7 @@ final class ReportRunner
      */
     private function unattendedFields(Dataset $dataset, array $definition): array
     {
-        $reviewed = config('peopleos.analytics.unattended_datasets.'.$dataset->key().'.fields');
+        $reviewed = config('humiq.analytics.unattended_datasets.'.$dataset->key().'.fields');
         if (! is_array($reviewed)) {
             throw new RuntimeException('The '.$dataset->label().' dataset is not available without a signed-in user.');
         }
@@ -208,7 +208,7 @@ final class ReportRunner
     /** @return array{0: Carbon, 1: Carbon} start and end of the financial year $offset years from the current one */
     private function financialYear(int $offset): array
     {
-        $startMonth = (int) config('peopleos.compliance.financial_year_start_month', 4);
+        $startMonth = (int) config('humiq.compliance.financial_year_start_month', 4);
         $start = now()->startOfMonth()->month($startMonth)->startOfDay();
         if ($start->gt(now())) {
             $start = $start->subYear();

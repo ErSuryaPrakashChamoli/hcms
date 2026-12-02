@@ -57,7 +57,7 @@ it('opens plans at once, about two months long, with any number of extensions, w
 
     expect($plan->status)->toBe('active')
         // Every status fits improvement_plans.status (varchar 16 on MySQL).
-        ->and(max(array_map('strlen', array_keys(config('peopleos.performance.pip_statuses')))))->toBeLessThanOrEqual(16)
+        ->and(max(array_map('strlen', array_keys(config('humiq.performance.pip_statuses')))))->toBeLessThanOrEqual(16)
         ->and($rules->defaultEnd($this->employee, '2026-09-21')->toDateString())->toBe('2026-11-21')
         ->and($rules->needsApproval($this->employee))->toBeFalse()->and($rules->maxExtensions($this->employee))->toBe(0);
     foreach (['2026-12-01', '2026-12-15', '2027-01-10'] as $end) {
@@ -97,7 +97,7 @@ it('takes the period, extensions, letters and checklists from the PIP policy', f
     // The letter questions offer the letter types they name.
     $field = collect(PolicySettingsSchema::flatFields('pip'))->firstWhere('key', 'activate_letter_template');
     expect((new ReflectionMethod(PolicySettingsSchema::class, 'options'))->invoke(null, $field))->toBe([$start->id => 'PIP_START'])
-        ->and(config('peopleos.letters.types'))->toHaveKeys(['pip', 'pip_outcome', 'performance']);
+        ->and(config('humiq.letters.types'))->toHaveKeys(['pip', 'pip_outcome', 'performance']);
 });
 
 it('waits for approval in the Approval Center before a plan starts, under a PIP policy that asks for it', function () {

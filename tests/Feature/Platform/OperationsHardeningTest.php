@@ -52,7 +52,7 @@ function scratchCommand(): Command
 {
     $command = new class extends Command
     {
-        protected $signature = 'peopleos:test-runner';
+        protected $signature = 'humiq:test-runner';
     };
     $command->setLaravel(app());
     $command->setOutput(new OutputStyle(new ArrayInput([]), new BufferedOutput));
@@ -70,14 +70,14 @@ it('answers liveness without dependencies and readiness with critical and warnin
         ->and($ready['checks']['database'])->toBe(['status' => 'ok', 'critical' => true])
         ->and(json_encode($ready))->not->toContain($this->tenant->slug)->not->toContain('detail');
 
-    Artisan::call('peopleos:scheduler:heartbeat');
-    config(['peopleos.health.token' => 'probe-token-123']);
+    Artisan::call('humiq:scheduler:heartbeat');
+    config(['humiq.health.token' => 'probe-token-123']);
     $detailed = $this->withHeaders(['X-Health-Token' => 'probe-token-123'])->get('/health/ready')->assertOk()->json();
     expect($detailed['checks']['scheduler']['status'])->toBe('ok')->and($detailed['checks']['queue']['detail'])->toHaveKey('pending');
     $this->flushHeaders();
 
     // A critical dependency down → 503 "down".
-    config(['peopleos.documents.disk' => 'no-such-disk']);
+    config(['humiq.documents.disk' => 'no-such-disk']);
     $this->get('/health/ready')->assertStatus(503)->assertJsonPath('status', 'down')->assertJsonPath('checks.storage.status', 'fail');
 });
 
@@ -198,10 +198,10 @@ it('isolates each tenant in scheduled runs, skips suspended tenants, and claims 
         ->and($ran)->toContain($second->id)->not->toContain($dormant->id);
 
     actAsTenant($this->tenant);
-    expect(Artisan::call('peopleos:lifecycle:reminders', ['--tenant' => $this->tenant->slug]))->toBe(0);
-    Artisan::call('peopleos:lifecycle:reminders', ['--tenant' => $this->tenant->slug]);
+    expect(Artisan::call('humiq:lifecycle:reminders', ['--tenant' => $this->tenant->slug]))->toBe(0);
+    Artisan::call('humiq:lifecycle:reminders', ['--tenant' => $this->tenant->slug]);
     expect(Artisan::output())->toContain('already swept today');
-    Artisan::call('peopleos:lifecycle:reminders', ['--tenant' => $this->tenant->slug, '--force' => true]);
+    Artisan::call('humiq:lifecycle:reminders', ['--tenant' => $this->tenant->slug, '--force' => true]);
     expect(Artisan::output())->not->toContain('already swept today');
 
     // Every tenant-iterating scheduled command goes through the runner; every entry is overlap- and server-guarded.
@@ -209,7 +209,7 @@ it('isolates each tenant in scheduled runs, skips suspended tenants, and claims 
     expect($events)->not->toBeEmpty();
     $inventory = file_get_contents(base_path('docs/operations/queue-and-scheduler.md'));
     foreach ($events as $event) {
-        preg_match('/(peopleos:[a-z:-]+)/', $event->command, $m);
+        preg_match('/(humiq:[a-z:-]+)/', $event->command, $m);
         expect($event->withoutOverlapping)->toBeTrue("{$m[1]} withoutOverlapping")->and($event->onOneServer)->toBeTrue("{$m[1]} onOneServer")
             ->and($inventory)->toContain('`'.$m[1].'`')
             ->and(array_key_exists($m[1], Artisan::all()))->toBeTrue();

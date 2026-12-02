@@ -43,7 +43,7 @@ require_once __DIR__.'/../../Payroll/PayrollTestHelpers.php';
 beforeEach(function () {
     $this->travelTo('2026-11-03 10:00:00'); // October 2026 has ended
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['*']);

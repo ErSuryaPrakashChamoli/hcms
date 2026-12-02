@@ -1,6 +1,6 @@
-# MARKEDGE PEOPLEOS — SAAS.13 FINAL RELEASE READINESS REPORT
+# MARKEDGE HUMIQ — SAAS.13 FINAL RELEASE READINESS REPORT
 
-Date: 10 October 2026. **For:** the owner of Markedge PeopleOS.
+Date: 10 October 2026. **For:** the owner of Markedge HumIQ.
 
 > **Conclusion: BLOCKED — RELEASE GATES OUTSTANDING.**
 >
@@ -41,7 +41,7 @@ Date: 10 October 2026. **For:** the owner of Markedge PeopleOS.
 
 ## 4. Credential remediation status
 
-- **Local (re-verified today, yes/no, value never displayed):** accepted by none of 19 PeopleOS databases, no MySQL
+- **Local (re-verified today, yes/no, value never displayed):** accepted by none of 19 HumIQ databases, no MySQL
   account (`root` by socket and TCP, `markedge_app`) and no `.env` value.
 - **External:** **not checked**. No authorised access to GitHub, e-mail, hosting or other applications exists. Those
   systems must be treated as potentially compromised until you confirm each one (action pack §1).

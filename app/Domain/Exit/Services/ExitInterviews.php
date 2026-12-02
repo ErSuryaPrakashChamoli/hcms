@@ -18,7 +18,7 @@ final class ExitInterviews
             throw new RuntimeException('The exit is not open.');
         }
         foreach ($data['ratings'] ?? [] as $dimension => $value) {
-            if (! array_key_exists($dimension, config('peopleos.exit.interview_dimensions')) || $value < 1 || $value > 5) {
+            if (! array_key_exists($dimension, config('humiq.exit.interview_dimensions')) || $value < 1 || $value > 5) {
                 throw new RuntimeException('Ratings are 1 to 5 on the defined dimensions.');
             }
         }
@@ -47,7 +47,7 @@ final class ExitInterviews
     {
         $interviews = ExitInterview::query()->where('status', 'submitted')->get();
         $byReason = [];
-        foreach (config('peopleos.exit.interview_reasons') as $key => $label) {
+        foreach (config('humiq.exit.interview_reasons') as $key => $label) {
             $byReason[$key] = ['employee' => 0, 'hr_inferred' => 0];
         }
         foreach ($interviews as $i) {
@@ -56,7 +56,7 @@ final class ExitInterviews
             }
         }
         $ratings = [];
-        foreach (array_keys(config('peopleos.exit.interview_dimensions')) as $dimension) {
+        foreach (array_keys(config('humiq.exit.interview_dimensions')) as $dimension) {
             $values = $interviews->where('source', 'employee')->map(fn ($i) => $i->ratings[$dimension] ?? null)->filter()->values();
             $ratings[$dimension] = $values->isEmpty() ? null : round($values->avg(), 2);
         }

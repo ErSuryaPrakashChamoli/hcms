@@ -22,7 +22,7 @@ Supporting documents:
 
 ## 1. Executive Summary
 
-PeopleOS can now answer, for any tenant, capability and business date: **"is this tenant entitled to this capability?"** The answer has an explicit state (`ALLOW`, `DENY`, `UNKNOWN`, `NOT_APPLICABLE`), a reason, the layer that produced it and the rows behind it.
+HumIQ can now answer, for any tenant, capability and business date: **"is this tenant entitled to this capability?"** The answer has an explicit state (`ALLOW`, `DENY`, `UNKNOWN`, `NOT_APPLICABLE`), a reason, the layer that produced it and the rows behind it.
 
 **Answering versus acting:**
 - The engine answers only. Thirteen business actions across payroll, attendance, leave, performance, learning, analytics, AI, the API, webhooks and the employee lifecycle record what the answer *would* have been.
@@ -79,7 +79,7 @@ flowchart LR
 | `EntitlementStateStore` | Request memo, cache, database | IMPLEMENTED |
 | `EntitlementConfiguration` | The only write path: configure, set, end, grant and revoke override | IMPLEMENTED |
 | `ShadowRecorder` | Buffered, deferred, gated, aggregated observations | IMPLEMENTED |
-| `EntitlementDiagnostics`, `peopleos:entitlements:explain`, `peopleos:entitlements:shadow-report`, Platform › Entitlements page | Operator diagnostics | IMPLEMENTED |
+| `EntitlementDiagnostics`, `humiq:entitlements:explain`, `humiq:entitlements:shadow-report`, Platform › Entitlements page | Operator diagnostics | IMPLEMENTED |
 | `BillableUnits::activeEmployees()` | The single commercial count of active employees (SaaS.1 §8.1) | IMPLEMENTED |
 
 **Authorisation is independent and untouched:**
@@ -213,7 +213,7 @@ Tenant-local dates are UNRESOLVED (§23).
 - **Buffer.** Each request or job counts its decisions in memory: one entry per tenant, day, capability, outcome, reason and surface.
 - **Deferred flush.** The buffer is flushed by Laravel `defer` after the HTTP response, at the end of a queued job or at the end of a command.
 - **Gate.** A cache gate lets at most one database write per entry per 10-minute window across all processes. The write is an upsert that adds this request's count, so the database sees roughly one write per distinct observation per 10 minutes, whatever the traffic.
-- **Exact rates.** `occurrences` is a lower bound. Exact rates belong to a metrics backend, which PeopleOS does not have yet (SaaS.1 G-OBS-1).
+- **Exact rates.** `occurrences` is a lower bound. Exact rates belong to a metrics backend, which HumIQ does not have yet (SaaS.1 G-OBS-1).
 
 **What is recorded:**
 - **Kept:** what would have been denied, for which tenant and capability, when (first and last seen), why (reason), from which layer (source and the last configuration or override id) and at which business action (surface).
@@ -260,8 +260,8 @@ Tenant-local dates are UNRESOLVED (§23).
 
 | Need | Where |
 |---|---|
-| What would have been denied? | Platform › Entitlements (shadow table, all tenants or one); `peopleos:entitlements:shadow-report --by-surface` |
-| Why did tenant X get Y? | `peopleos:entitlements:explain {tenant} {capability} --at=YYYY-MM-DD`; the page's decision table (source and row id per capability) |
+| What would have been denied? | Platform › Entitlements (shadow table, all tenants or one); `humiq:entitlements:shadow-report --by-surface` |
+| Why did tenant X get Y? | `humiq:entitlements:explain {tenant} {capability} --at=YYYY-MM-DD`; the page's decision table (source and row id per capability) |
 | Rates (`entitlement.allow` / `deny` / `unknown`) | `entitlement_shadow_observations` summed by outcome (lower bounds) |
 | Failures | Structured warnings (`entitlements.*`) |
 
@@ -415,7 +415,7 @@ The UX.18 query-count guards and the MySQL scale test pass unchanged.
 
 ## 21. Browser/UX Validation
 
-**What changed in the UI:** one platform-only page (Platform › Entitlements), built with existing Filament components and the PeopleOS theme. Tenant users never see it, and no tenant navigation changed.
+**What changed in the UI:** one platform-only page (Platform › Entitlements), built with existing Filament components and the HumIQ theme. Tenant users never see it, and no tenant navigation changed.
 
 **How it was validated:** by HTTP and Livewire tests (render as operator, 403 for tenant users, actions through the page).
 
@@ -443,7 +443,7 @@ The UX.18 query-count guards and the MySQL scale test pass unchanged.
 |---|---|---|
 | D-1 / D-13 / D-14 / D-16 (SaaS.1) | Packaging, billable unit, seats, limit modes | The catalogue is ready, but which capabilities form which plan, and every limit value, are undecided. SaaS.3 configures nothing by default |
 | D-4 (SaaS.1) | Trials | Trial expiry is subscription state, not an entitlement; not built |
-| New: tenant-local business dates | Should "1 April" mean 1 April in the tenant's time zone? | Today UTC, consistent with every effective-dated record in PeopleOS |
+| New: tenant-local business dates | Should "1 April" mean 1 April in the tenant's time zone? | Today UTC, consistent with every effective-dated record in HumIQ |
 | New: operator roles for commercial configuration | Who at Markedge may grant overrides, and above what threshold a second approver is needed | Today any platform operator, reasoned and audited |
 | New: what an unconfigured tenant becomes at enforcement time | Proposed ADR-0026 suggests a "Legacy" plan equal to today's behaviour | Not decided here; tenants stay UNKNOWN |
 | ADR-0017 | Platform-owned commercial records | Kept open for billing; not used for entitlements (ADR-0027) |

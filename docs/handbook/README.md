@@ -1,9 +1,9 @@
-# PeopleOS Customer Handbook — build
+# HumIQ Customer Handbook — build
 
 | File | What it is |
 |---|---|
-| `PeopleOS-Customer-Handbook.pdf` | The consolidated handbook (A4): cover, contents with page numbers, all chapters, screenshots and flowcharts, PDF bookmarks. Sized for sharing (screenshots as JPEG at 1280 px); `--tagged` also builds an accessibility-tagged copy |
-| `PeopleOS-Customer-Handbook.html` | The same handbook for a browser. It loads screenshots from `../assets/screenshots/`, so keep the `docs` folder structure when you share it |
+| `HumIQ-Customer-Handbook.pdf` | The consolidated handbook (A4): cover, contents with page numbers, all chapters, screenshots and flowcharts, PDF bookmarks. Sized for sharing (screenshots as JPEG at 1280 px); `--tagged` also builds an accessibility-tagged copy |
+| `HumIQ-Customer-Handbook.html` | The same handbook for a browser. It loads screenshots from `../assets/screenshots/`, so keep the `docs` folder structure when you share it |
 | `tools/` | The build (`build.mjs`, `handbook.css`) and the screenshot capture scripts (`screenshots/`) |
 
 The Markdown chapters in `../customer-guide/` are the source. Never edit the HTML or PDF by hand.
@@ -27,7 +27,7 @@ The build:
    `../customer-guide/08-workflow-diagrams.md` (all flowcharts with their sources);
 3. converts Markdown to HTML (figures and captions, numbered per chapter; status badges; callouts; internal links
    between chapters become in-document links);
-4. writes `PeopleOS-Customer-Handbook.html`;
+4. writes `HumIQ-Customer-Handbook.html`;
 5. prints the PDF with Chromium twice: the first pass finds the page of every heading, the second writes the page
    numbers into the contents.
 
@@ -46,7 +46,7 @@ DB_DATABASE=hcm_docs_showcase php artisan migrate --force
 DB_DATABASE=hcm_docs_showcase php artisan db:seed --class=UxShowcaseSeeder --force
 
 # 2. serve it on its own port, with the array cache (so the sign-in limiter does not throttle the personas)
-DB_DATABASE=hcm_docs_showcase CACHE_STORE=array SESSION_COOKIE=peopleos_docs_session \
+DB_DATABASE=hcm_docs_showcase CACHE_STORE=array SESSION_COOKIE=humiq_docs_session \
   php artisan serve --host=127.0.0.1 --port=8097
 
 # 3. run the capture script of the area you changed (screenshots are written to docs/assets/screenshots)
@@ -55,10 +55,18 @@ node docs/handbook/tools/screenshots/time.mjs
 
 - `screenshots/lib.mjs` signs the showcase personas in (the seeder's fixture password, valid on `*_showcase`
   databases only), captures at 1440 × 900 with 1.5× pixel density, and draws numbered callouts on real elements.
-- The Tenant Super Admin persona (`admin@demo.local`) has no password after seeding; set one on the disposable database
-  only if you need the Data export screen.
-- Scripts that create example records (`org/e.mjs`, `org/f.mjs`, `ppl-*`) were run once; they are kept for reference.
-- After a re-capture, look at every image, then rebuild the handbook.
+- The Tenant Super Admin persona (`admin@demo.local`) does not use the fixture password. `adm.mjs` and `org/i.mjs`
+  (through `org.mjs`) need `--password-file=<path>`: a file holding that user's password on the disposable database.
+  The password is read from the file, never printed and never shown in a screenshot.
+- Each script writes the handbook's final file names and can capture single images (for example `node ws.mjs 07 11`,
+  `node pay.mjs 04`, `node ppl-b.mjs 09,10`, `node time.mjs self`). Forms are opened, filled and cancelled.
+- Example records: on a freshly seeded database, run `node org.mjs --create` once (scenario EX-GROWTH, plan EX-FY27
+  with one line, position EX-DATA-01) and `node svc.mjs seed` once (a draft survey and one anonymous feedback item);
+  after that, both scripts are read-only. `ppl-c.mjs` stages an employee import from `ppl-import-example.csv` only when
+  Markedge has switched employee import on for the organisation; otherwise it captures **Admin › Data import**.
+- SQLite allows one writer at a time: serve the disposable database with a single PHP worker, or pages can fail with
+  "database is locked".
+- After a re-capture, look at every image (and search the images for error pages), then rebuild the handbook.
 
 ## Where things are
 

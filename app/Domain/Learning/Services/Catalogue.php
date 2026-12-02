@@ -60,7 +60,7 @@ final class Catalogue
     public function publish(Course $course, ?User $actor = null, CarbonInterface|string|null $effectiveFrom = null): CourseVersion
     {
         $actor ??= auth()->user();
-        if (config('peopleos.learning.require_catalogue_approval', true) && $course->status !== 'approved') {
+        if (config('humiq.learning.require_catalogue_approval', true) && $course->status !== 'approved') {
             throw new RuntimeException('This course must be approved by a second person (learning.publish) before it is published.');
         }
         if ($course->status === 'archived' || $course->status === 'retired') {

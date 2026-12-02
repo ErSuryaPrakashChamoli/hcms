@@ -41,9 +41,9 @@ class OnboardingRelationManager extends RelationManager
         return $table
             ->heading($plan ? sprintf('%s · %d%% complete · %s', $plan->template?->name ?? 'Onboarding', $plan->progress, OnboardingTask::STATUSES[$plan->status] ?? ucfirst($plan->status)) : 'No onboarding plan yet')
             ->columns([
-                TextColumn::make('phase')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.onboarding.phases.{$state}.label", $state)),
+                TextColumn::make('phase')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.onboarding.phases.{$state}.label", $state)),
                 TextColumn::make('title')->weight('medium')->description(fn (OnboardingTask $record) => $record->description)->wrap(),
-                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("peopleos.onboarding.item_types.{$state}", $state)),
+                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("humiq.onboarding.item_types.{$state}", $state)),
                 TextColumn::make('owner')->label('Owner')->state(fn (OnboardingTask $record) => $record->ownerLabel()),
                 TextColumn::make('due_on')->date()->placeholder('—')->color(fn (OnboardingTask $record) => $record->isOverdue() ? 'danger' : null)->sortable(),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {

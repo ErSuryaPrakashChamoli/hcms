@@ -45,7 +45,7 @@ interface PaymentProvider
     /** @param  array<string, list<string|null>>  $headers  @throws WebhookRejectedException */
     public function verifyWebhook(string $rawBody, array $headers): VerifiedProviderEvent;
 
-    /** Null when the event is not about a payment PeopleOS handles (it is then ignored). */
+    /** Null when the event is not about a payment HumIQ handles (it is then ignored). */
     public function interpret(VerifiedProviderEvent $event): ?ProviderPaymentUpdate;
 
     /** Whether refunds are made through the provider (otherwise an operator records the bank transfer). */

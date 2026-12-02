@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  * - every nominee is one of the person's own family members, at most once per benefit;
  * - each share is more than 0 and at most 100, with two decimals; the shares total exactly 100 (or there are none: the
  *   benefit's nominations are removed);
- * - a minor nominee (younger than peopleos.people.nominee_majority_age on the family member's date of birth) needs the
+ * - a minor nominee (younger than humiq.people.nominee_majority_age on the family member's date of birth) needs the
  *   guardian's name and relation.
  *
  * Needs employee.update within organisation scope (a self-service change passes through ProfileChanges and its grant);

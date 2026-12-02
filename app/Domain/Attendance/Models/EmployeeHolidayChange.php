@@ -77,7 +77,7 @@ class EmployeeHolidayChange extends Model
             return 'Restricted holiday';
         }
 
-        return (string) config("peopleos.attendance.holiday_types.{$this->holiday_type}", ucfirst((string) $this->holiday_type));
+        return (string) config("humiq.attendance.holiday_types.{$this->holiday_type}", ucfirst((string) $this->holiday_type));
     }
 
     /**

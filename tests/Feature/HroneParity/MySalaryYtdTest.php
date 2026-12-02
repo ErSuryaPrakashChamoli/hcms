@@ -41,8 +41,8 @@ beforeEach(function () {
     $this->actingAs($this->hr);
     Filament::getPanel('admin')->boot();
     $this->company = payrollCompany();
-    $this->employee = salariedEmployee(600000, config('peopleos.roles.employee.permissions'), from: '2025-04-01');
-    $this->colleague = salariedEmployee(900000, config('peopleos.roles.employee.permissions'), from: '2025-04-01');
+    $this->employee = salariedEmployee(600000, config('humiq.roles.employee.permissions'), from: '2025-04-01');
+    $this->colleague = salariedEmployee(900000, config('humiq.roles.employee.permissions'), from: '2025-04-01');
     foreach ([$this->employee, $this->colleague] as $i => $e) {
         EmployeeStatutoryDetail::query()->updateOrCreate(['employee_id' => $e->id], ['pan' => 'ABCDE123'.$i.'F', 'pf_applicable' => true, 'esic_applicable' => true]);
         EmployeeBankAccount::create(['employee_id' => $e->id, 'account_holder_name' => 'X', 'bank_name' => 'HDFC', 'account_number' => '12345678'.$i, 'ifsc' => 'HDFC0000001', 'is_primary' => true]);
@@ -210,7 +210,7 @@ it('shows the employee their own year with the header, tabs, grid and empty stat
     $page->mountAction('how', ['row' => 'earning|BASIC'])->assertMountedActionModalSee(['ctc_monthly * 0.40', 'Dividing factor', 'Prorated on paid days']);
 
     // Someone without finalized pay this year.
-    $newcomer = salariedEmployee(300000, config('peopleos.roles.employee.permissions'), from: '2026-11-01');
+    $newcomer = salariedEmployee(300000, config('humiq.roles.employee.permissions'), from: '2026-11-01');
     $this->actingAs($newcomer->user);
     Livewire::test(MySalaryYtd::class)->assertOk()->assertSee('SALARY NOT PROCESSED')
         ->call('setTab', 'reimbursement')->assertSee('REIMBURSEMENT NOT PROCESSED');
@@ -226,7 +226,7 @@ it('opens only for a person with an employee record and the payslip right, and l
     $this->actingAs($noRight->user);
     $this->get(MySalaryYtd::getUrl())->assertForbidden();
 
-    $noEmployee = tenantUser($this->tenant, config('peopleos.roles.employee.permissions'));
+    $noEmployee = tenantUser($this->tenant, config('humiq.roles.employee.permissions'));
     $this->actingAs($noEmployee);
     $this->get(MySalaryYtd::getUrl())->assertForbidden();
     expect(app(TenantContext::class)->current()->id)->toBe($this->tenant->id);

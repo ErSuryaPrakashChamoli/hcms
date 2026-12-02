@@ -68,7 +68,7 @@ final class SignupProvisioning
         // nothing is claimed; the tick (or the operator again) provisions it shortly.
         $serial = Cache::lock(self::LOCK, self::LOCK_SECONDS);
         try {
-            $serial->block((int) config('peopleos.signup.provisioning.wait_seconds', 30));
+            $serial->block((int) config('humiq.signup.provisioning.wait_seconds', 30));
         } catch (LockTimeoutException) {
             return null;
         }
@@ -185,7 +185,7 @@ final class SignupProvisioning
     {
         $application = $application->fresh();
         $refused = $e instanceof SignupRefused;
-        $max = (int) config('peopleos.signup.provisioning.max_attempts', 5);
+        $max = (int) config('humiq.signup.provisioning.max_attempts', 5);
         $manual = $refused || $application->attempts >= $max;
         $code = $refused ? $e->reason : 'PROVISIONING_ERROR';
         $summary = $refused
@@ -195,7 +195,7 @@ final class SignupProvisioning
             Log::error('Signup provisioning failed.', ['reference' => $application->reference, 'attempt' => $application->attempts, 'error' => class_basename($e),
                 'at' => basename($e->getFile()).':'.$e->getLine()]);
         }
-        $backoff = (array) config('peopleos.signup.provisioning.backoff_minutes', [1, 5, 15, 60]);
+        $backoff = (array) config('humiq.signup.provisioning.backoff_minutes', [1, 5, 15, 60]);
         $minutes = (int) ($backoff[min(max($application->attempts - 1, 0), count($backoff) - 1)] ?? 15);
         $to = $manual ? SignupStatus::FailedManualReview : SignupStatus::FailedRetryable;
         $moved = $this->transitions->move($application, $to, ['claim_token' => null, 'failure_code' => $code, 'failure_summary' => $summary, 'failed_at' => now(),
@@ -215,7 +215,7 @@ final class SignupProvisioning
     {
         $base = Str::limit(Str::slug($name), 48, '');
         $base = trim($base, '-');
-        if ($base === '' || in_array($base, (array) config('peopleos.signup.reserved_slugs', []), true)) {
+        if ($base === '' || in_array($base, (array) config('humiq.signup.reserved_slugs', []), true)) {
             $base = trim(($base === '' ? 'organisation' : $base.'-org'), '-');
         }
         $candidate = $base;

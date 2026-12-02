@@ -24,7 +24,7 @@ require_once __DIR__.'/../Leave/LeaveTestHelpers.php';
 beforeEach(function () {
     $this->travelTo('2026-09-25 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['*']);
@@ -162,7 +162,7 @@ it('drops a checked upload and goes back for a corrected file', function () {
     expect($first->refresh()->status)->toBe('discarded');
 });
 
-it('lists a process PeopleOS does not take from a file and says why', function () {
+it('lists a process HumIQ does not take from a file and says why', function () {
     Livewire::test(DataImport::class)->assertSee('Bonus slabs')->assertSee('Not available as an upload');
     Livewire::withQueryParams(['process' => 'payroll.bonus_slabs'])->test(DataImport::class)
         ->assertSet('step', 1)->assertSee('verified Payment of Bonus rule')->assertDontSee('Download sample file');

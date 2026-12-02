@@ -89,7 +89,7 @@ class IncrementCalculator extends Page implements HasTable
             ])
             ->filters([
                 SelectFilter::make('status')->options(CompensationCycle::STATUSES)->multiple(),
-                SelectFilter::make('cycle_type')->label('Type')->options(collect(config('peopleos.compensation.cycle_types'))->reject(fn ($t) => $t['upload'] ?? false)->map(fn ($t) => $t['label'])->all()),
+                SelectFilter::make('cycle_type')->label('Type')->options(collect(config('humiq.compensation.cycle_types'))->reject(fn ($t) => $t['upload'] ?? false)->map(fn ($t) => $t['label'])->all()),
             ])
             ->defaultSort('effective_from', 'desc')
             ->recordActions([

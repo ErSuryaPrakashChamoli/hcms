@@ -1,4 +1,4 @@
-# UX.15 Market Research Notes — Enterprise HCM Redesign (PeopleOS by Markedge)
+# UX.15 Market Research Notes — Enterprise HCM Redesign (HumIQ by Markedge)
 
 Research date: 2026-10-04. Method: WebSearch + WebFetch against primary sources (official docs, help centres,
 design-system sites, changelogs) wherever reachable.

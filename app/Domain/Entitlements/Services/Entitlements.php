@@ -25,7 +25,7 @@ use Throwable;
  *   authorisation stays fail-closed);
  * - Decision::enforced() is always false; there is no enforcing mode to switch on.
  *
- * Modes (peopleos.entitlements.mode): `shadow` (evaluate and record) or `off` (evaluate on request only; observe()
+ * Modes (humiq.entitlements.mode): `shadow` (evaluate and record) or `off` (evaluate on request only; observe()
  * records nothing). Any other value is treated as `shadow`.
  */
 final class Entitlements
@@ -34,7 +34,7 @@ final class Entitlements
 
     public function mode(): string
     {
-        return config('peopleos.entitlements.mode') === 'off' ? 'off' : 'shadow';
+        return config('humiq.entitlements.mode') === 'off' ? 'off' : 'shadow';
     }
 
     /** The bound tenant's decision for a capability on a business date (default: today, application time zone). */

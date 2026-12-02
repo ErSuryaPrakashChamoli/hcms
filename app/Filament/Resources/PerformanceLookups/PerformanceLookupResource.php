@@ -43,7 +43,7 @@ class PerformanceLookupResource extends Resource
     /** @return array<string, string> kind => label (perspectives use the organisation's term) */
     public static function kinds(): array
     {
-        $kinds = (array) config('peopleos.performance.lookup_kinds');
+        $kinds = (array) config('humiq.performance.lookup_kinds');
         $kinds['perspective'] = PerformanceLabels::get('perspective');
 
         return $kinds;

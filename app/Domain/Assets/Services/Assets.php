@@ -56,7 +56,7 @@ final class Assets
     public function assign(Asset $asset, Employee $employee, CarbonInterface|string|null $on = null, ?string $condition = null, ?string $note = null, CarbonInterface|string|null $expectedReturn = null, ?User $actor = null): AssetAssignment
     {
         if (! $asset->isAssignable()) {
-            throw new RuntimeException("Asset {$asset->asset_tag} is ".config("peopleos.assets.statuses.{$asset->status}", $asset->status).' and cannot be assigned.');
+            throw new RuntimeException("Asset {$asset->asset_tag} is ".config("humiq.assets.statuses.{$asset->status}", $asset->status).' and cannot be assigned.');
         }
         if (! $employee->lifecycle_state->isEmployed()) {
             throw new RuntimeException('Assets can only be assigned to current employees.');

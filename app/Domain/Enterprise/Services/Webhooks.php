@@ -42,13 +42,13 @@ use RuntimeException;
  * HROne parity SV-26 additions:
  * - every attempt is timed and kept (webhook_delivery_attempts; the delivery keeps the last duration);
  * - rotateSecret(): a new secret at once, the previous one kept (encrypted) for a 1–72 hour grace period during which
- *   every request also carries `X-PeopleOS-Signature-Previous` (same scheme, previous secret); then it is cleared;
+ *   every request also carries `X-HumIQ-Signature-Previous` (same scheme, previous secret); then it is cleared;
  * - acknowledge() a dead letter (it leaves the endpoint's failure count), replayMany() in bulk (one audit operation);
  * - sendTest() posts a sample of any subscribed event from WebhookSamples (never real data).
  */
 final class Webhooks
 {
-    public const PREVIOUS_SIGNATURE_HEADER = 'X-PeopleOS-Signature-Previous';
+    public const PREVIOUS_SIGNATURE_HEADER = 'X-HumIQ-Signature-Previous';
 
     public const GRACE_HOURS_MIN = 1;
 
@@ -106,7 +106,7 @@ final class Webhooks
         if ($this->attempt($delivery) === 'delivered') {
             return 'delivered';
         }
-        if ($delivery->attempts >= (int) config('peopleos.enterprise.webhook_max_attempts', 5)) {
+        if ($delivery->attempts >= (int) config('humiq.enterprise.webhook_max_attempts', 5)) {
             $delivery->update(['status' => 'dead_letter', 'dead_lettered_at' => now(), 'next_attempt_at' => null]);
             $delivery->endpoint->increment('failure_count');
             $this->audit->record(AuditAction::WebhookDeadLettered, 'enterprise', $delivery->endpoint, [], null, metadata: ['event' => $delivery->event, 'event_id' => $delivery->event_id, 'attempts' => $delivery->attempts, 'response_code' => $delivery->response_code]);
@@ -203,7 +203,7 @@ final class Webhooks
     }
 
     /**
-     * SV-26: a new signing secret at once; the previous one keeps signing a second header (X-PeopleOS-Signature-Previous)
+     * SV-26: a new signing secret at once; the previous one keeps signing a second header (X-HumIQ-Signature-Previous)
      * for the grace period, so the receiver can switch without missing events. Returns the new secret (shown once).
      */
     public function rotateSecret(WebhookEndpoint $endpoint, User $actor, int $graceHours, string $reason): string
@@ -262,9 +262,9 @@ final class Webhooks
         $json = json_encode($delivery->payload, JSON_UNESCAPED_UNICODE);
         $timestamp = (string) now()->timestamp;
         $headers = [
-            'Content-Type' => 'application/json', 'User-Agent' => 'PeopleOS-Webhooks/1.0',
-            'X-PeopleOS-Event' => $delivery->event, 'X-PeopleOS-Delivery' => $delivery->event_id,
-            'X-PeopleOS-Timestamp' => $timestamp, 'X-PeopleOS-Signature' => Signature::sign((string) $endpoint->secret, $timestamp, $json),
+            'Content-Type' => 'application/json', 'User-Agent' => 'HumIQ-Webhooks/1.0',
+            'X-HumIQ-Event' => $delivery->event, 'X-HumIQ-Delivery' => $delivery->event_id,
+            'X-HumIQ-Timestamp' => $timestamp, 'X-HumIQ-Signature' => Signature::sign((string) $endpoint->secret, $timestamp, $json),
             'X-Correlation-Id' => (string) ($delivery->correlation_id ?? $delivery->event_id),
         ];
         // SV-26: during a rotation's grace period, the same body is also signed with the previous secret.

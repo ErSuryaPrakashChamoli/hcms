@@ -190,7 +190,7 @@ it('leaves the year close command as it was: the command and the screen post the
     $this->balances->post($bina, $this->el, 2026, 'usage', -4, null, 'Used', null, '2026-07-01');
 
     $this->years->post([$this->asha], 2026, null, $this->hr);
-    $this->artisan('peopleos:leave:accrue', ['--close-year' => 2026, '--date' => '2027-01-10'])->assertSuccessful();
+    $this->artisan('humiq:leave:accrue', ['--close-year' => 2026, '--date' => '2027-01-10'])->assertSuccessful();
 
     $entries = fn (Employee $e) => LeaveLedgerEntry::query()->where('employee_id', $e->id)->whereIn('accrual_key', ['cf-2026', 'lapse-2026'])->with('leaveType')->orderBy('id')->get()
         ->map(fn (LeaveLedgerEntry $x) => [$x->leaveType->code, $x->type, $x->period_year, $x->entry_date->toDateString(), (float) $x->days, $x->accrual_key, $x->note])->all();
@@ -247,7 +247,7 @@ it('refuses to post a leave year that has not ended, while the preview shows the
 });
 
 it('runs large selections as a WO-1 bulk run under one audit operation, and needs bulk.run for them', function () {
-    config(['peopleos.bulk.confirm_over' => 1]);
+    config(['humiq.bulk.confirm_over' => 1]);
     Livewire::test(LeaveCarryForward::class)
         ->callTableBulkAction('carryForward', [$this->asha, $this->ravi], data: ['confirm_count' => '2'])->assertHasNoTableBulkActionErrors();
 
@@ -291,7 +291,7 @@ it('opens for leave.view with leave.carry_forward (or leave.manage) only', funct
         $opens ? $this->get(LeaveCarryForward::getUrl())->assertOk()->assertSee('Carry forward leaves') : $this->get(LeaveCarryForward::getUrl())->assertForbidden();
     }
     expect(app(BulkOperations::class)->get(CarryForwardLeaveOperation::KEY)->permission())->toBe('leave.carry_forward')
-        ->and(config('peopleos.permission_splits')['leave.carry_forward'] ?? null)->toBe('leave.manage');
+        ->and(config('humiq.permission_splits')['leave.carry_forward'] ?? null)->toBe('leave.manage');
 });
 
 it('lists and posts only employees inside the viewer\'s access scope', function () {
@@ -345,9 +345,9 @@ it('sits on the time office desk, in the Time & leave area and the setup centre'
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     $area = collect(app(ExperienceNavigation::class)->children($this->hr, 'people'))->firstWhere('label', 'Time & leave');
     expect(array_column($area['modules'] ?? [], 'key'))->toContain(LeaveCarryForward::class)
-        ->and(collect(config('peopleos_setup.modules.leave.links'))->pluck('target')->all())->toContain(LeaveCarryForward::class)
-        ->and(collect(config('peopleos_setup.modules.leave.settings'))->pluck('key')->all())->toContain('leave.carry_forward_alert_days')
-        ->and(config('peopleos.settings')['leave.carry_forward_alert_days'])->toBe(0);
+        ->and(collect(config('humiq_setup.modules.leave.links'))->pluck('target')->all())->toContain(LeaveCarryForward::class)
+        ->and(collect(config('humiq_setup.modules.leave.settings'))->pluck('key')->all())->toContain('leave.carry_forward_alert_days')
+        ->and(config('humiq.settings')['leave.carry_forward_alert_days'])->toBe(0);
 });
 
 it('keeps the TX-8a leave code free of payroll words', function () {

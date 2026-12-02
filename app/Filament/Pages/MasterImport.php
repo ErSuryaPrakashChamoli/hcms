@@ -102,7 +102,7 @@ class MasterImport extends Page implements HasSchemas
                 ->visible($uploading),
             FileUpload::make('file')->label('Your workbook')->hiddenLabel()->disk(EmployeeImports::disk())->directory(fn () => EmployeeImports::directory())->visibility('private')
                 ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/octet-stream', 'application/zip'])
-                ->maxSize((int) config('peopleos.documents.max_kb', 10240))->storeFileNamesIn('original_name')->required()
+                ->maxSize((int) config('humiq.documents.max_kb', 10240))->storeFileNamesIn('original_name')->required()
                 ->placeholder(fn () => '<span class="pos-di-drop-icon">'.svg('heroicon-o-arrow-up-tray')->toHtml().'</span><span class="pos-di-drop-main">Drop your Excel workbook here</span>'
                     .'<span class="pos-di-drop-hint">or <span class="filepond--label-action">browse your computer</span> · .xlsx</span>')
                 ->extraAttributes(['class' => 'pos-di-dropzone'])->visible($uploading),

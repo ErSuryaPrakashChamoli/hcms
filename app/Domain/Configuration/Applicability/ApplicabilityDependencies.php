@@ -209,7 +209,7 @@ final class ApplicabilityDependencies
 
     private function provider(ConfigurationType $type): ?ReferencesProvider
     {
-        $class = config("peopleos.configuration_types.{$type->key}.references_provider");
+        $class = config("humiq.configuration_types.{$type->key}.references_provider");
 
         return is_string($class) && class_exists($class) ? app($class) : null;
     }

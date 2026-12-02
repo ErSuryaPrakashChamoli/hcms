@@ -52,7 +52,7 @@ class FeedbackTemplateResource extends Resource
     /** @return array<string, string> */
     public static function processOptions(): array
     {
-        return collect(config('peopleos.feedback.processes'))->map(fn (array $p) => $p['label'])->all();
+        return collect(config('humiq.feedback.processes'))->map(fn (array $p) => $p['label'])->all();
     }
 
     public static function form(Schema $schema): Schema
@@ -96,7 +96,7 @@ class FeedbackTemplateResource extends Resource
             ->columns([
                 TextColumn::make('name')->label('Feedback name')->searchable()->description(fn (FeedbackTemplate $r) => $r->description),
                 TextColumn::make('code'),
-                TextColumn::make('process')->label('Used for')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.feedback.processes.{$state}.label", $state)),
+                TextColumn::make('process')->label('Used for')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.feedback.processes.{$state}.label", $state)),
                 TextColumn::make('questions')->label('Questions')->state(fn (FeedbackTemplate $r) => count($r->questions ?? [])),
                 TextColumn::make('requests_count')->label('Asked'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),

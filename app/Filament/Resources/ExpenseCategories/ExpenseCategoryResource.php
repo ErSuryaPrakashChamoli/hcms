@@ -67,7 +67,7 @@ class ExpenseCategoryResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        $vocabulary = (array) config('peopleos.expense');
+        $vocabulary = (array) config('humiq.expense');
         $type = fn (Get $get): string => (string) ($get('type') ?: ExpenseCategory::AMOUNT);
         $yes = fn (string $key) => fn (Get $get): bool => (bool) $get($key);
         $basis = fn (Get $get): string => (string) ($get('limit_basis') ?: 'none');
@@ -207,15 +207,15 @@ class ExpenseCategoryResource extends Resource
             ->columns([
                 TextColumn::make('name')->label('Expense category')->searchable()->sortable(),
                 TextColumn::make('code'),
-                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => strtoupper((string) config("peopleos.expense.types.{$state}", $state))),
+                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => strtoupper((string) config("humiq.expense.types.{$state}", $state))),
                 TextColumn::make('group.name')->label('Expense group')->placeholder('—'),
-                TextColumn::make('limit_basis')->label('Limit')->formatStateUsing(fn (string $state, ExpenseCategory $record) => (string) (config('peopleos.expense.limit_bases.'.$record->getAttributes()['type'])[$state] ?? $state)),
+                TextColumn::make('limit_basis')->label('Limit')->formatStateUsing(fn (string $state, ExpenseCategory $record) => (string) (config('humiq.expense.limit_bases.'.$record->getAttributes()['type'])[$state] ?? $state)),
                 IconColumn::make('reimbursable')->boolean(),
                 TextColumn::make('status')->badge(),
             ])
             ->defaultSort('sort_order')
             ->filters([
-                SelectFilter::make('type')->options(config('peopleos.expense.types')),
+                SelectFilter::make('type')->options(config('humiq.expense.types')),
                 SelectFilter::make('expense_group_id')->label('Expense group')->relationship('group', 'name'),
                 SelectFilter::make('status')->options(ActiveStatus::class),
             ])

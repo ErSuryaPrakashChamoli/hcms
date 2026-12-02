@@ -35,7 +35,7 @@ require_once __DIR__.'/../../Performance/PerformanceTestHelpers.php';
 beforeEach(function () {
     $this->travelTo('2026-10-14 06:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['*']);

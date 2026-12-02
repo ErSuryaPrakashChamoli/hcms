@@ -317,9 +317,9 @@ final class AttendanceProcessor
             'exceptions' => $exceptions === [] ? null : $exceptions,
             'holiday_name' => $holiday?->name,
             'timezone' => $timezone,
-            'calculation_version' => (string) config('peopleos.attendance.engine_version', '2.0'),
+            'calculation_version' => (string) config('humiq.attendance.engine_version', '2.0'),
             'calculation_basis' => [
-                'engine' => (string) config('peopleos.attendance.engine_version', '2.0'),
+                'engine' => (string) config('humiq.attendance.engine_version', '2.0'),
                 'schedule_id' => $resolved['schedule']?->id, 'shift_id' => $shift?->id, 'timezone' => $timezone,
                 'attendance_policy_version_id' => $attendancePolicy?->id, 'overtime_policy_version_id' => $overtimePolicy?->id,
                 'holiday_id' => $holiday?->id, 'grace_in' => $graceIn, 'grace_out' => $graceOut, 'unpaid_break_minutes' => $breakMinutes,

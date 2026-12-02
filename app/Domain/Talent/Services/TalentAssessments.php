@@ -59,7 +59,7 @@ final class TalentAssessments
 
     public function defaultModelVersion(): TalentAssessmentModelVersion
     {
-        $config = config('peopleos.talent.default_model');
+        $config = config('humiq.talent.default_model');
         $model = TalentAssessmentModel::query()->firstOrCreate(['code' => $config['code']], ['name' => $config['name']]);
 
         return $model->current_version_id ? TalentAssessmentModelVersion::query()->findOrFail($model->current_version_id) : $this->publishModel($model, $config['dimensions']);

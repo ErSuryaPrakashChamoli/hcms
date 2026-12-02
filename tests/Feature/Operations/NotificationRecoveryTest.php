@@ -105,7 +105,7 @@ it('runs the recovery command per tenant and leaves a suspended tenant\'s delive
     actAsTenant(null);
     app(TenantSuspensions::class)->suspend($this->tenant, 'Investigation', platformAdmin());
 
-    $this->artisan('peopleos:notifications:recover')->assertSuccessful();
+    $this->artisan('humiq:notifications:recover')->assertSuccessful();
 
     actAsTenant($this->tenant);
     expect(NotificationDelivery::query()->where('status', 'sending')->count())->toBe(1);

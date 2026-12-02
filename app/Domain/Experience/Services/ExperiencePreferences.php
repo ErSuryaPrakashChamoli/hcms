@@ -38,7 +38,7 @@ final class ExperiencePreferences
         // HROne parity RQ-8: unified inbox items the person has opened (item ids, newest first), for the "Unread" view.
         'inbox_read' => [],
         // HROne parity XO-3: the extra receipt fields the person shows on the lines of an expense report (field keys, at most
-        // peopleos.expense.review_columns_max; ExpenseReviewColumns names them). Presentation only.
+        // humiq.expense.review_columns_max; ExpenseReviewColumns names them). Presentation only.
         'expense_review_columns' => [],
         // Area bar favourites: module keys (the page or resource class) the person starred; they lead the area bar of their
         // area and have their own row under "All in {area}". Presentation only: the bar shows only modules the person can open.
@@ -104,7 +104,7 @@ final class ExperiencePreferences
                 'hidden_requests' => array_values(array_slice(array_unique(array_filter((array) $value, fn ($k) => is_string($k) && preg_match('/^[a-z0-9_.]{1,64}:\d{1,20}$/', $k) === 1)), 0, self::MAX_HIDDEN_REQUESTS)),
                 'inbox_read' => array_values(array_slice(array_unique(array_filter((array) $value, fn ($k) => is_string($k) && preg_match('/^[a-z0-9_.]{1,64}:[A-Za-z0-9_.-]{1,64}$/', $k) === 1)), 0, self::MAX_INBOX_READ)),
                 'favourite_modules' => array_values(array_slice(array_unique(array_filter((array) $value, fn ($k) => is_string($k) && preg_match('/^[A-Za-z0-9_\\\\]{1,190}$/', $k) === 1)), 0, self::MAX_FAVOURITE_MODULES)),
-                'expense_review_columns' => array_values(array_slice(array_unique(array_filter((array) $value, fn ($k) => is_string($k) && preg_match('/^[a-z0-9_]{1,40}(:[a-z0-9_]{1,64})?$/', $k) === 1)), 0, max(1, (int) config('peopleos.expense.review_columns_max', 5)))),
+                'expense_review_columns' => array_values(array_slice(array_unique(array_filter((array) $value, fn ($k) => is_string($k) && preg_match('/^[a-z0-9_]{1,40}(:[a-z0-9_]{1,64})?$/', $k) === 1)), 0, max(1, (int) config('humiq.expense.review_columns_max', 5)))),
                 default => $value,
             };
         }

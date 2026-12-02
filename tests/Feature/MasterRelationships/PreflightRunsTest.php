@@ -32,7 +32,7 @@ use Livewire\Livewire;
 beforeEach(function () {
     $this->travelTo('2026-11-25 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->admin = tenantUser($this->tenant, ['*']);
@@ -137,7 +137,7 @@ it('runs the pre-flight in the request below the threshold and records what Bloc
 });
 
 it('queues the pre-flight above the threshold, and only a completed, current and recent run lets Block through', function () {
-    config(['peopleos.employment_requirements.preflight_queue_threshold' => 1]);
+    config(['humiq.employment_requirements.preflight_queue_threshold' => 1]);
     prHire($this->mk, ['grade_id' => $this->grade->id]);
     prHire($this->fe, ['grade_id' => $this->grade->id]);
     $policy = prPolicy(['required_on_hire' => ['grade_id']]);
@@ -169,7 +169,7 @@ it('queues the pre-flight above the threshold, and only a completed, current and
 });
 
 it('supersedes a queued run when the companies\' own values change while it waits, or a newer run replaces it', function () {
-    config(['peopleos.employment_requirements.preflight_queue_threshold' => 1]);
+    config(['humiq.employment_requirements.preflight_queue_threshold' => 1]);
     prHire($this->mk, ['grade_id' => $this->grade->id]);
     prHire($this->fe, ['grade_id' => $this->grade->id]);
     $policy = prPolicy(['required_on_hire' => ['grade_id']]);
@@ -190,7 +190,7 @@ it('supersedes a queued run when the companies\' own values change while it wait
 });
 
 it('stops a run cancelled while it reads, retries a failed attempt, and marks the last one failed', function () {
-    config(['peopleos.employment_requirements.preflight_queue_threshold' => 1]);
+    config(['humiq.employment_requirements.preflight_queue_threshold' => 1]);
     prHire($this->mk);
     prHire($this->fe);
     $policy = prPolicy(['required_on_hire' => ['grade_id']]);
@@ -213,7 +213,7 @@ it('stops a run cancelled while it reads, retries a failed attempt, and marks th
 });
 
 it('keeps runs to their tenant, and runs a queued one as the person who asked (examples within their access, counts of everyone)', function () {
-    config(['peopleos.employment_requirements.preflight_queue_threshold' => 1]);
+    config(['humiq.employment_requirements.preflight_queue_threshold' => 1]);
     prHire($this->mk);
     $theirs = prHire($this->fe);
     $policy = prPolicy(['required_on_hire' => ['grade_id'], 'required_on_change' => ['grade_id']]);
@@ -239,7 +239,7 @@ it('follows a queued pre-flight on the page, and runs it in the request below th
     $policy = prPolicy(['required_on_hire' => ['grade_id']]);
     Livewire::test(EmploymentRequirementsPage::class)->assertOk()->assertSee('Pre-flight on')->assertDontSee('Pre-flight in the background');
 
-    config(['peopleos.employment_requirements.preflight_queue_threshold' => 0]);
+    config(['humiq.employment_requirements.preflight_queue_threshold' => 0]);
     Queue::fake();
     Livewire::test(EmploymentRequirementsPage::class)->assertOk()->assertDontSee('Pre-flight on')
         ->callAction('rerun')->assertNotified('Pre-flight queued')->assertSee('Pre-flight in the background')->assertSee('Waiting to start');

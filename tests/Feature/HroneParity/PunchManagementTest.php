@@ -52,7 +52,7 @@ require_once __DIR__.'/../Leave/LeaveTestHelpers.php';
 beforeEach(function () {
     $this->travelTo('2026-10-14 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['*']);
@@ -130,7 +130,7 @@ function tx7Manager(object $test, Employee ...$reports): array
 
 it('keeps today\'s behaviour by default: the same punches counted, no exclusion columns written, the team option off, no drawer for employees', function () {
     expect(app(SettingsRepository::class)->get('team.punch_edit'))->toBeFalse()
-        ->and(collect(config('peopleos_setup.modules.time_office.settings'))->pluck('key'))->toContain('team.punch_edit')
+        ->and(collect(config('humiq_setup.modules.time_office.settings'))->pluck('key'))->toContain('team.punch_edit')
         ->and(Schema::hasColumns('attendance_punches', ['excluded_at', 'excluded_by', 'exclusion_reason', 'status_before_exclusion']))->toBeTrue();
 
     tx7Punch($this->asha, '2026-10-13 09:02:00', 'in');

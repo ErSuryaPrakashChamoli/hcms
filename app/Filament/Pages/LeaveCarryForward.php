@@ -36,9 +36,9 @@ use UnitEnum;
  * end on screen. Choose the leave year and the leave type (or every type a leave policy carries), narrow the employees
  * with the leave policy and WO-2's filters (search, pasted codes, organisation and location, status and type), and see
  * per employee and leave type the closing balance, the days to lapse and the days to carry forward — a dry run of the
- * year close (LeaveAccrual::yearEnd, the calculation `peopleos:leave:accrue --close-year` and the daily run post). Select
+ * year close (LeaveAccrual::yearEnd, the calculation `humiq:leave:accrue --close-year` and the daily run post). Select
  * rows and "Carry forward" posts the year close for them (LeaveAccrual::closeYear: idempotent, audited as the year
- * close); selections above `peopleos.bulk.confirm_over` run as a WO-1 bulk run. "Download" keeps the preview as CSV;
+ * close); selections above `humiq.bulk.confirm_over` run as a WO-1 bulk run. "Download" keeps the preview as CSV;
  * "Pending" counts employees still to carry forward. Opens for leave.view with leave.carry_forward (TX-2; leave.manage
  * still grants it).
  */

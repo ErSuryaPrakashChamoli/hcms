@@ -27,7 +27,7 @@ class CareerRelationManager extends RelationManager
         $employee = $this->getOwnerRecord();
         $aspirations = app(TalentAccess::class)->mayViewCareer(auth()->user(), $employee->id, 'aspirations')
             ? CareerAspirationEntry::query()->with('targetDesignation')->where('employee_id', $employee->id)->where('status', 'current')->get()
-                ->map(fn ($a) => config("peopleos.career.aspiration_terms.{$a->term}").': '.($a->targetDesignation?->name ?? $a->aspiration))->implode(' · ')
+                ->map(fn ($a) => config("humiq.career.aspiration_terms.{$a->term}").': '.($a->targetDesignation?->name ?? $a->aspiration))->implode(' · ')
             : null;
 
         return $table
@@ -35,10 +35,10 @@ class CareerRelationManager extends RelationManager
             ->modifyQueryUsing(fn ($query) => $query->with('targetDesignation'))
             ->columns([
                 TextColumn::make('title')->wrap(),
-                TextColumn::make('goal_type')->label('Type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.career.goal_types.{$state}", $state)),
+                TextColumn::make('goal_type')->label('Type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.career.goal_types.{$state}", $state)),
                 TextColumn::make('targetDesignation.name')->label('Target role')->placeholder('—'),
                 TextColumn::make('target_date')->date()->placeholder('—'),
-                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("peopleos.career.goal_statuses.{$state}", $state)),
+                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("humiq.career.goal_statuses.{$state}", $state)),
             ])
             ->defaultSort('id', 'desc');
     }

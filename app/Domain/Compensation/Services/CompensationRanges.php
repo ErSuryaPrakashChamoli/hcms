@@ -24,7 +24,7 @@ use Throwable;
  * A range is drafted, submitted and approved by a second person. Approved definitions with the same
  * applicability (grade, structure, company, job family, designation, currency, frequency) never
  * overlap: a later version closes the earlier one the day before; anything else is refused. The
- * range model is configurable (peopleos.compensation.range_model): min_mid_max requires a midpoint,
+ * range model is configurable (humiq.compensation.range_model): min_mid_max requires a midpoint,
  * min_max makes it optional.
  *
  * Range position and compa-ratio are arithmetic only — never a performance, pay-fairness or
@@ -179,7 +179,7 @@ final class CompensationRanges
             throw new CompensationRuleViolation('A range belongs to a grade.');
         }
         $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
-        if (! in_array($currency, config('peopleos.compensation.currencies', []), true)) {
+        if (! in_array($currency, config('humiq.compensation.currencies', []), true)) {
             throw new CompensationRuleViolation("[{$currency}] is not a supported ISO 4217 currency.");
         }
         $frequency = (string) ($data['frequency'] ?? 'annual');
@@ -203,7 +203,7 @@ final class CompensationRanges
         };
         $min = $amount('minimum', true);
         $max = $amount('maximum', true);
-        $mid = $amount('midpoint', config('peopleos.compensation.range_model', 'min_mid_max') === 'min_mid_max');
+        $mid = $amount('midpoint', config('humiq.compensation.range_model', 'min_mid_max') === 'min_mid_max');
         if ($min > $max) {
             throw new CompensationRuleViolation('The minimum must not exceed the maximum.');
         }

@@ -161,8 +161,8 @@ final class SeparationActions
         return Action::make('evidence')->label(fn (ExitClearance $record) => $record->evidence_path ? 'Replace evidence' : 'Attach evidence')->icon(Heroicon::OutlinedPaperClip)->color('gray')
             ->visible(fn (ExitClearance $record) => in_array($record->exitCase?->status, [...ExitCase::OPEN, 'completed'], true) && self::actsOn($record))
             ->schema([
-                FileUpload::make('file')->label('Evidence file')->required()->disk(config('peopleos.documents.disk', 'local'))->directory('exit-clearances')->visibility('private')
-                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('peopleos.documents.max_kb', 10240))->storeFileNamesIn('file_name'),
+                FileUpload::make('file')->label('Evidence file')->required()->disk(config('humiq.documents.disk', 'local'))->directory('exit-clearances')->visibility('private')
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('humiq.documents.max_kb', 10240))->storeFileNamesIn('file_name'),
             ])
             ->action(fn (ExitClearance $record, array $data) => ServiceDeskActions::run(fn () => app(SeparationDesk::class)->attachEvidence($record, (string) $data['file'], $data['file_name'] ?? null, auth()->user()), 'Evidence attached'));
     }
@@ -284,7 +284,7 @@ final class SeparationActions
     public static function approverReasons(): array
     {
         return WorkforceReason::query()->ofKind('separation')->where('for_approver', true)->get()
-            ->mapWithKeys(fn (WorkforceReason $r) => [$r->id => $r->name.($r->separation_kind ? ' ('.config("peopleos.people.separation_kinds.{$r->separation_kind}").')' : '')])->all();
+            ->mapWithKeys(fn (WorkforceReason $r) => [$r->id => $r->name.($r->separation_kind ? ' ('.config("humiq.people.separation_kinds.{$r->separation_kind}").')' : '')])->all();
     }
 
     /** @return list<Component|Field> */

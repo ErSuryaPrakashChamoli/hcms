@@ -122,7 +122,7 @@ final class CloneAction
                     ])
                     ->columns($ruleBased ? 4 : 3)
                     ->minItems(1)
-                    ->maxItems($cross ? (int) config('peopleos.cloning.limits.destinations', 10) : 1)
+                    ->maxItems($cross ? (int) config('humiq.cloning.limits.destinations', 10) : 1)
                     ->addable($cross)->deletable($cross)->reorderable(false)
                     ->addActionLabel('Add another company')
                     ->live()
@@ -302,7 +302,7 @@ final class CloneAction
                             continue;
                         }
                         $suggested = $units->suggest($field, $id, $company);
-                        $label = (string) config("peopleos.rules.fields.{$field}.label", $field);
+                        $label = (string) config("humiq.rules.fields.{$field}.label", $field);
                         $fields["{$company}.{$field}.{$id}"] = Select::make("unit_map.{$company}.{$field}.{$id}")
                             ->label("{$label} \"{$units->name($field, $id)}\" → in ".($names[$company] ?? 'the company'))
                             ->options([CloneRequest::DROP => 'Remove it from the rule'] + $units->options($field, $company))

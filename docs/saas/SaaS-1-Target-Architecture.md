@@ -12,7 +12,7 @@
 
 ## 1. Shape: commercial bounded contexts inside the modular monolith
 
-PeopleOS is a modular monolith. Domain modules live under `app/Domain/{Module}`, delivery under `app/Filament` and `app/Http`, and cross-cutting primitives under `app/Support`. There is one MySQL database with a tenant key on every tenant-owned table (architecture contract §1, §15).
+HumIQ is a modular monolith. Domain modules live under `app/Domain/{Module}`, delivery under `app/Filament` and `app/Http`, and cross-cutting primitives under `app/Support`. There is one MySQL database with a tenant key on every tenant-owned table (architecture contract §1, §15).
 
 The commercial layer follows the same shape. It is **not** a separate service ([ADR-0017](../architecture/decision-register.md#saas1-proposed-decisions)):
 - entitlement checks on count limits must commit in the same transaction as the HCM write they guard (Entitlement doc §6.3);
@@ -161,7 +161,7 @@ sequenceDiagram
 | Concern | Design |
 |---|---|
 | E-mail verification | A signed link (Laravel signed URL) with a 24 h expiry, before any tenant exists. Neutral responses ("if this address can be used, we have sent a link") so existence is never disclosed |
-| E-mail already used | `users.email` is globally unique today (Threat Model W10). Signup with an existing login says "this address already has a PeopleOS account: sign in instead" in the e-mail, never on the page. Whether one person may hold logins in several tenants is decision D-17 |
+| E-mail already used | `users.email` is globally unique today (Threat Model W10). Signup with an existing login says "this address already has a HumIQ account: sign in instead" in the e-mail, never on the page. Whether one person may hold logins in several tenants is decision D-17 |
 | Duplicate company detection | Same verified domain as an existing tenant's verified `tenant_domains` row → route the visitor to "ask your administrator" (e-mailed, never disclosed on screen). Same GSTIN as an existing billing tax profile → the operator reviews before a trial is granted (trial abuse) |
 | Domain verification | Optional at signup; required for SSO home-realm discovery and auto-join. DNS TXT record, re-checked periodically |
 | Initial admin | The verified e-mail becomes the tenant owner (`tenant-super-admin` + the new `billing.*` permissions). The password is set by the owner through the link; provisioning never sets a password, unlike today's operator form |
@@ -227,7 +227,7 @@ Also, today:
 | Concern | Design |
 |---|---|
 | Who | The tenant owner with `tenant.export` (new), with a reason; MFA required once MFA works (W1). Or a platform operator on a deletion workflow. All owners are notified |
-| What | Per-domain exporters behind one `TenantExporter` contract, each declaring what it exports: employees and people (with satellites), organisation, attendance, leave, payroll (runs, entries, payslips), compliance outputs, documents (files), performance, learning, assets, service desk, audit (the existing `peopleos:audit:export` CSV), configuration (the existing blueprint export), integrations (definitions, never secrets) |
+| What | Per-domain exporters behind one `TenantExporter` contract, each declaring what it exports: employees and people (with satellites), organisation, attendance, leave, payroll (runs, entries, payslips), compliance outputs, documents (files), performance, learning, assets, service desk, audit (the existing `humiq:audit:export` CSV), configuration (the existing blueprint export), integrations (definitions, never secrets) |
 | Reuse | The warehouse feed (`WarehouseExport`) already writes JSONL per dataset with a manifest. The dataset layer already enforces sensitive-field permissions. A tenant export uses the same datasets **with** sensitive fields (the owner's export), plus files |
 | Format | A ZIP of JSONL per dataset + CSV mirrors for spreadsheets + files under their original names + `manifest.json` (dataset, row counts, checksums, schema version, export time, `as_of` point in time) |
 | Encryption | Archive encrypted with a per-export key; the key is shown once to the requester (or derived from a passphrase they set). Stored on a private disk under a platform prefix, outside the tenant's file tree, so it survives deletion steps until it expires |
@@ -279,7 +279,7 @@ pending_deletion → deleted: purge executed step by step, certificate issued
 
 ## 10. Data residency
 
-**Verified current state:** `tenants.region` (`in`, `eu`, `us`, `ae`, `sg`, `au`) is a label on the tenant form. Nothing routes on it: no connection, disk, queue or AI provider choice. It is also dropped on create (W14). The architecture contract says so ("connection routing per tier" deferred). **PeopleOS does not provide data residency today and must not claim it.**
+**Verified current state:** `tenants.region` (`in`, `eu`, `us`, `ae`, `sg`, `au`) is a label on the tenant form. Nothing routes on it: no connection, disk, queue or AI provider choice. It is also dropped on create (W14). The architecture contract says so ("connection routing per tier" deferred). **HumIQ does not provide data residency today and must not claim it.**
 
 **Recommendation for launch:** single region, India (decision D-11):
 - `region = in` for every tenant;
@@ -292,7 +292,7 @@ pending_deletion → deleted: purge executed step by step, certificate issued
 |---|---|
 | Global control plane | Tenants directory (slug → region), platform users, catalogue, billing. Global e-mail uniqueness lives here, or becomes per region (decision D-17) |
 | Regional data planes | One database, object storage, queue and backup set per region. Each tenant's HCM data lives only in its region |
-| Request routing | Tenant resolution moves earlier: hostname (`{slug}.peopleos…` per region) or a global login that redirects to the regional app. `TenantContext::set` selects the connection |
+| Request routing | Tenant resolution moves earlier: hostname (`{slug}.humiq…` per region) or a global login that redirects to the regional app. `TenantContext::set` selects the connection |
 | Jobs and scheduler | Workers per region; jobs carry the region; `TenantRunner` iterates only local tenants |
 | Storage | Disks per region; the storage ledger records the disk |
 | Backups and DR | Per region; cross-region replication only within the residency boundary |

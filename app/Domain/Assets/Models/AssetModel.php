@@ -29,7 +29,7 @@ class AssetModel extends Model
             if ($subtypeId !== null && (int) AssetSubtype::query()->whereKey($subtypeId)->value('asset_category_id') !== (int) $model->asset_category_id) {
                 throw new RuntimeException('The sub type belongs to another asset type.');
             }
-            foreach (['deployment_type' => 'peopleos.assets.deployment_types', 'licence_basis' => 'peopleos.assets.licence_bases'] as $field => $list) {
+            foreach (['deployment_type' => 'humiq.assets.deployment_types', 'licence_basis' => 'humiq.assets.licence_bases'] as $field => $list) {
                 $value = $model->getAttributes()[$field] ?? null;
                 if (filled($value) && ! array_key_exists((string) $value, (array) config($list, []))) {
                     throw new RuntimeException("Unknown {$field} [{$value}].");

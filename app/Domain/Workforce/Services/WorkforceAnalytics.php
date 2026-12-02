@@ -31,7 +31,7 @@ final class WorkforceAnalytics
 
     public function minGroup(): int
     {
-        return max(1, (int) config('peopleos.workforce.analytics_min_group', 5));
+        return max(1, (int) config('humiq.workforce.analytics_min_group', 5));
     }
 
     /** @return array<string, mixed> */

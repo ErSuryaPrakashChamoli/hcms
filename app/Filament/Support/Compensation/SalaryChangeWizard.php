@@ -124,7 +124,7 @@ final class SalaryChangeWizard
     public static function fields(Employee $record, ?CompensationSnapshot $current, string $purpose): array
     {
         $correct = $purpose === 'correct';
-        $currencies = (array) config('peopleos.compensation.currencies', []);
+        $currencies = (array) config('humiq.compensation.currencies', []);
         $base = app(CurrencyRates::class)->baseCurrency();
         $modes = match (true) {
             $current === null => ['amount' => 'Amount'],
@@ -136,7 +136,7 @@ final class SalaryChangeWizard
 
         return [
             Grid::make(['default' => 1, 'md' => 2])->schema([
-                Select::make('change_type')->label('Change type')->options((array) config('peopleos.compensation.change_types'))->required()
+                Select::make('change_type')->label('Change type')->options((array) config('humiq.compensation.change_types'))->required()
                     ->default(match ($purpose) {
                         'assign' => 'hire', 'correct' => 'correction', default => 'revision'
                     })
@@ -231,7 +231,7 @@ final class SalaryChangeWizard
             Grid::make(['default' => 1, 'md' => 2])->visible(fn (Get $get) => (bool) $get('change_statutory'))->schema([
                 Select::make('pt_state_code')->label('State (decides professional tax and LWF)')->searchable()->live()
                     // A code recorded earlier that is not in the list stays selectable.
-                    ->options(fn (mixed $state) => $levies->options() + (filled($state) && is_string($state) && ! array_key_exists($state, (array) config('peopleos.compliance.states')) ? [$state => $state] : []))
+                    ->options(fn (mixed $state) => $levies->options() + (filled($state) && is_string($state) && ! array_key_exists($state, (array) config('humiq.compliance.states')) ? [$state => $state] : []))
                     ->default($detail?->pt_state_code ?: $context?->ptState)
                     ->helperText(fn (Get $get) => self::stateHelp($get('pt_state_code'), $context))
                     ->columnSpanFull(),
@@ -305,7 +305,7 @@ final class SalaryChangeWizard
             $lwf = $levies->lwf($state);
             $name = $levies->name($state) ?? $state;
             $out[] = match (true) {
-                $pt === null && $lwf === null => $name.': not a state PeopleOS has statutory rules for.',
+                $pt === null && $lwf === null => $name.': not a state HumIQ has statutory rules for.',
                 $pt && $lwf => $name.' levies professional tax and has a labour welfare fund.',
                 (bool) $pt => $name.' levies professional tax; it has no labour welfare fund.',
                 (bool) $lwf => $name.' has a labour welfare fund; it levies no professional tax.',
@@ -628,7 +628,7 @@ final class SalaryChangeWizard
         }
         $current = app(CompensationOutput::class)->on($employee, $proposal['effective_from']);
         $structure = SalaryStructure::query()->find($proposal['salary_structure_id']);
-        $change = (string) config("peopleos.compensation.change_types.{$proposal['change_type']}", $proposal['change_type']);
+        $change = (string) config("humiq.compensation.change_types.{$proposal['change_type']}", $proposal['change_type']);
         $from = Carbon::parse($proposal['effective_from'])->format('j M Y');
         $ctc = $proposal['currency'].' '.number_format((float) $proposal['ctc_annual'], 2);
         $submit = (bool) ($state['submit'] ?? true);

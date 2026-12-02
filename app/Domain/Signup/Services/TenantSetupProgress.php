@@ -69,7 +69,7 @@ final class TenantSetupProgress
 
         return [
             ['label' => 'Your account', 'state' => 'Active', 'tone' => 'success', 'detail' => "Signed in as {$user->email}."],
-            ['label' => 'Organisation in PeopleOS', 'state' => $tenant->status->getLabel(), 'tone' => $tenant->isAccessible() ? 'success' : 'warning',
+            ['label' => 'Organisation in HumIQ', 'state' => $tenant->status->getLabel(), 'tone' => $tenant->isAccessible() ? 'success' : 'warning',
                 'detail' => "{$tenant->name} is set up and isolated from every other organisation."],
             ['label' => 'Organisation set-up', 'state' => $done === $total ? 'Complete' : "{$done} of {$total} steps", 'tone' => $done === $total ? 'success' : 'warning',
                 'detail' => $done === $total ? 'Every set-up step below is done.' : 'Finish the steps below; you can come back to this page at any time.'],

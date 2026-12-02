@@ -26,7 +26,7 @@ use OpenSpout\Writer\XLSX\Writer;
 beforeEach(function () {
     $this->travelTo('2026-11-26 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->admin = tenantUser($this->tenant, ['*']);
@@ -176,7 +176,7 @@ it('places a sub department under a parent named in an earlier row of the same f
 });
 
 it('names in later worksheets the records an earlier worksheet adds without codes', function () {
-    config(['peopleos.imports.workbooks.queue' => false]);
+    config(['humiq.imports.workbooks.queue' => false]);
     $local = tempnam(sys_get_temp_dir(), 'nf').'.xlsx';
     $writer = new Writer;
     $writer->openToFile($local);

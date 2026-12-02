@@ -60,7 +60,7 @@ class DesignationForm
                     ->schema([
                         TextInput::make('min_experience_years')->label('Minimum experience (years)')->numeric()->minValue(0)->maxValue(99)->step(0.5),
                         TextInput::make('max_experience_years')->label('Maximum experience (years)')->numeric()->minValue(0)->maxValue(99)->step(0.5)->gte('min_experience_years'),
-                        Select::make('wage_skill_category')->label('Minimum-wage skill category')->options(config('peopleos.compliance.wage_skill_categories'))->placeholder('—')
+                        Select::make('wage_skill_category')->label('Minimum-wage skill category')->options(config('humiq.compliance.wage_skill_categories'))->placeholder('—')
                             ->helperText('The skill class minimum wage checks and the wages register use. Rates come from the state rules.'),
                         Toggle::make('is_hazardous')->label('Hazardous work')->inline(false),
                         RichEditor::make('job_description')->label('Job description')->columnSpanFull()

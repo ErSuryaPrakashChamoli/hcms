@@ -1,8 +1,8 @@
-# HROne → PeopleOS gap register
+# HROne → HumIQ gap register
 
-Prepared 2026-10-28. Source: a read-only walk through the live HROne portal (app.hrone.cloud) used by Markedge Technologies, covering the menu catalogue, setup screens, 230 reports, 111 imports, 68 HR-desk actions, ~140 workflow types and the workforce/payroll/expense settings. The full captured catalogue is in [hrone-feature-inventory.md](hrone-feature-inventory.md). Each item was checked against the PeopleOS code, not only the docs.
+Prepared 2026-10-28. Source: a read-only walk through the live HROne portal (app.hrone.cloud) used by Markedge Technologies, covering the menu catalogue, setup screens, 230 reports, 111 imports, 68 HR-desk actions, ~140 workflow types and the workforce/payroll/expense settings. The full captured catalogue is in [hrone-feature-inventory.md](hrone-feature-inventory.md). Each item was checked against the HumIQ code, not only the docs.
 
-**Rules for closing gaps:** build inside the existing architecture (tenant scoping, audit, access scopes, data inventory, policies, workflow-event approvals, PeopleOS base pages). No existing screen, flow or feature is removed or redesigned; new capability is added beside it.
+**Rules for closing gaps:** build inside the existing architecture (tenant scoping, audit, access scopes, data inventory, policies, workflow-event approvals, HumIQ base pages). No existing screen, flow or feature is removed or redesigned; new capability is added beside it.
 
 **Status key:** PARTIAL = something exists but the HROne capability is not fully covered. MISSING = nothing equivalent. EXT = needs an outside provider or an owner decision before it can go live (the seam can still be built).
 
@@ -10,7 +10,7 @@ Prepared 2026-10-28. Source: a read-only walk through the live HROne portal (app
 
 ## Summary
 
-| Area | Strong in PeopleOS today | Main gaps | Build phase |
+| Area | Strong in HumIQ today | Main gaps | Build phase |
 |---|---|---|---|
 | Time Office | Shifts, rotating schedules, punches, processing, regularisation, leave engine, holidays | Short leave, comp-off claims, OT claims, shift change requests, multi-day OD, RH quota, late-mark penalties, geo-fencing, arrears, imports | HP-1 |
 | Payroll | Salary structures, CTC changes, run pipeline, statutory engine, TDS, F&F, Form 16/24Q | Loans, reimbursement claims, FBP, LTA, variable pay, hold/release, investment proofs into TDS, overrides, bonus run, imports | HP-2, HP-3 |
@@ -25,7 +25,7 @@ Prepared 2026-10-28. Source: a read-only walk through the live HROne portal (app
 
 ## Time Office (HP-1)
 
-| ID | HROne capability | Status | PeopleOS today | Gap to close |
+| ID | HROne capability | Status | HumIQ today | Gap to close |
 |---|---|---|---|---|
 | TO-01 | Short leave (hourly permission) + cancellation, short-leave policy | MISSING | Hourly leave types are refused (`Leaves::request`) | Short-leave requests in minutes/hours with a policy (max per month, max duration, window), approval, cancellation, attendance effect |
 | TO-02 | Comp-off request + verify comp-off, credit expiry | PARTIAL | CO type, `comp_off_credit` ledger, `holiday_work` exception; credit only by manual adjust | Employee claims for worked off-days, approval/verification, credit with expiry, lapse of expired credit |
@@ -53,7 +53,7 @@ Prepared 2026-10-28. Source: a read-only walk through the live HROne portal (app
 
 ## Payroll (HP-2 money flows, HP-3 tax & statutory)
 
-| ID | HROne capability | Status | PeopleOS today | Gap to close |
+| ID | HROne capability | Status | HumIQ today | Gap to close |
 |---|---|---|---|---|
 | PY-01 | Loans and salary advances (request, guarantor, approval, EMI schedule, payroll recovery, F&F recovery, ledger, adjust, tenure extension) | MISSING | Fixed `ADV` deduction component only | Loan module feeding payroll deductions and F&F — **policy completion built (HS BP-9): request days, requests a year, EMI share of pay, exceptions, approver edits, several guarantors with acceptance** |
 | PY-02 | Reimbursements (pay on claim with bills, entitlement balances, cancellation, opening balance; pay by default) | PARTIAL | Manual `reimbursement` payroll adjustment | Claim module with balances, payout in payroll — **one open claim, never above bills, reminders to claim built (HS BP-9)** |
@@ -116,7 +116,7 @@ Prepared 2026-10-28. Source: a read-only walk through the live HROne portal (app
 
 ## Workforce (HP-6)
 
-| ID | HROne capability | Status | PeopleOS today | Gap to close |
+| ID | HROne capability | Status | HumIQ today | Gap to close |
 |---|---|---|---|---|
 | WF-01 | Letter lifecycle: auto-generation from workflows, bulk generate/share, employee acceptance/acknowledgement with signature, extra letter types (resignation acceptance, termination, transfer intimation, contract, extension, performance, PIP, salary revision), acknowledgement and shared-letter reports | PARTIAL | Manual letters; workflow `document` node is a stub | Wire the node, bulk publish, acceptance |
 | WF-02 | Resignation approval (accept/reject, last working day per approver, notice waiver/buyout, notice from exit policy, attachment, withdrawal control) | PARTIAL | Submit goes straight to notice | Approval step and policy-driven notice |
@@ -210,7 +210,7 @@ Prepared 2026-10-28. Source: a read-only walk through the live HROne portal (app
 
 ## Configuration parity (Setup centre)
 
-HROne's Setup was re-read in depth (176 setup screens, 303 configuration endpoints; [hrone-configuration-catalogue.md](hrone-configuration-catalogue.md)). PeopleOS answers it with three existing mechanisms, now gathered in one **Setup centre** (Configuration → Setup, `config/peopleos_setup.php`), so each client is configured without code:
+HROne's Setup was re-read in depth (176 setup screens, 303 configuration endpoints; [hrone-configuration-catalogue.md](hrone-configuration-catalogue.md)). HumIQ answers it with three existing mechanisms, now gathered in one **Setup centre** (Configuration → Setup, `config/humiq_setup.php`), so each client is configured without code:
 
 1. **Typed tenant settings** per module (organisation-wide switches, windows and limits), validated and audited on save.
 2. **Policy types** (Policy Engine): versioned rule sets assigned to employee groups by conditions — the equivalent of HROne's per-policy "applicable on company / grade / employee status …".
@@ -218,7 +218,7 @@ HROne's Setup was re-read in depth (176 setup screens, 303 configuration endpoin
 
 A setting appears in the Setup centre only when code reads it. Items below are closed when the option exists and drives behaviour.
 
-| ID | HROne configuration | PeopleOS today | Gap to close | Phase |
+| ID | HROne configuration | HumIQ today | Gap to close | Phase |
 |---|---|---|---|---|
 | CF-01 | Setup hub by module (Core HR, Automation, Forms, Governance, Access, Integration, module setups) | Admin Centre (module directory), raw key/value Settings screen | **Done (HP-1):** Setup centre with typed settings, policy types and screens for 14 modules | HP-1 |
 | CF-02 | Short leave policy: count per interval, max/min/total hours, backdated windows (employee / manager / admin), future-dated, multiple per day, after attendance processing, leave deduction beyond limit | — | **Done (HP-1):** `short_leave` policy type (enabled, min/max minutes, count and minutes per month, window, approval). Pending: manager/admin windows, deduction from leave beyond the limit | HP-1 |

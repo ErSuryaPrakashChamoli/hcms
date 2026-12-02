@@ -45,7 +45,7 @@ class TalentDevelopmentActionResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('employee.person.full_name')->label('Employee')->searchable()->description(fn (TalentDevelopmentAction $record) => $record->employee?->employee_code),
-                TextColumn::make('action_type')->label('Type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.talent.development_action_types.{$state}", $state)),
+                TextColumn::make('action_type')->label('Type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.talent.development_action_types.{$state}", $state)),
                 TextColumn::make('planItem.title')->label('Plan item')->wrap(),
                 TextColumn::make('successor.plan.position.title')->label('For')->placeholder('Review outcome'),
                 TextColumn::make('planItem.due_on')->label('Due')->date()->placeholder('—'),

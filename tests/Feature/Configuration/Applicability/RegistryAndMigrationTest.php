@@ -29,7 +29,7 @@ beforeEach(function () {
 
 it('registers only real models, columns, permissions, references and usages', function () {
     $types = app(ConfigurationTypes::class);
-    $keys = collect(config('peopleos.permissions'))->flatMap(fn ($group) => array_keys($group))->values()->all();
+    $keys = collect(config('humiq.permissions'))->flatMap(fn ($group) => array_keys($group))->values()->all();
 
     expect(count($types->all()))->toBeGreaterThanOrEqual(50);
     foreach ($types->all() as $type) {

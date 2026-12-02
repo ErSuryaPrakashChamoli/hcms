@@ -27,7 +27,7 @@ class AddressesRelationManager extends PersonSatelliteRelationManager
     public function form(Schema $schema): Schema
     {
         return $schema->columns(2)->components([
-            Select::make('type')->options(config('peopleos.people.address_types'))->required(),
+            Select::make('type')->options(config('humiq.people.address_types'))->required(),
             TextInput::make('country_code')->required()->default('IN')->length(2),
             TextInput::make('address_line_1')->required()->maxLength(255)->columnSpanFull(),
             TextInput::make('address_line_2')->maxLength(255)->columnSpanFull(),
@@ -43,7 +43,7 @@ class AddressesRelationManager extends PersonSatelliteRelationManager
     {
         return $table
             ->columns([
-                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("peopleos.people.address_types.{$state}", $state)),
+                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("humiq.people.address_types.{$state}", $state)),
                 TextColumn::make('address_line_1')->description(fn ($record) => $record->address_line_2)->wrap(),
                 TextColumn::make('city'),
                 TextColumn::make('state_code')->label('State'),

@@ -21,9 +21,9 @@ Recorded on 6 October 2026, before any SaaS.4 code change. Every row was checked
 | Decision vocabulary | `ALLOW` / `DENY` / `UNKNOWN` / `NOT_APPLICABLE`, 17 reasons, sources `none` / `catalog` / `configuration` / `override`. The SaaS.3 model reserves source `plan` for the configuration layer | Yes |
 | Commercial audit trail | `ENTITLEMENT_CONFIGURED`, `_SET`, `_ENDED`, `_OVERRIDE_GRANTED`, `_OVERRIDE_REVOKED`, each on the tenant chain and the platform chain (`AuditRecorder::record(..., platform: true)`), module `entitlements` | Yes |
 | Tenant commercial fields | `tenants.tier` (infrastructure tier), `region` (residency), `trial_ends_at` (metadata): persisted, read by no commercial code | Yes. **Not repurposed** in SaaS.4 |
-| Platform operators | `users.is_platform_admin` + `tenant_id IS NULL` (`User::isPlatformAdmin()`). There is **no platform permission catalogue** (SaaS.1 G-PLAT-1 deferred by SaaS.2; no `platform.*` keys in `config/peopleos.php`) | Yes |
+| Platform operators | `users.is_platform_admin` + `tenant_id IS NULL` (`User::isPlatformAdmin()`). There is **no platform permission catalogue** (SaaS.1 G-PLAT-1 deferred by SaaS.2; no `platform.*` keys in `config/humiq.php`) | Yes |
 | Platform UI | Platform group: Tenants (resource), Readiness, **Entitlements** (`/admin/platform-entitlements`, operators only, writes through `EntitlementConfiguration`) | Yes |
-| Commands | `peopleos:entitlements:explain {tenant} {capability?} {--at=}`, `peopleos:entitlements:shadow-report {--days=} {--tenant=} {--by-surface}` | Yes |
+| Commands | `humiq:entitlements:explain {tenant} {capability?} {--at=}`, `humiq:entitlements:shadow-report {--days=} {--tenant=} {--by-surface}` | Yes |
 | Tests | `tests/Feature/Entitlements/*` (37) + `tests/MySql/EntitlementConcurrencyTest.php` (6). Full suite at SaaS.3: 1221 tests, 1150 passed, 71 skipped, 0 failed | Yes |
 | Versioning convention | ADR-0009: versions `draft → published → retired` (`App\Domain\Configuration\Enums\VersionStatus`, used by policy, form and workflow versions); published versions immutable; "superseded" and "scheduled" are derived, not stored | Used for plan versions |
 

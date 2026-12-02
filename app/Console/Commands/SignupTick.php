@@ -12,7 +12,7 @@ use Illuminate\Console\Command;
  */
 class SignupTick extends Command
 {
-    protected $signature = 'peopleos:signups:tick';
+    protected $signature = 'humiq:signups:tick';
 
     protected $description = 'Advance self-service signup applications: expiry, provisioning, retries, activation';
 

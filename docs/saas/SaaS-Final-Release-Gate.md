@@ -50,7 +50,7 @@ suites do not override any of them.
 | Check (re-run today) | Result |
 |---|---|
 | Repository | Public; remote branches unchanged (`main` `94c439f`, `feature/sep_28_phase_1` `9bf682f`, `feature/oct_1_phase_1` `36a9292`); last push 8 Oct; PR #1 open; no `gh` or `cloud` access |
-| Leaked value | Still in the public `feature/sep_28_phase_1` (2 files); absent from current files; accepted by 0 of 19 PeopleOS databases, 0 MySQL accounts, 0 `.env` values (yes/no, never displayed) |
+| Leaked value | Still in the public `feature/sep_28_phase_1` (2 files); absent from current files; accepted by 0 of 19 HumIQ databases, 0 MySQL accounts, 0 `.env` values (yes/no, never displayed) |
 | Local secrets | `.env` 600; 0 current secrets in 2,961 tracked files and logs; leaked value in none of 1,017 tracked documents and logs |
 | Dependencies | `composer audit` 0 advisories, 0 abandoned; `npm audit` 0 vulnerabilities |
 | Operators | 0 of 1 enrolled in MFA (development and showcase) |

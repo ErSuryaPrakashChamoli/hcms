@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Data import DI-1 (Integration → JV mappings): the accounting (journal voucher) code of a PeopleOS record, per
+ * Data import DI-1 (Integration → JV mappings): the accounting (journal voucher) code of a HumIQ record, per
  * dimension (company, branch, department, employee …) and optionally per accounting system. Unlike integration_mappings
  * (one external value → one record, unique per system and dimension), many records may share one JV code (several
  * departments post to one ledger), so the key is the record: one code per dimension, record and system.

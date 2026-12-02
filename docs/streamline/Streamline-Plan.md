@@ -1,4 +1,4 @@
-# PeopleOS streamline programme — draft plan
+# HumIQ streamline programme — draft plan
 
 Owner request, 2026-11-05: run the full suite; review the whole product as a user; remove duplication; put every page
 under the right module; make every form a wizard; give every page a clear, distinctive header and sub-header; one way
@@ -30,7 +30,7 @@ This file is the draft. Each work item is done in order, ticked here when done, 
 HROne's "Process salary" screen is a step card (mandatory / non-mandatory steps), a warning card of employees who
 cannot be paid (attendance not processed, statutory details, salary structure, bank, PAN, Aadhaar, UAN, ESI number,
 ESI over the ceiling, invalid CTC, below minimum wage, salary unprocessed last month), Run payroll, publish salary
-slips, release salary, and "Unprocess salary". PeopleOS's engine already calculates, validates, approves (by a second
+slips, release salary, and "Unprocess salary". HumIQ's engine already calculates, validates, approves (by a second
 person) and finalizes; what is missing is the guided flow, the hard checks, a separate publish step and reopening.
 
 - [x] **Fix three defects found in review first:**

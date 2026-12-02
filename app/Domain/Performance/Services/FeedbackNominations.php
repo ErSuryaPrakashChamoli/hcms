@@ -137,7 +137,7 @@ final class FeedbackNominations
         $this->assertMayNominate($participant, $actor);
         $round = $participant->round;
         $settings = (array) $round->settings;
-        $labels = (array) config('peopleos.performance.feedback_360.relations');
+        $labels = (array) config('humiq.performance.feedback_360.relations');
 
         $chosen = [];
         $seen = [];

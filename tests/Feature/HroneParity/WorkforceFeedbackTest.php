@@ -66,7 +66,7 @@ it('keeps today\'s exits and confirmations when the policies name no feedback te
         ->and(wfbTaskKinds($employee->user, $employee))->toBe([]);
 
     // The standard exit interview and an undelayed decision stay as they were.
-    app(ExitInterviews::class)->submit($case, ['reason_for_leaving' => array_key_first(config('peopleos.exit.interview_reasons')), 'ratings' => []], $employee->user, true);
+    app(ExitInterviews::class)->submit($case, ['reason_for_leaving' => array_key_first(config('humiq.exit.interview_reasons')), 'ratings' => []], $employee->user, true);
     app(ConfirmationReviews::class)->confirm($review, null, $this->hr);
     expect($case->interview()->value('source'))->toBe('employee')->and($review->refresh()->status)->toBe('confirmed');
 });

@@ -112,7 +112,7 @@ final class RegularisationRequestType extends BaseRequestType
     public function summary(Model $record): array
     {
         /** @var AttendanceRegularisation $record */
-        $types = (array) config('peopleos.attendance.regularisation_types');
+        $types = (array) config('humiq.attendance.regularisation_types');
 
         return [
             'title' => $this->join('Regularisation', $record->date?->format('d M Y'), $types[$record->type] ?? null),

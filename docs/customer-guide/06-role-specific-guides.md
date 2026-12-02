@@ -1,11 +1,11 @@
 # 6. Role guides
 
-> **In this chapter:** what each ready-made PeopleOS role is for, what it can open and do, and a typical day.
+> **In this chapter:** what each ready-made HumIQ role is for, what it can open and do, and a typical day.
 > **Who should read it:** every user (find your role), and administrators deciding who gets which role.
 
 ## 6.1 How roles work
 
-- **A role is a set of permissions.** PeopleOS ships with 14 system roles. Your administrator gives each person one or
+- **A role is a set of permissions.** HumIQ ships with 14 system roles. Your administrator gives each person one or
   more roles and can create custom roles.
 - **People usually combine roles.** A manager normally has both **Manager** and **Employee**; an HR manager has **HR
   Manager** and **Employee**. Self-service pages (My HR, My day, My career…) need the user account to be linked to an
@@ -18,7 +18,7 @@
   only a Tenant Super Admin (or Markedge) can give the Tenant Super Admin role. Role changes are recorded in the audit
   trail.
 
-The module lists below were produced from the application itself: for each role, PeopleOS was asked which modules that
+The module lists below were produced from the application itself: for each role, HumIQ was asked which modules that
 role may open. "Can open" does not always mean "can change": many screens are read-only for some roles.
 
 ### Roles at a glance
@@ -27,7 +27,7 @@ role may open. "Can open" does not always mean "can change": many screens are re
 |---|---|---|---|
 | Tenant Super Admin | Full control of your organisation | All nine | 186 |
 | Account Owner | First administrator after self-service sign-up: set-up, users, security, data export | Home, Admin, Organisation, People, Workflows, Insights, My work, Communication | 43 |
-| Tenant HR Admin | Configures PeopleOS for HR | All nine | 182 |
+| Tenant HR Admin | Configures HumIQ for HR | All nine | 182 |
 | HR Manager | Operates HR processes | All nine | 86 |
 | HR Executive | Day-to-day HR administration | Home, My work, People, Organisation, Insights, Admin | 39 |
 | Payroll Admin | Runs and approves payroll | Home, My work, People, Insights, Organisation, Admin | 63 |
@@ -88,7 +88,7 @@ calendar, the exception centre, shifts, work schedules and holiday calendars for
 team; learning assignments; team positions; the directory and employee records within your scope; **People › My team**
 (with team career and team learning); people analytics.
 
-**What you can do:** approve or reject leave and attendance regularisations (in **My work › Approvals**); approve
+**What you can do:** approve or reject leave and attendance regularisations (in the **Approval Center**); approve
 overtime where your organisation records it; set team goals and complete manager reviews; give feedback and hold
 one-on-ones (your private notes stay private); assign and approve learning; assess skills; agree development plans;
 complete exit clearance items assigned to you.
@@ -152,11 +152,11 @@ behalf of employees; act on tasks assigned to you.
 
 ## 6.6 Tenant HR Admin
 
-**Responsible for:** configuring PeopleOS for your organisation: structure, people set-up data, custom fields, forms,
+**Responsible for:** configuring HumIQ for your organisation: structure, people set-up data, custom fields, forms,
 policies, workflows, notifications, modules, integrations and security — and operating any HR area when needed.
 
 **What you can open:** almost every module (182 for the role alone), including **Admin › All modules**, the Change
-Centre, Packs & Blueprints, users, settings, feature flags, security policy, single sign-on, API keys, webhooks and the
+Centre, Packs & blueprints, users, settings, feature flags, security policy, single sign-on, API keys, webhooks and the
 integration hub.
 
 **What you can do:** configure and publish policies, workflows and configuration changes (and roll them back); invite
@@ -199,7 +199,7 @@ administrator so you are never locked out; follow [Chapter 7](07-administrator-g
 **Responsible for:** salary components and structures, monthly payroll runs, payslips, adjustments, tax declarations
 and investment proofs, and the statutory side of payroll.
 
-**What you can open:** **People › Pay** — payroll control room, payroll runs, payslips, adjustments, salary components
+**What you can open:** **People › Pay** — payroll overview, payroll runs, payslips, adjustments, salary components
 and structures, tax declarations, Payroll Auditor, compensation changes, cycles, budgets, pay ranges and analytics,
 compliance control room, compliance rules, regulatory notices, rule verification and export layouts (view); attendance
 and leave screens (view); directory and employees; change history; the Assistant.
@@ -212,9 +212,9 @@ identifiers); execute approved compensation changes; review anomalies with the P
 (provided and verified on the platform side); approve leave.
 
 > **Important.** Payroll that relies on statutory rules not yet verified cannot be finalised while enforcement is on
-> (the default). Check **People › Pay › Control room** before each month. See the Pay chapter.
+> (the default). Check **People › Pay › Payroll overview** before each month. See the Pay chapter.
 
-**A typical day (payroll week):** control room → attendance and leave cut-off → calculate the run → review warnings and
+**A typical day (payroll week):** payroll overview → attendance and leave cut-off → calculate the run → review warnings and
 Payroll Auditor → approvals → finalise → payslips.
 
 ---

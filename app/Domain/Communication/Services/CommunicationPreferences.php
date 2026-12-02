@@ -30,14 +30,14 @@ final class CommunicationPreferences
     /** @return array<string, string> optional category => label */
     public function categories(): array
     {
-        $types = array_diff_key(config('peopleos.communication.types'), array_flip(config('peopleos.communication.mandatory_types')));
+        $types = array_diff_key(config('humiq.communication.types'), array_flip(config('humiq.communication.mandatory_types')));
 
         return $types + ['survey' => 'Survey invitations and reminders'];
     }
 
     public function isMandatory(string $category): bool
     {
-        return in_array($category, config('peopleos.communication.mandatory_types'), true);
+        return in_array($category, config('humiq.communication.mandatory_types'), true);
     }
 
     /** @return array<string, array{in_app: bool, email: bool}> */
@@ -57,7 +57,7 @@ final class CommunicationPreferences
      */
     public function channelsFor(Employee $employee, string $category, bool $lock = false): array
     {
-        $channels = array_keys(array_filter(config('peopleos.communication.channels'), fn ($label, $channel) => (bool) config("peopleos.notifications.channels.{$channel}"), ARRAY_FILTER_USE_BOTH));
+        $channels = array_keys(array_filter(config('humiq.communication.channels'), fn ($label, $channel) => (bool) config("humiq.notifications.channels.{$channel}"), ARRAY_FILTER_USE_BOTH));
         if ($this->isMandatory($category) || ! array_key_exists($category, $this->categories())) {
             return $channels;
         }

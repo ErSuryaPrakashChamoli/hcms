@@ -105,7 +105,7 @@ class ExpenseReceiptResource extends Resource
                 TextColumn::make('claimable_amount')->label('Claimable')->numeric(2),
                 TextColumn::make('approved_amount')->label('Approved')->numeric(2)->placeholder('—'),
                 TextColumn::make('flags')->label('Checks')->badge()->color('warning')->placeholder('—')
-                    ->state(fn (ExpenseReceipt $r) => [...($r->is_exceptional ? ['Exceptional'] : []), ...array_map(fn (string $f) => (string) config("peopleos.expense.receipt_flags.{$f}", $f), (array) $r->flags)]),
+                    ->state(fn (ExpenseReceipt $r) => [...($r->is_exceptional ? ['Exceptional'] : []), ...array_map(fn (string $f) => (string) config("humiq.expense.receipt_flags.{$f}", $f), (array) $r->flags)]),
                 TextColumn::make('report.number')->label('Report')->placeholder('—'),
                 TextColumn::make('files')->label('Files')->html()->state(fn (ExpenseReceipt $r) => new HtmlString(collect($r->attachments ?? [])->values()
                     ->map(fn (string $path, int $i) => '<a class="text-primary-600 underline" target="_blank" href="'.e(ParityFileController::url('expense-receipt', $r, $i)).'">'.e(basename($path)).'</a>')->implode('<br>')))->placeholder('—'),
@@ -125,7 +125,7 @@ class ExpenseReceiptResource extends Resource
                 TernaryFilter::make('is_exceptional')->label('Exceptional'),
                 // HROne parity XO-2 (§26.4.1 #18–#21): expense type, checks, the report's payment status and the expense
                 // date range, with the WO-2 employee filters — for the HR side only.
-                SelectFilter::make('type')->label('Expense type')->options(fn () => (array) config('peopleos.expense.types'))->visible(fn () => static::oversees()),
+                SelectFilter::make('type')->label('Expense type')->options(fn () => (array) config('humiq.expense.types'))->visible(fn () => static::oversees()),
                 ExpenseRegisters::checks(fn () => static::oversees()),
                 ExpenseRegisters::paymentStatus(fn () => static::oversees()),
                 ...ExpenseRegisters::filters(fn () => static::oversees(), ['expense_dates' => ['Expense date', 'expense_date']]),
@@ -184,7 +184,7 @@ class ExpenseReceiptResource extends Resource
                 TextEntry::make('number'),
                 TextEntry::make('employee.person.display_name')->label('Employee'),
                 TextEntry::make('status')->badge()->formatStateUsing(fn (string $state) => ExpenseReceipt::STATUSES[$state] ?? $state)->color(fn (string $state) => self::statusColor($state)),
-                TextEntry::make('type')->label('Expense type')->formatStateUsing(fn (?string $state) => (string) config("peopleos.expense.types.{$state}", (string) $state)),
+                TextEntry::make('type')->label('Expense type')->formatStateUsing(fn (?string $state) => (string) config("humiq.expense.types.{$state}", (string) $state)),
                 TextEntry::make('category.name')->label('Category'),
                 TextEntry::make('category_group')->label('Expense group')->state(fn (ExpenseReceipt $r) => $r->category?->group?->name)->placeholder('—'),
                 TextEntry::make('expense_date')->label('Expense date')->date(),
@@ -233,7 +233,7 @@ class ExpenseReceiptResource extends Resource
             ]),
             Section::make('Tax')->columns(3)->visible(fn (ExpenseReceipt $r) => filled($r->supplier_gstin) || $r->taxes()->exists())->schema([
                 TextEntry::make('supplier_gstin')->label('Supplier GST registration number')->placeholder('—'),
-                TextEntry::make('gst_supply_type')->label('Supply of')->formatStateUsing(fn (?string $state) => (string) config("peopleos.expense.gst_supply_types.{$state}", (string) $state))->placeholder('—'),
+                TextEntry::make('gst_supply_type')->label('Supply of')->formatStateUsing(fn (?string $state) => (string) config("humiq.expense.gst_supply_types.{$state}", (string) $state))->placeholder('—'),
                 RepeatableEntry::make('tax_lines')->label('Tax lines')->columnSpanFull()->columns(3)
                     ->state(fn (ExpenseReceipt $r) => $r->taxes()->with('taxType')->get()
                         ->map(fn ($tax) => ['tax' => $tax->taxType?->name ?? '—', 'rate' => $tax->rate !== null ? number_format((float) $tax->rate, 2).'%' : '—', 'amount' => $money($r, $tax->amount)])->all())

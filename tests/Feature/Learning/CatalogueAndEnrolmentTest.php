@@ -79,7 +79,7 @@ it('publishes immutable course versions through second-person approval and keeps
 });
 
 it('schedules future courses and refuses circular prerequisites', function () {
-    config(['peopleos.learning.require_catalogue_approval' => false]);
+    config(['humiq.learning.require_catalogue_approval' => false]);
     $a = draftCourse(['code' => 'A']);
     $b = draftCourse(['code' => 'B', 'prerequisite_course_ids' => [$a->id]]);
     $this->catalogue->publish($a, $this->admin);

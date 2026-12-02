@@ -14,7 +14,7 @@ final class WorkflowDefinition
         $errors = [];
         $nodes = array_values($definition['nodes'] ?? []);
         $edges = array_values($definition['edges'] ?? []);
-        $types = array_keys(config('peopleos.workflows.node_types'));
+        $types = array_keys(config('humiq.workflows.node_types'));
         $ids = [];
 
         foreach ($nodes as $i => $node) {

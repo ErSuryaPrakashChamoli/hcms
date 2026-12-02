@@ -30,7 +30,7 @@ require_once __DIR__.'/../Billing/BillingTestHelpers.php';
 
 beforeEach(function () {
     Storage::fake('local');
-    config(['peopleos.offboarding.deletion_enabled' => true]);
+    config(['humiq.offboarding.deletion_enabled' => true]);
     $this->seed(UxShowcaseSeeder::class);
     $this->tenant = Tenant::query()->where('slug', 'demo')->firstOrFail();
     [$this->maker, $this->checker] = exitOperators();
@@ -59,7 +59,7 @@ it('does nothing while deletion is switched off for the environment', function (
     $case = offboardAndClose($this->tenant, $this->maker);
     app(TenantOffboardings::class)->waiveExport($case, $this->maker, 'Waived for the test');
     $deletion = approvedDeletion($case->fresh(), $this->maker, $this->checker);
-    config(['peopleos.offboarding.deletion_enabled' => false]);
+    config(['humiq.offboarding.deletion_enabled' => false]);
     $this->travel(15)->days();
 
     expect($this->deletions->dispatchDue())->toBe(['dispatched' => 0, 'stalled' => 0])
@@ -107,7 +107,7 @@ it('keeps what a hold placed after the approval covers, and everything that stil
 });
 
 it('stops before the next batch when a hold arrives during the run, and a retry resumes around it', function () {
-    config(['peopleos.offboarding.batch_size' => 50]);
+    config(['humiq.offboarding.batch_size' => 50]);
     $case = offboardAndClose($this->tenant, $this->maker);
     app(TenantOffboardings::class)->waiveExport($case, $this->maker, 'Waived for the test');
     $deletion = approvedDeletion($case->fresh(), $this->maker, $this->checker);
@@ -144,7 +144,7 @@ it('stops before the next batch when a hold arrives during the run, and a retry 
 });
 
 it('resumes a run that died halfway without repeating finished steps', function () {
-    config(['peopleos.offboarding.batch_size' => 50]);
+    config(['humiq.offboarding.batch_size' => 50]);
     $case = offboardAndClose($this->tenant, $this->maker);
     app(TenantOffboardings::class)->waiveExport($case, $this->maker, 'Waived for the test');
     $deletion = approvedDeletion($case->fresh(), $this->maker, $this->checker);

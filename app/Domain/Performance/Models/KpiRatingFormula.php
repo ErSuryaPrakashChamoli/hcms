@@ -24,7 +24,7 @@ class KpiRatingFormula extends Model
     {
         static::saving(function (self $formula): void {
             $formula->code = strtoupper(trim((string) $formula->code));
-            if (! array_key_exists((string) $formula->based_on, (array) config('peopleos.performance.kpi_formula_bases'))) {
+            if (! array_key_exists((string) $formula->based_on, (array) config('humiq.performance.kpi_formula_bases'))) {
                 throw new RuntimeException('Choose how achievement and target are compared.');
             }
             $formula->bands = self::normaliseBands((array) $formula->bands);

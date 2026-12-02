@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 /**
  * Phase 12 HR service desk API (`/api/v1/service-desk/*`, scope servicedesk.read). Read-only: requests
- * are raised and worked in PeopleOS, where the same authorisation, workflow and separation of duties
+ * are raised and worked in HumIQ, where the same authorisation, workflow and separation of duties
  * apply. Profile changes have no API write path; a future write API must call the same domain actions.
  *
  * What an integration never receives:

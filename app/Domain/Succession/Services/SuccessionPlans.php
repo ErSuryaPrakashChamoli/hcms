@@ -76,7 +76,7 @@ final class SuccessionPlans
             }
             $plan->setRawAttributes($current->getAttributes(), true);
 
-            $key = config('peopleos.talent.succession_plan_workflow_key');
+            $key = config('humiq.talent.succession_plan_workflow_key');
             $workflow = $to === 'active' && $current->status === 'draft' && $key ? Workflow::query()->where('key', $key)->where('status', 'active')->first() : null;
             if ($workflow && $workflow->published()->exists() && ! $current->workflow_instance_id) {
                 $instance = $this->workflows->start($workflow, $plan, ['succession_plan' => ['position' => $plan->position?->title]], $actor);
@@ -152,7 +152,7 @@ final class SuccessionPlans
         if (! $this->access->mayManageSuccession($actor, $successor->employee_id)) {
             throw new RuntimeException('Development actions for successors need succession.manage within scope.');
         }
-        if (! array_key_exists($type, config('peopleos.talent.development_action_types'))) {
+        if (! array_key_exists($type, config('humiq.talent.development_action_types'))) {
             throw new RuntimeException("Unknown development action type '{$type}'.");
         }
         // The employee sees the item in their own development plan, so the title must not disclose candidacy.

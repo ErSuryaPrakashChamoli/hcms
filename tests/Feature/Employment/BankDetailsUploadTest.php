@@ -23,7 +23,7 @@ use Livewire\Livewire;
 beforeEach(function () {
     $this->travelTo('2026-10-20 09:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['employee.view', 'employee.import', 'employee.sensitive.view', 'employee.sensitive.update']);

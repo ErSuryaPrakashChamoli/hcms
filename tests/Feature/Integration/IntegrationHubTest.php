@@ -44,8 +44,8 @@ beforeEach(function () {
     };
 });
 
-it('accepts a signed event once, processes it through its handler, and links the external id without touching PeopleOS ids', function () {
-    $body = hubEvent('evt-1', 'reference.link', ['entity_type' => 'employee', 'peopleos_code' => $this->employee->employee_code, 'external_entity_type' => 'worker', 'external_entity_id' => 'W-900']);
+it('accepts a signed event once, processes it through its handler, and links the external id without touching HumIQ ids', function () {
+    $body = hubEvent('evt-1', 'reference.link', ['entity_type' => 'employee', 'humiq_code' => $this->employee->employee_code, 'external_entity_type' => 'worker', 'external_entity_id' => 'W-900']);
     $first = ($this->post)($body, hubHeaders($this->hub['secret'], $body, $this->hub['key'], extra: ['X-Correlation-Id' => 'corr-12345678']));
     $first->assertStatus(202)->assertJsonPath('data.duplicate', false)->assertJsonPath('data.correlation_id', 'corr-12345678');
 
@@ -66,18 +66,18 @@ it('accepts a signed event once, processes it through its handler, and links the
         ->and(AuditEvent::query()->where('action', 'EXTERNAL_REFERENCE_LINKED')->count())->toBe(1);
 
     // The same idempotency key with another body is a conflict, never a second action.
-    $other = hubEvent('evt-1', 'reference.link', ['entity_type' => 'employee', 'peopleos_code' => $this->employee->employee_code, 'external_entity_type' => 'worker', 'external_entity_id' => 'W-901']);
+    $other = hubEvent('evt-1', 'reference.link', ['entity_type' => 'employee', 'humiq_code' => $this->employee->employee_code, 'external_entity_type' => 'worker', 'external_entity_id' => 'W-901']);
     ($this->post)($other, hubHeaders($this->hub['secret'], $other, $this->hub['key']))->assertStatus(409)->assertJsonPath('code', 'idempotency_conflict');
 
-    // Lookup API: the integration's own reference → PeopleOS code.
+    // Lookup API: the integration's own reference → HumIQ code.
     actAsTenant(null);
     $this->withHeader('X-Api-Key', $this->hub['key'])->getJson('/api/v1/integrations/erp/references?external_entity_type=worker&external_entity_id=W-900')
-        ->assertOk()->assertJsonPath('data.peopleos_code', $this->employee->employee_code);
+        ->assertOk()->assertJsonPath('data.humiq_code', $this->employee->employee_code);
     $this->withHeader('X-Api-Key', $this->hub['key'])->getJson('/api/v1/integrations/erp/events/evt-1')->assertOk()->assertJsonPath('data.status', 'succeeded');
 });
 
 it('refuses bad signatures, stale timestamps, unknown systems, unsupported types, and keys not bound to the integration', function () {
-    $body = hubEvent('evt-2', 'reference.link', ['entity_type' => 'employee', 'peopleos_code' => 'X', 'external_entity_type' => 'w', 'external_entity_id' => '1']);
+    $body = hubEvent('evt-2', 'reference.link', ['entity_type' => 'employee', 'humiq_code' => 'X', 'external_entity_type' => 'w', 'external_entity_id' => '1']);
     ($this->post)($body, hubHeaders('whsec_wrong', $body, $this->hub['key']))->assertStatus(401)->assertJsonPath('code', 'invalid_signature');
     ($this->post)($body, hubHeaders($this->hub['secret'], $body, $this->hub['key'], now()->getTimestamp() - 3600))->assertStatus(401)->assertJsonPath('code', 'stale_timestamp');
     ($this->post)($body, hubHeaders($this->hub['secret'], $body, $this->hub['key']), 'nope')->assertNotFound();
@@ -95,14 +95,14 @@ it('refuses bad signatures, stale timestamps, unknown systems, unsupported types
 });
 
 it('fails a refused event without a business effect, retries transient errors with backoff, dead-letters after the limit and reprocesses with a reason', function () {
-    $body = hubEvent('evt-4', 'reference.link', ['entity_type' => 'employee', 'peopleos_code' => 'NOBODY', 'external_entity_type' => 'worker', 'external_entity_id' => 'W-1']);
+    $body = hubEvent('evt-4', 'reference.link', ['entity_type' => 'employee', 'humiq_code' => 'NOBODY', 'external_entity_type' => 'worker', 'external_entity_id' => 'W-1']);
     ($this->post)($body, hubHeaders($this->hub['secret'], $body, $this->hub['key']))->assertStatus(202);
     $event = InboundEvent::query()->sole();
-    expect($event->status)->toBe('failed')->and($event->last_error)->toContain('No PeopleOS record')->and(ExternalReference::query()->count())->toBe(0)
+    expect($event->status)->toBe('failed')->and($event->last_error)->toContain('No HumIQ record')->and(ExternalReference::query()->count())->toBe(0)
         ->and(AuditEvent::query()->where('action', 'INTEGRATION_EVENT_FAILED')->count())->toBe(1);
 
     // Transient failure: a handler that throws a plain exception retries, then dead-letters.
-    config(['peopleos.integration.handlers' => config('peopleos.integration.handlers') + ['flaky.event' => FlakyTestHandler::class], 'peopleos.integration.max_attempts' => 2]);
+    config(['humiq.integration.handlers' => config('humiq.integration.handlers') + ['flaky.event' => FlakyTestHandler::class], 'humiq.integration.max_attempts' => 2]);
     $flaky = hubEvent('evt-5', 'flaky.event', ['n' => 1]);
     ($this->post)($flaky, hubHeaders($this->hub['secret'], $flaky, $this->hub['key']))->assertStatus(202);
     $flakyEvent = InboundEvent::query()->where('external_event_id', 'evt-5')->sole();
@@ -123,7 +123,7 @@ it('fails a refused event without a business effect, retries transient errors wi
 });
 
 it('purges payload bodies after the retention window while keeping metadata, and never stores a payload in the audit trail', function () {
-    $body = hubEvent('evt-6', 'reference.link', ['entity_type' => 'employee', 'peopleos_code' => $this->employee->employee_code, 'external_entity_type' => 'worker', 'external_entity_id' => 'SECRET-W-77']);
+    $body = hubEvent('evt-6', 'reference.link', ['entity_type' => 'employee', 'humiq_code' => $this->employee->employee_code, 'external_entity_type' => 'worker', 'external_entity_id' => 'SECRET-W-77']);
     ($this->post)($body, hubHeaders($this->hub['secret'], $body, $this->hub['key']))->assertStatus(202);
     $event = InboundEvent::query()->sole();
     expect($event->getRawOriginal('payload'))->not->toContain('SECRET-W-77')->and($event->payload_metadata['keys'])->toContain('external_entity_id')
@@ -134,7 +134,7 @@ it('purges payload bodies after the retention window while keeping metadata, and
         ->and($event->payload_sha256)->toHaveLength(64)->and($event->payload_metadata['keys'])->not->toBeEmpty();
 });
 
-it('never re-points an external id, keeps references tenant-isolated, and resolves mappings with the PeopleOS code as default', function () {
+it('never re-points an external id, keeps references tenant-isolated, and resolves mappings with the HumIQ code as default', function () {
     $refs = app(ExternalReferences::class);
     $other = activeEmployee();
     $refs->link($this->hub['system'], $this->employee, 'worker', 'W-1');
@@ -158,7 +158,7 @@ it('never re-points an external id, keeps references tenant-isolated, and resolv
     actAsTenant(null);
     $this->withHeader('X-Api-Key', $keyB)->getJson('/api/v1/integrations/erp/references?external_entity_type=worker&external_entity_id=W-1')->assertNotFound();
     $this->flushHeaders();
-    $body = hubEvent('evt-7', 'reference.link', ['entity_type' => 'employee', 'peopleos_code' => $this->employee->employee_code, 'external_entity_type' => 'worker', 'external_entity_id' => 'W-2']);
+    $body = hubEvent('evt-7', 'reference.link', ['entity_type' => 'employee', 'humiq_code' => $this->employee->employee_code, 'external_entity_type' => 'worker', 'external_entity_id' => 'W-2']);
     actAsTenant($this->tenant);
     ($this->post)($body, hubHeaders($this->hub['secret'], $body, $keyB))->assertNotFound();
 });
@@ -174,7 +174,7 @@ it('signs outbound webhooks with tenant and correlation id, strips sensitive key
     Http::fake(['https://erp.example.test/*' => Http::sequence()->push('', 500)->push('', 500)->push('ok', 200)]);
     $webhooks = app(Webhooks::class);
     expect($webhooks->deliver($delivery->id))->toBe('retrying')->and($webhooks->deliver($delivery->id))->toBe('skipped'); // not due: never twice
-    Http::assertSent(fn ($r) => $r->hasHeader('X-Correlation-Id', 'req-abcdef12') && Webhooks::verify('whsec', $r->header('X-PeopleOS-Timestamp')[0], $r->body(), $r->header('X-PeopleOS-Signature')[0]));
+    Http::assertSent(fn ($r) => $r->hasHeader('X-Correlation-Id', 'req-abcdef12') && Webhooks::verify('whsec', $r->header('X-HumIQ-Timestamp')[0], $r->body(), $r->header('X-HumIQ-Signature')[0]));
     expect(Webhooks::verify('whsec', (string) (now()->getTimestamp() - 3600), '{}', Signature::sign('whsec', (string) (now()->getTimestamp() - 3600), '{}')))->toBeFalse();
 
     $delivery->refresh()->update(['attempts' => 4, 'next_attempt_at' => now()]);

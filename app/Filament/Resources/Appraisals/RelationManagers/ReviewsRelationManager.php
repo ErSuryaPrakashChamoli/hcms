@@ -59,7 +59,7 @@ class ReviewsRelationManager extends RelationManager
                 }
             })
             ->columns([
-                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.performance.review_types.{$state}", $state)),
+                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.performance.review_types.{$state}", $state)),
                 TextColumn::make('reviewer.person.full_name')->label('Reviewer')->formatStateUsing(fn ($state, AppraisalReview $record) => $record->is_anonymous && ! $privileged && $record->reviewer_id !== $me?->id ? 'Anonymous' : $state)->placeholder('—'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'submitted' ? 'success' : 'gray'),
                 TextColumn::make('overall_rating')->label('Overall')->placeholder('—')->state(fn (AppraisalReview $record) => $shows($record, 'reviewer_ratings') ? $record->overall_rating : null),

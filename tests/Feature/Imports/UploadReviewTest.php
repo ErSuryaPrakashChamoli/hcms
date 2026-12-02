@@ -20,7 +20,7 @@ use Livewire\Livewire;
 require_once __DIR__.'/../Leave/LeaveTestHelpers.php';
 
 /*
-| After an upload (owner request 2026-11-26): every column of the file with the field it is read as — a heading PeopleOS
+| After an upload (owner request 2026-11-26): every column of the file with the field it is read as — a heading HumIQ
 | does not recognise is flagged so the person chooses its field or leaves it out — and every name the file gives that is
 | not available, with a choice of an existing record, adding it as new, or setting it up on its own screen.
 */
@@ -28,7 +28,7 @@ require_once __DIR__.'/../Leave/LeaveTestHelpers.php';
 beforeEach(function () {
     $this->travelTo('2026-11-26 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['*']);

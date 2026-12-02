@@ -1,6 +1,6 @@
 {
   "M03": {
-    "intro": "Organisation structure is where you describe your organisation in PeopleOS: the companies and legal entities that employ people, their registered establishments, your locations, and the business units, divisions, departments and teams people work in. Every employee's position points at these records, so you set them up first.",
+    "intro": "Organisation structure is where you describe your organisation in HumIQ: the companies and legal entities that employ people, their registered establishments, your locations, and the business units, divisions, departments and teams people work in. Every employee's position points at these records, so you set them up first.",
     "why": "Policies, approvals, data access, payroll and reports select people by company, location and department. If the structure is incomplete or wrong, rules miss people, payroll runs for the wrong employer and headcount reports do not add up.",
     "who": "Tenant Super Admin can do everything here. Account Owner can create and change companies, legal entities, establishments and units and use the Organisation Designer. Tenant HR Admin manages companies, units, contacts and vendors but not legal entities or establishments. HR, payroll and attendance roles can view. Verifying a legal entity or establishment needs legal_entity.verify or establishment.verify (Tenant Super Admin by default).",
     "where": "Organisation › Structure (Companies, Legal Entities, Establishments, Establishment assignments, Business Units, Divisions, Departments, Teams, Locations, Regions, Business Regions, Places, Cost Centres, Profit Centres, Dimension, Organisation contacts, Vendors, Organisation Designer) and Organisation › Org map. The same screens are listed under Admin › Setup › Core HR.",
@@ -130,7 +130,7 @@
         "source": "app/Filament/Resources/Companies/CompanyResource.php; Tables/CompaniesTable.php"
       },
       "organisation/companies--create": {
-        "purpose": "Adds a company in five steps: Identity, Contact and brand, Locale, Effective dates, then Review. PeopleOS also creates the company's primary legal entity and principal establishment.",
+        "purpose": "Adds a company in five steps: Identity, Contact and brand, Locale, Effective dates, then Review. HumIQ also creates the company's primary legal entity and principal establishment.",
         "when": "Once per employing company, before you hire anyone into it.",
         "elements": [
           [
@@ -240,7 +240,7 @@
             "rule": "Optional"
           }
         ],
-        "after": "The company is saved and audited. PeopleOS creates a primary legal entity with the same code and a principal establishment coded MAIN. Place the company in the Organisation Designer with Add root unit.",
+        "after": "The company is saved and audited. HumIQ creates a primary legal entity with the same code and a principal establishment coded MAIN. Place the company in the Organisation Designer with Add root unit.",
         "permission": "company.create.",
         "depends": "Set the organisation's industry in Setup › Core HR if you want new companies to default to it.",
         "limits": "The company form has no address, financial year or date format: addresses go on Locations and Establishments. The new company is not placed in the Designer automatically.",
@@ -339,10 +339,10 @@
         "permission": "company.update; Delete needs company.delete.",
         "depends": null,
         "limits": "Do not delete a company: deletion fails once locations or employees use it, and it would remove its legal entities and establishments. Close it with Status Inactive and Effective to.",
-        "source": "app/Filament/Resources/Companies/Pages/EditCompany.php; app/Filament/Support/GovernedEdit.php; config/peopleos.php (configuration.risk)"
+        "source": "app/Filament/Resources/Companies/Pages/EditCompany.php; app/Filament/Support/GovernedEdit.php; config/humiq.php (configuration.risk)"
       },
       "organisation/legal-entities": {
-        "purpose": "The registered employers behind your companies. PeopleOS creates one primary legal entity per company; add another only when a company has more than one registered employer.",
+        "purpose": "The registered employers behind your companies. HumIQ creates one primary legal entity per company; add another only when a company has more than one registered employer.",
         "when": "After creating a company, to complete its legal form and incorporation number, and to submit it for verification.",
         "elements": [
           [
@@ -545,7 +545,7 @@
         "after": "Saved as Unverified and audited. Submit it for verification. Editing the name, address, state, type or government of a verified establishment resets it to Unverified.",
         "permission": "establishment.view; establishment.create / establishment.update; establishment.verify to verify.",
         "depends": "A legal entity.",
-        "limits": "Establishments are never deleted: close them with Effective to or Inactive. The principal establishment PeopleOS creates has no state until you set one.",
+        "limits": "Establishments are never deleted: close them with Effective to or Inactive. The principal establishment HumIQ creates has no state until you set one.",
         "source": "app/Filament/Resources/Establishments/EstablishmentResource.php; app/Domain/Organisation/Models/Establishment.php"
       },
       "organisation/establishment-assignments": {
@@ -607,7 +607,7 @@
         "after": "The previous open assignment is closed the day before and the new one starts. Assignments are never edited or deleted.",
         "permission": "establishment.view to see; establishment.update to assign.",
         "depends": "Establishments, and an employee position in the establishment's company on that date.",
-        "limits": "History cannot be rewritten: you cannot add an assignment on or before an existing one. Without an assignment PeopleOS uses the company's principal establishment, but return checks ask for explicit assignments.",
+        "limits": "History cannot be rewritten: you cannot add an assignment on or before an existing one. Without an assignment HumIQ uses the company's principal establishment, but return checks ask for explicit assignments.",
         "source": "app/Filament/Resources/EstablishmentAssignments/*; app/Domain/Organisation/Services/EstablishmentAssignments.php; app/Domain/Compliance/Services/ComplianceReadiness.php"
       },
       "organisation/organisation-contacts": {
@@ -706,16 +706,24 @@
         "source": "app/Filament/Resources/BusinessUnits/*"
       },
       "organisation/business-units--create": {
-        "purpose": "Adds a business unit in three steps: Details, Effective dates, Review.",
+        "purpose": "Adds a business unit in five steps: Details, Links, Effective dates, Applies to, Review.",
         "when": "When a new line of business starts.",
         "elements": [
           [
             "Details",
-            "Company, name, code, description and status."
+            "Name, code, description and status."
+          ],
+          [
+            "Links",
+            "The records it is connected to."
           ],
           [
             "Effective dates",
             "When the unit starts and, if known, ends."
+          ],
+          [
+            "Applies to",
+            "The companies it is used in. Choose them on this step: there is no separate Company field."
           ],
           [
             "Review",
@@ -728,8 +736,8 @@
         ],
         "fields": [
           {
-            "label": "Company",
-            "meaning": "The company that owns the unit for payroll, statutory and branding purposes.",
+            "label": "Applies to",
+            "meaning": "The companies this record is used in, chosen on the Applies to step (there is no separate Company field).",
             "rule": "Optional"
           },
           {
@@ -842,16 +850,24 @@
         "source": "app/Filament/Resources/Divisions/*"
       },
       "organisation/divisions--create": {
-        "purpose": "Adds a division in three steps: Details, Effective dates, Review.",
+        "purpose": "Adds a division in five steps: Details, Links, Effective dates, Applies to, Review.",
         "when": "When you create a new division.",
         "elements": [
           [
             "Details",
-            "Company, name, code, description and status."
+            "Name, code, description and status."
+          ],
+          [
+            "Links",
+            "The records it is connected to."
           ],
           [
             "Effective dates",
             "Start and end of the division."
+          ],
+          [
+            "Applies to",
+            "The companies it is used in. Choose them on this step: there is no separate Company field."
           ],
           [
             "Review",
@@ -864,8 +880,8 @@
         ],
         "fields": [
           {
-            "label": "Company",
-            "meaning": "The owning company.",
+            "label": "Applies to",
+            "meaning": "The companies this record is used in, chosen on the Applies to step (there is no separate Company field).",
             "rule": "Optional"
           },
           {
@@ -937,16 +953,24 @@
         "source": "app/Filament/Resources/Departments/*"
       },
       "organisation/departments--create": {
-        "purpose": "Adds a department in three steps: Details, Effective dates, Review.",
+        "purpose": "Adds a department in five steps: Details, Links, Effective dates, Applies to, Review.",
         "when": "When a new department is formed.",
         "elements": [
           [
             "Details",
-            "Company, parent department, name, code, cost centre, description, status."
+            "Name, code, description, status."
+          ],
+          [
+            "Links",
+            "The records it is connected to: parent department, cost centre."
           ],
           [
             "Effective dates",
             "Start and end of the department."
+          ],
+          [
+            "Applies to",
+            "The companies it is used in. Choose them on this step: there is no separate Company field."
           ],
           [
             "Review",
@@ -959,8 +983,8 @@
         ],
         "fields": [
           {
-            "label": "Company",
-            "meaning": "The company that owns the department.",
+            "label": "Applies to",
+            "meaning": "The companies this record is used in, chosen on the Applies to step (there is no separate Company field).",
             "rule": "Optional"
           },
           {
@@ -1093,16 +1117,24 @@
         "source": "app/Filament/Resources/Teams/*"
       },
       "organisation/teams--create": {
-        "purpose": "Adds a team in three steps: Details, Effective dates, Review.",
+        "purpose": "Adds a team in five steps: Details, Links, Effective dates, Applies to, Review.",
         "when": "When a new team is formed.",
         "elements": [
           [
             "Details",
-            "Company, name, code, description, status."
+            "Name, code, description, status."
+          ],
+          [
+            "Links",
+            "The records it is connected to."
           ],
           [
             "Effective dates",
             "Start and end."
+          ],
+          [
+            "Applies to",
+            "The companies it is used in. Choose them on this step: there is no separate Company field."
           ],
           [
             "Review",
@@ -1115,8 +1147,8 @@
         ],
         "fields": [
           {
-            "label": "Company",
-            "meaning": "The owning company.",
+            "label": "Applies to",
+            "meaning": "The companies this record is used in, chosen on the Applies to step (there is no separate Company field).",
             "rule": "Optional"
           },
           {
@@ -1233,12 +1265,16 @@
         "source": "app/Filament/Resources/Locations/*"
       },
       "organisation/locations--create": {
-        "purpose": "Adds a location in four steps: Details, Branch and region, Effective dates, Review.",
+        "purpose": "Adds a location in five steps: Details, Links, Effective dates, Applies to, Review.",
         "when": "When you open a site where people work.",
         "elements": [
           [
             "Details",
-            "Company, name, code, type, address, state, country, time zone, status."
+            "Name, code, type, address, state, country, status."
+          ],
+          [
+            "Links",
+            "The records it is connected to: time zone."
           ],
           [
             "Branch and region",
@@ -1247,6 +1283,10 @@
           [
             "Effective dates",
             "Start and end."
+          ],
+          [
+            "Applies to",
+            "The companies it is used in. Choose them on this step: there is no separate Company field."
           ],
           [
             "Review",
@@ -1259,8 +1299,8 @@
         ],
         "fields": [
           {
-            "label": "Company",
-            "meaning": "The company that owns the site.",
+            "label": "Applies to",
+            "meaning": "The companies this record is used in, chosen on the Applies to step (there is no separate Company field).",
             "rule": "Required"
           },
           {
@@ -1487,7 +1527,7 @@
         "permission": "organisation.view; organisation.create to add.",
         "depends": null,
         "limits": "Delete is hidden while any location names it. Policy rules cannot select employees by region or business region today.",
-        "source": "app/Filament/Resources/BusinessRegions/*; config/peopleos.php (rules.fields)"
+        "source": "app/Filament/Resources/BusinessRegions/*; config/humiq.php (rules.fields)"
       },
       "organisation/business-regions--create": {
         "purpose": "Adds a business region in two steps: Details and Review.",
@@ -1636,16 +1676,20 @@
         "source": "app/Filament/Resources/CostCentres/*"
       },
       "organisation/cost-centres--create": {
-        "purpose": "Adds a cost centre in three steps: Details, Effective dates, Review.",
+        "purpose": "Adds a cost centre in four steps: Details, Effective dates, Applies to, Review.",
         "when": "When finance opens a new cost centre.",
         "elements": [
           [
             "Details",
-            "Company, name, code, description, status."
+            "Name, code, description, status."
           ],
           [
             "Effective dates",
             "Start and end."
+          ],
+          [
+            "Applies to",
+            "The companies it is used in. Choose them on this step: there is no separate Company field."
           ],
           [
             "Review",
@@ -1658,8 +1702,8 @@
         ],
         "fields": [
           {
-            "label": "Company",
-            "meaning": "The owning company.",
+            "label": "Applies to",
+            "meaning": "The companies this record is used in, chosen on the Applies to step (there is no separate Company field).",
             "rule": "Optional"
           },
           {
@@ -1723,16 +1767,20 @@
         "source": "app/Filament/Resources/ProfitCentres/*"
       },
       "organisation/profit-centres--create": {
-        "purpose": "Adds a profit centre in three steps: Details, Effective dates, Review.",
+        "purpose": "Adds a profit centre in four steps: Details, Effective dates, Applies to, Review.",
         "when": "When finance asks for one to be recorded.",
         "elements": [
           [
             "Details",
-            "Company, name, code, description, status."
+            "Name, code, description, status."
           ],
           [
             "Effective dates",
             "Start and end."
+          ],
+          [
+            "Applies to",
+            "The companies it is used in. Choose them on this step: there is no separate Company field."
           ],
           [
             "Review",
@@ -1741,8 +1789,8 @@
         ],
         "fields": [
           {
-            "label": "Company",
-            "meaning": "The owning company.",
+            "label": "Applies to",
+            "meaning": "The companies this record is used in, chosen on the Applies to step (there is no separate Company field).",
             "rule": "Optional"
           },
           {
@@ -1779,7 +1827,7 @@
       },
       "organisation/dimension": {
         "purpose": "Values of your organisation's own extra dimension, such as verticals or practices. You name the dimension in Setup › Core HR; values can nest and carry codes.",
-        "when": "If you classify people by something PeopleOS has no built-in field for.",
+        "when": "If you classify people by something HumIQ has no built-in field for.",
         "elements": [
           [
             "New dimension value",
@@ -1861,7 +1909,7 @@
       },
       "organisation/vendors": {
         "purpose": "Your vendor master: suppliers, agencies and consultants, with GST number, PAN, contact and address. Business partners name the vendor they belong to.",
-        "when": "When you work with agencies or consultants whose people need records in PeopleOS.",
+        "when": "When you work with agencies or consultants whose people need records in HumIQ.",
         "elements": [
           [
             "Add vendor",
@@ -2019,7 +2067,7 @@
         "permission": "organisation.design.",
         "depends": "Companies (to start the tree) and the units you want to place.",
         "limits": "No drag and drop: use Move. Moving does not change a unit's Company field. Deactivating cascades to the subtree; reactivating restores only the unit itself. Designer changes skip approval.",
-        "source": "app/Filament/Pages/OrganisationDesigner.php; app/Domain/Organisation/Services/OrganisationTree.php; config/peopleos.php (organisation.node_types)"
+        "source": "app/Filament/Pages/OrganisationDesigner.php; app/Domain/Organisation/Services/OrganisationTree.php; config/humiq.php (organisation.node_types)"
       },
       "organisation/org-map": {
         "purpose": "Shows reporting lines as a zoomable tree, or departments as cards with headcount. It shows only people you are allowed to see.",
@@ -2475,7 +2523,7 @@
     ]
   },
   "M04": {
-    "intro": "Masters and configuration are the lists and settings the rest of PeopleOS chooses from: designations, grades, levels, employment types, categories, code series, document types, reasons, custom fields and forms, plus organisation-wide settings, feature flags, configuration packs and the Change Centre that governs changes.",
+    "intro": "Masters and configuration are the lists and settings the rest of HumIQ chooses from: designations, grades, levels, employment types, categories, code series, document types, reasons, custom fields and forms, plus organisation-wide settings, feature flags, configuration packs and the Change Centre that governs changes.",
     "why": "Hiring, policies, reports and approvals pick values from these lists. Missing or inconsistent masters mean incomplete employee records, policies that select the wrong people and codes that clash.",
     "who": "Tenant Super Admin can do everything here. Tenant HR Admin manages people setup masters, custom fields, forms, document types, settings and packs, and can propose, publish and roll back configuration changes, but cannot approve them or switch feature flags. Account Owner manages people setup and settings and can view feature flags. Auditor has read-only access.",
     "where": "Admin › All modules (Admin Centre), Admin › Setup (Setup centre, What do you want to configure?, Packs & blueprints, Change Centre, Custom fields, Forms, Designations, Grades, Levels, Job Families, Employment Types, Employee Categories, Work Modes, Employee code series, Number series, Document types, Qualifications, Option lists, Workforce reasons, Question banks, Feedback templates, Feature flags, Settings).",
@@ -2669,12 +2717,12 @@
           },
           {
             "label": "Logo",
-            "meaning": "PNG or JPEG up to 5 MB shown in the workspace; blank shows the PeopleOS mark.",
+            "meaning": "PNG or JPEG up to 5 MB shown in the workspace; blank shows the HumIQ mark.",
             "rule": "Optional"
           },
           {
             "label": "Workspace colour (hex, e.g. #0f766e)",
-            "meaning": "Colour of buttons, links and highlights; blank keeps the PeopleOS colour.",
+            "meaning": "Colour of buttons, links and highlights; blank keeps the HumIQ colour.",
             "rule": "Optional"
           },
           {
@@ -2696,8 +2744,8 @@
         "after": "Each changed setting is saved and audited with your reason; the notification says how many settings were saved.",
         "permission": "settings.view or policy.view to open; settings.update to save.",
         "depends": null,
-        "limits": "Only settings PeopleOS actually reads are shown here; a setting marked Locked is a one-time setting and can no longer be changed.",
-        "source": "app/Filament/Pages/SetupCentre.php; config/peopleos_setup.php; app/Domain/Configuration/Services/SetupCatalogue.php"
+        "limits": "Only settings HumIQ actually reads are shown here; a setting marked Locked is a one-time setting and can no longer be changed.",
+        "source": "app/Filament/Pages/SetupCentre.php; config/humiq_setup.php; app/Domain/Configuration/Services/SetupCatalogue.php"
       },
       "admin/what-do-you-want-to-configure": {
         "purpose": "Lists everything you can set up, by module, and narrows it as you type: configuration screens first, then individual settings by name.",
@@ -2824,8 +2872,8 @@
         "after": "The value applies at once and is audited; it does not go through the Change Centre.",
         "permission": "settings.view to see; settings.update to add or change. Settings cannot be deleted.",
         "depends": null,
-        "limits": "Values are not checked here, and a key PeopleOS does not read does nothing. locale.date_format, locale.time_format and branding.primary_colour have no effect today; use Workspace colour in Setup › Core HR.",
-        "source": "app/Filament/Resources/TenantSettings/*; config/peopleos.php (settings); config/peopleos_setup.php"
+        "limits": "Values are not checked here, and a key HumIQ does not read does nothing. locale.date_format, locale.time_format and branding.primary_colour have no effect today; use Workspace colour in Setup › Core HR.",
+        "source": "app/Filament/Resources/TenantSettings/*; config/humiq.php (settings); config/humiq_setup.php"
       },
       "admin/feature-flags": {
         "purpose": "Switches whole features on or off for your organisation, such as approval of configuration changes or the AI assistants.",
@@ -2873,7 +2921,7 @@
         "permission": "features.view to see; features.update to switch (Tenant Super Admin by default).",
         "depends": null,
         "limits": "employee.import_export is switched by the service provider: ask your account manager. organisation.designer and security.mfa have no effect today; two-factor sign-in is set in the Security policy (M05).",
-        "source": "app/Filament/Resources/TenantFeatures/TenantFeatureResource.php; app/Domain/Identity/Policies/TenantFeaturePolicy.php; config/peopleos.php (features)"
+        "source": "app/Filament/Resources/TenantFeatures/TenantFeatureResource.php; app/Domain/Identity/Policies/TenantFeaturePolicy.php; config/humiq.php (features)"
       },
       "admin/levels": {
         "purpose": "Levels are your seniority ladder (L1 to L6 to start with), ordered by Rank, lower first. Grades and designations point at a level, and policy rules can select by level.",
@@ -2901,7 +2949,7 @@
         "permission": "people_setup.view; people_setup.create to add.",
         "depends": null,
         "limits": "Every new organisation starts with L1 to L6; rename or retire them rather than adding duplicates.",
-        "source": "app/Filament/Resources/Levels/*; config/peopleos.php (organisation.defaults)"
+        "source": "app/Filament/Resources/Levels/*; config/humiq.php (organisation.defaults)"
       },
       "admin/levels--create": {
         "purpose": "Adds a level in three steps: Details, Effective dates, Review.",
@@ -3036,16 +3084,24 @@
         "source": "app/Filament/Resources/Grades/*"
       },
       "admin/grades--create": {
-        "purpose": "Adds a grade in three steps: Details, Effective dates, Review.",
+        "purpose": "Adds a grade in five steps: Details, Links, Effective dates, Applies to, Review.",
         "when": "When a new band is introduced.",
         "elements": [
           [
             "Details",
-            "Name, code, level, rank, description, status."
+            "Name, code, rank, description, status."
+          ],
+          [
+            "Links",
+            "The records it is connected to: level."
           ],
           [
             "Effective dates",
             "Start and end of the grade."
+          ],
+          [
+            "Applies to",
+            "The companies it is used in. Choose them on this step: there is no separate Company field."
           ],
           [
             "Review",
@@ -3290,12 +3346,16 @@
         "source": "app/Filament/Resources/Designations/*"
       },
       "admin/designations--create": {
-        "purpose": "Adds a designation in four steps: Details, Role profile, Effective dates, Review.",
+        "purpose": "Adds a designation in six steps: Details, Links, Role profile, Effective dates, Applies to, Review.",
         "when": "When a new job title is created.",
         "elements": [
           [
             "Details",
-            "Name, code, level, grade, job family, department, reporting level, employment types."
+            "Name, code."
+          ],
+          [
+            "Links",
+            "The records it is connected to: level, grade, job family, department, reporting level, employment types."
           ],
           [
             "Role profile",
@@ -3304,6 +3364,10 @@
           [
             "Effective dates",
             "Start and end."
+          ],
+          [
+            "Applies to",
+            "The companies it is used in. Choose them on this step: there is no separate Company field."
           ],
           [
             "Review",
@@ -3474,7 +3538,7 @@
         "permission": "people_setup.view; people_setup.create to add.",
         "depends": null,
         "limits": "No effective dates: a change applies at once.",
-        "source": "app/Filament/Resources/EmploymentTypes/*; config/peopleos.php (organisation.defaults)"
+        "source": "app/Filament/Resources/EmploymentTypes/*; config/humiq.php (organisation.defaults)"
       },
       "admin/employment-types--create": {
         "purpose": "Adds an employment type in two steps: Details and Review.",
@@ -3931,7 +3995,7 @@
         "permission": "people_setup.view; people_setup.create / update / delete.",
         "depends": "Companies, for company-level series.",
         "limits": "Employee codes are not here; use Employee code series. Without a series each type keeps its built-in format (e.g. LN-{YYYY}- for loans).",
-        "source": "app/Filament/Resources/NumberSeries/*; app/Support/Numbering/NumberSeries.php; config/peopleos.php (numbering)"
+        "source": "app/Filament/Resources/NumberSeries/*; app/Support/Numbering/NumberSeries.php; config/humiq.php (numbering)"
       },
       "admin/document-types": {
         "purpose": "The kinds of documents you keep for employees: whether they expire, who may view or upload them, and whether they are mandatory for onboarding or for everyone.",
@@ -4004,7 +4068,7 @@
         "permission": "document.view to see; document.types to add or change.",
         "depends": "Document categories (Option lists) if you add your own.",
         "limits": "Document types cannot be deleted; set Inactive. Refusing joining needs the Core HR setting Refuse joining while a document mandatory for onboarding is missing.",
-        "source": "app/Filament/Resources/DocumentTypes/DocumentTypeResource.php; config/peopleos_setup.php"
+        "source": "app/Filament/Resources/DocumentTypes/DocumentTypeResource.php; config/humiq_setup.php"
       },
       "admin/qualifications": {
         "purpose": "The qualifications (B.Tech, MBA, Diploma …) and their specialisations that employee education records choose from.",
@@ -4078,7 +4142,7 @@
           ],
           [
             "BUILT-IN",
-            "Whether the code is one of PeopleOS's own options."
+            "Whether the code is one of HumIQ's own options."
           ],
           [
             "STATUS",
@@ -4307,7 +4371,7 @@
       },
       "admin/custom-fields": {
         "purpose": "Your own extra fields on employees, companies, departments, locations, designations, assets, expense receipts and travel requests, with who sees them.",
-        "when": "When you need to record something PeopleOS has no field for, before you start entering data.",
+        "when": "When you need to record something HumIQ has no field for, before you start entering data.",
         "elements": [
           [
             "New custom field",
@@ -4335,7 +4399,7 @@
         "permission": "custom_field.view; custom_field.create to add.",
         "depends": null,
         "limits": "Employee, company, department, location and designation fields appear under Additional information on those forms.",
-        "source": "app/Filament/Resources/CustomFields/CustomFieldResource.php; config/peopleos.php (custom_fields)"
+        "source": "app/Filament/Resources/CustomFields/CustomFieldResource.php; config/humiq.php (custom_fields)"
       },
       "admin/custom-fields--create": {
         "purpose": "Adds a custom field in three steps: Definition, Behaviour, Review.",
@@ -4719,7 +4783,7 @@
         "after": "Approved changes publish at once, or on their effective date. Publishing writes the values to the record with CHANGE-number as the reference. Rollback is itself a change; nothing is deleted.",
         "permission": "configuration.approve to approve or reject; configuration.publish for Publish now; configuration.delete to discard; configuration.rollback to roll back.",
         "depends": null,
-        "limits": "PeopleOS does not stop the person who proposed a change from approving it if they hold configuration.approve: agree who approves.",
+        "limits": "HumIQ does not stop the person who proposed a change from approving it if they hold configuration.approve: agree who approves.",
         "source": "app/Filament/Resources/ConfigurationChanges/Pages/ViewConfigurationChange.php; app/Domain/Configuration/Services/ConfigurationChanges.php"
       }
     },
@@ -4905,7 +4969,7 @@
           "admin/change-centre",
           "admin/change-centre--view"
         ],
-        "source": "app/Domain/Configuration/Services/ConfigurationChanges.php; app/Filament/Support/GovernedEdit.php; config/peopleos.php (configuration.risk)"
+        "source": "app/Domain/Configuration/Services/ConfigurationChanges.php; app/Filament/Support/GovernedEdit.php; config/humiq.php (configuration.risk)"
       }
     ],
     "calculations": [
@@ -4977,7 +5041,7 @@
         "headline": "Changes on Settings and Feature flags take effect immediately and skip the Change Centre.",
         "body": "The Settings screen does not check values. A wrong type or a misspelt key can switch a behaviour off or do nothing.",
         "points": [
-          "Prefer the module's Setup page, which shows only settings PeopleOS reads and checks them.",
+          "Prefer the module's Setup page, which shows only settings HumIQ reads and checks them.",
           "Settings cannot be deleted; set the value back instead.",
           "organisation.designer and security.mfa flags, and the locale.date_format, locale.time_format and branding.primary_colour settings, have no effect today."
         ],
@@ -5046,18 +5110,18 @@
       [
         "No Edit button on employee.import_export",
         "The service provider switches this flag.",
-        "Ask your account manager or PeopleOS support.",
+        "Ask your account manager or HumIQ support.",
         ""
       ],
       [
         "A setting change has no visible effect",
-        "The key is not read by PeopleOS, or the value has the wrong form.",
+        "The key is not read by HumIQ, or the value has the wrong form.",
         "Use the module's Setup page; check the key and value.",
         ""
       ],
       [
         "A built-in option cannot be deleted",
-        "Built-in options are part of PeopleOS.",
+        "Built-in options are part of HumIQ.",
         "Edit it and set Status to Hidden.",
         ""
       ],
@@ -5203,7 +5267,7 @@
     "gaps": [
       "Minimum-wage skill category: recorded and shown on the employee's profile; its use in minimum-wage checks or the wages register was not confirmed.",
       "Feature flags organisation.designer and security.mfa, and settings locale.date_format, locale.time_format and branding.primary_colour, are not read anywhere: no effect today.",
-      "There is no organisation-level date format, time format or financial year setting for the administrator; the payroll and tax year starting in April is set by PeopleOS.",
+      "There is no organisation-level date format, time format or financial year setting for the administrator; the payroll and tax year starting in April is set by HumIQ.",
       "Settings and Feature flags are classed high risk but their screens save directly; approval of these is not possible today.",
       "Change Centre view of a pending change was captured only as a scheduled change; the Approve, Reject and Roll back states need extra screenshots."
     ]

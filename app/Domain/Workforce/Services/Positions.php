@@ -20,7 +20,7 @@ use RuntimeException;
 
 /**
  * Phase 10 position management. A position is created as a draft (edited in place), then moves
- * through the configured lifecycle (peopleos.workforce.position_transitions); every change after
+ * through the configured lifecycle (humiq.workforce.position_transitions); every change after
  * draft is a new effective-dated version, the previous one closed the day before. Approval is a second
  * person's act. "Occupied" is never set here — it is derived from employee assignments. Abolishing or
  * closing an occupied position is refused; nobody is moved or terminated.
@@ -29,7 +29,7 @@ final class Positions
 {
     use ChecksOrganisationScope;
 
-    /** Attribute groups, used for configurable change approval (peopleos.workforce.change_approval). */
+    /** Attribute groups, used for configurable change approval (humiq.workforce.change_approval). */
     public const CATEGORIES = [
         'headcount' => ['headcount', 'occupancy_mode', 'fte_capacity'],
         'fte' => ['fte', 'standard_hours'],
@@ -117,10 +117,10 @@ final class Positions
         if ($to === 'occupied') {
             throw new RuntimeException('Occupancy is derived from employee assignments; assign an employee instead.');
         }
-        if (! array_key_exists($to, config('peopleos.workforce.position_statuses'))) {
+        if (! array_key_exists($to, config('humiq.workforce.position_statuses'))) {
             throw new RuntimeException("Unknown position status '{$to}'.");
         }
-        $approval = in_array($to, config('peopleos.workforce.approval_statuses', ['approved']), true);
+        $approval = in_array($to, config('humiq.workforce.approval_statuses', ['approved']), true);
         $this->authorise($actor, $approval ? 'workforce.approve' : 'workforce.manage');
         if ((in_array($to, self::REASON_REQUIRED, true) || $position->status === 'frozen') && trim((string) $reason) === '') {
             throw new RuntimeException("Moving a position to {$to} needs a reason.");
@@ -134,7 +134,7 @@ final class Positions
             }
             $latest = $this->latest($locked);
             $from = $this->effectiveFrom($latest, $effectiveFrom);
-            if (! in_array($to, config("peopleos.workforce.position_transitions.{$latest->status}", []), true)) {
+            if (! in_array($to, config("humiq.workforce.position_transitions.{$latest->status}", []), true)) {
                 throw new RuntimeException("A position cannot move from {$latest->status} to {$to}.");
             }
             if ($approval && (int) $latest->created_by === (int) $actor->id) {
@@ -184,7 +184,7 @@ final class Positions
             throw new RuntimeException('Nothing in the position definition changes.');
         }
         $from = $this->effectiveFrom($latest, $effectiveFrom);
-        $needsApproval = collect($categories)->contains(fn ($c) => (bool) config("peopleos.workforce.change_approval.{$c}", true));
+        $needsApproval = collect($categories)->contains(fn ($c) => (bool) config("humiq.workforce.change_approval.{$c}", true));
         if (! $needsApproval) {
             return $this->apply($position, $changes, $from, $reason, $actor);
         }

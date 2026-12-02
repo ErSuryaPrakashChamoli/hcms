@@ -76,7 +76,7 @@ final class Retention
         $out['api_idempotency_keys'] = $this->purgeExpiredIdempotencyKeys($guard);
         // SaaS.3: aggregated entitlement shadow observations (observability, not audit or commercial state).
         $out['entitlement_shadow_observations'] = $guard('platform_operational', fn () => EntitlementShadowObservation::query()
-            ->where('observed_on', '<', now()->subDays((int) config('peopleos.entitlements.shadow.retention_days', 90))->toDateString())->delete()) ?? 'held';
+            ->where('observed_on', '<', now()->subDays((int) config('humiq.entitlements.shadow.retention_days', 90))->toDateString())->delete()) ?? 'held';
 
         return $out;
     }

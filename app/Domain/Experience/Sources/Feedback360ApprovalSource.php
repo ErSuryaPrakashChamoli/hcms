@@ -45,7 +45,7 @@ final class Feedback360ApprovalSource implements ApprovalSource, DescribesApprov
             ->map(function (FeedbackParticipant $p) {
                 $nominated = FeedbackNomination::query()->withoutGlobalScope(AccessScope::class)->where('feedback_participant_id', $p->id)->where('source', 'nominated')->where('status', '!=', 'cancelled')
                     ->get(['relation'])->countBy('relation');
-                $labels = (array) config('peopleos.performance.feedback_360.relations');
+                $labels = (array) config('humiq.performance.feedback_360.relations');
 
                 return new ApprovalItem(
                     id: 'feedback_360_nomination:'.$p->id, type: 'feedback_360_nomination', typeLabel: 'Performance',

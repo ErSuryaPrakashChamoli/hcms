@@ -132,13 +132,13 @@ final class ApiKeys
     public function resolveFor(Request $request): ?ApiKey
     {
         $token = $request->header('X-Api-Key') ?? $request->bearerToken();
-        $memo = $request->attributes->get('peopleos.api_key_resolution');
+        $memo = $request->attributes->get('humiq.api_key_resolution');
         $fingerprint = hash('sha256', (string) $token);
         if (is_array($memo) && $memo['token'] === $fingerprint) {
             return $memo['key'];
         }
         $key = $this->resolve($token);
-        $request->attributes->set('peopleos.api_key_resolution', ['token' => $fingerprint, 'key' => $key]);
+        $request->attributes->set('humiq.api_key_resolution', ['token' => $fingerprint, 'key' => $key]);
 
         return $key;
     }

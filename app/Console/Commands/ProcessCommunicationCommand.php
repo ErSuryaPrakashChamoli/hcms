@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 
 class ProcessCommunicationCommand extends Command
 {
-    protected $signature = 'peopleos:communication:process {--tenant=} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
+    protected $signature = 'humiq:communication:process {--tenant=} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
 
     protected $description = 'Communication: publish scheduled announcements on their date (audience snapshot) and deliver due recipients through the Notifier (idempotent)';
 

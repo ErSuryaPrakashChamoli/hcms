@@ -72,7 +72,7 @@ final class CompensationChanges
     /** @param  array<string, mixed>  $data */
     public function propose(Employee $employee, array $data, User $actor, string $source = 'manual'): CompensationChange
     {
-        if (! array_key_exists($source, config('peopleos.compensation.sources', []))) {
+        if (! array_key_exists($source, config('humiq.compensation.sources', []))) {
             throw new CompensationRuleViolation("Unknown compensation change source [{$source}].");
         }
 
@@ -352,7 +352,7 @@ final class CompensationChanges
     private function validated(Employee $employee, array $data): array
     {
         $type = (string) ($data['change_type'] ?? '');
-        if (! array_key_exists($type, config('peopleos.compensation.change_types', []))) {
+        if (! array_key_exists($type, config('humiq.compensation.change_types', []))) {
             throw new CompensationRuleViolation("Unknown compensation change type [{$type}].");
         }
         try {
@@ -399,11 +399,11 @@ final class CompensationChanges
         }
 
         $currency = strtoupper(trim((string) ($data['currency'] ?? app(CurrencyRates::class)->baseCurrency())));
-        if (! in_array($currency, config('peopleos.compensation.currencies', []), true)) {
+        if (! in_array($currency, config('humiq.compensation.currencies', []), true)) {
             throw new CompensationRuleViolation("[{$currency}] is not a supported ISO 4217 currency.");
         }
         $frequency = (string) ($data['pay_frequency'] ?? 'monthly');
-        if (! array_key_exists($frequency, config('peopleos.compensation.pay_frequencies', []))) {
+        if (! array_key_exists($frequency, config('humiq.compensation.pay_frequencies', []))) {
             throw new CompensationRuleViolation("Pay frequency [{$frequency}] is not supported by Payroll.");
         }
 
@@ -459,8 +459,8 @@ final class CompensationChanges
     {
         $state = $employee->lifecycle_state instanceof LifecycleState ? $employee->lifecycle_state->value : (string) $employee->lifecycle_state;
         $future = $from->gt(now()->startOfDay());
-        $allowed = config('peopleos.compensation.lifecycle.'.($future ? 'future' : 'current'), []);
-        $exitedCorrection = $type === 'correction' && in_array($state, config('peopleos.compensation.lifecycle.correction_after_exit', []), true)
+        $allowed = config('humiq.compensation.lifecycle.'.($future ? 'future' : 'current'), []);
+        $exitedCorrection = $type === 'correction' && in_array($state, config('humiq.compensation.lifecycle.correction_after_exit', []), true)
             && $employee->exit_date !== null && $from->lte($employee->exit_date);
         if (! in_array($state, $allowed, true) && ! $exitedCorrection) {
             throw new CompensationRuleViolation('An employee who is '.str_replace('_', ' ', $state).' cannot receive '.($future ? 'future' : 'current').' compensation.');

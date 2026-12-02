@@ -70,7 +70,7 @@ final class PreviousEmploymentImports extends DeclarationRowImports
             $errors[] = 'Worked there until cannot be before worked there from.';
         } elseif ($year !== null) {
             $fy = app(FinancialYear::class);
-            $start = Carbon::parse(substr($year, 0, 4).'-'.str_pad((string) config('peopleos.compliance.financial_year_start_month', 4), 2, '0', STR_PAD_LEFT).'-01');
+            $start = Carbon::parse(substr($year, 0, 4).'-'.str_pad((string) config('humiq.compliance.financial_year_start_month', 4), 2, '0', STR_PAD_LEFT).'-01');
             foreach (array_filter([$from, $to]) as $date) {
                 if ($fy->label($date) !== $year) {
                     $errors[] = "The dates there must fall in {$year} (".$start->toDateString().' onwards).';

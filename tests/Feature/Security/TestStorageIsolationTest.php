@@ -37,13 +37,13 @@ it('points every local disk outside the application storage/app', function () {
         expect(str_starts_with((string) $disk['root'], $live))->toBeFalse("disk {$name} writes into {$disk['root']}")
             ->and(str_starts_with((string) $disk['root'], storage_path('framework/testing')))->toBeTrue("disk {$name} is not isolated");
     }
-    $compliance = Storage::disk(config('peopleos.storage.compliance_disk', 'local'));
+    $compliance = Storage::disk(config('humiq.storage.compliance_disk', 'local'));
     expect(str_starts_with($compliance->path('compliance-evidence'), $live))->toBeFalse();
 });
 
 it('writes statutory pack evidence into the test folder, never into the preserved evidence', function () {
     $since = time();
-    $disk = Storage::disk(config('peopleos.storage.compliance_disk', 'local'));
+    $disk = Storage::disk(config('humiq.storage.compliance_disk', 'local'));
 
     app(ComplianceRules::class)->sync();
 

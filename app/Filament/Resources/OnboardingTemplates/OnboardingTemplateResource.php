@@ -58,7 +58,7 @@ class OnboardingTemplateResource extends Resource
                 TextInput::make('priority')->numeric()->default(100)->helperText('Lower wins when several templates match an employee.'),
                 Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
                 // HROne setup parity 08.2 (Induction policy): an induction programme runs as its own plan next to the checklist.
-                Select::make('kind')->options(config('peopleos.onboarding.kinds'))->default('onboarding')->required()->native(false)
+                Select::make('kind')->options(config('humiq.onboarding.kinds'))->default('onboarding')->required()->native(false)
                     ->helperText('An induction programme starts as its own plan, next to the onboarding checklist.'),
                 TextInput::make('starts_days_before_joining')->label('Start this many days before joining')->numeric()->minValue(0)->maxValue(365)
                     ->helperText('Blank: starts when the person enters preboarding (as before), with preboarding items due 3 days before joining.'),
@@ -76,7 +76,7 @@ class OnboardingTemplateResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('key'),
-                TextColumn::make('kind')->badge()->color('gray')->formatStateUsing(fn (?string $state) => config("peopleos.onboarding.kinds.{$state}", $state)),
+                TextColumn::make('kind')->badge()->color('gray')->formatStateUsing(fn (?string $state) => config("humiq.onboarding.kinds.{$state}", $state)),
                 TextColumn::make('starts_days_before_joining')->label('Starts')->formatStateUsing(fn ($state) => $state.' day(s) before joining')->placeholder('On preboarding'),
                 TextColumn::make('priority')->sortable(),
                 TextColumn::make('items_count')->counts('items')->label('Items'),
@@ -85,7 +85,7 @@ class OnboardingTemplateResource extends Resource
                 TextColumn::make('status')->badge(),
             ])
             ->defaultSort('priority')
-            ->filters([SelectFilter::make('kind')->options(config('peopleos.onboarding.kinds'))])
+            ->filters([SelectFilter::make('kind')->options(config('humiq.onboarding.kinds'))])
             ->recordActions([EditAction::make(), self::issueAction()]);
     }
 

@@ -7,7 +7,7 @@ namespace App\Support\Imports;
  * Read me uses for columns that name another record, for a record's own code, and for the people a row names. One
  * place, so all uploads say the same thing.
  *
- * Rule behind the wording: people type the names they see on screen; PeopleOS keeps codes behind them. A code still
+ * Rule behind the wording: people type the names they see on screen; HumIQ keeps codes behind them. A code still
  * works wherever a name does (files made before keep working), and "Name (CODE)" settles two records of one name.
  */
 final class ReferenceGuide

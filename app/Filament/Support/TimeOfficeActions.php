@@ -59,8 +59,8 @@ final class TimeOfficeActions
             Select::make('holiday_id')->label('Optional holiday')->required()->native(false)->visible($is('restricted_holiday'))
                 ->options(fn () => self::optionalHolidays($employee())),
             Textarea::make('reason')->required()->maxLength(500)->rows(2),
-            FileUpload::make('attachments')->label('Supporting documents')->multiple()->maxFiles(5)->disk(config('peopleos.documents.disk', 'local'))->directory('time-office')->visibility('private')
-                ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('peopleos.documents.max_kb', 10240))
+            FileUpload::make('attachments')->label('Supporting documents')->multiple()->maxFiles(5)->disk(config('humiq.documents.disk', 'local'))->directory('time-office')->visibility('private')
+                ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('humiq.documents.max_kb', 10240))
                 ->visible(fn (Get $get) => in_array($get('type'), ['on_duty', 'short_leave', 'shift_change', 'week_off_change'], true)),
             // HROne parity RQ-2: who approves the chosen kind (a read-only preview), who is informed, and the attendance policy.
             RequestChrome::route(fn (Get $get) => filled($get('type')) ? 'time_office.'.$get('type') : null, fn () => $employee()),

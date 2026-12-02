@@ -141,7 +141,7 @@ final class ResignationRequestType extends BaseRequestType
 
     public function statusLabel(Model $record): string
     {
-        return $this->waitsForAcceptance($record) ? 'Waiting for acceptance' : (string) (config('peopleos.exit.statuses')[$this->rawStatus($record)] ?? $this->rawStatus($record));
+        return $this->waitsForAcceptance($record) ? 'Waiting for acceptance' : (string) (config('humiq.exit.statuses')[$this->rawStatus($record)] ?? $this->rawStatus($record));
     }
 
     public function dateFilters(): array

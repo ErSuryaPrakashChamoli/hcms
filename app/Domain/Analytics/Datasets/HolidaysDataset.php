@@ -36,7 +36,7 @@ class HolidaysDataset extends Dataset
             'day' => ['label' => 'Day', 'type' => 'string', 'value' => fn ($h) => $h->date?->format('l')],
             'month' => ['label' => 'Month', 'type' => 'string', 'value' => fn ($h) => $h->date?->format('Y-m')],
             'name' => ['label' => 'Holiday', 'type' => 'string', 'value' => fn ($h) => $h->name],
-            'type' => ['label' => 'Type', 'type' => 'string', 'value' => fn ($h) => config('peopleos.attendance.holiday_types.'.$h->type, $h->type)],
+            'type' => ['label' => 'Type', 'type' => 'string', 'value' => fn ($h) => config('humiq.attendance.holiday_types.'.$h->type, $h->type)],
             'is_half_day' => ['label' => 'Half day', 'type' => 'boolean', 'value' => fn ($h) => (bool) $h->is_half_day],
             'count' => ['label' => 'Holidays (1 per row)', 'type' => 'number', 'value' => fn ($h) => 1],
         ];

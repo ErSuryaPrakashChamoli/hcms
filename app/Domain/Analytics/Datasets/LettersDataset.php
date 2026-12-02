@@ -32,7 +32,7 @@ class LettersDataset extends Dataset
         return [
             'number' => ['label' => 'Letter number', 'type' => 'string', 'value' => fn ($l) => $l->number],
             ...$this->employeeFields(fn ($l) => $l->employee),
-            'type' => ['label' => 'Type', 'type' => 'string', 'value' => fn ($l) => config('peopleos.letters.types.'.$l->type, $l->type)],
+            'type' => ['label' => 'Type', 'type' => 'string', 'value' => fn ($l) => config('humiq.letters.types.'.$l->type, $l->type)],
             'template' => ['label' => 'Template', 'type' => 'string', 'value' => fn ($l) => $l->template?->name],
             'subject' => ['label' => 'Subject', 'type' => 'string', 'value' => fn ($l) => $l->subject],
             'status' => ['label' => 'Status', 'type' => 'string', 'value' => fn ($l) => $l->status],

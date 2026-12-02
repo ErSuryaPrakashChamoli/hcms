@@ -18,7 +18,7 @@ it('shows an announcement\'s raw HTML and script links as text in the readers\' 
     $author = tenantUser($tenant, ['communication.manage']);
     $announcement = app(Communications::class)->create([
         'title' => 'Town hall',
-        'type' => array_key_first(config('peopleos.communication.types')),
+        'type' => array_key_first(config('humiq.communication.types')),
         'body' => "**Town hall** on Friday.\n\n<img src=x onerror=\"alert(document.cookie)\">\n\n[Open](javascript:alert(1))\n\n<script>alert(2)</script>",
     ], $author);
     // Published to everyone (the approval route is not what is under test here).

@@ -128,7 +128,7 @@ class MyCareer extends Page
                     Select::make('target_designation_ids')->label('Roles I am interested in')->multiple()->options(fn () => TalentActions::designationOptions())->searchable(),
                     Select::make('preferred_job_family_ids')->label('Preferred job families')->multiple()->options(fn () => JobFamily::query()->orderBy('name')->pluck('name', 'id')->all()),
                     Select::make('preferred_location_ids')->label('Preferred locations')->multiple()->options(fn () => Location::query()->orderBy('name')->pluck('name', 'id')->all()),
-                    CheckboxList::make('mobility')->options(config('peopleos.career.mobility_options')),
+                    CheckboxList::make('mobility')->options(config('humiq.career.mobility_options')),
                     Textarea::make('development_priorities')->rows(2),
                     Toggle::make('share_aspirations_with_manager')->label('Share my aspirations with my manager'),
                     Toggle::make('share_goals_with_manager')->label('Share my career goals with my manager'),
@@ -138,7 +138,7 @@ class MyCareer extends Page
                 ->action(fn (array $data) => TalentActions::run(fn () => $profiles->updateProfile($this->me(), [...$data, 'mobility' => array_fill_keys($data['mobility'] ?? [], true)], (int) ($data['lock_version'] ?? 0), auth()->user()), 'Profile saved')),
             Action::make('aspiration')->label('Record aspiration')->icon(Heroicon::OutlinedSparkles)
                 ->schema([
-                    Select::make('term')->options(config('peopleos.career.aspiration_terms'))->required(),
+                    Select::make('term')->options(config('humiq.career.aspiration_terms'))->required(),
                     Select::make('target_designation_id')->label('Target role')->options(fn () => TalentActions::designationOptions())->searchable(),
                     Textarea::make('aspiration')->rows(3)->required()->maxLength(2000),
                 ])
@@ -146,7 +146,7 @@ class MyCareer extends Page
             Action::make('goal')->label('New career goal')->icon(Heroicon::OutlinedFlag)
                 ->schema([
                     TextInput::make('title')->required()->maxLength(255),
-                    Select::make('goal_type')->label('Type')->options(config('peopleos.career.goal_types'))->required(),
+                    Select::make('goal_type')->label('Type')->options(config('humiq.career.goal_types'))->required(),
                     Select::make('target_designation_id')->label('Target role')->options(fn () => TalentActions::designationOptions())->searchable(),
                     DatePicker::make('target_date')->native(false),
                     Textarea::make('description')->rows(2),
@@ -156,13 +156,13 @@ class MyCareer extends Page
                 ->visible(fn () => $this->goals()->whereIn('status', ['active', 'paused'])->isNotEmpty())
                 ->schema([
                     Select::make('goal_id')->label('Goal')->options(fn () => $this->goals()->whereIn('status', ['active', 'paused'])->pluck('title', 'id')->all())->required()->live(),
-                    Select::make('to')->label('New status')->options(fn ($get) => collect(CareerGoal::TRANSITIONS[$this->goals()->firstWhere('id', (int) $get('goal_id'))?->status ?? 'active'] ?? [])->mapWithKeys(fn ($s) => [$s => config("peopleos.career.goal_statuses.{$s}", $s)])->all())->required(),
+                    Select::make('to')->label('New status')->options(fn ($get) => collect(CareerGoal::TRANSITIONS[$this->goals()->firstWhere('id', (int) $get('goal_id'))?->status ?? 'active'] ?? [])->mapWithKeys(fn ($s) => [$s => config("humiq.career.goal_statuses.{$s}", $s)])->all())->required(),
                     Textarea::make('note')->maxLength(500),
                 ])
                 ->action(fn (array $data) => TalentActions::run(fn () => $profiles->transitionGoal(CareerGoal::query()->where('employee_id', $this->me()->id)->findOrFail($data['goal_id']), $data['to'], $data['note'] ?? null, auth()->user()), 'Goal updated')),
             Action::make('interest')->label('Mobility interest')->icon(Heroicon::OutlinedMapPin)->color('gray')
                 ->schema([
-                    Select::make('interest_type')->label('Interested in a')->options(config('peopleos.career.mobility_interest_types'))->required()->live(),
+                    Select::make('interest_type')->label('Interested in a')->options(config('humiq.career.mobility_interest_types'))->required()->live(),
                     Select::make('designation_id')->label('Role')->options(fn () => TalentActions::designationOptions())->searchable()->visible(fn ($get) => $get('interest_type') === 'position'),
                     Select::make('job_family_id')->label('Job family')->options(fn () => JobFamily::query()->orderBy('name')->pluck('name', 'id')->all())->visible(fn ($get) => $get('interest_type') === 'job_family'),
                     Select::make('department_id')->label('Department')->options(fn () => Department::query()->orderBy('name')->pluck('name', 'id')->all())->visible(fn ($get) => $get('interest_type') === 'department'),
@@ -173,7 +173,7 @@ class MyCareer extends Page
                 ->action(fn (array $data) => TalentActions::run(fn () => $profiles->addMobilityInterest($this->me(), $data['interest_type'], $data, auth()->user()), 'Interest recorded')),
             Action::make('withdraw')->label('Withdraw interest')->icon(Heroicon::OutlinedXMark)->color('gray')
                 ->visible(fn () => $this->interests()->where('status', 'active')->isNotEmpty())
-                ->schema([Select::make('interest_id')->label('Interest')->options(fn () => $this->interests()->where('status', 'active')->mapWithKeys(fn ($i) => [$i->id => config("peopleos.career.mobility_interest_types.{$i->interest_type}").($i->designation ? ': '.$i->designation->name : '')])->all())->required()])
+                ->schema([Select::make('interest_id')->label('Interest')->options(fn () => $this->interests()->where('status', 'active')->mapWithKeys(fn ($i) => [$i->id => config("humiq.career.mobility_interest_types.{$i->interest_type}").($i->designation ? ': '.$i->designation->name : '')])->all())->required()])
                 ->action(fn (array $data) => TalentActions::run(fn () => $profiles->withdrawMobilityInterest(MobilityInterest::query()->where('employee_id', $this->me()->id)->findOrFail($data['interest_id']), auth()->user()), 'Interest withdrawn')),
         ];
     }

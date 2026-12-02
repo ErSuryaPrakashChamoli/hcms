@@ -58,7 +58,7 @@ it('gives the Account Owner explicit administration keys, never * and never payr
         ->and($keys)->not->toContain('tenant.create')
         ->and(count($keys))->toBeLessThan(count(app(PermissionRegistry::class)->catalogue()) / 4)
         ->and($owner->isPlatformAdmin())->toBeFalse()
-        ->and(config('peopleos.roles.account-owner.permissions'))->not->toContain('*');
+        ->and(config('humiq.roles.account-owner.permissions'))->not->toContain('*');
 });
 
 it('refuses an Account Owner giving anyone, themselves included, the Tenant Super Admin role (E1)', function () {

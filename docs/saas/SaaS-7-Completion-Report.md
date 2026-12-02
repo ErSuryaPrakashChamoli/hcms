@@ -20,7 +20,7 @@ Supporting documents:
 | [Decision register](../architecture/decision-register.md) | ADR-0049 to ADR-0057 (completion decisions) |
 | [Security invariants](../architecture/security-invariants.md) | 59–65 |
 | [Developer's map](../architecture/saas-7-billing.md) | Shape, rules for code, locks, tests and gotchas, updated |
-| [Operations runbook](../operations/queue-and-scheduler.md) | `peopleos:billing:run` |
+| [Operations runbook](../operations/queue-and-scheduler.md) | `humiq:billing:run` |
 | [Browser evidence](evidence/SaaS-7-completion-browser-validation.json) | Browser checks and axe results |
 | [Earlier SaaS.7 report](SaaS-7-Billing-GST-Payments-Report.md) | The architecture this pass extends |
 
@@ -57,7 +57,7 @@ Supporting documents:
 | 6 | Annual monthly true-up | Each month after it ends: max(0, peak − commitment) × the same unit; a zero true-up is recorded as `nothing_due` |
 | 7 | Calendar-month anchoring | Monthly re-pins start on the 1st; annual terms start on the 1st; annual terms change only at renewal |
 | 8 | Partial first/last month proration | Billable days ÷ days in the month, only when part of a month is billable (trials not billed, grace billed), rounded once half up (`Money::prorated`) |
-| 9 | B2B-only launch rule | `peopleos.billing.b2b_only` (on): billing profiles refuse consumers |
+| 9 | B2B-only launch rule | `humiq.billing.b2b_only` (on): billing profiles refuse consumers |
 | 10 | TDS-aware settlement | `TdsSettlement`: operator-declared TDS (amount from the customer's statement, no rate), certificate reference; amount due = total − credit notes − TDS; `partially_paid` only while the certificate is pending; a held short payment is matched when a declaration makes it exact |
 | 11 | Credit notes | `CreditNotes`: full (cancellation) or partial; own number series (`document_type = credit_note`); tax at the invoice's original components, rates and rounding; never more than the invoice |
 | 12 | Refunds against credit notes | `Refunds`: only against an issued credit note, from a succeeded payment of the same invoice, within what is left of both; provider API after commit (idempotent) or an operator-recorded bank transfer |
@@ -284,7 +284,7 @@ It writes no row. On a throwaway MySQL 8.4 database it migrated, rolled back (6 
 - `app/Filament/Pages/PlatformInvoicesPage.php`
 - `app/Filament/Pages/PlatformPaymentsPage.php`
 - `app/Support/Money/Money.php`
-- `config/peopleos.php`
+- `config/humiq.php`
 - `docs/architecture/decision-register.md`
 - `docs/architecture/saas-7-billing.md`
 - `docs/architecture/security-invariants.md`

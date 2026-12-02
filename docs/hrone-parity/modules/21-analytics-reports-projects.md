@@ -1,4 +1,4 @@
-# HROne vs PeopleOS — 21 Analytics · Reports · Projects and timesheets (field by field)
+# HROne vs HumIQ — 21 Analytics · Reports · Projects and timesheets (field by field)
 
 Prepared 2026-10-29, analysis only (no code, no tests, no HROne access). Recruitment is out of scope (separate RMS):
 such rows are N-A. Build package prefixes: `AN-` (analytics and reports), `PM-` (projects and timesheets).
@@ -49,13 +49,13 @@ analysis-time counts.
   `app-customer-form`, `app-billing-details`).
 - `docs/hrone-parity/hrone-feature-inventory.md` §1 (rail: HR Desk → Reports, Inbox Insights, HR Analytics; Analytics
   dashboards list) and §7 (the report catalogue: 230 reports in 11 modules).
-- PeopleOS, checked in code: `app/Domain/Analytics/Services/{DatasetRegistry,ReportLibrary,ReportRunner,ReportExports,
+- HumIQ, checked in code: `app/Domain/Analytics/Services/{DatasetRegistry,ReportLibrary,ReportRunner,ReportExports,
   ReportSchedules,Dashboards,WorkforceMetrics,AnalyticsDefaults,PlatformAnalytics}.php`, the 60 dataset classes (191 library templates) in
   `app/Domain/Analytics/Datasets/`, `app/Filament/Pages/{DashboardViewer,ReportLibraryPage,WorkforceCommandCentre,
   PeopleAnalyticsPage,PerformanceAnalyticsPage,TalentAnalyticsPage,CompensationAnalyticsPage,ServiceDeskAnalyticsPage,
   WorkforceAnalyticsPage,HappinessIndex,SurveyResults,ExitInsights,ComplianceReportsPage}.php`,
   `app/Filament/Resources/{Reports,Dashboards}`, `app/Domain/{Performance,Talent,ServiceDesk}/Services/*Analytics.php`,
-  `config/peopleos.php` (analytics, talent, engagement survey types, permissions, role templates),
+  `config/humiq.php` (analytics, talent, engagement survey types, permissions, role templates),
   `docs/architecture/phase-14-analytics.md`, `docs/architecture/hrone-parity.md` (EX-G expense dashboard, HP-9 ledgers),
   `docs/hrone-parity/setup/{00-build-status,01-core-hr-access-integration,12-performance-engage}.md`,
   `docs/hrone-parity/HROne-Gap-Register.md` (HP-5, HP-11) and `docs/hrone-parity/modules/20-requests-inbox-team.md`
@@ -78,15 +78,15 @@ analysis-time counts.
 - 21.3 Inbox insights (`/app/processes/insights`) — from the captured page and components.
 - 21.4 Projects and timesheets — every field of every project component; the `/app/project-management*` workspace
   (My Projects, My Tasks, Invoice, Timesheet, Analytics tabs) was captured live late in the run and folded into
-  §21.4.5, 21.4.8 #2, 21.4.9 #2 and 21.4.10 #2. The Setup project-template routes landed on Home. PeopleOS has no
+  §21.4.5, 21.4.8 #2, 21.4.9 #2 and 21.4.10 #2. The Setup project-template routes landed on Home. HumIQ has no
   projects module (CA-17 / HP-5 pending), so these rows are MISSING and written to be buildable from the row text.
 - Not covered: Business Intelligence and Custom analytics (listed in the feature inventory rail but no component or
   route carries them; probably a paid add-on); Team analytics and Team reports (rated in `20-requests-inbox-team.md`
   §20.3.3–20.3.4); Recruitment dashboard and recruitment reports (N-A).
 
-**PeopleOS principles that shape the ratings.** PeopleOS analytics are factual and privacy-suppressed:
+**HumIQ principles that shape the ratings.** HumIQ analytics are factual and privacy-suppressed:
 `PlatformAnalytics` and the domain analytics services show no per-person scores, rankings or risk labels, and suppress
-groups below `peopleos.analytics.min_group` (5). HROne's "Top 5 / Bottom 5 performers", "Unhappy employees" and "Bad
+groups below `humiq.analytics.min_group` (5). HROne's "Top 5 / Bottom 5 performers", "Unhappy employees" and "Bad
 hires" widgets conflict with that; they are rated MISSING with an **owner decision** note, and the build notes offer a
 factual, permission-gated equivalent (e.g. "early exits within 6 months of joining", "lowest final ratings — names
 only with `performance.view`") rather than copying the label.
@@ -101,7 +101,7 @@ All HROne dashboards share the same frame: a view picker (views come from Setup 
 a filter flyer (`app-filters` → `app-ou-applicability`), "Last updated time", a ⋮ menu with export, "show more" lists
 that drill from a tile to the people behind it, and quick actions on those people.
 
-| # | HROne element (tab / field / column / action) | What it does | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Select View" / "Show views" / "Views" picker | Switch between the shared CXO views of this dashboard (each view = an org-slice filter set by an admin) | `DashboardViewer` switcher across boards a user may see (`Dashboards::visibleTo`); one board = one fixed widget set, no saved org slice | PARTIAL → built (CA-10: the switcher lists the views a person may open; a view resolves its widgets inside its slice ∩ the viewer's access scope and says so under its title) | AN-1: dashboard views (`dashboard_views`: dashboard key, name, applicability filter, owners, recipients) and a picker on each module dashboard; the board resolves its widgets inside the view's slice ∩ the viewer's `AccessScope` |
 | 2 | Filter (`filter_list`) flyer → "APPLICABLE ON": organisation dimension picker ("Select any one"), search, SELECT ALL, "Add bulk employees" (paste codes, e.g. Emp001,Emp002), "More" | Narrow every widget to an organisation slice or a pasted list of employees | Reports filter on any field (company, location, department … `employee_code` any-of); dashboards have no filter; `PeopleAnalyticsPage` only an as-of date; `CompensationAnalyticsPage` has a filter section | PARTIAL | AN-1: one shared `DashboardFilter` Livewire component (company, BU, location, department, designation, grade, employment type, employee codes pasted) passed into `WorkforceMetrics::metric()` and `ReportRunner::run()` as extra filters; the privacy threshold still applies after filtering |
@@ -121,7 +121,7 @@ that drill from a tile to the people behind it, and quick actions on those peopl
 Rated in detail in `setup/01-core-hr-access-integration.md` §5.3 (package CA-10, built 2026-10-30). Repeated here only to tie the
 dashboards to their views; the build lives in AN-1 together with CA-10.
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Page "CXO access — You can create view here to be shared with CXOs" with one card per dashboard: Happiness index view, Return on investment view, Employee Movement view, HR Ops view, Payroll view, Helpdesk view, Engage view, 9 box, Performance, Survey, Pulse, Expense, Recruitment, Time Office | One list of saved views per dashboard | `DashboardResource` (one board, role audience) | PARTIAL → built (CA-10: views are dashboards with a `preset` key — movement, hr_ops, payroll, helpdesk, engage, nine_box, performance, survey, pulse, time_office, happiness, expense — added with "Add a CXO view"; ROI waits for AN-06 / AN-11) | AN-1 = CA-10: `dashboard_views` keyed by dashboard (`movement`, `hr_ops`, `payroll`, `helpdesk`, `engage`, `nine_box`, `performance`, `survey`, `pulse`, `expense`, `time_office`, `happiness`, `roi`); Recruitment N-A |
 | 2 | View list: "SHOW MORE", "NO VIEWS", "Clone", "APPLICABLE ON" summary, EDIT, INACTIVATE | Manage views | Dashboards list: edit, status active / draft | PARTIAL → built (CA-10: Clone (a draft copy), Inactivate / Switch on, Send now, the "Applicable on" summary and the view's preset on the list) | AN-1: clone + inactivate on views |
@@ -129,12 +129,12 @@ dashboards to their views; the build lives in AN-1 together with CA-10.
 | 4 | Applicability · `filterType` + `filterValue` (organisation dimension + values) | The slice the view shows | — (dashboards are not sliced) | MISSING → built (CA-10: `dashboards.applicability`, one organisation dimension and its values, narrowing every employee-linked figure of the view for each viewer; figures it cannot narrow are not shown in a sliced view) | AN-1: `applicability` json reusing `AudienceCriteriaSchema` (company / BU / location / department / grade …) |
 | 5 | Applicability fixed to "Enterprise" (ROI view, HR Ops view) | Those dashboards are organisation-wide only | — | MISSING → built for HR Ops (CA-10: presets `hr_ops` and `happiness` take no slice — the form locks it, the service refuses it, a stored slice shows nothing); ROI waits for AN-11 | AN-1: views of `roi` / `hr_ops` take no slice |
 | 6 | Share view with · `ownerId` / `viewOwnerIds` (multiple employees) | Named people who may open the view | `role_ids` (roles only) | PARTIAL → built (CA-10: `viewer_user_ids`; a view with named people and no role is listed for them only; they still need analytics.view and each figure's right) | AN-1: `viewer_user_ids` in addition to roles; a named viewer still needs the dashboard's permission |
-| 7 | "Do you want to share this by email?" · `mail` / `ismail` (Yes / No) + Recipients · `receiverId` / `viewReceiverIds` | Email the view periodically | Report schedules email-notify recipients in-app (`ReportSchedules`); dashboards are never sent | MISSING → built (CA-10: `email_user_ids` + daily / weekly / monthly cadence; an in-app notice and an e-mail (setting `analytics.views.email`) with the view's link, never figures; recipients who could not open it skipped; audited; run by `peopleos:reports:run-due`) | AN-1: optional schedule on a view (reuse `ReportSchedule` cadence fields) sending an in-app notice + mail with the view link; never attachments of personal data |
+| 7 | "Do you want to share this by email?" · `mail` / `ismail` (Yes / No) + Recipients · `receiverId` / `viewReceiverIds` | Email the view periodically | Report schedules email-notify recipients in-app (`ReportSchedules`); dashboards are never sent | MISSING → built (CA-10: `email_user_ids` + daily / weekly / monthly cadence; an in-app notice and an e-mail (setting `analytics.views.email`) with the view's link, never figures; recipients who could not open it skipped; audited; run by `humiq:reports:run-due`) | AN-1: optional schedule on a view (reuse `ReportSchedule` cadence fields) sending an in-app notice + mail with the view link; never attachments of personal data |
 | 8 | Payroll view: "Payroll dashboard will be updated on [day of month] each month" · `Select day of the month` | Freeze the payroll dashboard until a set day (after payroll closes) | Payroll metrics read the last finalized run (`WorkforceMetrics::lastRun`) | PARTIAL → built (CA-10: per view `dashboards.refresh_day` (1–28, blank = live) rather than one setting) | AN-1: setting `analytics.payroll_dashboard_day` (1–28, default null = last finalized run, today's behaviour) |
 
 ### 21.1.2 Time office dashboard (`/app/analytics/cxo-timeoffice`, `app-cxo-timeoffice`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Title "Time office dashboard", View picker, Filter | — | No time-office dashboard; attendance figures appear in `PeopleAnalyticsPage` (30-day present / absent / absenteeism) and the Command Centre (absenteeism) | MISSING | AN-3: `TimeOfficeDashboard` page (Analytics; `attendance.view` + `analytics.view`) built from datasets `attendance`, `attendance_monthly`, `time_office_requests`, `attendance_punches`, `leave`, `leave_balances` |
 | 2 | "Month" selector | Month the tiles describe | Report filters `this_month` / `last_month`; no month picker on a page | MISSING | AN-3: month picker (pay cycle aware via `payroll.pay_cycle`) |
@@ -154,7 +154,7 @@ dashboards to their views; the build lives in AN-1 together with CA-10.
 
 ### 21.1.3 Employee movement (`/app/analytics/employeemovement`, `app-employee-movement`; view editor `app-employee-movement-view`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Title "Employee Movement", Select View, Filter | — | `WorkforceCommandCentre` (headcount, joiners, exits, attrition, trends) and `PeopleAnalyticsPage` "People" area | PARTIAL | AN-4: `EmployeeMovementDashboard` page (or a seeded "Employee movement" board) with the tiles below |
 | 2 | "THIS MONTH" toggle | Tiles for the current month | Metrics use rolling 30 days | PARTIAL | AN-4: month basis for joiners / exits tiles (calendar or pay-cycle month) |
@@ -170,7 +170,7 @@ dashboards to their views; the build lives in AN-1 together with CA-10.
 
 ### 21.1.4 Engage dashboard (`/app/analytics/engage`, `app-engage-analytics`; view `app-engage-analytics-view`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Title "Engage dashboard", Show views, Filter | — | No engage board; ledgers exist as datasets | MISSING | AN-5: seeded "Engage overview" board (`AnalyticsDefaults::seedEngage()`, like `seedExpense`) for roles with `recognition.manage` / `engagement.analytics` |
 | 2 | "Badges and Reward points distribution" chart, "Yearly" toggle, series "Badges" / "Points" | Badges and points given per month across the year | Datasets `badges_ledger` (`given_on`, `badge`, `status`), `reward_points_ledger` (`date`, `kind`, `points`) | PARTIAL | AN-5: two monthly series (count badges given; sum points awarded) — library templates `badges_by_month`, `points_by_month` |
@@ -178,14 +178,14 @@ dashboards to their views; the build lives in AN-1 together with CA-10.
 | 4 | Filter "Period" | Year / month range | Date operators on reports | PARTIAL | AN-5 |
 | 5 | Filter "DOJ" (date of joining) | Limit to joiners of a period | `employees.joining_date`; ledger datasets carry employee fields but not joining date | PARTIAL | Add `joining_date` to `Dataset::employeeFields()` |
 | 6 | "Reward points" tile | Points awarded in the period | `reward_points_ledger` sum | PARTIAL | AN-5 metric `reward_points_awarded` |
-| 7 | "Top 5 points holders" (Name) + "Export list" | Leaderboard of points | Dashboard widget type `leaderboard` exists (`DashboardResource`); no points template grouped by employee | PARTIAL | AN-5: template `points_by_employee` (sum points, desc) in a `leaderboard` widget, limit 5. Recognition leaderboards are public by design in HROne's wall of fame; PeopleOS shows them only to `recognition.manage` holders |
+| 7 | "Top 5 points holders" (Name) + "Export list" | Leaderboard of points | Dashboard widget type `leaderboard` exists (`DashboardResource`); no points template grouped by employee | PARTIAL | AN-5: template `points_by_employee` (sum points, desc) in a `leaderboard` widget, limit 5. Recognition leaderboards are public by design in HROne's wall of fame; HumIQ shows them only to `recognition.manage` holders |
 | 8 | "Top 5 badge holders" | Leaderboard of badges | Template `badges_by_employee` (count desc) | HAVE | Use as `leaderboard` widget, limit 5 |
 | 9 | "NO ACCESS POINTS" / "NO ACCESS BADGES" | Viewer lacks rights to that half | Datasets gated by permission | HAVE | — |
 | 10 | View editor (Engage view: INACTIVATE, EDIT, SAVE, View name, Share view with, applicability, email, Recipients) | — | §21.1.1 | PARTIAL → built (CA-10, preset `engage`) | AN-1 |
 
 ### 21.1.5 Expense dashboard (`/app/analytics/expense`, `app-expense-analytics`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Title "Expense dashboard", View, Filter | — | Dashboards → "Expense overview" (EX-G, `AnalyticsDefaults::seedExpense()`, added on request) | HAVE | — |
 | 2 | "Month" + "Monthly data": "TOTAL expenses = reimbursable + non reimbursable" | Month total split by who paid | `expense_receipts.reimbursable` (repaid to the employee) and approved amounts; no split tile | PARTIAL | AN-6: two metrics `expense_month_reimbursable`, `expense_month_company_paid` + total |
@@ -196,7 +196,7 @@ dashboards to their views; the build lives in AN-1 together with CA-10.
 
 ### 21.1.6 Helpdesk dashboard (`/app/analytics/helpdesk`, `app-helpdesk-analytics`; view `app-helpdesk-view`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Title "Helpdesk", Show views, "MONTHLY" | — | Service Desk → Service analytics (`ServiceDeskAnalyticsPage`, `ServiceDeskAnalytics::summary(from, to)`) | HAVE | — |
 | 2 | "New tickets" + "from last month" (change) | Tickets raised this month vs last | `received` for a period; no comparison | PARTIAL | AN-7: compute the previous period and show the delta |
@@ -214,7 +214,7 @@ dashboards to their views; the build lives in AN-1 together with CA-10.
 
 ### 21.1.7 9 box dashboard (`/app/analytics/ninebox`, `app-nine-box`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Title "9 Box Dashboard", "View" picker | — | `NineBoxGrid` (HP-8g, 2026-10-29): cycle grid, performance × potential, counts and names by access | HAVE | HP-8g (pending, `12-performance-engage.md` §12.13): `NineBoxGrid` page; AN-8 adds the analytics view of it |
 | 2 | "Performance cycle" filter | Grid for one cycle | `NineBoxGrid` per cycle; performance from the rating that stands (HP-8g) | HAVE | HP-8g: performance axis from the cycle's final ratings via `performance_nine_box_bands` |
@@ -227,7 +227,7 @@ dashboards to their views; the build lives in AN-1 together with CA-10.
 
 ### 21.1.8 Performance dashboard (`/app/analytics/performance`, `app-performance`, `app-performance-table`, `app-performance-analytics-view`, `app-performance-analytics-detail`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Title "Performance dashboard", "Views", Filter | — | Performance → Analytics (`PerformanceAnalyticsPage`; cycle picker; overall and per-department blocks with suppression) | HAVE | — |
 | 2 | "Performance cycle" selector | Cycle | "Choose cycle" header action | HAVE | — |
@@ -249,9 +249,9 @@ dashboards to their views; the build lives in AN-1 together with CA-10.
 
 ### 21.1.9 Pulse (`/app/analytics/pulse`, `app-pulse`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
-| 1 | Title "Pulse", Select View, Filter | — | Surveys of type `pulse` (`peopleos.engagement.survey_types`); results on `SurveyResults` per survey | PARTIAL | AN-10: a pulse overview across all pulse surveys |
+| 1 | Title "Pulse", Select View, Filter | — | Surveys of type `pulse` (`humiq.engagement.survey_types`); results on `SurveyResults` per survey | PARTIAL | AN-10: a pulse overview across all pulse surveys |
 | 2 | "Cultures score" — "Lifetime data" | Average score across all pulse answers ever | Per-survey averages only | MISSING | AN-10: lifetime average over closed pulse versions (suppressed below min group) |
 | 3 | "Benchmark score" | External / industry benchmark | — | N-A (needs an external benchmark source) | Owner decision; optional tenant-entered benchmark per question (`engagement.pulse_benchmark`) |
 | 4 | "Last pulse score" | Score of the latest pulse | `SurveyResults` "Trend (overall, closed versions)": averages per version | HAVE | — |
@@ -264,7 +264,7 @@ dashboards to their views; the build lives in AN-1 together with CA-10.
 
 ### 21.1.10 Survey (`/app/analytics/survey`, `app-survey`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Title "Survey", Select View, Filter | — | `SurveyResults` (per survey; `engagement.analytics` / `team_results`) | HAVE | — |
 | 2 | Filter "Survey name" | Pick a survey | Survey record page | HAVE | — |
@@ -275,18 +275,18 @@ dashboards to their views; the build lives in AN-1 together with CA-10.
 
 ### 21.1.11 ROI — Return on investment (`/app/analytics/returnoninvestment`, `app-return-on-investment`; view `app-roi-view`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 Captured live (`route_app_analytics_returnoninvestment`): help text "ROI (Return on Investment) dashboard gives you a
 ballpark figure for saving done by HROne. This dashboard is available at Enterprise level only.", a month picker
 (`hroneSelect`, e.g. "Oct, 2026"; APIs `/api/core/global/Month`, `/Year`), "Last updated time-", 43 task rows.
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Title "ROI - Return on investment", help text, "Hours Saved" / "Savings" sections | Time and money saved by automating HR tasks | — (gap register AN-06) | MISSING | AN-11: `RoiDashboard` page (Analytics; `analytics.executive`), organisation-wide only |
 | 2 | Month picker (month, year) | Month for "This month hour saved" | — | MISSING | AN-11 |
 | 3 | Table columns: S.No, Task, "Average time to complete a task - manually(min)", "Average time to complete a task - HROne(min)", "Tasks completed", "Hours saved" (HH:MM) | Per task type: (manual − system minutes) × tasks completed | Completed workflow tasks / approvals / self-service submissions per type exist (`WorkflowTask`, `ApprovalCenter` sources, audit events) | MISSING | AN-11: config `analytics.roi.tasks` = task key → [manual minutes, system minutes] (tenant-editable in Setup, defaults shipped as estimates and labelled so); tasks completed counted from audit events per key |
-| 4 | Task rows (43 captured): Salary structure, Ack letter, Appointment letter, Arrear unlock, Assign recruiter, Assign shift, Attendance regularization, Bank details, Change attendance status, Confirmation, Confirmation letter, Declare statutory details, Documents, Family details, HROne notification, Initiate induction, Initiate settlement, Job requisition, Leave, Leave cancel, Mark attendance, Mood bot, New announcement, New join CTC, Personal details, Position assigned, Process arrear, Process attendance, Process attendance correction arrear, Process leave carry forward, Process salary, Professional details, Publish salary, Refer a friend, Release salary, Relieving letter, Salary revision letter, Snapshot, Unprocess attendance, Unprocess salary, Unrelease salary, Verify compensatory off, Wish to celebration | The catalogue of measured tasks | Each maps to an existing PeopleOS action / audit event except recruitment ones (Assign recruiter, Job requisition, Refer a friend → N-A) and "Unprocess salary / Unrelease salary" (finalized payroll is never reopened; map to "recalculate before finalize") | MISSING | AN-11: seed `analytics.roi.tasks` with the PeopleOS equivalents of these 40 in-scope tasks |
+| 4 | Task rows (43 captured): Salary structure, Ack letter, Appointment letter, Arrear unlock, Assign recruiter, Assign shift, Attendance regularization, Bank details, Change attendance status, Confirmation, Confirmation letter, Declare statutory details, Documents, Family details, HROne notification, Initiate induction, Initiate settlement, Job requisition, Leave, Leave cancel, Mark attendance, Mood bot, New announcement, New join CTC, Personal details, Position assigned, Process arrear, Process attendance, Process attendance correction arrear, Process leave carry forward, Process salary, Professional details, Publish salary, Refer a friend, Release salary, Relieving letter, Salary revision letter, Snapshot, Unprocess attendance, Unprocess salary, Unrelease salary, Verify compensatory off, Wish to celebration | The catalogue of measured tasks | Each maps to an existing HumIQ action / audit event except recruitment ones (Assign recruiter, Job requisition, Refer a friend → N-A) and "Unprocess salary / Unrelease salary" (finalized payroll is never reopened; map to "recalculate before finalize") | MISSING | AN-11: seed `analytics.roi.tasks` with the HumIQ equivalents of these 40 in-scope tasks |
 | 5 | "Total savings" | Hours saved × HR hourly cost | — | MISSING | AN-11 |
 | 6 | "Lifetime hours saved", "This month hour saved" | Totals | — | MISSING | AN-11 |
 | 7 | "Average salary of HR (in INR)" input | Converts hours to money | — | MISSING | AN-11: setting `analytics.roi.hr_monthly_cost` (tenant currency; no INR hard-code; hourly = monthly ÷ configured working hours) |
@@ -297,7 +297,7 @@ ballpark figure for saving done by HROne. This dashboard is available at Enterpr
 
 #### Payroll dashboard (`app-payroll-analytics`, view `app-payroll-analytics-view`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Title "Payroll", Select View, "MONTHLY" | — | Compensation → Analytics (`CompensationAnalyticsPage`: fixed / variable totals, groups, range penetration); payroll cost templates | PARTIAL | AN-12: seeded "Payroll overview" board (`seedPayroll()`) |
 | 2 | "Effective CTC = Net paid + Net contributions + Net deductions + Net reimbursement" | Monthly cost decomposition | `payroll` dataset: gross, net_pay, total_deductions, employer_cost; reimbursements in `payroll_adjustments` | PARTIAL | AN-12: KPI row from the last finalized run (net paid, employer contributions, deductions, reimbursements, effective CTC) |
@@ -313,7 +313,7 @@ ballpark figure for saving done by HROne. This dashboard is available at Enterpr
 
 #### Happiness index (`app-happiness-index`, view `app-moodbot-view`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Title "Happiness Index", Select View, "Monthly" | — | Engagement → Happiness index (`HappinessIndex` page, HP-9f): per period and group average mood, identified check-ins | HAVE | — |
 | 2 | "IMPROVEMENT AREAS" (Count) / "GOING GOOD" (Score) / "Responses" toggles | Reason tags split into improvement vs going-good | Mood check-ins carry reasons (Other, Growth, Colleagues, Facilities, Management, Appreciation …) | PARTIAL | AN-13: reason tags classified improvement / going good by the mood they came with; counts per tag |
@@ -325,7 +325,7 @@ ballpark figure for saving done by HROne. This dashboard is available at Enterpr
 
 #### HR Ops (`app-employee-efficiency`, view `app-employee-efficiency-view`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Title "HR Ops", "Module" filter | Process efficiency per HR task type | — | MISSING | AN-14: `HrOpsDashboard` (`analytics.executive` or `workflow.view`) |
 | 2 | Toggle "Completion Times" / "Process health" | Two views | — | MISSING | AN-14 |
@@ -335,7 +335,7 @@ ballpark figure for saving done by HROne. This dashboard is available at Enterpr
 
 #### Custom dashboards and widgets (`app-analytic-dashboard-home`; also the Analytics tab of Projects)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "DashBoards" list, "Add Dashboard", "Create New dashboard" (`app-db-create`: Enter Dashboard Name, "Dashboard already exists") | User-made dashboards | `DashboardResource` (analytics.manage; name, slug, roles, default, sort, status) | HAVE | — |
 | 2 | "Add quick dashboard" — "Please select from the curated list of dashboards we have for you", "Skip for Now" | Start from curated boards | Default "HR overview" at provisioning; "Add the expense dashboard" | PARTIAL → built in part (CA-10: "Add a CXO view" offers twelve ready-made boards; the full AN-15 gallery remains) | AN-15: a gallery of seeded boards (HR overview, Expense, Engage, Payroll, Time office, Movement) with "Add" |
@@ -354,9 +354,9 @@ ballpark figure for saving done by HROne. This dashboard is available at Enterpr
 
 #### Not captured: Business Intelligence, Custom Analytics, Recruitment dashboard
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
-| 1 | Business Intelligence, Custom Analytics (feature inventory rail) | Probably an embedded BI add-on *(inferred)* | Read API for reports (`GET /api/v1/reports/{report}/run`, unattended allow-list) | N-A (not captured) | Re-check when the crawl lands; PeopleOS answer is the read API + CSV |
+| 1 | Business Intelligence, Custom Analytics (feature inventory rail) | Probably an embedded BI add-on *(inferred)* | Read API for reports (`GET /api/v1/reports/{report}/run`, unattended allow-list) | N-A (not captured) | Re-check when the crawl lands; HumIQ answer is the read API + CSV |
 | 2 | Recruitment dashboard (`/app/analytics/recruitment`, `app-recruitment`) | Hiring funnel | — | N-A (recruitment, separate RMS) | — |
 
 **21.1 counts** (rows): HAVE 41 · PARTIAL 76 · MISSING 39 · N-A 8 (164 rows).
@@ -373,7 +373,7 @@ the filter widgets, `app-saved-reports`, `app-saved-successfully-modal`, `app-re
 `app-set-password-dialog`, `app-report-format`, `app-add-custom-report`, `app-report-flyer-standalone`,
 `app-customer-request`, `app-password-protected-reports`.
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Report search "Enter report name" + "NO RESULT — We can't find this report. Try another keyword." + "Back to Reports" | Find a report by name | Report library search (`ReportLibrary::availableTo($user, $search)` over name, description, category); Reports list search | HAVE | — |
 | 2 | Tabs "Modules" / "Processes" + "Search processes" | Browse the catalogue by module, or by process (leave, payroll run, exit …) | Library grouped by 10 categories | PARTIAL | AN-16: second grouping "process" (tag per template: leave, attendance, payroll run, joining, exit, expense, travel, tax …) |
@@ -382,7 +382,7 @@ the filter widgets, `app-saved-reports`, `app-saved-successfully-modal`, `app-re
 | 5 | "Scheduled Reports" list | Reports the user has scheduled | Per report → Schedules tab (`SchedulesRelationManager`); no cross-report list | PARTIAL | AN-16: "My schedules" page over `report_schedules` of reports the user owns |
 | 6 | "Saved view" / "View All" | The user's saved report views | Reports list (own + shared) | HAVE | — |
 | 7 | "EXPLORE CUSTOM REPORTS" / "ADD CUSTOM REPORTS" | Tenant-specific reports | Report builder (`ReportResource` create: dataset → fields → filters → grouping → calculated → visualization) | HAVE | — |
-| 8 | Custom report request (`app-customer-request`: Comments*, "Upload file format", Submit) | Ask HROne to build a report from a sample format | — | N-A (vendor service) | PeopleOS answer: the builder; a request can go to the service desk |
+| 8 | Custom report request (`app-customer-request`: Comments*, "Upload file format", Submit) | Ask HROne to build a report from a sample format | — | N-A (vendor service) | HumIQ answer: the builder; a request can go to the service desk |
 | 9 | Report screen filters: date range "From date / To date" (`from_date`, `to_date`), month-year range (`From` / `To`: Month, Year), single "Month / Year", multi-select with search and "Select All", radio list, "Sort by", employee auto-complete with "Add bulk employees" (paste codes) | Typed parameters per report | Filters on any field with operators (equals, any of, contains, between, last N days, this / last month, this / last FY, next N days …); `employee_code` "any of" takes a pasted list | HAVE | Templates have fixed periods ("this month", "last month"); AN-16: prompt-at-run parameters (period, organisation unit) on a saved report so one template covers any month |
 | 10 | "ADD FILTER" / "Custom filters" / "Search filters" / "Applied filters" / "Clear filters" / "Clear All" | Optional extra filters | Builder filters repeater | HAVE | — |
 | 11 | "Employement Status *": Active employees / Inactive employees (`activeEmployee`, `inactiveEmployee`) | Include leavers or not (mandatory choice) | `employee_status` / `lifecycle_state` filters; templates mostly active only | HAVE | — |
@@ -405,7 +405,7 @@ the filter widgets, `app-saved-reports`, `app-saved-successfully-modal`, `app-re
 | 28 | Report format (`app-report-format`): Additional Columns (column name, column value), "Column Sequence — Arrange the order of selected columns", Tags, Dynamic Columns, Fixed Columns | Add constant columns and reorder | Calculated fields (`FormulaEngine`) and field order | PARTIAL | AN-16: constant-value calculated field (text) |
 | 29 | Saved report editor tabs (`app-saved-reports`): Filters, Columns, Schedule, Widget, visibility, Preview; "Showing filters / widgets for" | Edit a saved view | Edit report + Schedules tab | HAVE | — |
 | 30 | Delete saved view: "This widget would be removed from all the dashboards using it" / YES, INACTIVATE | Safe delete | Dashboards report per-widget errors instead of failing when a report is gone | PARTIAL | AN-15: warn which boards use a report before delete |
-| 31 | Custom SQL report (`app-add-custom-report`): Report Name (`dynamicReportName`), Description, Module (`moduleId`), Visible To (`employeeVisibleTo`), Access Type (`dynamicReportAccessType`: Module access right / Team access right), Query type (`sqlOption`: SQL Query / Stored Procedure), SELECT / FROM / WHERE / ORDER BY, VALIDATE, "Download Sample Procedure", "Report Name Already Exists" | Admin-written SQL reports | — | N-A (by design) | Tenant-written SQL breaks fail-closed tenancy and field-level sensitivity; the dataset builder is the PeopleOS answer. Access type "team access right" is covered by datasets running in the viewer's `AccessScope` |
+| 31 | Custom SQL report (`app-add-custom-report`): Report Name (`dynamicReportName`), Description, Module (`moduleId`), Visible To (`employeeVisibleTo`), Access Type (`dynamicReportAccessType`: Module access right / Team access right), Query type (`sqlOption`: SQL Query / Stored Procedure), SELECT / FROM / WHERE / ORDER BY, VALIDATE, "Download Sample Procedure", "Report Name Already Exists" | Admin-written SQL reports | — | N-A (by design) | Tenant-written SQL breaks fail-closed tenancy and field-level sensitivity; the dataset builder is the HumIQ answer. Access type "team access right" is covered by datasets running in the viewer's `AccessScope` |
 | 32 | Custom report filters: "Do you want to add OU filters?" (`isOUFilterApplied`), filter rows S.no, Display Name, Default Value, Show, Type | Parameters of the SQL report | Builder filters | N-A (with row 31) | — |
 | 33 | Password protected reports (Governance; `app-password-protected-reports`): "Do you want to password protect the reports?" Yes / No; "Select reports to set lock on": search report, Module, Report name, Set lock on | Force a password on chosen reports | — | MISSING | AN-20: setting `analytics.protected_reports` (multiselect of dataset / template keys) — files of those reports are password protected (gap register CF-19) |
 | 34 | Global search report results (`app-global-search-modulewise-reports`): Reports, History, Report name, Download / Open, `.pdf` / `.xlsx` | Open a report from the top search | Global search (`CommandSearch`) covers pages and records | PARTIAL | AN-16: index library templates and saved reports in `CommandSearch` |
@@ -416,17 +416,17 @@ the filter widgets, `app-saved-reports`, `app-saved-successfully-modal`, `app-re
 | 39 | Output badge per report (`.xlsx` / `.pdf`) | Shows the download format | CSV only | PARTIAL | AN-17 |
 | 40 | Team reports (`/app/team/team-reports`, API `/api/core/report/Count/M` vs `/Count/A` for HR) | Same catalogue limited to the manager's team | Rated in `20-requests-inbox-team.md` §20.3.4 (RQ-11 `team_safe` templates, `analytics.team`) | MISSING | RQ-11 (module 20); AN-16 adds the `team_safe` flag to every template rated HAVE above whose dataset is scoped by `AccessScope` |
 
-### 21.2.2 Report catalogue mapped to the PeopleOS report library
+### 21.2.2 Report catalogue mapped to the HumIQ report library
 
 Source: `hrone-feature-inventory.md` §7 (230 reports; HROne's own one-line description is condensed in column 3; `E` =
-Excel, `P` = PDF output). PeopleOS: template keys are `ReportLibrary` keys, datasets are `DatasetRegistry` keys,
+Excel, `P` = PDF output). HumIQ: template keys are `ReportLibrary` keys, datasets are `DatasetRegistry` keys,
 "Compliance" = Compliance → Compliance reports (`app/Domain/ComplianceReports/Builders/*`). Rating rule: **HAVE** when a
 template, or a dataset with one filter, gives the same columns and filters; **PARTIAL** when the data is recorded but no
 dataset / template exposes it (or key columns are missing); **MISSING** when the data is not recorded.
 
 #### Asset (3)
 
-| # | HROne report | What it does | PeopleOS today | Status | Build note |
+| # | HROne report | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Asset acknowledgement report (E) | Status of employees' acknowledgement of assets handed to them | `asset_assignments.acknowledged_at` and acknowledgement reminders exist (AS-A); no dataset or template yet (corrected 2026-10-29, see 26) | PARTIAL | AN-21: `asset_assignments.acknowledged_at` (+ employee action "Acknowledge" on My assets) and dataset `asset_assignments` with template `asset_acknowledgements` |
 | 2 | Asset history report (E) | Full history of each asset | `AssetMovement`, `AssetAssignment`, `AssetRepair`, `AssetDisposal` recorded; dataset `assets` is current state only | PARTIAL | AN-21: dataset `asset_history` (event, date, asset, from / to custodian or location, cost) + template |
@@ -434,7 +434,7 @@ dataset / template exposes it (or key columns are missing); **MISSING** when the
 
 #### Engage (12)
 
-| # | HROne report | What it does | PeopleOS today | Status | Build note |
+| # | HROne report | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Announcement read status (E) | Who read / did not read an announcement | `AnnouncementRead` recorded; no dataset | PARTIAL | AN-22: dataset `announcement_reads` (announcement, audience member, read_at, acknowledged) + template "Announcement read status" |
 | 2 | Badges ledger (E) | Badges received | `badges_ledger_this_month`, `badges_by_employee` | HAVE | — |
@@ -451,7 +451,7 @@ dataset / template exposes it (or key columns are missing); **MISSING** when the
 
 #### Expense (12)
 
-| # | HROne report | What it does | PeopleOS today | Status | Build note |
+| # | HROne report | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Accommodation details (E, schedulable) | Every accommodation ticket | `accommodation_details` (dataset `travel_request_legs`) | HAVE | — |
 | 2 | Expense advance (E) | All advance requests | `expense_advance_amount` | HAVE | — |
@@ -468,14 +468,14 @@ dataset / template exposes it (or key columns are missing); **MISSING** when the
 
 #### Helpdesk (2)
 
-| # | HROne report | What it does | PeopleOS today | Status | Build note |
+| # | HROne report | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Ticket details by requestee (E) | Tickets with the raiser's details, within data access | `servicedesk` dataset: number, service, category, `employee_code`, priority, status, agent, raised on, resolution hours, breached, satisfaction, root cause; no requester name / department; template `sla_breaches` | PARTIAL | AN-23: add `Dataset::employeeFields()` (name, company, location, department, designation) for the requester + template `tickets_by_requestee` (gap register HD-01) |
 | 2 | Ticket details by resolver (E) | Tickets with the assignee's details | `agent` only | PARTIAL | AN-23: agent code / team / first response / resolved at + template `tickets_by_resolver` |
 
 #### Payroll (64)
 
-| # | HROne report | What it does | PeopleOS today | Status | Build note |
+| # | HROne report | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Arrear register (E) | Arrears paid | `arrears_this_fy` (`payroll_adjustments` type arrear) | HAVE | — |
 | 2 | Bonus Form C (P) | Statutory bonus register for a FY | Compliance `BonusRegister`; the BONUS rule awaits the owner | PARTIAL | Blocked on the BONUS rule (PY-19); no library template (statutory forms stay in Compliance) |
@@ -544,7 +544,7 @@ dataset / template exposes it (or key columns are missing); **MISSING** when the
 
 #### Performance (24)
 
-| # | HROne report | What it does | PeopleOS today | Status | Build note |
+| # | HROne report | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | 1 on 1 details (E) | One-on-ones requested by employees | `OneOnOne`, `OneOnOneFeedback`; no dataset | PARTIAL → built (AN-27: dataset `one_on_ones`, template `one_on_one_details`) | AN-27: dataset `one_on_ones` (employee, with, date, agenda, status, follow-ups) + template |
 | 2 | 360 Nomination status (E) | Approval status of 360 nominations | `FeedbackRequest` exists; nomination approval not built (HP-8h / SV-12) | MISSING → built (AN-27: dataset `feedback_360_status` (HP-8h nomination sets), template `feedback_360_nominations`) | After SV-12: dataset `feedback_nominations` |
@@ -573,13 +573,13 @@ dataset / template exposes it (or key columns are missing); **MISSING** when the
 
 #### Project Management (1)
 
-| # | HROne report | What it does | PeopleOS today | Status | Build note |
+| # | HROne report | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Projects detail (E) | Project details | No projects module | MISSING | PM-9: dataset `projects` (+ `project_tasks`, `timesheet_entries`, `project_invoices`) and templates |
 
 #### Recruitment (17)
 
-| # | HROne report | What it does | PeopleOS today | Status | Build note |
+| # | HROne report | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Candidate details (E) | Candidates created | — | N-A (recruitment, separate RMS) | — |
 | 2 | Candidate document details (E) | Candidate document upload status | — | N-A (recruitment) | — |
@@ -601,7 +601,7 @@ dataset / template exposes it (or key columns are missing); **MISSING** when the
 
 #### Time Office (44)
 
-| # | HROne report | What it does | PeopleOS today | Status | Build note |
+| # | HROne report | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Approved geo location (E) | Approved employee geo locations | `GeoFence`, `LocationRequest` (HP-1 TO-16); no dataset | PARTIAL | AN-28: datasets `geo_locations`, `location_requests` + templates |
 | 2 | Arrear attendance status days (E) | Attendance days changed after lock | `attendance_arrear_days` (status before / after) | HAVE | — |
@@ -650,7 +650,7 @@ dataset / template exposes it (or key columns are missing); **MISSING** when the
 
 #### Workforce (51)
 
-| # | HROne report | What it does | PeopleOS today | Status | Build note |
+| # | HROne report | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Absconding report (E) | Employees marked absconding | `exits` (type absconding) | HAVE | — |
 | 2 | Bank details (E) | Employee bank accounts | `statutory_bank_register` (masked) | HAVE | — |
@@ -714,7 +714,7 @@ The organisation-wide view of open inbox work for HR (the approver's own "Insigh
 `20-requests-inbox-team.md` §20.2.1 #7, RQ-8). Captured page: tabs, module accordions, the task table; the rest from
 components.
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Tab "Favourites" — "These tasks comprise a curated selection of the most frequently performed tasks categorized by module" | Open-task counts for the commonest task types | Approval Center groups pending items by source for the signed-in approver; `WorkflowInstances` resource lists instances; no organisation-wide count by task type | MISSING | AN-30: `InboxInsights` page (HR Desk; permission `workflow.view` + new `workflow.insights`), source = `ApprovalCenter` sources + `WorkflowTask` + `ExperienceTasks` across all owners in the viewer's scope |
 | 2 | Tab "Overdue tasks" — "past their due date and are pending, requiring immediate attention …" | Overdue open tasks by type | Escalation engine acts on overdue tasks (`EscalationEngine`); no overview | MISSING | AN-30 tab: due_at < now |
@@ -740,8 +740,8 @@ components.
 
 ## 21.4 Projects and timesheets (`/app/project-management/*`, Setup → Core HR → Project, `/app/core/projects/*`)
 
-PeopleOS has **no projects, customers, tasks, milestones, timesheets or project invoices** (searched `app/Domain`,
-migrations and `config/peopleos.php`: the only "project" values are a reporting type "Project manager", a performance
+HumIQ has **no projects, customers, tasks, milestones, timesheets or project invoices** (searched `app/Domain`,
+migrations and `config/humiq.php`: the only "project" values are a reporting type "Project manager", a performance
 cycle type "Project", an establishment type "Project site" and a development action "Project assignment"). Every row
 below is therefore MISSING unless noted; the build note names the column / setting so the package can be built from
 the rows. Setup-side summary rows already exist in `setup/01-core-hr-access-integration.md` §1.29–1.35 (CA-17); this
@@ -750,8 +750,8 @@ section is the field-level expansion and adds the operational module the setup m
 Conventions for the build (apply to every PM row): new domain `app/Domain/Projects/{Models,Services,Actions,Policies,
 Enums}`; tenant-owned models use `BelongsToTenant` + `Auditable`; permissions `project.view`, `project.manage`,
 `project.own` (owner rights), `timesheet.submit`, `timesheet.approve`, `timesheet.view`, `project.invoice` declared in
-`config/peopleos.php` then `php artisan peopleos:sync-permissions`; Setup module `projects` in
-`config/peopleos_setup.php`; policy types `project` and `timesheet` in `peopleos.policies.types` (so the policy wizard,
+`config/humiq.php` then `php artisan humiq:sync-permissions`; Setup module `projects` in
+`config/humiq_setup.php`; policy types `project` and `timesheet` in `humiq.policies.types` (so the policy wizard,
 Applicability and Advance applicability come for free); approvals through workflow triggers `project.changed`,
 `milestone.changed`, `timesheet.submitted` and Approval Center sources; amounts carry a currency, never INR by default.
 
@@ -759,7 +759,7 @@ Applicability and Advance applicability come for free); approvals through workfl
 
 Both routes landed on Home in the crawl (module not subscribed); rows from components.
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | List "Project Template": ADD TEMPLATE, cards with "Task mapped: n", Edit, Clone, SHOW MORE | Reusable project blueprints | — | MISSING | PM-2: `project_templates` (name, description, status) + `ProjectTemplateResource` (wizard per the forms-as-wizards rule) |
 | 2 | Filter flyer "Project Template filter": Select Project Template (`projects`), Status Active (`active`) / Inactive (`inactive`), APPLY FILTERS | Filter the list | — | MISSING | PM-2: table filters |
@@ -774,14 +774,14 @@ Both routes landed on Home in the crawl (module not subscribed); rows from compo
 
 ### 21.4.2 Setup → project masters and form settings (`app-project-status`, `app-task-type`, `app-project-milestone`, `app-project-health-dimension`, `app-project-fields-setting`, `app-task-fields-setting`, `app-invoice-dynamic-fields`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Project stage: list, "Add Project Stage", Stage name (`projectSubStatus`), EDIT | Project sub-statuses (e.g. Not started, In process, Pending, Completed) | — | MISSING | PM-1: `project_stages` (name, sort, status) seeded with four neutral stages (setup 01 §1.32) |
 | 2 | Task type: list, "Add Task type", Task type name (`taskType`), EDIT | Task categories | — | MISSING | PM-1: `project_task_types` (name, status) |
 | 3 | Milestone master: "ADD MILESTONE", Milestone Name (`milestoneName`), EDIT, "No milestone" | Named milestone kinds reused across projects | — | MISSING | PM-1: `project_milestone_types` (name, status) |
 | 4 | Project health: dimension rows Rename (`displayName`), Enable (`isEnabled`), Update | Configurable health dimensions (e.g. schedule, budget, quality *(inferred)*) | — | MISSING | PM-1: `project_health_dimensions` (key, label, enabled) seeded with schedule / budget / scope / quality |
 | 5 | Project form settings ("Project form"): per field Rename Label (`displayName`), Enable (`isEnabled`), Mandatory (`isMandatory`), Visible to owner (`visibleToOwner`), Edited by owner (`editByOwner`), Visible to team (`visibleToTeam`), Update | Field rules of the project form | Custom Field Engine has label / required / status per custom field | MISSING | PM-1: setting `projects.field_rules` (Setup type `matrix`, CA-1) over the standard fields listed in §21.4.4 rows 2–39; default all enabled, none mandatory, owner sees / edits, team sees |
-| 6 | Project form "Project field 1–10" (`projectField1..10`) | Tenant-defined project fields | Custom Field Engine (entities employee, company, department, location, designation, asset, …) | PARTIAL | PM-1: entity `project` in `peopleos.custom_fields.entities` (replaces the ten fixed slots) |
+| 6 | Project form "Project field 1–10" (`projectField1..10`) | Tenant-defined project fields | Custom Field Engine (entities employee, company, department, location, designation, asset, …) | PARTIAL | PM-1: entity `project` in `humiq.custom_fields.entities` (replaces the ten fixed slots) |
 | 7 | Task form settings ("Task form"): per field Rename Label, Enable, Mandatory, Edited By Owner (`editByUser`), Edited By Team (`editByAnyone`), Update | Field rules of the task form (organisation default) | — | MISSING | PM-1: setting `projects.task_field_rules` (matrix) over the §21.4.6 row 6 task fields; per-project override in the project form (§21.4.4 row 39) |
 | 8 | Task "Task field 1–10" (`taskField1..10`) + "Custom Fields" section in task details | Tenant-defined task fields | Custom Field Engine | PARTIAL | PM-1: entity `project_task` |
 | 9 | Invoice form: "Invoice form settings let you change label names, enable them, and decide if they are required or optional" — Fields, Enable (`isEnabled`), Rename (`displayName`) (`settings`), Update | Invoice field rules incl. Invoice field 1–10 | — | MISSING | PM-8: setting `projects.invoice_field_rules` (matrix) + custom-field entity `project_invoice` |
@@ -793,12 +793,12 @@ Both routes landed on Home in the crawl (module not subscribed); rows from compo
 
 ### 21.4.3 Setup → Timesheet policy (`app-timesheet-policy`, `app-reminders`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
-| 1 | List "Timesheet Policy": Add Policy, Status Active / Inactive filter, "Timesheet Policy filter" (Select Timesheet Policy `polices`), Edit, Clone, SHOW MORE, "APPLICABLE ON:" | Who fills timesheets and how | Policy engine (`Policy`, `PolicyVersion`, `PolicyAssignmentRule`) + policy wizard for every type | PARTIAL (platform) | PM-6: policy type `timesheet` in `peopleos.policies.types` — list, filters, clone and applicability come with the policy wizard |
+| 1 | List "Timesheet Policy": Add Policy, Status Active / Inactive filter, "Timesheet Policy filter" (Select Timesheet Policy `polices`), Edit, Clone, SHOW MORE, "APPLICABLE ON:" | Who fills timesheets and how | Policy engine (`Policy`, `PolicyVersion`, `PolicyAssignmentRule`) + policy wizard for every type | PARTIAL (platform) | PM-6: policy type `timesheet` in `humiq.policies.types` — list, filters, clone and applicability come with the policy wizard |
 | 2 | Wizard steps: Policy · Reminders · Applicability · Advance Applicability · Review | — | Policy wizard (Policy → sections → Applicability → Advance applicability → Review) | HAVE (platform) | — |
 | 3 | Step "Policy": fields not captured (the `app-policy` selector collides with the separation policy component) *(inferred: name, description, period — weekly / monthly, minimum hours per day / week, mandatory for attendance days)* | Timesheet rules | — | MISSING | PM-6: fields `name`, `description`, `period` (weekly / monthly), `min_hours_per_day`, `min_hours_per_period`, `require_on_present_days` (all optional, defaults off); confirm labels when the page is captured |
-| 4 | Step "Reminders": "Do you want to configure timesheet updates?" Yes / No; "Select frequency *": Weekly / Monthly | Remind employees to fill timesheets | Reminder schedulers exist per domain (e.g. `PerformanceReminders`) | MISSING | PM-6: policy fields `reminders_enabled` (default off), `reminder_frequency` (weekly / monthly); `peopleos:timesheets:remind` scheduled command |
+| 4 | Step "Reminders": "Do you want to configure timesheet updates?" Yes / No; "Select frequency *": Weekly / Monthly | Remind employees to fill timesheets | Reminder schedulers exist per domain (e.g. `PerformanceReminders`) | MISSING | PM-6: policy fields `reminders_enabled` (default off), `reminder_frequency` (weekly / monthly); `humiq:timesheets:remind` scheduled command |
 | 5 | Step "Applicability" (`app-ou-applicability`: Select any one, Search here, SELECT ALL, Add bulk employees) | Who the policy covers | Applicability step | HAVE (platform) | — |
 | 6 | Step "Advance Applicability" (`app-ou-advance-applicability`: "What would you like to set your advance applicability on?", From days, To days) | Tenure-based applicability | Advance applicability step | HAVE (platform) | — |
 | 7 | Review + "You want to apply this policy on New employee / All employees" | Publish | Policy wizard review / publish | HAVE (platform) | — |
@@ -808,7 +808,7 @@ Both routes landed on Home in the crawl (module not subscribed); rows from compo
 Steps: Project policy · Advance · Budget · Billable · Timesheet details · Visibility · Task Fields · Review. Field
 names of step 1 come from the project-form settings list (setup 01 §1.31) because the step component was not captured.
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Wizard frame: Next / Previous, "Activity Log" / "View activity log", "Note: Your last request is still pending. You cannot initiate a new one." | Project edits go through approval; history kept | Audit trail + workflow on other records | MISSING | PM-3: `ProjectWizard` (FormWizard engine); changes by owners raise `project.changed` (workflow optional, default none = applies directly) |
 | 2 | Step "Project policy": Project code | Unique code | — | MISSING | PM-3: `projects.code` (number series via `EmployeeCodeSeries`-style code series, HS-P9) |
@@ -861,7 +861,7 @@ each with tabs): the workspace renders for the crawl user with no projects. Live
 employee status / type, pay groups, currency, project dimensions, project field details, sub-statuses, the import list
 and the timesheet calendar.
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Tabs: "My Projects (n)", "My Tasks", "Invoice", "Timesheet", "Analytics" (+ "Reports" in the component); button "Add New Project"; "Filter" | Project workspace | — | MISSING | PM-3: `ProjectsWorkspace` page (tabs) under a new navigation group "Projects" |
 | 2 | Card view search "Search project" + Filter (`app-project-filter`): Type (`projectType`), Tags (`projectTag`), Project Sub Status (`subStatusName`), Timesheet (`projectBillableCategory`), Project Owner (`projectOwners`), Customer (`customerId`), Status (`isActive`), Reset / Apply, "CLEAR ALL" | Find projects | — | MISSING | PM-3 table / card filters |
@@ -873,7 +873,7 @@ and the timesheet calendar.
 
 ### 21.4.6 Project details (`/app/project-management/projects/:id`, `/redirect/PROJECT|TASK|SUBTASK|COMMENT|MILESTONE/...`; `app-project-details-header`, `app-project-management-header`, `app-project-details`, `app-project-detail`, `app-task-details`, `app-subtask`, `app-comment`, `app-timesheet`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Tabs: "Tasks (n)", "Milestones", "Team Members", "Settings"; header "Add Task", "Transaction Id", activity log (`app-hrone-activity-log`), edit project, "Add new stage" popup (`stageName`) | Project page | — | MISSING | PM-4: `ProjectResource` view page with relation tabs |
 | 2 | Deep links `/redirect/TASK/:id/:taskId`, `/SUBTASK/...`, `/COMMENT/...`, `/MILESTONE/...` | Notification links straight to an item | Notifications link to records | MISSING | PM-4 routes for task / comment / milestone anchors |
@@ -894,18 +894,18 @@ and the timesheet calendar.
 | 17 | Tab Team Members (`app-team-grid-view`): Refresh, View Activity Log, "Add Team Member", Customize, "Search team members here...", Group by, Filter Team, "No team members — Add a team member to get started.", Action | Project team | — | MISSING | PM-4: `project_members` relation |
 | 18 | Team filter (`app-team-filters`): Employee Type (`employeeType`), Role (`role`), Employee Status (`employeeStatus`), Reporting Manager (`reportingManager`), Employee (`employee`) | Filter members | — | MISSING | PM-4 |
 | 19 | Team member form (`app-team-member-form`): Select Employee (`employeeId`), Role (`roleId`), Currency (`currencyCode`), Rate (`ratePerHour`), Discount Rate (`discountedRatePerHour`), Bill Rate / cost (`costPerHour`), Est. efforts hrs / min (`estimatedHours`, `estimatedMin`) | Member economics | — | MISSING | `project_members` (project, employee_id, project_role_id, currency, bill_rate, discounted_rate, cost_rate, estimated_minutes, is_collaborator, joined_on, left_on). Cost rate is compensation-sensitive: visible only with `project.manage` + `compensation.view` |
-| 20 | Task rights per member: Can create task (`createTask`), Can view task (`viewTask`), Can view analytics (`viewAnalytics`), Can edit team (`editTeam`), View/Edit/Delete milestone (`editMilestone`), Edit timesheet (`editTimesheet`), Can generate invoice (`createInvoice`), Can edit invoice (`editInvoice`), Can view invoice (`viewInvoice`), Can cancel invoice (`cancelInvoice`) | Per-project rights | Permission keys are tenant-wide (roles) | MISSING | `project_members.rights` json over a fixed list in `config/peopleos.php` (`projects.member_rights`); `ProjectPolicy` checks role permission AND member right |
-| 21 | Settings → Alerts (`app-project-settings-alerts`: tabs Task / Project / Milestone; `app-task-alerts`): "Configure alerts based on tasks" Yes / No, "Send alert reminder" (`sendAlertWhenDueExceeds`), Duration type Before / After (`durationType`), Duration days (`durationDays`), Frequency Once / Daily / Alternate days (`frequencyType`), Send alert to (`sendAlertTo`), Note, Save | Due-date alerts for tasks, milestones and the project | Domain reminder commands exist elsewhere | MISSING | PM-7: `project_alert_rules` (project, subject task / milestone / project, enabled, before_after, days, frequency once / daily / alternate, recipients owner / members / project owner); command `peopleos:projects:alerts` |
+| 20 | Task rights per member: Can create task (`createTask`), Can view task (`viewTask`), Can view analytics (`viewAnalytics`), Can edit team (`editTeam`), View/Edit/Delete milestone (`editMilestone`), Edit timesheet (`editTimesheet`), Can generate invoice (`createInvoice`), Can edit invoice (`editInvoice`), Can view invoice (`viewInvoice`), Can cancel invoice (`cancelInvoice`) | Per-project rights | Permission keys are tenant-wide (roles) | MISSING | `project_members.rights` json over a fixed list in `config/humiq.php` (`projects.member_rights`); `ProjectPolicy` checks role permission AND member right |
+| 21 | Settings → Alerts (`app-project-settings-alerts`: tabs Task / Project / Milestone; `app-task-alerts`): "Configure alerts based on tasks" Yes / No, "Send alert reminder" (`sendAlertWhenDueExceeds`), Duration type Before / After (`durationType`), Duration days (`durationDays`), Frequency Once / Daily / Alternate days (`frequencyType`), Send alert to (`sendAlertTo`), Note, Save | Due-date alerts for tasks, milestones and the project | Domain reminder commands exist elsewhere | MISSING | PM-7: `project_alert_rules` (project, subject task / milestone / project, enabled, before_after, days, frequency once / daily / alternate, recipients owner / members / project owner); command `humiq:projects:alerts` |
 
 ### 21.4.7 My tasks (`app-task-list`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Search tasks here......", columns Task Name, Project Name, Project Code, Task Stage, Milestone, Due on; "No task found"; row opens task details | The user's tasks across projects | Task inbox (`TaskInbox`) holds workflow / onboarding tasks, not project tasks | MISSING | PM-4: "My tasks" tab (tasks where the user is an owner), also feeding Home "Tasks for today" |
 
 ### 21.4.8 Timesheets (`app-timesheet-view`, `app-timesheet-request`, `app-timesheet-request-form`, `app-new-timesheet-request-form`, `app-hours-dialog`, `app-timesheet-drafts`, `app-timesheet-approval`, `app-timesheet-request-approval`, `app-timesheet-search`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Timesheet tab tiles: Approved hours, Pending hours, Billable hours, Non-billable hours | Totals for the period | — | MISSING | PM-6: `TimesheetsTab` totals |
 | 2 | Calendar view (`app-hrone-calendar-view`; captured live as a month grid) + filter (`app-calendar-view-filter`; live fields "Select Project", "Select Month/Year", "Select employee") | Hours by day on a calendar, for self or team | Attendance calendar exists (`AttendanceCalendar`) | MISSING | PM-6: calendar of `timesheet_entries` with project, month and (for managers) reportee pickers |
@@ -925,7 +925,7 @@ and the timesheet calendar.
 
 ### 21.4.9 Project invoices (`app-invoice`, `app-generate-invoice`, `app-generated-invoice-list`, `app-invoice-summary`, `app-invoice-grid`)
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Tabs "Generate invoice (n)" / "All invoiced (n)"; "Milestone type: Fixed value / Actual hours logged" | Bill milestones | — | MISSING | PM-8: `InvoicesTab` (permission `project.invoice` + member right) |
 | 2 | Generate-invoice table. Live columns for milestone type "Fixed value": PROJECT NAME, PROJECT CODE, PROJECT STATUS, MILESTONE NAME, MILESTONE STATUS, MILESTONE START DATE, MILESTONE END DATE, MILESTONE OWNER NAME, MILESTONE REVENUE, INVOICED AMOUNT, TO BE INVOICED AMOUNT, ACTIONS ("Raise Invoice"), "DATA NOT FOUND"; for "Actual hours logged" the component adds Approved Hours, Invoiced Hours, To Be Invoiced Hours; search; "Fish selection" (row checkboxes); Filter | What can be billed | — | MISSING | PM-8: to-be-invoiced = fixed milestone revenue, or approved billable minutes × bill rate not yet invoiced; the column set follows the milestone type |
@@ -945,7 +945,7 @@ and the timesheet calendar.
 
 ### 21.4.10 Projects → Reports and Analytics tabs, and project links in other modules
 
-| # | HROne element | What it does | PeopleOS today | Status | Build note |
+| # | HROne element | What it does | HumIQ today | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Reports tab (`app-reports`): "Search reports", "No Reports — Please add reports to begin your tasks" | Project reports (catalogue: "Projects detail") | Report library | MISSING | PM-9: datasets `projects`, `project_tasks`, `project_members`, `timesheet_entries`, `project_invoices` (category "Projects"), templates "Projects detail", "Timesheet register", "Billable vs non-billable hours", "Budget vs actual", "Invoice register", "Unbilled hours" |
 | 2 | Analytics tab (`app-analytic-dashboard-home` inside projects; captured live: "Share", "Hi There! Please select from the curated list of dashboards we have for you.", "Select Dashboard/s (0) :", "Skip for Now", "Create DashBoard"; APIs `/api/library/DefaultDashboardList/P`, `/api/core/analytics/list/P`) | Curated and custom dashboards over project widgets | Dashboards | PARTIAL (platform) | PM-9: seeded "Projects overview" board (hours burn, health, unbilled) offered through the AN-15 gallery |
@@ -957,7 +957,7 @@ and the timesheet calendar.
 | 8 | Expense report search filter "Project" (`app-report-card`) | Find reports by project | — | MISSING | PM-10 |
 | 9 | Job requisition Customer / Project (`app-job-opening-request`, `app-gol-hiring-details`) | Hiring for a project | — | N-A (recruitment, separate RMS) | — |
 | 10 | Work plan (`app-initiate-work-plan`, `app-initiated-work-plan`: work mode, office, city, shift per date; approve / reject per date) — listed with projects in gap register PR-05 | Hybrid-work plan, not a project feature | — | N-A here (hybrid work, setup re-verification SV-18) | Built with SV-18 |
-| 11 | Reporting type "Project manager" (PeopleOS `peopleos.employment.reporting_types.project`) | — | Exists | HAVE | PM-4 may offer the project owner as the default "project manager" reporting line (optional) |
+| 11 | Reporting type "Project manager" (HumIQ `humiq.employment.reporting_types.project`) | — | Exists | HAVE | PM-4 may offer the project owner as the default "project manager" reporting line (optional) |
 
 
 ---
@@ -981,7 +981,7 @@ HAVE rows in 21.4 are platform pieces (policy wizard steps, review steps, report
    per-project rights, tasks / subtasks / board, milestones, timesheets with line-level approval, alerts, project
    invoices, or project links on expenses, travel, advances and on-duty. Expense "project-based approval" is blocked on it.
 2. **Dashboard numbers do not drill down or export** (§21.1.0 #5–#10): every HROne tile opens the people behind it
-   with give badge / points / 1-on-1 actions and an export; PeopleOS widgets show values only.
+   with give badge / points / 1-on-1 actions and an export; HumIQ widgets show values only.
 3. **No CXO views** (§21.1.1, CA-10 — built 2026-10-30; ROI waits for AN-11): dashboards cannot be sliced to an organisation unit, shared with named people
    or mailed periodically; the payroll dashboard has no freeze day.
 4. **Module dashboards missing**: time office, employee movement (as one board), engage, payroll, HR ops (process
@@ -997,7 +997,7 @@ HAVE rows in 21.4 are platform pieces (policy wizard steps, review steps, report
 8. **Inbox insights** (§21.3): no organisation-wide view of pending / overdue tasks by type, of tasks stuck with
    relieved employees, of routing errors, and no bulk remind / archive for HR.
 9. **9-box grid and performance dashboard depth** (§21.1.7–21.1.8): no grid (HP-8g), no review-cycle split, no
-   new-hire filter, no initiatives; HROne's top / bottom performer lists conflict with PeopleOS's no-ranking rule
+   new-hire filter, no initiatives; HROne's top / bottom performer lists conflict with HumIQ's no-ranking rule
    (owner decision).
 10. **Report centre sharing and parameters** (§21.2.1 #9, #21, #22): saved reports are private or shared with everyone
     who can read the dataset — no named users / roles, no email delivery, and templates have fixed periods instead of
@@ -1017,8 +1017,8 @@ suppressed data only); (e) confirm that tenant-written SQL reports stay out (N-A
 Conventions: additive; defaults reproduce today's behaviour; datasets are the only place that derives report values
 (register in `DatasetRegistry`, add templates to `ReportLibrary`, extend `tests/Feature/Analytics/ReportLibraryTest.php`
 so every template runs); sensitive fields behind the dataset's sensitive permission and masked; groups below
-`peopleos.analytics.min_group` suppressed; no statutory value hard-coded (forms and rates from verified rule data);
-new permission keys in `config/peopleos.php` then `php artisan peopleos:sync-permissions`; organisation switches as
+`humiq.analytics.min_group` suppressed; no statutory value hard-coded (forms and rates from verified rule data);
+new permission keys in `config/humiq.php` then `php artisan humiq:sync-permissions`; organisation switches as
 Setup centre settings; per-group options as policy types; payroll and approvals through the tagged extension points.
 
 | # | Package | Scope (rows it closes) | Files likely touched | Depends on | Size |
@@ -1031,27 +1031,27 @@ Setup centre settings; per-group options as policy types; payroll and approvals 
 | 6 | **AN-21 / AN-22 / AN-23 Asset, engage and helpdesk datasets** — asset acknowledgement column + `asset_assignments`, `asset_history`; `announcement_reads`, `handbook_acknowledgements`, `survey_answers` (anonymity rules); requester employee fields + resolver fields on `servicedesk`, templates by requestee / resolver | 21.2.2 Asset #1, 2; Engage #1, 5, 8, 9, 12; Helpdesk #1, 2 | `ServiceDeskDataset.php`, new `Datasets/*`, assets migration (`acknowledged_at`), My assets action | — | M |
 | 7 | **AN-17 Export formats and background runs** — `.xlsx` and PDF writers, queued `ExportReportJob` with `ReportRun` status queued / running / completed, chunked rows beyond `max_rows` for queued runs, "My downloads" page (90 days; run now, regenerate, cancel, delete, view filters) | 21.2.1 #4, 14, 15, 17, 39; 21.2.2 output column | `ReportExports.php`, new job, `ReportRun` migration (status, filters snapshot), new page | Owner decision (library) | M |
 | 8 | **AN-2 Drill-down and widget export** — `WorkforceMetrics::DRILLDOWNS`, "Show people" slide-over, per-widget export, row actions give badge / reward points / schedule 1-on-1 (initiative after HP-8j) | 21.1.0 #5–#10; every "show more" / "Export list" row in 21.1 | `WorkforceMetrics.php`, `Dashboards.php`, dashboard-viewer blade, `EngagementActions`, `PerformanceActions` | AN-17 for large exports | M |
-| 9 | **AN-1 Dashboard views (= CA-10)** — `dashboard_views` (dashboard key, name, applicability, viewer users / roles, schedule + recipients, status), shared `DashboardFilter` component, view picker on every module dashboard, payroll freeze day setting | 21.1.0 #1, #2; 21.1.1 #1–#8; view rows in 21.1.3–21.1.12 | migration, `DashboardResource.php`, `Dashboards.php`, `ReportSchedules.php`, `config/peopleos.php` (setting) | CA-9 (scope helper) | M |
+| 9 | **AN-1 Dashboard views (= CA-10)** — `dashboard_views` (dashboard key, name, applicability, viewer users / roles, schedule + recipients, status), shared `DashboardFilter` component, view picker on every module dashboard, payroll freeze day setting | 21.1.0 #1, #2; 21.1.1 #1–#8; view rows in 21.1.3–21.1.12 | migration, `DashboardResource.php`, `Dashboards.php`, `ReportSchedules.php`, `config/humiq.php` (setting) | CA-9 (scope helper) | M |
 | 10 | **AN-16 Report centre UX** — process grouping, counts, recents / favourites tabs, "My schedules", prompt-at-run parameters (period, org unit), duplicate, constant column, `CommandSearch` indexing, `team_safe` template flag (for RQ-11) | 21.2.1 #2, 5, 9, 18, 28, 34, 37, 38, 40 | `ReportLibraryPage.php` + blade, `ReportLibrary.php`, `ReportRunner.php`, `CommandSearch.php`, new `report_favourites` | — | M |
 | 11 | **AN-18 Report sharing and delivery** — share with named users / roles, schedule email with a link (never the file), external addresses refused | 21.2.1 #21, #22 | `Report` migration (`shared_user_ids`, `shared_role_ids`), `ReportPolicy.php`, `ReportSchedules.php` | — | S |
 | 12 | **AN-3 Time office dashboard** | 21.1.2 #1–#13 | new page + blade, `WorkforceMetrics.php` (series), `ReportLibrary.php` (`punches_by_source`) | AN-28, AN-2 (drill-down) | M |
 | 13 | **AN-4 Employee movement board** — month basis, upcoming joiners, notice, headcount / in-out chart, early exits (owner label), attrition, reasons | 21.1.3 #1–#3, #7 | `AnalyticsDefaults.php` (seed) or new page, `ReportLibrary.php` (`early_exits`) | AN-2 | S |
 | 14 | **AN-12 Payroll overview board** — effective CTC decomposition, CTC bands, contributions, deductions, variables, liabilities, loans | 21.1.12 Payroll #1–#3, #7 | `AnalyticsDefaults.php`, `WorkforceMetrics.php`, `CtcRegisterDataset.php` (`ctc_band`), config `analytics.ctc_bands` | AN-24, AN-26 | M |
 | 15 | **AN-5 / AN-6 / AN-7 Engage, expense and helpdesk dashboard depth** — engage board (monthly badges / points, leaderboards for `recognition.manage`), expense reimbursable split / 12-month trend / net to pay, helpdesk month-on-month, closed on time / late split, ageing buckets, per-agent open, sub-category level | 21.1.4 #1–#7; 21.1.5 #2, #3, #5; 21.1.6 #2–#4, #6, #8–#11 | `AnalyticsDefaults.php`, `WorkforceMetrics.php`, `ServiceDeskAnalytics.php` + blade, `Dataset::employeeFields()` (joining date) | AN-2 | M |
-| 16 | **AN-11 ROI dashboard** — config `analytics.roi.tasks` (manual / system minutes per task key, tenant-editable), counts from audit events, month picker, HR monthly cost setting | 21.1.11 #1–#8 | new page + blade, `config/peopleos.php`, `config/peopleos_setup.php` | — | M |
-| 17 | **AN-14 HR Ops dashboard** — dataset `workflow_tasks`, average completion vs target days, efficiency bands, targets in Setup | 21.1.12 HR Ops #1–#4 | new dataset + page, `config/peopleos_setup.php` | — | M |
+| 16 | **AN-11 ROI dashboard** — config `analytics.roi.tasks` (manual / system minutes per task key, tenant-editable), counts from audit events, month picker, HR monthly cost setting | 21.1.11 #1–#8 | new page + blade, `config/humiq.php`, `config/humiq_setup.php` | — | M |
+| 17 | **AN-14 HR Ops dashboard** — dataset `workflow_tasks`, average completion vs target days, efficiency bands, targets in Setup | 21.1.12 HR Ops #1–#4 | new dataset + page, `config/humiq_setup.php` | — | M |
 | 18 | **AN-30 Inbox insights** — `InboxInsights` page (favourites, overdue, all pending, relieved owners, to be archived, routing errors), scope picker, search, filters, bulk remind, bulk archive (system tasks only), datasets `pending_tasks`, `approval_steps`, workflow applicability | 21.3 #1–#14; 21.2.2 Workforce #22, 23, 39, 49 | new page, `app/Domain/Experience/Services/InboxInsights.php`, `ApprovalCenter.php`, `InboxArchives.php`, permission `workflow.insights` | RQ-8 (module 20) shares the count service | L |
 | 19 | **AN-9 / AN-8 / AN-10 / AN-13 Performance, 9-box, pulse and happiness depth** — new-hire / open-closed filters, 1-on-1 counts, employee drill panel; 9-box analytics view over HP-8g; pulse lifetime / per-question stats; happiness improvement vs going-good tags | 21.1.8 #4, 5, 7, 13; 21.1.7 #1–#8; 21.1.9 #1, 2, 5, 10; 21.1.12 Happiness #2–#4 | `PerformanceAnalytics.php`, `SurveyResults`, `HappinessIndex.php`, blades | HP-8g, HP-8i, HP-8j | M |
 | 20 | **AN-15 Dashboard builder upgrades** — curated gallery, "Add to dashboard" from a report, copy widget, per-widget filter, widget height, table total, zoom, per-user favourite and personal boards, warn before deleting a report used on boards | 21.1.12 Custom dashboards #2, 5, 6, 8, 10, 12; 21.2.1 #23, #30; 21.3 #16 | `DashboardResource.php`, `Dashboards.php`, dashboard-viewer blade, `dashboards` migration (owner, favourites) | AN-1 | M |
 | 21 | **AN-20 Password-protected reports** + **AN-25 statutory joiner forms** (EPF Form 11, ESI Form 1, Gratuity Form F) | 21.2.1 #16, #33; 21.1.12 Custom dashboards #11; 21.2.2 Payroll #10, 11, 17 | `ReportExports.php`, setting `analytics.protected_reports`; compliance builders + rule data | AN-17 library decision; statutory rule verification | M |
 | 22 | **AN-19 Analyse a report with AI** (optional) | 21.2.1 #26 | `app/Domain/Ai/*`, report view | Owner decision | S |
-| 23 | **PM-1 Project masters and form settings** — customers (+ import), project stages, task types, milestone types, health dimensions, project roles, field-rule matrices (project, task, invoice), custom-field entities `project`, `project_task`, `project_invoice`, permissions, Setup module `projects` | 21.4.2 #1–#11, #14 | new `app/Domain/Projects/{Models,Services}`, migrations, resources, `config/peopleos.php`, `config/peopleos_setup.php` | CA-1 (matrix type, `projects` options) | M |
+| 23 | **PM-1 Project masters and form settings** — customers (+ import), project stages, task types, milestone types, health dimensions, project roles, field-rule matrices (project, task, invoice), custom-field entities `project`, `project_task`, `project_invoice`, permissions, Setup module `projects` | 21.4.2 #1–#11, #14 | new `app/Domain/Projects/{Models,Services}`, migrations, resources, `config/humiq.php`, `config/humiq_setup.php` | CA-1 (matrix type, `projects` options) | M |
 | 24 | **PM-3 Projects core** — `projects` (all §21.4.4 columns), `project_role_rates`, `project_billable_categories`, `project_attachments`, `ProjectWizard` (8 steps), approval trigger `project.changed` with before/after, workspace page (cards, list, filters), health updates | 21.4.4 #1–#42; 21.4.5 #1–#7 | `app/Domain/Projects/*`, `ProjectResource`, `ProjectsWorkspace` page, `WorkflowTrigger`, Approval Center source | PM-1 | L |
 | 25 | **PM-2 Project templates** — templates, stages, milestones, tasks, create-from-template | 21.4.1 #1–#10 | `ProjectTemplateResource`, `Projects::createFromTemplate()` | PM-1, PM-4, PM-5 | M |
 | 26 | **PM-4 Tasks, members and the board** — `project_tasks` (+ subtasks, owners, tags, attachments, comments with mentions), board / table with stages, filters, `project_members` with economics and member rights, My tasks | 21.4.6 #1–#11, #17–#20; 21.4.7 #1 | `app/Domain/Projects/*`, relation managers, board view, `ProjectPolicy` | PM-3 | L |
 | 27 | **PM-5 Milestones** — `project_milestones`, `project_milestone_estimates`, filters, approval trigger `milestone.changed` | 21.4.6 #12–#16 | as above | PM-3 | M |
-| 28 | **PM-6 Timesheets** — policy type `timesheet` (period, minimums, reminders), `timesheets` + `timesheet_entries`, weekly grid and date-wise entry, hours dialog, drafts, project-rule validation, approval with line-level decisions and `timesheet.workflow_mode` / `exclusive_projects`, HR search, calendar, attendance day panel, reminders command | 21.4.3 #1, 3, 4; 21.4.8 #1–#13, #15; setup 01 §1.35 | `app/Domain/Projects/Services/Timesheets.php`, pages, Approval Center source `timesheet`, `config/peopleos.php` (policy type, settings), scheduler | PM-3, PM-4 | L |
-| 29 | **PM-7 Project alerts** | 21.4.6 #21 | `project_alert_rules`, command `peopleos:projects:alerts` | PM-4, PM-5 | S |
+| 28 | **PM-6 Timesheets** — policy type `timesheet` (period, minimums, reminders), `timesheets` + `timesheet_entries`, weekly grid and date-wise entry, hours dialog, drafts, project-rule validation, approval with line-level decisions and `timesheet.workflow_mode` / `exclusive_projects`, HR search, calendar, attendance day panel, reminders command | 21.4.3 #1, 3, 4; 21.4.8 #1–#13, #15; setup 01 §1.35 | `app/Domain/Projects/Services/Timesheets.php`, pages, Approval Center source `timesheet`, `config/humiq.php` (policy type, settings), scheduler | PM-3, PM-4 | L |
+| 29 | **PM-7 Project alerts** | 21.4.6 #21 | `project_alert_rules`, command `humiq:projects:alerts` | PM-4, PM-5 | S |
 | 30 | **PM-8 Project invoices** — generate (fixed / actual hours), invoice form (discount, taxes from the tax master, dates, comments, OU, template, payments, custom fields, terms), cancel releasing hours, register | 21.4.9 #1–#15; 21.4.2 #9 | `project_invoices`, `project_invoice_taxes`, letter-studio template type, resource | PM-5, PM-6 | L |
 | 31 | **PM-9 Project datasets, reports and dashboard** — datasets `projects`, `project_tasks`, `project_members`, `timesheet_entries`, `project_invoices`; templates incl. "Projects detail"; seeded "Projects overview" board | 21.2.2 Project Management #1; 21.4.10 #1, #2; 21.4.5 #4 | new `Datasets/*`, `ReportLibrary.php`, `AnalyticsDefaults.php` | PM-3…PM-8 | M |
-| 32 | **PM-10 Project links in other modules** — `project_id` on expense receipts / reports / advances / travel requests, on-duty project / task / category (optional timesheet entry), expense settings for project-based approval, multiple projects per report, travel project visibility, advance by project | 21.4.10 #3–#8 | expense / travel / time-office migrations and forms, `config/peopleos.php` settings, workflow approver role "project owner" | PM-3 | M |
+| 32 | **PM-10 Project links in other modules** — `project_id` on expense receipts / reports / advances / travel requests, on-duty project / task / category (optional timesheet entry), expense settings for project-based approval, multiple projects per report, travel project visibility, advance by project | 21.4.10 #3–#8 | expense / travel / time-office migrations and forms, `config/humiq.php` settings, workflow approver role "project owner" | PM-3 | M |

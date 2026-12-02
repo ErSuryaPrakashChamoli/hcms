@@ -8,7 +8,7 @@ use App\Domain\Skills\Models\SkillScaleVersion;
 
 /**
  * HROne setup parity CA-3 (Employee → Skill proficiency): the proficiency levels of profile skills and career path
- * steps. Without a choice (skills.profile_scale = 0) they are PeopleOS's Beginner … Expert list, as before; with a skill
+ * steps. Without a choice (skills.profile_scale = 0) they are HumIQ's Beginner … Expert list, as before; with a skill
  * scale chosen they are that scale's current levels (code = the level's value). Levels compare by rank: the built-in
  * order, or the scale value; a built-in code recorded before a scale was chosen keeps its built-in rank.
  */
@@ -21,7 +21,7 @@ final class SkillProficiencies
     {
         $version = self::version();
         if ($version === null) {
-            return (array) config('peopleos.people.skill_proficiencies', []);
+            return (array) config('humiq.people.skill_proficiencies', []);
         }
 
         return collect($version->levels ?? [])->mapWithKeys(fn (array $level) => [self::code((float) $level['value']) => (string) $level['label']])->all();
@@ -58,7 +58,7 @@ final class SkillProficiencies
 
     public static function label(?string $code): ?string
     {
-        return $code === null ? null : (self::options()[$code] ?? config("peopleos.people.skill_proficiencies.{$code}", $code));
+        return $code === null ? null : (self::options()[$code] ?? config("humiq.people.skill_proficiencies.{$code}", $code));
     }
 
     private static function version(): ?SkillScaleVersion

@@ -73,7 +73,7 @@ final class StatutoryChallans
     /** @return list<CarbonImmutable> the twelve months of the financial year ("2026-27"), April first by default */
     public function months(string $financialYear): array
     {
-        $start = CarbonImmutable::create((int) substr($financialYear, 0, 4), (int) config('peopleos.compliance.financial_year_start_month', 4), 1);
+        $start = CarbonImmutable::create((int) substr($financialYear, 0, 4), (int) config('humiq.compliance.financial_year_start_month', 4), 1);
 
         return array_map(fn (int $i) => $start->addMonthsNoOverflow($i), range(0, 11));
     }
@@ -259,7 +259,7 @@ final class StatutoryChallans
         }
         $number = self::text($data['challan_number'] ?? null, 64) ?? throw new RuntimeException('Enter the challan number ('.self::numberLabel($statute).').');
         $mode = (string) ($data['payment_mode'] ?? '');
-        if (! array_key_exists($mode, (array) config('peopleos.compliance.challan_payment_modes', []))) {
+        if (! array_key_exists($mode, (array) config('humiq.compliance.challan_payment_modes', []))) {
             throw new RuntimeException('Choose how the challan was paid.');
         }
         $interest = $this->money($data['interest'] ?? 0, 'Interest');
@@ -271,7 +271,7 @@ final class StatutoryChallans
             if (! preg_match('/^\d{7}$/', (string) $bsr)) {
                 throw new RuntimeException('Enter the 7-digit BSR code of the bank branch where the tax was deposited.');
             }
-            $nature = self::text($data['nature_of_payment'] ?? null, 16) ?? (string) config('peopleos.compliance.formats.TDS_FORM_138.section_code');
+            $nature = self::text($data['nature_of_payment'] ?? null, 16) ?? (string) config('humiq.compliance.formats.TDS_FORM_138.section_code');
         }
 
         $return = $this->currentReturn($statute, $unit, $month);
@@ -542,7 +542,7 @@ final class StatutoryChallans
                 'Nature of payment' => $challan->nature_of_payment,
                 'BSR code' => $challan->bsr_code,
                 'Challan date' => $challan->paid_on?->format('d M Y'),
-                'Payment mode' => config("peopleos.compliance.challan_payment_modes.{$challan->payment_mode}", $challan->payment_mode),
+                'Payment mode' => config("humiq.compliance.challan_payment_modes.{$challan->payment_mode}", $challan->payment_mode),
                 'Bank' => $challan->bank_name,
                 'Branch' => $challan->branch,
             ], fn ($v) => filled($v)),
@@ -792,7 +792,7 @@ final class StatutoryChallans
 
     private function disk(): string
     {
-        return (string) config('peopleos.documents.disk', 'local');
+        return (string) config('humiq.documents.disk', 'local');
     }
 
     private function requireReach(StatutoryChallan $challan, User $actor): void

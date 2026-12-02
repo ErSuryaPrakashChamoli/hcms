@@ -62,7 +62,7 @@ for every other account:
 **Audit chains.** After the rotation, `hcm_ux_showcase`'s audit chains verify: tenant 1 with 1,126 events, platform
 with 5. The newest events are `PASSWORD_CHANGED` and `SESSIONS_REVOKED`.
 
-**Final sweep.** No PeopleOS database accepts the leaked value. The only platform operators that accept the fixture word
+**Final sweep.** No HumIQ database accepts the leaked value. The only platform operators that accept the fixture word
 are the test-factory accounts (`concurrency-*@example.test`) in the disposable `*_concurrency` MySQL test databases,
 which the test suite creates by design.
 
@@ -71,8 +71,8 @@ which the test suite creates by design.
 | Item | State | Reason |
 |---|---|---|
 | Showcase demo personas (14 of the 16 showcase accounts) | Accept the documented fixture word | By design of `UxShowcaseSeeder`, which refuses any database not named `*_showcase`. No operator is among them. The server is bound to `127.0.0.1` only |
-| `PEOPLEOS_SEED_PASSWORD` in `.env` | Neither the fixture word nor the leaked value; shorter than 16 characters | Local development seed. A reseed does not bring the problem back. Recommended: leave it unset (a random one is then generated per run) or make it long |
-| Git history | Still contains the value (public) | Rewriting shared history needs your explicit authorisation (§6). Rotation is the real containment: the value no longer opens any PeopleOS account here |
+| `HUMIQ_SEED_PASSWORD` in `.env` | Neither the fixture word nor the leaked value; shorter than 16 characters | Local development seed. A reseed does not bring the problem back. Recommended: leave it unset (a random one is then generated per run) or make it long |
+| Git history | Still contains the value (public) | Rewriting shared history needs your explicit authorisation (§6). Rotation is the real containment: the value no longer opens any HumIQ account here |
 | Production | Untouched | There is no production environment in this workspace |
 
 ## 6. Owner actions

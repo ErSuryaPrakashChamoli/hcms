@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  */
 class RetirementDue extends Command
 {
-    protected $signature = 'peopleos:lifecycle:retirement-due {--days=60 : How far ahead to look} {--date=} {--tenant=}';
+    protected $signature = 'humiq:lifecycle:retirement-due {--days=60 : How far ahead to look} {--date=} {--tenant=}';
 
     protected $description = 'Raise retirement-due events from the separation policy retirement age';
 

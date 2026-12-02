@@ -105,7 +105,7 @@ final class Communications
 
             return ['audience_criteria' => $criteria, 'prepared_by' => $actor->id, 'scope_user_id' => $actor->id, 'submitted_at' => now(), 'decision_note' => null];
         }, AuditAction::Submitted, 'communication.review_requested', function (Announcement $submitted) use ($actor) {
-            $key = config('peopleos.engagement.approval_workflows.announcement');
+            $key = config('humiq.engagement.approval_workflows.announcement');
             $workflow = $key ? Workflow::query()->where('key', $key)->where('status', 'active')->first() : null;
             if ($workflow && $workflow->published()->exists()) {
                 $instance = $this->workflows->start($workflow, $submitted, ['announcement' => ['title' => $submitted->title, 'type' => $submitted->type]], $actor);
@@ -264,7 +264,7 @@ final class Communications
         if ($announcement->status !== 'draft') {
             throw new EngagementRuleViolation('Attachments are added while the announcement is a draft.');
         }
-        $diskName = config('peopleos.documents.disk', 'local');
+        $diskName = config('humiq.documents.disk', 'local');
         $disk = Storage::disk($diskName);
         $directory = "tenants/{$announcement->tenant_id}/communication/{$announcement->id}";
         if ($file instanceof UploadedFile) {
@@ -304,10 +304,10 @@ final class Communications
 
     private function assertAttachment(string $name, int $bytes): void
     {
-        if (! in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), config('peopleos.documents.mimes', []), true)) {
-            throw new EngagementRuleViolation('That file type is not accepted ('.implode(', ', config('peopleos.documents.mimes', [])).').');
+        if (! in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), config('humiq.documents.mimes', []), true)) {
+            throw new EngagementRuleViolation('That file type is not accepted ('.implode(', ', config('humiq.documents.mimes', [])).').');
         }
-        if ($bytes > 1024 * (int) config('peopleos.documents.max_kb', 10240)) {
+        if ($bytes > 1024 * (int) config('humiq.documents.max_kb', 10240)) {
             throw new EngagementRuleViolation('The attachment is too large.');
         }
     }
@@ -387,13 +387,13 @@ final class Communications
         $status = CommunicationRecipient::query()->withoutGlobalScope(AccessScope::class)->where('announcement_id', $announcement->id)
             ->select('status', DB::raw('count(*) as n'))->groupBy('status')->pluck('n', 'status');
 
-        return ['audience' => (int) $announcement->recipients_count] + $base + collect(config('peopleos.communication.recipient_statuses'))->map(fn ($l, $s) => (int) ($status[$s] ?? 0))->all();
+        return ['audience' => (int) $announcement->recipients_count] + $base + collect(config('humiq.communication.recipient_statuses'))->map(fn ($l, $s) => (int) ($status[$s] ?? 0))->all();
     }
 
     /** @return array<string, mixed> references for events (never the body or recipients) */
     public function refs(Announcement $announcement): array
     {
-        return ['title' => $announcement->title, 'type' => config("peopleos.communication.types.{$announcement->type}", $announcement->type), 'version' => $announcement->version,
+        return ['title' => $announcement->title, 'type' => config("humiq.communication.types.{$announcement->type}", $announcement->type), 'version' => $announcement->version,
             'priority' => $announcement->priority, 'acknowledge' => (bool) $announcement->requires_acknowledgement];
     }
 
@@ -417,11 +417,11 @@ final class Communications
     private function content(array $data): array
     {
         $type = $data['type'] ?? 'announcement';
-        if (! array_key_exists($type, config('peopleos.communication.types'))) {
+        if (! array_key_exists($type, config('humiq.communication.types'))) {
             throw new EngagementRuleViolation('Unknown communication type.');
         }
         $priority = $data['priority'] ?? 'normal';
-        if (! array_key_exists($priority, config('peopleos.communication.priorities'))) {
+        if (! array_key_exists($priority, config('humiq.communication.priorities'))) {
             throw new EngagementRuleViolation('Unknown priority.');
         }
         if (blank($data['title'] ?? null)) {

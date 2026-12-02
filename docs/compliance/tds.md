@@ -12,7 +12,7 @@ For: payroll and compliance operators handling income-tax deduction on salary.
   2025**.
 - The deductor needs a valid TAN registered on the e-filing portal.
 
-PeopleOS models the forms as `FORM_138` (legacy code `FORM_24Q`) and `FORM_130` (legacy code
+HumIQ models the forms as `FORM_138` (legacy code `FORM_24Q`) and `FORM_130` (legacy code
 `FORM_16`). The official file schema (utility / FVU) has **not** been verified: exports are
 working schedules, and no screen or document claims filing readiness.
 
@@ -44,7 +44,7 @@ working schedules, and no screen or document claims filing readiness.
 
 - One per **legal entity (TAN) × financial year quarter**. Deductee rows come from active ledger
   rows with TDS; PAN is encrypted, hashed and masked; rows without PAN carry reason `NO_PAN`.
-- Challan / BIN details of the tax deposited are entered with the statement; PeopleOS does not pay
+- Challan / BIN details of the tax deposited are entered with the statement; HumIQ does not pay
   tax.
 - Blocking: no TDS profile, no TAN, missing responsible person, quarter not ended, invalid PAN
   format, rule without reference, unverified rule (when enforced), no deposit details, incomplete

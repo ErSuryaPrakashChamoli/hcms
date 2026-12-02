@@ -1,12 +1,12 @@
 # 8. Workflow diagrams
 
 > **In this chapter:** every flowchart in this handbook in one place, with the roles involved and where the workflow
-> is explained. **Who should read it:** anyone who wants the big picture of how work flows through PeopleOS.
+> is explained. **Who should read it:** anyone who wants the big picture of how work flows through HumIQ.
 
 > **Note.** This file is generated from the flowcharts in the other chapters (the source of truth). The diagrams
 > follow the business rules implemented in the application; each chapter explains the steps in detail.
 
-PeopleOS documentation contains **40 flowcharts**.
+HumIQ documentation contains **40 flowcharts**.
 
 | # | Flowchart | Chapter |
 |---|---|---|
@@ -55,7 +55,7 @@ PeopleOS documentation contains **40 flowcharts**.
 
 *From:* [Your complete guide to buying and getting started](02-buyer-guide.md)
 
-The real path an organisation follows today; organisation creation and invitations are done by Markedge. *Roles:* buyer, Markedge, first administrator, HR, managers, employees. *Starts:* evaluation. *Ends:* daily use of PeopleOS.
+The real path an organisation follows today; organisation creation and invitations are done by Markedge. *Roles:* buyer, Markedge, first administrator, HR, managers, employees. *Starts:* evaluation. *Ends:* daily use of HumIQ.
 
 ![From purchase to first successful use](../assets/diagrams/02-buyer-guide-1.svg)
 
@@ -63,7 +63,7 @@ The real path an organisation follows today; organisation creation and invitatio
 
 ```mermaid
 flowchart TD
-    A["Evaluate PeopleOS - read this handbook"] --> B["Request a demonstration from Markedge"]
+    A["Evaluate HumIQ - read this handbook"] --> B["Request a demonstration from Markedge"]
     B --> C["Confirm requirements - fit, payroll, security, integrations"]
     C --> D{{"Requirements met?"}}
     D -- "No" --> E["Discuss gaps or alternatives with Markedge"]
@@ -192,7 +192,7 @@ flowchart TD
     B --> C["Same message for every address"]
     C --> D{{"Active account in an active organisation?"}}
     D -- "No" --> E["No e-mail is sent. Ask your administrator"]
-    D -- "Yes" --> F["E-mail: Reset your PeopleOS password, valid 60 minutes, once"]
+    D -- "Yes" --> F["E-mail: Reset your HumIQ password, valid 60 minutes, once"]
     F --> G["Click Choose a new password"]
     G --> H{{"Link valid and unused?"}}
     H -- "No" --> I["Link is invalid or has expired. Request a new one"]
@@ -218,7 +218,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["A request needs you: leave, attendance correction, pay change, letter or workflow step"] --> B["Open My work then Approvals, or Review on Home"]
+    A["A request needs you: leave, attendance correction, pay change, letter or workflow step"] --> B["Open the Approval Center, or Review on Home"]
     B --> C["Select the item: reason, impact, Before and After"]
     C --> D{{"Your decision"}}
     D -- "Approve or Mark done" --> E["Optional note, then Confirm"]
@@ -227,7 +227,7 @@ flowchart TD
     F --> G
     G -- "No" --> H["Not done: the message says why, for example already decided"]
     G -- "Yes" --> I["Owning module applies the decision and records it"]
-    I --> J["Item moves to Completed and the next item is selected"]
+    I --> J["Item counted as Decided and the next item is selected"]
     I --> K["Requester sees the new status in My work"]
     K --> L{{"Notification rule set up for this event?"}}
     L -- "Yes" --> M["Requester is also notified in-app or by e-mail"]
@@ -253,7 +253,7 @@ flowchart TD
     C --> D{{"Same personal email, phone or work email already on record?"}}
     D -- "Yes" --> E["Refused: pick the existing person or correct the details"]
     E --> C
-    D -- "No" --> F["Steps 2 to 4: joining date, position, line manager, reason"]
+    D -- "No" --> F["Steps 2 to 8: company and joining date, position, managers, other details"]
     F --> G["Click Create employee"]
     G --> H{{"Joining date in the future?"}}
     H -- "Yes" --> I["Status Preboarding"]
@@ -274,7 +274,7 @@ flowchart TD
 
 *From:* [People and the employee lifecycle](modules/02-people-and-employee-lifecycle.md)
 
-The main moves PeopleOS allows. The table below lists every allowed move. *Roles:* Tenant HR Admin, HR Manager; some moves are made by PeopleOS itself. *Starts:* a hire or a pre-employee record. *Ends:* Alumni (a former employee can return to Active).
+The main moves HumIQ allows. The table below lists every allowed move. *Roles:* Tenant HR Admin, HR Manager; some moves are made by HumIQ itself. *Starts:* a hire or a pre-employee record. *Ends:* Alumni (a former employee can return to Active).
 
 ![Employee lifecycle states](../assets/diagrams/02-people-and-employee-lifecycle-2.svg)
 
@@ -516,7 +516,7 @@ The real steps of a run and who may act. *Roles:* Payroll Admin or Tenant HR Adm
 
 ```mermaid
 flowchart TD
-    A["Preparer clicks Open payroll run"] --> B["Run is Draft"]
+    A["Preparer clicks Run payroll and chooses the company and month"] --> B["Run is Draft"]
     B --> C["Calculate or Recalculate"]
     C --> D["Run is Calculated"]
     D --> E{{"Any employee with a blocking issue, including an unverified statutory rule?"}}
@@ -548,13 +548,13 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["Employee opens People, Pay, Tax declarations"] --> B["New employee tax declaration"]
-    B --> C["Choose financial year and regime"]
+    A["Employee opens People, Pay, Declare investments"] --> B["Choose the financial year"]
+    B --> C["Start: choose the regime"]
     C --> D{{"Old regime chosen?"}}
-    D -- "Yes" --> E["Add sections and annual amounts, for example 80C or HRA_RENT"]
-    D -- "No" --> F["Enter previous employer income and TDS if any"]
+    D -- "Yes" --> E["Tick what applies and enter annual amounts, for example 80C or rent"]
+    D -- "No" --> F["Previous job: earlier employer's salary and tax, if any"]
     E --> F
-    F --> G["Create: declaration saved as Draft"]
+    F --> G["Check and submit: Submit to payroll, or Save as draft"]
     G --> H["Next payroll calculation uses the declaration in the tax estimate"]
     G --> I["Tenant HR Admin records each proof in TDS investment proofs"]
     I --> J{{"Proof checked by someone other than the employee"}}
@@ -578,7 +578,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["Proposer: HR Manager or Tenant HR Admin opens Records, Rewards"] --> B["Propose compensation change"]
+    A["Proposer: HR Manager or Tenant HR Admin opens Rewards"] --> B["Revise salary"]
     B --> C{{"Submit for review now?"}}
     C -- "No" --> D["Draft: proposer edits, then Submit for review"]
     D --> E["Submitted"]
@@ -622,7 +622,7 @@ flowchart TD
     I --> J{{"Production gate passes? Rules, layout, registration and establishment verified"}}
     J -- "No" --> K["Export refused: failing controls listed, no override"]
     J -- "Yes" --> L["Export file: Exported, not filed"]
-    L --> M["File on the authority portal outside PeopleOS"]
+    L --> M["File on the authority portal outside HumIQ"]
     M --> N["Filer, neither generator nor approver, records submission and acknowledgement"]
     N --> O["Reconcile filing: Reconciled"]
 ```
@@ -760,7 +760,7 @@ flowchart TD
 
 *From:* [Organisation, workforce planning and assets](modules/06-organisation-workforce-and-assets.md)
 
-The order in which administrators fill the organisation screens. *Roles:* Markedge, Tenant Super Admin or Account Owner (legal entities and establishments), Tenant HR Admin. *Starts:* your organisation exists in PeopleOS. *Ends:* you can add employees, positions and assets.
+The order in which administrators fill the organisation screens. *Roles:* Markedge, Tenant Super Admin or Account Owner (legal entities and establishments), Tenant HR Admin. *Starts:* your organisation exists in HumIQ. *Ends:* you can add employees, positions and assets.
 
 ![Setting up your organisation structure (recommended order)](../assets/diagrams/06-organisation-workforce-and-assets-1.svg)
 
@@ -769,9 +769,9 @@ The order in which administrators fill the organisation screens. *Roles:* Marked
 ```mermaid
 flowchart TD
     A["Markedge sets up your organisation and its first administrator"] --> B["Companies: add each company"]
-    B --> C["PeopleOS creates a primary legal entity and a principal establishment"]
+    B --> C["HumIQ creates a primary legal entity and a principal establishment"]
     C --> D["Legal Entities and Establishments: check details, set the state, submit for verification"]
-    D --> E["Locations: each needs a company"]
+    D --> E["Locations: Applies to decides which companies use them"]
     E --> F["Cost Centres and Profit Centres"]
     F --> G["Business Units, Divisions, Departments, Teams"]
     G --> H["Organisation Designer: place every unit in the tree"]
@@ -1054,9 +1054,9 @@ flowchart TD
     A["Open Insights › Analytics › Reports"] --> B{{"Does a starter report answer the question?"}}
     B -- "Yes" --> C["Click Run on that report"]
     B -- "No" --> D["Click New report"]
-    D --> E["Choose a dataset and tick the fields"]
+    D --> E["Name the report, then choose a dataset and tick the fields"]
     E --> F["Optional: calculated field, Show as, Row limit"]
-    F --> G["Review and click Create report"]
+    F --> G["Review step: check and click Create report"]
     G --> C
     C --> H{{"May you use this dataset?"}}
     H -- "No" --> I["Message: You cannot report on the dataset"]
@@ -1065,7 +1065,7 @@ flowchart TD
     K -- "Yes" --> L["Export CSV: file downloads, run saved in Runs and the audit trail"]
     J --> M{{"Your own report, needed regularly?"}}
     M -- "Yes" --> N["Edit › Schedules › Add schedule"]
-    N --> O["Every hour PeopleOS runs due schedules with the owner's access"]
+    N --> O["Every hour HumIQ runs due schedules with the owner's access"]
     O --> P["Export stored in Runs, recipients get an in-app notice"]
 ```
 
@@ -1121,7 +1121,7 @@ flowchart TD
     D -- "Yes" --> F["The assistant reads facts through the same rules as your screens"]
     F --> G{{"Does the topic need access you do not have?"}}
     G -- "Yes" --> H["Polite refusal: it only answers from data you may see"]
-    G -- "No" --> I["PeopleOS computes the answer with key facts and sources"]
+    G -- "No" --> I["HumIQ computes the answer with key facts and sources"]
     I --> J{{"AI language model switched on and allowed by your data policy?"}}
     J -- "No, the default" --> L["Shown as Computed from data you can see"]
     J -- "Yes" --> K["Only permitted facts are sent, secrets never"]
@@ -1137,7 +1137,7 @@ flowchart TD
 
 *From:* [Administration: users, roles, configuration, security and integrations](modules/09-administration-and-security.md)
 
-From the administrator's invitation to the person's first sign-in. *Roles:* administrator (Tenant HR Admin, Account Owner or Tenant Super Admin), the invited person. *Starts:* New user. *Ends:* the person works in PeopleOS with their roles and scope.
+From the administrator's invitation to the person's first sign-in. *Roles:* administrator (Tenant HR Admin, Account Owner or Tenant Super Admin), the invited person. *Starts:* New user. *Ends:* the person works in HumIQ with their roles and scope.
 
 ![Inviting a user and giving access](../assets/diagrams/09-administration-and-security-1.svg)
 
@@ -1280,7 +1280,7 @@ flowchart TD
     G --> H["Workflows, notification rules, custom fields, forms"]
     H --> I["Users for HR and managers, with roles and scopes"]
     I --> J["Employees: hire or import, link user accounts"]
-    J --> K{{"Running payroll in PeopleOS?"}}
+    J --> K{{"Running payroll in HumIQ?"}}
     K -- "Yes" --> L["Salary components and structures, statutory profiles, parallel run"]
     K -- "No" --> M["Invite all employees"]
     L --> M

@@ -1,7 +1,7 @@
 {
  "phase": "SaaS.10",
  "date": "2026-10-09",
- "environment": "disposable hcm_saas10_ui_showcase on 127.0.0.1:8096 with PEOPLEOS_PUBLIC_SIGNUP_ENABLED=true for that process only; the 8090 showcase with it off; mail captured by a local SMTP sink (links never in the application log); fictional data; Chromium",
+ "environment": "disposable hcm_saas10_ui_showcase on 127.0.0.1:8096 with HUMIQ_PUBLIC_SIGNUP_ENABLED=true for that process only; the 8090 showcase with it off; mail captured by a local SMTP sink (links never in the application log); fictional data; Chromium",
  "summary": {
   "checks_passed": 34,
   "checks_total": 34,

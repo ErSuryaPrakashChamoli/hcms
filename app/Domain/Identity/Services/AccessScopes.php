@@ -37,7 +37,7 @@ use Illuminate\Support\Collection;
  *   groups of a module add up), AND everything the rows above already limit. No group = exactly the behaviour above.
  * - A Workforce group narrows everything about people (the employee master and every employee-linked record, of every
  *   module); a group of another module narrows only the employee-linked records of that module's domains
- *   (peopleos.access.modules), on top of the Workforce groups. Organisation units are not affected by groups.
+ *   (humiq.access.modules), on top of the Workforce groups. Organisation units are not affected by groups.
  * - Fail closed: a membership or group that is malformed (unknown module, basis, reportees or status, a rule of an
  *   unknown dimension or a bad id, another tenant's group) closes every layer: the member sees nobody at all. An unknown
  *   dimension in the user's own scope rows likewise reaches nobody (it used to fail with an SQL error).
@@ -145,10 +145,10 @@ final class AccessScopes
         return $this->slices !== [];
     }
 
-    /** @return array<string, string> the data-access modules (peopleos.access.modules), key => label */
+    /** @return array<string, string> the data-access modules (humiq.access.modules), key => label */
     public static function modules(): array
     {
-        return array_map(fn ($module) => (string) ($module['label'] ?? ''), (array) config('peopleos.access.modules', []));
+        return array_map(fn ($module) => (string) ($module['label'] ?? ''), (array) config('humiq.access.modules', []));
     }
 
     /** CA-9: the data-access module of a model, by its domain (App\Domain\{Domain}\…); null when no module lists it. */
@@ -161,7 +161,7 @@ final class AccessScopes
         $parts = explode('\\', $class);
         $domain = count($parts) > 3 && $parts[0] === 'App' && $parts[1] === 'Domain' ? $parts[2] : null;
         $found = null;
-        foreach ((array) config('peopleos.access.modules', []) as $key => $module) {
+        foreach ((array) config('humiq.access.modules', []) as $key => $module) {
             if ($domain !== null && in_array($domain, (array) ($module['domains'] ?? []), true)) {
                 $found = (string) $key;
                 break;
@@ -480,7 +480,7 @@ final class AccessScopes
     }
 
     /**
-     * SV-7 (AR-4): everyone below $user, every level (peopleos.access.max_depth levels at most), worked out once per request.
+     * SV-7 (AR-4): everyone below $user, every level (humiq.access.max_depth levels at most), worked out once per request.
      *
      * @return list<int>
      */
@@ -489,7 +489,7 @@ final class AccessScopes
         return $this->computed[$user->getKey().':reportees'] ??= (function () use ($user): array {
             $frontier = Employee::query()->where('user_id', $user->getKey())->pluck('id')->map(fn ($id) => (int) $id)->all();
             $seen = [];
-            for ($depth = 0; $frontier !== [] && $depth < (int) config('peopleos.access.max_depth', 10); $depth++) {
+            for ($depth = 0; $frontier !== [] && $depth < (int) config('humiq.access.max_depth', 10); $depth++) {
                 $next = ReportingRelationship::query()->effectiveOn()->whereIn('manager_id', $frontier)->pluck('employee_id')->map(fn ($id) => (int) $id)->all();
                 $frontier = array_values(array_diff(array_unique($next), $seen, $frontier));
                 array_push($seen, ...$frontier);
@@ -500,7 +500,7 @@ final class AccessScopes
     }
 
     /**
-     * SV-7 (AR-3): departments with the departments below them (peopleos.access.max_depth levels at most).
+     * SV-7 (AR-3): departments with the departments below them (humiq.access.max_depth levels at most).
      *
      * @param  list<int>  $ids
      * @return list<int>
@@ -512,7 +512,7 @@ final class AccessScopes
         return $this->computed['departments:'.implode(',', $ids)] ??= (function () use ($ids): array {
             $all = $ids;
             $frontier = $ids;
-            for ($depth = 0; $frontier !== [] && $depth < (int) config('peopleos.access.max_depth', 10); $depth++) {
+            for ($depth = 0; $frontier !== [] && $depth < (int) config('humiq.access.max_depth', 10); $depth++) {
                 $children = Department::query()->withoutGlobalScope(AccessScope::class)->whereIn('parent_department_id', $frontier)->pluck('id')->map(fn ($id) => (int) $id)->all();
                 $frontier = array_values(array_diff($children, $all));
                 array_push($all, ...$frontier);
@@ -583,7 +583,7 @@ final class AccessScopes
         $reportees = $raw['reportees'] ?? null;
         $sub = $raw['include_sub_departments'] ?? null;
         if (($raw['status'] ?? null) !== 'active'
-            || ! is_string($module) || ! array_key_exists($module, (array) config('peopleos.access.modules', []))
+            || ! is_string($module) || ! array_key_exists($module, (array) config('humiq.access.modules', []))
             || ! is_string($basis) || ! array_key_exists($basis, AccessScopeGroup::BASES)
             || ! is_string($reportees) || ! array_key_exists($reportees, AccessScopeGroup::REPORTEES)
             || ! in_array($sub, [0, 1, true, false, '0', '1'], true)) {

@@ -343,7 +343,7 @@ abstract class CompensationRowImports extends RowImports
     /** A change type key from its key or label, or null. */
     protected function changeType(?string $value): ?string
     {
-        $types = (array) config('peopleos.compensation.change_types', []);
+        $types = (array) config('humiq.compensation.change_types', []);
         $given = mb_strtolower(trim((string) $value));
         foreach ($types as $key => $label) {
             if ($given === mb_strtolower($key) || $given === mb_strtolower($label)) {

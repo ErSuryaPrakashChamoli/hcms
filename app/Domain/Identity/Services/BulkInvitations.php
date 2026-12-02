@@ -379,14 +379,14 @@ final class BulkInvitations
     {
         $own = mb_strtolower((string) $user->email);
         $cc = array_values(array_filter(self::ccAddresses($cc), fn (string $address) => $address !== $own));
-        if ($cc === [] || ! config('peopleos.notifications.channels.email')) {
+        if ($cc === [] || ! config('humiq.notifications.channels.email')) {
             return 0;
         }
         $who = $employee !== null ? trim($employee->auditLabel(), ' ·') : $user->name;
         $organisation = (string) ($user->tenant()->value('name') ?? 'Your organisation');
         [$subject, $body] = $mode === 'new'
-            ? ['Invitation sent to '.$who, "{$organisation} sent {$who} an invitation to sign in to PeopleOS, at {$user->email}.\n\nThe temporary password went only to them; this copy carries no password.\n\nSent by {$actor->name}."]
-            : ['Password reset link sent to '.$who, "{$organisation} sent {$who} a link to choose a new PeopleOS password, at {$user->email}.\n\nThe link went only to them; this copy carries no link.\n\nSent by {$actor->name}."];
+            ? ['Invitation sent to '.$who, "{$organisation} sent {$who} an invitation to sign in to HumIQ, at {$user->email}.\n\nThe temporary password went only to them; this copy carries no password.\n\nSent by {$actor->name}."]
+            : ['Password reset link sent to '.$who, "{$organisation} sent {$who} a link to choose a new HumIQ password, at {$user->email}.\n\nThe link went only to them; this copy carries no link.\n\nSent by {$actor->name}."];
         $operation = Context::get('audit.operation_id');
         foreach ($cc as $address) {
             $delivery = NotificationDelivery::query()->create([

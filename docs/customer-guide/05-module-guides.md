@@ -1,9 +1,9 @@
 # 5. Module guides
 
-> **In this chapter:** the map of every PeopleOS module and the nine module chapters that explain them step by step.
+> **In this chapter:** the map of every HumIQ module and the nine module chapters that explain them step by step.
 > **Who should read it:** everyone looking for a specific screen or task.
 
-PeopleOS has **195 modules** (screens) that a customer organisation can use. They are grouped into nine module chapters:
+HumIQ has **195 modules** (screens) that a customer organisation can use. They are grouped into nine module chapters:
 
 | Chapter | Covers | Read it if you are… |
 |---|---|---|
@@ -23,13 +23,13 @@ Seven modules change their name and content for employees, who see only their ow
 
 | Staff name (HR, administrators) | Employee name (own records only) | Where employees find it |
 |---|---|---|
-| Services › Service Desk › HR queue | **My requests** | Services › My HR › Requests, or search |
+| Services › Service Desk › HR queue | **My HR tickets** | You / Your pages › My HR tickets, or the Requests tab of My HR |
 | Services › Grievances › Cases | **My grievances** | search "My grievances" |
 | Services › Knowledge › Articles | **Knowledge base** | search "Knowledge base", or My HR › Policies |
 | People › Lifecycle › Letters | **My letters** | search "My letters", or My HR |
 | People › Lifecycle › Exit cases | **My exit** | search "My exit" |
 | Organisation › Assets › Asset register | **My assets** | Organisation › Assets |
-| People › Growth › Enrolments | **My learning** (enrolments) | People › Growth, or avatar › My learning |
+| People › Growth › Enrolments | **My courses** (enrolments) | People › Growth, or avatar › My learning |
 
 ## Module directory
 
@@ -48,8 +48,8 @@ Explained in [chapter 5.1](modules/01-workspace-and-self-service.md).
 | **Assistant** | Avatar menu or search (Ctrl K) | Employee, Executive, HR Manager, Manager, Payroll Admin, Tenant HR Admin |
 | **My Day** | Avatar menu or search (Ctrl K) | Personal page (any user linked to an employee record) |
 | **Home** | Home | Employee (own records) and above |
-| **Approvals** | My work › Approvals | Employee (own records) and above |
-| **My work** | My work › Inbox | Employee (own records) and above |
+| **Approvals** | Home › Review *N* decisions (Approval Center) | Employee (own records) and above |
+| **My work** | My work › Overview | Employee (own records) and above |
 | **Notifications** | My work › Notifications | Employee (own records) and above |
 | **Task inbox** | My work › Task inbox | Employee (own records) and above |
 | **Team HR requests** | My work › Team HR requests | HR Manager, Manager, Tenant HR Admin |
@@ -102,14 +102,14 @@ Explained in [chapter 5.4](modules/04-payroll-compensation-and-compliance.md).
 |---|---|---|
 | **My compensation** | Avatar menu or search (Ctrl K) | Personal page (any user linked to an employee record) |
 | **Adjustments** | People › Pay › Adjustments | Auditor, Payroll Admin, Tenant HR Admin |
-| **Analytics** | People › Pay › Analytics | Auditor, Executive, HR Manager, Payroll Admin, Tenant HR Admin |
-| **Budgets** | People › Pay › Budgets | Auditor, HR Manager, Payroll Admin, Tenant HR Admin |
-| **Company statutory profiles (legacy)** | People › Pay › Company statutory profiles (legacy) | Auditor, Payroll Admin, Tenant HR Admin |
+| **Pay analytics** | People › Pay › Pay analytics | Auditor, Executive, HR Manager, Payroll Admin, Tenant HR Admin |
+| **Pay budgets** | People › Pay › Pay budgets | Auditor, HR Manager, Payroll Admin, Tenant HR Admin |
+| **Company statutory profiles (older setup)** | People › Pay › Company statutory profiles (older setup) | Auditor, Payroll Admin, Tenant HR Admin |
 | **Compensation changes** | People › Pay › Compensation changes | Auditor, Employee, HR Manager, Payroll Admin, Tenant HR Admin |
 | **Compliance rules** | People › Pay › Compliance rules | Auditor, Payroll Admin, Tenant HR Admin |
-| **Control room** | People › Pay › Control room | Auditor, Payroll Admin, Tenant HR Admin |
-| **Control room** | People › Pay › Control room | Auditor, Payroll Admin, Tenant HR Admin |
-| **Cycles** | People › Pay › Cycles | Auditor, HR Manager, Payroll Admin, Tenant HR Admin |
+| **Compliance control room** | People › Pay › Compliance control room | Auditor, Payroll Admin, Tenant HR Admin |
+| **Payroll overview** | People › Pay › Payroll overview | Auditor, Payroll Admin, Tenant HR Admin |
+| **Pay review cycles** | People › Pay › Pay review cycles | Auditor, HR Manager, Payroll Admin, Tenant HR Admin |
 | **EPF returns (ECR)** | People › Pay › EPF returns (ECR) | Tenant HR Admin |
 | **ESI returns** | People › Pay › ESI returns | Tenant HR Admin |
 | **Export layouts** | People › Pay › Export layouts | Auditor, Payroll Admin, Tenant HR Admin |
@@ -155,14 +155,14 @@ Explained in [chapter 5.5](modules/05-performance-learning-and-talent.md).
 | **Competencies** | People › Growth › Competencies | Auditor, Tenant HR Admin |
 | **Courses** | People › Growth › Courses | Auditor, Employee, Manager, Tenant HR Admin |
 | **Critical positions** | People › Growth › Critical positions | Tenant HR Admin |
-| **Cycles** | People › Growth › Cycles | Auditor, Tenant HR Admin |
-| **Dashboard** | People › Growth › Dashboard | Auditor, Tenant HR Admin |
-| **Dashboard** | People › Growth › Dashboard | Tenant HR Admin |
+| **Review cycles** | People › Growth › Review cycles | Auditor, Tenant HR Admin |
+| **Learning overview** | People › Growth › Learning overview | Auditor, Tenant HR Admin |
+| **Talent overview** | People › Growth › Talent overview | Tenant HR Admin |
 | **Development actions** | People › Growth › Development actions | Tenant HR Admin |
 | **Development needs** | People › Growth › Development needs | Auditor, Employee, Manager, Tenant HR Admin |
 | **Development plans** | People › Growth › Development plans | Auditor, Employee, Manager, Tenant HR Admin |
 | **Enrolments** | People › Growth › Enrolments | Auditor, Employee, Manager, Tenant HR Admin |
-| **Feedback** | People › Growth › Feedback | Auditor, Employee, Manager, Tenant HR Admin |
+| **Continuous feedback** | People › Growth › Continuous feedback | Auditor, Employee, Manager, Tenant HR Admin |
 | **Goals** | People › Growth › Goals | Auditor, Employee, Manager, Tenant HR Admin |
 | **Improvement plans** | People › Growth › Improvement plans | Auditor, Employee, Manager, Tenant HR Admin |
 | **Instructors** | People › Growth › Instructors | Auditor, Employee, Manager, Tenant HR Admin |
@@ -205,21 +205,21 @@ Explained in [chapter 5.6](modules/06-organisation-workforce-and-assets.md).
 | **Categories** | Organisation › Assets › Categories | Asset Admin, Auditor, Tenant HR Admin |
 | **Models** | Organisation › Assets › Models | Asset Admin, Auditor, Tenant HR Admin |
 | **Org map** | Organisation › Org map | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
-| **Business Units** | Organisation › Organisation › Business Units | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
-| **Companies** | Organisation › Organisation › Companies | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
-| **Cost Centres** | Organisation › Organisation › Cost Centres | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
-| **Departments** | Organisation › Organisation › Departments | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
-| **Divisions** | Organisation › Organisation › Divisions | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
-| **Establishment assignments** | Organisation › Organisation › Establishment assignments | Account Owner |
-| **Establishments** | Organisation › Organisation › Establishments | Account Owner |
-| **Legal Entities** | Organisation › Organisation › Legal Entities | Account Owner |
-| **Locations** | Organisation › Organisation › Locations | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
-| **Organisation Designer** | Organisation › Organisation › Organisation Designer | Account Owner, Tenant HR Admin |
-| **Profit Centres** | Organisation › Organisation › Profit Centres | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
-| **Teams** | Organisation › Organisation › Teams | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
-| **Analytics** | Organisation › Workforce › Analytics | Executive, Tenant HR Admin |
-| **Budgets** | Organisation › Workforce › Budgets | Tenant HR Admin |
-| **Dashboard** | Organisation › Workforce › Dashboard | Auditor, Executive, Tenant HR Admin |
+| **Business Units** | Organisation › Structure › Business Units | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
+| **Companies** | Organisation › Structure › Companies | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
+| **Cost Centres** | Organisation › Structure › Cost Centres | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
+| **Departments** | Organisation › Structure › Departments | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
+| **Divisions** | Organisation › Structure › Divisions | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
+| **Establishment assignments** | Organisation › Structure › Establishment assignments | Account Owner |
+| **Establishments** | Organisation › Structure › Establishments | Account Owner |
+| **Legal Entities** | Organisation › Structure › Legal Entities | Account Owner |
+| **Locations** | Organisation › Structure › Locations | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
+| **Organisation Designer** | Organisation › Structure › Organisation Designer | Account Owner, Tenant HR Admin |
+| **Profit Centres** | Organisation › Structure › Profit Centres | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
+| **Teams** | Organisation › Structure › Teams | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
+| **Workforce analytics** | Organisation › Workforce › Workforce analytics | Executive, Tenant HR Admin |
+| **Headcount budgets** | Organisation › Workforce › Headcount budgets | Tenant HR Admin |
+| **Workforce overview** | Organisation › Workforce › Workforce overview | Auditor, Executive, Tenant HR Admin |
 | **Headcount plans** | Organisation › Workforce › Headcount plans | Auditor, Tenant HR Admin |
 | **Position hierarchy** | Organisation › Workforce › Position hierarchy | Auditor, Tenant HR Admin |
 | **Positions** | Organisation › Workforce › Positions | Auditor, Manager, Tenant HR Admin |
@@ -234,10 +234,10 @@ Explained in [chapter 5.7](modules/07-services-and-communication.md).
 | Module | Menu path | Who can open it |
 |---|---|---|
 | **Announcements** | Communication › Announcements | Personal page (any user linked to an employee record) |
-| **Announcements** | Communication › Communication › Announcements | HR Manager, Tenant HR Admin |
-| **Delivery log** | Communication › Communication › Delivery log | Auditor, HR Manager, Tenant HR Admin |
-| **Notification rules** | Communication › Communication › Notification rules | Account Owner, Auditor, HR Manager, Tenant HR Admin |
-| **Notification templates** | Communication › Communication › Notification templates | Account Owner, Auditor, HR Manager, Tenant HR Admin |
+| **Announcements** | Communication › Messaging › Announcements | HR Manager, Tenant HR Admin |
+| **Delivery log** | Communication › Messaging › Delivery log | Auditor, HR Manager, Tenant HR Admin |
+| **Notification rules** | Communication › Messaging › Notification rules | Account Owner, Auditor, HR Manager, Tenant HR Admin |
+| **Notification templates** | Communication › Messaging › Notification templates | Account Owner, Auditor, HR Manager, Tenant HR Admin |
 | **Audiences** | Communication › Engagement › Audiences | Auditor, HR Manager, Tenant HR Admin |
 | **Campaigns** | Communication › Engagement › Campaigns | Auditor, HR Manager, Tenant HR Admin |
 | **Feedback inbox** | Communication › Engagement › Feedback inbox | HR Manager, Tenant HR Admin |
@@ -288,11 +288,11 @@ Explained in [chapter 5.9](modules/09-administration-and-security.md).
 | **Custom fields** | Admin › Setup › Custom fields | Auditor, Tenant HR Admin |
 | **Feature flags** | Admin › Setup › Feature flags | Account Owner, Auditor, Tenant HR Admin |
 | **Forms** | Admin › Setup › Forms | Auditor, HR Manager, Tenant HR Admin |
-| **Packs & Blueprints** | Admin › Setup › Packs & Blueprints | Tenant HR Admin |
+| **Packs & blueprints** | Admin › Setup › Packs & blueprints | Tenant HR Admin |
 | **Roles** | Admin › Setup › Roles | Account Owner, Auditor, Tenant HR Admin |
 | **Settings** | Admin › Setup › Settings | Account Owner, Auditor, Tenant HR Admin |
 | **Users** | Admin › Setup › Users | Account Owner, Auditor, HR Executive, HR Manager, Tenant HR Admin |
 | **What do you want to configure?** | Admin › Setup › What do you want to configure? | Account Owner, Asset Admin, Attendance Admin, Auditor, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin |
 | **Policies** | Workflows › Policies › Policies | Account Owner, Attendance Admin, Auditor, HR Manager, Tenant HR Admin |
-| **Runs** | Workflows › Workflows › Runs | Auditor, HR Manager, Tenant HR Admin |
-| **Workflows** | Workflows › Workflows › Workflows | Auditor, HR Manager, Tenant HR Admin |
+| **Runs** | Workflows › Process flows › Runs | Auditor, HR Manager, Tenant HR Admin |
+| **Workflows** | Workflows › Process flows › Workflows | Auditor, HR Manager, Tenant HR Admin |

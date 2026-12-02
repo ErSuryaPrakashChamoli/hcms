@@ -14,7 +14,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use RuntimeException;
 
-/** Phase 14: external values → PeopleOS records (without a mapping the PeopleOS code is used). */
+/** Phase 14: external values → HumIQ records (without a mapping the HumIQ code is used). */
 class MappingsRelationManager extends RelationManager
 {
     protected static string $relationship = 'mappings';
@@ -27,7 +27,7 @@ class MappingsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('dimension')->badge()->color('gray'),
                 TextColumn::make('external_value')->searchable(),
-                TextColumn::make('peopleos_id')->label('PeopleOS record')->state(fn (IntegrationMapping $record) => app(LinkableEntities::class)->find($record->peopleos_type, $record->peopleos_id)?->getAttribute('code') ?? '#'.$record->peopleos_id),
+                TextColumn::make('humiq_id')->label('HumIQ record')->state(fn (IntegrationMapping $record) => app(LinkableEntities::class)->find($record->humiq_type, $record->humiq_id)?->getAttribute('code') ?? '#'.$record->humiq_id),
                 TextColumn::make('status')->badge(),
             ])
             ->headerActions([
@@ -35,10 +35,10 @@ class MappingsRelationManager extends RelationManager
                     ->schema([
                         Select::make('dimension')->options(collect(LinkableEntities::TYPES)->except(['employee', 'person'])->keys()->mapWithKeys(fn ($k) => [$k => ucfirst(str_replace('_', ' ', $k))])->all())->required()->live(),
                         TextInput::make('external_value')->required()->maxLength(191),
-                        TextInput::make('peopleos_code')->label('PeopleOS code')->required(),
+                        TextInput::make('humiq_code')->label('HumIQ code')->required(),
                     ])
                     ->action(fn (array $data) => ServiceDeskActions::run(function () use ($data) {
-                        $target = app(LinkableEntities::class)->findByCodeOrId($data['dimension'], $data['peopleos_code']) ?? throw new RuntimeException('No PeopleOS record has that code.');
+                        $target = app(LinkableEntities::class)->findByCodeOrId($data['dimension'], $data['humiq_code']) ?? throw new RuntimeException('No HumIQ record has that code.');
 
                         return app(IntegrationMappings::class)->map($this->getOwnerRecord(), $data['dimension'], $data['external_value'], $target);
                     }, 'Mapping added')),

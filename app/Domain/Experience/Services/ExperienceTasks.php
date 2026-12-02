@@ -12,7 +12,7 @@ use Throwable;
 
 /**
  * Phase 12: the unified task list (My HR → Tasks). It asks each configured domain source
- * (`peopleos.experience.task_sources`) plus the survey hook, and sorts by due date. A failing source is
+ * (`humiq.experience.task_sources`) plus the survey hook, and sorts by due date. A failing source is
  * reported and skipped, so one domain never blanks the list.
  */
 final class ExperienceTasks
@@ -20,7 +20,7 @@ final class ExperienceTasks
     /** @return Collection<int, ExperienceTask> */
     public function for(User $user, ?Employee $employee): Collection
     {
-        $sources = [...array_map(fn (string $class) => app($class), config('peopleos.experience.task_sources', [])), app(SurveyTaskProvider::class)];
+        $sources = [...array_map(fn (string $class) => app($class), config('humiq.experience.task_sources', [])), app(SurveyTaskProvider::class)];
 
         return collect($sources)->flatMap(function (ExperienceTaskSource $source) use ($user, $employee) {
             try {

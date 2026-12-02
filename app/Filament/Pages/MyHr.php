@@ -168,7 +168,7 @@ class MyHr extends Page
                 Select::make('document_type_id')->label('Document type')->required()->live()->searchable()
                     ->options(fn () => DocumentType::grouped(app(DocumentRules::class)->selfUploadTypes())),
                 DocumentUploadHint::make(),
-                FileUpload::make('file')->required()->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(config('peopleos.documents.max_kb'))
+                FileUpload::make('file')->required()->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(config('humiq.documents.max_kb'))
                     ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']),
                 DatePicker::make('issued_on')->native(false),
                 DatePicker::make('expires_on')->native(false)->required(fn (Get $get) => (bool) DocumentType::query()->find($get('document_type_id'))?->requires_expiry),
@@ -294,7 +294,7 @@ class MyHr extends Page
 
         return [
             'optional' => collect($service->categories())->map(fn ($label, $category) => ['label' => $label] + ($current[$category] ?? ['in_app' => true, 'email' => true]))->all(),
-            'mandatory' => collect(config('peopleos.communication.mandatory_types'))->mapWithKeys(fn ($t) => [$t => config("peopleos.communication.types.{$t}", $t)])->all(),
+            'mandatory' => collect(config('humiq.communication.mandatory_types'))->mapWithKeys(fn ($t) => [$t => config("humiq.communication.types.{$t}", $t)])->all(),
         ];
     }
 

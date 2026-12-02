@@ -191,7 +191,7 @@ class PlatformInvoicesPage extends Page
                 ->schema([Select::make('provider')->label('Provider')->required()->options($starters), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(Payments::class)->initiate($this->selected(), $data['provider'], $data['reason'], auth()->user()), 'Payment started')),
             Action::make('recordTransfer')->label('Record bank transfer')->icon(Heroicon::OutlinedBuildingLibrary)->visible($is(InvoiceStatus::Issued, InvoiceStatus::PartiallyPaid, InvoiceStatus::Paid))
-                ->modalDescription('Records money received outside PeopleOS. It settles the invoice only if it is exactly the amount due in the invoice\'s currency; anything else becomes a reconciliation exception. A short payment is never assumed to be TDS: declare TDS first.')
+                ->modalDescription('Records money received outside HumIQ. It settles the invoice only if it is exactly the amount due in the invoice\'s currency; anything else becomes a reconciliation exception. A short payment is never assumed to be TDS: declare TDS first.')
                 ->schema([
                     TextInput::make('amount')->label('Amount received (major units)')->required(),
                     Select::make('currency')->label('Currency received')->required()->options(Currency::options())->default(fn () => $this->selected()?->currency->value),
@@ -244,7 +244,7 @@ class PlatformInvoicesPage extends Page
                     $this->invoicePayments()->firstWhere('id', (int) $data['payment']), (string) $data['amount'], $data['reason'], auth()->user()), 'Refund requested: another operator approves it')),
             Action::make('recordRefundTransfer')->label('Record refund transfer')->icon(Heroicon::OutlinedBuildingLibrary)->color('gray')
                 ->visible(fn () => $this->selected()?->status?->isIssuedDocument() && $this->refunds()->contains(fn (Refund $r) => $r->status === Refund::PROCESSING && $r->provider === 'manual'))
-                ->modalDescription('An approved refund of a bank transfer is paid outside PeopleOS: record the outgoing transfer\'s reference.')
+                ->modalDescription('An approved refund of a bank transfer is paid outside HumIQ: record the outgoing transfer\'s reference.')
                 ->schema([
                     Select::make('refund')->label('Refund')->required()->options(fn () => $this->refunds()->filter(fn (Refund $r) => $r->status === Refund::PROCESSING && $r->provider === 'manual')
                         ->mapWithKeys(fn (Refund $r) => [$r->id => "{$r->currency->value} {$r->amount()->toDecimal()} ({$r->reference})"])->all()),

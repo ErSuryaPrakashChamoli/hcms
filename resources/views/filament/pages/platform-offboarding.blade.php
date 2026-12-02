@@ -3,7 +3,7 @@
     @php($tenant = $this->selectedTenant())
     @if (! $this->deletionEnabled())
         <div class="rounded-lg border border-warning-300 bg-warning-50 p-3 text-sm text-warning-800 dark:border-warning-700 dark:bg-warning-950 dark:text-warning-200" role="status">
-            Tenant deletion is <strong>switched off</strong> in this environment (PEOPLEOS_TENANT_DELETION_ENABLED). Offboarding, exports, legal holds and retention work; deletion plans can be reviewed but not recorded, approved or executed.
+            Tenant deletion is <strong>switched off</strong> in this environment (HUMIQ_TENANT_DELETION_ENABLED). Offboarding, exports, legal holds and retention work; deletion plans can be reviewed but not recorded, approved or executed.
         </div>
     @endif
 
@@ -200,8 +200,8 @@
                     @php($steps = $this->directory()->steps($deletion->id))
                     @if ($deletion->status->value === 'completed')
                         @php($outstanding = $steps->where('kind', 'external')->where('status', '!=', \App\Domain\Offboarding\Models\TenantDeletionStep::EXTERNAL_CONFIRMED))
-                        <div class="mt-1 text-sm" role="status">{{ ($deletion->certificate['final'] ?? false) ? 'No customer data remains in PeopleOS.' : 'Partly deleted: some categories are retained (see the certificate).' }}
-                            @if ($outstanding->isNotEmpty())<strong>Not complete outside PeopleOS:</strong> {{ $outstanding->count() }} external {{ $outstanding->count() === 1 ? 'copy is' : 'copies are' }} not confirmed deleted ({{ $outstanding->map(fn ($s) => $s->target.': '.(\App\Domain\Offboarding\Models\TenantDeletionStep::EXTERNAL_LABELS[$s->status] ?? $s->status))->implode('; ') }}).@else All external copies are confirmed deleted.@endif
+                        <div class="mt-1 text-sm" role="status">{{ ($deletion->certificate['final'] ?? false) ? 'No customer data remains in HumIQ.' : 'Partly deleted: some categories are retained (see the certificate).' }}
+                            @if ($outstanding->isNotEmpty())<strong>Not complete outside HumIQ:</strong> {{ $outstanding->count() }} external {{ $outstanding->count() === 1 ? 'copy is' : 'copies are' }} not confirmed deleted ({{ $outstanding->map(fn ($s) => $s->target.': '.(\App\Domain\Offboarding\Models\TenantDeletionStep::EXTERNAL_LABELS[$s->status] ?? $s->status))->implode('; ') }}).@else All external copies are confirmed deleted.@endif
                         </div>
                     @endif
                     @if ($steps->isNotEmpty())

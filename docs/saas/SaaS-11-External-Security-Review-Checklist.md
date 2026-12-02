@@ -3,7 +3,7 @@
 **For:** the independent security reviewer engaged by Markedge. **Status: NOT STARTED. This gate is BLOCKED until
 the sign-off in §6 is complete.**
 
-PeopleOS is a multi-tenant HR and payroll platform (Laravel 13, PHP 8.5, Filament 5, MySQL 8.4). The engineering
+HumIQ is a multi-tenant HR and payroll platform (Laravel 13, PHP 8.5, Filament 5, MySQL 8.4). The engineering
 agent that built it carried out internal reviews in SaaS.10 and SaaS.11, but those are not independent. This
 checklist tells you:
 - what to review;
@@ -63,7 +63,7 @@ Mark each item **Pass**, **Fail** (with a finding reference) or **Not tested** (
 - [ ] **E3:** an SSO default role cannot be Tenant Super Admin and is never attached at sign-in.
 - [ ] **S11-1:** every change of a role's permissions is audited (editor, creation, blueprint import). Look for any
       other path that writes `permission_role` without the audit.
-- [ ] The Account Owner (35 explicit permissions; `config/peopleos.php` `roles.account-owner`) can reach no
+- [ ] The Account Owner (35 explicit permissions; `config/humiq.php` `roles.account-owner`) can reach no
       platform function and cannot become a platform operator through any path.
 - [ ] Platform pages and actions refuse tenant users, and an operator's access into a tenant is time-limited and
       audited.
@@ -96,12 +96,12 @@ Mark each item **Pass**, **Fail** (with a finding reference) or **Not tested** (
 - [ ] CSRF on every state change; no GET changes state.
 - [ ] XSS in every user-editable field shown elsewhere (names, comments, announcements, custom fields, letters, AI
       output).
-- [ ] SSRF: the outbound guard (`PEOPLEOS_OUTBOUND_*`) on webhooks, integrations and BGV callbacks.
+- [ ] SSRF: the outbound guard (`HUMIQ_OUTBOUND_*`) on webhooks, integrations and BGV callbacks.
 - [ ] Webhook and callback signatures, replay protection and idempotency keys.
 - [ ] File uploads: type, size, storage path and download headers.
 
 ### 3.7 Audit integrity
-- [ ] Audit events are append-only and hash-chained per tenant and for the platform. `peopleos:audit:verify` detects
+- [ ] Audit events are append-only and hash-chained per tenant and for the platform. `humiq:audit:verify` detects
       tampering (edit, delete, reorder).
 - [ ] Security-relevant actions are audited: role and permission changes, operator access, MFA and session changes,
       exports, offboarding, configuration and signup decisions.
@@ -110,7 +110,7 @@ Mark each item **Pass**, **Fail** (with a finding reference) or **Not tested** (
 - [ ] `composer audit` and `npm audit` against current advisories; licences.
 - [ ] Repository and history: the known credential incident (F1). Confirm no **other** secret is in history and the
       known value is accepted nowhere in the reviewed environment.
-- [ ] Secrets delivered from a secret store; production configuration validated (`peopleos:config:validate
+- [ ] Secrets delivered from a secret store; production configuration validated (`humiq:config:validate
       --as-production` exits 0).
 
 ### 3.9 Infrastructure (if in scope)
@@ -146,7 +146,7 @@ Mark any finding that blocks release. The release decision stays BLOCKED while a
 | Field | Value |
 |---|---|
 | Reviewer name and organisation | |
-| Independence statement (no part in building PeopleOS) | |
+| Independence statement (no part in building HumIQ) | |
 | Commit reviewed | |
 | Environment reviewed (URL, date range) | |
 | Methods (manual review, automated scanning, tools and versions) | |

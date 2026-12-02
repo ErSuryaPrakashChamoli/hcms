@@ -24,7 +24,7 @@ use Throwable;
  *   - inbox.archive.types: request types that offer "Archive" on each item (manual);
  *   - inbox.archive.enabled + inbox.archive.mode (manual | auto) + inbox.archive.after_days + inbox.archive.excluded_types:
  *     bulk archiving of items waiting longer than N days, by the person ("Archive requests waiting over N days") or
- *     every night (peopleos:inbox:archive), every request type except the excluded ones.
+ *     every night (humiq:inbox:archive), every request type except the excluded ones.
  * The auto-archive never archives again an item the person restored. With archiving switched off entirely, archived
  * items show again.
  */

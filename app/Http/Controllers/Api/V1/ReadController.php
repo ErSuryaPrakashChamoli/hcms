@@ -129,7 +129,7 @@ class ReadController extends Controller
         if (! $report->is_shared) {
             return $refuse('not_shared', 'Only shared reports can be run through the API.');
         }
-        $reviewed = config('peopleos.analytics.unattended_datasets.'.$report->dataset);
+        $reviewed = config('humiq.analytics.unattended_datasets.'.$report->dataset);
         if (! is_array($reviewed)) {
             return $refuse('dataset_not_reviewed', 'This report\'s dataset is not available through the API.');
         }

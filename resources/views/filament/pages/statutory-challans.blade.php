@@ -22,7 +22,7 @@
                             @foreach ($coverage['locations'] as $location)
                                 <tr class="border-t border-gray-200 dark:border-gray-700">
                                     <td class="py-1 pe-3">{{ $location['name'] }}</td>
-                                    <td class="py-1 pe-3">{{ config('peopleos.compliance.states.'.$location['state'], $location['state'] ?? '—') }}</td>
+                                    <td class="py-1 pe-3">{{ config('humiq.compliance.states.'.$location['state'], $location['state'] ?? '—') }}</td>
                                     <td class="py-1 pe-3">{{ $location['company'] ?? '—' }}</td>
                                 </tr>
                             @endforeach
@@ -116,7 +116,7 @@
             <div class="flex flex-wrap items-center gap-2">
                 <x-filament::badge :color="$this->stateColor($cell['state'])">{{ $this->stateLabel($cell['state']) }}</x-filament::badge>
                 <span class="text-sm" data-return-line>
-                    {{ $return !== null ? $return->label().' — '.config('peopleos.compliance.return_statuses.'.$return->status, $return->status) : 'No return generated for this '.($entityLevel ? 'quarter' : 'month') }}
+                    {{ $return !== null ? $return->label().' — '.config('humiq.compliance.return_statuses.'.$return->status, $return->status) : 'No return generated for this '.($entityLevel ? 'quarter' : 'month') }}
                 </span>
                 @php($returnUrl = $this->returnUrl($return))
                 @if ($returnUrl)
@@ -167,7 +167,7 @@
                                 <tr class="border-t border-gray-200 dark:border-gray-700" data-challan="{{ $challan->id }}">
                                     <td class="py-1 pe-3">{{ $challan->challan_number }}@if (filled($challan->alias)) <span class="text-xs text-gray-500">· {{ $challan->alias }}</span>@endif @if ($challan->bsr_code) <span class="text-xs text-gray-500">· BSR {{ $challan->bsr_code }}</span>@endif</td>
                                     <td class="py-1 pe-3 whitespace-nowrap">{{ $challan->paid_on->format('d M Y') }}</td>
-                                    <td class="py-1 pe-3">{{ config('peopleos.compliance.challan_payment_modes.'.$challan->payment_mode, $challan->payment_mode) }}</td>
+                                    <td class="py-1 pe-3">{{ config('humiq.compliance.challan_payment_modes.'.$challan->payment_mode, $challan->payment_mode) }}</td>
                                     <td class="py-1 pe-3 text-right tabular-nums">{{ number_format((float) $challan->amount, 2) }}</td>
                                     <td class="py-1 pe-3 text-right tabular-nums">{{ number_format((float) $challan->interest, 2) }}</td>
                                     <td class="py-1 pe-3 text-right tabular-nums">{{ number_format((float) $challan->penalty, 2) }}</td>

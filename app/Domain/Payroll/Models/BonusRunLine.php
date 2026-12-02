@@ -62,7 +62,7 @@ class BonusRunLine extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'basis'];
+        return [...config('humiq.audit.ignored_attributes', []), 'basis'];
     }
 
     public function run(): BelongsTo

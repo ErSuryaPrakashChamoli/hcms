@@ -249,11 +249,11 @@ final class ProfileChangeOperations
         $person = $employee->relationLoaded('person') && $employee->person !== null ? $employee->person : Person::query()->findOrFail($employee->person_id);
         $values = $this->clean(array_intersect_key($input, array_flip($fields)));
         $rules = [
-            'blood_group' => ['nullable', 'in:'.implode(',', (array) config('peopleos.people.blood_groups', []))],
+            'blood_group' => ['nullable', 'in:'.implode(',', (array) config('humiq.people.blood_groups', []))],
             'personal_email' => ['nullable', 'email', 'max:255'],
             'personal_phone' => ['nullable', 'string', 'max:32', new E164Phone('personal_phone_country_code')],
             'personal_phone_country_code' => ['nullable', 'string', 'regex:/^\+?[1-9]\d{0,2}$/'],
-            'marital_status' => ['nullable', 'in:'.implode(',', array_keys((array) config('peopleos.people.marital_statuses', [])))],
+            'marital_status' => ['nullable', 'in:'.implode(',', array_keys((array) config('humiq.people.marital_statuses', [])))],
             'first_name' => ['required', 'string', 'max:255'],
             'middle_name' => ['nullable', 'string', 'max:255'],
             'last_name' => ['nullable', 'string', 'max:255'],
@@ -576,7 +576,7 @@ final class ProfileChangeOperations
     {
         return match ($op['kind']) {
             'person', 'statutory', 'custom_fields' => '',
-            'address' => 'Address ('.mb_strtolower((string) (config('peopleos.people.address_types.'.($op['values']['type'] ?? ''), $op['values']['type'] ?? ''))).') · ',
+            'address' => 'Address ('.mb_strtolower((string) (config('humiq.people.address_types.'.($op['values']['type'] ?? ''), $op['values']['type'] ?? ''))).') · ',
             'bank_account' => $op['record_id'] === null ? 'New bank account · ' : 'Bank account · ',
             'identity_document' => (PersonIdentityDocument::kinds()[$op['values']['kind'] ?? ''] ?? 'Document').($op['record_id'] === null ? ' (new)' : '').' · ',
             'nominations' => 'Nominations for '.mb_strtolower((string) app(OptionLists::class)->label('nomination_benefits', (string) ($op['values']['benefit'] ?? ''))).' · ',
@@ -641,10 +641,10 @@ final class ProfileChangeOperations
         }
 
         return match ($field) {
-            'marital_status' => (string) config('peopleos.people.marital_statuses.'.$value, $value),
-            'gender' => (string) config('peopleos.people.genders.'.$value, $value),
+            'marital_status' => (string) config('humiq.people.marital_statuses.'.$value, $value),
+            'gender' => (string) config('humiq.people.genders.'.$value, $value),
             'relation' => $kind === 'family_member' ? (string) (app(OptionLists::class)->label('family_relations', (string) $value) ?? $value) : (string) $value,
-            'type' => (string) config('peopleos.people.address_types.'.$value, $value),
+            'type' => (string) config('humiq.people.address_types.'.$value, $value),
             'account_type' => ucfirst((string) $value),
             'skill_id' => (string) (Skill::query()->whereKey((int) $value)->value('name') ?? $value),
             'qualification_id' => (string) (Qualification::query()->whereKey((int) $value)->value('name') ?? $value),

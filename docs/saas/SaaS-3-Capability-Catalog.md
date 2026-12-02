@@ -10,7 +10,7 @@
 | Term | Meaning |
 |---|---|
 | **Capability** | Anything a tenant can be commercially entitled to. Each one has a stable key and is one of three types (module, feature, limit) |
-| **Module** | An area of PeopleOS, on or off |
+| **Module** | An area of HumIQ, on or off |
 | **Feature** | A narrower on/off ability inside a module. It is never available unless its module is |
 | **Limit** | A numeric ceiling (no value = unlimited), compared with a measured usage. "Not available" (module or feature off) and "available but over the limit" are different decisions (`NOT_ENTITLED` vs `LIMIT_EXCEEDED`) |
 | **Enforcement class** | Whether the capability may ever be enforced. `not commercial`: never an entitlement, always `NOT_APPLICABLE`. `protected`: statutory or lifecycle-critical; only through a separately approved rollout that never interrupts work in progress. `eligible`: may be enforced in a staged rollout later |

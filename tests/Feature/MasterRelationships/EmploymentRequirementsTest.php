@@ -212,14 +212,14 @@ it('keeps OD-4 exactly: every rule on Warn, seeded once at provisioning, off wit
         ->and($settings['required_on_change'])->toBe($settings['required_on_hire'])
         ->and(EmploymentRequirements::blockRules($settings))->toBe([]);
 
-    // Off with PEOPLEOS_SEED_EMPLOYMENT_REQUIREMENTS=false (phpunit.xml): a new tenant then requires the company only.
-    config(['peopleos.employment_requirements.seed_new_tenants' => false]);
+    // Off with HUMIQ_SEED_EMPLOYMENT_REQUIREMENTS=false (phpunit.xml): a new tenant then requires the company only.
+    config(['humiq.employment_requirements.seed_new_tenants' => false]);
     $plain = provisionTenant('Plain');
     actAsTenant($plain);
     expect(Policy::query()->where('type', EmploymentRequirements::TYPE)->count())->toBe(0);
 
     // On: seeded once at provisioning; seeding again adds nothing; the existing tenants are left as they are.
-    config(['peopleos.employment_requirements.seed_new_tenants' => true]);
+    config(['humiq.employment_requirements.seed_new_tenants' => true]);
     $seeded = provisionTenant('Seeded');
     actAsTenant($seeded);
     expect(app(EmploymentRequirementsDefaults::class)->seed())->toBeNull()
@@ -233,7 +233,7 @@ it('keeps OD-4 exactly: every rule on Warn, seeded once at provisioning, off wit
 it('gives a new tenant the OD-4 defaults on Warn and an existing tenant nothing', function () {
     expect(Policy::query()->where('type', EmploymentRequirements::TYPE)->exists())->toBeFalse();
 
-    config(['peopleos.employment_requirements.seed_new_tenants' => true]);
+    config(['humiq.employment_requirements.seed_new_tenants' => true]);
     $newco = provisionTenant('Newco');
     actAsTenant($newco);
     $this->actingAs(tenantUser($newco, ['*']));

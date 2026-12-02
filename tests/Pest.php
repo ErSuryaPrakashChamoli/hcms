@@ -143,7 +143,7 @@ function compensationActors(): array
 }
 
 /**
- * Give an employee compensation the only way PeopleOS allows: a change proposed, reviewed, approved
+ * Give an employee compensation the only way HumIQ allows: a change proposed, reviewed, approved
  * and executed by four different people. Returns the canonical row the change wrote.
  *
  * @param  array<string, float>  $componentValues

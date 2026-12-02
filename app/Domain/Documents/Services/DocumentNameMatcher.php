@@ -26,7 +26,7 @@ use Illuminate\Support\Str;
 final class DocumentNameMatcher
 {
     /**
-     * The usual ways people name the standard document types' files (peopleos.documents.defaults codes). Written as
+     * The usual ways people name the standard document types' files (humiq.documents.defaults codes). Written as
      * people type them; normalised like any file name.
      *
      * @var array<string, list<string>>
@@ -165,7 +165,7 @@ final class DocumentNameMatcher
     {
         foreach ($types as $type) {
             $this->types[(int) $type->id] = $type;
-            // The types the Letters module keeps the letters PeopleOS issues under (LETTER_OFFER "Offer letter", …) answer
+            // The types the Letters module keeps the letters HumIQ issues under (LETTER_OFFER "Offer letter", …) answer
             // only when no other type does: an uploaded "Experience letter.pdf" is the previous employer's, not one issued here.
             $issued = str_starts_with(strtoupper((string) $type->code), self::ISSUED_LETTER_PREFIX);
             foreach (self::ownPhrases($type) as $phrase => $rank) {

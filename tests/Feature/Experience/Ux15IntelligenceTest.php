@@ -11,7 +11,7 @@ use App\Domain\Organisation\Models\Company;
 use App\Filament\Resources\Employees\EmployeeResource;
 
 /*
-| UX.15.13: contextual AI ("PeopleOS Intelligence") instead of a chatbot greeting. Statements come from
+| UX.15.13: contextual AI ("HumIQ Intelligence") instead of a chatbot greeting. Statements come from
 | data the viewer may already see, carry their source and a "Generated" label, suggest screens only, appear
 | only where the AI policy allows the viewer an assistant, and are recorded through AiGateway.
 */
@@ -50,7 +50,7 @@ it('states what matters about the person, with sources, and records it through t
     expect(AiInteraction::query()->where('assistant', 'intelligence')->count())->toBe(1);
 
     $this->get(EmployeeResource::getUrl('view', ['record' => $this->person]))->assertOk()
-        ->assertSee('PeopleOS Intelligence')->assertSee('Generated')->assertSee('It suggests; you decide.');
+        ->assertSee('HumIQ Intelligence')->assertSee('Generated')->assertSee('It suggests; you decide.');
 });
 
 it('shows no intelligence to a viewer the AI policy does not allow, even with access to the 360', function () {
@@ -58,6 +58,6 @@ it('shows no intelligence to a viewer the AI policy does not allow, even with ac
     $this->actingAs($this->hrWithoutAi);
 
     expect(app(ContextualIntelligence::class)->forPerson($this->hrWithoutAi, $this->person, app(PersonWorkspace::class)->for($this->hrWithoutAi, $this->person)))->toBeNull();
-    $this->get(EmployeeResource::getUrl('view', ['record' => $this->person]))->assertOk()->assertDontSee('PeopleOS Intelligence');
+    $this->get(EmployeeResource::getUrl('view', ['record' => $this->person]))->assertOk()->assertDontSee('HumIQ Intelligence');
     expect(AiInteraction::query()->where('assistant', 'intelligence')->count())->toBe(0);
 });

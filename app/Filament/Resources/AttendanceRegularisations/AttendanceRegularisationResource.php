@@ -84,7 +84,7 @@ class AttendanceRegularisationResource extends Resource
                 // HROne parity TX-1: the WO-2 employee search (code, names, work e-mail, designation).
                 TextColumn::make('employee.person.display_name')->label('Employee')->searchable(query: EmployeeFilters::search('employee'))->description(fn (AttendanceRegularisation $record) => $record->employee?->employee_code),
                 TextColumn::make('date')->date('D, d M')->sortable(),
-                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("peopleos.attendance.regularisation_types.{$state}", $state)),
+                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("humiq.attendance.regularisation_types.{$state}", $state)),
                 TextColumn::make('requested_in')->label('In')->time('H:i')->placeholder('—'),
                 TextColumn::make('requested_out')->label('Out')->time('H:i')->placeholder('—'),
                 TextColumn::make('reason')->wrap()->limit(60),
@@ -98,7 +98,7 @@ class AttendanceRegularisationResource extends Resource
             ->filters([
                 SelectFilter::make('status')->options(AttendanceRegularisation::STATUSES)->default('pending'),
                 // HROne parity TX-1: request type, the WO-2 employee filters and attendance / raised / decided date ranges (HR side).
-                SelectFilter::make('type')->label('Request type')->options(fn () => (array) config('peopleos.attendance.regularisation_types'))->multiple()
+                SelectFilter::make('type')->label('Request type')->options(fn () => (array) config('humiq.attendance.regularisation_types'))->multiple()
                     ->visible(fn () => TimeOfficeRegisters::hrSide('attendance.view')),
                 ...TimeOfficeRegisters::filters('attendance.view', self::DATE_FILTERS),
             ])
@@ -128,7 +128,7 @@ class AttendanceRegularisationResource extends Resource
                     ->color(fn (string $state) => match ($state) {
                         'approved' => 'success', 'rejected' => 'danger', 'cancelled' => 'gray', default => 'warning',
                     }),
-                TextEntry::make('type')->label('Request type')->formatStateUsing(fn (string $state) => config("peopleos.attendance.regularisation_types.{$state}", $state)),
+                TextEntry::make('type')->label('Request type')->formatStateUsing(fn (string $state) => config("humiq.attendance.regularisation_types.{$state}", $state)),
                 TextEntry::make('requested_in')->label('Requested check-in')->time('H:i')->placeholder('—'),
                 TextEntry::make('requested_out')->label('Requested check-out')->time('H:i')->placeholder('—'),
                 TextEntry::make('reason')->label('Remarks')->placeholder('—')->columnSpanFull(),
@@ -143,9 +143,9 @@ class AttendanceRegularisationResource extends Resource
                 TextEntry::make('reviewed_at')->label('Decided on')->dateTime()->placeholder('—'),
                 TextEntry::make('review_note')->label('Approver comments')->placeholder('—'),
                 TextEntry::make('before')->label('Day before approval')->state(fn (AttendanceRegularisation $r) => $r->original_snapshot === null ? null
-                    : trim(config('peopleos.attendance.statuses.'.($r->original_snapshot['status'] ?? ''), $r->original_snapshot['status'] ?? '').' '.implode('–', array_filter([$time($r->original_snapshot, 'first_in'), $time($r->original_snapshot, 'last_out')]))))->placeholder('—'),
+                    : trim(config('humiq.attendance.statuses.'.($r->original_snapshot['status'] ?? ''), $r->original_snapshot['status'] ?? '').' '.implode('–', array_filter([$time($r->original_snapshot, 'first_in'), $time($r->original_snapshot, 'last_out')]))))->placeholder('—'),
                 TextEntry::make('after')->label('Day after approval')->state(fn (AttendanceRegularisation $r) => $r->resulting_snapshot === null ? null
-                    : trim(config('peopleos.attendance.statuses.'.($r->resulting_snapshot['status'] ?? ''), $r->resulting_snapshot['status'] ?? '').' '.implode('–', array_filter([$time($r->resulting_snapshot, 'first_in'), $time($r->resulting_snapshot, 'last_out')]))))->placeholder('—'),
+                    : trim(config('humiq.attendance.statuses.'.($r->resulting_snapshot['status'] ?? ''), $r->resulting_snapshot['status'] ?? '').' '.implode('–', array_filter([$time($r->resulting_snapshot, 'first_in'), $time($r->resulting_snapshot, 'last_out')]))))->placeholder('—'),
                 TextEntry::make('cancelled_at')->label('Withdrawn on')->dateTime()->placeholder('—'),
             ]),
         ]);

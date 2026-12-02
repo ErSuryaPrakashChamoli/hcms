@@ -69,7 +69,7 @@ class NotificationDeliveryResource extends Resource
                 }),
             ])
             ->filters([
-                SelectFilter::make('channel')->options(collect(config('peopleos.notifications.channels'))->map(fn ($c) => $c['label'])->all()),
+                SelectFilter::make('channel')->options(collect(config('humiq.notifications.channels'))->map(fn ($c) => $c['label'])->all()),
                 SelectFilter::make('status')->options(NotificationDelivery::STATUSES),
             ])
             ->defaultSort('id', 'desc')

@@ -429,11 +429,11 @@ final class StructureFormulas
         }
 
         $share = null;
-        $guardrail = config('peopleos.payroll.guardrails.wage_share');
+        $guardrail = config('humiq.payroll.guardrails.wage_share');
         if (is_array($guardrail) && $gross > 0) {
             $share = round($sum(fn (SalaryComponent $c) => $c->isEarning() && in_array($c->classification, (array) $guardrail['classifications'], true)) / $gross * 100, 1);
             if ($share < (float) $guardrail['min_percent']) {
-                $warnings[] = "Basic + DA is {$share}% of gross pay. Under the Code on Wages, 2019 and the other Labour Codes, the part of allowances above {$guardrail['min_percent']}% of total remuneration counts as wages: PeopleOS adds it back for PF, ESI and the gratuity provision, so PF and ESI cost more than on basic alone.";
+                $warnings[] = "Basic + DA is {$share}% of gross pay. Under the Code on Wages, 2019 and the other Labour Codes, the part of allowances above {$guardrail['min_percent']}% of total remuneration counts as wages: HumIQ adds it back for PF, ESI and the gratuity provision, so PF and ESI cost more than on basic alone.";
             }
         }
 
@@ -458,7 +458,7 @@ final class StructureFormulas
      */
     public function example(float $ctcAnnual = 600000, array $values = ['CONV' => 1600], int $days = 30, int $lopDays = 2): array
     {
-        $defaults = collect(config('peopleos.payroll.defaults'))->keyBy('code');
+        $defaults = collect(config('humiq.payroll.defaults'))->keyBy('code');
         $components = collect(CompensationDefaults::STANDARD_COMPONENTS)->filter(fn (string $code) => $defaults->has($code))
             ->mapWithKeys(fn (string $code) => [$code => new SalaryComponent($defaults[$code] + ['is_recurring' => true])]);
         $lines = $components->values()->map(fn (SalaryComponent $component, int $i) => ['component' => $component, 'formula_override' => null, 'sort_order' => ($i + 1) * 10])->all();

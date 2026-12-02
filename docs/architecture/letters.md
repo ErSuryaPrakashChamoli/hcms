@@ -1,10 +1,10 @@
 # Letters — templates, variables, Word files and signatories
 
-For: engineers changing how PeopleOS builds letters. Extends the letter factory of Phase 13 (`phase-13-exit-alumni.md`). Built 2026-10-22.
+For: engineers changing how HumIQ builds letters. Extends the letter factory of Phase 13 (`phase-13-exit-alumni.md`). Built 2026-10-22.
 
 ## What a client can do
 
-- **Write a template in PeopleOS**: rich-text editor (headings, alignment, tables, lists) with a **{ } variable picker**. Variables show as chips; `{{ variable }}` typed as text works too.
+- **Write a template in HumIQ**: rich-text editor (headings, alignment, tables, lists) with a **{ } variable picker**. Variables show as chips; `{{ variable }}` typed as text works too.
 - **Upload their own Word letter** (.docx): their letterhead, logo, fonts and layout, with `{{ variables }}` typed in Word. Every letter is a filled copy of that file and is issued as a .docx.
 - **Salary annexure**: `{{ salary.annexure }}` on a line of its own prints a table of every component, monthly and yearly, with gross salary, employer contributions and CTC. Each component also has its own variables (`{{ salary.basic.monthly }}`, `{{ salary.basic.annual }}`, `{{ salary.basic.name }}`) for a client's own table.
 - **Signing authorities** (Letters → Signing authorities): name, designation, company and a signature image. `{{ signatory.signature }}` prints the image; `{{ signatory.name }}` and `{{ signatory.designation }}` print the text.

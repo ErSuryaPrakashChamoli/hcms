@@ -6,7 +6,7 @@ use RuntimeException;
 
 /**
  * HROne setup parity CA-2: checks a statutory registration number against the format its registration type declares in
- * peopleos.compliance.registration_types (data, not code): `pattern` (a regular expression, explained by `format_hint`),
+ * humiq.compliance.registration_types (data, not code): `pattern` (a regular expression, explained by `format_hint`),
  * `check` (`luhn_mod36`: the last character is the Luhn mod 36 check character of the others) and `state_prefixes` (per
  * state, the leading codes a number registered there starts with).
  */

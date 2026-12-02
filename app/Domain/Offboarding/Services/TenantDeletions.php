@@ -34,7 +34,7 @@ use Throwable;
  *     → in_progress (the worker, resumable step by step) → completed (certificate)
  *   reject (another operator) / cancel (before it starts) / failed → retry (resumes; every step re-checked)
  *
- * Nothing destructive happens in a web request, and nothing at all while `peopleos.offboarding.deletion_enabled` is off.
+ * Nothing destructive happens in a web request, and nothing at all while `humiq.offboarding.deletion_enabled` is off.
  * One deletion per tenant at a time (in_flight_key, unique): a second plan, or two at once, is refused.
  */
 final class TenantDeletions
@@ -47,7 +47,7 @@ final class TenantDeletions
 
     public static function enabled(): bool
     {
-        return (bool) config('peopleos.offboarding.deletion_enabled', false);
+        return (bool) config('humiq.offboarding.deletion_enabled', false);
     }
 
     public function request(TenantOffboarding $case, ?User $actor, string $reason): TenantDeletion
@@ -116,7 +116,7 @@ final class TenantDeletions
             $rows = $this->tenants->bypass(fn () => TenantDeletion::query()->whereKey($deletion->getKey())->where('status', DeletionStatus::Planned->value)
                 ->where('requested_by', '!=', $actor?->getKey() ?? 0)
                 ->update(['status' => DeletionStatus::Approved->value, 'approved_by' => $actor?->getKey(), 'approved_at' => now(), 'approval_reason' => $reason,
-                    'scheduled_for' => now()->addDays((int) config('peopleos.offboarding.cooling_off_days', 14)), 'updated_at' => now()]));
+                    'scheduled_for' => now()->addDays((int) config('humiq.offboarding.cooling_off_days', 14)), 'updated_at' => now()]));
             if ($rows !== 1) {
                 return false;
             }
@@ -174,7 +174,7 @@ final class TenantDeletions
     }
 
     /**
-     * The scheduler (peopleos:offboarding:tick): approved deletions whose cooling-off ended are dispatched; a running one
+     * The scheduler (humiq:offboarding:tick): approved deletions whose cooling-off ended are dispatched; a running one
      * whose worker stopped is marked failed (an operator retries it, and it resumes).
      *
      * @return array{dispatched: int, stalled: int}
@@ -188,14 +188,14 @@ final class TenantDeletions
         foreach ($due as $deletion) {
             ExecuteTenantDeletion::dispatch($deletion->getKey(), $deletion->tenant_id);
         }
-        $lease = now()->subMinutes((int) config('peopleos.offboarding.deletion_lease_minutes', 30));
+        $lease = now()->subMinutes((int) config('humiq.offboarding.deletion_lease_minutes', 30));
         $stalled = $this->tenants->bypass(fn () => TenantDeletion::query()->where('status', DeletionStatus::InProgress->value)->where('heartbeat_at', '<', $lease)
             ->update(['status' => DeletionStatus::Failed->value, 'failed_at' => now(), 'failure' => 'The deletion worker stopped; retry to resume.', 'updated_at' => now()]));
 
         return ['dispatched' => $due->count(), 'stalled' => $stalled];
     }
 
-    /** An operator records what happened outside PeopleOS for an external dependency (requested, confirmed or unsupported). */
+    /** An operator records what happened outside HumIQ for an external dependency (requested, confirmed or unsupported). */
     public function recordExternal(TenantDeletionStep $step, string $status, ?User $actor, string $reason, ?string $retainedUntil = null): TenantDeletionStep
     {
         $actor = PlatformOperator::assert($actor, 'record an external deletion');
@@ -308,7 +308,7 @@ final class TenantDeletions
     }
 
     /**
-     * Where the tenant's data also lives outside PeopleOS. PeopleOS cannot delete it there and never claims it did: each
+     * Where the tenant's data also lives outside HumIQ. HumIQ cannot delete it there and never claims it did: each
      * is recorded as required (an operator records the request and the confirmation) or unsupported.
      *
      * @return list<array{target: string, status: string, note: string}>
@@ -324,7 +324,7 @@ final class TenantDeletions
         $systems = DB::table('integration_systems')->where('tenant_id', $tenant->getKey())->pluck('name')->all();
         foreach ($systems as $name) {
             $out[] = ['target' => 'integration: '.$name, 'status' => TenantDeletionStep::EXTERNAL_REQUIRED,
-                'note' => 'Data PeopleOS exchanged with this external system stays there: the customer (or Markedge, by contract) asks that system to delete it.'];
+                'note' => 'Data HumIQ exchanged with this external system stays there: the customer (or Markedge, by contract) asks that system to delete it.'];
         }
         if (DB::table('webhook_endpoints')->where('tenant_id', $tenant->getKey())->exists()) {
             $out[] = ['target' => 'webhook receivers', 'status' => TenantDeletionStep::EXTERNAL_UNSUPPORTED,
@@ -332,7 +332,7 @@ final class TenantDeletions
         }
         if (DB::table('payments')->where('tenant_id', $tenant->getKey())->exists()) {
             $out[] = ['target' => 'payment provider', 'status' => TenantDeletionStep::EXTERNAL_UNSUPPORTED,
-                'note' => 'Payment records at the provider are Markedge\'s financial records, retained like the invoices and payments in PeopleOS.'];
+                'note' => 'Payment records at the provider are Markedge\'s financial records, retained like the invoices and payments in HumIQ.'];
         }
         $out[] = ['target' => 'e-mail delivered', 'status' => TenantDeletionStep::EXTERNAL_UNSUPPORTED,
             'note' => 'Notifications already e-mailed are in the recipients\' mailboxes and the mail provider\'s logs.'];
@@ -378,7 +378,7 @@ final class TenantDeletions
     private function assertEnabled(): void
     {
         if (! self::enabled()) {
-            throw new LifecycleRefused('Tenant deletion is switched off in this environment (PEOPLEOS_TENANT_DELETION_ENABLED).');
+            throw new LifecycleRefused('Tenant deletion is switched off in this environment (HUMIQ_TENANT_DELETION_ENABLED).');
         }
     }
 }

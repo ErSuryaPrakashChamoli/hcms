@@ -52,7 +52,7 @@ class TaxDeclarationResource extends Resource
                 TextColumn::make('financial_year')->label('FY')->sortable(),
                 TextColumn::make('employee.employee_code')->label('Code')->searchable(),
                 TextColumn::make('employee.person.full_name')->label('Employee'),
-                TextColumn::make('regime')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.compliance.tax_regimes.{$state}", $state)),
+                TextColumn::make('regime')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.compliance.tax_regimes.{$state}", $state)),
                 TextColumn::make('declared')->label('Declared total')->state(fn (EmployeeTaxDeclaration $record) => array_sum(array_map('floatval', collect($record->declarations ?? [])->except(['METRO', 'OTHER_INCOME'])->all())))->numeric(2),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'verified' => 'success', 'submitted' => 'info', default => 'gray'

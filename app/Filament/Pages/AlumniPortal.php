@@ -77,7 +77,7 @@ class AlumniPortal extends Page
         return [
             Action::make('request')->label('Request a document or reference')->icon(Heroicon::OutlinedDocumentPlus)->color('primary')
                 ->schema([
-                    Select::make('type')->options(config('peopleos.alumni.request_types'))->required(),
+                    Select::make('type')->options(config('humiq.alumni.request_types'))->required(),
                     Textarea::make('details')->label('Purpose / details')->rows(3)->maxLength(1000),
                 ])
                 ->action(fn (array $data) => ServiceDeskActions::run(fn () => app(Alumni::class)->request($this->getProfile(), $data['type'], $data['details'] ?? null, auth()->user()), fn ($r) => "Request {$r->number} submitted")),

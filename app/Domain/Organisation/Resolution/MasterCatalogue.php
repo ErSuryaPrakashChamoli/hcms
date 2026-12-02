@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
- * The masters a typed value can refer to. Every configuration type registered in config('peopleos.configuration_types')
+ * The masters a typed value can refer to. Every configuration type registered in config('humiq.configuration_types')
  * (the applicability framework's registry: departments, designations, grades, leave types, shifts, salary components, …)
  * is resolvable with no further setup, using that registry's name and code columns, owning company and permission. So
  * there is one list of masters for applicability, overrides, cloning and imports. Companies and employees are added here

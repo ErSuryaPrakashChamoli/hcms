@@ -42,7 +42,7 @@ beforeEach(function () {
     actAsTenant($this->tenant);
     Filament::getPanel('admin')->boot();
     Company::factory()->create();
-    $this->employeeTemplate = config('peopleos.roles.employee.permissions');
+    $this->employeeTemplate = config('humiq.roles.employee.permissions');
     $this->asha = ms1Employee('Asha', $this->employeeTemplate);
     $this->actingAs($this->asha->user);
 });
@@ -104,7 +104,7 @@ it('registers one item per self page, with unique keys, a known group and a page
 });
 
 it('offers each item exactly when its destination\'s own canAccess() lets the signed-in person in', function () {
-    $manager = ms1Employee('Mira', array_merge($this->employeeTemplate, config('peopleos.roles.manager.permissions')));
+    $manager = ms1Employee('Mira', array_merge($this->employeeTemplate, config('humiq.roles.manager.permissions')));
     ms1Employee('Ravi', $this->employeeTemplate, $manager);
     $hr = ms1Employee('Hari', ['*']);
     $bare = ms1Employee('Bare', ['task.view']);
@@ -144,7 +144,7 @@ it('never shows an item whose module right the employee lacks', function (string
 ]);
 
 it('gives a manager only their own self pages, never the team pages they also run', function () {
-    $manager = ms1Employee('Mira', array_merge($this->employeeTemplate, config('peopleos.roles.manager.permissions')));
+    $manager = ms1Employee('Mira', array_merge($this->employeeTemplate, config('humiq.roles.manager.permissions')));
     ms1Employee('Ravi', $this->employeeTemplate, $manager);
     $this->actingAs($manager->user);
 
@@ -167,7 +167,7 @@ it('fails closed: only for the signed-in person, inside a tenant, and never an i
     expect(ms1Space()->available($this->asha->user))->toBe([]);
     actAsTenant($this->tenant);
 
-    app()->bind('peopleos.myspace_item.broken', fn () => new class implements MySpaceItem
+    app()->bind('humiq.myspace_item.broken', fn () => new class implements MySpaceItem
     {
         public function key(): string
         {
@@ -209,7 +209,7 @@ it('fails closed: only for the signed-in person, inside a tenant, and never an i
             return '/x';
         }
     });
-    app()->tag(['peopleos.myspace_item.broken'], 'peopleos.myspace_items');
+    app()->tag(['humiq.myspace_item.broken'], 'humiq.myspace_items');
     expect(ms1Space()->find('broken'))->not->toBeNull()
         ->and(ms1Keys())->not->toContain('broken')->toContain('payslips');
 });
@@ -337,7 +337,7 @@ it('leaves hidden items out of My space, its favourites and its search results, 
         ->toThrow(RuntimeException::class, 'does not exist');
 
     // The default lists everything, as the pages themselves are.
-    expect(config('peopleos.settings')['myspace.hidden_items'])->toBe([]);
+    expect(config('humiq.settings')['myspace.hidden_items'])->toBe([]);
 });
 
 // ---- Command Center ----------------------------------------------------------------------------------------------

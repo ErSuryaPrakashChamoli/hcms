@@ -7,7 +7,7 @@
     <section {{ $attributes->class(['pos-intel']) }} aria-labelledby="intel-{{ md5($intel['context']) }}">
         <div class="pos-intel-head">
             <span class="pos-ai-orb pos-ai-orb-sm" aria-hidden="true"></span>
-            <h2 id="intel-{{ md5($intel['context']) }}" class="pos-intel-title">PeopleOS Intelligence</h2>
+            <h2 id="intel-{{ md5($intel['context']) }}" class="pos-intel-title">HumIQ Intelligence</h2>
             <span class="pos-intel-tag">Generated</span>
         </div>
         {{-- UX.17: phones show the first insight; the others are one tap away, in place --}}
@@ -28,6 +28,6 @@
             @endforeach
         </ul>
         </x-pos.phone-cap>
-        <p class="pos-intel-foot">Computed by PeopleOS from records you can see. It suggests; you decide. No employment, pay or compensation decision is made here.</p>
+        <p class="pos-intel-foot">Computed by HumIQ from records you can see. It suggests; you decide. No employment, pay or compensation decision is made here.</p>
     </section>
 @endif

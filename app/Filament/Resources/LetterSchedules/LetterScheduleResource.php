@@ -76,7 +76,7 @@ class LetterScheduleResource extends Resource
                     ->visible(fn (Get $get) => ! $event($get)),
                 DateTimePicker::make('run_at')->label('Publish date and time')->seconds(false)->minDate(fn () => now()->startOfDay())
                     ->visible(fn (Get $get) => ! $event($get) && $get('publish') === 'later')->required(fn (Get $get) => ! $event($get) && $get('publish') === 'later'),
-                Select::make('event')->label('Event')->options(fn () => (array) config('peopleos.letters.schedule_events'))
+                Select::make('event')->label('Event')->options(fn () => (array) config('humiq.letters.schedule_events'))
                     ->visible($event)->required($event),
                 Radio::make('offset_direction')->label('Before or after the event')->options(['before' => 'Before', 'after' => 'After'])->default('after')->inline()->visible($event),
                 TextInput::make('offset_days')->label('Number of days (0 = on the day)')->numeric()->minValue(0)->maxValue(365)->default(0)->visible($event),

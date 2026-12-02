@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Render every tenth slide of the built course in two batches (small subset copies keep LibreOffice's memory low).
 set -e
-T="$(cd "$(dirname "$0")/.." && pwd)"; V="$T/../../../presentations/peopleos/tools/.work/venv/bin/python"; R="$T/.work/qa10"
+T="$(cd "$(dirname "$0")/.." && pwd)"; V="$T/../../../presentations/humiq/tools/.work/venv/bin/python"; R="$T/.work/qa10"
 mkdir -p "$R"
 for part in 0 1; do
   [ -f "$R/q$part.pdf" ] && { echo "batch $part already rendered"; continue; }
   P=$(python3 -c "print(','.join(str(n) for n in range(5+$part*830, min(1651, 5+($part+1)*830), 10)))")
-  "$V" "$T/qa/subset.py" "$T/../PeopleOS-Organisation-Administrator-Complete-Training.pptx" "$R/q$part.pptx" "$P" 2>&1 | grep -v Warning
+  "$V" "$T/qa/subset.py" "$T/../HumIQ-Organisation-Administrator-Complete-Training.pptx" "$R/q$part.pptx" "$P" 2>&1 | grep -v Warning
   (cd "$R" && /snap/bin/libreoffice -env:UserInstallation=file://$T/.work/lo-qa --headless --convert-to pdf "q$part.pptx" >/dev/null 2>&1 && rm -f "q$part.pptx")
   echo "batch $part rendered: $(pdfinfo "$R/q$part.pdf" | awk '/Pages/{print $2}') pages"
 done

@@ -34,7 +34,7 @@ require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 
 beforeEach(function () {
     Storage::fake('local');
-    config(['peopleos.offboarding.deletion_enabled' => true]);
+    config(['humiq.offboarding.deletion_enabled' => true]);
     $this->seed(UxShowcaseSeeder::class);
     $this->tenant = Tenant::query()->where('slug', 'demo')->firstOrFail();
     [$this->maker, $this->checker] = exitOperators();
@@ -113,7 +113,7 @@ it('deletes every eligible category of the leaving tenant, keeps Markedge\'s rec
         ->and($certificate['verification']['dangling'])->toBe([])
         ->and($certificate['export']['reference'])->toBe($export->reference)
         ->and(collect($certificate['external_dependencies'])->pluck('target'))->toContain('database backups', 'file storage backups and replicas')
-        // Deleted from PeopleOS, but not claimed complete while copies elsewhere are unconfirmed.
+        // Deleted from HumIQ, but not claimed complete while copies elsewhere are unconfirmed.
         ->and($certificate['complete_including_external_copies'])->toBeFalse()
         ->and($certificate['external_copies_outstanding'])->toContain('database backups (PENDING)', 'file storage backups and replicas (PENDING)');
     // Audit: the tenant chain is gone as a whole; the platform chain records the exit and still verifies.

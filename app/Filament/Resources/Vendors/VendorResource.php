@@ -70,7 +70,7 @@ class VendorResource extends Resource
                 TextInput::make('address_line2')->label('Address line 2')->maxLength(255),
                 TextInput::make('city')->maxLength(120),
                 TextInput::make('state')->label('State / region code')->maxLength(16)
-                    ->datalist(fn () => array_keys((array) config('peopleos.compliance.states', [])))
+                    ->datalist(fn () => array_keys((array) config('humiq.compliance.states', [])))
                     ->helperText('For India, the state code (KA, MH …): a GST registration number must start with its code.'),
                 TextInput::make('postal_code')->label('PIN / postal code')->maxLength(16),
                 TextInput::make('country')->label('Country code')->required()->default('IN')->length(2),

@@ -46,7 +46,7 @@ class AiInteractionResource extends Resource
             ->columns([
                 TextColumn::make('created_at')->dateTime()->sortable(),
                 TextColumn::make('user.name')->label('User')->placeholder('—')->searchable(),
-                TextColumn::make('assistant')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.ai.assistants.{$state}.label", $state)),
+                TextColumn::make('assistant')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.ai.assistants.{$state}.label", $state)),
                 TextColumn::make('intent')->placeholder('—')->toggleable(),
                 TextColumn::make('question')->limit(60)->searchable()->wrap(),
                 TextColumn::make('provider')->badge()->color(fn (string $state) => $state === 'deterministic' ? 'gray' : 'info'),
@@ -59,7 +59,7 @@ class AiInteractionResource extends Resource
             ])
             ->defaultSort('id', 'desc')
             ->filters([
-                SelectFilter::make('assistant')->options(collect(config('peopleos.ai.assistants'))->map(fn ($a) => $a['label'])->all()),
+                SelectFilter::make('assistant')->options(collect(config('humiq.ai.assistants'))->map(fn ($a) => $a['label'])->all()),
                 SelectFilter::make('feedback')->options(['up' => 'Helpful', 'down' => 'Not helpful']),
             ])
             ->recordActions([

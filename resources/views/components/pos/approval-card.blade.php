@@ -76,7 +76,7 @@
             @endif
         </div>
         @if (! $compact && ! $item->can('request_change') && ! $item->can('send_back') && ($item->can('approve') || $item->can('reject')))
-            <p class="pos-meta mt-3" x-show="mode === null">Need more information? This kind of request can’t be sent back in PeopleOS. Reject with a reason the requester will see, or ask {{ $requester ?? 'them' }} directly first.</p>
+            <p class="pos-meta mt-3" x-show="mode === null">Need more information? This kind of request can’t be sent back in HumIQ. Reject with a reason the requester will see, or ask {{ $requester ?? 'them' }} directly first.</p>
         @endif
         <form class="pos-decide" x-show="mode !== null" x-cloak x-on:submit.prevent="$wire.decide(@js($item->id), mode, note)" x-on:keydown.escape.stop="mode = null">
             <label class="pos-label" :for="'note-{{ md5($item->id) }}'">

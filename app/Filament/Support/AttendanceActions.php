@@ -41,7 +41,7 @@ final class AttendanceActions
                 ->visible(fn (AttendanceRecord $record) => ! $record->is_locked && auth()->user()->can('regularise', $record))
                 ->fillForm(fn (AttendanceRecord $record) => ['requested_in' => $record->first_in, 'requested_out' => $record->last_out, 'type' => in_array('missed_punch', $record->exceptions ?? [], true) ? 'missed_punch' : null])
                 ->schema([
-                    Select::make('type')->options(config('peopleos.attendance.regularisation_types'))->required(),
+                    Select::make('type')->options(config('humiq.attendance.regularisation_types'))->required(),
                     DateTimePicker::make('requested_in')->label('In')->seconds(false)->native(false),
                     DateTimePicker::make('requested_out')->label('Out')->seconds(false)->native(false)->after('requested_in'),
                     Textarea::make('reason')->required()->maxLength(255),
@@ -152,7 +152,7 @@ final class AttendanceActions
             ...$columns,
             TextColumn::make('date')->date('D, d M')->sortable(),
             TextColumn::make('shift.name')->label('Shift')->placeholder('—'),
-            TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("peopleos.attendance.statuses.{$state}", $state))->color(fn (string $state) => match ($state) {
+            TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("humiq.attendance.statuses.{$state}", $state))->color(fn (string $state) => match ($state) {
                 'present', 'wfh', 'on_duty' => 'success', 'half_day', 'incomplete' => 'warning', 'absent' => 'danger', default => 'gray',
             }),
             TextColumn::make('first_in')->label('In')->time('H:i')->placeholder('—'),
@@ -160,7 +160,7 @@ final class AttendanceActions
             TextColumn::make('worked_minutes')->label('Worked')->formatStateUsing(fn (int $state) => $state ? sprintf('%d:%02d', intdiv($state, 60), $state % 60) : '—'),
             TextColumn::make('late_minutes')->label('Late')->suffix(' m')->placeholder('—')->formatStateUsing(fn ($state) => $state ?: null)->color('danger'),
             TextColumn::make('overtime_minutes')->label('OT')->formatStateUsing(fn (int $state, AttendanceRecord $record) => $state ? "{$record->overtime_approved_minutes}/{$state} m" : '—'),
-            TextColumn::make('exceptions')->badge()->color('danger')->formatStateUsing(fn (string $state) => config("peopleos.attendance.exception_types.{$state}", $state))->placeholder('—'),
+            TextColumn::make('exceptions')->badge()->color('danger')->formatStateUsing(fn (string $state) => config("humiq.attendance.exception_types.{$state}", $state))->placeholder('—'),
             IconColumn::make('is_regularised')->label('Reg.')->boolean()->toggleable(),
         ];
     }
@@ -168,8 +168,8 @@ final class AttendanceActions
     /** HROne setup parity (TO-3): documents supporting a regularisation (required when the attendance policy says so). */
     public static function attachmentsField(): FileUpload
     {
-        return FileUpload::make('attachments')->label('Supporting documents')->multiple()->maxFiles(5)->disk(config('peopleos.documents.disk', 'local'))
+        return FileUpload::make('attachments')->label('Supporting documents')->multiple()->maxFiles(5)->disk(config('humiq.documents.disk', 'local'))
             ->directory('regularisations')->visibility('private')->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])
-            ->maxSize((int) config('peopleos.documents.max_kb', 10240));
+            ->maxSize((int) config('humiq.documents.max_kb', 10240));
     }
 }

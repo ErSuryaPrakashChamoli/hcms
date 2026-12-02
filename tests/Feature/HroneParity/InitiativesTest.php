@@ -49,11 +49,11 @@ function hp8jData(array $overrides = []): array
 }
 
 it('declares the permissions, role templates, masters and inventory the initiatives need', function () {
-    expect(config('peopleos.permissions.performance'))->toHaveKeys(['performance.initiatives', 'performance.initiatives_manage'])
-        ->and(config('peopleos.roles.employee.permissions'))->toContain('performance.initiatives')
-        ->and(config('peopleos.roles.manager.permissions'))->toContain('performance.initiatives')
-        ->and(config('peopleos.roles.employee.permissions'))->not->toContain('performance.initiatives_manage')
-        ->and(config('peopleos.roles.tenant-hr-admin.permissions'))->toContain('performance.*')
+    expect(config('humiq.permissions.performance'))->toHaveKeys(['performance.initiatives', 'performance.initiatives_manage'])
+        ->and(config('humiq.roles.employee.permissions'))->toContain('performance.initiatives')
+        ->and(config('humiq.roles.manager.permissions'))->toContain('performance.initiatives')
+        ->and(config('humiq.roles.employee.permissions'))->not->toContain('performance.initiatives_manage')
+        ->and(config('humiq.roles.tenant-hr-admin.permissions'))->toContain('performance.*')
         ->and(DataInventory::tableCategories())->toMatchArray(['initiatives' => 'performance', 'initiative_feedback' => 'performance'])
         ->and(PerformanceLookup::codeOptions('initiative_type'))->toHaveKeys(['BUDDY', 'INDUCTION', 'INITIATIVE', 'PIP', 'TNI'])
         ->and(Initiative::query()->count())->toBe(0);

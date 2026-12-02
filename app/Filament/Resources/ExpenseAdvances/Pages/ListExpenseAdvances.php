@@ -86,8 +86,8 @@ class ListExpenseAdvances extends PeopleListRecords
                     TextInput::make('amount')->numeric()->minValue(0.01)->required(),
                     DatePicker::make('needed_on')->label('Needed on')->native(false)->minDate(today()),
                     Textarea::make('purpose')->maxLength(500)->required(fn () => (bool) $rules()?->purposeRequired),
-                    FileUpload::make('attachments')->label('Supporting documents')->multiple()->disk(config('peopleos.documents.disk', 'local'))->directory(fn () => ExpenseAdvances::directory())
-                        ->visibility('private')->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('peopleos.documents.max_kb', 10240))
+                    FileUpload::make('attachments')->label('Supporting documents')->multiple()->disk(config('humiq.documents.disk', 'local'))->directory(fn () => ExpenseAdvances::directory())
+                        ->visibility('private')->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('humiq.documents.max_kb', 10240))
                         ->required(fn () => (bool) $rules()?->attachmentRequired),
                     // HROne parity RQ-2: who approves it (a read-only preview), who is informed, and the expense policy.
                     RequestChrome::route('expense_advance', fn () => ExpenseReceiptForm::ownEmployee()),
@@ -131,8 +131,8 @@ class ListExpenseAdvances extends PeopleListRecords
                     TextInput::make('amount')->numeric()->minValue(0.01)->required(),
                     DatePicker::make('needed_on')->label('Needed on')->native(false)->minDate(today()),
                     Textarea::make('purpose')->maxLength(500)->required(fn (Get $get) => (bool) $rules($get)?->purposeRequired),
-                    FileUpload::make('attachments')->label('Supporting documents')->multiple()->disk(config('peopleos.documents.disk', 'local'))->directory(fn () => ExpenseAdvances::directory())
-                        ->visibility('private')->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('peopleos.documents.max_kb', 10240))
+                    FileUpload::make('attachments')->label('Supporting documents')->multiple()->disk(config('humiq.documents.disk', 'local'))->directory(fn () => ExpenseAdvances::directory())
+                        ->visibility('private')->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('humiq.documents.max_kb', 10240))
                         ->required(fn (Get $get) => (bool) $rules($get)?->attachmentRequired),
                 ]),
                 Step::make('Review')->description('Who approves it')->schema([

@@ -43,7 +43,7 @@ it('heads the workspace with what needs the person and pairs the queue with the 
         ->getContent();
 
     // Leave cannot be sent back in the leave domain: the workspace says so instead of faking it.
-    expect($html)->toContain('This kind of request can’t be sent back in PeopleOS.')->not->toContain('data-decision="request_change"');
+    expect($html)->toContain('This kind of request can’t be sent back in HumIQ.')->not->toContain('data-decision="request_change"');
 });
 
 it('moves to the caught-up state once the last decision is made', function () {

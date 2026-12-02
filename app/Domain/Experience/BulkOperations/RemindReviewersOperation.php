@@ -96,7 +96,7 @@ final class RemindReviewersOperation extends BaseBulkOperation
     {
         /** @var AppraisalReview $record */
         $employee = $record->appraisal?->employee;
-        $type = (string) config("peopleos.performance.review_types.{$record->type}", $record->type);
+        $type = (string) config("humiq.performance.review_types.{$record->type}", $record->type);
 
         return mb_substr(trim(($employee?->employee_code ?? '').' · '.($employee?->person?->display_name ?? '').' · '.$type.' review', ' ·'), 0, 191);
     }

@@ -168,12 +168,12 @@ it('never lets an administrator reset their own authenticator or another tenant\
 });
 
 it('requires platform operators to use an authenticator under the platform policy, not the tenant\'s', function () {
-    config(['peopleos.security.platform_mfa_required' => true]);
+    config(['humiq.security.platform_mfa_required' => true]);
     $operator = platformAdmin();
     signInWithoutChallenge($operator);
     $this->get(Home::getUrl())->assertRedirect($this->setUpRoute);
 
-    config(['peopleos.security.platform_mfa_required' => false]);
+    config(['humiq.security.platform_mfa_required' => false]);
     requireMfa($this->tenant);
     app(PlatformTenantAccess::class)->enter($operator, $this->tenant, 'Support access for testing', null, session()->driver());
     $this->get(Home::getUrl())->assertOk();
@@ -181,7 +181,7 @@ it('requires platform operators to use an authenticator under the platform polic
 
 it('enforces MFA on protected downloads too', function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     actAsTenant($this->tenant);
     $this->actingAs(tenantUser($this->tenant, ['*']));
     $employee = activeEmployee(null, ['document.own', 'task.view']);
@@ -206,11 +206,29 @@ it('lets someone with server access remove an operator\'s lost authenticator, wi
     $operator = platformAdmin();
     enrol($operator);
 
-    $this->artisan('peopleos:mfa:reset', ['email' => $operator->email])->assertFailed();
+    $this->artisan('humiq:mfa:reset', ['email' => $operator->email])->assertFailed();
     expect($operator->fresh()->hasMfaEnabled())->toBeTrue();
 
-    $this->artisan('peopleos:mfa:reset', ['email' => $operator->email, '--reason' => 'Lost phone, identity confirmed by video call'])->assertSuccessful();
+    $this->artisan('humiq:mfa:reset', ['email' => $operator->email, '--reason' => 'Lost phone, identity confirmed by video call'])->assertSuccessful();
     expect($operator->fresh()->hasMfaEnabled())->toBeFalse();
     $reset = AuditEvent::query()->withoutTenancy()->where('action', 'MFA_CHANGED')->get()->last();
     expect($reset->tenant_id)->toBeNull()->and($reset->actor_id)->toBeNull()->and($reset->reason)->toBe('Lost phone, identity confirmed by video call');
+});
+
+it('names the environment on an authenticator entry set up outside production, so it is never mistaken for the live one', function () {
+    $issuer = fn (string $panel): string => Filament\Facades\Filament::getPanel($panel)->getMultiFactorAuthenticationProviders()['app']->getBrandName();
+
+    // A local copy and the live service share e-mail addresses: the phone must show two different entries.
+    expect($issuer('admin'))->toBe('HumIQ (testing)')
+        ->and($issuer('studio'))->toBe('HumIQ Website studio (testing)');
+
+    $testing = app()->environment();
+    app()->detectEnvironment(fn () => 'production');
+    try {
+        // Production keeps the plain name, so entries already set up there keep matching.
+        expect(MultiFactor::authenticatorIssuer('HumIQ'))->toBe('HumIQ');
+    } finally {
+        app()->detectEnvironment(fn () => $testing);
+    }
+    expect(MultiFactor::authenticatorIssuer('HumIQ'))->toBe('HumIQ (testing)');
 });

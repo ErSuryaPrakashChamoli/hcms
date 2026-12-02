@@ -41,7 +41,7 @@ final class EmployeeMessages
         if (Gate::forUser($actor)->denies('view', $employee)) {
             throw new RuntimeException('You cannot see this employee.');
         }
-        if (! config('peopleos.notifications.channels.email')) {
+        if (! config('humiq.notifications.channels.email')) {
             throw new RuntimeException('E-mail is not available.');
         }
         $subject = trim($subject);

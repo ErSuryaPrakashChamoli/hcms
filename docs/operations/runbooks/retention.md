@@ -2,7 +2,7 @@
 
 Audience: platform operators, with legal or compliance advice. Page: **Platform → Retention policies** (`/admin/platform-retention-policies`).
 
-PeopleOS ships **no** retention period and **no** legal minimum. Each period comes from Markedge's policy and, where a
+HumIQ ships **no** retention period and **no** legal minimum. Each period comes from Markedge's policy and, where a
 law sets a minimum, from verified legal advice.
 
 ## Three inputs, kept apart

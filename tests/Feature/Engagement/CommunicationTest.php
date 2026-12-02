@@ -94,12 +94,12 @@ it('delivers through the Notifier with preferences for optional types, never for
 });
 
 it('records a failed delivery as failed, retries it a bounded number of times, and never claims delivery', function () {
-    config(['peopleos.notifications.channels.email.driver' => FailingTestChannel::class, 'peopleos.notifications.channels.in_app.driver' => FailingTestChannel::class]);
+    config(['humiq.notifications.channels.email.driver' => FailingTestChannel::class, 'humiq.notifications.channels.in_app.driver' => FailingTestChannel::class]);
     $a = $this->comms->publish(($this->approved)(['title' => 'Will fail']), $this->actors['preparer']);
     $rows = CommunicationRecipient::query()->withoutGlobalScope(AccessScope::class)->where('announcement_id', $a->id)->get();
     expect($rows->pluck('status')->unique()->all())->toBe(['failed'])->and($rows->pluck('attempts')->unique()->all())->toBe([1])
         ->and($rows->first()->error)->toContain('provider down')
-        ->and(collect(config('peopleos.communication.recipient_statuses'))->keys()->all())->not->toContain('delivered');
+        ->and(collect(config('humiq.communication.recipient_statuses'))->keys()->all())->not->toContain('delivered');
     app(CommunicationDelivery::class)->deliver($a->refresh());
     app(CommunicationDelivery::class)->deliver($a->refresh());
     app(CommunicationDelivery::class)->deliver($a->refresh());
@@ -128,7 +128,7 @@ it('publishes scheduled announcements on their date through the processor, super
 
 it('keeps attachments private: signed link, audience check, fingerprint, audited download', function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $draft = $this->comms->create(['title' => 'Forms', 'body' => 'See attached'], $this->actors['preparer']);
     $this->comms->attach($draft, UploadedFile::fake()->create('form.pdf', 20, 'application/pdf'), null, $this->actors['preparer']);
     expect(fn () => $this->comms->attach($draft, UploadedFile::fake()->create('evil.exe', 20), null, $this->actors['preparer']))->toThrow(EngagementRuleViolation::class);

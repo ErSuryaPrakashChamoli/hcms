@@ -79,7 +79,7 @@ Distinctions applied:
 |---|---|
 | Enabling deletion in any environment | The production validation gate and the owner's decision come first. The switch defaults off |
 | Legal retention periods and minimums | D-8: legal input. Nothing is invented |
-| Deleting backups, provider copies and receivers' copies | Outside PeopleOS. Tracked as external dependencies, never claimed |
+| Deleting backups, provider copies and receivers' copies | Outside HumIQ. Tracked as external dependencies, never claimed |
 | D-15 operator roles (separate exit and deletion roles) | Not yet decided. Maker-checker between any two operators is the interim boundary |
 | Customer-initiated closure or deletion | Only Markedge operators close or delete. Customers export |
 | Self-service signup, SaaS.10, RMS | Out of phase (instruction) |
@@ -90,7 +90,7 @@ Distinctions applied:
 
 1. **D-8 retention.** For each category and jurisdiction: the company policy and any verified legal minimum, especially
    payroll, statutory, tax, banking, attendance and leave registers, and the audit trail.
-2. **Production enablement of deletion.** Decided after the SaaS.9 gate (`PEOPLEOS_TENANT_DELETION_ENABLED`).
+2. **Production enablement of deletion.** Decided after the SaaS.9 gate (`HUMIQ_TENANT_DELETION_ENABLED`).
 3. **D-15.** Whether deletion approval needs a dedicated operator role.
 4. **Backup expiry evidence.** How long backups keep a deleted tenant, so the "backups" external dependency can be
    confirmed.

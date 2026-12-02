@@ -120,7 +120,7 @@ class GoalSheetResource extends Resource
                     ->state(fn (Appraisal $record) => ((int) self::attribute($record, 'sheet_plans')) ?: null),
                 TextColumn::make('sheet_plan_status')->label('Latest request')->badge()->placeholder('—')
                     ->color(fn (?string $state) => GoalPlanResource::statusColor($state))
-                    ->formatStateUsing(fn (?string $state) => config("peopleos.performance.goal_plan_statuses.{$state}", $state))
+                    ->formatStateUsing(fn (?string $state) => config("humiq.performance.goal_plan_statuses.{$state}", $state))
                     ->state(fn (Appraisal $record) => self::attribute($record, 'sheet_plan_status'))
                     ->url(fn (Appraisal $record) => ($id = self::attribute($record, 'sheet_plan_id')) !== null ? GoalPlanResource::getUrl('view', ['record' => $id]) : null),
                 TextColumn::make('sheet_approval')->label('Approval')->placeholder('—')->toggleable()
@@ -176,7 +176,7 @@ class GoalSheetResource extends Resource
             Section::make('Goal requests (versions)')->schema([
                 TextEntry::make('sheet_plan_lines')->hiddenLabel()->listWithLineBreaks()->placeholder('Never submitted for approval')
                     ->state($sheet['plans']->values()->map(fn (GoalPlan $plan, int $i) => 'Version '.($i + 1).' · requested '.$plan->submitted_at?->toDateString().($plan->submitter ? ' by '.$plan->submitter->name : '')
-                        .' · '.config("peopleos.performance.goal_plan_statuses.{$plan->status}", $plan->status)
+                        .' · '.config("humiq.performance.goal_plan_statuses.{$plan->status}", $plan->status)
                         .($plan->decided_at ? ' on '.$plan->decided_at->toDateString().($plan->decider ? ' by '.$plan->decider->name : '') : '')
                         .' · '.$plan->goals.' goal(s), '.PerformanceRegisters::number($plan->total_weight).'%')->all()),
             ]),

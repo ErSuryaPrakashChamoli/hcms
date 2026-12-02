@@ -16,7 +16,7 @@ final class PayrollAnomalyDetector
     public function audit(PayrollRun $run): array
     {
         $run->loadMissing('period');
-        $t = config('peopleos.ai.payroll_audit');
+        $t = config('humiq.ai.payroll_audit');
         $findings = [];
         $entries = $run->entries()->with(['employee.person', 'employee.bankAccounts', 'employee.statutoryDetail', 'lines'])->get();
         $previousRun = PayrollRun::query()->with('period')->where('company_id', $run->company_id)->whereIn('status', ['finalized', 'paid'])->where('id', '<', $run->id)->orderByDesc('id')->first();

@@ -49,7 +49,7 @@ final class Payments
         OperatorChange::assert($actor, $reason, 'payments');
         $provider = $this->providers->get($providerKey) ?? throw new RuntimeException("The payment provider {$providerKey} is not enabled.");
         if (! $provider->startsPayments()) {
-            throw new RuntimeException("{$provider->label()} is not started from PeopleOS: record the transfer when it is received.");
+            throw new RuntimeException("{$provider->label()} is not started from HumIQ: record the transfer when it is received.");
         }
         $tenant = Tenant::query()->findOrFail($invoice->tenant_id);
         $payment = $this->tenants->runAs($tenant, fn () => DB::transaction(function () use ($tenant, $invoice, $provider, $reason, $actor) {
@@ -108,7 +108,7 @@ final class Payments
     }
 
     /**
-     * Records a bank transfer received outside PeopleOS (controlled operator reconciliation). The payment holds what
+     * Records a bank transfer received outside HumIQ (controlled operator reconciliation). The payment holds what
      * was actually received; it settles the invoice only if that is exactly the amount due in the invoice's currency.
      * When the bank credited another currency (a foreign payment converted to INR, B-14), $settlementAmount and
      * $settlementCurrency record what reached Markedge's account, beside the payment, never instead of it.
@@ -186,7 +186,7 @@ final class Payments
     /**
      * Asks for a reconciliation exception to be closed (B-13: executed only when another operator approves it):
      * "accept" settles the payment's open invoice with it (the difference is written off); "write_off" closes the
-     * exception without applying the payment (e.g. refunded or returned outside PeopleOS).
+     * exception without applying the payment (e.g. refunded or returned outside HumIQ).
      */
     public function requestExceptionResolution(Payment $payment, string $outcome, string $reason, User $maker): FinancialApproval
     {

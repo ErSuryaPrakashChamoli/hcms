@@ -53,7 +53,7 @@ class Company extends Model
         static::updated(function (Company $company): void {
             $old = $company->getRawOriginal('logo_path');
             if ($company->wasChanged('logo_path') && filled($old) && str_starts_with((string) $old, self::logoDirectory().'/')) {
-                Storage::disk(config('peopleos.documents.disk', 'local'))->delete((string) $old);
+                Storage::disk(config('humiq.documents.disk', 'local'))->delete((string) $old);
             }
         });
         // ADR-0001: every company is an explicit legal entity with a primary establishment.

@@ -46,7 +46,7 @@ use Throwable;
  *    out are counted with the reason (finalized, one's own …).
  * 3. Reason: one reason for the batch (and the typed count of a large batch).
  *
- * Only rows whose rating changes are sent. Up to `peopleos.bulk.confirm_over` changes are applied at once (one audit
+ * Only rows whose rating changes are sent. Up to `humiq.bulk.confirm_over` changes are applied at once (one audit
  * operation; refusals listed; the distribution check's warning shown, HP-8g); more run as a WO-1 bulk run (bulk.run, the
  * typed count, one result per row on People → Bulk runs). Managers normalising their team (PER-2 / D-GO2 on) are always
  * applied at once. The services decide every row again: the grid is never trusted.
@@ -191,7 +191,7 @@ final class NormaliseActions
 
     public static function gridMax(): int
     {
-        return max(1, (int) config('peopleos.performance.normalise_grid_max', 500));
+        return max(1, (int) config('humiq.performance.normalise_grid_max', 500));
     }
 
     /** @param  array{rows: list<array<string, mixed>>, skipped: array<string, int>}  $grid */

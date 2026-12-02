@@ -119,7 +119,7 @@ class ServiceResolverRuleResource extends Resource
                 TextEntry::make('non_working')->label('Resolver will not resolve tickets on')->state(fn (ServiceResolverRule $record) => self::offDays($record->slaPolicy)),
                 TextEntry::make('working_hours')->label('Working hours')->state(fn (ServiceResolverRule $record) => self::workingHours($record->slaPolicy)),
                 TextEntry::make('targets')->label('Due per priority (first response / resolution)')->columnSpanFull()->listWithLineBreaks()
-                    ->state(fn (ServiceResolverRule $record) => $record->slaPolicy ? collect(config('peopleos.servicedesk.priorities'))->map(fn ($label, $key) => $label.': '.($t = $record->slaPolicy->targetFor($key))['first_response_hours'].' h / '.$t['resolution_hours'].' h')->values()->all() : ['—']),
+                    ->state(fn (ServiceResolverRule $record) => $record->slaPolicy ? collect(config('humiq.servicedesk.priorities'))->map(fn ($label, $key) => $label.': '.($t = $record->slaPolicy->targetFor($key))['first_response_hours'].' h / '.$t['resolution_hours'].' h')->values()->all() : ['—']),
                 TextEntry::make('slaPolicy.escalationRole.name')->label('Escalation role')->placeholder('—'),
             ]),
         ]);
@@ -151,7 +151,7 @@ class ServiceResolverRuleResource extends Resource
         if ($policy?->calendar === 'calendar') {
             return 'Every day counts (calendar hours)';
         }
-        $days = (array) (($policy?->business_hours ?? null)['days'] ?? config('peopleos.servicedesk.business_hours.days'));
+        $days = (array) (($policy?->business_hours ?? null)['days'] ?? config('humiq.servicedesk.business_hours.days'));
         $names = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
         $off = array_diff_key($names, array_flip(array_map('intval', $days)));
 
@@ -163,7 +163,7 @@ class ServiceResolverRuleResource extends Resource
         if ($policy?->calendar === 'calendar') {
             return '24 hours';
         }
-        $hours = ($policy?->business_hours ?? null) ?: (array) config('peopleos.servicedesk.business_hours');
+        $hours = ($policy?->business_hours ?? null) ?: (array) config('humiq.servicedesk.business_hours');
 
         return ($hours['start'] ?? '').' – '.($hours['end'] ?? '');
     }

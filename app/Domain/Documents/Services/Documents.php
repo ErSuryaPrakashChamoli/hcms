@@ -37,7 +37,7 @@ final class Documents
     ) {}
 
     /**
-     * $generatedBySystem is for files PeopleOS itself produced (issued letters); every other file is a
+     * $generatedBySystem is for files HumIQ itself produced (issued letters); every other file is a
      * user upload and passes the server-side file safety checks.
      *
      * $supersede: the new version archives the employee's earlier documents of the type (off for a second file of the
@@ -46,7 +46,7 @@ final class Documents
      */
     public function store(Employee $employee, UploadedFile $file, ?DocumentType $type = null, ?string $title = null, ?string $expiresOn = null, ?string $issuedOn = null, ?string $reason = null, bool $generatedBySystem = false, ?string $uploadComment = null, bool $supersede = true, bool $notify = true): EmployeeDocument
     {
-        $disk = config('peopleos.documents.disk');
+        $disk = config('humiq.documents.disk');
         $tenantId = $employee->tenant_id;
         // Production readiness closure: extension allowlist, size limit and content sniffing on the server.
         $extension = $generatedBySystem ? strtolower($file->getClientOriginalExtension())
@@ -98,7 +98,7 @@ final class Documents
      */
     public function share(Employee $employee, UploadedFile $file, DocumentType $type, string $title, ?string $reason = null, ?string $originalName = null): EmployeeDocument
     {
-        $disk = config('peopleos.documents.disk');
+        $disk = config('humiq.documents.disk');
         $name = $originalName ?? $file->getClientOriginalName();
         $sniffed = FileSafety::sniffFile((string) $file->getRealPath());
         $extension = FileSafety::assertAllowed($name, (int) $file->getSize(), $sniffed ?? $file->getMimeType());
@@ -187,7 +187,7 @@ final class Documents
         if ((int) $chosen->sum('size_bytes') > self::BUNDLE_MAX_BYTES) {
             throw new RuntimeException('These documents are too large to download together. Download them one at a time.');
         }
-        $path = (string) tempnam(sys_get_temp_dir(), 'peopleos-documents-');
+        $path = (string) tempnam(sys_get_temp_dir(), 'humiq-documents-');
         $zip = new ZipArchive;
         if ($zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             throw new RuntimeException('The download could not be prepared.');

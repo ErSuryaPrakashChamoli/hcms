@@ -115,7 +115,7 @@ final class SalaryImports
         if (! self::allowed($user)) {
             throw new RuntimeException('Uploading salaries needs compensation.cycles and compensation.propose.');
         }
-        $disk = config('peopleos.documents.disk', 'local');
+        $disk = config('humiq.documents.disk', 'local');
         if (! Storage::disk($disk)->exists($path)) {
             throw new RuntimeException('The uploaded file could not be found on the private disk.');
         }
@@ -167,7 +167,7 @@ final class SalaryImports
             'effective_from' => ['YYYY-MM-DD. Leave blank to use the default date you choose when mapping.', now()->toDateString()],
             'currency' => ['Three-letter code; blank means the organisation\'s base currency.', app(CurrencyRates::class)->baseCurrency()],
             'variable_target_annual' => ['Annual variable pay at target, if any.', '60000'],
-            'change_type' => ['One of: '.implode(', ', array_keys(config('peopleos.compensation.change_types', []))).'. Blank means hire for a first CTC and revision otherwise; use correction to replace a CTC that starts on the same date.', 'annual_increment'],
+            'change_type' => ['One of: '.implode(', ', array_keys(config('humiq.compensation.change_types', []))).'. Blank means hire for a first CTC and revision otherwise; use correction to replace a CTC that starts on the same date.', 'annual_increment'],
             'reason' => ['Shown on the change; blank uses the file name.', 'FY27 increments'],
         ];
         $columns = [];
@@ -204,7 +204,7 @@ final class SalaryImports
     public function inspect(EmployeeImport $import): EmployeeImport
     {
         $this->assert($import, ['uploaded', 'inspected']);
-        $max = (int) config('peopleos.compensation.import_max_rows', 5000);
+        $max = (int) config('humiq.compensation.import_max_rows', 5000);
 
         $csv = Reader::from(Storage::disk($import->disk)->readStream($import->path));
         $csv->setHeaderOffset(0);
@@ -564,7 +564,7 @@ final class SalaryImports
 
         $changeType = null;
         if (isset($r['change_type'])) {
-            $types = config('peopleos.compensation.change_types', []);
+            $types = config('humiq.compensation.change_types', []);
             $changeType = collect($types)->search(fn ($label, $key) => in_array(mb_strtolower($r['change_type']), [mb_strtolower($key), mb_strtolower($label)], true)) ?: null;
             if ($changeType === null) {
                 $errors[] = "Change type '{$r['change_type']}' is not one of: ".implode(', ', array_keys($types)).'.';

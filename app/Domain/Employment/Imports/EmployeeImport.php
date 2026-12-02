@@ -52,7 +52,7 @@ class EmployeeImport extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'headers', 'mapping', 'options'];
+        return [...config('humiq.audit.ignored_attributes', []), 'headers', 'mapping', 'options'];
     }
 
     public function rows(): HasMany

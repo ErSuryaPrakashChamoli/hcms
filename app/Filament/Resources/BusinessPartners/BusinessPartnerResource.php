@@ -73,7 +73,7 @@ class BusinessPartnerResource extends Resource
             ]),
             Section::make('Personal details')->columns(3)->schema([
                 DatePicker::make('date_of_birth')->native(false)->maxDate(now()->subDay()),
-                Select::make('gender')->options(fn () => (array) config('peopleos.people.genders', []))->native(false),
+                Select::make('gender')->options(fn () => (array) config('humiq.people.genders', []))->native(false),
                 TextInput::make('nationality')->maxLength(64),
             ]),
             Section::make('Type and vendor')->columns(3)->schema([

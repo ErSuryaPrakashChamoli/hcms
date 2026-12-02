@@ -32,7 +32,7 @@ final class FamilyMemberChange extends PersonRecordChange
             'name' => ['label' => 'Name', 'type' => 'text', 'required' => true],
             'relation' => ['label' => 'Relation', 'type' => 'dropdown', 'required' => true, 'options' => app(OptionLists::class)->options('family_relations')],
             'date_of_birth' => ['label' => 'Date of birth', 'type' => 'date'],
-            'gender' => ['label' => 'Gender', 'type' => 'dropdown', 'options' => config('peopleos.people.genders', [])],
+            'gender' => ['label' => 'Gender', 'type' => 'dropdown', 'options' => config('humiq.people.genders', [])],
             'phone' => ['label' => 'Phone', 'type' => 'text'],
             'is_dependent' => ['label' => 'Dependent', 'type' => 'checkbox'],
             'is_nominee' => ['label' => 'Nominee', 'type' => 'checkbox'],

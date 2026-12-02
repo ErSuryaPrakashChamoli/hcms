@@ -59,7 +59,7 @@ class PayrollRunResource extends Resource
                 TextEntry::make('period.label')->label('Period')->state(fn (PayrollRun $record) => $record->period->label()),
                 TextEntry::make('period.dates')->label('Covers')->state(fn (PayrollRun $record) => $record->period->rangeLabel()),
                 TextEntry::make('company.name')->label('Company'),
-                TextEntry::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.payroll.run_statuses.{$state}", $state)),
+                TextEntry::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.payroll.run_statuses.{$state}", $state)),
                 TextEntry::make('exception_count')->label('Employees with exceptions')->badge()->color(fn ($state) => $state > 0 ? 'warning' : 'success'),
                 TextEntry::make('creator.name')->label('Prepared by')->placeholder('—'),
                 TextEntry::make('calculated_at')->dateTime()->placeholder('—'),
@@ -83,7 +83,7 @@ class PayrollRunResource extends Resource
             ->columns([
                 TextColumn::make('period.start_date')->label('Period')->formatStateUsing(fn ($state, PayrollRun $record) => $record->period->label())->sortable(),
                 TextColumn::make('company.name')->label('Company')->sortable(),
-                TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.payroll.run_statuses.{$state}", $state)),
+                TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.payroll.run_statuses.{$state}", $state)),
                 TextColumn::make('totals.employees')->label('Employees')->placeholder('—'),
                 TextColumn::make('totals.net')->label('Net pay')->numeric(2)->placeholder('—'),
                 TextColumn::make('exception_count')->label('Exceptions')->badge()->color(fn ($state) => $state > 0 ? 'warning' : 'gray'),
@@ -91,7 +91,7 @@ class PayrollRunResource extends Resource
                 TextColumn::make('finalized_at')->dateTime()->placeholder('—')->toggleable(),
             ])
             ->defaultSort('id', 'desc')
-            ->filters([SelectFilter::make('status')->options(config('peopleos.payroll.run_statuses'))])
+            ->filters([SelectFilter::make('status')->options(config('humiq.payroll.run_statuses'))])
             ->recordActions([ViewAction::make()]);
     }
 

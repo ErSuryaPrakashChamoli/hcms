@@ -1,0 +1,497 @@
+[
+  {
+    "name": "hr-admin/55-lv-01-balances",
+    "file": "screenshots/hr-admin/55-lv-01-balances.png",
+    "captured_at": "2026-12-01T00:18:42.407Z",
+    "url": "/admin/leave-balances",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      12
+    ],
+    "workflow": "Leave balances and adjustment (HR)",
+    "screen": "People › Time & leave › Balances",
+    "action": "Open Balances",
+    "expected": "Per person, type and year: opening, accrued, adjusted, used, pending, encashed, lapsed, closing, available; Run accrual now; Adjust / Encash per row",
+    "prereq": "leave.manage (Tenant HR Admin, HR Manager, Attendance Admin …)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Run accrual now",
+        "x": 1750,
+        "y": 218,
+        "w": 248,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Adjust",
+        "x": 1976,
+        "y": 465,
+        "w": 106,
+        "h": 48
+      },
+      {
+        "n": "3",
+        "label": "Encash",
+        "x": 1968,
+        "y": 1103,
+        "w": 114,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/55-lv-02-adjust-form",
+    "file": "screenshots/hr-admin/55-lv-02-adjust-form.png",
+    "captured_at": "2026-12-01T00:18:49.016Z",
+    "url": "/admin/leave-balances?search=Zoya",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Leave balances and adjustment (HR)",
+    "screen": "Balances › Adjust",
+    "action": "Adjust a balance: days (+ or −) and a note",
+    "expected": "The adjustment is posted to the leave ledger with the note",
+    "prereq": "leave.manage (Tenant HR Admin, HR Manager, Attendance Admin …)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Days",
+        "x": 30,
+        "y": 144,
+        "w": 1284,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Note",
+        "x": 30,
+        "y": 318,
+        "w": 1284,
+        "h": 102
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/55-lv-03-adjusted",
+    "file": "screenshots/hr-admin/55-lv-03-adjusted.png",
+    "captured_at": "2026-12-01T00:18:53.655Z",
+    "url": "/admin/leave-balances?search=Zoya",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Leave balances and adjustment (HR)",
+    "screen": "Balances (after Adjust)",
+    "action": "Submit",
+    "expected": "Adjusted and Available updated for the row",
+    "prereq": "leave.manage (Tenant HR Admin, HR Manager, Attendance Admin …)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Confirmation",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 93
+      },
+      {
+        "n": "2",
+        "label": "Updated balance",
+        "x": 426,
+        "y": 547,
+        "w": 1913,
+        "h": 140
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/55-lv-04-ledger",
+    "file": "screenshots/hr-admin/55-lv-04-ledger.png",
+    "captured_at": "2026-12-01T00:18:56.402Z",
+    "url": "/admin/leave-transactions",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      10
+    ],
+    "workflow": "Leave balances and adjustment (HR)",
+    "screen": "People › Time & leave › Transactions (Leave ledger entries)",
+    "action": "Open the leave ledger",
+    "expected": "Append-only ledger: the adjustment appears as its own entry with the note",
+    "prereq": "leave.manage (Tenant HR Admin, HR Manager, Attendance Admin …)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Adjustment entry",
+        "x": 426,
+        "y": 364,
+        "w": 1692,
+        "h": 134
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/55-lv-05-leave-types",
+    "file": "screenshots/hr-admin/55-lv-05-leave-types.png",
+    "captured_at": "2026-12-01T00:19:01.855Z",
+    "url": "/admin/leave-types",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Leave types and leave policy (configuration)",
+    "screen": "People › Time & leave › All in Time & leave › Leave types",
+    "action": "Open Leave types",
+    "expected": "Name, code, category, paid, half day, encashable, unit, approval, eligibility, status; New leave type",
+    "prereq": "leave.manage (Tenant HR Admin, HR Manager, Attendance Admin …)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "New leave type",
+        "x": 1802,
+        "y": 218,
+        "w": 196,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Leave type",
+        "x": 426,
+        "y": 461,
+        "w": 2094,
+        "h": 110
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/55-lv-06-leave-type-edit",
+    "file": "screenshots/hr-admin/55-lv-06-leave-type-edit.png",
+    "captured_at": "2026-12-01T00:19:03.809Z",
+    "url": "/admin/leave-types",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Leave types and leave policy (configuration)",
+    "screen": "Leave types › Edit Casual leave",
+    "action": "Open a leave type (opened only, then cancelled)",
+    "expected": "Rules of the type; the code is locked on edit; a reason is required for changes",
+    "prereq": "leave.manage (Tenant HR Admin, HR Manager, Attendance Admin …)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/55-lv-07-policies",
+    "file": "screenshots/hr-admin/55-lv-07-policies.png",
+    "captured_at": "2026-12-01T00:19:07.405Z",
+    "url": "/admin/policies",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      10
+    ],
+    "workflow": "Leave types and leave policy (configuration)",
+    "screen": "Workflows › Policies",
+    "action": "Open Policies",
+    "expected": "Versioned policies (exit, attendance, working hours, leave) with effective dates",
+    "prereq": "leave.manage (Tenant HR Admin, HR Manager, Attendance Admin …)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Leave policy",
+        "x": 444,
+        "y": 761,
+        "w": 354,
+        "h": 96
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/55-lv-08-leave-policy",
+    "file": "screenshots/hr-admin/55-lv-08-leave-policy.png",
+    "captured_at": "2026-12-01T00:19:09.743Z",
+    "url": "/admin/policy-wizard?policy=2",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      10
+    ],
+    "workflow": "Leave types and leave policy (configuration)",
+    "screen": "Policies › Standard leave",
+    "action": "Open the leave policy",
+    "expected": "Policy versions with effective dates; entitlements per leave type live in the version settings",
+    "prereq": "leave.manage (Tenant HR Admin, HR Manager, Attendance Admin …)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/55-lv-13-leave-calendar",
+    "file": "screenshots/hr-admin/55-lv-13-leave-calendar.png",
+    "captured_at": "2026-12-01T00:19:56.015Z",
+    "url": "/admin/leave-calendar",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      12
+    ],
+    "workflow": "Leave calendar (HR view)",
+    "screen": "People › Time & leave › Leave calendar",
+    "action": "Open the leave calendar",
+    "expected": "Approved and pending leave in the window (this month to the end of next); reasons are never shown",
+    "prereq": "leave.manage (Tenant HR Admin, HR Manager, Attendance Admin …)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Status",
+        "x": 1883,
+        "y": 291,
+        "w": 235,
+        "h": 85
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/55-lv-09-requests-hr",
+    "file": "screenshots/hr-admin/55-lv-09-requests-hr.png",
+    "captured_at": "2026-12-01T00:21:47.717Z",
+    "url": "/admin/leave-requests",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      12
+    ],
+    "workflow": "Apply leave on behalf of an employee (HR)",
+    "screen": "People › Time & leave › Leave requests (HR view)",
+    "action": "Open Leave requests",
+    "expected": "Everyone’s requests with status tabs; Apply on behalf; Approve / Reject / Cancel per row; link to the Approval Center",
+    "prereq": "leave.manage (Tenant HR Admin, HR Manager, Attendance Admin …)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Apply on behalf",
+        "x": 1757,
+        "y": 317,
+        "w": 241,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Status tabs",
+        "x": 543,
+        "y": 191,
+        "w": 312,
+        "h": 57
+      },
+      {
+        "n": "3",
+        "label": "Approval Center",
+        "x": 1796,
+        "y": 200,
+        "w": 304,
+        "h": 40
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/55-lv-10-360-time-apply",
+    "file": "screenshots/hr-admin/55-lv-10-360-time-apply.png",
+    "captured_at": "2026-12-01T00:21:56.505Z",
+    "url": "/admin/employees/12#time",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Apply leave on behalf (working route: Employee 360)",
+    "screen": "Employee 360 › Time",
+    "action": "Open the person’s Time view",
+    "expected": "Attendance and leave for the person; the Leave section shows balances and Apply for leave",
+    "prereq": "leave.manage (Tenant HR Admin, HR Manager, Attendance Admin …)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Apply for leave",
+        "x": 1849,
+        "y": 1235,
+        "w": 233,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Balances",
+        "x": 462,
+        "y": 1244,
+        "w": 518,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/55-lv-11-apply-form",
+    "file": "screenshots/hr-admin/55-lv-11-apply-form.png",
+    "captured_at": "2026-12-01T00:21:59.266Z",
+    "url": "/admin/employees/12#time",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Apply leave on behalf (working route: Employee 360)",
+    "screen": "Employee 360 › Time › Apply for leave",
+    "action": "HR enters the request for the employee",
+    "expected": "The same wizard as the employee’s own request: type, dates with Before → After, reason, then Review",
+    "prereq": "leave.manage (Tenant HR Admin, HR Manager, Attendance Admin …)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Leave type",
+        "x": 684,
+        "y": 506,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Next",
+        "x": 1180,
+        "y": 650,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/55-lv-12-applied",
+    "file": "screenshots/hr-admin/55-lv-12-applied.png",
+    "captured_at": "2026-12-01T00:22:12.174Z",
+    "url": "/admin/employees/12#time",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Apply leave on behalf (working route: Employee 360)",
+    "screen": "Employee 360 (after applying)",
+    "action": "Submit",
+    "expected": "Confirmation; the request goes to the employee’s approver like any other",
+    "prereq": "leave.manage (Tenant HR Admin, HR Manager, Attendance Admin …)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Confirmation",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 93
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  }
+]

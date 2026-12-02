@@ -53,7 +53,7 @@ class CompensationBudgetResource extends Resource
                     Select::make('location_id')->label('Location (optional)')->options(fn () => Location::query()->orderBy('name')->pluck('name', 'id')->all()),
                     DatePicker::make('period_start')->native(false)->required(),
                     DatePicker::make('period_end')->native(false)->required()->afterOrEqual('period_start'),
-                    Select::make('currency')->options(fn () => array_combine(config('peopleos.compensation.currencies'), config('peopleos.compensation.currencies')))->default(fn () => app(CurrencyRates::class)->baseCurrency())->required(),
+                    Select::make('currency')->options(fn () => array_combine(config('humiq.compensation.currencies'), config('humiq.compensation.currencies')))->default(fn () => app(CurrencyRates::class)->baseCurrency())->required(),
                     TextInput::make('amount')->label('Amount (annualised CTC increase)')->numeric()->minValue(0)->required(),
                     Select::make('workforce_budget_id')->label('Workforce budget (reference, optional)')->options(fn () => WorkforceBudget::query()->orderByDesc('id')->limit(200)->pluck('name', 'id')->all()),
                     Textarea::make('notes')->rows(2),

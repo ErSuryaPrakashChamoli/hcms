@@ -215,7 +215,7 @@ final class HolidayImports extends RowImports
     /** @return array<string, string> */
     private function types(): array
     {
-        return (array) config('peopleos.attendance.holiday_types', []);
+        return (array) config('humiq.attendance.holiday_types', []);
     }
 
     /** @param  list<string>  $errors */

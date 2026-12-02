@@ -1,6 +1,6 @@
 # Documentation gaps and product findings
 
-**Product:** Markedge PeopleOS · **Build:** `1844ce6` · **Date:** 19 October 2026
+**Product:** Markedge HumIQ · **Build:** `1844ce6` · **Date:** 19 October 2026
 
 **For:** the product owner and the engineering team. What the customer documentation could not show or verify, the
 product defects and inconsistencies found while documenting (those that affect customers are stated as limitations
@@ -17,15 +17,15 @@ the code during the final review; *writer* = observed by the chapter writer in t
 |---|---|---|---|---|---|
 | F1 | Medium | Sign-in | Sign-out reasons (account not active, organisation suspended, session ended, idle timeout) are flashed as session `status` but no view renders them; users land on the sign-in page with no message. | app/Http/Middleware/EnsureSessionIsValid.php, EnforceSecurityPolicy.php; no `session('status')` in resources/views | ws writer + orchestrator grep |
 | F2 | Medium | Security policy | "Expire after days" (security.password_expiry_days) is stored but nothing enforces it. | app/Filament/Pages/SecurityPolicyPage.php; no reader of the key | ws writer + orchestrator grep |
-| F3 | Medium | Roles | Performance Admin role template has only company.view / organisation.view / people_setup.view, despite "Manages performance cycles". | config/peopleos.php roles.performance-admin; inventory r-performance-admin (22 modules) | orchestrator |
-| F4 | Medium | Roles | Auditor ("Read-only access") includes webhook.manage. | config/peopleos.php roles.auditor | orchestrator |
-| F5 | Low | Roles | Tenant HR Admin has role.view only (cannot edit role permissions); only Tenant Super Admin can. Intentional? | config/peopleos.php | orchestrator |
+| F3 | Medium | Roles | Performance Admin role template has only company.view / organisation.view / people_setup.view, despite "Manages performance cycles". | config/humiq.php roles.performance-admin; inventory r-performance-admin (22 modules) | orchestrator |
+| F4 | Medium | Roles | Auditor ("Read-only access") includes webhook.manage. | config/humiq.php roles.auditor | orchestrator |
+| F5 | Low | Roles | Tenant HR Admin has role.view only (cannot edit role permissions); only Tenant Super Admin can. Intentional? | config/humiq.php | orchestrator |
 | F6 | Low | Home | After a decision the Home side panel says "The requester is notified." but the requester is notified only when a notification rule exists. | ws writer | ws writer |
 | F7 | Low | Preferences | "Restore hidden Home cards" exists but Home has no control to hide a card. | ws writer | ws writer |
 | F8 | Medium | Workforce / Employee 360 | FTE inputs: minValue(0.01) + step(0.05) → browser accepts only 0.01+k·0.05, so 1.0 (and 0.5) are rejected. | app/Filament/Resources/Employees/Pages/ViewEmployee.php:203 and the New position form | org writer + orchestrator |
 | F9 | Low | Organisation | Feature flag `organisation.designer` (default off) has no effect; the Organisation Designer opens by role. | org writer | org writer |
 | F10 | Low | Organisation | Locations cannot be linked to an establishment on screen; State list holds only 13 Indian states. | org writer | org writer |
-| F11 | Low | Docs | docs/PeopleOS-Administrator-Guide.{html,pdf} (27 Sep 2026) predate the UX redesign and SaaS phases; superseded. | git log | orchestrator |
+| F11 | Low | Docs | docs/HumIQ-Administrator-Guide.{html,pdf} (27 Sep 2026) predate the UX redesign and SaaS phases; superseded. | git log | orchestrator |
 | F12 | Low | Payroll | Statutory issue codes appear unlabelled in the payroll run's Issues column (e.g. `unverified_statutory_rule`). | pay writer (live) | pay writer |
 | F13 | Medium | Tax | Employees cannot submit a tax declaration (stays Draft until payroll staff change status); TDS investment proofs do not feed the tax estimate; no proof document upload on these screens. | pay writer | pay writer |
 | F14 | Low | Tax | Lower-case "tds" in some labels (e.g. "New tds profile"). | pay writer (live) | pay writer |
@@ -51,7 +51,7 @@ the code during the final review; *writer* = observed by the chapter writer in t
 | F34 | Low | SSO | "Show SSO as the primary login" has no visible effect; SAML not supported (OIDC only). | adm writer | adm writer |
 | F35 | Low | Exchange rates | No screen uses exchange rates yet. | adm writer | adm writer |
 | F36 | Low | Roles | HR Manager and Auditor can open the Forms and Workflows lists but not the records; HR Managers start workflows from the Employee 360. | adm writer | adm writer |
-| F37 | High | API keys (security) | API key scopes are not limited by the issuing administrator's own permissions (a key can carry scopes broader than its creator holds). Recommend review. | adm writer; confirmed: ApiKeyResource.php:41 CheckboxList options = all config(peopleos.api.scopes) | adm writer + orchestrator |
+| F37 | High | API keys (security) | API key scopes are not limited by the issuing administrator's own permissions (a key can carry scopes broader than its creator holds). Recommend review. | adm writer; confirmed: ApiKeyResource.php:41 CheckboxList options = all config(humiq.api.scopes) | adm writer + orchestrator |
 | F38 | High | Leave (critical for HR) | **Leave requests › Apply on behalf** throws a server error on open: "Call to a member function getFormData() on array" (`$this->mountedActions[0]?->getFormData()` — mountedActions holds arrays in Filament 5). Workaround: Employee 360 › Records › Time › Leave › Apply for leave. | app/Filament/Resources/LeaveRequests/Pages/ListLeaveRequests.php:27 (confirmed by reading the code); time writer reproduced live | time writer + orchestrator |
 | F39 | Medium | Holidays | Holiday type and the Half day switch are ignored: every calendar date counts as a full holiday. | time writer (code) | time writer |
 | F40 | Medium | Attendance | Late-mark actions in the attendance policy are not applied. | time writer (code) | time writer |
@@ -239,4 +239,4 @@ repository states it (the only contact addresses found are placeholders such as 
 - Screenshots: `docs/handbook/tools/screenshots/` (Playwright scripts per area) against a disposable `*_showcase` database.
 - When a defect in section 1 is fixed, update the "Status" line and the limitation callout in the chapter, the
   capability tables in chapters 1 and 2, and re-capture the affected screenshots.
-- `docs/PeopleOS-Administrator-Guide.{html,pdf}` (27 September 2026) predate the redesign; consider removing them.
+- `docs/HumIQ-Administrator-Guide.{html,pdf}` (27 September 2026) predate the redesign; consider removing them.

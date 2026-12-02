@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 
 class TickWorkflows extends Command
 {
-    protected $signature = 'peopleos:workflows:tick';
+    protected $signature = 'humiq:workflows:tick';
 
     protected $description = 'Resume waiting workflows whose time has come and run task escalations (all tenants)';
 

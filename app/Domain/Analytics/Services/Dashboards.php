@@ -32,7 +32,7 @@ final class Dashboards
 {
     public const NOT_IN_SLICE = 'Not available in a view limited to part of the organisation.';
 
-    /** Presets whose views cover the whole organisation only (HROne: ROI and HR Ops; PeopleOS: the happiness index too). */
+    /** Presets whose views cover the whole organisation only (HROne: ROI and HR Ops; HumIQ: the happiness index too). */
     public const ENTERPRISE_ONLY = ['hr_ops', 'happiness'];
 
     public function __construct(
@@ -191,7 +191,7 @@ final class Dashboards
             $values[] = $row === null || (! $full && $row['employees'] < $k) ? 0.0 : (float) $row['employer_cost'];
         }
 
-        return ['labels' => $labels, 'series' => [config('peopleos.analytics.metrics.people_cost', 'People cost') => $values]];
+        return ['labels' => $labels, 'series' => [config('humiq.analytics.metrics.people_cost', 'People cost') => $values]];
     }
 
     /**
@@ -203,7 +203,7 @@ final class Dashboards
      */
     private function payrollMetric(string $key, User $user, array $view): array
     {
-        $label = config("peopleos.analytics.metrics.{$key}", $key);
+        $label = config("humiq.analytics.metrics.{$key}", $key);
         if (! $this->metrics->allowed($key, $user)) {
             return ['key' => $key, 'label' => $label, 'value' => null, 'format' => 'number', 'hint' => 'Restricted: needs '.implode(' or ', WorkforceMetrics::PERMISSIONS[$key]), 'restricted' => true];
         }
@@ -303,12 +303,12 @@ final class Dashboards
 
     /**
      * CA-10: small-group suppression for a grouped count widget (a preset marks it `suppress`): groups below
-     * peopleos.analytics.min_group are folded into one "fewer than k" row without figures, complementary suppression keeps
+     * humiq.analytics.min_group are folded into one "fewer than k" row without figures, complementary suppression keeps
      * that remainder at 0 or at least k, and below k in all nothing is shown.
      */
     public static function suppressSmallGroups(ReportResult $result): ReportResult
     {
-        $k = max(1, (int) config('peopleos.analytics.min_group', 5));
+        $k = max(1, (int) config('humiq.analytics.min_group', 5));
         if (! $result->grouped || ! array_key_exists('count', $result->columns)) {
             throw new RuntimeException('This widget shows only grouped counts.');
         }
@@ -376,7 +376,7 @@ final class Dashboards
             array_shift($nonZero);
         }
         $boxes = [];
-        foreach ((array) config('peopleos.performance.nine_box.boxes', []) as $box => $label) {
+        foreach ((array) config('humiq.performance.nine_box.boxes', []) as $box => $label) {
             $boxes[$box] = ['label' => $label, 'count' => array_key_exists($box, $shown) ? (int) $shown[$box] : null];
         }
 
@@ -441,7 +441,7 @@ final class Dashboards
 
     private static function payrollMinGroup(): int
     {
-        return max(1, (int) config('peopleos.compensation.analytics_min_group', 5));
+        return max(1, (int) config('humiq.compensation.analytics_min_group', 5));
     }
 
     private static function asOf(?Carbon $asOf): string

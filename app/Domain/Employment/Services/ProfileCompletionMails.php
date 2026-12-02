@@ -28,9 +28,9 @@ use RuntimeException;
  *   sends it). Needs employee.message and the joiner's `view`; the joiner must still be an upcoming joiner.
  * - It carries NO sign-in link: joiners have no access before day one (owner decision WRK-7 / D-WO11 open). The template's
  *   variables leave out the application's address, the rendered mail is refused if it still names it, and it goes as plain
- *   text without the mail layout (whose header links to the application; peopleos.notifications.plain_text_events).
+ *   text without the mail layout (whose header links to the application; humiq.notifications.plain_text_events).
  * - Subject and body come from the notification template `employee_profile_completion_requested` when the organisation has
- *   an active one (Notification templates), otherwise from the built-in text (peopleos.lifecycle.joiners.profile_completion).
+ *   an active one (Notification templates), otherwise from the built-in text (humiq.lifecycle.joiners.profile_completion).
  *   Variables: employee.*, tenant.name, initiator.name, joiner.expected_joining_date, joiner.missing (one line per item),
  *   joiner.note.
  * - Sent through the notification delivery log (event employee.profile_completion_requested, one delivery per address,
@@ -58,7 +58,7 @@ final class ProfileCompletionMails
     }
 
     /**
-     * @param  list<string>  $sections  profile section keys (peopleos.lifecycle.joiners.profile_sections)
+     * @param  list<string>  $sections  profile section keys (humiq.lifecycle.joiners.profile_sections)
      * @param  list<int|string>  $documentTypeIds  document types asked for
      * @param  list<string>  $to  personal and/or work
      * @param  list<int|string>  $ccEmployeeIds  colleagues copied (their work e-mail, inside the sender's access)
@@ -75,10 +75,10 @@ final class ProfileCompletionMails
         if (! $employee->lifecycle_state->isPreJoining()) {
             throw new RuntimeException('Only an upcoming joiner is asked to complete their profile.');
         }
-        if (! config('peopleos.notifications.channels.email')) {
+        if (! config('humiq.notifications.channels.email')) {
             throw new RuntimeException('E-mail is not available.');
         }
-        $allowed = (array) config('peopleos.lifecycle.joiners.profile_sections', []);
+        $allowed = (array) config('humiq.lifecycle.joiners.profile_sections', []);
         $sections = array_values(array_intersect($allowed, array_map('strval', $sections)));
         $documents = DocumentType::query()->where('status', 'active')->whereKey(array_values(array_filter(array_map('intval', $documentTypeIds))))->orderBy('name')->pluck('name')->map(fn ($n) => (string) $n)->all();
         if ($sections === [] && $documents === []) {
@@ -154,8 +154,8 @@ final class ProfileCompletionMails
     public function render(Employee $employee, User $actor, array $missing, string $note = ''): array
     {
         $template = NotificationTemplate::query()->where('key', self::TEMPLATE_KEY)->where('status', ActiveStatus::Active)->first();
-        $subject = $template?->subject ?? (string) config('peopleos.lifecycle.joiners.profile_completion.subject');
-        $body = $template?->body ?? (string) config('peopleos.lifecycle.joiners.profile_completion.body');
+        $subject = $template?->subject ?? (string) config('humiq.lifecycle.joiners.profile_completion.subject');
+        $body = $template?->body ?? (string) config('humiq.lifecycle.joiners.profile_completion.body');
         $expected = UpcomingJoiners::expectedDate($employee);
         $context = $this->context->build($employee, [
             'joiner' => [
@@ -173,7 +173,7 @@ final class ProfileCompletionMails
         }
         foreach ($this->applicationHosts() as $host) {
             if (str_contains(mb_strtolower($subject.' '.$body), $host)) {
-                throw new RuntimeException('The profile-completion mail cannot carry a link to PeopleOS: joiners have no access before day one. Remove it from the template.');
+                throw new RuntimeException('The profile-completion mail cannot carry a link to HumIQ: joiners have no access before day one. Remove it from the template.');
             }
         }
 

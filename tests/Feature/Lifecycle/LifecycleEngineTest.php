@@ -48,7 +48,7 @@ it('rejects transitions that the configured graph does not allow', function () {
 });
 
 it('reads the allowed graph from configuration', function () {
-    config()->set('peopleos.lifecycle.transitions.probation', ['alumni']);
+    config()->set('humiq.lifecycle.transitions.probation', ['alumni']);
 
     expect(LifecycleState::Probation->allowedNext())->toBe([LifecycleState::Alumni])
         ->and(LifecycleState::Probation->canTransitionTo(LifecycleState::Confirmed))->toBeFalse();

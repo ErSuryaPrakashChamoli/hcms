@@ -129,7 +129,7 @@ final class HomeBlocks
     }
 
     /**
-     * Your day: what is actually on the calendar in PeopleOS today (one-on-ones, training sessions,
+     * Your day: what is actually on the calendar in HumIQ today (one-on-ones, training sessions,
      * approved leave, things due). No invented meetings.
      *
      * @return list<array{time: string, title: string, detail: ?string, action: ?string, url: ?string, tone: string}>

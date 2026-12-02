@@ -110,7 +110,7 @@ final class ProfileEditForms
     private static function fields(string $section, Employee $employee): array
     {
         return match ($section) {
-            'blood_group' => [Select::make('blood_group')->label('Blood group')->options(array_combine((array) config('peopleos.people.blood_groups'), (array) config('peopleos.people.blood_groups')))],
+            'blood_group' => [Select::make('blood_group')->label('Blood group')->options(array_combine((array) config('humiq.people.blood_groups'), (array) config('humiq.people.blood_groups')))],
             'contact' => [
                 TextInput::make('personal_email')->label('Personal e-mail')->email()->maxLength(255),
                 // HROne parity MS-4: the country code (the number is stored as +code… when one is chosen).
@@ -142,12 +142,12 @@ final class ProfileEditForms
                 TextInput::make('uan')->label('UAN')->maxLength(12),
             ],
             'family' => [
-                Select::make('marital_status')->label('Marital status')->options((array) config('peopleos.people.marital_statuses')),
+                Select::make('marital_status')->label('Marital status')->options((array) config('humiq.people.marital_statuses')),
                 self::repeater([
                     TextInput::make('name')->required()->maxLength(255),
                     Select::make('relation')->required()->options(fn () => app(OptionLists::class)->labels('family_relations')),
                     DatePicker::make('date_of_birth')->native(false)->beforeOrEqual('today'),
-                    Select::make('gender')->options((array) config('peopleos.people.genders')),
+                    Select::make('gender')->options((array) config('humiq.people.genders')),
                     TextInput::make('phone')->tel()->maxLength(32),
                     TextInput::make('occupation')->maxLength(120),
                     Toggle::make('is_dependent')->label('Dependent'),
@@ -265,7 +265,7 @@ final class ProfileEditForms
                     TextInput::make('member_id')->label('Member id')->maxLength(64)->password()->revealable()
                         ->helperText(fn (Get $get) => filled($get('record_id')) ? 'Leave blank to keep the member id on file.' : null),
                     DatePicker::make('date_of_birth')->label('Date of birth')->native(false)->beforeOrEqual('today'),
-                    Select::make('gender')->options((array) config('peopleos.people.genders')),
+                    Select::make('gender')->options((array) config('humiq.people.genders')),
                     Toggle::make('is_parents_cover')->label('Under the parents’ cover')
                         ->visible(fn (Get $get) => filled($get('family_member_id')) && $get('family_member_id') !== InsuredMember::SELF),
                 ]),
@@ -360,7 +360,7 @@ final class ProfileEditForms
                 ->schema([
                     Select::make('document_type_id')->label('Document')->live()->searchable()->required(fn (Get $get) => $always || filled($get('document_file')))
                         ->options(fn () => DocumentType::grouped(app(DocumentRules::class)->selfUploadTypes())),
-                    FileUpload::make('document_file')->label('File')->required($always)->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(config('peopleos.documents.max_kb'))
+                    FileUpload::make('document_file')->label('File')->required($always)->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(config('humiq.documents.max_kb'))
                         ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']),
                     DatePicker::make('document_expires_on')->label('Expires on')->native(false)->afterOrEqual('today')
                         ->required(fn (Get $get) => (bool) DocumentType::query()->find($get('document_type_id'))?->requires_expiry),

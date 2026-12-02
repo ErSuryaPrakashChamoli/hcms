@@ -39,7 +39,7 @@ class FamilyMembersRelationManager extends PersonSatelliteRelationManager
                 TextInput::make('name')->required()->maxLength(255),
                 Select::make('relation')->options(fn () => app(OptionLists::class)->options('family_relations'))->required(),
                 DatePicker::make('date_of_birth')->native(false),
-                Select::make('gender')->options(config('peopleos.people.genders')),
+                Select::make('gender')->options(config('humiq.people.genders')),
                 TextInput::make('phone')->tel()->maxLength(32),
                 TextInput::make('occupation')->maxLength(120),
                 TextInput::make('remarks')->maxLength(255),

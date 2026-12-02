@@ -30,7 +30,7 @@ class ModulesRelationManager extends RelationManager
     {
         return $schema->columns(2)->components([
             TextInput::make('title')->required()->maxLength(255),
-            Select::make('type')->options(collect(config('peopleos.learning.module_types'))->except('assessment')->all())->default('text')->required()->live(),
+            Select::make('type')->options(collect(config('humiq.learning.module_types'))->except('assessment')->all())->default('text')->required()->live(),
             TextInput::make('url')->url()->maxLength(255)->visible(fn (Get $get) => in_array($get('type'), ['video', 'document', 'link'], true)),
             TextInput::make('duration_minutes')->numeric()->minValue(0)->suffix('min'),
             TextInput::make('sort_order')->numeric()->default(fn () => ($this->getOwnerRecord()->modules()->max('sort_order') ?? 0) + 10),

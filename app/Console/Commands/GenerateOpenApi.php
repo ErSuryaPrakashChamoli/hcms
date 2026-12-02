@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 
 class GenerateOpenApi extends Command
 {
-    protected $signature = 'peopleos:openapi {--check : Fail when the committed docs/api/openapi.json is out of date}';
+    protected $signature = 'humiq:openapi {--check : Fail when the committed docs/api/openapi.json is out of date}';
 
     protected $description = 'Generate the OpenAPI 3.1 description of the public API (docs/api/openapi.json) from the route table';
 
@@ -19,7 +19,7 @@ class GenerateOpenApi extends Command
         $path = base_path(self::PATH);
         if ($this->option('check')) {
             if (! is_file($path) || file_get_contents($path) !== $json) {
-                $this->error(self::PATH.' is out of date; run php artisan peopleos:openapi');
+                $this->error(self::PATH.' is out of date; run php artisan humiq:openapi');
 
                 return self::FAILURE;
             }

@@ -59,7 +59,7 @@ class PlatformPlansPage extends Page
 
     public function getSubheading(): ?string
     {
-        return 'The plans PeopleOS sells, their versions and what each one includes.';
+        return 'The plans HumIQ sells, their versions and what each one includes.';
     }
 
     public static function canAccess(): bool

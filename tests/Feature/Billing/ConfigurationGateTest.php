@@ -215,7 +215,7 @@ it('applies a selling entity version (identity and registrations, e.g. the LUT) 
 });
 
 it('records a chargeback event it cannot process yet as such, logs it and flags it to operators (B-12 deferred)', function () {
-    config(['peopleos.billing.sandbox.enabled' => true, 'peopleos.billing.sandbox.webhook_secret' => 'sandbox-test-secret-0123456789']);
+    config(['humiq.billing.sandbox.enabled' => true, 'humiq.billing.sandbox.webhook_secret' => 'sandbox-test-secret-0123456789']);
     Log::spy();
     $body = json_encode(['id' => 'evt_dispute_1', 'type' => 'payment.dispute.created', 'data' => ['reference' => 'sbx_fictional', 'amount_minor' => 1000, 'currency' => 'INR']]);
     postWebhook($this, $body)->assertOk();

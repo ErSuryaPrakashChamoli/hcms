@@ -26,7 +26,7 @@
             <div class="pos-step-stat"><dt>Net pay a month{{ $c['complete'] ? '' : '*' }}</dt><dd>{{ $money($h['net_monthly']) }}</dd>
                 @if ($h['net'] !== null)<span class="pos-step-delta" data-delta="net">{{ $signed($h['net']) }}</span>@endif</div>
             <div class="pos-step-stat"><dt>Effective from</dt><dd>{{ \Illuminate\Support\Carbon::parse($proposal['effective_from'])->format('j M Y') }}</dd>
-                <span class="pos-step-delta">{{ config('peopleos.compensation.change_types.'.$proposal['change_type'], $proposal['change_type']) }}</span></div>
+                <span class="pos-step-delta">{{ config('humiq.compensation.change_types.'.$proposal['change_type'], $proposal['change_type']) }}</span></div>
         </dl>
 
         @if ($solved)

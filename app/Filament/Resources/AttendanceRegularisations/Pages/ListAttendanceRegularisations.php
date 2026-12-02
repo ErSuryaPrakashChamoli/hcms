@@ -54,7 +54,7 @@ class ListAttendanceRegularisations extends PeopleListRecords
     {
         return TimeOfficeRegisters::reportFilters((array) ($this->tableFilters ?? []), [
             'status' => ['status', null],
-            'type' => ['type', fn (string $v) => (string) config("peopleos.attendance.regularisation_types.{$v}", $v)],
+            'type' => ['type', fn (string $v) => (string) config("humiq.attendance.regularisation_types.{$v}", $v)],
         ], ['effective_dates' => 'date', 'request_dates' => 'applied_on', 'decision_dates' => 'reviewed_on']);
     }
 
@@ -84,7 +84,7 @@ class ListAttendanceRegularisations extends PeopleListRecords
                 // HROne parity RQ-2: whose request it is (the employee picked).
                 RequestChrome::header(fn (?Get $get) => RequestChrome::picked($get?->__invoke('employee_id'))),
                 DatePicker::make('date')->label('Attendance date')->native(false)->required()->maxDate(today()),
-                Select::make('type')->label('Request type')->options(fn () => (array) config('peopleos.attendance.regularisation_types'))->required()->native(false),
+                Select::make('type')->label('Request type')->options(fn () => (array) config('humiq.attendance.regularisation_types'))->required()->native(false),
                 DateTimePicker::make('requested_in')->label('Check-in')->seconds(false)->native(false),
                 DateTimePicker::make('requested_out')->label('Check-out')->seconds(false)->native(false)->after('requested_in'),
                 Textarea::make('reason')->required()->maxLength(255),

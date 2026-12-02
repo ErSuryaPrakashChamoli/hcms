@@ -403,7 +403,7 @@ final class TaxRules
     private function conditions(array $conditions): array
     {
         if (($unknown = array_diff(array_keys($conditions), TaxEngine::CONDITIONS)) !== []) {
-            throw new RuntimeException('Unknown condition '.implode(', ', $unknown).'; PeopleOS evaluates: '.implode(', ', TaxEngine::CONDITIONS).'.');
+            throw new RuntimeException('Unknown condition '.implode(', ', $unknown).'; HumIQ evaluates: '.implode(', ', TaxEngine::CONDITIONS).'.');
         }
 
         return $conditions;

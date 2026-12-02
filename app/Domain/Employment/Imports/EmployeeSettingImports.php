@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
- * Data import DI-2 (Workforce → Employee settings): the per-employee settings PeopleOS keeps, one row per employee, each
+ * Data import DI-2 (Workforce → Employee settings): the per-employee settings HumIQ keeps, one row per employee, each
  * through the path its own screen uses — every column optional, blank keeps what is on file:
  *
  * - device user id (the id an attendance device knows the person by): the employee record, as the employee edit screen
@@ -199,7 +199,7 @@ final class EmployeeSettingImports extends RowImports
                 'Each setting is changed as on its own screen and needs that screen\'s right: device user id and sharing need employee.update, the work schedule attendance.manage, the pay mode payroll.manage, the time zone user.update (the employee needs a sign-in).',
                 'A work schedule or pay mode starts on its date; the one in force before ends the day before. History is kept.',
                 ReferenceGuide::NOTE,
-                'Not in PeopleOS per employee: sign-in on several devices, two-factor sign-in, single sign-on ids and module licences (Teams, WhatsApp, learning, projects, live tracking, facial recognition) are organisation settings or not offered; check-in rules (mobile, web, geo, Wi-Fi, selfie) come from the check-in policy of the employee\'s group; sign-ins are given with "Invite to sign in" on the employee list.',
+                'Not in HumIQ per employee: sign-in on several devices, two-factor sign-in, single sign-on ids and module licences (Teams, WhatsApp, learning, projects, live tracking, facial recognition) are organisation settings or not offered; check-in rules (mobile, web, geo, Wi-Fi, selfie) come from the check-in policy of the employee\'s group; sign-ins are given with "Invite to sign in" on the employee list.',
             ],
         ];
     }

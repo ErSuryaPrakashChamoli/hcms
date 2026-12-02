@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 
 class ProcessIntegrationsCommand extends Command
 {
-    protected $signature = 'peopleos:integrations:process {--tenant=}';
+    protected $signature = 'humiq:integrations:process {--tenant=}';
 
     protected $description = 'Integration Hub: apply due inbound events (new, retrying, expired leases) through their handlers (idempotent claims)';
 

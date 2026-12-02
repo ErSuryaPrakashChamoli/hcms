@@ -1,6 +1,6 @@
 # EPF and ESI under the Code on Social Security — position on 28 Nov 2026
 
-Research for PeopleOS (statutory pack `database/data/compliance/in.php`). Nothing in the repository
+Research for HumIQ (statutory pack `database/data/compliance/in.php`). Nothing in the repository
 was edited. Official texts were downloaded into the scratchpad (`scratchpad/dl/…`) and hashed.
 eGazette still serves an incomplete TLS chain; it was fetched **with verification on**, after
 fetching the missing Let's Encrypt intermediates (YR1 ← Root YR, cross-signed by ISRG Root X1, which is
@@ -397,7 +397,7 @@ percentage.
 
 ---
 
-## 5. Implications for the PeopleOS pack (suggestions only; nothing edited)
+## 5. Implications for the HumIQ pack (suggestions only; nothing edited)
 
 - **ESI.** Publish a new version, effective **2026-11-21**:
   - Source: Code s.2(26)/(88)/(89); SS(C) Rules 2026 r.19; S.O. 6339(E); S.O. 6338(E); ESI (General)

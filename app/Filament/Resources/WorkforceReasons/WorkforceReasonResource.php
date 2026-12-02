@@ -52,7 +52,7 @@ class WorkforceReasonResource extends Resource
                 Select::make('kind')->options(WorkforceReason::KINDS)->required()->native(false)->live(),
                 TextInput::make('name')->required()->maxLength(120)
                     ->unique(ignoreRecord: true, modifyRuleUsing: fn ($rule, Get $get) => TenantUnique::rule()($rule)->where('kind', $get('kind'))),
-                Select::make('separation_kind')->label('Type')->options(config('peopleos.people.separation_kinds'))->placeholder('—')->native(false)
+                Select::make('separation_kind')->label('Type')->options(config('humiq.people.separation_kinds'))->placeholder('—')->native(false)
                     ->visible(fn (Get $get) => $get('kind') === 'separation'),
             ]),
             Section::make('Offered to and remarks')->columns(2)->schema([
@@ -75,7 +75,7 @@ class WorkforceReasonResource extends Resource
             ->columns([
                 TextColumn::make('kind')->badge()->formatStateUsing(fn (string $state) => WorkforceReason::KINDS[$state] ?? $state),
                 TextColumn::make('name')->searchable(),
-                TextColumn::make('separation_kind')->label('Type')->placeholder('—')->formatStateUsing(fn (?string $state) => config("peopleos.people.separation_kinds.{$state}", $state)),
+                TextColumn::make('separation_kind')->label('Type')->placeholder('—')->formatStateUsing(fn (?string $state) => config("humiq.people.separation_kinds.{$state}", $state)),
                 IconColumn::make('for_employee')->label('Employees')->boolean(),
                 IconColumn::make('for_approver')->label('Approvers')->boolean(),
                 IconColumn::make('remark_required')->label('Remark')->boolean(),

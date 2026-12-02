@@ -81,13 +81,13 @@ trait Auditable
     /** @return list<string> */
     public function auditSensitiveAttributes(): array
     {
-        return config('peopleos.audit.sensitive_attributes', []);
+        return config('humiq.audit.sensitive_attributes', []);
     }
 
     /** @return list<string> */
     public function auditExcludedAttributes(): array
     {
-        return config('peopleos.audit.ignored_attributes', []);
+        return config('humiq.audit.ignored_attributes', []);
     }
 
     public function auditEffectiveDate(): ?string

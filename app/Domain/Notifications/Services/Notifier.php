@@ -34,11 +34,11 @@ final class Notifier
     {
         $deliveries = Collection::make();
         $correlation = Context::get('request_id');
-        $async = config('peopleos.notifications.async_channels', ['email', 'sms', 'whatsapp', 'push']);
+        $async = config('humiq.notifications.async_channels', ['email', 'sms', 'whatsapp', 'push']);
 
         foreach ($users as $user) {
             foreach ($channels as $channel) {
-                if (! config("peopleos.notifications.channels.{$channel}")) {
+                if (! config("humiq.notifications.channels.{$channel}")) {
                     continue;
                 }
                 $dedupe = $correlation === null ? null
@@ -89,7 +89,7 @@ final class Notifier
         }
 
         /** @var Channel $driver */
-        $driver = app(config("peopleos.notifications.channels.{$delivery->channel}.driver"));
+        $driver = app(config("humiq.notifications.channels.{$delivery->channel}.driver"));
 
         try {
             $driver->send($delivery->refresh());

@@ -318,7 +318,7 @@ class Birthdays extends Page
         $settings = app(SettingsRepository::class);
         if ($settings->get('experience.welcome.enabled')) {
             $messages[] = ['label' => 'Welcome at first sign-in', 'text' => filled($settings->get('experience.welcome.message'))
-                ? $this->birthdays()->render((string) $settings->get('experience.welcome.message'), (string) $first) : 'Welcome to PeopleOS. Your work comes to you here. (PeopleOS’s own welcome)'];
+                ? $this->birthdays()->render((string) $settings->get('experience.welcome.message'), (string) $first) : 'Welcome to HumIQ. Your work comes to you here. (HumIQ’s own welcome)'];
         }
 
         return $messages;

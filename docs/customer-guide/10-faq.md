@@ -2,12 +2,12 @@
 
 ## About the product
 
-**What is PeopleOS?**
+**What is HumIQ?**
 An online HR system that keeps one record per employee and runs the HR processes around it — from hiring to exit.
 See [Chapter 1](01-product-overview.md).
 
 **Do we need to install anything?**
-No. PeopleOS runs in a web browser on computers, tablets and phones. There is no native mobile app; the web
+No. HumIQ runs in a web browser on computers, tablets and phones. There is no native mobile app; the web
 application adapts to small screens.
 
 **Which browsers are supported?**
@@ -15,10 +15,10 @@ The team tested Chromium-based browsers (for example Google Chrome, Microsoft Ed
 WebKit engine at phone width. Apple Safari and Android Chrome have not been tested yet. Formal browser support:
 **to be confirmed with the SaaS provider.**
 
-**Is PeopleOS available in other languages?**
+**Is HumIQ available in other languages?**
 Not today. The interface is in English (UK spelling).
 
-**Is PeopleOS live and generally available?**
+**Is HumIQ live and generally available?**
 Not yet. The provider's release checks — hosting, independent security review, backup and recovery tests and
 statutory rule verification — are still open. Ask Markedge for the go-live date. **To be confirmed with the SaaS
 provider.**
@@ -47,7 +47,7 @@ minutes and only for the person who requested it.
 Data retention and deletion after the contract: **to be confirmed with the SaaS provider.** (Data deletion is
 switched off in the platform today.)
 
-**Does PeopleOS support multi-factor sign-in and single sign-on?**
+**Does HumIQ support multi-factor sign-in and single sign-on?**
 Yes: authenticator-app MFA with recovery codes, which your administrator can make compulsory, and single sign-on via
 OpenID Connect (presets for Microsoft Entra, Google and Okta). See the Administration chapter.
 
@@ -67,7 +67,7 @@ Markedge operators work in a separate console. Entering your organisation requir
 Yes. **Insights › Audit › Change history** shows who changed what, when, the values before and after and the reason.
 The trail is tamper-evident.
 
-## Using PeopleOS
+## Using HumIQ
 
 **I forgot my password. What do I do?**
 Click **Forgot password?** on the sign-in page. The link in the e-mail is valid for 60 minutes. See
@@ -77,7 +77,7 @@ Click **Forgot password?** on the sign-in page. The link in the e-mail is valid 
 Menus depend on roles, organisation scope, feature switches and whether your account is linked to an employee record.
 See [9.5](09-troubleshooting.md#95-a-page-or-menu-item-is-not-visible).
 
-**Can I use PeopleOS on my phone?**
+**Can I use HumIQ on my phone?**
 Yes, in the browser. On a phone, a bar at the bottom gives quick access to the most important areas for your role.
 
 **Can I change my own bank details or address?**
@@ -93,7 +93,7 @@ separately, results appear only after the survey closes, and breakdowns for smal
 surveys are different — HR can see who answered under strict controls. The survey tells you which type it is.
 
 **Does the AI make decisions about me?**
-No. "Ask PeopleOS" explains and summarises using records the person asking may see, shows its sources, and states that
+No. "Ask HumIQ" explains and summarises using records the person asking may see, shows its sources, and states that
 no employment, pay or compensation decision is made by it. By default no external AI service is used.
 
 ## Administration
@@ -122,29 +122,29 @@ integration hub. Each needs technical set-up.
 
 ## Payroll and compliance
 
-**Can we run payroll in PeopleOS?**
+**Can we run payroll in HumIQ?**
 Yes, with an important limitation: statutory rules (India) are provided by the platform but none has completed
 verification yet. With enforcement on (the default), payroll that relies on an unverified rule cannot be finalised.
-Ask Markedge for the verification status, and run PeopleOS in parallel with your current payroll first.
+Ask Markedge for the verification status, and run HumIQ in parallel with your current payroll first.
 
 **Which countries does payroll support?**
-Statutory payroll rules exist for India (and one UAE rule). Payroll is blocked in a country for which PeopleOS holds no
+Statutory payroll rules exist for India (and one UAE rule). Payroll is blocked in a country for which HumIQ holds no
 statutory rules.
 
 **Is gratuity calculated?**
 No, not today. The final settlement has no gratuity line; calculate it separately.
 
-**Can PeopleOS produce statutory returns?**
+**Can HumIQ produce statutory returns?**
 It prepares EPF (ECR), ESI, Professional Tax and LWF returns, TDS statements (Form 138) and TDS certificates
 (Form 130) from finalised payroll. Exporting a return is refused until the rules, registrations, establishments and file
-layouts it uses are verified — none is verified yet in the shipped rule set. PeopleOS never files anything with an
-authority: you file on the authority's portal and record the reference in PeopleOS.
+layouts it uses are verified — none is verified yet in the shipped rule set. HumIQ never files anything with an
+authority: you file on the authority's portal and record the reference in HumIQ.
 
 ## Support
 
 **How do we contact support?**
 Support channels and hours: **to be confirmed with the SaaS provider.** Inside your organisation, employees should ask
-HR through **My HR**, and HR should contact your PeopleOS administrator first.
+HR through **My HR**, and HR should contact your HumIQ administrator first.
 
 **What should we tell support?**
 See the checklist in [9.21](09-troubleshooting.md#921-before-contacting-support). Never share passwords, codes or API

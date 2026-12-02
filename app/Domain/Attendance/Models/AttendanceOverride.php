@@ -58,7 +58,7 @@ class AttendanceOverride extends Model
 
     public static function halfLabel(string $status): string
     {
-        return (string) config("peopleos.attendance.statuses.{$status}", str_replace('_', ' ', $status));
+        return (string) config("humiq.attendance.statuses.{$status}", str_replace('_', ' ', $status));
     }
 
     public function employee(): BelongsTo

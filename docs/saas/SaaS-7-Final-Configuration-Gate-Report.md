@@ -5,7 +5,7 @@
 
 **FINAL STATUS: A. SAAS.7 COMPLETE** (§21–§23).
 
-PeopleOS is configuration-driven: prices, customer deals, minimums, discounts, payment terms and billing policy, tax rates and rules (GST/VAT/sales tax, SAC, place of supply, reverse charge, export conditions), tax registrations and the LUT, US state and local rules, UK/EU/UAE configuration and effective dates are data. Calculation algorithms stay in code. A change follows one path, with no deployment:
+HumIQ is configuration-driven: prices, customer deals, minimums, discounts, payment terms and billing policy, tax rates and rules (GST/VAT/sales tax, SAC, place of supply, reverse charge, export conditions), tax registrations and the LUT, US state and local rules, UK/EU/UAE configuration and effective dates are data. Calculation algorithms stay in code. A change follows one path, with no deployment:
 
 ```
 CONFIGURATION (maker) → SECOND-OPERATOR APPROVAL → EFFECTIVE DATE → ACTIVE RULE → TRANSACTION → IMMUTABLE HISTORICAL RECORD
@@ -70,7 +70,7 @@ The owner's examples are configuration only (`CommercialPricingTest`, fictional 
 
 ## 7. Policy configuration
 
-One authoritative source: `CommercialConfiguration` resolves each Markedge policy from approved, effective-dated versions, else the shipped default recorded in `config('peopleos.commercial.policy_defaults')` (the approved decisions); nothing else reads those defaults and no environment setting duplicates them (architecture test, ADR-0069).
+One authoritative source: `CommercialConfiguration` resolves each Markedge policy from approved, effective-dated versions, else the shipped default recorded in `config('humiq.commercial.policy_defaults')` (the approved decisions); nothing else reads those defaults and no environment setting duplicates them (architecture test, ADR-0069).
 
 | Policy | Key | Shipped default | Changed by |
 |---|---|---|---|
@@ -123,7 +123,7 @@ The maker cannot approve their own change in the service and in the model (prove
 
 ## 13. Hardcode audit
 
-Method: every numeric literal and every string literal resembling a rate, amount, GSTIN, PAN or SAC in `app/Domain/{Billing,Tax,Payments}`, `app/Support/{Money,Commercial}`, the platform billing pages, the billing commands and `config/peopleos.php` (comments excluded), plus currency and country literals, classified:
+Method: every numeric literal and every string literal resembling a rate, amount, GSTIN, PAN or SAC in `app/Domain/{Billing,Tax,Payments}`, `app/Support/{Money,Commercial}`, the platform billing pages, the billing commands and `config/humiq.php` (comments excluded), plus currency and country literals, classified:
 
 | Class | Findings | Action |
 |---|---|---|

@@ -9,14 +9,14 @@ organisation sees and does, and what Markedge does alongside.
    give your work e-mail address, your name and the organisation's name.
 2. **Confirm.** Open the e-mail and press **Continue**. The link works once and expires after 24 hours; start again with
    the same address for a new one.
-3. **Details.** Give the organisation's legal name, the name shown in PeopleOS, the time zone and how many employees you
+3. **Details.** Give the organisation's legal name, the name shown in HumIQ, the time zone and how many employees you
    plan to manage. Accept the Terms of Service and Privacy Notice (the versions are shown), and confirm that you may
    register the organisation.
 4. **Approval.** Markedge reviews registrations (the default). You receive an e-mail when it is decided.
 5. **Activation.** When your organisation is ready you receive an e-mail to choose your password. That link works once;
    ask for a new one from your registration page if it expired.
 
-One e-mail address signs in to one organisation. If you already use PeopleOS, sign in, or register with another
+One e-mail address signs in to one organisation. If you already use HumIQ, sign in, or register with another
 address.
 
 ## 2. First sign-in: Getting started
@@ -26,7 +26,7 @@ address.
 | State | Meaning |
 |---|---|
 | Your account | Active once you chose your password |
-| Organisation in PeopleOS | Provisioned and isolated; `Trial` or `Active` |
+| Organisation in HumIQ | Provisioned and isolated; `Trial` or `Active` |
 | Organisation set-up | How many set-up steps are done |
 | Subscription | Your trial and its end date, or "Not started" (Markedge agrees it with you). Your plan's employee limit |
 | Payroll and statutory calculations | Not active until someone has the Payroll Admin role and the statutory rules are verified by Markedge |
@@ -62,5 +62,5 @@ switching on MFA for administrators in **Settings → Security**.
 - **Approve or reject** the application (`signup-operations.md`).
 - **Offers without a trial:** start the agreed subscription on Platform → Subscriptions.
 - **Statutory verification:** payroll stays closed for statutory calculations until Markedge has verified the rules
-  (`peopleos:readiness`).
+  (`humiq:readiness`).
 - **Trial ending:** the subscription lifecycle (SaaS.6) applies; there is no automatic conversion to paid.

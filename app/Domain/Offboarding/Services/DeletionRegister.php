@@ -17,7 +17,7 @@ use Throwable;
  *
  * A deletion's certificate lives in `tenant_deletions`, so a database restored to a point before the deletion loses
  * the deletion and its proof together. The register keeps one entry per completed deletion: the signed certificate,
- * written once, on its own disk (`peopleos.offboarding.register_disk`, separately backed up in production).
+ * written once, on its own disk (`humiq.offboarding.register_disk`, separately backed up in production).
  * `DeletionReconciliation` compares it with the database after a restore.
  *
  * An entry is evidence only when its certificate hashes to the recorded SHA-256 and carries a valid signature (the
@@ -25,7 +25,7 @@ use Throwable;
  */
 final class DeletionRegister
 {
-    public const FORMAT = 'peopleos-deletion-register/1';
+    public const FORMAT = 'humiq-deletion-register/1';
 
     public const DIRECTORY = 'deletion-register';
 
@@ -33,7 +33,7 @@ final class DeletionRegister
 
     public function disk(): Filesystem
     {
-        return Storage::disk((string) (config('peopleos.offboarding.register_disk') ?: 'local'));
+        return Storage::disk((string) (config('humiq.offboarding.register_disk') ?: 'local'));
     }
 
     public static function pathOf(string $reference): string

@@ -55,13 +55,13 @@ class ExitsDataset extends Dataset
             'reason_for_leaving' => ['label' => 'Reason (exit interview)', 'type' => 'string', 'value' => fn ($c) => $c->interview?->reason_for_leaving],
             // HROne setup parity CA-3: the separation reason from the master, its kind, and why rehire is barred.
             'separation_reason' => ['label' => 'Separation reason', 'type' => 'string', 'value' => fn ($c) => $c->separationReason?->name],
-            'separation_kind' => ['label' => 'Voluntary / involuntary', 'type' => 'string', 'value' => fn ($c) => $c->separationReason?->separation_kind ? config('peopleos.people.separation_kinds.'.$c->separationReason->separation_kind) : null],
+            'separation_kind' => ['label' => 'Voluntary / involuntary', 'type' => 'string', 'value' => fn ($c) => $c->separationReason?->separation_kind ? config('humiq.people.separation_kinds.'.$c->separationReason->separation_kind) : null],
             'rehire_block_reason' => ['label' => 'Not eligible for rehire because', 'type' => 'string', 'value' => fn ($c) => $c->rehireBlockReason?->name],
             'rehire_eligible' => ['label' => 'Rehire eligible', 'type' => 'boolean', 'value' => fn ($c) => (bool) $c->is_rehire_eligible],
             // HROne parity WO-11 (§23.6.1 #17–18, §23.6.2 #4): the approver's reason kept apart from the employee's, notice
             // relaxation and shortfall, the settlement month and the latest withdrawal request (free-text remarks stay on the case).
             'approver_separation_reason' => ['label' => 'Approver\'s separation reason', 'type' => 'string', 'value' => fn ($c) => $c->approverReason?->name],
-            'approver_separation_kind' => ['label' => 'Approver: voluntary / involuntary', 'type' => 'string', 'value' => fn ($c) => $c->approverReason?->separation_kind ? config('peopleos.people.separation_kinds.'.$c->approverReason->separation_kind) : null],
+            'approver_separation_kind' => ['label' => 'Approver: voluntary / involuntary', 'type' => 'string', 'value' => fn ($c) => $c->approverReason?->separation_kind ? config('humiq.people.separation_kinds.'.$c->approverReason->separation_kind) : null],
             'resignation_accepted_on' => ['label' => 'Resignation accepted on', 'type' => 'date', 'value' => fn ($c) => $c->resignation_accepted_at],
             'notice_relaxation_days' => ['label' => 'Notice relaxation (days)', 'type' => 'number', 'value' => fn ($c) => (int) ($c->getAttributes()['notice_relaxation_days'] ?? 0)],
             'notice_shortfall_days' => ['label' => 'Notice shortfall (days)', 'type' => 'number', 'value' => fn ($c) => NoticeShortfall::for($c)['shortfall_days'] ?? null],

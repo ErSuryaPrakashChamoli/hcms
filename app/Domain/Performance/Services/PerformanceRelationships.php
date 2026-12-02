@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
 /**
  * Phase 7: the one place that answers "whose performance does this manager manage?". It uses the
  * reporting-relationship architecture (primary, functional, dotted, matrix…) filtered to the types
- * configured in `peopleos.performance.manager_relationship_types`, effective today — never a
+ * configured in `humiq.performance.manager_relationship_types`, effective today — never a
  * `manager_id = me` shortcut, and never mentors, buddies or project leads unless configured.
  */
 final class PerformanceRelationships
@@ -20,7 +20,7 @@ final class PerformanceRelationships
     /** @return list<string> */
     public function managerTypes(): array
     {
-        return config('peopleos.performance.manager_relationship_types', ['line']);
+        return config('humiq.performance.manager_relationship_types', ['line']);
     }
 
     /** @return Collection<int, int> employee ids */

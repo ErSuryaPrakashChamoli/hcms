@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 
 class DeliverWebhooks extends Command
 {
-    protected $signature = 'peopleos:webhooks:deliver {--tenant=}';
+    protected $signature = 'humiq:webhooks:deliver {--tenant=}';
 
     protected $description = 'Attempt pending webhook deliveries (with retries and backoff)';
 

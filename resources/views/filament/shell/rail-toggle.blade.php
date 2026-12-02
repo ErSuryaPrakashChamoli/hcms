@@ -1,5 +1,5 @@
 {{-- The rail's handle (desktop), on the brand block's edge: keeps the menu open or folds it to icons. While folded,
-     resting the mouse on the rail opens it over the page until the mouse leaves (posRail in resources/js/peopleos.js). --}}
+     resting the mouse on the rail opens it over the page until the mouse leaves (posRail in resources/js/humiq.js). --}}
 <button
     type="button"
     class="pos-rail-toggle"

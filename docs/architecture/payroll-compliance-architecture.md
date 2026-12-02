@@ -1,6 +1,6 @@
 # Payroll Compliance Architecture (Phase 5)
 
-For: engineers extending PeopleOS payroll and statutory compliance.
+For: engineers extending HumIQ payroll and statutory compliance.
 
 ## 1. Layers
 
@@ -60,8 +60,8 @@ enforces it; an approved run can now be reopened to draft for that).
 - `StatutoryPayrollSource` is the only reader of payroll for statutory outputs; it reads finalized
   or paid runs only and never writes payroll.
 - `ComplianceReadiness` evaluates the production gate per return.
-- Register a new type in `peopleos.compliance.return_types` with its generator, and its export
-  layout in `peopleos.compliance.formats` with a verification status.
+- Register a new type in `humiq.compliance.return_types` with its generator, and its export
+  layout in `humiq.compliance.formats` with a verification status.
 
 ## 4. Invariants (tested)
 
@@ -98,7 +98,7 @@ Phase 5: mid-month establishment transfers are attributed to the establishment o
 ESI coverage continuity across a contribution period is detected, not applied; EPS eligibility, the
 EPF 10% option and the ESI disability limit and daily-wage exemption are not modelled; export
 layouts and the Form No. 138 schema are unverified; payments, challans and portal filing stay
-outside PeopleOS.
+outside HumIQ.
 
 ## 7. Phase 6
 

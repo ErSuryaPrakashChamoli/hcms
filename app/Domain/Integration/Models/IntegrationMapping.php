@@ -10,10 +10,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Phase 14 (ADR-0014 addendum): an external system's value for an organisation dimension (company,
- * location, department, grade, …) mapped to the PeopleOS record. External values are opaque strings;
- * when no mapping exists the PeopleOS code is the default mapping.
+ * location, department, grade, …) mapped to the HumIQ record. External values are opaque strings;
+ * when no mapping exists the HumIQ code is the default mapping.
  */
-#[Fillable(['tenant_id', 'integration_system_id', 'dimension', 'external_value', 'peopleos_type', 'peopleos_id', 'status'])]
+#[Fillable(['tenant_id', 'integration_system_id', 'dimension', 'external_value', 'humiq_type', 'humiq_id', 'status'])]
 class IntegrationMapping extends Model
 {
     use Auditable, BelongsToTenant;
@@ -22,7 +22,7 @@ class IntegrationMapping extends Model
 
     protected function casts(): array
     {
-        return ['peopleos_id' => 'integer'];
+        return ['humiq_id' => 'integer'];
     }
 
     public function auditModule(): string

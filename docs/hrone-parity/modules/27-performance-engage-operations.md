@@ -1,4 +1,4 @@
-# HROne vs PeopleOS — 27 Performance and Engage operations (HR Desk → Performance / Engage), field by field
+# HROne vs HumIQ — 27 Performance and Engage operations (HR Desk → Performance / Engage), field by field
 
 Prepared 2026-10-29, analysis only (no code, no tests, no HROne access). Recruitment is out of scope (separate RMS):
 "Candidate engagement" rows are N-A. Package prefix: **GO-**.
@@ -108,7 +108,7 @@ Home card with "Donate now") closes §27.8.9: see "GO-18 Fundraiser campaigns". 
   (shared register chrome §23.1 WO-1 / WO-2, letter registers §23.7.1 WO-13, import wizard §23.10.0 WO-17),
   `setup/12-performance-engage.md` (§12.0–§12.17, §13.0–§13.8) and `setup/13-setup-reverification.md` (PF-1 … PF-11,
   SV-11, SV-12).
-- PeopleOS, checked in code: domains `Performance` (models `PerformanceCycle`, `Appraisal`, `AppraisalReview`,
+- HumIQ, checked in code: domains `Performance` (models `PerformanceCycle`, `Appraisal`, `AppraisalReview`,
   `AppraisalRating`, `CalibrationSession`, `CalibrationAdjustment`, `Goal`, `KeyResult`, `GoalPlan`, `GoalCheckIn`,
   `GoalTemplate(Item)`, `Kra`, `KpiRatingFormula`, `PerformanceUnit`, `PerformanceLookup`, `PerformanceCheckIn`,
   `OneOnOne`, `OneOnOneFeedback`, `FeedbackEntry`, `ImprovementPlan`, `ImprovementPlanCheckpoint`, `Initiative`,
@@ -132,9 +132,9 @@ Home card with "Donate now") closes §27.8.9: see "GO-18 Fundraiser campaigns". 
   `SurveyResults`, `HappinessIndex`, `AnnouncementsFeed`, `Home`, `Approvals`, `TaskInbox`, `MyTeam`, `RecentUploads`,
   `ReportLibraryPage`; support classes `PerformanceActions`, `RecognitionActions`, `RewardPointActions`,
   `EngagementActions`; Approval Center source `PerformanceApprovalSource` (kinds `goal_plan`, `pip`, `pip_evaluation`);
-  experience task sources (`config/peopleos.php` → `experience.task_sources`); upload types (`ImportTypes`,
+  experience task sources (`config/humiq.php` → `experience.task_sources`); upload types (`ImportTypes`,
   `RowImportTypes`: none for performance or engage); analytics datasets `performance`, `goals`, `improvement_plans`,
-  `initiatives`, `badges_ledger`, `reward_points_ledger`, `happiness_index`, `letters`; `config/peopleos.php`
+  `initiatives`, `badges_ledger`, `reward_points_ledger`, `happiness_index`, `letters`; `config/humiq.php`
   (permissions `performance.*`, `engagement.*`, `communication.*`, `recognition.*`, `wall.*`; `performance.stages`,
   `goal_levels`, `goal_statuses`, `appraisal_statuses`, `pip_statuses`, `initiative_statuses`, `review_types`;
   `communication.types`; `engagement.survey_types`, `question_types`, `anonymity_modes`, `response_rules`); docs
@@ -143,7 +143,7 @@ Home card with "Donate now") closes §27.8.9: see "GO-18 Fundraiser campaigns". 
 
 ---
 
-## 0. PeopleOS building blocks this matrix relies on
+## 0. HumIQ building blocks this matrix relies on
 
 | Building block | Where | HROne counterpart |
 |---|---|---|
@@ -204,7 +204,7 @@ Every page is the HR Desk register shell rated in matrix 23 §23.1 (title, Recor
 the two panels; the shared rows (pasted employee codes, organisation filters, saved filters, bulk framework) are not
 repeated and close with WO-1 / WO-2.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Rail "Performance" panel: Goals (Employee goals, Company goal, Goal requests), Reviews, Continuous feedback, Performance improvement, Performance letters, Reports, Performance Setup; collapse arrows | One home for every performance register | Navigation group "Performance": Cycles, Appraisals, Calibration board, 9-box, Calibration sessions, Goals, Goal templates, KRA library, One-on-ones, Feedback, Check-ins, Improvement plans, Initiatives, Analytics, masters; no goal-sheet, review-request, 360 or performance-letter entry | PARTIAL → built (GO-1: Performance desk (own rail area) in HROne's order — Goals · Reviews · Continuous feedback · Performance improvement · Performance letters · Reports · Setup — with Goal sheets, Goal requests, Review requests, PIP evaluations and the three letter registers as views) | GO-1: navigation cluster in HROne's order with preset entries (goal sheets, goal requests, review requests, PIP / evaluation / performance letters as filtered Letters) |
 | 2 | Rail "Engage" panel: HR handbook, Announcement, Events, Polls, Survey, Badges, Reward points, Candidate engagement, Reports, Engage Setup | One home for engagement registers | Groups "Communication" (Announcements, Audiences), "Engagement" (Surveys, Campaigns, Badges, Recognition, Reward points, Social wall, Mission & values, Mood reasons, Happiness index, Employee feedback) and knowledge-base articles; no events, polls | PARTIAL → built (GO-1: Engage desk (own rail area) over the existing handbook, announcement, survey, recognition, wall and listening registers; events (GO-15) and polls (GO-16) add their entries when built) → built (GO-15: an "Events" section on the Engage desk) | GO-1 cluster; events GO-15, polls GO-16 |
@@ -227,7 +227,7 @@ repeated and close with WO-1 / WO-2.
 
 ### 27.2.1 Employee goals (`/app/processes/search/goal/search`, `goals_680`; `app-goal-search` → `app-goal-cards`; detail `app-goal-approval-view-form`, `app-goal-creation-detail`; Search right "Goal" View / Edit; imports 65, 124)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register: one card per employee goal sheet and goal period | HR sees every sheet in one list | Goals list = one row per goal (level, title, owner, type, perspective, cycle, weight, progress, key results, due date, status); goal plans (sheet submissions) appear only as pending items in Approvals | PARTIAL → built (GO-1: Goal sheets register — one row per employee and cycle with sheet status, goals, weightage, version, latest request; "View sheet"; "Goals" opens the list on that sheet) | GO-1: "Goal sheets" view — one row per employee and cycle (sheet status from `Goals::planStatus`, goal count, total weight, latest plan), opening the goals filtered to that sheet |
 | 2 | Filter "Goal period" | Sheets of one period | Cycle filter | HAVE | Monthly goal periods inside a year: HP-8h/HP-8i in progress (HP-8i periodic goal cycles) |
@@ -255,7 +255,7 @@ repeated and close with WO-1 / WO-2.
 
 ### 27.2.2 Goal actions — Initiate goal cycle (`initiategoalcycle_987`, `app-initiate-goal-cycle`), Extend goal (`extendgoal_790`, `app-extend-goal-action`), Delete goals (`deletegoal_2129`, `app-delete-goal`), Change goal (`goaledit_852`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Initiate: "Goal policy" | Which performance policy | A cycle is its own policy (template version pinned at launch) | PARTIAL | HP-8h/HP-8i in progress (HP-8i performance policy) |
 | 2 | Initiate: "Goal cycle" `goalCycle` / `goalPeriod` | Which goal period of the year | One goal-setting stage per cycle; no periodic goal cycles | PARTIAL | HP-8h/HP-8i in progress (HP-8i goal cycles) |
@@ -270,7 +270,7 @@ repeated and close with WO-1 / WO-2.
 
 ### 27.2.3 Company goal (`/app/processes/search/createcompanygoal/search`, `createcompanygoal_998`; `app-createcompanygoal` → `app-company-goal-card`, `app-add-company-goal`, `app-add-kpi`; Search right View / Edit; imports 81, 82)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of company goals (objectives) | Organisation OKRs | Goals list, level filter company / business / department / team | HAVE | — |
 | 2 | Filter "Performance cycle" | Cycle | Cycle filter | HAVE | — |
@@ -294,7 +294,7 @@ repeated and close with WO-1 / WO-2.
 
 ### 27.2.4 Goal requests (`/app/processes/search/goal/history`, `goalhistory_640`; Search right "Goal history"; API `pms/goal/requestFlow/Search/History`; action 790 Extend goal)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of goal sheet requests (creation and change) with decisions | Audit of who submitted and who decided | `goal_plans` hold every submission and decision; pending ones in Approvals, decided ones on no screen | MISSING → built (GO-1: Goal requests register over `goal_plans` (employee, goal period, version, requested by / on, route, status, goals, weightage, decided by / on, note, approval trail); read-only) | GO-1: "Goal requests" list over `goal_plans` (employee, cycle, submitted by / at, approval route, status, decided by / at, note, snapshot) |
 | 2 | Filters goal period, status | Narrow | — | MISSING → built (GO-1: goal period, status, route, requested and decided date filters, WO-2 employee filters, preset views) | GO-1 |
@@ -307,7 +307,7 @@ repeated and close with WO-1 / WO-2.
 
 ### 27.3.1 Performance reviews (`/app/processes/search/review/search`, `performancereview_432`; `app-performance-review-search` → `app-review-cards`; detail `app-performance-view`, `app-review-approval`, `app-kra-detail`; Search right "Performance"; imports 109, 110)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register: one card per employee, performance cycle and review period | Every review in the organisation | Appraisals (cycle, code, name, manager, status, reviews done, self / manager / computed / calibrated / final rating); one per cycle, no review periods | PARTIAL | HP-8h/HP-8i in progress (HP-8i periodic reviews) |
 | 2 | Filter "Performance cycle" | Cycle | Cycle filter | HAVE | — |
@@ -326,7 +326,7 @@ repeated and close with WO-1 / WO-2.
 
 ### 27.3.2 Performance review requests (`/app/processes/search/review/history`, `performancehistory_464`; Search right "Performance history"; API `pms/review/Request/History/Admin`; import 109)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of review requests (each reviewer level's task and its state) | Track who still has to review | Reviews per appraisal on its Reviews tab; Home "Reviews to complete" for each reviewer; no organisation-wide list | PARTIAL → built (GO-1: Review requests register over `appraisal_reviews` (employee, cycle, level, reviewer, status, due, created, submitted), within the appraisal access scope and AppraisalVisibility) | GO-1: "Review requests" list over `appraisal_reviews` (employee, reviewer, type / level, status, submitted at, due = stage end), within `AppraisalVisibility` |
 | 2 | Filters performance cycle, review cycle, status, created date | Narrow | — | MISSING → built (GO-1: performance cycle, review level, status, appraisal status, created and submitted date filters; a periodic-review ("review cycle") filter belongs to HP-8i's periodic reviews) | GO-1 (review cycle with HP-8i, in progress) |
@@ -335,7 +335,7 @@ repeated and close with WO-1 / WO-2.
 
 ### 27.3.3 Review actions — Initiate review cycle (`initiatereviewcycle_988`, `app-initiate-review-cycle`), Extend review (`extendreview_791`, `app-extend-review-action`), Delete reviews (`deletereview_2130`, `app-delete-review`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Initiate: "Review policy" `reviewPolicy` | Which policy | Cycle / template version | PARTIAL | HP-8h/HP-8i in progress (HP-8i) |
 | 2 | Initiate: "Review cycle" `reviewCycle` (e.g. "Performance Policy [Sep 2026 - Sep 2026]") | Which review period | "Move to self review / manager review" advances the whole cycle | PARTIAL | HP-8h/HP-8i in progress (HP-8i review windows; manual initiation PF-7) |
@@ -345,7 +345,7 @@ repeated and close with WO-1 / WO-2.
 
 ### 27.3.4 Normalize and publish — Normalize review rating (`normalizereviewrating_1021`), Normalize performance rating (`normalizeperformancerating_1022`), Publish performance rating (`publishperformancerating_1023`); `app-normalize-rating`, `app-normalize-rating-flyer`, `app-normalize-rating-bell-curve`, `app-publish-performance-rating-flyer`
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Performance cycle" `performanceCycleId` | Cycle | Calibration board cycle picker | HAVE | — |
 | 2 | "Review cycle" `reviewPeriodId` (normalize review rating) | Normalise one periodic review | — | MISSING → built (GO-3: "Normalise review ratings" on the calibration board — a review period of HP-8i's periodic reviews, the people, a grid of review rating against normalised rating, one reason; `PeriodicReviews::normalise` keeps the reviewer's rating and the policy's roll-up reads the normalised one; performance.calibrate) | HP-8h/HP-8i in progress (HP-8i), then GO-3 per review period |
@@ -361,7 +361,7 @@ repeated and close with WO-1 / WO-2.
 
 ### 27.4.1 360 Feedbacks (`/app/processes/search/feedback360/search`, `360feedback_606`; `app-policy360-search` → `app-policy360-feedback-card`, `app-policy360-feedback-details`; `app-initiate360-feedback`; Extend 360 `app-extend-threesity-action`; APIs `threesixty/feedback/Admin/Search`, `setting/threesixty/policy`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of 360 feedback per employee and period | Multi-rater rounds | Peer, upward, skip-level and external reviews inside an appraisal (Reviews tab); no standalone rounds or list | MISSING → built (HP-8h rounds register; GO-1 desk entries "360 feedbacks" and "360 nominations") | HP-8h/HP-8i in progress (HP-8h feedback rounds); list in GO-1 once rounds exist |
 | 2 | Filters "Period", "Feedback type" | Narrow | — | MISSING | HP-8h/HP-8i in progress (HP-8h) |
@@ -373,7 +373,7 @@ repeated and close with WO-1 / WO-2.
 
 ### 27.4.2 360 Nominations (`/app/processes/search/nomination360/search`, `nomination_606`; `app-policy360-nomination-card`, `app-policy360-nomination-view-form`, `app-policy360-nomination-details`, `app-policy360-send-nomination-detail`; API `threesixty/nomination/Admin`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of nominations per employee and period | Who was nominated to give 360 | — | MISSING | HP-8h/HP-8i in progress (HP-8h `feedback_nominations`) |
 | 2 | Filters "Period", "Creation (completion) status", "Approval status" | Narrow | — | MISSING | HP-8h/HP-8i in progress (HP-8h) |
@@ -383,7 +383,7 @@ repeated and close with WO-1 / WO-2.
 
 ### 27.4.3 Initiatives (`/app/processes/search/initiative/search`, `goalsandinitiatives_2207`; `app-goals-initiatives-search` → `app-initiative-cards` → `app-my-goal-and-initiatives-flyer`, `app-initiative-details`, `app-assign-initiative`, `app-new-initiative`, `app-feedback-initiative`, `app-initiative-comments-flyer`, `app-initiative-activity-log`; API `initiative/Goals/Search/Admin`; import 115)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of employees' initiatives | HR overview | Initiatives "All" tab (HR scope): employee, title, goal, due, completion, status, assigned by, feedback given (HP-8j) | HAVE | — |
 | 2 | Card flyer "Goals and initiative" with "Period" select (the employee's goals and initiatives together) | One person's goals and actions | Initiatives and goals are separate lists | PARTIAL → built (GO-1: "Goals and initiatives" drawer on Initiatives — the employee's goals and initiatives of a chosen cycle, as the goal and initiative rules let the viewer see them) | GO-1 employee drawer (goals + initiatives of a cycle), shared with MS-14 |
@@ -400,7 +400,7 @@ repeated and close with WO-1 / WO-2.
 
 ### 27.4.4 1-on-1 Meetings (`/app/processes/search/oneonone/search`, `oneonon_635`; `app-one-on-one-search`, `app-one-on-one-detail`, `app-schedule-one`, `app-recurrence-dialog`; API `oneonone/request/Search`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of all one-on-ones | HR overview | One-on-ones list (HR in scope, hosts and participants their own) | HAVE | — |
 | 2 | Filters "Initiated by", "1-on-1 with", "Request to", status; employee search | Narrow | No filters | MISSING | GO-7 (initiated by, host, participant, status, date range) |
@@ -421,7 +421,7 @@ repeated and close with WO-1 / WO-2.
 
 ### 27.5.1 PIP (`/app/processes/search/pip/search`, `pip_955`; `app-pip-search` → `app-pip-cards`, `app-pip-request-flyer` → `app-pip-request`; approval `app-pip-approval-details`; global action "Add PIP")
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of PIPs | HR overview | Improvement plans: employee, manager, start, end, reasons, objectives, status, open checkpoints, outcome | HAVE | — |
 | 2 | Filter "Status" | Narrow | Status filter | HAVE | — |
@@ -440,7 +440,7 @@ repeated and close with WO-1 / WO-2.
 
 ### 27.5.2 PIP evaluations (`/app/processes/search/pipevaluation/search`, `pip_975`; `app-pip-evaluation-search` → `app-pip-eval-card`, `app-pip-eval-details`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of PIPs at or after evaluation | Outcomes to decide / decided | Improvement plans with status filter (outcome waiting, completed, unsuccessful, extended) | PARTIAL → built (GO-1: "PIP evaluations" view of the plan register (and "Evaluation due")) | GO-1 preset "PIP evaluations" |
 | 2 | Filters Status, "Evaluation Status", Approval / Request / Pip end date | Narrow | Status only | PARTIAL → built (GO-1: "Evaluation status" filter (due, waiting for approval, improved, no improvement, extended, closed) with the request / approval / end date ranges) | GO-1 |
@@ -459,7 +459,7 @@ repeated and close with WO-1 / WO-2.
 The three registers are HROne's generic letter register (rated row by row in matrix 23 §23.7.1 / §23.7.2, WO-13) filtered
 to a performance letter type. Only what is specific to performance is rated here.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Three registers, one per letter type | A queue per performance letter | One Letters list with a type filter; types `performance`, `pip`, `pip_outcome` exist | PARTIAL → built (GO-1: Letters views "Performance letters", "PIP letters", "PIP evaluation letters" and their desk entries; the rest of the letter register stays WO-13) | WO-13 per-type presets (navigation entries with the type filter) |
 | 2 | PIP letters and PIP evaluation letters assigned by the process | Letter waiting after PIP start / outcome | PIP policy drafts the PIP letter on activation and the outcome letter on close (HP-8f) | HAVE | — |
@@ -478,7 +478,7 @@ to a performance letter type. Only what is specific to performance is rated here
 Matrix 21 has no row for this tab (its §21.1 covers `/app/analytics/*` only) and matrix 20 §20.3.3 rows 6–8 sent the team
 version here.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Select performance cycle" | Cycle | Goals list cycle filter; no goal dashboard | PARTIAL | GO-6: "Goal dashboard" page (HR scope; managers their team) |
 | 2 | "Processes (n)" filter, Select all / Clear all, APPLY | Which goal processes (company / team / individual *(inferred)*) | Level filter on the list | PARTIAL | GO-6 |
@@ -499,7 +499,7 @@ version here.
 
 ### 27.8.1 HR handbook (`/app/processes/search/policy/search`, `policy_189`; `app-policy-search` → `app-policy-card`, `app-create-policy` (Details · Applicability · Advance applicability · Review), `app-create-policy-step1`, `app-create-policy-review`, `app-hr-handbook-policy`; Search rights Update / View / Unpublish; action "Add HR handbook")
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of handbooks (cards) | HR's handbook list | Articles (title, category, published version, acknowledgement, mandatory reading, status, reads / acknowledged of audience, published at) | HAVE | — |
 | 2 | "Search keyword" | Find | Title search | HAVE | — |
@@ -522,7 +522,7 @@ version here.
 
 ### 27.8.2 Announcement (`/app/processes/search/announcement/search`, `announcement_188`; route `/app/processes/engage/announcement` → `app-hr-announcement`; `app-announcement-card`, `app-announcement` (Details · Frequency · Applicability · Advance Applicability · Review), `app-announce-step1`, `-step2`, `-step-teams`, `-step-review`, `app-announce-preview`; Search rights Update / View / Unpublish; action "Add announcement")
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of announcements (cards; "NO ANNOUNCEMENT") | HR's announcements | Announcements: title, type, priority, audience, acknowledgement, status, sent / failed / read / ack of audience, publish / expiry | HAVE | — |
 | 2 | Filters Status, Frequency, Created on, Published on | Narrow | Status and type filters | PARTIAL | GO-12: created / published date ranges; frequency once recurrence exists |
@@ -548,10 +548,10 @@ version here.
 
 ### 27.8.3 Events (`/app/processes/search/events/search`, `events_2277`; `app-event-search` → `app-events-card`, `app-events-preview`, `app-events-management` (Details · Frequency · Rewards & feedback · Applicability · Review), `app-event-details`, `app-event-frequency`, `app-event-reward`, `app-events-applicability`; inbox `app-events`, `app-events-feedback-template`; Search rights View / Unpublish / Update; import 139; action "Add event")
 
-PeopleOS has no engage events (Gap Register EN-06). Learning's training sessions (sessions, attendees, attendance) are the
+HumIQ has no engage events (Gap Register EN-06). Learning's training sessions (sessions, attendees, attendance) are the
 closest pattern but serve courses only.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of events | HR's events | — | MISSING → built (GO-15: Engagement → Events register `CompanyEventResource`, `/admin/events`) | GO-15 |
 | 2 | Filters Status, Event timeline, Type of event, Type of sub event | Narrow | — | MISSING → built (GO-15: filters Status, Event timeline (upcoming / ongoing / past), Type of event, Type of sub event) | GO-15 |
@@ -580,7 +580,7 @@ closest pattern but serve courses only.
 The employee side (vote, results, export, unpublish) is matrix 22 §22.14.15 (MS-15: polls as survey kind `poll`). Rows
 here are the HR register and the authoring and approval of polls.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of polls (raised by employees or HR) with workflow flyer | HR overview and approvals | — | MISSING | GO-16 (HR list of polls over the survey kind `poll`) |
 | 2 | Filters "Poll Status", "Poll Type" | Narrow | — | MISSING | GO-16 |
@@ -598,7 +598,7 @@ here are the HR register and the authoring and approval of polls.
 
 ### 27.8.5 Survey (`/app/processes/search/pulsesurvey/search`, `pulsesurvey_583`; `app-pulse-survey-search` → `app-pulse-survey-card`, `app-pulse-survey` (Details · Applicability · Advance applicability · Frequency · Review), `app-ps-details`, `app-ps-frequency`, `app-ps-preview`; inbox `app-survey-approval`, `app-survey-detail`, `app-pulse-rating-popup`; Search rights View / Update / Unpublish; action "Add survey")
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of surveys and pulses | HR overview | Surveys (code, name, type, latest version, anonymity, closes) + versions | HAVE | — |
 | 2 | Search "by name or code or designation or email" (creator) | Find by author | Search on survey code and name | PARTIAL | GO-14 author filter |
@@ -624,7 +624,7 @@ here are the HR register and the authoring and approval of polls.
 
 ### 27.8.6 Badges (`/app/processes/search/badges/search`, `badges_434`; `app-badges-points-search` → `app-badges`, `app-custom-badges`; APIs `engage/globalSearch/Badges`, `Engage/Badge/Setting/1`; import 100; Search right View)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | HR register of badges given | Ledger of recognition | Recognition list (HR in scope, private and withdrawn included) | HAVE | — |
 | 2 | Search employee | Find | Search on the badge name only; receiver shown with code | PARTIAL | WO-2 |
@@ -642,7 +642,7 @@ here are the HR register and the authoring and approval of polls.
 
 ### 27.8.7 Reward points (`/app/processes/search/points/search`, `rewardpoints_435`; `app-points`, `app-rewards-credit-ledger`, `app-transfer-reward-points`; API `engage/globalSearch/RewardPoints`; import 169; Search right View)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register: one card per employee with Received, Given, Last reward date (and the employee's organisation line) | Points per person | Ledger list per entry (date, employee, wallet, kind, points, counterpart, note, amount); HR sees the budget balance in the header | PARTIAL | GO-17: per-employee summary (received, given, redeemed, balance, last award date) |
 | 2 | Search / filters (period, received by / given by) | Narrow | Wallet, kind, unpaid-redemption filters | PARTIAL | GO-17 employee and period filters |
@@ -655,7 +655,7 @@ here are the HR register and the authoring and approval of polls.
 
 ### 27.8.8 Candidate engagement (`/app/processes/search/candidateengagement/search`, `candidateengagement_729`; `app-candidate-engagement` → `app-candidate-engagement-card`, `app-candidate-engage-flyer`; API `Engage/Candidate/EventType`: "Upcoming join created date", "Upcoming join expected date")
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register (card Type, Subject, On; filters Status, Frequency, Created on, Published on; ⋮ View) | Candidate mailers | — | N-A (recruitment, separate RMS) | Pre-joining messages to upcoming joiners are matrix 23 §23.3.1 (WO-4) |
 | 2 | Wizard Details · Frequency · Applicability · Advance Applicability · Review; Edit, Inactivate, Preview | Author a candidate mailer | — | N-A (recruitment, separate RMS) | — |
@@ -663,7 +663,7 @@ here are the HR register and the authoring and approval of polls.
 
 ### 27.8.9 Fundraiser campaign (action "Initiate fundraise", `fundraisercampaign_767`; `app-fundraiser-campaign-search` → `app-create-fundraiser-campaign`; wall card `app-fcc-fundraiser`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Campaign name `campaignName`, Purpose `campaignPurpose` | Describe the cause | — (Gap Register EN-11) | MISSING → built (GO-18: "Start a fundraiser" wizard step Cause — campaign name, purpose, beneficiary; `fundraiser_campaigns`, a draft until opened, only drafts change) | GO-18 |
 | 2 | Start date `fromDate`, End date `toDate` | Window | — | MISSING → built (GO-18: start / end date; pledges only inside the window on the tenant clock, not opened once the end has passed) | GO-18 |
@@ -705,10 +705,10 @@ Index only (not counted): each action is rated in the section that holds its dia
 
 ## 27.10 Imports — HR Desk → Imports → Performance [9] / Engage [3] and Team → Imports → Performance [6]
 
-The import wizard, logs and approval are matrix 23 §23.10.0 (WO-17). PeopleOS has no performance or engage upload type
+The import wizard, logs and approval are matrix 23 §23.10.0 (WO-17). HumIQ has no performance or engage upload type
 (`ImportTypes`, `RowImportTypes` cover workforce, time office and payroll only).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | OKR total achievement | Achievement values for many KPIs (check-ins) | Check-ins one goal at a time | MISSING | GO-10: row upload → `Goals::checkIn` per row (employee code, cycle, goal / key result, value, date, note) |
 | 2 | OKR final achievement | Year-end achievement per goal (PF-10) | — | MISSING → GO-4 part built (final achievement = the actual one entered with a reason while D-GO7's setting is on, else the system's; the upload stays GO-10) | GO-10 with GO-4's final achievement (override with reason) |
@@ -728,11 +728,11 @@ The import wizard, logs and approval are matrix 23 §23.10.0 (WO-17). PeopleOS h
 
 ## 27.11 Inbox Insights → Performance [18] and Engage [8]
 
-The Inbox Insights page itself is matrix 21 §21.3 (AN-30). Each row rates whether PeopleOS has the **task kind** AN-30
+The Inbox Insights page itself is matrix 21 §21.3 (AN-30). Each row rates whether HumIQ has the **task kind** AN-30
 would count (as matrices 23 and 24): HAVE = the kind exists and reaches its decision maker; PARTIAL = only as a
 notification, a Home card or on its own screen; MISSING = no such task.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Send 360 nomination | Employee / manager nominates reviewers | — | MISSING | HP-8h/HP-8i in progress (HP-8h) |
 | 2 | Initiate review | Role starts a review period (manual initiation) | — | MISSING | HP-8h/HP-8i in progress (HP-8i, PF-7) |
@@ -765,7 +765,7 @@ notification, a Home card or on its own screen; MISSING = no such task.
 
 ## 27.12 Analytics — HR Desk → Analytics → Performance [2], Team → Analytics → Performance [2] and Analytics → Dashboards (Performance, Performance 9 box, Engage, Survey, Happiness index, Pulse)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Review bell curve | Distribution of periodic review ratings | — | MISSING | HP-8h/HP-8i in progress (HP-8i), then the board per review period |
 | 2 | Performance bell curve | Distribution of final ratings against targets | Calibration board: target vs actual per level, gaps, tolerance (HP-8g); template `rating_distribution` | HAVE | — |
@@ -781,7 +781,7 @@ notification, a Home card or on its own screen; MISSING = no such task.
 
 ## 27.13 Reports — HR Desk → Reports → Performance [23] / Engage [12], the panels' "Reports" pages and Team → Reports → Performance [21] / Engage [8]
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | HR Desk → Reports → Performance [23] (1 on 1 details … Continuous feedback report) | Performance report catalogue | Rated report by report in matrix 21 §21.2.2 "Performance (24)": today 6 HAVE (goal details, PIP request, generated letters, review rating, summary, and Initiative details since HP-8j), 16 PARTIAL, 2 MISSING (360 nomination status — HP-8h in progress; digital signature status — SV-17) | PARTIAL | AN-27 datasets (matrix 21); no report is missing from matrix 21 |
 | 2 | HR Desk → Reports → Engage [12] | Engage report catalogue | Matrix 21 §21.2.2 "Engage (12)": 3 HAVE, 6 PARTIAL, 3 MISSING (event attendance, event details, poll detail) | PARTIAL → built (GO-15: dataset `event_participants`, templates "Event details" and "Event attendance"; poll detail stays GO-16) | AN-22; events GO-15; polls GO-16 |
@@ -794,7 +794,7 @@ notification, a Home card or on its own screen; MISSING = no such task.
 
 ## 27.14 Team → People → Action → Performance (7 rights) / Engage (1 right) and Team profile → Performance (11 rights) / Engage (1 right)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Team action "Goal edit" | Manager changes a member's goals | Managers create and change their reports' goals; a mapped sheet is owned by the manager (owner decision 2026-10-29) | HAVE | — |
 | 2 | Team action "Pip" | Manager opens a PIP | Managers open plans for their reports (`performance.team`), approval per PIP policy | HAVE | — |
@@ -810,7 +810,7 @@ notification, a Home card or on its own screen; MISSING = no such task.
 
 ## 27.15 Smart search → Performance (2 rights)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "View top performers (last performance review)" | Ranked list from search | `performance` dataset (final rating); principle: no rankings | MISSING | Owner decision "ranked performer lists" already open with matrix 21 §21.1.8 rows 9–10 (reused, not re-raised); if accepted, a search answer over the AN-9 table |
 | 2 | "View bottom performers (last performance review)" | Ranked list from search | As row 1; PIP candidates flow through the PIP policy | MISSING | As row 1 |
@@ -822,7 +822,7 @@ notification, a Home card or on its own screen; MISSING = no such task.
 The wall itself (feed, wall of fame, celebrations, mood, mission) is rated in matrix 20 §20.4.2; these rows rate the
 grantable wall rights and the engage cards matrix 20 sent here.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Engage → "Badge" (give a badge from the wall) | Recognise from the wall | Give a badge on Recognition (Me); badges post to the wall | PARTIAL | GO-20: "Give a badge" / "Give points" buttons on the wall page and Home wall card |
 | 2 | Engage → "Points" | Give points from the wall | Give points on Reward points (Me); posts to the wall | PARTIAL | GO-20 |
@@ -929,7 +929,7 @@ when the separate clone's 360 rounds / nominations (HP-8h) and performance polic
    **HP-8i in progress**.
 4. **A running cycle cannot be changed for some people** (§27.2.2 #3–9, §27.3.3 #3–5, §27.4.1 #6) — built (GO-2): no adding joiners or
    chosen employees after launch, no extension of the goal / review / 360 windows (stage dates are frozen), no withdrawal
-   (HROne deletes; PeopleOS's answer waits on the HP-8k decision or GO-2's "withdraw").
+   (HROne deletes; HumIQ's answer waits on the HP-8k decision or GO-2's "withdraw").
 5. **No performance or engage uploads** (§27.10, 13 rows; import buttons in §27.1 #7): goals, goal bank, achievements, final
    achievement, initiatives, PIPs, normalised ratings, badges, rewards, event attendance.
 6. **Thin performance registers** (§27.2.1 #1, #3, #5, #7; §27.2.4; §27.3.1 #5, #7; §27.3.2; §27.5.1 #3, #5–6; §27.5.2
@@ -979,35 +979,35 @@ benchmark** (§27.8.5 #9), matrix 22 **D-MS6** voucher vendor (§27.8.7 #5, #8),
 ## Build packages (ordered)
 
 Prefix **GO-**. Every package is additive and keeps today's defaults; bulk actions call the existing services per record
-(authorised and audited one by one, result summary); new settings in `config/peopleos.php` → `settings` with rows in
-`config/peopleos_setup.php` (Performance / Engage), new permissions in `config/peopleos.php` then
-`php artisan peopleos:sync-permissions`; new tables are tenant-owned (`BelongsToTenant` + `Auditable`), classified in
+(authorised and audited one by one, result summary); new settings in `config/humiq.php` → `settings` with rows in
+`config/humiq_setup.php` (Performance / Engage), new permissions in `config/humiq.php` then
+`php artisan humiq:sync-permissions`; new tables are tenant-owned (`BelongsToTenant` + `Auditable`), classified in
 `DataInventory`, guarded by policies wired in `ParityServiceProvider`; each package closes with Pest coverage in
 `tests/Feature/HroneParity/` and an update of `docs/architecture/hrone-parity.md` and the Gap Register. Packages that
 depend on HP-8h / HP-8i build on top of the clone's work once it lands.
 
 | # | Package | Scope (rows it closes) | Files likely touched | Depends on | Size (S/M/L) |
 |---|---|---|---|---|---|
-| 1 | **GO-1 Performance desk and register depth** — navigation cluster in HROne's order (goal sheets, goal requests, reviews, review requests, 360 after HP-8h, initiatives, one-on-ones, PIP, PIP evaluations, performance letters as Letters presets); "Goal sheets" view (employee × cycle, sheet status incl. not created, approval link, competencies with weights); "Goal requests" list over `goal_plans`; "Review requests" list over `appraisal_reviews` within `AppraisalVisibility` with bulk "Remind reviewers"; HR "Reopen review" (D-GO1); appraisal created-date filter; PIP request / approval / end-date filters, requested / approved by-and-at columns, "PIP evaluations" preset; employee drawer with goals and initiatives of a cycle | §27.1 #1, 2, 8, 9; §27.2.1 #1, 3, 7, 10; §27.2.4 #1–3; §27.3.1 #5, 7; §27.3.2 #1–3; §27.4.3 #2; §27.5.1 #3, 5, 6; §27.5.2 #1–3 (and the register for §27.4.1 #1 after HP-8h) | navigation cluster class, `app/Filament/Pages/GoalSheets.php` (new), `app/Filament/Resources/GoalPlans/*` and `AppraisalReviews/*` (new, read-only), `AppraisalResource`, `ImprovementPlanResource`, `InitiativeResource`, `Appraisals` (`reopenReview`), `config/peopleos.php`, `config/peopleos_setup.php` | WO-1, WO-2 (matrix 23); D-GO1 for reopen | M |
-| 2 | **GO-2 Cycle population, windows and withdrawal** — "Add employees to cycle" (named, organisation unit, pasted codes: appraisal, current-stage reviews, mapped goal sheet); window extensions per stage for everyone or chosen people (`performance_window_extensions`, reason, audited) read by goal-period checks, reminders and due labels (shared with HP-8h's 360 window); "Withdraw from cycle" (non-finalized appraisal, open goals and pending plan cancelled with a reason; nothing deleted) as the safe alternative to HROne's deletes | §27.1 #6; §27.2.2 #3, 4, 6–9; §27.2.4 #4; §27.3.3 #3–5; §27.4.1 #6 | migration + `app/Domain/Performance/Models/PerformanceWindowExtension.php`, `app/Domain/Performance/Services/PerformanceWindows.php` (new), `Appraisals` (`addEmployees`, `withdraw`), `Goals::assertGoalPeriodOpen`, `PerformanceReminders`, `NeedsAttention`, `PerformanceCycleResource` actions, `config/peopleos.php` (appraisal status `withdrawn`), `DataInventory` | WO-2; HP-8k decision only if real deletion is wanted | M |
-| 3 | **GO-9 Performance task kinds** — My tasks sources for pending reviews of the current stage, goal sheet to create, check-in prompts (company / team / employee), published rating to acknowledge, PIP evaluation due at plan end; counted by AN-30 | §27.2.1 #21; §27.11 #5–8, 10, 14, 16 | `app/Domain/Performance/Support/{PerformanceReviewTaskSource,GoalSheetTaskSource,CheckInPromptTaskSource,AppraisalAcknowledgementTaskSource,PipEvaluationDueTaskSource}.php` (new), `config/peopleos.php` (`experience.task_sources`) | — (AN-30 reads them) | M |
-| 4 | **GO-4 Company goals and OKR depth** — owner person on organisation goals, health status on goals and check-ins (not started / on track / behind / at risk), check-in period, visibility public / private + visible-to (D-GO5), tags, linked-goals relation (children, owner, KPI, progress, unlinked on), actual vs system achievement and final achievement (D-GO7); filters and dataset columns | §27.2.1 #12; §27.2.3 #3–9, 13–15; §27.7 #4, 8, 10; §27.10 #2 (with GO-10) | migration on `goals` / `goal_check_ins`, `Goal`, `GoalCheckIn`, `Goals`, `GoalResource` (+ linked-goals relation manager), goal visibility scope / policy, `PerformanceActions::forGoal`, `GoalsDataset`, `config/peopleos.php`, `config/peopleos_setup.php` | D-GO5, D-GO7; MS-14 shares the linked-goals view | M |
+| 1 | **GO-1 Performance desk and register depth** — navigation cluster in HROne's order (goal sheets, goal requests, reviews, review requests, 360 after HP-8h, initiatives, one-on-ones, PIP, PIP evaluations, performance letters as Letters presets); "Goal sheets" view (employee × cycle, sheet status incl. not created, approval link, competencies with weights); "Goal requests" list over `goal_plans`; "Review requests" list over `appraisal_reviews` within `AppraisalVisibility` with bulk "Remind reviewers"; HR "Reopen review" (D-GO1); appraisal created-date filter; PIP request / approval / end-date filters, requested / approved by-and-at columns, "PIP evaluations" preset; employee drawer with goals and initiatives of a cycle | §27.1 #1, 2, 8, 9; §27.2.1 #1, 3, 7, 10; §27.2.4 #1–3; §27.3.1 #5, 7; §27.3.2 #1–3; §27.4.3 #2; §27.5.1 #3, 5, 6; §27.5.2 #1–3 (and the register for §27.4.1 #1 after HP-8h) | navigation cluster class, `app/Filament/Pages/GoalSheets.php` (new), `app/Filament/Resources/GoalPlans/*` and `AppraisalReviews/*` (new, read-only), `AppraisalResource`, `ImprovementPlanResource`, `InitiativeResource`, `Appraisals` (`reopenReview`), `config/humiq.php`, `config/humiq_setup.php` | WO-1, WO-2 (matrix 23); D-GO1 for reopen | M |
+| 2 | **GO-2 Cycle population, windows and withdrawal** — "Add employees to cycle" (named, organisation unit, pasted codes: appraisal, current-stage reviews, mapped goal sheet); window extensions per stage for everyone or chosen people (`performance_window_extensions`, reason, audited) read by goal-period checks, reminders and due labels (shared with HP-8h's 360 window); "Withdraw from cycle" (non-finalized appraisal, open goals and pending plan cancelled with a reason; nothing deleted) as the safe alternative to HROne's deletes | §27.1 #6; §27.2.2 #3, 4, 6–9; §27.2.4 #4; §27.3.3 #3–5; §27.4.1 #6 | migration + `app/Domain/Performance/Models/PerformanceWindowExtension.php`, `app/Domain/Performance/Services/PerformanceWindows.php` (new), `Appraisals` (`addEmployees`, `withdraw`), `Goals::assertGoalPeriodOpen`, `PerformanceReminders`, `NeedsAttention`, `PerformanceCycleResource` actions, `config/humiq.php` (appraisal status `withdrawn`), `DataInventory` | WO-2; HP-8k decision only if real deletion is wanted | M |
+| 3 | **GO-9 Performance task kinds** — My tasks sources for pending reviews of the current stage, goal sheet to create, check-in prompts (company / team / employee), published rating to acknowledge, PIP evaluation due at plan end; counted by AN-30 | §27.2.1 #21; §27.11 #5–8, 10, 14, 16 | `app/Domain/Performance/Support/{PerformanceReviewTaskSource,GoalSheetTaskSource,CheckInPromptTaskSource,AppraisalAcknowledgementTaskSource,PipEvaluationDueTaskSource}.php` (new), `config/humiq.php` (`experience.task_sources`) | — (AN-30 reads them) | M |
+| 4 | **GO-4 Company goals and OKR depth** — owner person on organisation goals, health status on goals and check-ins (not started / on track / behind / at risk), check-in period, visibility public / private + visible-to (D-GO5), tags, linked-goals relation (children, owner, KPI, progress, unlinked on), actual vs system achievement and final achievement (D-GO7); filters and dataset columns | §27.2.1 #12; §27.2.3 #3–9, 13–15; §27.7 #4, 8, 10; §27.10 #2 (with GO-10) | migration on `goals` / `goal_check_ins`, `Goal`, `GoalCheckIn`, `Goals`, `GoalResource` (+ linked-goals relation manager), goal visibility scope / policy, `PerformanceActions::forGoal`, `GoalsDataset`, `config/humiq.php`, `config/humiq_setup.php` | D-GO5, D-GO7; MS-14 shares the linked-goals view | M |
 | 5 | **GO-6 Goal dashboard** — HR and team page per cycle: process, progress band, health, started / not started and people filters; goal cards; KPI drawer (achieved, KPIs mapped, linked, check-ins, activity); "Share on the wall" for completed goals (own message, optional image) | §27.2.3 #8; §27.3.1 #10; §27.7 #1–9, 11, 12 | `app/Filament/Pages/GoalDashboard.php` + view (new), `PerformanceRelationships::teamOf`, `SocialWall` (goal post with message and image), `.pos-*` panel classes | GO-4; RQ-11 (team scope, matrix 20) | M |
 | 6 | **GO-5 Goal sheet tools** — sheet versions view (goal plans in order with diffs), goal attachments, per-sheet feedback template, "Assign last approved", "Copy goals of team member", optional AI drafting (D-GO6) | §27.2.1 #5, 11, 13, 16, 19, 20; §27.2.4 #3; §27.3.1 #11 | `Goals` (`copyFromCycle`, `copyFromColleague`), migration (`goals.attachments`, `goal_plans.feedback_template_id`), `ParityFileController` (type `goal-attachment`), `GoalResource` / `ListGoals` header actions, `app/Domain/Ai` (optional) | GO-1; D-GO6 for AI | M |
 | 7 | **GO-3 Bulk normalisation and team distribution** — normalise grid on the calibration board (system vs normalised rating per row, one reason per batch, each row through `Appraisals::calibrate`), population by organisation filters / pasted codes; read-only team distribution for managers (small groups suppressed); review-rating normalisation per period after HP-8i | §27.1 #6; §27.3.4 #2–4; §27.12 #3 | `CalibrationBoard` (+ view), `PerformanceDistribution::compare` (team scope), `PerformanceActions` | WO-2; HP-8h/HP-8i in progress (review ratings) | M |
 | 8 | **GO-7 One-on-one depth** (with MS-13) — end time, time zone, meeting type, room / URL, structured minutes (progress, plans, challenges, other), attachments, "previous 1-on-1" link, series (weekly / monthly ≤ 3 months), register filters (initiated by, host, participant, status, dates); .ics on the invitation | §27.4.4 #2, 4–8, 11; §27.5.2 #7 (with GO-8) | migration on `one_on_ones` + `one_on_one_series`, `OneOnOne`, `OneOnOnes::schedule`, `OneOnOneResource`, notification template | Open decision "one-on-one host"; MS-13 (matrix 22) is the same work | M |
 | 9 | **GO-8 PIP and initiative links** — initiatives and one-on-ones linked to a PIP ("Add initiative", "Schedule 1-on-1" on the plan), PIP attachments, evaluation view with the last 1-on-1 and the plan's initiatives, initiative comments (append-only), "related employee" for buddy / induction initiatives | §27.4.3 #6, 10; §27.5.1 #10–12; §27.5.2 #5–7 | migrations (`initiatives.improvement_plan_id`, `initiatives.related_employee_id`, `one_on_ones.improvement_plan_id`, `improvement_plans.attachments`, `initiative_comments`), `ImprovementPlans`, `Initiatives`, `ImprovementPlanResource`, `InitiativeResource`, `DataInventory` | GO-7 (last 1-on-1) | S |
 | 10 | **GO-10 Performance uploads** — row uploads on the staged pipeline (module `performance`): goals with key results, goal library, KPI achievements (OKR total), final achievement (OKR final), initiatives, PIPs (drafts), normalised performance ratings; review ratings / normalised review ratings after HP-8i; optional team use behind `team.uploads` (off) | §27.1 #7; §27.2.1 #23; §27.2.3 #18; §27.3.1 #13; §27.4.3 #11; §27.10 #1–9, 13 | `app/Domain/Performance/Imports/*Imports.php` (new), `RowImportTypes`, `ImportTypes::MODULES`, format guides, `RecentUploads` | WO-17 (matrix 23); GO-4 (final achievement); HP-8h/HP-8i in progress (review ratings) | L |
-| 11 | **GO-12 Announcement depth and personal-date triggers** — clone, templates, `{name}` personalisation, per-announcement channels (in-app always, e-mail optional), internal CC, video link (allow-listed hosts), repeat (= MS-15) and event-based sending (joining date, confirmation, shared birthday, work anniversary; daily run, once per person), created / published date filters, "Who read" + CSV, "days since joining" rule attribute for audiences (also used by handbook and surveys) | §27.8.1 #14; §27.8.2 #2, 3, 5–7, 9, 10, 13, 14, 17, 21; §27.8.5 #12, 16 | migration on `announcements`, `Communications`, `CommunicationDelivery`, `AnnouncementResource`, new command `peopleos:communication:triggers` (scheduled, `TenantRunner`, idempotent), rule context attribute, AN-22 dataset `announcement_reads` | MS-15 (repeat); WhatsApp stays IP-07 | L |
+| 11 | **GO-12 Announcement depth and personal-date triggers** — clone, templates, `{name}` personalisation, per-announcement channels (in-app always, e-mail optional), internal CC, video link (allow-listed hosts), repeat (= MS-15) and event-based sending (joining date, confirmation, shared birthday, work anniversary; daily run, once per person), created / published date filters, "Who read" + CSV, "days since joining" rule attribute for audiences (also used by handbook and surveys) | §27.8.1 #14; §27.8.2 #2, 3, 5–7, 9, 10, 13, 14, 17, 21; §27.8.5 #12, 16 | migration on `announcements`, `Communications`, `CommunicationDelivery`, `AnnouncementResource`, new command `humiq:communication:triggers` (scheduled, `TenantRunner`, idempotent), rule context attribute, AN-22 dataset `announcement_reads` | MS-15 (repeat); WhatsApp stays IP-07 | L |
 | 12 | **GO-13 HR handbook depth** — clone, employee order, sections (name + content, table of contents), attachments, https link, link to request types ("Read the policy" on leave / regularisation / expense / travel / loan forms) | §27.8.1 #4, 5, 9–12 | migration on `articles`, `KnowledgeBase`, `ArticleResource` (+ reorder page), request forms (read-only link), `ParityFileController` (type `article-attachment`) | — | M |
 | 13 | **GO-14 Survey depth** — author / status / frequency filters and columns, question bank and culture-driver tags, end labels on rating scales, tenant-entered benchmark, copy questions from a template or earlier survey, event-based and recurring runs (new version per period), employee-view preview | §27.8.5 #2–4, 7–10, 12, 13, 17; §27.12 #9 | `Surveys`, `SurveyQuestion` (labels, benchmark), `SurveyResource` (+ Versions), `QuestionBank` reuse, trigger service from GO-12 | GO-12 (triggers); tenant pulse benchmark decision (matrix 21) | M |
-| 14 | **GO-16 Polls** (with MS-15) — survey kind `poll`, HR poll register with status / type filters, employee-raised polls with approval (D-GO8), up / down votes, notify toggle, expiry, anonymous results, wall post type `poll`, My tasks voting | §27.1 #2; §27.8.4 #1–12; §27.11 #25, 26; §27.13 #2; §27.16 #6 | `Surveys` (kind `poll`), poll resource / preset, Approval Center source or workflow trigger `engagement.poll_submitted`, `WallPost::TYPES`, `config/peopleos.php` | MS-15 (do once); D-GO8 | M |
+| 14 | **GO-16 Polls** (with MS-15) — survey kind `poll`, HR poll register with status / type filters, employee-raised polls with approval (D-GO8), up / down votes, notify toggle, expiry, anonymous results, wall post type `poll`, My tasks voting | §27.1 #2; §27.8.4 #1–12; §27.11 #25, 26; §27.13 #2; §27.16 #6 | `Surveys` (kind `poll`), poll resource / preset, Approval Center source or workflow trigger `engagement.poll_submitted`, `WallPost::TYPES`, `config/humiq.php` | MS-15 (do once); D-GO8 | M |
 | 15 | **GO-17 Recognition desk depth** — receiver / giver / status filters and Received · Given · Ledger tabs for HR, internal note on badges, suggested messages per badge, per-award "do not post on the wall" for badges and points, per-employee points summary, bulk "Redeem through payroll" | §27.8.6 #4, 6, 7, 9, 11, 12; §27.8.7 #1, 2, 5, 6 | migration (`recognitions.internal_note`, `post_to_wall`), `Recognitions`, `RewardPoints`, `RecognitionResource`, `RewardPointEntryResource`, `app/Filament/Pages/RewardPointBalances.php` (new), `SocialWall` listeners | MS-15 (shared page) | S |
 | 16 | **GO-11 Engage uploads** — badge allocation (through `Recognitions::give`, D-GO4), reward points (through `RewardPoints::adjust` from the budget), event attendance after GO-15 | §27.1 #7; §27.8.6 #13; §27.8.7 #7; §27.10 #10–12 | `app/Domain/Recognition/Imports/*` (new), `RowImportTypes`, `ImportTypes::MODULES` (`engage`) | GO-10 (module wiring), GO-15 (attendance); D-GO4 | S |
-| 17 | **GO-15 Events** — events with type / sub-type option lists, host, mandatory flag, seats, start / duration / time zone, online / offline / hybrid with location or URL, recurring sessions, audience, attachments and video link, review and publish, invitations with nominate / acknowledge (My tasks), attendance per session and CSV, cancel with reason (attendees told), attendance badges (D-GO4), skill endorsements after MS-6, pre- / post-event feedback through feedback requests, wall post and Home "Upcoming events", datasets for the event reports | §27.1 #2; §27.8.3 #1–21; §27.10 #11 (with GO-11); §27.11 #20, 23, 24; §27.13 #2, 6; §27.16 #5, 13 | new `app/Domain/Engagement/Models/{EngageEvent,EventSession,EventParticipant}.php` + migrations, `EngageEvents` service, `EngageEventResource` (form wizard), `EventInvitationTaskSource`, feedback processes `event_pre` / `event_post` in `config/peopleos.php`, option lists, `WallPost::TYPES`, Home card, datasets `event_participants`, permission `engagement.events` (sync), `DataInventory` | Audiences, FeedbackTemplates (P13), Recognition (HP-9c); MS-6 for endorsements | L |
-| 18 | **GO-19 Manager virtual teams and calibration rights** — manager-defined virtual teams (members in the manager's scope) usable as goal owner and filter (`performance.team.virtual_teams`, off); manager normalise / publish for their reports (`performance.team.calibrate`, off, D-GO2); review-rating normalisation after HP-8i | §27.14 #3–6 | migration `virtual_teams` + members, `Appraisals::calibrate` / `publish` authorisation, `CalibrationBoard` team mode, `config/peopleos.php`, `config/peopleos_setup.php` | GO-3; RQ-11 (matrix 20); D-GO2; HP-8h/HP-8i in progress | M |
-| 19 | **GO-20 Enterprise wall actions** — "Give a badge", "Give points", "Create an initiative" on the wall page and Home wall card; optional wall post when a survey opens (`engage.wall.survey_posts`, off) | §27.16 #1, 2, 7, 11 | `SocialWall` page, Home wall card view, `RecognitionActions`, `RewardPointActions`, `InitiativeResource` create action, `config/peopleos_setup.php` | — | S |
-| 20 | **GO-18 Fundraiser campaigns** — campaigns (name, purpose, dates, target, document), pledges, optional payroll deduction through a tagged payroll input (off; consent per pledge), wall card with collected vs target and "Donate now" | §27.8.9 #1–6 | new `app/Domain/Engagement/Models/{FundraiserCampaign,FundraiserPledge}.php` + migrations, `Fundraisers` service, resource, payroll input `FundraiserDeductionInput` (tag `peopleos.payroll_inputs`), wall card, `DataInventory` | D-GO3; lowest priority (Gap Register EN-11) | M |
+| 17 | **GO-15 Events** — events with type / sub-type option lists, host, mandatory flag, seats, start / duration / time zone, online / offline / hybrid with location or URL, recurring sessions, audience, attachments and video link, review and publish, invitations with nominate / acknowledge (My tasks), attendance per session and CSV, cancel with reason (attendees told), attendance badges (D-GO4), skill endorsements after MS-6, pre- / post-event feedback through feedback requests, wall post and Home "Upcoming events", datasets for the event reports | §27.1 #2; §27.8.3 #1–21; §27.10 #11 (with GO-11); §27.11 #20, 23, 24; §27.13 #2, 6; §27.16 #5, 13 | new `app/Domain/Engagement/Models/{EngageEvent,EventSession,EventParticipant}.php` + migrations, `EngageEvents` service, `EngageEventResource` (form wizard), `EventInvitationTaskSource`, feedback processes `event_pre` / `event_post` in `config/humiq.php`, option lists, `WallPost::TYPES`, Home card, datasets `event_participants`, permission `engagement.events` (sync), `DataInventory` | Audiences, FeedbackTemplates (P13), Recognition (HP-9c); MS-6 for endorsements | L |
+| 18 | **GO-19 Manager virtual teams and calibration rights** — manager-defined virtual teams (members in the manager's scope) usable as goal owner and filter (`performance.team.virtual_teams`, off); manager normalise / publish for their reports (`performance.team.calibrate`, off, D-GO2); review-rating normalisation after HP-8i | §27.14 #3–6 | migration `virtual_teams` + members, `Appraisals::calibrate` / `publish` authorisation, `CalibrationBoard` team mode, `config/humiq.php`, `config/humiq_setup.php` | GO-3; RQ-11 (matrix 20); D-GO2; HP-8h/HP-8i in progress | M |
+| 19 | **GO-20 Enterprise wall actions** — "Give a badge", "Give points", "Create an initiative" on the wall page and Home wall card; optional wall post when a survey opens (`engage.wall.survey_posts`, off) | §27.16 #1, 2, 7, 11 | `SocialWall` page, Home wall card view, `RecognitionActions`, `RewardPointActions`, `InitiativeResource` create action, `config/humiq_setup.php` | — | S |
+| 20 | **GO-18 Fundraiser campaigns** — campaigns (name, purpose, dates, target, document), pledges, optional payroll deduction through a tagged payroll input (off; consent per pledge), wall card with collected vs target and "Donate now" | §27.8.9 #1–6 | new `app/Domain/Engagement/Models/{FundraiserCampaign,FundraiserPledge}.php` + migrations, `Fundraisers` service, resource, payroll input `FundraiserDeductionInput` (tag `humiq.payroll_inputs`), wall card, `DataInventory` | D-GO3; lowest priority (Gap Register EN-11) | M |
 
 Not packaged here (owned elsewhere): 360 rounds and nominations (**HP-8h, in progress**), performance policy with
 periodic goal / review cycles, review recommendations and the performance letter at publication (**HP-8i, in progress**,

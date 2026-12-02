@@ -76,7 +76,7 @@ final class IdentityDocumentImports extends RowImports
     public function inspect(EmployeeImport $import): EmployeeImport
     {
         $this->assert($import, ['uploaded', 'inspected']);
-        $max = (int) config('peopleos.people.import_max_rows', 5000);
+        $max = (int) config('humiq.people.import_max_rows', 5000);
 
         $csv = Reader::from(Storage::disk($import->disk)->readStream($import->path));
         $csv->setHeaderOffset(0);

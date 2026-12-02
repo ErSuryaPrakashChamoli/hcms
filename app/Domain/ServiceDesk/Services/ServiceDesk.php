@@ -152,7 +152,7 @@ final class ServiceDesk
 
     /**
      * Resolve with the resolution text. HROne setup parity HD-A: a category that makes RCA mandatory needs the root cause
-     * (free text; optionally a code from peopleos.servicedesk.root_causes), checked under the request lock.
+     * (free text; optionally a code from humiq.servicedesk.root_causes), checked under the request lock.
      */
     public function resolve(Ticket $ticket, string $resolution, ?User $actor = null, ?int $articleId = null, ?int $expectedVersion = null, ?string $rootCause = null, ?string $rootCauseCode = null): Ticket
     {
@@ -160,7 +160,7 @@ final class ServiceDesk
         $this->assertWorker($actor, $ticket);
         $rootCause = filled($rootCause) ? trim($rootCause) : null;
         $rootCauseCode = filled($rootCauseCode) ? $rootCauseCode : null;
-        if ($rootCauseCode !== null && ! array_key_exists($rootCauseCode, (array) config('peopleos.servicedesk.root_causes', []))) {
+        if ($rootCauseCode !== null && ! array_key_exists($rootCauseCode, (array) config('humiq.servicedesk.root_causes', []))) {
             throw new ServiceDeskRuleViolation('Unknown root cause.');
         }
         $instance = null;

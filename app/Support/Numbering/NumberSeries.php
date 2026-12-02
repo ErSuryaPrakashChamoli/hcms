@@ -16,7 +16,7 @@ use RuntimeException;
 /**
  * HROne setup parity (Forms & templates → Code series): document numbers by code type, shaped per tenant.
  *
- * - Code types (types()): config peopleos.numbering.types (loan, letter, exit case, alumni request, ticket) plus one
+ * - Code types (types()): config humiq.numbering.types (loan, letter, exit case, alumni request, ticket) plus one
  *   optional `letter.<type>` per letter type, which falls back to `letter`. Each has a built-in format, the one used
  *   before code series existed, so a tenant without series issues exactly the same numbers as before.
  * - Resolution (definition()): the active series of the company, else the active organisation-wide series (company
@@ -48,13 +48,13 @@ final class NumberSeries
     public static function types(): array
     {
         $types = [];
-        foreach ((array) config('peopleos.numbering.types', []) as $key => $type) {
+        foreach ((array) config('humiq.numbering.types', []) as $key => $type) {
             if (isset($type['prefix_from']) && filled($code = config($type['prefix_from']))) {
                 $type['prefix'] = $code.'-{YYYY}-';
             }
             $types[$key] = $type + ['suffix' => '', 'digits' => 5];
             if ($key === 'letter') {
-                foreach ((array) config('peopleos.letters.types', []) as $letterType => $label) {
+                foreach ((array) config('humiq.letters.types', []) as $letterType => $label) {
                     $types["letter.{$letterType}"] = ['label' => "{$label} letter code", 'module' => $type['module'], 'applicable_on' => $type['applicable_on'],
                         'model' => $type['model'], 'column' => $type['column'], 'fallback' => 'letter'];
                 }

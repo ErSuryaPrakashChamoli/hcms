@@ -13,7 +13,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * The first platform operator (PEOPLEOS_BOOTSTRAP_OPERATOR_EMAIL), created once. Production has no other way to create
+ * The first platform operator (HUMIQ_BOOTSTRAP_OPERATOR_EMAIL), created once. Production has no other way to create
  * one: operators are not tenant users, so no screen makes them.
  *
  * - No password is set or shown: the account gets a random one nobody knows, and is e-mailed a password-reset link.
@@ -28,30 +28,30 @@ class PlatformOperatorSeeder extends Seeder
 
     public function run(PasswordResets $resets): void
     {
-        $email = Str::lower(trim((string) config('peopleos.bootstrap.operator.email')));
+        $email = Str::lower(trim((string) config('humiq.bootstrap.operator.email')));
         if ($email === '') {
-            $this->command?->line('  Platform operator: skipped (set PEOPLEOS_BOOTSTRAP_OPERATOR_EMAIL to create the first one).');
+            $this->command?->line('  Platform operator: skipped (set HUMIQ_BOOTSTRAP_OPERATOR_EMAIL to create the first one).');
 
             return;
         }
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-            throw new RuntimeException('PEOPLEOS_BOOTSTRAP_OPERATOR_EMAIL is not a valid e-mail address.');
+            throw new RuntimeException('HUMIQ_BOOTSTRAP_OPERATOR_EMAIL is not a valid e-mail address.');
         }
         if (app()->environment('production') && PlatformReadiness::isReservedEmail($email)) {
-            throw new RuntimeException('PEOPLEOS_BOOTSTRAP_OPERATOR_EMAIL uses a reserved, undeliverable domain (.local, .test, example.*); production needs a real mailbox.');
+            throw new RuntimeException('HUMIQ_BOOTSTRAP_OPERATOR_EMAIL uses a reserved, undeliverable domain (.local, .test, example.*); production needs a real mailbox.');
         }
 
         $existing = User::query()->where('email', $email)->first();
         if ($existing !== null) {
             if (! $existing->isPlatformAdmin()) {
-                throw new RuntimeException('PEOPLEOS_BOOTSTRAP_OPERATOR_EMAIL belongs to a tenant user. A tenant account is never promoted to platform operator; choose another address.');
+                throw new RuntimeException('HUMIQ_BOOTSTRAP_OPERATOR_EMAIL belongs to a tenant user. A tenant account is never promoted to platform operator; choose another address.');
             }
             $this->command?->line('  Platform operator: already exists, unchanged.');
 
             return;
         }
 
-        $name = trim((string) config('peopleos.bootstrap.operator.name')) ?: 'Platform Operator';
+        $name = trim((string) config('humiq.bootstrap.operator.name')) ?: 'Platform Operator';
         $operator = (new User)->forceFill([
             'tenant_id' => null,
             'name' => Str::limit($name, 255, ''),

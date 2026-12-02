@@ -100,7 +100,7 @@ trait WorkforceRows
         if ($value === null || trim($value) === '') {
             return null;
         }
-        $genders = (array) config('peopleos.people.genders', []);
+        $genders = (array) config('humiq.people.genders', []);
         $code = self::codeIn($genders, $value) ?? match (mb_strtolower(trim($value))) {
             'm' => array_key_exists('male', $genders) ? 'male' : null,
             'f' => array_key_exists('female', $genders) ? 'female' : null,

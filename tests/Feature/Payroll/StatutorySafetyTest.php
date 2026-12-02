@@ -59,11 +59,11 @@ it('publishes every pack rule as DRAFT (ESI in REVIEW on official evidence) and 
         ->and(ComplianceRule::query()->where('code', 'EPF')->value('verification_status'))->toBe('draft')
         ->and(app(ComplianceRules::class)->unverified('IN')->isNotEmpty())->toBeTrue();
 
-    $this->artisan('peopleos:compliance:sync')->expectsOutputToContain('not VERIFIED')->assertSuccessful();
+    $this->artisan('humiq:compliance:sync')->expectsOutputToContain('not VERIFIED')->assertSuccessful();
 });
 
 it('turns enforcement on by default when no environment override exists', function () {
-    $key = 'PEOPLEOS_ENFORCE_VERIFIED_RULES';
+    $key = 'HUMIQ_ENFORCE_VERIFIED_RULES';
     $saved = [$_ENV[$key] ?? null, $_SERVER[$key] ?? null, getenv($key)];
     unset($_ENV[$key], $_SERVER[$key]);
     putenv($key);
@@ -71,7 +71,7 @@ it('turns enforcement on by default when no environment override exists', functi
     Env::enablePutenv(); // rebuild the cached repository without the override
 
     try {
-        $config = require config_path('peopleos.php');
+        $config = require config_path('humiq.php');
         expect($config['payroll']['enforce_verified_rules'])->toBeTrue();
     } finally {
         [$_ENV[$key], $_SERVER[$key]] = [$saved[0] ?? 'false', $saved[1] ?? 'false'];
@@ -82,7 +82,7 @@ it('turns enforcement on by default when no environment override exists', functi
 });
 
 it('blocks unverified rules at calculation and finalization when enforced, and finalizes once the used rules are verified', function () {
-    config(['peopleos.payroll.enforce_verified_rules' => true]);
+    config(['humiq.payroll.enforce_verified_rules' => true]);
     Storage::fake('local');
 
     // Phase 6: the open EPF and TDS regulatory notices must be resolved by new versions first
@@ -139,7 +139,7 @@ it('never skips an applicable statute silently when its rule is missing', functi
     expect(collect($entry->exceptions)->pluck('type')->all())->toContain('statutory_rule_missing')
         ->and($entry->status)->not->toBe('exception'); // warning only while enforcement is off
 
-    config(['peopleos.payroll.enforce_verified_rules' => true]);
+    config(['humiq.payroll.enforce_verified_rules' => true]);
     $run = $this->runs->calculate($run, $this->preparer);
     expect(PayrollEntry::query()->where('payroll_run_id', $run->id)->value('status'))->toBe('exception');
 });

@@ -1,6 +1,6 @@
 # Central labour-law parameters: primary-source verification
 
-Prepared 2026-10-26 for Markedge PeopleOS. This builds on `docs/compliance-research/2026-10-26-central-obligations.md` §§1, 5, 6, 7 and 9, which were used as leads only.
+Prepared 2026-10-26 for Markedge HumIQ. This builds on `docs/compliance-research/2026-10-26-central-obligations.md` §§1, 5, 6, 7 and 9, which were used as leads only.
 
 ## Labels
 

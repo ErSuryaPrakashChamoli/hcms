@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
  *
  * Audiences: today every operation is an integration (machine-to-machine) API authenticated with a
  * tenant API key. Employee self-service, manager, HR and administrator user APIs are not offered —
- * people use the PeopleOS application — and are listed as deferred surface in `info.description`.
+ * people use the HumIQ application — and are listed as deferred surface in `info.description`.
  */
 final class OpenApiGenerator
 {
@@ -37,7 +37,7 @@ final class OpenApiGenerator
         'api.v1.integrations.events.store' => 'Post a signed event to an integration (idempotent, processed asynchronously)',
         'api.v1.integrations.events.show' => 'Status of an inbound event by its external event id',
         'api.v1.bgv.checks.store' => 'Report background-verification results (signed by the bound bgv integration; replay-safe and idempotent)',
-        'api.v1.integrations.references.show' => 'Resolve this integration\'s external id to the PeopleOS record',
+        'api.v1.integrations.references.show' => 'Resolve this integration\'s external id to the HumIQ record',
         'api.v1.employees.index' => 'List employees (sensitive fields never included in lists)',
         'api.v1.employees.show' => 'One employee (sensitive block only with ?include=sensitive and employees.sensitive.read; audited)',
         'api.v1.employees.store' => 'Hire an employee (Idempotency-Key honoured)',
@@ -105,10 +105,10 @@ final class OpenApiGenerator
         return [
             'openapi' => '3.1.0',
             'info' => [
-                'title' => 'PeopleOS API',
+                'title' => 'HumIQ API',
                 'version' => 'v1',
                 'description' => implode("\n\n", [
-                    'Tenant-bound integration API of Markedge PeopleOS. Generated from the route table by `php artisan peopleos:openapi`; do not edit by hand.',
+                    'Tenant-bound integration API of Markedge HumIQ. Generated from the route table by `php artisan humiq:openapi`; do not edit by hand.',
                     'Authentication: a tenant API key in `X-Api-Key` (or `Authorization: Bearer`). The key binds the tenant before any lookup. Each operation needs the scope named in `x-scope`. Records of another tenant are 404.',
                     'Conventions (ADR-0014):'
                     .' lists return `{data, meta}` with `page` / `per_page` (≤200);'
@@ -117,11 +117,11 @@ final class OpenApiGenerator
                     .' `X-Correlation-Id` / `X-Request-Id` are accepted and echoed;'
                     .' 120 requests per minute per verified key unless the key sets its own limit; requests with a missing, invalid or unverified key share a per-IP limit (SaaS.8).'
                     .' A key may be limited to IP addresses or CIDR blocks: from anywhere else it is refused with 403 `ip_not_allowed` (CA-11).',
-                    'Audiences: every operation here is an integration (machine-to-machine) API (`x-audience: integration`). Employee self-service, manager, HR and administrator user APIs are NOT part of this contract. People act in the PeopleOS application, where the full security chain (tenant → permission → organisation scope → relationship scope → field security) applies. A user-token API is deferred surface.',
+                    'Audiences: every operation here is an integration (machine-to-machine) API (`x-audience: integration`). Employee self-service, manager, HR and administrator user APIs are NOT part of this contract. People act in the HumIQ application, where the full security chain (tenant → permission → organisation scope → relationship scope → field security) applies. A user-token API is deferred surface.',
                     'Sensitive data appears only behind the sensitive scopes listed in `x-data-classification: sensitive` operations and is audited.',
                 ]),
             ],
-            'servers' => [['url' => '/', 'description' => 'This PeopleOS installation']],
+            'servers' => [['url' => '/', 'description' => 'This HumIQ installation']],
             'security' => [['ApiKey' => []]],
             'paths' => $paths,
             'webhooks' => $this->webhooks(),
@@ -171,13 +171,13 @@ final class OpenApiGenerator
             'responses' => $this->responses($method, $isList, $name),
         ];
         if ($name === 'api.v1.bgv.checks.store') {
-            $operation['parameters'][] = ['name' => 'X-PeopleOS-Timestamp', 'in' => 'header', 'required' => true, 'schema' => ['type' => 'string'], 'description' => 'Unix seconds; must be within the bound bgv integration\'s window (default ±300 s).'];
-            $operation['parameters'][] = ['name' => 'X-PeopleOS-Signature', 'in' => 'header', 'required' => true, 'schema' => ['type' => 'string'], 'description' => 'sha256=<hex HMAC-SHA256(integration secret, "timestamp.body")>; verified before the body is read.'];
-            $operation['parameters'][] = ['name' => 'Idempotency-Key', 'in' => 'header', 'required' => false, 'schema' => ['type' => 'string', 'maxLength' => 191], 'description' => 'Else X-PeopleOS-Event-Id, else a digest of the signed timestamp and body. A repeat returns the stored outcome (Idempotent-Replayed: true).'];
+            $operation['parameters'][] = ['name' => 'X-HumIQ-Timestamp', 'in' => 'header', 'required' => true, 'schema' => ['type' => 'string'], 'description' => 'Unix seconds; must be within the bound bgv integration\'s window (default ±300 s).'];
+            $operation['parameters'][] = ['name' => 'X-HumIQ-Signature', 'in' => 'header', 'required' => true, 'schema' => ['type' => 'string'], 'description' => 'sha256=<hex HMAC-SHA256(integration secret, "timestamp.body")>; verified before the body is read.'];
+            $operation['parameters'][] = ['name' => 'Idempotency-Key', 'in' => 'header', 'required' => false, 'schema' => ['type' => 'string', 'maxLength' => 191], 'description' => 'Else X-HumIQ-Event-Id, else a digest of the signed timestamp and body. A repeat returns the stored outcome (Idempotent-Replayed: true).'];
             $operation['requestBody'] = ['required' => true, 'content' => ['application/json' => ['schema' => ['type' => 'object', 'required' => ['checks'], 'properties' => ['checks' => ['type' => 'array', 'minItems' => 1, 'items' => ['type' => 'object', 'required' => ['type', 'status'], 'properties' => ['type' => ['type' => 'string'], 'status' => ['type' => 'string'], 'notes' => ['type' => 'string', 'maxLength' => 2000]]]]]]]]];
         } elseif ($name === 'api.v1.integrations.events.store') {
-            $operation['parameters'][] = ['name' => 'X-PeopleOS-Timestamp', 'in' => 'header', 'required' => true, 'schema' => ['type' => 'string'], 'description' => 'Unix seconds; must be within the integration\'s window (default ±300 s).'];
-            $operation['parameters'][] = ['name' => 'X-PeopleOS-Signature', 'in' => 'header', 'required' => true, 'schema' => ['type' => 'string'], 'description' => 'sha256=<hex HMAC-SHA256(secret, "timestamp.body")>'];
+            $operation['parameters'][] = ['name' => 'X-HumIQ-Timestamp', 'in' => 'header', 'required' => true, 'schema' => ['type' => 'string'], 'description' => 'Unix seconds; must be within the integration\'s window (default ±300 s).'];
+            $operation['parameters'][] = ['name' => 'X-HumIQ-Signature', 'in' => 'header', 'required' => true, 'schema' => ['type' => 'string'], 'description' => 'sha256=<hex HMAC-SHA256(secret, "timestamp.body")>'];
             $operation['parameters'][] = ['name' => 'Idempotency-Key', 'in' => 'header', 'required' => false, 'schema' => ['type' => 'string', 'maxLength' => 191], 'description' => 'Defaults to event_id.'];
             $operation['requestBody'] = ['required' => true, 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/InboundEvent']]]];
         } elseif ($isWrite) {
@@ -237,9 +237,9 @@ final class OpenApiGenerator
     /** @return array<string, mixed> */
     private function webhooks(): array
     {
-        return ['peopleosEvent' => ['post' => [
+        return ['humiqEvent' => ['post' => [
             'summary' => 'Outbound webhook (signed, retried with backoff, dead-lettered after the maximum attempts)',
-            'description' => 'Headers: X-PeopleOS-Event, X-PeopleOS-Delivery (event id; dedupe on it), X-PeopleOS-Timestamp, X-PeopleOS-Signature (sha256=HMAC(secret, "timestamp.body")), X-Correlation-Id. Reject stale timestamps; expect retries. While a rotated secret is in its grace period, X-PeopleOS-Signature-Previous carries the same signature made with the previous secret; accept either.',
+            'description' => 'Headers: X-HumIQ-Event, X-HumIQ-Delivery (event id; dedupe on it), X-HumIQ-Timestamp, X-HumIQ-Signature (sha256=HMAC(secret, "timestamp.body")), X-Correlation-Id. Reject stale timestamps; expect retries. While a rotated secret is in its grace period, X-HumIQ-Signature-Previous carries the same signature made with the previous secret; accept either.',
             'requestBody' => ['content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/WebhookEnvelope']]]],
             'responses' => ['2XX' => ['description' => 'Accepted by the subscriber']],
         ]]];
@@ -285,7 +285,7 @@ final class OpenApiGenerator
                     'requirements' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/RequirementProblem'], 'description' => 'With code employment_requirements: each rule on Block the hire fails (mode is always block).'],
                 ]]]],
                 'InboundEvent' => ['type' => 'object', 'required' => ['event_id', 'event_type', 'data'], 'properties' => [
-                    'event_id' => ['type' => 'string', 'maxLength' => 191], 'event_type' => ['type' => 'string', 'pattern' => '^[a-z0-9_.-]{1,64}$', 'examples' => array_keys(config('peopleos.integration.handlers', []))],
+                    'event_id' => ['type' => 'string', 'maxLength' => 191], 'event_type' => ['type' => 'string', 'pattern' => '^[a-z0-9_.-]{1,64}$', 'examples' => array_keys(config('humiq.integration.handlers', []))],
                     'correlation_id' => ['type' => 'string'], 'occurred_at' => ['type' => 'string', 'format' => 'date-time'], 'data' => ['type' => 'object'],
                 ]],
                 'WebhookEnvelope' => ['type' => 'object', 'required' => ['id', 'event', 'occurred_at', 'data'], 'properties' => [

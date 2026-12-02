@@ -165,7 +165,7 @@ it('gates protected dashboard KPIs, fails closed on fields without a user, and s
 
 it('runs scheduled reports as the owner and never silently truncates', function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $report = Report::create(['name' => 'People list', 'dataset' => 'employees', 'definition' => ['fields' => ['employee_code', 'ctc_annual']], 'is_shared' => false, 'owner_id' => $this->delhiAuditor->id]);
     $schedule = ReportSchedule::create(['report_id' => $report->id, 'frequency' => 'daily', 'time' => '07:00', 'recipient_user_ids' => []]);
 
@@ -185,7 +185,7 @@ it('runs scheduled reports as the owner and never silently truncates', function 
     expect(ReportRun::query()->where('report_schedule_id', $schedule->id)->latest('id')->first())->status->toBe('failed');
 
     // Truncation: the cap applies after the filters, and a capped run says so.
-    config(['peopleos.analytics.max_rows' => 1]);
+    config(['humiq.analytics.max_rows' => 1]);
     $result = app(ReportRunner::class)->execute('employees', ['fields' => ['employee_code']], $this->hr);
     expect($result->truncated)->toBeTrue()->and($result->rows)->toHaveCount(1);
     $filtered = app(ReportRunner::class)->execute('employees', ['fields' => ['employee_code'], 'filters' => [['field' => 'employee_code', 'operator' => 'equals', 'value' => $this->rahul->employee_code]]], $this->hr);

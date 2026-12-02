@@ -47,12 +47,12 @@ class SurveyResource extends Resource
             Section::make('Survey')->columns(2)->schema([
                 TextInput::make('code')->required()->maxLength(32)->disabledOn('edit'),
                 TextInput::make('name')->required()->maxLength(255),
-                Select::make('survey_type')->options(config('peopleos.engagement.survey_types'))->default('engagement')->required()->disabledOn('edit'),
-                Select::make('category')->options(config('peopleos.engagement.categories'))->default('engagement')->required(),
+                Select::make('survey_type')->options(config('humiq.engagement.survey_types'))->default('engagement')->required()->disabledOn('edit'),
+                Select::make('category')->options(config('humiq.engagement.categories'))->default('engagement')->required(),
                 Textarea::make('description')->rows(2)->columnSpanFull(),
             ]),
             Section::make('First version')->columns(2)->visibleOn('create')->schema([
-                Select::make('anonymity_mode')->options(config('peopleos.engagement.anonymity_modes'))->default('anonymous')->required()
+                Select::make('anonymity_mode')->options(config('humiq.engagement.anonymity_modes'))->default('anonymous')->required()
                     ->helperText('Anonymous: nobody can ever link answers to a person. This is fixed per version.'),
                 DateTimePicker::make('closes_at')->native(false)->required()->default(now()->addWeeks(2)),
             ]),
@@ -66,14 +66,14 @@ class SurveyResource extends Resource
             ->columns([
                 TextColumn::make('code')->searchable()->sortable(),
                 TextColumn::make('name')->searchable()->wrap(),
-                TextColumn::make('survey_type')->label('Type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.engagement.survey_types.{$state}", $state)),
-                TextColumn::make('latest')->label('Latest version')->state(fn (Survey $record) => ($v = $record->versions->first()) ? 'v'.$v->version.' · '.config("peopleos.engagement.statuses.{$v->status}", $v->status) : '—')->badge()
+                TextColumn::make('survey_type')->label('Type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.engagement.survey_types.{$state}", $state)),
+                TextColumn::make('latest')->label('Latest version')->state(fn (Survey $record) => ($v = $record->versions->first()) ? 'v'.$v->version.' · '.config("humiq.engagement.statuses.{$v->status}", $v->status) : '—')->badge()
                     ->color(fn (Survey $record) => self::statusColor($record->versions->first()?->status)),
                 TextColumn::make('mode')->label('Responses')->state(fn (Survey $record) => ucfirst((string) $record->versions->first()?->anonymity_mode)),
                 TextColumn::make('closes')->label('Closes')->state(fn (Survey $record) => $record->versions->first()?->closes_at?->toDateString() ?? '—'),
             ])
             ->defaultSort('id', 'desc')
-            ->filters([SelectFilter::make('survey_type')->options(config('peopleos.engagement.survey_types'))])
+            ->filters([SelectFilter::make('survey_type')->options(config('humiq.engagement.survey_types'))])
             ->recordActions([EditAction::make()->label('Manage')]);
     }
 

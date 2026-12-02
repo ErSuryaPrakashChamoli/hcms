@@ -35,8 +35,8 @@ beforeEach(function () {
     $this->hr = tenantUser($this->tenant, ['document.bulk_upload', 'document.view', 'document.upload', 'employee.view']);
     $this->actingAs($this->hr);
     Filament::getPanel('admin')->boot();
-    Storage::fake((string) config('peopleos.documents.disk'));
-    Storage::fake((string) config('peopleos.storage.staging_disk', 'local'));
+    Storage::fake((string) config('humiq.documents.disk'));
+    Storage::fake((string) config('humiq.storage.staging_disk', 'local'));
     eduTypes();
     $this->asha = eduEmployee('EMP001', 'Asha', 'Rao');
     $this->ravi = eduEmployee('EMP002', 'Ravi', 'Kumar');
@@ -112,11 +112,11 @@ function eduDocuments(Employee $employee): Collection
 }
 
 it('declares the permission for HR roles only, and changes nothing until someone uploads', function () {
-    expect(config('peopleos.permissions.document'))->toHaveKey('document.bulk_upload')
-        ->and(config('peopleos.roles.hr-manager.permissions'))->toContain('document.bulk_upload')
-        ->and(config('peopleos.roles.tenant-hr-admin.permissions'))->toContain('document.*')
-        ->and(config('peopleos.roles.employee.permissions'))->not->toContain('document.bulk_upload')
-        ->and(config('peopleos.roles.hr-executive.permissions'))->not->toContain('document.bulk_upload')
+    expect(config('humiq.permissions.document'))->toHaveKey('document.bulk_upload')
+        ->and(config('humiq.roles.hr-manager.permissions'))->toContain('document.bulk_upload')
+        ->and(config('humiq.roles.tenant-hr-admin.permissions'))->toContain('document.*')
+        ->and(config('humiq.roles.employee.permissions'))->not->toContain('document.bulk_upload')
+        ->and(config('humiq.roles.hr-executive.permissions'))->not->toContain('document.bulk_upload')
         ->and(DataInventory::TABLES['documents'])->toContain('document_upload_batches', 'document_upload_items')
         ->and(DocumentUploadBatch::query()->count())->toBe(0);
 });
@@ -180,14 +180,14 @@ it('checks a zip per employee: each file under its employee with the type its na
         ->and($items['EMP002_Ravi Kumar/10th marksheet.jpg']->type->code)->toBe('SSC_MARKSHEET')
         ->and($items['EMP002_Ravi Kumar/resume.pdf']->status)->toBe('needs_type')
         ->and($items['EMP002_Ravi Kumar/notes.txt']->status)->toBe('blocked')
-        ->and($items['EMP002_Ravi Kumar/notes.txt']->reason)->toContain('PeopleOS keeps')
+        ->and($items['EMP002_Ravi Kumar/notes.txt']->reason)->toContain('HumIQ keeps')
         ->and($items['EMP002_Ravi Kumar/empty.pdf']->reason)->toBe('The file is empty.')
         ->and($items['EMP002_Ravi Kumar/certificates.zip']->reason)->toContain('A zip inside an employee\'s zip is not opened')
         ->and($batch->ready)->toBe(4)
         ->and($batch->needs_type)->toBe(1)
         ->and($batch->blocked)->toBe(3)
         // The zips are kept until the upload runs; no employee has a document yet.
-        ->and(Storage::disk((string) config('peopleos.documents.disk'))->exists($batch->sources[0]['path']))->toBeTrue()
+        ->and(Storage::disk((string) config('humiq.documents.disk'))->exists($batch->sources[0]['path']))->toBeTrue()
         ->and(EmployeeDocument::query()->withoutGlobalScopes()->count())->toBe(0);
 });
 
@@ -229,7 +229,7 @@ it('takes a zip or folder only when the exact employee code and the employee\'s 
         ->and($items['ME0002_Madhu/pan_card.pdf']->employee_id)->toBe($madhu->id)
         ->and($items['ME0001_Vikram_Shah/photo.jpg']->status)->toBe('blocked')
         ->and($items['ME0001_Vikram_Shah/photo.jpg']->employee_id)->toBeNull()
-        ->and($items['ME0001_Vikram_Shah/photo.jpg']->reason)->toBe('“Vikram_Shah” is not the name of ME0001, who is Vikram Pratap Singh in PeopleOS. The code and the name must both match: name it ME0001_Vikram_Singh or ME0001_Vikram.')
+        ->and($items['ME0001_Vikram_Shah/photo.jpg']->reason)->toBe('“Vikram_Shah” is not the name of ME0001, who is Vikram Pratap Singh in HumIQ. The code and the name must both match: name it ME0001_Vikram_Singh or ME0001_Vikram.')
         ->and($items['ME0001_Vikrm/passport.pdf']->status)->toBe('blocked')
         ->and($items['ME0001_Singh/passport.pdf']->status)->toBe('blocked')
         ->and($items['ME0001/uan_card.pdf']->reason)->toBe('“ME0001” has the code but not the name. Name it ME0001_Vikram_Singh or ME0001_Vikram.')
@@ -328,7 +328,7 @@ it('uploads each ready file as an ordinary pending document: a new version over 
         ->and(eduItems($batch)['EMP001_Asha Rao/PAN.pdf']->employee_document_id)->toBe($documents->firstWhere('original_name', 'PAN.pdf')->id)
         // The zips are removed once the upload has run; the uploader is told.
         ->and($batch->sources[0]['path'])->toBeNull()
-        ->and(Storage::disk((string) config('peopleos.documents.disk'))->allFiles('tenants/'.$this->tenant->id.'/document-uploads'))->toBe([])
+        ->and(Storage::disk((string) config('humiq.documents.disk'))->allFiles('tenants/'.$this->tenant->id.'/document-uploads'))->toBe([])
         ->and(NotificationDelivery::query()->where('event', DocumentBulkUploads::DONE_EVENT)->where('user_id', $this->hr->id)->exists())->toBeTrue()
         // The uploader cannot verify what they uploaded.
         ->and(fn () => app(Documents::class)->review($documents->firstWhere('original_name', 'PAN.pdf'), true, null, $this->hr))->toThrow(RuntimeException::class);

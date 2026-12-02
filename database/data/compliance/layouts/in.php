@@ -2,9 +2,9 @@
 
 /*
  | Statutory export layouts (Phase 6.2), India. Versioned and immutable: a changed specification is a
- | new version. Loaded by `peopleos:compliance:sync` as DRAFT; only the maker-checker workflow can
+ | new version. Loaded by `humiq:compliance:sync` as DRAFT; only the maker-checker workflow can
  | verify a layout, against the authority's current upload specification (with a stored copy).
- | None of these has been verified: the specifications below reflect what PeopleOS writes today.
+ | None of these has been verified: the specifications below reflect what HumIQ writes today.
  */
 $amount = '/^\d+$/';
 $decimal = '/^\d+(\.\d{1,2})?$/';

@@ -98,8 +98,8 @@ it('keeps sensitive learning fields out of the API and webhook payloads', functi
         expect($api)->not->toContain($needle);
     }
     expect($api)->toContain("hasScope('learning.costs')")
-        ->and(config('peopleos.enterprise.webhook_events'))->not->toContain('learning.certificate.revoked')
-        ->and(config('peopleos.enterprise.webhook_redacted_context'))->toContain('from', 'reason', 'note');
+        ->and(config('humiq.enterprise.webhook_events'))->not->toContain('learning.certificate.revoked')
+        ->and(config('humiq.enterprise.webhook_redacted_context'))->toContain('from', 'reason', 'note');
 });
 
 it('never deletes or rewrites learning history', function () {

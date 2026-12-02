@@ -89,7 +89,7 @@ final class InsuranceImports extends RowImports
     public function inspect(EmployeeImport $import): EmployeeImport
     {
         $this->assert($import, ['uploaded', 'inspected']);
-        $max = (int) config('peopleos.people.import_max_rows', 5000);
+        $max = (int) config('humiq.people.import_max_rows', 5000);
 
         $csv = Reader::from(Storage::disk($import->disk)->readStream($import->path));
         $csv->setHeaderOffset(0);
@@ -212,7 +212,7 @@ final class InsuranceImports extends RowImports
             'columns' => [
                 ['Employee code', 'Yes', "The employee's code.", 'EMP0001'],
                 ['Insurance company', 'Yes', 'The insurer’s name.', 'Star Health'],
-                ['Insurer code', 'No', 'The insurer’s own code, if you use one (not a PeopleOS record).', 'STAR'],
+                ['Insurer code', 'No', 'The insurer’s own code, if you use one (not a HumIQ record).', 'STAR'],
                 ['Policy number', 'Yes', 'The policy covering the person; one policy number per employee.', 'GHI/2026/001'],
                 ['Sum assured', 'No', 'The cover amount (digits; commas are ignored).', '500000'],
                 ['Issue date', 'No', 'YYYY-MM-DD, DD-MM-YYYY or DD/MM/YYYY.', '2026-04-01'],
@@ -299,7 +299,7 @@ final class InsuranceImports extends RowImports
             $date === null ? $errors[] = 'Date of birth must be a date (YYYY-MM-DD, DD-MM-YYYY or DD/MM/YYYY).' : $member['date_of_birth'] = $date;
         }
         if (isset($r['gender'])) {
-            $genders = (array) config('peopleos.people.genders', []);
+            $genders = (array) config('humiq.people.genders', []);
             $value = mb_strtolower($r['gender']);
             $gender = array_key_exists($value, $genders) ? $value : array_search($value, array_map('mb_strtolower', $genders), true);
             $gender === false ? $errors[] = 'Gender must be one of: '.implode(', ', array_keys($genders)).'.' : $member['gender'] = $gender;

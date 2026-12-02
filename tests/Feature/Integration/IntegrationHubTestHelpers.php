@@ -27,7 +27,7 @@ function hubHeaders(string $secret, string $body, string $apiKey, ?int $timestam
 {
     $ts = (string) ($timestamp ?? now()->getTimestamp());
 
-    return ['X-Api-Key' => $apiKey, 'X-PeopleOS-Timestamp' => $ts, 'X-PeopleOS-Signature' => Signature::sign($secret, $ts, $body), 'Content-Type' => 'application/json'] + $extra;
+    return ['X-Api-Key' => $apiKey, 'X-HumIQ-Timestamp' => $ts, 'X-HumIQ-Signature' => Signature::sign($secret, $ts, $body), 'Content-Type' => 'application/json'] + $extra;
 }
 
 function hubEvent(string $eventId, string $type, array $data, array $extra = []): string

@@ -34,7 +34,7 @@ use RuntimeException;
  */
 final class PayrollMonthReopen
 {
-    /** Return statuses that mean the figures have left PeopleOS (exported to a portal, filed, acknowledged …). */
+    /** Return statuses that mean the figures have left HumIQ (exported to a portal, filed, acknowledged …). */
     private const FILED_RETURNS = [StatutoryReturn::EXPORTED, StatutoryReturn::SUBMITTED, StatutoryReturn::ACKNOWLEDGED, StatutoryReturn::RECONCILIATION_REQUIRED, StatutoryReturn::RECONCILED, StatutoryReturn::REVISED];
 
     public function __construct(private readonly AuditRecorder $audit) {}
@@ -156,7 +156,7 @@ final class PayrollMonthReopen
             ->get();
     }
 
-    /** A statutory challan or a return covering the month that has left PeopleOS, described for the refusal. */
+    /** A statutory challan or a return covering the month that has left HumIQ, described for the refusal. */
     /**
      * Owner, 2026-11-27: arrears of a back-dated salary change pay this month's difference in a later month. Reopening
      * would pay the new salary here as well, so the arrears are taken out first (Payroll → Adjustments).

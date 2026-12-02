@@ -43,22 +43,22 @@ class NotificationRuleResource extends Resource
         return $schema->components([
             Section::make('Rule')->columns(2)->schema([
                 TextInput::make('name')->required()->maxLength(255),
-                Select::make('event')->options(array_combine(config('peopleos.notifications.events'), config('peopleos.notifications.events')))->required()->searchable(),
+                Select::make('event')->options(array_combine(config('humiq.notifications.events'), config('humiq.notifications.events')))->required()->searchable(),
                 Select::make('notification_template_id')->label('Template')->relationship('template', 'name')->required()->preload()->searchable(),
                 Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
             ]),
             Section::make('Who is told, and how')->columns(2)->schema([
                 Repeater::make('audience')->schema([
-                    Select::make('type')->options(config('peopleos.notifications.audience_types'))->required()->live(),
+                    Select::make('type')->options(config('humiq.notifications.audience_types'))->required()->live(),
                     Select::make('role_id')->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all())->visible(fn (Get $get) => $get('type') === 'role')->required(fn (Get $get) => $get('type') === 'role'),
                     Select::make('user_id')->options(fn () => User::query()->forCurrentTenant()->orderBy('name')->pluck('name', 'id')->all())->searchable()->visible(fn (Get $get) => $get('type') === 'user')->required(fn (Get $get) => $get('type') === 'user'),
                 ])->columns(3)->minItems(1)->columnSpanFull(),
-                CheckboxList::make('channels')->options(collect(config('peopleos.notifications.channels'))->map(fn ($c) => $c['label'])->all())->default(['in_app'])->columns(5)->required()->columnSpanFull(),
+                CheckboxList::make('channels')->options(collect(config('humiq.notifications.channels'))->map(fn ($c) => $c['label'])->all())->default(['in_app'])->columns(5)->required()->columnSpanFull(),
             ]),
             Section::make('Conditions')->description('Leave empty to notify on every such event.')->columns(2)->schema([
                 Repeater::make('conditions')->label('Only when')->schema([
                     TextInput::make('field')->required()->placeholder('employee.department, lifecycle.to, change.risk'),
-                    Select::make('operator')->options(config('peopleos.rules.operators'))->required()->default('equals'),
+                    Select::make('operator')->options(config('humiq.rules.operators'))->required()->default('equals'),
                     TextInput::make('value'),
                 ])->columns(3)->defaultItems(0)->columnSpanFull(),
             ]),
@@ -72,12 +72,12 @@ class NotificationRuleResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('event')->badge()->color('gray'),
-                TextColumn::make('audience')->state(fn (NotificationRule $record) => collect($record->audience)->map(fn ($a) => config('peopleos.notifications.audience_types')[$a['type'] ?? ''] ?? $a['type'])->implode(', ')),
+                TextColumn::make('audience')->state(fn (NotificationRule $record) => collect($record->audience)->map(fn ($a) => config('humiq.notifications.audience_types')[$a['type'] ?? ''] ?? $a['type'])->implode(', ')),
                 TextColumn::make('channels')->badge()->separator(','),
                 TextColumn::make('template.name')->label('Template'),
                 TextColumn::make('status')->badge(),
             ])
-            ->filters([SelectFilter::make('event')->options(array_combine(config('peopleos.notifications.events'), config('peopleos.notifications.events')))])
+            ->filters([SelectFilter::make('event')->options(array_combine(config('humiq.notifications.events'), config('humiq.notifications.events')))])
             ->defaultSort('event')
             ->recordActions([
                 EditAction::make()->modalWidth('4xl')->using(function (NotificationRule $record, array $data) {

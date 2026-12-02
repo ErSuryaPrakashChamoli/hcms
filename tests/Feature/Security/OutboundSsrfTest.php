@@ -96,7 +96,7 @@ it('refuses unsafe schemes, credentials and ports, and allows a public HTTPS des
         ->and(refused('https://hooks.example.test/hook'))->toBeNull()
         ->and(refused('https://93.184.215.14:8443/hook'))->toBeNull()
         ->and(refused('https://[2606:2800:21f:cb07:6820:80da:af6b:8b2c]/hook'))->toBeNull();
-    config(['peopleos.outbound.allow_http' => true]);
+    config(['humiq.outbound.allow_http' => true]);
     expect(refused('http://hooks.example.test/hook'))->toBeNull();
 });
 
@@ -107,7 +107,7 @@ it('checks every address the name resolves to, after DNS', function () {
         ->and(refused('https://nowhere.example.test/hook'))->toBe('unresolvable');
 
     // An operator (never a tenant) may exempt an exact host name, for example an on-premises receiver.
-    config(['peopleos.outbound.allowed_hosts' => ['internal-alias.example.test']]);
+    config(['humiq.outbound.allowed_hosts' => ['internal-alias.example.test']]);
     expect(refused('https://internal-alias.example.test/hook'))->toBeNull();
 });
 
@@ -150,7 +150,7 @@ it('blocks webhook delivery to a name that resolves privately, sends nothing, au
         ->and($audit->metadata['reason'])->toBe('private_address')
         ->and(json_encode($audit->metadata).$delivery->response_excerpt)->not->toContain('path-secret-123')->not->toContain('endpoint-secret-xyz')->not->toContain('10.0.0.8');
     expect(collect($handler->getRecords())->map(fn ($r) => $r->message.json_encode($r->context))->implode("\n"))
-        ->not->toContain('endpoint-secret-xyz')->not->toContain('path-secret-123')->not->toContain('X-PeopleOS-Signature');
+        ->not->toContain('endpoint-secret-xyz')->not->toContain('path-secret-123')->not->toContain('X-HumIQ-Signature');
 });
 
 it('keeps endpoint secrets, signatures and URL tokens out of delivery records when the receiver or transport fails', function () {

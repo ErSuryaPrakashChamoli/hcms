@@ -71,15 +71,15 @@ class AssetModelResource extends Resource
             Section::make('Life and licensing')->columns(2)->schema([
                 TextInput::make('life_months')->label('Product life')->numeric()->minValue(1)->maxValue(600)->suffix('months')
                     ->helperText('Blank: the category\'s useful life. Used for book value.'),
-                Select::make('deployment_type')->label('Deployment type')->placeholder('—')->options(fn () => config('peopleos.assets.deployment_types'))->live(),
-                Select::make('licence_basis')->label('License for')->placeholder('—')->options(fn () => config('peopleos.assets.licence_bases'))->visible($software),
+                Select::make('deployment_type')->label('Deployment type')->placeholder('—')->options(fn () => config('humiq.assets.deployment_types'))->live(),
+                Select::make('licence_basis')->label('License for')->placeholder('—')->options(fn () => config('humiq.assets.licence_bases'))->visible($software),
             ]),
             Section::make('Specifications and documents')->columns(2)->schema([
                 KeyValue::make('specifications')->columnSpanFull()->keyLabel('Spec')->valueLabel('Value'),
                 FileUpload::make('documents')->label('Documents')->multiple()->maxFiles(10)->columnSpanFull()
-                    ->disk(fn () => config('peopleos.documents.disk', 'local'))->directory(fn () => Assets::documentDirectory())->visibility('private')
+                    ->disk(fn () => config('humiq.documents.disk', 'local'))->directory(fn () => Assets::documentDirectory())->visibility('private')
                     ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
-                    ->maxSize((int) config('peopleos.documents.max_kb', 10240))
+                    ->maxSize((int) config('humiq.documents.max_kb', 10240))
                     ->helperText('Invoices, warranty cards, licence keys or manuals. Kept private; opened through short-lived links.'),
             ]),
             AuditReasonField::make()->visibleOn('edit'),
@@ -95,7 +95,7 @@ class AssetModelResource extends Resource
                 TextColumn::make('manufacturer')->searchable()->placeholder('—'),
                 TextColumn::make('name')->label('Model')->searchable(),
                 TextColumn::make('specifications')->state(fn (AssetModel $record) => collect($record->specifications ?? [])->map(fn ($v, $k) => "{$k}: {$v}")->implode(', '))->limit(60)->placeholder('—'),
-                TextColumn::make('deployment_type')->label('Deployment')->formatStateUsing(fn (?string $state) => config("peopleos.assets.deployment_types.{$state}", $state))->placeholder('—')->toggleable(),
+                TextColumn::make('deployment_type')->label('Deployment')->formatStateUsing(fn (?string $state) => config("humiq.assets.deployment_types.{$state}", $state))->placeholder('—')->toggleable(),
                 TextColumn::make('life_months')->label('Life')->suffix(' months')->placeholder('—')->toggleable(),
                 TextColumn::make('status')->badge(),
             ])

@@ -135,7 +135,7 @@ enum Capability: string
     }
 
     /**
-     * SaaS.5: whether PeopleOS measures this limit's usage today. Only the active-employee count is measured
+     * SaaS.5: whether HumIQ measures this limit's usage today. Only the active-employee count is measured
      * (BillableUnits, observed when someone becomes employed). Every other limit is a contract until metering exists
      * (SaaS.1 WS4): a finite value for it answers USAGE_UNAVAILABLE. A test keeps this equal to the observeLimit()
      * call sites.
@@ -184,7 +184,7 @@ enum Capability: string
                 'bulk',
                 // HROne parity WO-15: business partners and the vendor master (Core HR setup §1.33); core workflows route to partners.
                 'partner',
-                // Suggesting improvements to PeopleOS is a customer's channel to Markedge, never sold separately.
+                // Suggesting improvements to HumIQ is a customer's channel to Markedge, never sold separately.
                 'product'],
             self::Onboarding => ['onboarding', 'bgv'],
             self::Attendance => ['attendance'],

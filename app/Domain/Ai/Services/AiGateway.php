@@ -29,8 +29,8 @@ use RuntimeException;
  * language model rephrase those facts, logs everything, and never performs write actions.
  *
  * Phase 14 assistive controls (ADR-0016):
- * - A per-user rate limit (peopleos.ai.rate_limit_per_minute).
- * - The AI data boundary (AiDataPolicy). Nothing leaves PeopleOS unless the tenant allows it.
+ * - A per-user rate limit (humiq.ai.rate_limit_per_minute).
+ * - The AI data boundary (AiDataPolicy). Nothing leaves HumIQ unless the tenant allows it.
  *   Prohibited data (passwords, keys, tokens, secrets) never leaves and is never stored. Restricted
  *   personal data leaves only under the "restricted" tenant policy. Each external call is audited
  *   with counts, never content.
@@ -53,7 +53,7 @@ final class AiGateway
     public function assistantsFor(User $user): array
     {
         $out = [];
-        foreach (config('peopleos.ai.assistants', []) as $key => $definition) {
+        foreach (config('humiq.ai.assistants', []) as $key => $definition) {
             if ($this->features->enabled($definition['feature']) && ($user->hasPermission($definition['permission']) || $user->is_platform_admin)) {
                 if ($key === 'manager' && ! $this->isManager($user)) {
                     continue;
@@ -74,7 +74,7 @@ final class AiGateway
     {
         // SaaS.3: shadow entitlement observation (never blocks; see Entitlements).
         app(Entitlements::class)->observe(Capability::Ai, 'ai.ask');
-        $definition = config("peopleos.ai.assistants.{$assistant}") ?? throw new RuntimeException('Unknown assistant.');
+        $definition = config("humiq.ai.assistants.{$assistant}") ?? throw new RuntimeException('Unknown assistant.');
         if (! $this->features->enabled($definition['feature'])) {
             throw new RuntimeException($definition['label'].' is switched off for this tenant.');
         }
@@ -87,7 +87,7 @@ final class AiGateway
         }
 
         $limiterKey = 'ai-gateway:'.$user->tenant_id.':'.$user->id;
-        $perMinute = max(1, (int) config('peopleos.ai.rate_limit_per_minute', 20));
+        $perMinute = max(1, (int) config('humiq.ai.rate_limit_per_minute', 20));
         if (RateLimiter::tooManyAttempts($limiterKey, $perMinute)) {
             throw new RuntimeException('Too many questions in a short time. Try again in '.RateLimiter::availableIn($limiterKey).' seconds.');
         }
@@ -149,7 +149,7 @@ final class AiGateway
     }
 
     /**
-     * UX.15 contextual intelligence: record what PeopleOS showed a person in a context (an Employee 360, Home,
+     * UX.15 contextual intelligence: record what HumIQ showed a person in a context (an Employee 360, Home,
      * the Approval Center), so contextual answers stay auditable like questions. Deterministic statements
      * over data the viewer may already see; nothing is sent to an external model; prohibited values are
      * removed before logging. One record per viewer and context per hour.
@@ -213,7 +213,7 @@ final class AiGateway
 
     private function userPrompt(string $question, string $draft, array $facts): string
     {
-        if (config('peopleos.ai.redact_identifiers', true)) {
+        if (config('humiq.ai.redact_identifiers', true)) {
             $facts = json_decode(preg_replace('/\b[A-Z]{2,5}\d{3,}\b/', '[id]', json_encode($facts)), true) ?? $facts;
             $draft = (string) preg_replace('/\b[A-Z]{2,5}\d{3,}\b/', '[id]', $draft);
         }
@@ -222,7 +222,7 @@ final class AiGateway
     }
 
     /**
-     * Phase 14: suggested actions become proposals. Each is a link to an existing PeopleOS screen (never
+     * Phase 14: suggested actions become proposals. Each is a link to an existing HumIQ screen (never
      * an external URL, never an executable operation). The user reviews and confirms there, and the
      * existing domain action runs with its own authorization, workflow and audit.
      *

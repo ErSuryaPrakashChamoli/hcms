@@ -26,11 +26,6 @@ final class StorageWritability
      */
     public static function closed(int $limit = 5, ?string $root = null): array
     {
-        $root = rtrim($root ?? Storage::disk('local')->path(''), '/');
-        if (! is_dir($root)) {
-            return [];
-        }
-
         $closed = [];
         $visit = function (string $dir, int $depth) use (&$visit, &$closed, $limit): void {
             if (count($closed) >= $limit) {
@@ -51,9 +46,32 @@ final class StorageWritability
             }
         };
         // private → tenants → {tenant} → {area} (imports, documents, exports, ...).
-        $visit($root, 3);
+        foreach ($root !== null ? [rtrim($root, '/')] : self::roots() as $dir) {
+            if (is_dir($dir)) {
+                $visit($dir, 3);
+            }
+        }
 
         return $closed;
+    }
+
+    /**
+     * The folders behind the disks the storage roles are configured on. A role on object storage has no folders to
+     * close, so only local disks count; roles sharing a disk are scanned once.
+     *
+     * @return list<string>
+     */
+    private static function roots(): array
+    {
+        $disks = array_unique(array_map('strval', array_filter([
+            config('humiq.documents.disk'), config('humiq.storage.staging_disk'),
+            config('humiq.storage.compliance_disk'), config('humiq.enterprise.warehouse_disk'),
+        ])));
+
+        return array_values(array_unique(array_map(
+            fn (string $disk): string => rtrim(Storage::disk($disk)->path(''), '/'),
+            array_filter($disks, fn (string $disk): bool => config("filesystems.disks.{$disk}.driver") === 'local'),
+        )));
     }
 
     private static function relative(string $dir): string

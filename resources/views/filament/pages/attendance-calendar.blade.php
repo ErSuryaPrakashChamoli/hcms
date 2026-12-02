@@ -178,7 +178,7 @@
 
                 <ul class="pos-cal-legend" aria-label="Key">
                     @foreach (\App\Filament\Pages\AttendanceCalendar::CODES as $status => $code)
-                        <li data-tone="{{ $status }}"><span class="pos-cal-code">{{ $code }}</span>{{ config("peopleos.attendance.statuses.{$status}", $status) }}</li>
+                        <li data-tone="{{ $status }}"><span class="pos-cal-code">{{ $code }}</span>{{ config("humiq.attendance.statuses.{$status}", $status) }}</li>
                     @endforeach
                     <li data-tone="holiday" class="is-planned"><span class="pos-cal-code">HO</span>Outlined: planned, not processed yet</li>
                     @if ($cal['shifts']['assigned'] !== [])

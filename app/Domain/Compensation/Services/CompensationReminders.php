@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Phase 11 reminders: compensation changes and cycles waiting for a decision longer than
- * peopleos.compensation.approval_reminder_days, sent in-app to the people whose step it is (never the
+ * humiq.compensation.approval_reminder_days, sent in-app to the people whose step it is (never the
  * proposer acting on their own change). Throttled through compensation_reminder_logs (one per
  * subject per week); a reminder never triggers another.
  */
@@ -28,7 +28,7 @@ final class CompensationReminders
     public function tick(): array
     {
         $sent = ['changes' => 0, 'cycles' => 0];
-        $threshold = Carbon::now()->subDays((int) config('peopleos.compensation.approval_reminder_days', 3));
+        $threshold = Carbon::now()->subDays((int) config('humiq.compensation.approval_reminder_days', 3));
         $duty = ['submitted' => 'compensation.review', 'under_review' => 'compensation.approve', 'approved' => 'compensation.execute'];
 
         CompensationChange::query()->withoutGlobalScope(AccessScope::class)->whereNull('compensation_cycle_id')->whereIn('status', array_keys($duty))

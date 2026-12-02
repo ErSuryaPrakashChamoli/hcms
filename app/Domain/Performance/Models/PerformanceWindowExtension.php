@@ -52,7 +52,7 @@ class PerformanceWindowExtension extends Model
 
     public function auditLabel(): string
     {
-        return 'Window extension · '.(config("peopleos.performance.stages.{$this->stage}") ?? ($this->stage === 'feedback_360' ? '360 feedback' : $this->stage));
+        return 'Window extension · '.(config("humiq.performance.stages.{$this->stage}") ?? ($this->stage === 'feedback_360' ? '360 feedback' : $this->stage));
     }
 
     public function cycle(): BelongsTo

@@ -36,7 +36,7 @@ class CareerTrackResource extends Resource
         return $schema->columns(2)->components([
             TextInput::make('code')->required()->maxLength(32)->alphaDash()->disabled(fn (string $operation) => $operation === 'edit')->dehydrated(),
             TextInput::make('name')->required()->maxLength(255),
-            Select::make('track_type')->label('Track type')->options(config('peopleos.career.track_types'))->required(),
+            Select::make('track_type')->label('Track type')->options(config('humiq.career.track_types'))->required(),
             Select::make('status')->options(['active' => 'Active', 'retired' => 'Retired'])->default('active')->required(),
             Textarea::make('description')->rows(2)->columnSpanFull(),
         ]);
@@ -48,7 +48,7 @@ class CareerTrackResource extends Resource
             ->columns([
                 TextColumn::make('code')->searchable(),
                 TextColumn::make('name')->searchable(),
-                TextColumn::make('track_type')->label('Type')->badge()->formatStateUsing(fn (string $state) => config("peopleos.career.track_types.{$state}", $state)),
+                TextColumn::make('track_type')->label('Type')->badge()->formatStateUsing(fn (string $state) => config("humiq.career.track_types.{$state}", $state)),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),
             ])
             ->recordActions([EditAction::make()])

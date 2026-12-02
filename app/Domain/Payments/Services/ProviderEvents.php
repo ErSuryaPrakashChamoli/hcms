@@ -38,7 +38,7 @@ final class ProviderEvents
         if ($provider === null || ! $provider->acceptsWebhooks()) {
             return [404, 'unknown_provider'];
         }
-        if (strlen($rawBody) > (int) config('peopleos.billing.webhook_max_bytes', 65536)) {
+        if (strlen($rawBody) > (int) config('humiq.billing.webhook_max_bytes', 65536)) {
             return [413, 'too_large'];
         }
         try {

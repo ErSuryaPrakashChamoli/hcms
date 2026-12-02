@@ -73,7 +73,7 @@
 <table>
     <thead><tr><th>Relationship</th><th>Manager</th><th>From</th><th>Until</th></tr></thead>
     @forelse ($reporting as $r)
-        <tr><td>{{ config('peopleos.people.reporting_types.'.$r->type, $r->type) }}</td><td>{{ $r->manager?->person?->full_name ?? '—' }}</td><td>{{ $date($r->effective_from) }}</td><td>{{ $date($r->getAttributes()['effective_to'] ?? null) }}</td></tr>
+        <tr><td>{{ config('humiq.people.reporting_types.'.$r->type, $r->type) }}</td><td>{{ $r->manager?->person?->full_name ?? '—' }}</td><td>{{ $date($r->effective_from) }}</td><td>{{ $date($r->getAttributes()['effective_to'] ?? null) }}</td></tr>
     @empty
         <tr><td colspan="4" class="muted">No reporting lines recorded.</td></tr>
     @endforelse

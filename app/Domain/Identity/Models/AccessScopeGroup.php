@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * only the employees the group reaches (plus themselves): an extra constraint inside AccessScopes, on top of the member's
  * own organisation scope, so a group can only narrow what a member saw before.
  *
- * - module: a key of peopleos.access.modules. A Workforce group narrows everything a member sees about people (the
+ * - module: a key of humiq.access.modules. A Workforce group narrows everything a member sees about people (the
  *   employee master and every employee-linked record); any other module narrows only that module's employee-linked records.
  * - basis: organisation (rules by organisation unit: dimensions AND-ed, values within a dimension OR-ed; no rule = the
  *   whole organisation) or employees (named employees only).

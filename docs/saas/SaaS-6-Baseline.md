@@ -124,7 +124,7 @@ Terminology follows the SaaS.1 proposal, adapted to a phase without payments:
 
 ### 4.6 Scheduler
 
-- **Command:** `peopleos:subscriptions:settle` runs daily (`withoutOverlapping()->onOneServer()`) through `TenantRunner`, including suspended tenants.
+- **Command:** `humiq:subscriptions:settle` runs daily (`withoutOverlapping()->onOneServer()`) through `TenantRunner`, including suspended tenants.
 - **What it does:** for each tenant, under the tenant lock, it materialises an `expired` period starting the day after a lapsed end. It audits that (trigger `scheduler`) and emits the domain event.
 - **Safety:** idempotent (a second run finds the row and does nothing), safe if delayed (the effective date comes from the recorded end), safe to retry (per-tenant isolation).
 

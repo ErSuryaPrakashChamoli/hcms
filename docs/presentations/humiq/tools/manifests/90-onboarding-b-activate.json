@@ -1,0 +1,184 @@
+[
+  {
+    "name": "client-onboarding/90-onb-07-invitation-email",
+    "file": "screenshots/client-onboarding/90-onb-07-invitation-email.png",
+    "captured_at": "2026-12-01T01:54:16.607Z",
+    "url": "file:///home/administrator/Documents/hrms/hcms/docs/presentations/humiq/tools/.work/mail/invitation-farah.html",
+    "http_status": null,
+    "persona": "guest",
+    "user": "Signed out",
+    "role": "Visitor",
+    "deck": [
+      4
+    ],
+    "workflow": "First administrator activation",
+    "screen": "Invitation e-mail (rendered from the outgoing message)",
+    "action": "The first administrator receives \"You have been invited to Northwind Retail Pvt Ltd on HumIQ\"",
+    "expected": "Accept the invitation button; the link works once and expires after 72 hours",
+    "prereq": "Tenant provisioned by the operator; invitation e-mail delivered",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Rendered from the message the training server wrote to its mail log; links removed. Subject \"You have been invited to Northwind Retail Pvt Ltd on HumIQ\", signed HumIQ.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Accept the invitation",
+        "x": 940,
+        "y": 423,
+        "w": 281,
+        "h": 70
+      },
+      {
+        "n": "2",
+        "label": "Expiry",
+        "x": 695,
+        "y": 525,
+        "w": 771,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-08-accept-invitation",
+    "file": "screenshots/client-onboarding/90-onb-08-accept-invitation.png",
+    "captured_at": "2026-12-01T01:54:19.992Z",
+    "url": "/admin/invitation/[token]",
+    "http_status": null,
+    "persona": "guest",
+    "user": "Signed out",
+    "role": "Visitor",
+    "deck": [
+      4
+    ],
+    "workflow": "First administrator activation",
+    "screen": "Accept your invitation (/admin/invitation/…)",
+    "action": "Open the link from the e-mail",
+    "expected": "Choose a password and confirm it; Activate my account",
+    "prereq": "Tenant provisioned by the operator; invitation e-mail delivered",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Password",
+        "x": 762,
+        "y": 648,
+        "w": 569,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Confirm password",
+        "x": 762,
+        "y": 780,
+        "w": 569,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Activate my account",
+        "x": 762,
+        "y": 870,
+        "w": 636,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-09-password-rules",
+    "file": "screenshots/client-onboarding/90-onb-09-password-rules.png",
+    "captured_at": "2026-12-01T01:54:21.804Z",
+    "url": "/admin/invitation/[token]",
+    "http_status": null,
+    "persona": "guest",
+    "user": "Signed out",
+    "role": "Visitor",
+    "deck": [
+      4,
+      7
+    ],
+    "workflow": "First administrator activation",
+    "screen": "Accept your invitation (validation)",
+    "action": "Submit a short password that does not match its confirmation",
+    "expected": "Password rules and mismatch messages; the account stays invited",
+    "prereq": "Tenant provisioned by the operator; invitation e-mail delivered",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Validation message",
+        "x": 762,
+        "y": 693,
+        "w": 636,
+        "h": 42
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-10-first-sign-in-home",
+    "file": "screenshots/client-onboarding/90-onb-10-first-sign-in-home.png",
+    "captured_at": "2026-12-01T01:54:25.710Z",
+    "url": "/admin/login",
+    "http_status": null,
+    "persona": "guest",
+    "user": "Signed out",
+    "role": "Visitor",
+    "deck": [
+      4
+    ],
+    "workflow": "First administrator activation",
+    "screen": "Sign in (after activation)",
+    "action": "Activate my account",
+    "expected": "\"Your account is ready. Sign in with your new password.\" on the HumIQ sign-in page (despite the file name, Home is not shown)",
+    "prereq": "Tenant provisioned by the operator; invitation e-mail delivered",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Greeting",
+        "x": 1352,
+        "y": 405,
+        "w": 319,
+        "h": 75
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-11-invitation-used",
+    "file": "screenshots/client-onboarding/90-onb-11-invitation-used.png",
+    "captured_at": "2026-12-01T01:54:27.648Z",
+    "url": "/admin/invitation/[token]",
+    "http_status": null,
+    "persona": "guest",
+    "user": "Signed out",
+    "role": "Visitor",
+    "deck": [
+      4,
+      7
+    ],
+    "workflow": "First administrator activation: link reuse",
+    "screen": "Accept your invitation (used link)",
+    "action": "Open the same invitation link again",
+    "expected": "The used link is refused (one-time link)",
+    "prereq": "Tenant provisioned by the operator; invitation e-mail delivered",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": []
+  }
+]

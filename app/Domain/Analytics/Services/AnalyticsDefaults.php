@@ -76,7 +76,7 @@ final class AnalyticsDefaults
 
     /**
      * HROne parity CA-10 (Setup → Access rights → CXO access): the preset views an analytics manager can add, one per
-     * HROne dashboard. `whole_organisation` views take no organisation filter (HROne: ROI, HR Ops; PeopleOS: the happiness
+     * HROne dashboard. `whole_organisation` views take no organisation filter (HROne: ROI, HR Ops; HumIQ: the happiness
      * index, which covers the whole organisation only). Waiting for their data: ROI (AN-06 / AN-11); recruitment is N-A.
      *
      * @var array<string, array{label: string, description: string, whole_organisation?: bool}>

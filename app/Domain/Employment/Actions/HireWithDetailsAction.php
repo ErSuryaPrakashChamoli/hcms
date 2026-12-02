@@ -114,9 +114,9 @@ final class HireWithDetailsAction
 
             foreach (['functional_manager_id' => 'functional', 'hrbp_id' => 'hrbp'] as $key => $type) {
                 if (filled($details[$key] ?? null)) {
-                    $manager = Employee::query()->find((int) $details[$key]) ?? throw new ProfileChangeRefused('That '.config("peopleos.people.reporting_types.{$type}").' is not in your access.');
+                    $manager = Employee::query()->find((int) $details[$key]) ?? throw new ProfileChangeRefused('That '.config("humiq.people.reporting_types.{$type}").' is not in your access.');
                     $this->managers->handle($record, $manager, $type, $joining, $reason);
-                    $created[] = (string) config("peopleos.people.reporting_types.{$type}");
+                    $created[] = (string) config("humiq.people.reporting_types.{$type}");
                 }
             }
 

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
 
     $this->tenantA = provisionTenant('Tenant A');
     $this->tenantB = provisionTenant('Tenant B');

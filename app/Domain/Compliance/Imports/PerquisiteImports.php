@@ -49,7 +49,7 @@ final class PerquisiteImports extends RowImports
             $errors[] = 'Financial year must look like 2026-27.';
         }
         if ($this->type($r) === null) {
-            $errors[] = "Perquisite type '".($r['type'] ?? '')."' is not one of: ".implode(', ', array_keys((array) config('peopleos.compliance.perquisite_types'))).'.';
+            $errors[] = "Perquisite type '".($r['type'] ?? '')."' is not one of: ".implode(', ', array_keys((array) config('humiq.compliance.perquisite_types'))).'.';
         }
         $value = $r['value'] ?? null;
         $recovered = $r['recovered'] ?? '0';
@@ -73,7 +73,7 @@ final class PerquisiteImports extends RowImports
     private function type(array $r): ?string
     {
         $given = mb_strtolower(trim((string) ($r['type'] ?? '')));
-        foreach ((array) config('peopleos.compliance.perquisite_types') as $key => $label) {
+        foreach ((array) config('humiq.compliance.perquisite_types') as $key => $label) {
             if ($given === $key || $given === mb_strtolower($label)) {
                 return $key;
             }
@@ -94,7 +94,7 @@ final class PerquisiteImports extends RowImports
                 ['Recovered from the employee', 'No', 'What the employee pays back; the taxable value is the difference.', '0'],
                 ['Reference', 'No', 'Your reference.', ''],
             ],
-            'codes' => (array) config('peopleos.compliance.perquisite_types'),
+            'codes' => (array) config('humiq.compliance.perquisite_types'),
             'codes_title' => 'Perquisite types',
             'notes' => ['Each row adds a perquisite; cancel a wrong one on Payroll → Perquisites and other income.', 'TDS counts the taxable value from the next calculation.'],
         ];
@@ -104,7 +104,7 @@ final class PerquisiteImports extends RowImports
     {
         $codes = Employee::query()->orderBy('id')->limit(2)->pluck('employee_code')->all() + ['EMP0001', 'EMP0002'];
         $year = app(FinancialYear::class)->label(now());
-        $second = array_key_last((array) config('peopleos.compliance.perquisite_types')) ?? 'car';
+        $second = array_key_last((array) config('humiq.compliance.perquisite_types')) ?? 'car';
 
         return [[$codes[0], $year, 'car', 'Company car with driver', '43200', '0', ''], [$codes[1], $year, $second, 'Perquisite for the year', '12000', '2000', '']];
     }

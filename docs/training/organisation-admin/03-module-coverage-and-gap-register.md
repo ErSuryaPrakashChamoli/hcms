@@ -1,33 +1,33 @@
-# PeopleOS Organisation Administrator: module coverage and gap register
+# HumIQ Organisation Administrator: module coverage and gap register
 
-**Generated:** 2026-11-18 by `tools/build/registers.js`.
-**For:** the people who maintain and review the PeopleOS Organisation Administrator training. How much of each module the training covers, and what could not be covered or confirmed.
+**Generated:** 2026-12-01 by `tools/build/registers.js`.
+**For:** the people who maintain and review the HumIQ Organisation Administrator training. How much of each module the training covers, and what could not be covered or confirmed.
 
 | Module | Screens in the application | Screens with a screenshot | Screens explained | Callouts placed | Procedures | Calculations | Warnings | Troubleshooting rows | Status |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | M01 Sign in, Home and navigation | 1 | 1 | 1 | 7 | 13 | 2 | 5 | 10 | Covered |
 | M02 My work and approvals | 7 | 7 | 7 | 33 | 8 | 1 | 4 | 8 | Covered |
-| M03 Organisation structure | 36 | 36 | 36 | 201 | 4 | 0 | 5 | 10 | Covered |
-| M04 Masters and configuration | 43 | 43 | 43 | 207 | 5 | 1 | 5 | 10 | Covered |
+| M03 Organisation structure | 39 | 39 | 36 | 212 | 4 | 0 | 5 | 10 | Partly covered (36/39 explained) |
+| M04 Masters and configuration | 45 | 45 | 43 | 214 | 5 | 1 | 5 | 10 | Partly covered (43/45 explained) |
 | M05 Users, access and integrations | 25 | 25 | 25 | 128 | 11 | 3 | 12 | 12 | Covered |
-| M06 Workflows and policies | 7 | 7 | 7 | 54 | 8 | 3 | 7 | 9 | Covered |
-| M07 Employees and the employee profile | 11 | 11 | 11 | 69 | 9 | 1 | 3 | 15 | Covered |
+| M06 Workflows and policies | 7 | 7 | 7 | 53 | 8 | 3 | 7 | 9 | Covered |
+| M07 Employees and the employee profile | 11 | 11 | 11 | 67 | 9 | 1 | 3 | 15 | Covered |
 | M08 Joining, changes and letters | 18 | 18 | 18 | 87 | 11 | 2 | 4 | 16 | Covered |
 | M09 Exit and alumni | 7 | 7 | 7 | 33 | 8 | 2 | 4 | 15 | Covered |
 | M10 Attendance and time office | 34 | 34 | 34 | 175 | 10 | 7 | 7 | 12 | Covered |
 | M11 Leave | 9 | 9 | 9 | 44 | 8 | 8 | 5 | 10 | Covered |
-| M12 Compensation and salary structures | 17 | 17 | 17 | 75 | 11 | 6 | 9 | 20 | Covered |
-| M13 Payroll | 20 | 20 | 20 | 92 | 11 | 10 | 6 | 15 | Covered |
-| M14 Statutory compliance and tax | 22 | 22 | 22 | 56 | 13 | 7 | 8 | 16 | Covered |
+| M12 Compensation and salary structures | 17 | 17 | 17 | 74 | 11 | 6 | 9 | 20 | Covered |
+| M13 Payroll | 21 | 21 | 20 | 93 | 11 | 10 | 6 | 15 | Partly covered (20/21 explained) |
+| M14 Statutory compliance and tax | 23 | 23 | 22 | 55 | 13 | 7 | 8 | 16 | Partly covered (22/23 explained) |
 | M15 Expense and travel | 19 | 19 | 19 | 103 | 12 | 6 | 7 | 15 | Covered |
 | M16 Performance | 34 | 34 | 34 | 183 | 7 | 4 | 7 | 10 | Covered |
-| M17 Learning, skills and talent | 35 | 35 | 35 | 151 | 7 | 2 | 6 | 8 | Covered |
+| M17 Learning, skills and talent | 36 | 36 | 35 | 160 | 7 | 2 | 6 | 8 | Partly covered (35/36 explained) |
 | M18 Assets | 9 | 9 | 9 | 68 | 10 | 2 | 5 | 10 | Covered |
 | M19 Workforce planning | 15 | 15 | 15 | 83 | 11 | 5 | 6 | 10 | Covered |
-| M20 Helpdesk, grievances and knowledge | 19 | 18 | 19 | 113 | 13 | 5 | 6 | 13 | Partly covered (19/19 explained) |
+| M20 Helpdesk, grievances and knowledge | 19 | 18 | 19 | 114 | 13 | 5 | 6 | 13 | Partly covered (19/19 explained) |
 | M21 Communication and engagement | 25 | 24 | 25 | 145 | 15 | 3 | 6 | 12 | Partly covered (25/25 explained) |
 | M22 Reports and analytics | 12 | 12 | 12 | 78 | 9 | 5 | 4 | 11 | Covered |
-| M23 Audit, change history and data import | 6 | 6 | 6 | 28 | 12 | 2 | 10 | 14 | Covered |
+| M23 Audit, change history and data import | 7 | 7 | 6 | 28 | 12 | 2 | 10 | 14 | Partly covered (6/7 explained) |
 | M24 Daily, monthly and annual routines | 0 | 0 | 0 | 0 | 5 | 0 | 1 | 0 | Process module (no screens of its own) |
 | M25 Troubleshooting | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | Process module (no screens of its own) |
 | M26 Signing out and staying secure | 0 | 0 | 0 | 0 | 5 | 1 | 4 | 5 | Process module (no screens of its own) |
@@ -35,8 +35,8 @@
 ## Gaps, limitations and unverified items
 
 - **M01** Sign-in, forgot/reset password, invitation, two-factor, expired-password, Account security and Preferences pages are not in the crawl; described from source code only.
-- **M01** There is no separate Help menu in the workspace; help comes from page subheadings, the ? shortcuts list, Ask PeopleOS and Knowledge articles.
-- **M01** Remember me duration and the server session lifetime are service settings not visible to the organisation (framework default for Remember me is about 400 days); confirm with PeopleOS support.
+- **M01** There is no separate Help menu in the workspace; help comes from page subheadings, the ? shortcuts list, Ask HumIQ and Knowledge articles.
+- **M01** Remember me duration and the server session lifetime are service settings not visible to the organisation (framework default for Remember me is about 400 days); confirm with HumIQ support.
 - **M01** When an idle timeout or an ended session signs a person out, the sign-in page does not show the reason (the message is stored but not displayed).
 - **M01** The number of actions in the Actions panel for this role and the rail's Pinned people / Recent lists were not captured.
 - **M01** The rail's Recent list fills only from items opened through Ctrl K search, not from every page visited.
@@ -53,7 +53,7 @@
 - **M03** The Org map content depends on reporting relationships kept on employee records (M07); it was captured with the example organisation's lines only.
 - **M04** Minimum-wage skill category: recorded and shown on the employee's profile; its use in minimum-wage checks or the wages register was not confirmed.
 - **M04** Feature flags organisation.designer and security.mfa, and settings locale.date_format, locale.time_format and branding.primary_colour, are not read anywhere: no effect today.
-- **M04** There is no organisation-level date format, time format or financial year setting for the administrator; the payroll and tax year starting in April is set by PeopleOS.
+- **M04** There is no organisation-level date format, time format or financial year setting for the administrator; the payroll and tax year starting in April is set by HumIQ.
 - **M04** Settings and Feature flags are classed high risk but their screens save directly; approval of these is not possible today.
 - **M04** Change Centre view of a pending change was captured only as a scheduled change; the Approve, Reject and Roll back states need extra screenshots.
 - **M05** Wizard screens were captured on their first step only; fields of later steps (user Roles and Access scope, role Permissions, group data and members, security Passwords to Warehouse, SSO Provisioning, integration Inbound security) are described from source.
@@ -72,7 +72,7 @@
 - **M07** Exact labels of the Employees register Report list were taken from report keys, not the screen.
 - **M07** Employee upload (creating employees from CSV) and the register Export are switched off in the example organisation, so they were not captured.
 - **M07** The Employee hired completion panel and the duplicate notices were described from code; they need captures.
-- **M07** The PeopleOS Intelligence block on the 360 was seen in the crawl but its content depends on the AI policy and was not documented.
+- **M07** The HumIQ Intelligence block on the 360 was seen in the crawl but its content depends on the AI policy and was not documented.
 - **M07** Health insurance, Nominations and Passport & licence tabs are described only at tab level (their own forms not detailed).
 - **M08** No background checks, confirmation reviews, transfer requests, contracts, schedules or shares exist in the example organisation, so those row actions were described from code.
 - **M08** The More menu on a letter page was not expanded in the crawl; its exact items (e.g. Revoke) are from code.
@@ -94,8 +94,8 @@
 - **M11** No encashments, donations or unpaid leave exist in the example organisation, so those examples are illustrative.
 - **M11** Leave policy screens (Workflows › Policies) belong to M06 and were not described here.
 - **M11** Leave calendar is a list, not a grid.
-- **M12** PeopleOS does not calculate arrears for back-dated revisions: dates inside finalized payroll are refused and the difference must be entered as an arrear adjustment.
-- **M12** Process bonus is blocked in the example organisation: the BONUS rule (maintained by PeopleOS) is not verified, so no bonus lines can be shown.
+- **M12** HumIQ does not calculate arrears for back-dated revisions: dates inside finalized payroll are refused and the difference must be entered as an arrear adjustment.
+- **M12** Process bonus is blocked in the example organisation: the BONUS rule (maintained by HumIQ) is not verified, so no bonus lines can be shown.
 - **M12** Statutory rules in the example data are not verified: the Assign salary preview shows 'No verified rule: not estimated', and the PF figures used in the calculations come from rule versions under review.
 - **M12** The example organisation has one structure, salaries for only four current employees, and no cycles, ranges, budgets, uploads or variable pay, so those screens were captured empty.
 - **M12** Only step 01 of the component, builder and structure-edit wizards was captured; later steps, the Versions table rows, Preview, the Assign salary wizard and the Employee 360 propose form are described from source.
@@ -114,7 +114,7 @@
 - **M14** No rule version is verified and 5 notices are open, so the November 2026 run cannot be validated and no month can be finalised; the end-to-end return flow cannot be shown with data.
 - **M14** No employee in the example organisation has statutory details (PAN, UAN, ESIC number) recorded, so every entry warns 'PAN not on file' and an ECR would fail on missing UANs.
 - **M14** Declare investments was captured with only the Employee and Financial year selectors (the administrator has no employee record); the wizard steps are from source.
-- **M14** There is no screen to request a correction of an establishment statutory profile for months already approved or finalised; the error message mentions a correction but customers must ask PeopleOS support.
+- **M14** There is no screen to request a correction of an establishment statutory profile for months already approved or finalised; the error message mentions a correction but customers must ask HumIQ support.
 - **M14** Export layouts (0 of 5) and the Form 138 file schema are unverified, so under enforcement exports are refused and the Form 138 export is only a working schedule.
 - **M14** Gratuity has no screen of its own in this module: it appears in the gratuity register (Compliance reports) and in full and final settlements (M09); no gratuity rule version is verified.
 - **M14** Not modelled today: ESI coverage continuing to the end of a contribution period (warned, not applied), EPS eligibility, the EPF 10% option, ESI disability exemption, state LWF manager and supervisor exclusions.
@@ -136,7 +136,7 @@
 - **M17** Modal forms (Publish version for paths, programs and career paths, Assign learning, Record external certificate, New assessment, New plan, Designate critical position, Add successor, New talent review) are described from source, not from the crawl.
 - **M17** The items under 'More' on the enrolment view and the Attendees list on the session edit page were taken from source and the screenshot; the crawl did not list them.
 - **M17** Self-service screens employees use (My learning, My career, Register me) are not visible to the administrator sign-in, which is not linked to an employee.
-- **M17** Whether a succession plan or talent review is approved by a workflow depends on a set-up made by PeopleOS; without it, activating a plan and completing a review take effect at once.
+- **M17** Whether a succession plan or talent review is approved by a workflow depends on a set-up made by HumIQ; without it, activating a plan and completing a review take effect at once.
 - **M18** The In transit status exists in the status list, but no button or upload sets it; assets cannot be put in transit today.
 - **M18** The asset type's 'IT asset (IT clearance at exit)' flag is stored but does not change the exit clearance: the Asset clearance lists every asset held, whatever the flag.
 - **M18** Depreciation schedules, stock counts (asset audits) and barcode scanning are not available; book value is a simple straight-line figure.
@@ -145,17 +145,17 @@
 - **M19** The example organisation has no positions, plans, scenarios or budgets, so these screens were captured empty; the position view page, Lifecycle menu, plan actions and forecast were not captured.
 - **M19** The position view has two tabs both titled History (versions and audit trail); their exact on-screen order was not confirmed.
 - **M19** Modal forms (New position, New plan, New budget, Add line) open as step wizards named Details / More details / Review; these were not captured.
-- **M19** Lifecycle moves and which position changes need approval are set by PeopleOS configuration; ask PeopleOS support to change them.
+- **M19** Lifecycle moves and which position changes need approval are set by HumIQ configuration; ask HumIQ support to change them.
 - **M19** Workforce analytics' subtitle mentions joiners and leavers over time, but the page shows today's capacity only.
 - **M19** If your organisation has a plan approval workflow, Start review, Approve, Reject and Return are not shown on the plan; the decision is made in the workflow task.
 - **M20** Service analytics figures could not be shown: the example organisation has requests from fewer than 5 employees.
 - **M20** The administrator login has no employee record, so Raise a grievance, My HR and the article acknowledgement button were not seen as an employee sees them.
-- **M20** Access granted to a restricted request or a grievance cannot be withdrawn from the screen; ask PeopleOS support if it must be removed.
+- **M20** Access granted to a restricted request or a grievance cannot be withdrawn from the screen; ask HumIQ support if it must be removed.
 - **M20** Article review needs a second person with kb.review; the Review action was not captured.
 - **M20** Employee-side raising (My HR, New request, Request a service) and the Helpdesk access policy belong to other modules and are only referred to here.
 - **M20** Request, grievance and article notices go by in-app and email only (see M21: SMS, WhatsApp and Push are not connected); which events notify whom depends on your notification rules.
 - **M20** Screen did not open for the administrator: Services › Knowledge › Articles (edit, HTTP 403)
-- **M21** Notification rules and templates: no add or delete for administrators (missing create/delete permissions); confirm with PeopleOS whether this is intended.
+- **M21** Notification rules and templates: no add or delete for administrators (missing create/delete permissions); confirm with HumIQ whether this is intended.
 - **M21** The Engage desk screenshot was captured mid fade-in; it needs a re-shoot.
 - **M21** Announcement edit could not be shown with a draft: both example announcements are published.
 - **M21** No audiences, campaigns, events, fundraisers, feedback or mission statements exist in the example organisation; those screens show empty states.
@@ -176,9 +176,9 @@
 - **M23** The per-area upload screens (Data uploads, Workforce, Time office and Payroll uploads) where checkers approve and run files are outside this module and were not captured; button names come from source.
 - **M23** Each upload's exact columns are not listed here: the on-screen format guide of each of the 106 processes is the reference.
 - **M23** The Employee statutory about-text on the page mentions LWF, but the upload does not take LWF (it follows the establishment's statutory profile).
-- **M23** Change history has no export action on screen; whole-organisation exports belong to Data export (M05). Verify integrity results of the nightly PeopleOS check are not shown to the organisation.
+- **M23** Change history has no export action on screen; whole-organisation exports belong to Data export (M05). Verify integrity results of the nightly HumIQ check are not shown to the organisation.
 - **M26** There is no 'sign out of all my devices' button for your own account; changing your password is the way.
 - **M26** After an automatic sign-out (idle, ended session, suspended account) the sign-in page shows no reason.
 - **M26** There is no per-account lock after repeated wrong passwords, only a short pause per network address.
-- **M26** Without an idle timeout, how long an unused session lasts is a service setting; ask PeopleOS support for the value.
+- **M26** Without an idle timeout, how long an unused session lasts is a service setting; ask HumIQ support for the value.
 - **M26** No sign-out, Account menu or pay-password screens were captured; described from source code.

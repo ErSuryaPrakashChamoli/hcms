@@ -7,7 +7,7 @@
         $show = fn (string $key) => $filter === 'all' || $filter === $key;
         $sections = [
             'decisions' => ['Decisions', 'Approvals that need you, most urgent first. Each opens with its context.', 'heroicon-o-check-badge'],
-            'tasks' => ['Tasks', 'Work assigned to you in PeopleOS.', 'heroicon-o-clipboard-document-check'],
+            'tasks' => ['Tasks', 'Work assigned to you in HumIQ.', 'heroicon-o-clipboard-document-check'],
             'followups' => ['Follow-ups', 'Reminders about your own records and your team, each with the reason.', 'heroicon-o-bell-alert'],
             'waiting' => ['Waiting on others', 'Your requests while someone else has them.', 'heroicon-o-arrow-path'],
             'upcoming' => ['Coming up', 'Due later. Nothing to do yet.', 'heroicon-o-calendar'],
@@ -50,13 +50,13 @@
             'hr' => [[\App\Filament\Pages\People::class, 'People', 'Find anyone you look after', 'heroicon-o-users'], [\App\Filament\Pages\AttendanceExceptionCentre::class, 'Attendance exceptions', 'Missed punches and absences to resolve', 'heroicon-o-clock']],
             'payroll' => [[\App\Filament\Pages\PayrollControlRoom::class, 'Payroll overview', 'Every company\'s month and its runs', 'heroicon-o-banknotes']],
             'executive' => [[\App\Filament\Pages\WorkforceCommandCentre::class, 'Workforce pulse', 'The workforce story, drillable', 'heroicon-o-chart-bar'], [\App\Filament\Pages\OrganisationMap::class, 'Organisation map', 'Structure and reporting lines', 'heroicon-o-share']],
-            'admin' => [[\App\Filament\Pages\AdminCentre::class, 'Admin Centre', 'Find a setting and manage PeopleOS', 'heroicon-o-cog-6-tooth'], [\App\Filament\Pages\ChangeIntelligencePage::class, 'Change history', 'Every audited change, searchable', 'heroicon-o-magnifying-glass-circle']],
+            'admin' => [[\App\Filament\Pages\AdminCentre::class, 'Admin Centre', 'Find a setting and manage HumIQ', 'heroicon-o-cog-6-tooth'], [\App\Filament\Pages\ChangeIntelligencePage::class, 'Change history', 'Every audited change, searchable', 'heroicon-o-magnifying-glass-circle']],
             default => [],
         };
         $roleLinks = [
             ...$roleLinks,
             [\App\Filament\Pages\Approvals::class, 'Approval Center', 'Decide with the full context side by side', 'heroicon-o-check-badge'],
-            [\App\Filament\Pages\NotificationCenter::class, 'Notifications', 'Everything PeopleOS told you, grouped', 'heroicon-o-bell'],
+            [\App\Filament\Pages\NotificationCenter::class, 'Notifications', 'Everything HumIQ told you, grouped', 'heroicon-o-bell'],
             [\App\Filament\Pages\MyHr::class, 'My HR', 'Requests, documents and services', 'heroicon-o-lifebuoy'],
         ];
         $roleLinks = array_values(array_filter($roleLinks, fn (array $l): bool => $l[0]::canAccess()));

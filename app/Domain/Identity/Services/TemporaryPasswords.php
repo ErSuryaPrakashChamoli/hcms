@@ -24,7 +24,7 @@ use SensitiveParameter;
  *
  * - Generated to the tenant's password rules; only its hash is stored, and it is never logged, audited or queued (the
  *   e-mail is sent directly). The administrator sees it only when they ask for it to be shown, once.
- * - Valid for peopleos.identity.invitation_hours; an expired one no longer signs in (User::canAccessPanel, inside the
+ * - Valid for humiq.identity.invitation_hours; an expired one no longer signs in (User::canAccessPanel, inside the
  *   login timebox, so it fails like a wrong password).
  * - Replaces the current password: a pending invitation link is revoked and, for an active account, every session ends.
  * - An invited account stays invited until the person chooses their own password, then becomes active. Choosing it
@@ -57,7 +57,7 @@ final class TemporaryPasswords
     {
         $invited = $user->status === UserStatus::Invited;
         $password = $this->issue($user, 'email', $by, $reason);
-        $user->notify(new TemporaryPasswordMail($password, $user->tenant()->value('name') ?? 'PeopleOS', $user->temporary_password_until, Filament::getPanel('admin')->getLoginUrl(), $invited));
+        $user->notify(new TemporaryPasswordMail($password, $user->tenant()->value('name') ?? 'HumIQ', $user->temporary_password_until, Filament::getPanel('admin')->getLoginUrl(), $invited));
     }
 
     /** A new temporary password for the administrator to hand over; returned once and never kept. */
@@ -108,7 +108,7 @@ final class TemporaryPasswords
         }
         $tenant = $user->tenant()->firstOrFail();
         $password = $this->tenants->runAs($tenant, fn () => $this->generate($user));
-        $until = now()->addHours(max(1, (int) config('peopleos.identity.invitation_hours', 72)));
+        $until = now()->addHours(max(1, (int) config('humiq.identity.invitation_hours', 72)));
         $active = $user->status === UserStatus::Active;
 
         $this->tenants->runAs($tenant, fn () => DB::transaction(function () use ($user, $by, $via, $until, $password, $active, $reason) {

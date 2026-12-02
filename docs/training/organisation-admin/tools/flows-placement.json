@@ -4,7 +4,7 @@
    "key": "flows/signin/01-sign-in",
    "module": "M01",
    "sub": "1.1",
-   "caption": "Open your organisation's PeopleOS address. Enter your work e-mail and password, then Sign in."
+   "caption": "Open your organisation's HumIQ address. Enter your work e-mail and password, then Sign in."
   },
   {
    "key": "flows/signin/02-forgot-password",
@@ -16,7 +16,7 @@
    "key": "flows/signin/03-reset-sent",
    "module": "M01",
    "sub": "1.1",
-   "caption": "PeopleOS confirms without saying whether the address exists. The link in the e-mail lets you choose a new password."
+   "caption": "HumIQ confirms without saying whether the address exists. The link in the e-mail lets you choose a new password."
   },
   {
    "key": "flows/profile/01-edit-profile",
@@ -133,10 +133,10 @@
    "caption": "Preferences: how Home opens and other personal choices."
   },
   {
-   "key": "flows/m01-ask/01-ask-peopleos",
+   "key": "flows/m01-ask/01-ask-humiq",
    "module": "M01",
    "sub": "1.6",
-   "caption": "Ask PeopleOS explains with sources; it never decides for you."
+   "caption": "Ask HumIQ explains with sources; it never decides for you."
   },
   {
    "key": "flows/m01-shortcuts/01-keyboard-shortcuts",
@@ -199,22 +199,22 @@
    "caption": "Documents: documents, letters, communications and transitions."
   },
   {
-   "key": "flows/employee360/07-records",
+   "key": "flows/employee360/07-profile",
    "module": "M07",
    "sub": "7.4",
-   "caption": "Records: the detailed records, in tabs."
+   "caption": "Profile: every detail of the person by area; Edit opens the form that changes it."
   },
   {
-   "key": "flows/employee360/18-records-timeline",
+   "key": "flows/employee360/08-time",
    "module": "M07",
    "sub": "7.4",
-   "caption": "Records › Timeline: every change in date order."
+   "caption": "Time: the person's attendance and leave."
   },
   {
-   "key": "flows/employee360/19-records-employment",
+   "key": "flows/employee360/10-profile-employment",
    "module": "M07",
    "sub": "7.4",
-   "caption": "Records › Employment: positions and reporting lines with their dates."
+   "caption": "Profile › Employment: position, organisation and reporting as they stand today."
   },
   {
    "key": "flows/m10-calendar/01-attendance-calendar",
@@ -316,7 +316,7 @@
    "key": "flows/m12-assign-salary/01-assign-salary",
    "module": "M12",
    "sub": "12.3",
-   "caption": "Assign salary: the structure, CTC and fixed amounts, with a preview."
+   "caption": "Assign salary, in four steps: the person's statutory details, the salary details (structure and CTC), the breakup, then Review."
   },
   {
    "key": "flows/m12-salary-upload/01-upload-salaries",
@@ -436,7 +436,7 @@
    "key": "flows/m13-october-validate/10-validate",
    "module": "M13",
    "sub": "13.4",
-   "caption": "Validate checks for blocking exceptions."
+   "caption": "Validate checks for blocking exceptions; the run then waits for someone other than the person who ran it to approve it."
   },
   {
    "key": "flows/m13-october-approve/12-approve-ready",
@@ -541,11 +541,11 @@
    "sub": "13.4",
    "title": "The pictures that follow: a month taken to the end",
    "level": "important",
-   "headline": "Approve, close, publish and pay open only once PeopleOS has verified the statutory rules your run uses.",
+   "headline": "Approve, close, publish and pay open only once HumIQ has verified the statutory rules your run uses.",
    "body": "In the example organisation those rules are not yet verified, so its runs stop at Validate. To show the rest of the month, the next pictures come from a copy of the example organisation where that check was switched off.",
    "points": [
     "Everything else on these screens is exactly what you will see.",
-    "In your organisation, ask PeopleOS support if a run stops on unverified statutory rules."
+    "In your organisation, ask HumIQ support if a run stops on unverified statutory rules."
    ],
    "todo": "Treat any 'not verified' warning in these pictures as a blocker in your own runs."
   }

@@ -20,11 +20,11 @@ class CriticalPositionAssessment extends Model
     protected static function booted(): void
     {
         static::saving(function (self $a) {
-            if (! array_key_exists($a->criticality, config('peopleos.talent.criticality_levels'))) {
+            if (! array_key_exists($a->criticality, config('humiq.talent.criticality_levels'))) {
                 throw new \RuntimeException("Unknown criticality '{$a->criticality}'.");
             }
             foreach (['business_impact', 'scarcity', 'replacement_difficulty', 'operational_dependency'] as $field) {
-                if (! array_key_exists($a->{$field}, config('peopleos.talent.impact_levels'))) {
+                if (! array_key_exists($a->{$field}, config('humiq.talent.impact_levels'))) {
                     throw new \RuntimeException("Unknown {$field} '{$a->{$field}}'.");
                 }
             }

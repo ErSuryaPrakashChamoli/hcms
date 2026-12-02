@@ -20,7 +20,7 @@ final class InAppChannel implements Channel
         [, $icon, $color] = NotificationCategories::meta($group);
 
         $user->notifyNow(Notification::make()->title($delivery->subject)->body($delivery->body)->icon($icon)->iconColor($color)
-            ->viewData(['peopleos' => ['group' => $group, 'event' => $delivery->event, 'source_type' => $delivery->source_type, 'source_id' => $delivery->source_id, 'delivery_id' => $delivery->id]])
+            ->viewData(['humiq' => ['group' => $group, 'event' => $delivery->event, 'source_type' => $delivery->source_type, 'source_id' => $delivery->source_id, 'delivery_id' => $delivery->id]])
             ->toDatabase());
     }
 }

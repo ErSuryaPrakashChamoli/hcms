@@ -29,7 +29,7 @@ final class PaidPay implements PaidPayReader
         if ($entry === null) {
             return null;
         }
-        $wageLines = $entry->lines->where('type', 'earning')->whereIn('classification', (array) config('peopleos.payroll.guardrails.wage_share.classifications', ['basic', 'da']));
+        $wageLines = $entry->lines->where('type', 'earning')->whereIn('classification', (array) config('humiq.payroll.guardrails.wage_share.classifications', ['basic', 'da']));
         $wages = (float) $wageLines->sum('amount');
         $earned = (float) $entry->lines->where('type', 'earning')->sum('amount');
 
@@ -155,7 +155,7 @@ final class PaidPay implements PaidPayReader
         if (preg_match('/^(\d{4})-(\d{2})$/', $financialYear, $m) !== 1 || (int) substr((string) ((int) $m[1] + 1), -2) !== (int) $m[2]) {
             throw new InvalidArgumentException("Unknown financial year [{$financialYear}].");
         }
-        $start = Carbon::create((int) $m[1], (int) config('peopleos.compliance.financial_year_start_month', 4), 1)->startOfDay();
+        $start = Carbon::create((int) $m[1], (int) config('humiq.compliance.financial_year_start_month', 4), 1)->startOfDay();
         $months = [];
         for ($i = 0; $i < 12; $i++) {
             $month = $start->copy()->addMonths($i);

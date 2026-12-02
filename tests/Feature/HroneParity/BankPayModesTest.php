@@ -157,7 +157,7 @@ it('groups transfers by paying account and writes an account\'s file in its bank
 
 it('checks employees\' account numbers against their bank\'s rule, on screen and in uploads', function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     BankAccountRule::create(['bank_name' => 'HDFC Bank', 'ifsc_prefix' => 'hdfc', 'min_length' => 14, 'max_length' => 14, 'allow_digits' => true, 'allow_letters' => false, 'allow_special' => false]);
     $employee = salariedEmployee(600000, from: '2026-01-01');
     $action = app(ChangeBankAccountAction::class);

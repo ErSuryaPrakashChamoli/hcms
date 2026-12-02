@@ -36,7 +36,7 @@ class Policy extends Model
 
     public function typeLabel(): string
     {
-        return config("peopleos.policies.types.{$this->type}.label", $this->type);
+        return config("humiq.policies.types.{$this->type}.label", $this->type);
     }
 
     public function versions(): HasMany

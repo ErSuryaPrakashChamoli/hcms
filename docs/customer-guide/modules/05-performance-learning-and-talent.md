@@ -1,29 +1,29 @@
 # Growth: performance, learning, skills and talent
 
-> **In this chapter:** how PeopleOS runs performance reviews, goals, continuous feedback, learning, skills, development plans, careers and succession planning. **Who should read it:** HR administrators who set these up, managers who review and develop their teams, and every employee who sets goals, completes reviews and takes training.
+> **In this chapter:** how HumIQ runs performance reviews, goals, continuous feedback, learning, skills, development plans, careers and succession planning. **Who should read it:** HR administrators who set these up, managers who review and develop their teams, and every employee who sets goals, completes reviews and takes training.
 
 Growth is where your organisation helps people do their best work and move forward. Once a year (or more often) you run a **performance cycle**: everyone sets goals, writes a self review, gets a manager review, and receives a final rating that they acknowledge. Between reviews, people check in on progress, give each other feedback and hold one-on-ones. Learning covers the course catalogue, mandatory training, classroom sessions and certificates. Skills and development plans show what people can do and what they are working on. Career and succession pages let employees record their ambitions, and let HR plan who could step into critical roles — confidentially.
 
 | Module | What it is for | Where to find it | Who uses it | Status |
 |---|---|---|---|---|
-| Cycles | Run a review period with ordered stages | People › Growth › All in Growth › Cycles | HR administrators | Available with limitations (stages move on manually) |
-| Templates | Reusable, versioned review set-ups | People › Growth › All in Growth › Templates | HR administrators | Available |
+| Review cycles | Run a review period with ordered stages | People › Growth › Review cycles | HR administrators | Available with limitations (stages move on manually) |
+| Review templates | Reusable, versioned review set-ups | People › Growth › All in Growth › Review templates | HR administrators | Available |
 | Appraisals | Self, manager and peer reviews, final rating, acknowledgement | People › Growth › Appraisals | Everyone | Available |
 | Calibration | Rating distribution; calibrate and finalise | People › Growth › All in Growth › Calibration | HR administrators | Available |
 | Calibration sessions | Recorded calibration meetings with an adjustment history | People › Growth › All in Growth › Calibration sessions | HR administrators | Available with limitations (no invitations or minutes) |
 | Goals | Goals, OKRs, KRAs and KPIs with cascade and key results | People › Growth › Goals | Everyone | Available with limitations (see Goals) |
 | Check-ins | Regular written check-ins with your manager | People › Growth › All in Growth › Check-ins | Employees, managers | Available |
-| Feedback | Praise and constructive feedback, feedback requests | People › Growth › Feedback | Everyone | Available |
+| Continuous feedback | Praise and constructive feedback, feedback requests | People › Growth › Continuous feedback | Everyone | Available |
 | One-on-ones | Manager–employee meetings with shared and private notes | People › Growth › One-on-ones | Managers, employees | Available |
 | Improvement plans | Performance improvement plans with checkpoints | People › Growth › All in Growth › Improvement plans | HR administrators, managers | Available |
 | Rating scales, Competencies, KRA library | Reference data for reviews and goals | People › Growth › All in Growth | HR administrators | Available |
 | Development needs | Things a person needs to develop, found in reviews | People › Growth › All in Growth › Development needs | Everyone | Available |
 | Career passport | One-page summary of a person's growth | People › Growth › All in Growth › Career passport | Everyone (own), managers, HR | Available |
-| Analytics (performance) | Completion and rating figures by department | People › Growth › All in Growth › Analytics | HR administrators | Available with limitations (department only, no trends) |
-| Dashboard (learning) | Learning and development figures | People › Growth › Dashboard | HR administrators | Available |
+| Performance analytics | Completion and rating figures by department | People › Growth › All in Growth › Performance analytics | HR administrators | Available with limitations (department only, no trends) |
+| Learning overview | Learning and development figures | People › Growth › Learning overview | HR administrators | Available |
 | Courses | Course catalogue with versions, modules and assessments | People › Growth › All in Growth › Courses | HR administrators (manage), everyone (browse) | Available with limitations (links and text only) |
 | Learning paths, Programs | Bundles of courses | People › Growth › All in Growth | HR administrators | Available |
-| Enrolments | Who is taking which learning, and its status | People › Growth › All in Growth › Enrolments | Everyone | Available |
+| Enrolments (My courses) | Who is taking which learning, and its status | People › Growth › All in Growth › Enrolments | Everyone | Available |
 | Assignments | Rule-based and recurring learning assignments | People › Growth › All in Growth › Assignments | HR administrators, managers | Available |
 | Certificates | Certificates issued on completion, and external credentials | People › Growth › All in Growth › Certificates | Everyone | Available with limitations (documents are not PDF) |
 | Training sessions | Classroom and virtual sessions with attendance | People › Growth › All in Growth › Training sessions | HR administrators, managers, employees | Available with limitations (see Training sessions) |
@@ -35,14 +35,14 @@ Growth is where your organisation helps people do their best work and move forwa
 | My career | An employee's career profile, aspirations, career goals | Avatar menu › My career | Every employee | Available |
 | Team career | What team members chose to share about their career | People › My team › Team career | Managers | Available |
 | Career paths, Career architecture, Role requirements, Career profiles | Career ladders, tracks and what roles need | People › Growth › All in Growth | HR administrators | Available |
-| Dashboard (talent), Analytics (talent) | Succession coverage and talent figures | People › Growth › Dashboard / All in Growth › Analytics | HR administrators | Available |
+| Talent overview, Talent analytics | Succession coverage and talent figures | People › Growth › Talent overview / All in Growth › Talent analytics | HR administrators | Available |
 | Critical positions, Succession plans, Successors, Readiness, Development actions | Succession planning | People › Growth › All in Growth | HR administrators | Available |
 | Talent pools, Talent reviews | Named groups of people and recorded review decisions | People › Growth › All in Growth | HR administrators | Available |
 | My Team | A manager's daily team view | People › My team | Managers | Available |
 
 ## Finding your way and who can do what
 
-**Navigation.** Open **People › Growth**. The **area bar** at the top shows the everyday screens: **Appraisals**, **Goals**, **One-on-ones** and **Feedback**. HR administrators also see two links both labelled **Dashboard**: the first opens the learning dashboard ("Learning & development"), the second the talent dashboard ("Talent & succession"). Everything else is in the **All in Growth** menu, grouped into three columns: **Performance**, **Talent** and **Learning**. The menu has its own search box ("Find in Growth"). Your personal pages, **My learning** and **My career**, are in the avatar menu (top right). Managers find **My Team**, **Team career** and **Team learning** under **People › My team**.
+**Navigation.** Open **People › Growth**. The **area bar** at the top shows the everyday screens: **Appraisals**, **Goals**, **One-on-ones** and **Continuous feedback**. HR administrators also see **Review cycles**, **Performance desk**, **Learning overview** (the learning dashboard) and **Talent overview** (the talent and succession dashboard). The page you are on comes first in the bar; click its star to keep it at the front. Everything else is in the **All in Growth** menu, grouped into three columns: **Performance**, **Talent** and **Learning**. The menu has its own search box ("Find in Growth"). Your personal pages, **My learning** and **My career**, are in the avatar menu (top right). Managers find **My team**, **Team calendar**, **Team career** and **Team learning** under **People › My team**.
 
 **Roles.** What you see depends on your role (the set of permissions your administrator gave you):
 
@@ -63,11 +63,11 @@ Everything material you do here — launching a cycle, submitting a review, cali
 
 ### Overview
 
-A **performance cycle** is one review period, such as "FY 2026-27 annual review". It has a period, a rating scale, the competencies to rate, weights for goals and competencies, and **ordered stages**: Goal setting, Self review, Manager review, Peer / 360 review, Calibration and Final rating. You choose which stages to use and in what order. **Eligibility rules** decide who gets an appraisal. A **template** stores a review set-up you want to reuse; each time you publish it, PeopleOS saves a new numbered **version** that never changes. When a cycle launches, the version it uses is **pinned** (fixed), so later changes to the libraries never alter reviews already under way.
+A **performance cycle** is one review period, such as "FY 2026-27 annual review". It has a period, a rating scale, the competencies to rate, weights for goals and competencies, and **ordered stages**: Goal setting, Self review, Manager review, Peer / 360 review, Calibration and Final rating. You choose which stages to use and in what order. **Eligibility rules** decide who gets an appraisal. A **template** stores a review set-up you want to reuse; each time you publish it, HumIQ saves a new numbered **version** that never changes. When a cycle launches, the version it uses is **pinned** (fixed), so later changes to the libraries never alter reviews already under way.
 
 ### Where to find it
 
-- **Menu path:** People › Growth › All in Growth › Cycles (and … › Templates)
+- **Menu path:** People › Growth › Review cycles (and All in Growth › Review templates)
 - **Who can open it:** Tenant HR Admin, Tenant Super Admin; Auditor (read only)
 - **Set-up needed first:** at least one active rating scale (a five-point scale is provided), the competencies you want to rate, and current reporting lines (each appraisal takes the employee's current manager).
 
@@ -78,21 +78,23 @@ A **performance cycle** is one review period, such as "FY 2026-27 annual review"
 
 1. **All in Growth** — opens the menu with every Growth screen you may use.
 2. **New performance cycle** — starts a new cycle.
-3. **Status** and **Stage** — where the cycle is (draft, scheduled, active, closed, archived) and which stage is open.
+3. **Status** and **Stage** — where the cycle is (draft, scheduled, active, closed, archived) and which stage is open (here **active**, **Self review**).
 4. **Move to Manager review** — moves the cycle to its next stage. The button names the next stage; on the last stage it reads **Close cycle**.
 
-Other columns: **Name**, **Code**, **Type** (Annual, Half-yearly, Quarterly, Probation, Project), **Period start**, **Period end**, **Appraisals** (how many). You can search and filter by status. Open a cycle to see its **Appraisals** tab and its change history.
+Other columns: **Name**, **Code**, **Type** (Annual, Half-yearly, Quarterly, Probation, Project), **Period start**, **Period end**, **Appraisals** (how many). Other row actions: **Add employees**, **Extend window** and **Withdraw from cycle**. You can search and filter by status. Open a cycle to see its **Appraisals** tab and its change history.
 
 ![New performance cycle form](../../assets/screenshots/grow-02-new-cycle-form.png)
-*Figure 5.2 — The New performance cycle form, filled in with example values and not saved. Demonstration data (fictional).*
+*Figure 5.2 — The New performance cycle wizard at its first step, **Cycle**, filled in with example values and not saved. Demonstration data (fictional).*
 
-1. **Template version** — optional. Choose a published template version, or leave "Pin this cycle's own configuration at launch".
+The wizard has five steps: **Cycle**, **Stages**, **Options**, **Eligibility** and **Review**. **Next** moves on; you can go back to any step.
+
+1. **Template version** — optional. Choose a published template version, or leave "Pin this cycle's own configuration". The scale, competencies, workflow and weights of the chosen version are pinned when the cycle launches.
 2. **Rating scale** — the scale reviewers rate on.
 3. **Goals weight** and **Competencies weight** — how much each part counts in the computed rating (defaults 70% and 30%).
-4. **Stages** — the ordered stages, each with **Key**, **Name**, **Starts on** and **Ends on**. Drag to reorder; **Add to stages** adds one.
-5. **Options** — **Allow reviewers to resubmit**, **Show self review to manager**, **Peer reviews anonymous by default** (see the note below).
-6. **Eligibility** — rules that decide who is included. Leave empty to include every employed person as of the period end.
-7. **Review before creating** — a summary of what you filled in. Nothing is saved until you click **Create performance cycle**.
+4. **Stages** step — the ordered stages, each with **Key**, **Name**, **Starts on** and **Ends on**. Drag to reorder; **Add to stages** adds one.
+5. **Options** step — **Allow reviewers to resubmit**, **Show self review to manager**, **Peer reviews anonymous by default** (see the note below).
+6. **Eligibility** step — rules that decide who is included. Leave empty to include every employed person as of the period end.
+7. **Review** step — every detail you entered, step by step. Nothing is saved until you click **Create performance cycle**.
 
 > **Note:** In the current version the three **Options** are saved with the cycle but have no visible effect: once a review is submitted its button disappears, managers can always read the submitted reviews of their team, and anonymity is chosen for each reviewer when you click **Add reviewer**.
 
@@ -103,27 +105,27 @@ Other columns: **Name**, **Code**, **Type** (Annual, Half-yearly, Quarterly, Pro
 **Purpose:** create appraisals for everyone in scope and open the first stage.
 **Before you start:** check reporting lines in the employee records; decide whether to use a template.
 
-1. Open **People › Growth › All in Growth › Cycles**.
+1. Open **People › Growth › Review cycles**.
 2. Click **New performance cycle**.
-3. Enter **Name**, **Code**, **Type**, **Period start** and **Period end** (all required). Choose a **Rating scale** (required) and, if you use one, a **Template version**.
-4. Check the **Goals weight**, **Competencies weight** and **Competencies rated**.
-5. Under **Stages**, keep, remove or reorder stages and set their dates. The dates are used for reminders: reviewers with a pending review are reminded three days before the stage ends.
-6. Optionally set **Options** and **Eligibility** rules.
-7. Click **Create performance cycle**. The cycle is created as a draft and opens for editing. If you chose a template version, the cycle takes its stages, scale, competencies and weights.
+3. On the **Cycle** step, enter **Name**, **Code**, **Type**, **Period start** and **Period end** (all required). Choose a **Rating scale** (required) and, if you use one, a **Template version**.
+4. Check the **Goals weight**, **Competencies weight** and **Competencies rated**, then click **Next**.
+5. On the **Stages** step, keep, remove or reorder stages and set their dates. The dates are used for reminders: reviewers with a pending review are reminded three days before the stage ends.
+6. Optionally set the **Options** and **Eligibility** steps.
+7. On **Review**, check the details and click **Create performance cycle**. The cycle is created as a draft and opens for editing. If you chose a template version, the cycle takes its stages, scale, competencies and weights.
 8. Optional: click **Schedule**, choose **Launch on** and submit. This freezes the configuration; the cycle shows as scheduled.
 9. Click **Launch cycle**. The confirmation tells you how many eligible employees will get an appraisal. Confirm.
 
 **Expected result:** the cycle is active, every eligible employee has an appraisal with status **Pending**, and the first stage is open.
 **How to verify:** the **Appraisals** column shows the number of appraisals; open **People › Growth › Appraisals** and filter by the cycle.
 **Common mistakes:** expecting a scheduled cycle to launch on its date — it does not; you must click **Launch cycle**. Launching before reporting lines are correct: each appraisal takes the manager recorded at launch.
-**If it fails:** "Only a draft cycle can be scheduled.", "Define at least one stage before launching." or "Only a draft or scheduled cycle can be launched." explain the problem. If a template version no longer matches the cycle, PeopleOS lists the differences and asks you to apply the template again or clear it.
+**If it fails:** "Only a draft cycle can be scheduled.", "Define at least one stage before launching." or "Only a draft or scheduled cycle can be launched." explain the problem. If a template version no longer matches the cycle, HumIQ lists the differences and asks you to apply the template again or clear it.
 
 > **Note:** Once a cycle is scheduled or launched, its period, scale, stages, weights, competencies, eligibility, options, type and template version can no longer change. An archived cycle is read-only.
 
 #### Task: Move a cycle to the next stage, close it and archive it
 
-1. Open **Cycles** and click the move button on the cycle (for example **Move to Manager review**), or open the cycle and use the same button at the top. Confirm.
-2. PeopleOS opens the next stage and notifies the people who now have a review to write.
+1. Open **Review cycles** and click the move button on the cycle (for example **Move to Manager review**), or open the cycle and use the same button at the top. Confirm.
+2. HumIQ opens the next stage and notifies the people who now have a review to write.
 3. On the last stage, the button reads **Close cycle**. A cycle closes only when every appraisal is **Finalized** or **Acknowledged**; otherwise you see, for example, "2 appraisal(s) are not finalized yet."
 4. After closing, click **Archive** to make the cycle read-only.
 
@@ -133,13 +135,13 @@ Other columns: **Name**, **Code**, **Type** (Annual, Half-yearly, Quarterly, Pro
 |---|---|
 | Self review (or Manager review, if there is no self review stage) | The cycle's goals are **locked for review**: their title, weight, measure, targets, alignment and owner can no longer change. Appraisals move to **In review**. Reviewers are notified. |
 | Manager review, Peer / 360 review | Appraisals still pending move to **In review**; reviewers are notified. |
-| Calibration | PeopleOS computes each score and moves open appraisals to **Calibration**. |
-| Final rating | PeopleOS recomputes the scores of appraisals not yet finalised. |
+| Calibration | HumIQ computes each score and moves open appraisals to **Calibration**. |
+| Final rating | HumIQ recomputes the scores of appraisals not yet finalised. |
 | Close cycle | Every appraisal is locked (no review or rating can change), and the cycle's open goals are marked completed. |
 
 #### Task: Publish a template version
 
-1. Open **People › Growth › All in Growth › Templates** and click **New performance template** (**Name**, **Code**, **Description**) if you need a new one.
+1. Open **People › Growth › All in Growth › Review templates** and click **New performance template** (**Name**, **Code**, **Description**) if you need a new one.
 2. On the template row, click **Publish version**.
 3. Choose the **Rating scale**, tick the **Competencies**, the **Workflow stages (in this order)** and the **Sections**, and set **Goals weight**, **Competencies weight** and, optionally, **Required goal weight total** (leave empty for no required total). Click **Submit**.
 
@@ -163,9 +165,9 @@ Other columns: **Name**, **Code**, **Type** (Annual, Half-yearly, Quarterly, Pro
 
 ### Overview
 
-An **appraisal** is one employee's review in one cycle. It collects a **self review**, a **manager review** and any **peer reviews** (peer, upward, skip level or external stakeholder). Each review rates the employee's goals and the cycle's competencies, then gives an overall rating with strengths, areas to develop and comments. PeopleOS then **computes** a rating, HR can **calibrate** it, and HR **finalises** it. The employee reads the outcome and **acknowledges** it.
+An **appraisal** is one employee's review in one cycle. It collects a **self review**, a **manager review** and any **peer reviews** (peer, upward, skip level or external stakeholder). Each review rates the employee's goals and the cycle's competencies, then gives an overall rating with strengths, areas to develop and comments. HumIQ then **computes** a rating, HR can **calibrate** it, and HR **finalises** it. The employee reads the outcome and **acknowledges** it.
 
-**How the computed rating works:** only the manager's review feeds it. PeopleOS takes the manager's goal ratings, weighted by each goal's weight, and the average of the competency ratings, blends them using the cycle's goal and competency weights, and expresses the result on the rating scale. If the manager rated no goals or competencies, the manager's overall rating is used. Self and peer ratings are shown alongside for comparison.
+**How the computed rating works:** only the manager's review feeds it. HumIQ takes the manager's goal ratings, weighted by each goal's weight, and the average of the competency ratings, blends them using the cycle's goal and competency weights, and expresses the result on the rating scale. If the manager rated no goals or competencies, the manager's overall rating is used. Self and peer ratings are shown alongside for comparison.
 
 **Who sees what:** employees see their own appraisal and only the reviews of it that have been submitted; anonymous peer reviewers appear as "Anonymous". Managers see the appraisals of the people they manage. Reviewers see the appraisals they must review. HR administrators see all.
 
@@ -184,15 +186,16 @@ The list shows **Cycle**, **Code**, **Employee**, **Manager**, **Status**, **Rev
 
 1. **Self review** — opens your self review form. The button appears only while your review is still to do.
 2. **Status** — where the appraisal is (here **In review**).
-3. Ratings — **Goal score**, **Competency score**, **Computed rating**, the **Self**, **Manager** and **Peer rating**, **Calibrated**, **Final rating** and **Final label**, plus **Promotion** and **Improvement plan** recommendations once recorded.
+3. **Self rating** — your own overall rating once your self review is submitted. Next to it are the **Cycle stage** and your **Employee comment**. The scores and the final rating (**Final rating**, **Final label**, **Promotion**, **Improvement plan**) appear only when your organisation lets you see them, normally once the appraisal is finalised.
 4. **Reviews** — the reviews of this appraisal. Click **Read** on a submitted review to see its ratings and comments.
 
 ![Self review form](../../assets/screenshots/grow-05-self-review-form.png)
-*Figure 5.4 — The Self review form (not submitted). Demonstration data (fictional).*
+*Figure 5.4 — The Self review wizard at its first step, **Goals** (not submitted). Demonstration data (fictional).*
 
 1. **Goals** — one rating and an optional **Comment** per goal; the label shows the goal's weight and progress.
-2. **Competencies** — one rating and an optional comment per competency of the cycle.
-3. **Overall rating** — required; followed by **Strengths**, **Areas to develop** and **Comments**.
+2. **Competencies** step — one rating and an optional comment per competency of the cycle.
+3. **Overall** step — **Overall rating** (required), followed by **Strengths**, **Areas to develop** and **Comments**.
+4. **Review** step — every answer, step by step, before you click **Submit**.
 
 ### Tasks
 
@@ -202,8 +205,10 @@ The list shows **Cycle**, **Code**, **Employee**, **Manager**, **Status**, **Rev
 
 1. Open **People › Growth › Appraisals** and click **View** on your appraisal (or open it from the notification).
 2. Click **Self review**.
-3. Choose a rating for every goal and every competency (required), add comments if you wish, choose an **Overall rating** and write your strengths, areas to develop and comments.
-4. Click **Submit**.
+3. On the **Goals** step, choose a rating for every goal (required) and add comments if you wish. Click **Next**.
+4. On the **Competencies** step, rate every competency (required). Click **Next**.
+5. On the **Overall** step, choose an **Overall rating** and write your strengths, areas to develop and comments. Click **Next**.
+6. On **Review**, check your answers and click **Submit**.
 
 **Expected result:** "Review submitted". The **Reviews** list shows your self review as submitted.
 **Common mistakes:** trying before the stage opens — you see "The Self review stage has not opened yet."
@@ -213,7 +218,7 @@ The list shows **Cycle**, **Code**, **Employee**, **Manager**, **Status**, **Rev
 
 1. Open the appraisal of a team member (People › Growth › Appraisals › **View**).
 2. To ask someone else for input, click **Add reviewer**, choose the **Reviewer** and **Type** (Peer, Upward (direct report), Skip level, External stakeholder), tick **Anonymous to the employee** if needed, and submit. The reviewer finds a **My peer review** button on the appraisal and can submit it once the **Peer / 360 review** stage is open (if the cycle has that stage).
-3. When the **Manager review** stage is open, click **Manager review**, complete the same form as the self review, and click **Submit**.
+3. When the **Manager review** stage is open, click **Manager review**, complete the same steps as the self review, and click **Submit** on **Review**.
 
 **Expected result:** your rating appears in the **Manager** column. You can read the employee's submitted self review under **Reviews** (click **Read**) before writing yours.
 **If it fails:** "An employee cannot be their own peer reviewer." Reviews of a finalised appraisal cannot be added or submitted ("The appraisal is finalized.").
@@ -224,14 +229,14 @@ The list shows **Cycle**, **Code**, **Employee**, **Manager**, **Status**, **Rev
 
 **Purpose:** agree fair final ratings across teams, then publish them to employees.
 
-1. Open **People › Growth › All in Growth › Calibration** (see Figure 5.5). Click **Choose cycle** if needed.
+1. Open **People › Growth › All in Growth › Calibration** (see Figure 5.5). Click **Choose cycle** if needed. The toolbar also has **Filter**, **Distribution targets** and **Normalise ratings**.
 2. To change a rating, click **Calibrate** on the row, choose the **Calibrated rating**, enter a **Note** (required) and submit. This is possible from the **Calibration** stage onwards.
 3. When ready, click **Finalize**. Optionally choose a **Final rating** (leave empty to use the computed or calibrated rating), write a **Summary for the employee**, and tick **Recommend for promotion** or **Recommend an improvement plan**. Submit.
 
 **Expected result:** "Appraisal finalized"; the status becomes **Finalized** and the employee is notified. The summary and final rating become visible to the employee.
 **If it fails:** "Finalization opens at the calibration or final stage." / "Calibration has not opened yet." — move the cycle forward first. "The manager review is not submitted; provide a final rating explicitly." "The rating was changed by someone else. Reload and try again." — someone calibrated it meanwhile.
 
-> **Note:** The promotion and improvement-plan recommendations are recorded only. PeopleOS never promotes anyone, changes pay, or opens a plan automatically, and it does no AI scoring or ranking.
+> **Note:** The promotion and improvement-plan recommendations are recorded only. HumIQ never promotes anyone, changes pay, or opens a plan automatically, and it does no AI scoring or ranking.
 
 #### Task: Acknowledge your final appraisal (employee)
 
@@ -290,7 +295,7 @@ flowchart TD
 
 ### Overview
 
-**Calibration** means comparing ratings across teams so that the same performance gets the same rating. The **Calibration** board shows, for one cycle, how many appraisals sit at each rating level, with **Calibrate** and **Finalize** on every row. **Calibration sessions** let you record a calibration meeting: a named session over part or all of a cycle, in which every rating change is stored as a permanent adjustment record (original rating, previous rating, new rating, reason, who and when) that can never be edited. PeopleOS does no ranking and no forced distribution.
+**Calibration** means comparing ratings across teams so that the same performance gets the same rating. The **Calibration** board shows, for one cycle, how many appraisals sit at each rating level, with **Calibrate** and **Finalize** on every row. **Calibration sessions** let you record a calibration meeting: a named session over part or all of a cycle, in which every rating change is stored as a permanent adjustment record (original rating, previous rating, new rating, reason, who and when) that can never be edited. HumIQ does no ranking and no forced distribution.
 
 ### Where to find it
 
@@ -322,7 +327,7 @@ flowchart TD
 
 ## Goals
 
-**Status:** Available with limitations — there is no separate "submit goal plan" step; the weight total is checked each time a goal is saved. KRAs are picked by hand; goal templates per designation do not exist.
+**Status:** Available with limitations — the weight total is checked each time a goal is saved, and again when the goal sheet is submitted. KRAs are picked by hand.
 
 ### Overview
 
@@ -345,29 +350,33 @@ Goals describe what a person or unit will achieve. Goals **cascade**: a company 
 2. The line under a title (↳) shows the goal it is **aligned to**.
 3. **Weight** — how much the goal counts in the review.
 4. **Check in** — record progress. **Close** marks a goal **Completed** or **Cancelled** with a reason.
+5. **Submit goal sheet** — choose the **Employee** and **Cycle**. HumIQ checks the goal sheet (weightage and number of KRAs); its draft goals become active, or wait for approval when the goal sheet policy asks for it.
 
-Columns: **Level**, **Title**, **Owner**, **Type**, **Cycle**, **Weight**, **Progress**, **KRs** (number of key results), **Due date**, **Status** (Draft, Active, Completed, Cancelled). Filters: **Level**, **Status**, **Cycle**. **Edit** is shown while a goal is not locked for review.
+Columns: **Level**, **Title**, **Owner**, **Type**, **Cycle**, **Weight**, **Progress**, **Goal status** (Not started, On track, Behind, At risk), **KRs** (number of key results), **Due date**, **Status** (Draft, Active, Completed, Cancelled). Filters: **Level**, **Status**, **Cycle**. **Edit** is shown while a goal is not locked for review.
 
 ![New goal form](../../assets/screenshots/grow-09-new-goal-form.png)
-*Figure 5.7 — The New goal form as an employee sees it, with an example title, not saved. Demonstration data (fictional).*
+*Figure 5.7 — The New goal wizard at its first step, **Goal**, as an employee sees it, with an example title, not saved. Demonstration data (fictional).*
+
+The wizard has five steps: **Goal**, **Measure**, **Owner, visibility and tags**, **Key results** and **Review**. The **Goal** step also holds **Employee**, **Cycle**, **Type**, **Perspective**, **Title** and **Description**.
 
 1. **Level** — fixed to Employee goal for employees and managers.
 2. **Aligned to** — the goal this one supports (same level or higher).
 3. **Weight** — 0 to 100%.
-4. **Measure type** — with **Start value**, **Target value**, **Unit**, **Start date**, **Due date** and **Status**.
-5. **Key results** — for objectives; click **Add to key results**.
-6. **Review before creating** — a summary of the values you entered.
+4. **Measure** step — **Measure type**, **Start value**, **Target value**, **Unit**, **Start date**, **Due date** and **Status**.
+5. **Key results** step — for objectives; click **Add to key results**. Progress rolls up from the key results by weight.
+6. **Review** step — every value you entered. Nothing is saved until you click **Create goal**.
 
 ### Tasks
 
 #### Task: Create a goal
 
 1. Open **People › Growth › Goals** and click **New goal**.
-2. Check **Employee** (yourself, or a team member if you are a manager) and **Cycle**; choose **Type**. For KRA or KPI types, you can pick **From KRA library**.
-3. Enter the **Title** (required), **Weight**, and optionally **Aligned to** and **Description**.
-4. Under **Measure**, set **Measure type** and **Target value** (required), and the other values.
+2. On the **Goal** step, check **Employee** (yourself, or a team member if you are a manager) and **Cycle**; choose **Type**. For KRA or KPI types, you can pick **From KRA library**. Enter the **Title** (required), **Weight**, and optionally **Aligned to** and **Description**. Click **Next**.
+3. On the **Measure** step, set **Measure type** and **Target value** (required), and the other values. Click **Next**.
+4. Optionally add **Tags** on **Owner, visibility and tags**.
 5. For an objective, add **Key results** (each with title, measure, start, target, current value, unit and weight).
-6. Click **Create goal**.
+6. On **Review**, check the details and click **Create goal**.
+7. When all your goals for the cycle are ready, click **Submit goal sheet**.
 
 **Expected result:** the goal appears in the list as active.
 **If it fails:**
@@ -381,17 +390,20 @@ Columns: **Level**, **Title**, **Owner**, **Type**, **Cycle**, **Weight**, **Pro
 
 1. On the goal row, click **Check in** (see Figure 5.8).
 2. If the goal has key results, choose the **Key result** or "The goal itself".
-3. Enter the **Current value** (required), choose **Confidence** (On track, At risk, Off track), and optionally **How it was measured** and a **Note**. Click **Submit**.
+3. Enter the **Current value** (required), choose **Confidence** (On track, At risk, Off track) and, if it changed, the **Goal status**. Click **Next**.
+4. Optionally enter **Period from**, **Period to**, **How it was measured** and a **Note**. Click **Next**, check the **Review** step and click **Submit**.
 
 **Expected result:** "Progress updated"; the **Progress** column changes and any goals it is aligned to are recalculated.
 **If it fails:** "This goal is closed." or "This goal belongs to a closed cycle."
 
 ![Goal check-in window](../../assets/screenshots/grow-08-goal-check-in.png)
-*Figure 5.8 — The Check in window for a goal with a key result (not submitted). Demonstration data (fictional).*
+*Figure 5.8 — The Check in window for a goal with a key result, at its first step, **Details** (not submitted). Demonstration data (fictional).*
+
+The window has three steps: **Details**, **More details** and **Review**.
 
 1. **Key result** — which part of the goal you are updating.
 2. **Current value** — the value now; progress is calculated from start and target.
-3. **Confidence** — On track, At risk or Off track.
+3. **Confidence** — On track, At risk or Off track. **Goal status** (Unchanged, Not started, On track, Behind, At risk) is shown on the goal and in its filters.
 
 > **Note:** When the cycle reaches the Self review stage, goals are locked for review. You can still check in, but the title, weight, measure, targets and alignment cannot change ("This goal is locked for review; its definition cannot change."). If two people edit the same goal, the second save is refused: "This goal was changed by someone else. Reload and try again."
 
@@ -455,20 +467,20 @@ flowchart TD
 
 Anyone can give **Praise** or **Constructive** feedback to a colleague at any time, optionally linked to a goal or competency, and can **request** feedback from someone. You choose who can see it: **Only the recipient**, **Recipient and their manager**, or **Everyone in the tenant**. You can also give feedback **anonymously**.
 
-- **Menu path:** People › Growth › Feedback (the page heading is "Feedback entries")
+- **Menu path:** People › Growth › Continuous feedback
 - **Who can open it:** every employee, Manager, Tenant HR Admin, Tenant Super Admin, Auditor
 - **What you see:** feedback about you, feedback you wrote, requests sent to you, public feedback, and (for managers) feedback about your team marked "Recipient and their manager".
 
 ![Give feedback window](../../assets/screenshots/grow-10-give-feedback.png)
-*Figure 5.9 — The Give feedback window (not submitted). Demonstration data (fictional).*
+*Figure 5.9 — The Give feedback window at its first step, **Details** (not submitted). Demonstration data (fictional).*
 
-1. **Visibility** — who can read the feedback.
-2. **Give anonymously** — "Your name is hidden from the recipient, their manager and HR."
+1. **Visibility** — who can read the feedback (**Only the recipient**, **Recipient and their manager**, **Everyone in the tenant**).
+2. **More details** step — **Competency**, the **Message** (required) and **Give anonymously** ("Your name is hidden from the recipient, their manager and HR."). A **Review** step follows.
 
 #### Task: Give or request feedback
 
-1. Open **People › Growth › Feedback**.
-2. To give feedback, click **Give feedback**; choose **About**, **Type** and **Visibility**, optionally a **Related goal** and **Competency**, write the **Message** (all except goal and competency are required), and optionally turn on **Give anonymously**. Click **Submit**.
+1. Open **People › Growth › Continuous feedback**.
+2. To give feedback, click **Give feedback**. On **Details**, choose **About**, **Type** and **Visibility**, and optionally a **Related goal**. On **More details**, optionally choose a **Competency**, write the **Message** (required) and optionally turn on **Give anonymously**. Check **Review** and click **Submit**.
 3. To ask for feedback, click **Request feedback**; choose whom to **Ask** and write **What would you like feedback on?**. Managers can also choose whom the feedback is **About**. Submit.
 4. When someone asks you, click **Answer** on the request row.
 
@@ -555,7 +567,7 @@ The list shows **Employee**, **Manager**, **Start date**, **End date**, **Object
 
 The **Career passport** (People › Growth › All in Growth › Career passport) is a one-page summary of a person: active and completed goals, praise received, latest rating, skills, certifications and qualifications, finalised appraisals, experience, aspirations, and where they sit on a career path with the skill gaps to the next step. Employees see their own; managers can **Choose employee** among their team; HR can choose anyone. **Update aspirations** records a target career path and role, interests and openness to relocation or a role change.
 
-**Analytics** (Performance column of All in Growth; HR administrators and Auditors) shows, per cycle and per department, employees, appraisals, completion, average goal progress, check-ins in the last 90 days and the rating distribution. Groups smaller than five people are suppressed so no individual rating can be inferred, and rating distributions appear only when enough appraisals are final. There is no trend history yet.
+**Performance analytics** (Performance column of All in Growth; HR administrators and Auditors) shows, per cycle and per department, employees, appraisals, completion, average goal progress, check-ins in the last 90 days and the rating distribution. Groups smaller than five people are suppressed so no individual rating can be inferred, and rating distributions appear only when enough appraisals are final. There is no trend history yet.
 
 ## Learning: catalogue
 
@@ -578,7 +590,7 @@ The **course catalogue** lists what people can learn: e-learning links, videos, 
 1. **New course** — create a course.
 2. Status tabs — **All**, **Published**, **Active** (with counts).
 3. **Submit for approval** — send a draft or changed course for approval.
-4. **Versions** — the published versions of the course.
+4. **Versions** — the published versions of the course. **Companies** sits at the end of each row.
 
 Columns: **Title**, **Type**, **Category**, **Duration**, **Mandatory**, **Valid** (certificate validity), **Modules**, **Enrolled**, **Version**, **Mode**, **Status**. Other actions: **Edit**, **Retire**, and, when relevant, **Approve**, **Send back**, **Publish version** and **Archive**.
 
@@ -587,10 +599,10 @@ Columns: **Title**, **Type**, **Category**, **Duration**, **Mandatory**, **Valid
 #### Task: Create and publish a course
 
 1. Open **Courses** and click **New course**.
-2. Under **Course**, enter **Title** and **Code** (required), choose **Type** and **Category**, and add a duration, **Content url**, **Owner** and **Description**.
-3. Under **Catalogue**, optionally set topic, difficulty, delivery mode, language, **Provider**, **Instructor**, effective dates and **Prerequisites**.
-4. Under **Rules**, set **Mandatory (compliance)**, **Employees may self-enrol**, **Requests need approval**, **Certificate valid for** (months; leave empty for no certificate), **Passing score** and **Attempts allowed**.
-5. Optionally add **Skill outcomes** (skill and level). Click **Create course**. The course opens for editing.
+2. The form is a wizard: **Course**, **Catalogue**, **Rules**, **Skill outcomes**, **Applies to** and **Review**. On **Course**, enter **Title** and **Code** (required), choose **Type** and **Category**, and add a duration, **Content url**, **Owner** and **Description**.
+3. On **Catalogue**, optionally set topic, difficulty, delivery mode, language, **Provider**, **Instructor**, effective dates and **Prerequisites**.
+4. On **Rules**, set **Mandatory (compliance)**, **Employees may self-enrol**, **Requests need approval**, **Certificate valid for** (months; leave empty for no certificate), **Passing score** and **Attempts allowed**.
+5. Optionally add **Skill outcomes** (skill and level). Check **Applies to** and **Review**, then click **Create course**. The course opens for editing.
 6. On the **Modules** tab click **Add module** (title, type, link or text, duration). On the **Assessment** tab click **Add assessment** (title, pass mark, questions with options and the correct option).
 7. Back on the list, click **Submit for approval**.
 8. A second HR administrator clicks **Approve** (or **Send back** with a reason).
@@ -627,29 +639,29 @@ An **enrolment** is one person on one piece of learning. Enrolments are created 
 
 ### Where to find it
 
-- **Menu path:** People › Growth › All in Growth › Assignments / Enrolments. People without the "view all learning" right see the enrolments link labelled **My learning**.
+- **Menu path:** People › Growth › All in Growth › Assignments / Enrolments. People without the "view all learning" right see the enrolments link labelled **My courses**.
 - **Who can open it:** Assignments — Tenant HR Admin, Tenant Super Admin, Manager, Auditor. Enrolments — everyone (own), managers (team), HR administrators (all).
 - **Who can assign:** HR administrators to anyone; managers only to people they manage and their own team. Organisation units and rule-defined populations need an HR administrator.
 
 ### The screen at a glance
 
 ![Create Learning Assignment panel](../../assets/screenshots/grow-14-assign-learning-form.png)
-*Figure 5.11 — The Create Learning Assignment panel, here targeting a rule-defined population (not submitted). Demonstration data (fictional).*
+*Figure 5.11 — The Create Learning Assignment panel at its **Who** step, here targeting a rule-defined population (not submitted). Demonstration data (fictional).*
 
-1. **What** — **Name** (required) and the **Course** or **or learning path**.
-2. **Who** — **Target** (One employee, A manager's team, An organisation unit, A rule-defined population), **Keep enrolling people who match later (daily)**, and **Conditions**.
-3. **When and why** — **Due within** (days, required), **Mandatory**, **Required (not optional)**, **Priority**, effective dates, **Status** (Active, Paused) and **Reason**.
-4. **Repeat every** — months; leave empty for once.
+1. **What** step — **Name** (required) and the **Course** or **or learning path**.
+2. **Target** — One employee, A manager's team, An organisation unit or A rule-defined population. A population also shows **Keep enrolling people who match later (daily)** and **Conditions** (**Field**, **Operator**; **Add to conditions**).
+3. **When and why** step — **Due within** (days, required), **Repeat every** (months; leave empty for once), **Mandatory**, **Required (not optional)**, **Priority**, **Effective from**, **Effective to**, **Status** (Active, Paused) and **Reason**.
+4. **Review** step — every detail before you click **Create**.
 
 ### Tasks
 
 #### Task: Assign mandatory training to a group
 
 1. Open **Assignments** and click **Assign learning**.
-2. Under **What**, enter a **Name** and choose a **Course** (published courses only) or a learning path.
-3. Under **Who**, choose the **Target** and add **Conditions** if needed.
-4. Under **When and why**, set **Due within**, turn on **Mandatory**, and set **Repeat every** for annual refreshers.
-5. Click **Create**. People who match are enrolled with status **Assigned**.
+2. On **What**, enter a **Name** and choose a **Course** (published courses only) or a learning path. Click **Next**.
+3. On **Who**, choose the **Target** and add **Conditions** if needed. Click **Next**.
+4. On **When and why**, set **Due within**, turn on **Mandatory**, and set **Repeat every** for annual refreshers. Click **Next**.
+5. On **Review**, check the details and click **Create**. People who match are enrolled with status **Assigned**.
 6. Later, click **Apply now** to enrol new matches immediately instead of waiting for the daily run.
 
 **Expected result:** the **Enrolments** column shows how many people were enrolled.
@@ -678,12 +690,12 @@ To assign one course to one person quickly, managers can also use **Assign learn
 **Expected result:** when all modules are done and the assessment (if any) is passed, the enrolment becomes **Completed**, a completion record is created, the course's skill outcomes are added to your skills, and — if the course has a certificate validity — a certificate is issued.
 **If it fails:** after your last allowed attempt fails, the enrolment becomes **Failed** ("No attempts left."). Ask HR to assign the course again.
 
-> **Note:** Answers are checked by PeopleOS, not in your browser, and the correct answers are never sent to the learner. Opening an enrolment with status **Enrolled** counts as starting it. HR administrators can also **Record completion** (score, grade, attendance, evidence note) and **Correct completion** with a reason; a correction is a new record and the original is kept.
+> **Note:** Answers are checked by HumIQ, not in your browser, and the correct answers are never sent to the learner. Opening an enrolment with status **Enrolled** counts as starting it. HR administrators can also **Record completion** (score, grade, attendance, evidence note) and **Correct completion** with a reason; a correction is a new record and the original is kept.
 
 ![Enrolment opened by the learner](../../assets/screenshots/grow-12-enrolment-detail.png)
 *Figure 5.12 — An enrolment opened by the learner. Demonstration data (fictional).*
 
-1. **Start** — begin the learning.
+1. **Start** — begin the learning. **Mark module complete** and **Update progress** are next to it.
 2. **Status** — here **Assigned**.
 3. **Modules** — the content, with a tick for each completed module.
 4. **More** — **Take assessment** and **Upload evidence**.
@@ -754,16 +766,18 @@ Training sessions are classroom or virtual deliveries of a course, with a traine
 - **Who can open it:** everyone (list and **Register me**); Tenant HR Admin, Tenant Super Admin and Managers schedule sessions and record attendance.
 
 ![Training session with attendees](../../assets/screenshots/grow-15-training-session.png)
-*Figure 5.13 — A classroom training session with its Attendees list. Demonstration data (fictional).*
+*Figure 5.13 — A classroom training session open for editing, with its Attendees list. Demonstration data (fictional).*
+
+The session form is a wizard: **Session**, **Trainer and seats**, **When and where** and **Review**.
 
 1. **Mark session completed** — close the session after recording attendance.
-2. **Capacity** — leave empty for unlimited.
+2. **Trainer and seats** step — the trainer and **Capacity** (leave empty for unlimited).
 3. **Register employee** — add a person (managers: people they manage).
 
 #### Task: Schedule a session and record attendance
 
 1. Open **Training sessions** and click **Schedule session**.
-2. Choose the **Course** (published classroom or virtual courses), enter **Title**, **Mode** (Classroom or Virtual), an **Internal trainer** or **External trainer**, **Capacity**, **Starts at** and **Ends at**, and the **Venue** or **Meeting url**. Click **Create training session**.
+2. On **Session**, choose the **Course** (published classroom or virtual courses) and enter **Title** and **Mode** (Classroom or Virtual). On **Trainer and seats**, choose an **Internal trainer** or **External trainer** and set **Capacity**. On **When and where**, enter **Starts at** and **Ends at**, and the **Venue** or **Meeting url**. Check **Review** and click **Create training session**.
 3. People register themselves, or you use **Register employee** on the **Attendees** tab.
 4. After the session, click **Attended** or **Absent** on each row, or select rows and use **Mark attended**.
 5. Click **Mark session completed** ("Record attendance on the Attendees tab first; attending completes each learner's enrolment.").
@@ -787,11 +801,11 @@ Training sessions are classroom or virtual deliveries of a course, with a traine
 ![Team learning](../../assets/screenshots/grow-16-team-learning.png)
 *Figure 5.15 — Team learning for Amit Verma's team. Demonstration data (fictional).*
 
-1. **Team learning** — in the My team area bar, next to **My Team** and **Team career**.
+1. **Team learning** — in the My team area bar, next to **My team**, **Team calendar** and **Team career**.
 2. **Assign learning** — assign a course or path to a team member.
 3. **Requests awaiting your decision** — learning requests from your team.
 
-The learning **Dashboard** ("Learning & development"; HR administrators and Auditors) shows completion rate, mandatory compliance, learning hours, certificates (valid, expiring in 30 and 90 days, expired, revoked), development plans, mandatory training per course, popular courses, skill gaps, departments and, for people allowed to see them, providers and costs. Groups of fewer than five people are suppressed.
+**Learning overview** (the learning dashboard; HR administrators and Auditors) shows completion rate, mandatory compliance, learning hours, certificates (valid, expiring in 30 and 90 days, expired, revoked), development plans, mandatory training per course, popular courses, skill gaps, departments and, for people allowed to see them, providers and costs. Groups of fewer than five people are suppressed.
 
 ## Skills and development plans
 
@@ -888,7 +902,7 @@ For HR, **Career architecture** (page heading "Career tracks") groups paths into
 
 **Succession planning** makes sure someone could step into a critical role if the current holder leaves. You mark a role as a **critical position** and record why. You create one **succession plan** per critical position and add **successors**. For each successor, you record a **readiness** label — Ready now, Ready < 1 year, Ready 1–2 years, Longer term or Not assessed — valid for 12 months, and you can add **development actions** that become items in the person's development plan. **Talent pools** are named groups (for example "Future leaders") with explicit, dated membership. **Talent reviews** are sessions in which participants record a decision for each person (Retain and develop, Accelerate development, Add to a talent pool, Nominate as successor, No change, Revisit next review). Decisions are recorded only; any follow-up is a separate action by a person.
 
-Everything here is a **fact recorded by a person**. PeopleOS does not predict who will leave or who should be promoted, and it does not score or rank people.
+Everything here is a **fact recorded by a person**. HumIQ does not predict who will leave or who should be promoted, and it does not score or rank people.
 
 > **Important — who can see talent and succession information:**
 > - **Employees never see** whether they are in a talent pool, on a succession plan, or what readiness label they have. No delivered role allows it; your organisation can grant "see my own succession candidacy" to a role only by an explicit decision.
@@ -899,24 +913,24 @@ Everything here is a **fact recorded by a person**. PeopleOS does not predict wh
 
 ### Where to find it
 
-- **Menu path:** People › Growth › All in Growth › Critical positions / Succession plans / Successors / Readiness / Development actions / Talent pools / Talent reviews / Analytics (Talent column); People › Growth › Dashboard (the second one, "Talent & succession")
+- **Menu path:** People › Growth › All in Growth › Critical positions / Succession plans / Successors / Readiness / Development actions / Talent pools / Talent reviews / Talent analytics; People › Growth › Talent overview
 - **Who can open it:** Tenant HR Admin and Tenant Super Admin. Talent review participants see only the sessions they take part in.
 - **Set-up needed first:** designations and organisation units; ideally role requirements and skills, so successor gaps can be shown.
 
 ![Designate critical position](../../assets/screenshots/grow-19-designate-critical-position.png)
-*Figure 5.18 — The Designate critical position window (not submitted). Demonstration data (fictional).*
+*Figure 5.18 — The Designate critical position window at its first step, **Details** (not submitted). Demonstration data (fictional).*
 
 1. **Role** — the designation that is critical (optionally only within one organisation unit).
 2. **Review every (months)** — how often the position must be reviewed (default 12).
-3. **Criticality** — Low, Medium, High or Critical; followed by **Business impact**, **Talent scarcity**, **Replacement difficulty** and **Operational dependency** (Low, Medium, High).
-4. **Reason** — why this position is critical (required).
+3. **Criticality** — Low, Medium, High or Critical.
+4. **More details** step — **Business impact**, **Talent scarcity**, **Replacement difficulty** and **Operational dependency** (Low, Medium, High), and the **Reason** why this position is critical (required). A **Review** step follows.
 
 ### Tasks
 
 #### Task: Designate a critical position and create a succession plan
 
 1. Open **Critical positions** and click **Designate critical position**.
-2. Choose the **Role**, optionally an **Organisation unit (optional)** ("Role-wide" if empty), enter a **Title**, **Review every (months)**, the five judgement fields and a **Reason**. Submit.
+2. On **Details**, choose the **Role**, optionally an **Organisation unit (optional)** ("Role-wide" if empty), and enter a **Title**, **Review every (months)** and **Criticality**. On **More details**, set the four other judgement fields and a **Reason**. Check **Review** and submit.
 3. On the new row, click **Facts** to see the current incumbents and any recorded exit date (taken from Exit cases).
 4. Click **Create succession plan**. Optionally record **Vacancy risk (recorded judgement)**, a **Review date** and **Confidential notes**. Submit. The plan starts as **Draft**.
 5. Use **Reassess** when the position is reviewed (each assessment is kept), and **Retire** (with a reason) when the role is no longer critical.
@@ -978,7 +992,7 @@ flowchart TD
 2. On the pool row, click **Add members**, choose **Employees** and give a **Reason** (required). Submit.
 3. Use **Members** to see current members and **End membership** (with a reason) to remove someone. Memberships are ended, never deleted.
 
-The **Talent & succession** dashboard shows critical positions (and overdue reviews), how many have successors, a ready-now successor and an open plan, the positions without a ready-now successor, and talent pools. **Analytics** (Talent column) adds bench strength per critical position, readiness labels, development-action progress, review decisions, aspirations, mobility interest, and successor skill and certification gaps. Groups below five people are suppressed.
+**Talent overview** (the talent and succession dashboard) shows critical positions (and overdue reviews), how many have successors, a ready-now successor and an open plan, the positions without a ready-now successor, and talent pools. **Talent analytics** adds bench strength per critical position, readiness labels, development-action progress, review decisions, aspirations, mobility interest, and successor skill and certification gaps. Groups below five people are suppressed.
 
 ### Example from everyday work
 
@@ -988,12 +1002,12 @@ The **Talent & succession** dashboard shows critical positions (and overdue revi
 
 **Status:** Available.
 
-**My Team** (People › My team) is a manager's daily view of the people who report to them. It opens for anyone with current direct reports. It shows the headcount and today's attendance (present, on leave, absent, late, missing punch, working from home or on duty), pending regularisations and overtime, a **Needs attention** list (for example leave approvals and attendance regularisations, each with **Go**), and the team list with **Open** to view each employee. The area bar links to **Team career** and **Team learning**.
+**My Team** (People › My team) is a manager's daily view of the people who report to them. It opens for anyone with current direct reports. It shows the headcount and today's attendance (present, on leave, absent, late, missing punch, working from home or on duty), pending regularisations and overtime, a **Needs attention** list (for example leave approvals and attendance regularisations, each with **Go**), and the team list with **Open** to view each employee. The area bar links to **Team calendar**, **Team career** and **Team learning**.
 
 ![My team](../../assets/screenshots/grow-21-my-team.png)
 *Figure 5.19 — The My team page for Amit Verma. Demonstration data (fictional).*
 
-1. **My Team** — today's team view.
+1. **My team** — today's team view.
 2. **Team career** — what team members chose to share about their careers.
 3. **Team learning** — the team's learning, requests and skill gaps.
 4. **Needs attention** — items waiting for you, with a **Go** link to each.
@@ -1010,11 +1024,11 @@ The **Talent & succession** dashboard shows critical positions (and overdue revi
 
 - A scheduled cycle does not launch automatically, and stages do not move on by date; an HR administrator moves them.
 - Employees cannot nominate their own peer reviewers. Only the manager's review feeds the computed rating.
-- There is no "submit my goal plan" step; the required weight total is checked when each goal is saved. KRAs are chosen manually and there are no goal templates per designation.
+- KRAs are chosen manually on each goal.
 - People who can read the audit trail can see who created anonymous feedback.
 - Calibration sessions do not send invitations or record minutes. Performance analytics group by department only, with no trend history.
 - Course content is a link or text (no uploads, no SCORM); assessments are single-choice questions; certificate documents are web pages, not PDFs.
 - Organisation-unit targets for learning assignments, critical positions and role requirements do not include child units.
 - Training sessions: there is no button to cancel a place, so the waiting list does not move up from the screens; no reminders before sessions or trainer feedback reports.
-- Mobility interest is a record only; there is no internal job marketplace. There is no visual 9-box grid; a position is a role (designation) plus an optional unit, with no seat or headcount record.
+- Mobility interest is a record only; there is no internal job marketplace. A critical position is a role (designation) plus an optional unit, with no seat or headcount record.
 - Approval workflows for learning requests, talent reviews and succession plans work only when your provider has configured them; none is configured by default.

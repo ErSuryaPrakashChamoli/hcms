@@ -32,7 +32,7 @@ use WeakMap;
  * - Review: the report's summary figures (ExpenseReportSummary, once per rendered record), the trips it covers (linked
  *   where the viewer may open them), every file of its lines (the signed, audited ParityFileController route, only for
  *   lines the viewer may open), the previous / next receipt of a receipt's report, and the approver's column picker — up
- *   to `peopleos.expense.review_columns_max` extra receipt fields (custom fields included), kept per person in
+ *   to `humiq.expense.review_columns_max` extra receipt fields (custom fields included), kept per person in
  *   ExperiencePreferences (`expense_review_columns`, presentation only).
  * - Register (HR side): search by a receipt number in the report, the payment status as ExpenseReport::paymentStatus()
  *   decides it (each payment channel apart), and the period a report covers.
@@ -83,7 +83,7 @@ final class ExpenseReview
 
     public static function maxColumns(): int
     {
-        return max(1, (int) config('peopleos.expense.review_columns_max', 5));
+        return max(1, (int) config('humiq.expense.review_columns_max', 5));
     }
 
     /** @return array<string, string> key => label: the standard fields, then the expense receipts' custom fields (cf:<key>) */

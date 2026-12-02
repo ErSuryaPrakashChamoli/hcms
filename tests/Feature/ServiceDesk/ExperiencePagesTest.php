@@ -104,7 +104,7 @@ it('runs bulk operations with one operation id, per-case authorisation, idempote
 });
 
 it('reports service analytics with small groups suppressed and confidential cases hidden', function () {
-    config(['peopleos.servicedesk.analytics_min_group' => 3]);
+    config(['humiq.servicedesk.analytics_min_group' => 3]);
     $analyst = tenantUser($this->tenant, ['servicedesk.analytics']);
     expect(app(ServiceDeskAnalytics::class)->summary($analyst)['suppressed'])->toBeTrue();
     foreach (range(1, 4) as $i) {

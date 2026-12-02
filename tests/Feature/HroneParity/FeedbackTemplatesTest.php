@@ -87,7 +87,7 @@ it('offers active templates of the field\'s process to the policies and the Setu
         ->and($policyOptions(['options_from' => 'feedback_templates', 'process' => 'exit_interview_hr']))->toBe([])
         ->and(app(SetupCatalogue::class)->optionsFor(['type' => 'select', 'options_from' => 'feedback_templates']))->toHaveCount(2);
 
-    $fields = collect(config('peopleos.policies.types.exit.fields'))->firstWhere('key', 'interviews')['fields'];
+    $fields = collect(config('humiq.policies.types.exit.fields'))->firstWhere('key', 'interviews')['fields'];
     expect(collect($fields)->pluck('key')->all())->toBe(['interview_employee_template_id', 'interview_manager', 'interview_manager_template_id', 'interview_hr', 'interview_hr_template_id', 'interview_hr_role'])
         ->and(collect(PolicySettingsSchema::steps('exit'))->pluck('label')->all())->toContain('Exit interviews')
         ->and(collect(PolicySettingsSchema::steps('confirmation'))->pluck('label')->all())->toContain('Feedback');
@@ -103,7 +103,7 @@ it('lets only feedback managers set up banks and templates; viewers only look', 
         ->and($viewer->can('viewAny', FeedbackTemplate::class))->toBeTrue()->and($viewer->can('create', FeedbackTemplate::class))->toBeFalse()
         ->and($employee->can('viewAny', QuestionBank::class))->toBeFalse()
         ->and($this->hr->can('create', QuestionBank::class))->toBeTrue()
-        ->and(collect(config('peopleos.roles.tenant-hr-admin.permissions')))->toContain('feedback.*');
+        ->and(collect(config('humiq.roles.tenant-hr-admin.permissions')))->toContain('feedback.*');
 });
 
 it('sets up question banks and adds library templates on their screens', function () {

@@ -24,7 +24,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * HROne parity AC-3 (matrix 23 §23.9 #22): product ideas — an organisation tells Markedge what PeopleOS should do better.
+ * HROne parity AC-3 (matrix 23 §23.9 #22): product ideas — an organisation tells Markedge what HumIQ should do better.
  *
  * - submit(): someone in the organisation with product.feedback sends an idea (module and process, new feature or
  *   improvement, title, the challenge, how it is managed today, the ideal solution, people affected, priority, up to five
@@ -36,7 +36,7 @@ use Throwable;
  *   by e-mail (Notifier, event product.idea_status_changed).
  * - attachmentPath(): an operator opens a file the organisation attached (audited on both chains).
  *
- * Modules are PeopleOS's own module list: the navigation groups of ModuleCatalogue::SPACES, by space, plus "Other".
+ * Modules are HumIQ's own module list: the navigation groups of ModuleCatalogue::SPACES, by space, plus "Other".
  */
 final class ProductIdeas
 {
@@ -111,7 +111,7 @@ final class ProductIdeas
         if (! in_array($module, self::modules(), true)) {
             throw new RuntimeException('Choose the module the idea is about.');
         }
-        $kind = ProductIdeaKind::tryFrom((string) ($data['kind'] ?? '')) ?? throw new RuntimeException('Say whether PeopleOS lacks the feature or should improve one.');
+        $kind = ProductIdeaKind::tryFrom((string) ($data['kind'] ?? '')) ?? throw new RuntimeException('Say whether HumIQ lacks the feature or should improve one.');
         $priority = filled($data['priority'] ?? null) ? (string) $data['priority'] : null;
         if ($priority !== null && ! array_key_exists($priority, ProductIdea::PRIORITIES)) {
             throw new RuntimeException('Choose how much the issue affects your work.');
@@ -222,7 +222,7 @@ final class ProductIdeas
 
     public static function diskName(): string
     {
-        return (string) config('peopleos.documents.disk', 'local');
+        return (string) config('humiq.documents.disk', 'local');
     }
 
     /** The person who sent the idea hears about a new status or response (in the app and by e-mail). */

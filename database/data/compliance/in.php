@@ -2,13 +2,13 @@
 
 /*
  | India compliance pack (§32). Platform-owned, versioned, effective-dated. Loaded by
- | `peopleos:compliance:sync`. Amounts in INR.
+ | `humiq:compliance:sync`. Amounts in INR.
  |
  | Phase 5 rules for this file:
  | - A published version is immutable (checksum). A correction is a NEW version; editing an existing
  |   entry makes the sync fail.
  | - Every version is created as DRAFT. An entry may carry 'evidence' from an official source
- |   (see peopleos.compliance.authoritative_domains); the sync then submits it for REVIEW.
+ |   (see humiq.compliance.authoritative_domains); the sync then submits it for REVIEW.
  | - Nothing here can mark a rule VERIFIED. Only a platform administrator who did not submit the
  |   evidence can verify it, in the Rule Verification screen.
  | - Evidence gathered on 28 Sep 2026 is listed in docs/compliance/india-statutory-rule-verification.md.
@@ -83,7 +83,7 @@ return [
                     'round' => 'NOT CONFIRMED: no rounding rule in the gazette, circular or FAQ (FAQ figures appear both to two decimals and in whole rupees).',
                 ],
                 'evidence_reference' => 'database/data/compliance/evidence/epf (S.O. 5109(E) sha256 970c2ea0…, circular sha256 18799245…, FAQs sha256 47c22e56…, PIB 2314111 sha256 076c23a6…)',
-                'notes' => 'Phase 8 evidence reconciliation. The legal basis is the Code on Social Security, 2020 (Chapter III), not the EPF & MP Act, 1952. S.O. 2702(E) of 29 May 2026 (superseded) and the EPF / EPS / EDLI scheme texts were not retrieved. The FAQ\'s September proration conflicts with its own Q9 table and with PeopleOS payroll, which applies the version effective on the period end to the whole month (see the regulatory notice). eGazette served an incomplete TLS chain; the PDF was retrieved without chain verification and its SHA-256 recorded; the same notification is reproduced in the EPFO circular fetched over valid TLS.',
+                'notes' => 'Phase 8 evidence reconciliation. The legal basis is the Code on Social Security, 2020 (Chapter III), not the EPF & MP Act, 1952. S.O. 2702(E) of 29 May 2026 (superseded) and the EPF / EPS / EDLI scheme texts were not retrieved. The FAQ\'s September proration conflicts with its own Q9 table and with HumIQ payroll, which applies the version effective on the period end to the whole month (see the regulatory notice). eGazette served an incomplete TLS chain; the PDF was retrieved without chain verification and its SHA-256 recorded; the same notification is reproduced in the EPFO circular fetched over valid TLS.',
             ],
             'evidence_documents' => [
                 ['path' => 'epf/s-o-5109e-gazette-276299-2026-09-17.pdf', 'sha256' => '970c2ea088c808a2427f630ba344ab8cfc7a26a10ba9babee2f150b0451c70df', 'retrieved_at' => '2026-10-01', 'source_url' => 'https://egazette.gov.in/WriteReadData/2026/276299.pdf'],
@@ -345,7 +345,7 @@ return [
             'mapping' => [
                 'eligibility_ceiling' => 'NOT CONFIRMED in the retrieved text: s.2(13) "twenty-one thousand rupees per mensem" (amendment Act 6 of 2016) to be read in the gazette.',
                 'calculation_ceiling' => 's.12: "seven thousand rupees" — matches.',
-                'calculation_ceiling_rule' => 's.12: or the minimum wage for the scheduled employment, whichever is higher — matches (the minimum wage is not held by PeopleOS).',
+                'calculation_ceiling_rule' => 's.12: or the minimum wage for the scheduled employment, whichever is higher — matches (the minimum wage is not held by HumIQ).',
                 'minimum_wage_authority' => 's.12: minimum wage "as fixed by the appropriate Government" for the scheduled employment — matches.',
                 'minimum_rate' => 's.10: eight and one-third per cent — matches.',
                 'minimum_amount' => 's.10: one hundred rupees — matches.',
@@ -376,7 +376,7 @@ return [
             'mapping' => [
                 'eligibility_ceiling' => 'NOT CONFIRMED on an official host: S.O. 4711(E) ("not exceeding twenty-one thousand rupees per mensum", deemed from 21 Nov 2025) was read only from a mirror copy of Gazette CG-DL-E-25082026-275747.',
                 'calculation_ceiling' => 'S.O. 4710(E): seven thousand rupees per mensum — matches.',
-                'calculation_ceiling_rule' => 'S.O. 4710(E): or the minimum wage fixed by the Central Government, whichever is higher — matches (the Central minimum wage is not held by PeopleOS).',
+                'calculation_ceiling_rule' => 'S.O. 4710(E): or the minimum wage fixed by the Central Government, whichever is higher — matches (the Central minimum wage is not held by HumIQ).',
                 'minimum_wage_authority' => 'S.O. 4710(E): "the minimum wage fixed by the Central Government" — matches.',
                 'minimum_rate' => 'Code on Wages s.26(1): eight and one-third per cent — matches.',
                 'minimum_amount' => 'Code on Wages s.26(1): one hundred rupees — matches.',
@@ -387,7 +387,7 @@ return [
             ],
             'evidence_reference' => 'Signed gazette PDF on labour.gov.in (S.O. 4710(E)); Code text from India Code (as on 21 Nov 2025). Retrieved 2026-10-26.',
             'retrieved_at' => '2026-10-26',
-            'notes' => 'Central-sphere version: made by the Central Government. Whether these notifications bind establishments where the State is the appropriate government needs legal review (no state notification found). The 50% wage rule (s.2(y)) applies to bonus wages (MoLE FAQ); PeopleOS uses basic + DA as classified. FY 2025-26 straddles the Payment of Bonus Act (v1) and the Code (v2).',
+            'notes' => 'Central-sphere version: made by the Central Government. Whether these notifications bind establishments where the State is the appropriate government needs legal review (no state notification found). The 50% wage rule (s.2(y)) applies to bonus wages (MoLE FAQ); HumIQ uses basic + DA as classified. FY 2025-26 straddles the Payment of Bonus Act (v1) and the Code (v2).',
         ],
     ],
     [
@@ -504,7 +504,7 @@ return [
             ],
             'evidence_reference' => 'hrylabour.gov.in pages retrieved 2026-10-26; the notification HLWB/REV/2026/3436 itself was read only from a vendor-hosted scan.',
             'retrieved_at' => '2026-10-26',
-            'notes' => 'Retroactive: notified in May 2026 with effect from 1 January 2026. Rounding of 0.2% is not specified (PeopleOS rounds to paise). The wage base refers to the Payment of Wages Act, superseded by the Code on Wages — legal review.',
+            'notes' => 'Retroactive: notified in May 2026 with effect from 1 January 2026. Rounding of 0.2% is not specified (HumIQ rounds to paise). The wage base refers to the Payment of Wages Act, superseded by the Code on Wages — legal review.',
         ],
     ],
     [
@@ -658,7 +658,7 @@ return [
         'parameters' => ['months' => [6, 12], 'employee_amount' => 3, 'employer_amount' => 30, 'wage_ceiling' => null]],
     // Owner, 2026-11-29 ("what if the law changes"): the Labour Codes' definition of wages as a dated rule, so a change
     // to it is a new version (Compliance rules → Law change) instead of a release. Read by App\Domain\Payroll\Support\CodeWages
-    // for PF wages, ESI coverage and contributions and the gratuity provision. Same values as peopleos.payroll.code_wages.
+    // for PF wages, ESI coverage and contributions and the gratuity provision. Same values as humiq.payroll.code_wages.
     ['code' => 'CODE_WAGES', 'state' => null, 'name' => 'Wages under the Labour Codes', 'version' => 1, 'effective_from' => '2025-11-21', 'authority' => 'MOLE',
         'source' => 'Code on Social Security, 2020 s.2(88) and Code on Wages, 2019 s.2(y), in force 21-11-2025 (S.O. 5319(E) of 21-11-2025); MoLE FAQs 30-12-2025 Q2/Q4/Q7; EPFO wage-ceiling FAQ Q25-Q26',
         'notes' => 'Wages = basic pay + dearness allowance + retaining allowance, plus the other remuneration above one-half of all remuneration: the greater of the core and half of the total. The administrative reading (MoLE, EPFO, ESIC) counts every other allowance only through the add-back.',

@@ -29,7 +29,7 @@ use Illuminate\Console\Command;
  */
 class LifecycleReminders extends Command
 {
-    protected $signature = 'peopleos:lifecycle:reminders {--tenant=} {--force : Run again even if today\'s sweep already ran for the tenant}';
+    protected $signature = 'humiq:lifecycle:reminders {--tenant=} {--force : Run again even if today\'s sweep already ran for the tenant}';
 
     protected $description = 'Emit joining, probation and document-expiry reminder events for every tenant';
 

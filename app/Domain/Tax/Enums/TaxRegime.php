@@ -3,7 +3,7 @@
 namespace App\Domain\Tax\Enums;
 
 /**
- * SaaS.7: indirect-tax regimes PeopleOS can represent. Representable is not supported: a regime is applied only
+ * SaaS.7: indirect-tax regimes HumIQ can represent. Representable is not supported: a regime is applied only
  * through a determiner (code, per jurisdiction) and a verified rule (data, per tax review). Only IN_GST has a
  * determiner today; every other regime refuses invoice issue until one is built and its rules are verified.
  */

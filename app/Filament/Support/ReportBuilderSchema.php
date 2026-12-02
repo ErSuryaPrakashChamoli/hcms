@@ -46,14 +46,14 @@ final class ReportBuilderSchema
             Section::make('Filters')->schema([
                 Repeater::make('definition.filters')->hiddenLabel()->columns(3)->default([])->schema([
                     Select::make('field')->options(fn (Get $get) => $fieldOptions($get))->getOptionLabelUsing(fn ($value) => (string) $value)->required(),
-                    Select::make('operator')->options(config('peopleos.analytics.operators'))->default('equals')->required(),
+                    Select::make('operator')->options(config('humiq.analytics.operators'))->default('equals')->required(),
                     TextInput::make('value')->placeholder('value · a,b,c for "any of" / between · N for last / next N days'),
                 ]),
             ])->collapsed(fn (string $operation) => $operation === 'create'),
             Section::make('Grouping & aggregation')->columns(2)->schema([
                 Select::make('definition.group_by')->label('Group by')->placeholder('No grouping (list rows)')->options(fn (Get $get) => $fieldOptions($get))->getOptionLabelUsing(fn ($value) => (string) $value)->live(),
                 Repeater::make('definition.aggregations')->label('Aggregations (per group)')->columns(3)->default([['fn' => 'count']])->schema([
-                    Select::make('fn')->options(config('peopleos.analytics.aggregations'))->default('count')->required()->live(),
+                    Select::make('fn')->options(config('humiq.analytics.aggregations'))->default('count')->required()->live(),
                     Select::make('field')->options(fn (Get $get) => $fieldOptions($get, true))->getOptionLabelUsing(fn ($value) => (string) $value)->visible(fn (Get $get) => $get('fn') !== 'count')->required(fn (Get $get) => $get('fn') !== 'count'),
                     TextInput::make('label')->placeholder('Column label'),
                 ])->visible(fn (Get $get) => filled($get('definition.group_by'))),
@@ -73,7 +73,7 @@ final class ReportBuilderSchema
                 ])->helperText('Numeric fields by key, e.g. gross, net_pay, paid_days; functions min, max, round, if.'),
             ])->collapsed(),
             Section::make('Visualization & order')->columns(4)->schema([
-                Select::make('definition.visualization.type')->label('Show as')->options(config('peopleos.analytics.visualizations'))->default('table')->required(),
+                Select::make('definition.visualization.type')->label('Show as')->options(config('humiq.analytics.visualizations'))->default('table')->required(),
                 Select::make('definition.visualization.x')->label('Chart axis / label')->placeholder('Auto')->options(fn (Get $get) => $fieldOptions($get))->getOptionLabelUsing(fn ($value) => (string) $value),
                 Select::make('definition.visualization.y')->label('Chart value')->placeholder('Auto (numeric columns)')->options(fn (Get $get) => $fieldOptions($get, true) + collect($get('definition.aggregations') ?? [])->filter(fn ($a) => ! empty($a['fn']))->mapWithKeys(fn ($a) => [$a['fn'] === 'count' ? 'count' : $a['fn'].'_'.($a['field'] ?? '') => $a['label'] ?? ($a['fn'] === 'count' ? 'Count' : ucfirst($a['fn']).' of '.($a['field'] ?? ''))])->all())->getOptionLabelUsing(fn ($value) => (string) $value),
                 TextInput::make('definition.limit')->label('Row limit')->numeric()->minValue(0)->placeholder('All'),

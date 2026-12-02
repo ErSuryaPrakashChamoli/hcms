@@ -365,7 +365,7 @@ final class EmploymentRequirementsPreflight
             if ($queue) {
                 $this->audit->record(AuditAction::Update, 'configuration', $policy, reason: $reason,
                     metadata: ['employment_requirements_preflight' => 'queued', 'run' => $run->ulid, 'purpose' => $purpose, 'company_id' => $companyId], actor: $actor);
-                dispatch(new RunEmploymentRequirementsPreflight($run->id))->onQueue((string) config('peopleos.employment_requirements.preflight_queue', 'default'))->afterCommit();
+                dispatch(new RunEmploymentRequirementsPreflight($run->id))->onQueue((string) config('humiq.employment_requirements.preflight_queue', 'default'))->afterCommit();
             }
 
             return $run;
@@ -465,7 +465,7 @@ final class EmploymentRequirementsPreflight
 
     public function threshold(): int
     {
-        return max(0, (int) config('peopleos.employment_requirements.preflight_queue_threshold', 30000));
+        return max(0, (int) config('humiq.employment_requirements.preflight_queue_threshold', 30000));
     }
 
     /** The settings with every rule that is on read as Warn: what a pre-flight counts does not depend on Warn or Block. */
@@ -599,6 +599,6 @@ final class EmploymentRequirementsPreflight
 
     private function evidenceHours(): int
     {
-        return max(1, (int) config('peopleos.employment_requirements.preflight_evidence_hours', 24));
+        return max(1, (int) config('humiq.employment_requirements.preflight_evidence_hours', 24));
     }
 }

@@ -202,7 +202,7 @@ final class IncrementCalculatorWizard
                     TextInput::make('code')->label('Plan code')->required()->maxLength(40),
                     TextInput::make('name')->label('Plan name')->required()->maxLength(255),
                     Select::make('cycle_type')->label('Type')->required()->native(false)
-                        ->options(collect(config('peopleos.compensation.cycle_types'))->reject(fn ($t) => $t['upload'] ?? false)->map(fn ($t) => $t['label'])->all()),
+                        ->options(collect(config('humiq.compensation.cycle_types'))->reject(fn ($t) => $t['upload'] ?? false)->map(fn ($t) => $t['label'])->all()),
                     Select::make('company_id')->label('Company')->required()->native(false)->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all()),
                     DatePicker::make('effective_from')->label('Increments effective from')->required()->native(false),
                 ]),

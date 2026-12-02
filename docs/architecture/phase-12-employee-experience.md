@@ -16,11 +16,11 @@ Blueprint §48–§54, §57, §58, §121 Phase 12. Built 2026-09-27.
 
 **Events** — `ServiceDeskEvent` (`servicedesk.ticket.*`, `grievance.*`, `kb.article.published`, `communication.published`) carries recipient user ids; the notification bridge fires rules first and otherwise sends in-app. `servicedesk.ticket.created` and `grievance.raised` are also workflow trigger events.
 
-**Automation** — `peopleos:servicedesk:tick` hourly: ticket escalation and auto-close, overdue grievance reminders (once a day per case).
+**Automation** — `humiq:servicedesk:tick` hourly: ticket escalation and auto-close, overdue grievance reminders (once a day per case).
 
 ## Admin UI
 
-- **Me** (the MY PEOPLEOS portal): **My Day** (greeting, check in / out, today's attendance, leave balances, latest payslip, counters, Needs Attention, quick actions Apply leave / Regularise / View payslip / Ask HR), **My Team** for anyone with current direct reports (headcount, present / on leave / absent, manager Needs Attention, team table), **My requests**, **My grievances**, **Knowledge base**, **Announcements** feed with read and acknowledge.
+- **Me** (the MY HUMIQ portal): **My Day** (greeting, check in / out, today's attendance, leave balances, latest payslip, counters, Needs Attention, quick actions Apply leave / Regularise / View payslip / Ask HR), **My Team** for anyone with current direct reports (headcount, present / on leave / absent, manager Needs Attention, team table), **My requests**, **My grievances**, **Knowledge base**, **Announcements** feed with read and acknowledge.
 - **Service Desk**: Tickets (queue with filters for mine / past SLA; view page with reply, assign, wait, resolve, close & rate, reopen; conversation tab), Categories & SLAs.
 - **Grievances**: Cases (only cases the viewer can access; view page audited; case file tab; add to case file, status, assign, grant access, resolve, close, withdraw), Categories & handlers.
 - **Knowledge**: Articles (write, publish new version, archive; read / acknowledged counts). **Communication**: Announcements (compose, publish, archive; read / acknowledged counts).

@@ -30,7 +30,7 @@ final class FeatureFlags
     {
         $flags = $this->all();
 
-        return (bool) ($flags[$feature] ?? config("peopleos.features.{$feature}.enabled", false));
+        return (bool) ($flags[$feature] ?? config("humiq.features.{$feature}.enabled", false));
     }
 
     public function disabled(string $feature): bool
@@ -43,7 +43,7 @@ final class FeatureFlags
     {
         $tenantId = $this->tenants->id();
 
-        $defaults = collect(config('peopleos.features', []))->map(fn (array $f) => (bool) $f['enabled'])->all();
+        $defaults = collect(config('humiq.features', []))->map(fn (array $f) => (bool) $f['enabled'])->all();
 
         if ($tenantId === null) {
             return $defaults;
@@ -61,7 +61,7 @@ final class FeatureFlags
     /** A flag only a platform operator may change: tenants see it, never set it (Feature flags page, blueprints). */
     public static function platformControlled(string $feature): bool
     {
-        return (bool) (config('peopleos.features')[$feature]['platform'] ?? false); // keys contain dots: no dot-path lookup
+        return (bool) (config('humiq.features')[$feature]['platform'] ?? false); // keys contain dots: no dot-path lookup
     }
 
     public function set(string $feature, bool $enabled, ?string $reason = null): TenantFeature

@@ -44,8 +44,8 @@ beforeEach(function () {
     $this->actingAs($this->hr);
     Filament::getPanel('admin')->boot();
     $this->company = payrollCompany();
-    $this->employee = salariedEmployee(600000, config('peopleos.roles.employee.permissions'), from: '2025-04-01');
-    $this->colleague = salariedEmployee(900000, config('peopleos.roles.employee.permissions'), from: '2025-04-01');
+    $this->employee = salariedEmployee(600000, config('humiq.roles.employee.permissions'), from: '2025-04-01');
+    $this->colleague = salariedEmployee(900000, config('humiq.roles.employee.permissions'), from: '2025-04-01');
     foreach ([$this->employee, $this->colleague] as $i => $e) {
         EmployeeStatutoryDetail::query()->updateOrCreate(['employee_id' => $e->id], ['pan' => 'ABCDE123'.$i.'F', 'uan' => '10020030040'.$i, 'pf_applicable' => true, 'esic_applicable' => false, 'pt_applicable' => true]);
         EmployeeBankAccount::create(['employee_id' => $e->id, 'account_holder_name' => 'X', 'bank_name' => 'HDFC', 'account_number' => '98765432'.$i, 'ifsc' => 'HDFC0000001', 'is_primary' => true]);
@@ -86,9 +86,9 @@ function ms9Cards($page): array
 // ---- defaults ----------------------------------------------------------------------------------------------------------
 
 it('keeps today\'s behaviour by default: no password asked, My compensation without tabs or new blocks', function () {
-    expect(config('peopleos.settings')['compensation.self_service.confirm_password'])->toBeFalse()
-        ->and(config('peopleos.settings')['compensation.self_service.show_statutory'])->toBeFalse()
-        ->and(config('peopleos.settings')['compensation.self_service.show_pay_mode'])->toBeFalse();
+    expect(config('humiq.settings')['compensation.self_service.confirm_password'])->toBeFalse()
+        ->and(config('humiq.settings')['compensation.self_service.show_statutory'])->toBeFalse()
+        ->and(config('humiq.settings')['compensation.self_service.show_pay_mode'])->toBeFalse();
     $settings = collect(app(SetupCatalogue::class)->settingsFor('payroll'))->pluck('key')->all();
     expect($settings)->toContain('compensation.self_service.confirm_password', 'compensation.self_service.show_statutory', 'compensation.self_service.show_pay_mode', 'payroll.payslip.password_help');
 
@@ -212,7 +212,7 @@ it('shows the statutory block and the pay mode only when the organisation allows
         ->and(collect($statutory['rows'])->firstWhere('scheme', 'Professional tax')['detail'])->toBe('State KA');
 
     // The Bank profile section hidden from employees hides the pay mode here too.
-    ms9Set('profile.section_visibility', ['bank' => ['employee' => false, 'manager' => true, 'others' => true]] + config('peopleos.settings')['profile.section_visibility']);
+    ms9Set('profile.section_visibility', ['bank' => ['employee' => false, 'manager' => true, 'others' => true]] + config('humiq.settings')['profile.section_visibility']);
     app()->forgetInstance(ProfileSectionVisibility::class);
     expect(Livewire::test(MyCompensation::class)->instance()->getPayMode())->toBeNull();
 });

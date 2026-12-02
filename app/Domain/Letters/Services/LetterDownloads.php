@@ -24,11 +24,11 @@ use ZipArchive;
  * HROne parity WO-13 ("Bulk download", §23.7.1 #6): issued letters as one zip, prepared by a queued job.
  *
  * - Asked for by someone who reads letters (letter.view / letter.issue / letter.manage), for at most
- *   `peopleos.letters.bulk_download_max` letters (the rows chosen, or every letter matching the register's filters).
+ *   `humiq.letters.bulk_download_max` letters (the rows chosen, or every letter matching the register's filters).
  * - The job runs as that person: only letters still issued, inside their access scope and passing the letter's `view`
  *   policy go in (the rest are counted as skipped); each letter put in the zip is audited as a DOWNLOAD.
- * - The zip is kept on the documents disk for `peopleos.letters.download_hours` and fetched only by the person who asked,
- *   through a signed link (audited); `peopleos:letters:tick` removes expired zips.
+ * - The zip is kept on the documents disk for `humiq.letters.download_hours` and fetched only by the person who asked,
+ *   through a signed link (audited); `humiq:letters:tick` removes expired zips.
  */
 final class LetterDownloads
 {
@@ -41,7 +41,7 @@ final class LetterDownloads
 
     public static function max(): int
     {
-        return max(1, (int) config('peopleos.letters.bulk_download_max', 500));
+        return max(1, (int) config('humiq.letters.bulk_download_max', 500));
     }
 
     /** @param  list<int|string>  $letterIds */
@@ -78,7 +78,7 @@ final class LetterDownloads
         }
 
         $path = null;
-        $tmp = (string) tempnam(sys_get_temp_dir(), 'peopleos-letters-');
+        $tmp = (string) tempnam(sys_get_temp_dir(), 'humiq-letters-');
         try {
             $included = ScreenAccess::as($actor, function () use ($download, $actor, $tmp) {
                 $zip = new ZipArchive;
@@ -116,13 +116,13 @@ final class LetterDownloads
                 return $this->finish($download, 'failed', skipped: $download->total, error: 'None of the chosen letters could be included: only issued letters you may open are downloaded.');
             }
             $path = Letters::directory('downloads').'/'.Str::ulid().'.zip';
-            $disk = (string) config('peopleos.documents.disk');
+            $disk = (string) config('humiq.documents.disk');
             Storage::disk($disk)->put($path, (string) file_get_contents($tmp));
 
             $download = $this->finish($download, 'ready', $included, max(0, $download->total - $included), disk: $disk, path: $path);
         } catch (Throwable $e) {
             if ($path !== null) {
-                Storage::disk((string) config('peopleos.documents.disk'))->delete($path);
+                Storage::disk((string) config('humiq.documents.disk'))->delete($path);
             }
             throw $e;
         } finally {
@@ -146,7 +146,7 @@ final class LetterDownloads
         if (! $download->isReady()) {
             throw new RuntimeException('This download is not ready or has expired.');
         }
-        $disk = Storage::disk($download->file_disk ?: (string) config('peopleos.documents.disk'));
+        $disk = Storage::disk($download->file_disk ?: (string) config('humiq.documents.disk'));
         if (! $disk->exists((string) $download->file_path)) {
             throw new RuntimeException('This download has expired.');
         }
@@ -166,7 +166,7 @@ final class LetterDownloads
         $count = 0;
         LetterDownload::query()->whereIn('status', ['ready'])->where('expires_at', '<', now())->each(function (LetterDownload $download) use (&$count) {
             if (filled($download->file_path)) {
-                Storage::disk($download->file_disk ?: (string) config('peopleos.documents.disk'))->delete($download->file_path);
+                Storage::disk($download->file_disk ?: (string) config('humiq.documents.disk'))->delete($download->file_path);
             }
             $download->withoutAuditing()->update(['status' => 'expired', 'file_path' => null]);
             $count++;
@@ -184,7 +184,7 @@ final class LetterDownloads
     private function finish(LetterDownload $download, string $status, int $included = 0, int $skipped = 0, ?string $disk = null, ?string $path = null, ?string $error = null): LetterDownload
     {
         $download->withoutAuditing()->update(['status' => $status, 'included' => $included, 'skipped' => $skipped, 'file_disk' => $disk, 'file_path' => $path, 'error' => $error,
-            'expires_at' => $status === 'ready' ? now()->addHours(max(1, (int) config('peopleos.letters.download_hours', 24))) : null]);
+            'expires_at' => $status === 'ready' ? now()->addHours(max(1, (int) config('humiq.letters.download_hours', 24))) : null]);
 
         return $download;
     }

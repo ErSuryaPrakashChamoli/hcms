@@ -122,7 +122,7 @@ final class CloneScope
         if (! $user->hasPermission('configuration.clone') || ! $user->hasPermission($adapter->createPermission())) {
             throw new CloneRefusedException('Your roles do not let you clone '.self::plural($adapter).'.');
         }
-        $limit = (int) config('peopleos.cloning.limits.destinations', 10);
+        $limit = (int) config('humiq.cloning.limits.destinations', 10);
         if ($destinationIds === [] || count($destinationIds) > $limit) {
             throw new CloneRefusedException("Choose between one and {$limit} companies to clone into.");
         }

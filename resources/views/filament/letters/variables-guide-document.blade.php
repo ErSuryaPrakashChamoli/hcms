@@ -26,12 +26,12 @@
 <body>
 <header>
     <h1>Letter variables</h1>
-    <p>{{ $tenant ? $tenant.' · ' : '' }}PeopleOS · {{ now()->format('j M Y') }}</p>
+    <p>{{ $tenant ? $tenant.' · ' : '' }}HumIQ · {{ now()->format('j M Y') }}</p>
 </header>
 <section>
     <h3>How to use variables</h3>
     <ol>
-        <li><strong>Written in PeopleOS:</strong> in the letter editor, click the { } button and pick a variable, or type one, such as <code>{{ $tag('employee.name') }}</code>.</li>
+        <li><strong>Written in HumIQ:</strong> in the letter editor, click the { } button and pick a variable, or type one, such as <code>{{ $tag('employee.name') }}</code>.</li>
         <li><strong>Your own Word letter:</strong> type the variables in Word where the values should go, save as .docx and upload it on the template (choose “Upload a Word file”). Your letterhead, logo, fonts and layout are kept.</li>
         <li><strong>Salary annexure:</strong> <code>{{ $tag('salary.annexure') }}</code> on a line of its own prints the whole table, monthly and yearly. For your own table, use one variable per amount, such as <code>{{ $tag('salary.basic.monthly') }}</code> and <code>{{ $tag('salary.basic.annual') }}</code>.</li>
         <li><strong>Signature:</strong> <code>{{ $tag('signatory.signature') }}</code> prints the signing authority’s signature, with <code>{{ $tag('signatory.name') }}</code> and <code>{{ $tag('signatory.designation') }}</code> below it.</li>

@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(process.cwd() + '/../../../package.json')('playwright');
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1400, height: 900 } });
-await p.goto('file://' + process.cwd() + '/../PeopleOS-Customer-Handbook.html', { waitUntil: 'load' });
+await p.goto('file://' + process.cwd() + '/../HumIQ-Customer-Handbook.html', { waitUntil: 'load' });
 console.log(await p.evaluate(() => ({
   direct: document.querySelectorAll('main.doc > section.chapter').length,
   all: document.querySelectorAll('section.chapter').length,

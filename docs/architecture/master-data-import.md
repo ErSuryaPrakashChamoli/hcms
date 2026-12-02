@@ -142,7 +142,7 @@ Some kinds are not records, for example `family_member` ("this employee gets fam
   - The first non-empty row is the header, and blank rows are left out.
   - A last column, `Sheet row`, keeps each row's Excel row number for every message and the error workbook.
   - Dates become YYYY-MM-DD, whole numbers lose ".0", and booleans become yes / no.
-  - Limits: `peopleos.imports.workbooks.max_sheet_rows` (20,000) and `.max_rows` (50,000).
+  - Limits: `humiq.imports.workbooks.max_sheet_rows` (20,000) and `.max_rows` (50,000).
 - **Error workbook** (`WorkbookWriter::errors`): a Summary tab (sheet problems and warnings), then per worksheet the
   rows with errors, waiting rows and rows that failed in the run. Each row carries its Sheet row, status, what to fix
   and the original cells. Bank rows show no values: their data is sealed.
@@ -172,7 +172,7 @@ type with `parent_id`, `sheet` and `stage` (migration `2027_02_07_100001`).
 **Resumable**: `RowImports`, `EmployeeImports` and `BankAccountImports` now run only rows still `pending`, and write a
 row's outcome in the same transaction as its change (fixes G6). A retried job continues where it stopped. Uploads that
 build something in one step (`CompensationRowImports`: compensation cycles per company) declare `resumable() = false`;
-an interrupted one is marked failed for a person to look at, never run twice. `queue` is `PEOPLEOS_WORKBOOK_QUEUE`
+an interrupted one is marked failed for a person to look at, never run twice. `queue` is `HUMIQ_WORKBOOK_QUEUE`
 (default true). Set it false only on a machine without a worker (the run then happens in the request).
 
 ## 7. Security and governance
@@ -261,12 +261,12 @@ Employees worksheet takes (5,000 people, below) runs in about 17 minutes. That i
 a retry resumes where the run stopped.
 
 An Employees worksheet is the employee upload, so it keeps that upload's limit of 5,000 people per file
-(`peopleos.people.import_max_rows`). A larger sheet is refused when the workbook is checked ("The file has more than
+(`humiq.people.import_max_rows`). A larger sheet is refused when the workbook is checked ("The file has more than
 5000 rows; split it."), the workbook cannot be approved, and nobody is hired; the volume test asserts this for 10,000
 (2026-11-24). Other worksheets take up to their upload's limit, and a whole workbook up to 50,000 rows.
 
 **MySQL 8.4** (`tests/MySql/WorkbookMySqlTest.php`, run 2026-11-23 on a private throwaway server: own data folder and
-port, root on 127.0.0.1, database `hcm_workbook_mysql`; `PEOPLEOS_MYSQL_WORKBOOK_DB`, `DB_HOST` / `DB_PORT` /
+port, root on 127.0.0.1, database `hcm_workbook_mysql`; `HUMIQ_MYSQL_WORKBOOK_DB`, `DB_HOST` / `DB_PORT` /
 `DB_USERNAME` / `DB_PASSWORD`, `WORKBOOK_VOLUME`):
 
 | Workbook | Rows | Check | Run | Peak memory |
@@ -311,7 +311,7 @@ is not specific to workbooks and is worth profiling on MySQL.
 - A worksheet whose rows await a person's decision at run time (possible duplicates that appeared after approval) is
   failed with that reason; its dependants' rows then fail on their missing references.
 - **Locally there is no queue worker for this project.** Run `php artisan queue:work`, or set
-  `PEOPLEOS_WORKBOOK_QUEUE=false`.
+  `HUMIQ_WORKBOOK_QUEUE=false`.
 
 ## 11. Deploying
 

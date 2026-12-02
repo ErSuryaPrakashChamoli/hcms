@@ -36,10 +36,10 @@ class WorkforceScenarioResource extends Resource
         return [
             TextInput::make('name')->required(),
             Textarea::make('description')->rows(2),
-            TextInput::make('assumptions.attrition_rate_percent')->label(config('peopleos.workforce.scenario_assumptions.attrition_rate_percent'))->numeric()->minValue(0)->maxValue(100)
+            TextInput::make('assumptions.attrition_rate_percent')->label(config('humiq.workforce.scenario_assumptions.attrition_rate_percent'))->numeric()->minValue(0)->maxValue(100)
                 ->helperText('A planning assumption for the whole population — never a prediction about any employee.'),
-            TextInput::make('assumptions.growth_rate_percent')->label(config('peopleos.workforce.scenario_assumptions.growth_rate_percent'))->numeric(),
-            Textarea::make('assumptions.notes')->label(config('peopleos.workforce.scenario_assumptions.notes'))->rows(2),
+            TextInput::make('assumptions.growth_rate_percent')->label(config('humiq.workforce.scenario_assumptions.growth_rate_percent'))->numeric(),
+            Textarea::make('assumptions.notes')->label(config('humiq.workforce.scenario_assumptions.notes'))->rows(2),
         ];
     }
 
@@ -59,7 +59,7 @@ class WorkforceScenarioResource extends Resource
             ->columns([
                 TextColumn::make('code')->searchable(),
                 TextColumn::make('name')->searchable(),
-                TextColumn::make('assumptions')->label('Planning assumptions')->state(fn (WorkforceScenario $record) => collect($record->assumptions ?? [])->map(fn ($v, $k) => config("peopleos.workforce.scenario_assumptions.{$k}").': '.$v)->implode(' · ') ?: '—')->wrap(),
+                TextColumn::make('assumptions')->label('Planning assumptions')->state(fn (WorkforceScenario $record) => collect($record->assumptions ?? [])->map(fn ($v, $k) => config("humiq.workforce.scenario_assumptions.{$k}").': '.$v)->implode(' · ') ?: '—')->wrap(),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'approved' => 'success', 'archived' => 'gray', default => 'info'
                 }),

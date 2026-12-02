@@ -20,7 +20,7 @@ afterEach(function () {
 
 it('freezes the clock for a *_visual_showcase database outside production', function () {
     Carbon::setTestNow();
-    config(['peopleos.visual.frozen_now' => '2026-10-05 09:00:00', 'database.connections.'.config('database.default').'.database' => 'hcm_ux_visual_showcase']);
+    config(['humiq.visual.frozen_now' => '2026-10-05 09:00:00', 'database.connections.'.config('database.default').'.database' => 'hcm_ux_visual_showcase']);
 
     ux18FreezeVisualClock();
 
@@ -29,16 +29,16 @@ it('freezes the clock for a *_visual_showcase database outside production', func
 
 it('ignores the variable for any other database', function (string $database) {
     Carbon::setTestNow();
-    config(['peopleos.visual.frozen_now' => '2001-01-01 00:00:00', 'database.connections.'.config('database.default').'.database' => $database]);
+    config(['humiq.visual.frozen_now' => '2001-01-01 00:00:00', 'database.connections.'.config('database.default').'.database' => $database]);
 
     ux18FreezeVisualClock();
 
     expect(Carbon::hasTestNow())->toBeFalse();
-})->with(['hcm', 'hcm_ux_showcase', 'peopleos_production', 'visual_showcase_backup']);
+})->with(['hcm', 'hcm_ux_showcase', 'humiq_production', 'visual_showcase_backup']);
 
 it('ignores the variable in production, whatever the database is called', function () {
     Carbon::setTestNow();
-    config(['peopleos.visual.frozen_now' => '2001-01-01 00:00:00', 'database.connections.'.config('database.default').'.database' => 'hcm_ux_visual_showcase']);
+    config(['humiq.visual.frozen_now' => '2001-01-01 00:00:00', 'database.connections.'.config('database.default').'.database' => 'hcm_ux_visual_showcase']);
     app()->detectEnvironment(fn () => 'production');
 
     try {
@@ -51,7 +51,7 @@ it('ignores the variable in production, whatever the database is called', functi
 
 it('does nothing when the variable is not set', function () {
     Carbon::setTestNow();
-    config(['peopleos.visual.frozen_now' => null, 'database.connections.'.config('database.default').'.database' => 'hcm_ux_visual_showcase']);
+    config(['humiq.visual.frozen_now' => null, 'database.connections.'.config('database.default').'.database' => 'hcm_ux_visual_showcase']);
 
     ux18FreezeVisualClock();
 

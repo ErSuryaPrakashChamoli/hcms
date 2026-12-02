@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 
 class ExportBlueprint extends Command
 {
-    protected $signature = 'peopleos:blueprint:export {tenant : Tenant id or slug} {path : Where to write the JSON}';
+    protected $signature = 'humiq:blueprint:export {tenant : Tenant id or slug} {path : Where to write the JSON}';
 
     protected $description = 'Export a tenant\'s configuration (never employee data) as a blueprint';
 

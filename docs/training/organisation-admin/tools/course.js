@@ -14,7 +14,7 @@ const GROUPS = [
     { id: 'F', name: 'Talent' },
     { id: 'G', name: 'Organisation services' },
     { id: 'H', name: 'Insights and governance' },
-    { id: 'I', name: 'Running PeopleOS' },
+    { id: 'I', name: 'Running HumIQ' },
 ];
 
 // code, number, group, short name (card / chip), colour key (design.js PALETTE), icon (Heroicons outline name)

@@ -290,12 +290,12 @@ it('refuses a receipt file claimed before, flags close matches and applies the d
 it('expires unreported expenses past the expiry period (daily command) and refuses expired dates', function () {
     excCapture($this->employee, $this->user, ['expense_category_id' => $this->cab->id, 'expense_date' => '2026-04-01', 'amount' => 100]);
     $recent = excCapture($this->employee, $this->user, ['expense_category_id' => $this->cab->id, 'expense_date' => '2026-05-15', 'amount' => 100]);
-    $this->artisan('peopleos:expense:expire', ['--tenant' => $this->tenant->slug])->assertSuccessful();
+    $this->artisan('humiq:expense:expire', ['--tenant' => $this->tenant->slug])->assertSuccessful();
     expect(ExpenseReceipt::query()->where('status', 'expired')->count())->toBe(0);
 
     excSetting('expense.expiry.period', 30);
     expect(app(ExpenseReceipts::class)->hasExpired($recent))->toBeFalse();
-    $this->artisan('peopleos:expense:expire', ['--tenant' => $this->tenant->slug])->assertSuccessful()->expectsOutputToContain('1 expense(s) expired');
+    $this->artisan('humiq:expense:expire', ['--tenant' => $this->tenant->slug])->assertSuccessful()->expectsOutputToContain('1 expense(s) expired');
     expect(ExpenseReceipt::query()->where('status', 'expired')->pluck('expense_date')->map->toDateString()->all())->toBe(['2026-04-01'])
         ->and(fn () => excCapture($this->employee, $this->user, ['expense_category_id' => $this->cab->id, 'expense_date' => '2026-04-10', 'amount' => 100]))
         ->toThrow(ExpenseRuleViolation::class, 'Expenses of 10 Apr 2026 expired on 10 May 2026');

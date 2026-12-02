@@ -19,11 +19,11 @@
 
     <div class="grid gap-4 md:grid-cols-3">
         @foreach ([
-            ['Readiness labels (current)', $s['readiness'], 'peopleos.talent.readiness_levels'],
+            ['Readiness labels (current)', $s['readiness'], 'humiq.talent.readiness_levels'],
             ['Development actions (plan item status)', $s['development_actions'], 'x'],
-            ['Talent review decisions', $s['review_decisions'], 'peopleos.talent.review_decisions'],
-            ['Current aspirations by term', $s['aspirations'], 'peopleos.career.aspiration_terms'],
-            ['Active mobility interest', $s['mobility_interest'], 'peopleos.career.mobility_interest_types'],
+            ['Talent review decisions', $s['review_decisions'], 'humiq.talent.review_decisions'],
+            ['Current aspirations by term', $s['aspirations'], 'humiq.career.aspiration_terms'],
+            ['Active mobility interest', $s['mobility_interest'], 'humiq.career.mobility_interest_types'],
             ['Successor skill gaps (required skills)', $this->getGaps(), 'x'],
             ['Successor certification gaps (missing or expired)', $this->getCertificationGaps(), 'x'],
         ] as [$heading, $rows, $labels])

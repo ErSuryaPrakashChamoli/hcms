@@ -26,11 +26,11 @@ Entitlements live on a leave policy of the platform policy engine (Phase 4): ver
 
 ## 4. Eligibility
 
-`LeaveEligibility` checks in order: type active and in effect → gender → a policy grants the type (unpaid types need none) → lifecycle state in `peopleos.leave.eligible_states` (joined, probation, confirmed, active, on_leave, notice_period) or the entitlement's override → probation → service period / confirmation. Every refusal carries the reason; requests, the API and the UI all use it.
+`LeaveEligibility` checks in order: type active and in effect → gender → a policy grants the type (unpaid types need none) → lifecycle state in `humiq.leave.eligible_states` (joined, probation, confirmed, active, on_leave, notice_period) or the entitlement's override → probation → service period / confirmation. Every refusal carries the reason; requests, the API and the UI all use it.
 
 ## 5. Periods, accrual, carry-forward, expiry
 
-Leave year = tenant setting `leave.year_start_month` (calendar year when 1, financial year when 4, …). Accrual is idempotent per `accrual_key` (unique index): annual credit at period start (pro-rated for joiners by remaining months or remaining days), monthly/quarterly slices. Year close (auto on the first run of a new period, or `--close-year`): carry forward up to the limit into the next period (`carry_forward`), lapse the rest (`lapse`). `expireCarryForward()` expires carried days not used within N months of the period start (`expiry`, consumed-first). The nightly `peopleos:leave:accrue` (01:00, overlap-guarded, one server) runs accrual, year close and expiry per tenant inside one audit operation; ledger rows carry its `operation_id`.
+Leave year = tenant setting `leave.year_start_month` (calendar year when 1, financial year when 4, …). Accrual is idempotent per `accrual_key` (unique index): annual credit at period start (pro-rated for joiners by remaining months or remaining days), monthly/quarterly slices. Year close (auto on the first run of a new period, or `--close-year`): carry forward up to the limit into the next period (`carry_forward`), lapse the rest (`lapse`). `expireCarryForward()` expires carried days not used within N months of the period start (`expiry`, consumed-first). The nightly `humiq:leave:accrue` (01:00, overlap-guarded, one server) runs accrual, year close and expiry per tenant inside one audit operation; ledger rows carry its `operation_id`.
 
 ## 6. Ledger and balances
 

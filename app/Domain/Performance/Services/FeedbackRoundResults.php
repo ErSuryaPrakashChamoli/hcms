@@ -126,7 +126,7 @@ final class FeedbackRoundResults
         $min = Feedback360Rules::minResponses($settings);
         $counts = $this->statusCounts($participant);
         $responses = FeedbackResponse::query()->withoutGlobalScope(AccessScope::class)->where('feedback_participant_id', $participant->id)->get();
-        $labels = (array) config('peopleos.performance.feedback_360.relations');
+        $labels = (array) config('humiq.performance.feedback_360.relations');
         $out = [];
         foreach (Feedback360Rules::relations($settings) as $relation) {
             $template = $round->templateFor($relation);

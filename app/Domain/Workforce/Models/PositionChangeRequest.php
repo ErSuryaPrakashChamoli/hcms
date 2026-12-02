@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Phase 10: a requested change to a position that configuration says needs a second person's approval
- * (headcount, FTE, organisation, grade… — peopleos.workforce.change_approval). Approved changes are
+ * (headcount, FTE, organisation, grade… — humiq.workforce.change_approval). Approved changes are
  * applied as a new position version; decided requests are immutable history.
  */
 #[Fillable(['tenant_id', 'position_id', 'changes', 'categories', 'effective_from', 'status', 'reason', 'requested_by', 'decided_by', 'decided_at', 'decision_note', 'applied_version_id', 'workflow_instance_id', 'lock_version'])]

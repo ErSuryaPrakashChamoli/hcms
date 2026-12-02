@@ -218,7 +218,7 @@ it('totals collected against target over every pledge, and exports the pledges H
 
 it('keeps fundraisers, pledges and their documents inside their tenant', function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     Storage::disk('local')->put(Fundraisers::directory().'/appeal.pdf', '%PDF-1.4 appeal');
     expect(fn () => go18Campaign(['document_path' => 'tenants/999/fundraisers/x.pdf'] + $this->audience))->toThrow(EngagementRuleViolation::class, 'Attach the document again');
     $campaign = go18Campaign(['document_path' => Fundraisers::directory().'/appeal.pdf', 'document_name' => 'appeal.pdf'] + $this->audience);

@@ -7,7 +7,7 @@
         'o' => \App\Filament\Pages\OrganisationMap::canAccess() ? \App\Filament\Pages\OrganisationMap::getUrl() : null,
     ]);
 @endphp
-<script>window.PeopleOS = Object.assign(window.PeopleOS || {}, { goto: @js($posGoto) });</script>
+<script>window.HumIQ = Object.assign(window.HumIQ || {}, { goto: @js($posGoto) });</script>
 {{-- The phone and tablet bar (UX.17): role-aware, re-rendered when the person switches views --}}
 @livewire(\App\Livewire\Experience\BottomNav::class)
 

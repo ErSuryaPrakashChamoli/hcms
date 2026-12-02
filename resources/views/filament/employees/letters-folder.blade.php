@@ -1,6 +1,6 @@
 {{--
     Employee 360 → Letters card (Employee360Drawers::letters, data from Employee360Folders::letters): every letter type by
-    name (Offer letter, Appointment letter, Appraisal letter, …) with the person's letters of it — generated in PeopleOS or
+    name (Offer letter, Appointment letter, Appraisal letter, …) with the person's letters of it — generated in HumIQ or
     uploaded against the type — and Generate / Upload on the drawer and on each type (dialogs open over the drawer).
 --}}
 @php($sum = $folder['summary'])

@@ -271,7 +271,7 @@ final class KnowledgeBase
     {
         $due = $this->acknowledgementDueDays();
 
-        return $due > 0 ? $due : (int) config('peopleos.servicedesk.policy_acknowledgement_reminder_days', 7);
+        return $due > 0 ? $due : (int) config('humiq.servicedesk.policy_acknowledgement_reminder_days', 7);
     }
 
     /**

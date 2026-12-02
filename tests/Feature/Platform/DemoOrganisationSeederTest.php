@@ -7,6 +7,7 @@ use App\Domain\Engagement\Models\SurveyResponse;
 use App\Domain\Expense\Models\ExpenseReport;
 use App\Domain\Identity\Models\User;
 use App\Domain\Leave\Models\LeaveRequest;
+use App\Domain\Leave\Services\LeaveEntitlements;
 use App\Domain\Loans\Models\Loan;
 use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Platform\Actions\ProvisionTenantAction;
@@ -41,7 +42,7 @@ function seedDemoAsProduction(): void
 }
 
 it('builds the demo organisation on production, idempotently, with one shared demo password', function () {
-    config(['peopleos.demo.password' => 'Demo-Organisation-2026']);
+    config(['humiq.demo.password' => 'Demo-Organisation-2026']);
 
     seedDemoAsProduction();
     $tenant = DemoOrganisation::tenant();
@@ -60,6 +61,9 @@ it('builds the demo organisation on production, idempotently, with one shared de
         'skills' => EmployeeSkill::query()->count(),
     ]);
     $first = $counts();
+    // The configuration pack's policies are in force (provisioning's own employment-data policy is not one of them), so
+    // people can request the pack's leave types, not only unpaid leave.
+    $entitled = app(TenantContext::class)->runAs($tenant, fn () => array_keys(app(LeaveEntitlements::class)->for(Employee::query()->where('employee_code', 'EMP00003')->firstOrFail())));
 
     seedDemoAsProduction();
 
@@ -71,6 +75,7 @@ it('builds the demo organisation on production, idempotently, with one shared de
         ->and($first['leave'])->toBeGreaterThan(3)
         // Past leave needs a policy in force before it: the demo's policies date from before its first joiner.
         ->and($first['approved_leave'])->toBeGreaterThanOrEqual(5)
+        ->and($entitled)->toContain('CL', 'EL', 'SL')
         ->and($first)->toMatchArray(['recognitions' => 4, 'survey_responses' => 3, 'expense_reports' => 2, 'loans' => 2])
         ->and($first['bank_accounts'])->toBeGreaterThanOrEqual(20)
         ->and($first['skills'])->toBeGreaterThan(10)
@@ -86,16 +91,16 @@ it('builds the demo organisation on production, idempotently, with one shared de
         ->and(User::query()->where('is_platform_admin', true)->count())->toBe(0);
 });
 
-it('rotates every demo password when PEOPLEOS_DEMO_PASSWORD changes, and refuses a short one', function () {
-    config(['peopleos.demo.password' => 'Demo-Organisation-2026']);
+it('rotates every demo password when HUMIQ_DEMO_PASSWORD changes, and refuses a short one', function () {
+    config(['humiq.demo.password' => 'Demo-Organisation-2026']);
     seedDemoAsProduction();
-    config(['peopleos.demo.password' => 'Rotated-Demo-Pass-77']);
+    config(['humiq.demo.password' => 'Rotated-Demo-Pass-77']);
     seedDemoAsProduction();
 
     $admin = User::query()->where('email', DemoOrganisation::ADMIN_EMAIL)->sole();
     expect(Hash::check('Rotated-Demo-Pass-77', $admin->password))->toBeTrue();
 
-    config(['peopleos.demo.password' => 'short']);
+    config(['humiq.demo.password' => 'short']);
     app()['env'] = 'production';
     try {
         expect(fn () => app(DemoOrganisationSeeder::class)->setContainer(app())->__invoke())
@@ -107,7 +112,7 @@ it('rotates every demo password when PEOPLEOS_DEMO_PASSWORD changes, and refuses
 
 it('never fills a real tenant that already uses the demo address on production', function () {
     app(ProvisionTenantAction::class)->handle(['name' => 'Demo Customer Ltd', 'slug' => DemoOrganisation::SLUG]);
-    config(['peopleos.demo.password' => 'Demo-Organisation-2026']);
+    config(['humiq.demo.password' => 'Demo-Organisation-2026']);
 
     app()['env'] = 'production';
     try {

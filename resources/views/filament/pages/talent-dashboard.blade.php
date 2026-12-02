@@ -35,5 +35,5 @@
             </ul>
         </x-filament::section>
     </div>
-    <p class="text-xs text-gray-500">These figures are facts recorded by people (designations, plans, readiness labels, recorded exits). PeopleOS does not predict who will leave or who should be promoted.</p>
+    <p class="text-xs text-gray-500">These figures are facts recorded by people (designations, plans, readiness labels, recorded exits). HumIQ does not predict who will leave or who should be promoted.</p>
 </x-filament-panels::page>

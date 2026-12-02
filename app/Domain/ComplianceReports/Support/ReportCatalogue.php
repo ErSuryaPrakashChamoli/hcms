@@ -10,7 +10,7 @@ use InvalidArgumentException;
  * The catalogue of Indian HR compliance obligations (database/data/compliance/reports/in.php): the central (all-India)
  * registers, challans and returns, and each state's own (professional tax, labour welfare fund, shops and
  * establishments, factories). A state entry is keyed "{key}:{STATE}" and applies only where the company has an
- * establishment in that state. Builders are wired in peopleos.compliance.report_builders.
+ * establishment in that state. Builders are wired in humiq.compliance.report_builders.
  */
 final class ReportCatalogue
 {
@@ -70,7 +70,7 @@ final class ReportCatalogue
 
     public function builder(ReportDefinition $definition): ReportBuilder
     {
-        $class = config("peopleos.compliance.report_builders.{$definition->builder}");
+        $class = config("humiq.compliance.report_builders.{$definition->builder}");
         if ($class === null || ! is_subclass_of($class, ReportBuilder::class)) {
             throw new InvalidArgumentException("No report builder is registered for {$definition->builder}.");
         }

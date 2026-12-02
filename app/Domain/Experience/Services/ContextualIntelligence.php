@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * UX.15 "PeopleOS Intelligence": contextual statements instead of a chatbot greeting. Each statement is
+ * UX.15 "HumIQ Intelligence": contextual statements instead of a chatbot greeting. Each statement is
  * computed deterministically from data the viewer may already see in that context (the person workspace,
  * Home, the Approval Center), carries its source, and suggests a screen — never an action taken for the
  * person, and never an employment, pay or compensation recommendation.

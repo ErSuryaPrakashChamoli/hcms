@@ -42,7 +42,7 @@ final class Loans
         // HROne setup parity P4: the employee request lock (overdue tasks / lock period) refuses the employee's own request.
         app(SelfServiceLock::class)->assertOpen($employee, 'loan', $requester);
         $policy = $this->policies->resolve('loan', $employee, now());
-        $types = (array) config('peopleos.loans.types', []);
+        $types = (array) config('humiq.loans.types', []);
         if (! array_key_exists($type, $types)) {
             throw new RuntimeException("Unknown loan type [{$type}].");
         }

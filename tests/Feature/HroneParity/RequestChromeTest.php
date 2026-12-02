@@ -56,8 +56,8 @@ beforeEach(function () {
     actAsTenant($this->tenant);
     Filament::getPanel('admin')->boot();
     Company::factory()->create();
-    $this->mira = rq2Employee('Mira', config('peopleos.roles.manager.permissions'));
-    $this->asha = rq2Employee('Asha', config('peopleos.roles.employee.permissions'), $this->mira);
+    $this->mira = rq2Employee('Mira', config('humiq.roles.manager.permissions'));
+    $this->asha = rq2Employee('Asha', config('humiq.roles.employee.permissions'), $this->mira);
     $this->manager = $this->mira->user;
     $this->user = $this->asha->user;
     $this->actingAs($this->user);
@@ -110,12 +110,12 @@ function rq2Preview(string $key, ?Employee $employee = null): array
 // ---- defaults and wiring -------------------------------------------------------------------------------------------
 
 it('keeps today\'s behaviour by default and declares its settings, events and audience', function () {
-    $settings = config('peopleos.settings');
+    $settings = config('humiq.settings');
     expect($settings['requests.reminder.min_hours'])->toBe(24)
         ->and($settings['requests.notify_others.types'])->toBe([])
-        ->and(config('peopleos.notifications.events'))->toContain('request.reminder', 'request.intimated')
-        ->and(config('peopleos.notifications.audience_types'))->toHaveKey('named');
-    $keys = collect(config('peopleos_setup.modules.automation.settings'))->pluck('key')->all();
+        ->and(config('humiq.notifications.events'))->toContain('request.reminder', 'request.intimated')
+        ->and(config('humiq.notifications.audience_types'))->toHaveKey('named');
+    $keys = collect(config('humiq_setup.modules.automation.settings'))->pluck('key')->all();
     expect($keys)->toContain('requests.reminder.min_hours', 'requests.notify_others.types')
         ->and(app(SetupCatalogue::class)->optionsFor(['type' => 'multiselect', 'options_from' => 'request_types']))->toHaveKey('leave')
         ->and(app(SetupCatalogue::class)->optionsFor(['type' => 'multiselect', 'options_from' => 'request_types'])['leave'])->toBe('Leave · Leave');
@@ -137,7 +137,7 @@ it('previews the module\'s own approvers when no workflow decides the request, n
         ->and($preview['manager'])->toBe('Mira Test');
 
     $plain = rq2Employee('Neel', ['employee.self']);
-    $ravi = rq2Employee('Ravi', config('peopleos.roles.employee.permissions'), $plain);
+    $ravi = rq2Employee('Ravi', config('humiq.roles.employee.permissions'), $plain);
     expect(rq2Preview('leave', $ravi)['manager'])->toBeNull();
 });
 
@@ -217,7 +217,7 @@ it('links the policy articles of the request type the person may read', function
         ->and(rq2Preview('travel')['policies'])->toHaveCount(1)
         ->and(rq2Preview('loan')['policies'])->toBe([]);
 
-    $noKb = rq2Employee('Kiran', array_values(array_diff(config('peopleos.roles.employee.permissions'), ['kb.view'])));
+    $noKb = rq2Employee('Kiran', array_values(array_diff(config('humiq.roles.employee.permissions'), ['kb.view'])));
     $this->actingAs($noKb->user);
     expect(app(RequestPreview::class)->policies(rq2Type('leave'), $noKb->user))->toBe([]);
 });
@@ -264,7 +264,7 @@ it('shows the requester the trail of their own request without the approver\'s n
 });
 
 it('never shows anyone else\'s request: not to colleagues, not to the manager as a requester page', function () {
-    $ravi = rq2Employee('Ravi', config('peopleos.roles.employee.permissions'), $this->mira);
+    $ravi = rq2Employee('Ravi', config('humiq.roles.employee.permissions'), $this->mira);
     $theirs = rq2Leave($ravi);
     $mine = rq2Leave($this->asha);
     $timeline = app(RequestTimeline::class);
@@ -369,7 +369,7 @@ it('keeps "Notify others" off by default; switched on for a type, informs collea
     expect($followUps->notifyRefusal($this->user, rq2Type('leave'), $leave))->toBe('Informing colleagues is not switched on for this kind of request.');
 
     app(SettingsRepository::class)->set('requests.notify_others.types', ['leave'], 'RQ-2 test');
-    $stranger = rq2Employee('Zoe', config('peopleos.roles.employee.permissions'));
+    $stranger = rq2Employee('Zoe', config('humiq.roles.employee.permissions'));
     expect($followUps->notifyRefusal($this->user, rq2Type('leave'), $leave))->toBeNull()
         ->and(array_keys($followUps->recipientOptions($this->user)))->toBe([$this->mira->id]);
 

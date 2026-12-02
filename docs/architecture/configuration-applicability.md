@@ -122,7 +122,7 @@ None are merged automatically. Records with different business meanings are neve
 
 All three tables are `BelongsToTenant` and classified in `DataInventory` under configuration. They are exported and deleted with the organisation.
 
-### 2.3 Registry: `config('peopleos.configuration_types')`
+### 2.3 Registry: `config('humiq.configuration_types')`
 
 One entry per configuration type. It is the only place a module declares its participation:
 
@@ -209,7 +209,7 @@ What is new:
 
 ### 2.8 Permissions (Part 9)
 
-There are two new keys, synced by `peopleos:sync-permissions`.
+There are two new keys, synced by `humiq:sync-permissions`.
 
 - `configuration.share`: share configuration across several companies and change which companies a record applies to.
 - `configuration.override`: give one company its own values of a shared configuration.

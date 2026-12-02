@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  */
 class PayrollAutoCalculate extends Command
 {
-    protected $signature = 'peopleos:payroll:auto-calculate {--date=} {--tenant=}';
+    protected $signature = 'humiq:payroll:auto-calculate {--date=} {--tenant=}';
 
     protected $description = 'Recalculate open payroll runs on the day of the month set in payroll.auto_calculate_day';
 

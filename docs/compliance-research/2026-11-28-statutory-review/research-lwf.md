@@ -1,6 +1,6 @@
 # Labour welfare fund (LWF): India, state by state, as of 28 Nov 2026
 
-Researched 2026-11-28 for the PeopleOS payroll engine (`StatutoryEngine` LWF section). The baseline I compared against:
+Researched 2026-11-28 for the HumIQ payroll engine (`StatutoryEngine` LWF section). The baseline I compared against:
 - `database/data/compliance/reports/in.php` → `states.*.lwf` (reviewed 27 Oct 2026)
 - `database/data/compliance/in.php` → `LWF` payroll rule versions
 

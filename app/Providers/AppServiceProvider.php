@@ -510,7 +510,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(StateLevies::class);
         // One tenant context per request / job / command execution.
         $this->app->bind(FinancialYear::class, fn () => FinancialYear::make());
-        $this->app->bind(AiProvider::class, fn () => match (config('peopleos.ai.provider')) {
+        $this->app->bind(AiProvider::class, fn () => match (config('humiq.ai.provider')) {
             'anthropic' => new AnthropicProvider,
             default => new NullProvider,
         });
@@ -526,7 +526,7 @@ class AppServiceProvider extends ServiceProvider
      */
     private function freezeVisualClock(): void
     {
-        $frozen = config('peopleos.visual.frozen_now');
+        $frozen = config('humiq.visual.frozen_now');
         $database = (string) config('database.connections.'.config('database.default').'.database');
         if ($frozen && ! $this->app->isProduction() && str_ends_with($database, '_visual_showcase')) {
             Carbon::setTestNow(Carbon::parse($frozen));
@@ -604,7 +604,7 @@ class AppServiceProvider extends ServiceProvider
     private function registerRateLimits(): void
     {
         // SaaS.7: payment-provider webhooks, per IP (providers retry; a flood is cut off before any work).
-        RateLimiter::for('billing-webhooks', fn (Request $request) => Limit::perMinute((int) config('peopleos.billing.webhook_rate_per_minute', 120))->by('billing-webhooks:'.$request->ip()));
+        RateLimiter::for('billing-webhooks', fn (Request $request) => Limit::perMinute((int) config('humiq.billing.webhook_rate_per_minute', 120))->by('billing-webhooks:'.$request->ip()));
         // SaaS.8: a key's own bucket only once the key is verified. The bucket was taken from the presented prefix before any
         // check, so anyone who saw a prefix could exhaust that tenant's limit with garbage secrets, and every new random
         // token got a fresh bucket (unlimited failed attempts). Unverified, invalid or absent keys now share the caller's
@@ -618,9 +618,9 @@ class AppServiceProvider extends ServiceProvider
                 return Limit::perMinute($key->rateLimitPerMinute())->by('key:'.$key->prefix);
             }
 
-            return Limit::perMinute((int) config('peopleos.api.rate_limit_per_minute'))->by('ip:'.$request->ip());
+            return Limit::perMinute((int) config('humiq.api.rate_limit_per_minute'))->by('ip:'.$request->ip());
         });
-        // SaaS.2: AI questions are limited per user inside AiGateway (peopleos.ai.rate_limit_per_minute); the
+        // SaaS.2: AI questions are limited per user inside AiGateway (humiq.ai.rate_limit_per_minute); the
         // named `ai` limiter registered here was never attached to a route and has been removed.
     }
 
@@ -858,7 +858,7 @@ class AppServiceProvider extends ServiceProvider
      */
     private function trustConfiguredProxies(): void
     {
-        $proxies = trim((string) config('peopleos.http.trusted_proxies', ''));
+        $proxies = trim((string) config('humiq.http.trusted_proxies', ''));
         if ($proxies !== '') {
             TrustProxies::at($proxies === '*' ? '*' : array_values(array_filter(array_map('trim', explode(',', $proxies)))));
         }
@@ -886,7 +886,7 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
-        $threshold = (int) config('peopleos.observability.slow_query_ms', 1000);
+        $threshold = (int) config('humiq.observability.slow_query_ms', 1000);
         if ($threshold > 0) {
             DB::listen(function (QueryExecuted $query) use ($threshold): void {
                 if ($query->time >= $threshold) {

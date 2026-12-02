@@ -274,7 +274,7 @@ final class UpcomingJoiners
     public function missingProfileSections(Employee $employee): array
     {
         $missing = [];
-        foreach ((array) config('peopleos.lifecycle.joiners.profile_sections', []) as $section) {
+        foreach ((array) config('humiq.lifecycle.joiners.profile_sections', []) as $section) {
             if (! ProfileSections::filled($employee, (string) $section)) {
                 $missing[(string) $section] = ProfileSections::label((string) $section);
             }

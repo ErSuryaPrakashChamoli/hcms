@@ -49,7 +49,7 @@ final class PolicyResolver
         $context = $this->context->build($employee, $on);
         $resolved = [];
 
-        foreach (array_keys(config('peopleos.policies.types', [])) as $type) {
+        foreach (array_keys(config('humiq.policies.types', [])) as $type) {
             $resolved[$type] = $this->withOverrides($this->matchingRule($type, $context, $on)?->policy?->versionEffectiveOn($on), $context, $on);
         }
 

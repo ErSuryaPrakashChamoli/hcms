@@ -30,7 +30,7 @@ class EnforceSecurityPolicy
 
             $idle = $this->policy->idleMinutes();
             if ($idle > 0) {
-                $last = (int) $request->session()->get('peopleos.last_activity', 0);
+                $last = (int) $request->session()->get('humiq.last_activity', 0);
                 if ($last > 0 && now()->timestamp - $last > $idle * 60) {
                     Auth::logout();
                     $request->session()->invalidate();
@@ -38,7 +38,7 @@ class EnforceSecurityPolicy
 
                     return redirect()->to('/admin/login')->with('status', 'You were signed out after '.$idle.' minutes of inactivity.');
                 }
-                $request->session()->put('peopleos.last_activity', now()->timestamp);
+                $request->session()->put('humiq.last_activity', now()->timestamp);
             }
         }
 

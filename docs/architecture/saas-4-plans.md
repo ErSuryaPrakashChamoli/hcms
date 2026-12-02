@@ -62,7 +62,7 @@ Test gotchas:
 |---|---|
 | Limit metadata | `Capability::measured()`, `minimumLimit()`, `followsModule()` (plus the existing `unit()`, `module()`). There is no second catalogue |
 | Limit states | `EntitlementEvaluator::limit()`: a limit of a commercial module is `DENY` / `MODULE_NOT_ENTITLED` while the module is denied. Then as before: unlimited, not set, unmeasured, within, exceeded |
-| Labels | `Support\PlanValues`: one vocabulary (included, excluded, not in plan, N with its unit, unlimited, not set, not included). It is used by Platform › Plans, the Entitlements page and `peopleos:entitlements:explain` |
+| Labels | `Support\PlanValues`: one vocabulary (included, excluded, not in plan, N with its unit, unlimited, not set, not included). It is used by Platform › Plans, the Entitlements page and `humiq:entitlements:explain` |
 | Package consistency | `PlanCatalog::problems()`; `publish()` refuses a feature without its module, or a module limit without its module |
 | Price boundary | No price in plans or entitlement code (architecture test). A price will be its own versioned definition (ADR-0037); none exists yet |
 | Authorisation boundary | Architecture test: an exact allow-list of files that may use the entitlement domain, with call sites that only observe |

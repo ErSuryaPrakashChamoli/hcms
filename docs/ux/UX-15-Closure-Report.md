@@ -5,7 +5,7 @@
 **Verdict: UX.15 — COMPLETE.** Four P1 items are resolved. P1-03 (Safari) is closed under the completion rule for an external environment constraint (C.22): Apple Safari cannot run in this Linux environment, so the WebKit engine was validated instead and **Safari itself is not claimed as tested**. Accessibility, responsive, dark-mode, security and full-suite checks pass on the final code. Nothing is pushed, merged or deployed, and UX.16 is not started.
 
 Related documents:
-- [PeopleOS-UX-15-Experience-Elevation-Report.md](PeopleOS-UX-15-Experience-Elevation-Report.md), updated with the closure;
+- [HumIQ-UX-15-Experience-Elevation-Report.md](HumIQ-UX-15-Experience-Elevation-Report.md), updated with the closure;
 - [UX-15-Module-Migration-Plan.md](UX-15-Module-Migration-Plan.md), the inventory and strategy written before implementation;
 - [UX-15-Research-and-Audit.md](UX-15-Research-and-Audit.md).
 
@@ -55,11 +55,11 @@ Evidence is in `docs/ux/ux15/closure/`.
 | | |
 |---|---|
 | Status | Resolved, within the stated architecture (Filament stays the engine for tables, fields and actions) |
-| Evidence | Every one of the 267 resource page classes extends a PeopleOS base page (architecture test). Every resource list renders with the PeopleOS context and without the "› List" breadcrumb (test, more than 130 lists). Before/after captures for each family are in `closure/before` and `closure/after`. The browser matrix covers the module families in three engines and four viewports |
+| Evidence | Every one of the 267 resource page classes extends a HumIQ base page (architecture test). Every resource list renders with the HumIQ context and without the "› List" breadcrumb (test, more than 130 lists). Before/after captures for each family are in `closure/before` and `closure/after`. The browser matrix covers the module families in three engines and four viewports |
 | Pages migrated | 147 list and manage pages, 48 create, 48 edit and 28 view pages through the base pages. Modal create, edit and view on the 59 manage pages, and the 117 relation-manager tables, through central defaults. 6 earlier custom pages moved from KPI tiles (37) to figure strips. Every date and time picker gets the accessible trigger |
-| Reusable components | `PeopleListRecords` / `PeopleManageRecords` (context sentence, narrowing-only status lens, Approval Center hand-off, honest empty states, bounded page sizes, sentence-case titles); `PeopleCreateRecord` / `PeopleEditRecord` / `PeopleViewRecord` (record breadcrumbs, state line, named actions); `ModuleContext` (counts from each page's own table query); `posFormReview` (Context → Change → Review → Confirm, also inside drawers); `PeopleOsUi` (person chips with peek, side drawers, accessible pickers); `ArrangesRecordActions` (up to three decisive actions, the rest and destructive ones in "More"); theme part D (section-nav tabs, panel labels, pinned row actions) |
-| Remaining | Data tables and form fields are still Filament's components, styled and wrapped by PeopleOS (the architecture keeps Filament for forms, tables and actions). Deferred (P2): a configuration workspace with an impact pane and in-page history; a drawer step for the 28 resources whose rows open a full record page |
-| Verdict | **Resolved.** No module page is untouched standard Filament any more. Each one composes the PeopleOS layer: context first, a narrowing lens, the decision hand-off, person chips, pinned row actions, drawers, Review before Confirm, and record pages led by their decisive actions with section-nav tabs. Module pages remain less distinctive than the signature workspaces, because their grids and fields are Filament components; §18 scores this honestly |
+| Reusable components | `PeopleListRecords` / `PeopleManageRecords` (context sentence, narrowing-only status lens, Approval Center hand-off, honest empty states, bounded page sizes, sentence-case titles); `PeopleCreateRecord` / `PeopleEditRecord` / `PeopleViewRecord` (record breadcrumbs, state line, named actions); `ModuleContext` (counts from each page's own table query); `posFormReview` (Context → Change → Review → Confirm, also inside drawers); `HumIqUi` (person chips with peek, side drawers, accessible pickers); `ArrangesRecordActions` (up to three decisive actions, the rest and destructive ones in "More"); theme part D (section-nav tabs, panel labels, pinned row actions) |
+| Remaining | Data tables and form fields are still Filament's components, styled and wrapped by HumIQ (the architecture keeps Filament for forms, tables and actions). Deferred (P2): a configuration workspace with an impact pane and in-page history; a drawer step for the 28 resources whose rows open a full record page |
+| Verdict | **Resolved.** No module page is untouched standard Filament any more. Each one composes the HumIQ layer: context first, a narrowing lens, the decision hand-off, person chips, pinned row actions, drawers, Review before Confirm, and record pages led by their decisive actions with section-nav tabs. Module pages remain less distinctive than the signature workspaces, because their grids and fields are Filament components; §18 scores this honestly |
 
 **P1-02 Approval performance**
 
@@ -109,7 +109,7 @@ Evidence is in `docs/ux/ux15/closure/`.
 
 ## 4. Module migration strategy
 
-The full strategy is in [UX-15-Module-Migration-Plan.md](UX-15-Module-Migration-Plan.md). In short, pages become PeopleOS by **composition**:
+The full strategy is in [UX-15-Module-Migration-Plan.md](UX-15-Module-Migration-Plan.md). In short, pages become HumIQ by **composition**:
 - base page classes;
 - one context read model;
 - central component defaults;
@@ -210,7 +210,7 @@ The first run found seven problems in the Filament chrome that the layer now pre
 - **Regression:** a "quiet" opacity on row actions dropped link labels to 2.6–4.1:1. It was removed.
 - **Placeholders:** empty-value placeholders were at 2.5:1 (light) and 3.2:1 (dark). They now use the muted text token.
 - **Dark filled buttons:** white text on success, warning and danger buttons was at 3.5–4.3:1. They now sit one shade deeper.
-- **Earlier custom pages:** light-only grey utilities were unreadable in dark (3.2:1). They now follow the PeopleOS text tokens; an explicit `dark:` class still wins.
+- **Earlier custom pages:** light-only grey utilities were unreadable in dark (3.2:1). They now follow the HumIQ text tokens; an explicit `dark:` class still wins.
 - **Select clear control:** a 16 px target became 24 px, with the glyph kept at 16 px.
 - **Livewire's progress bar:** `role="bar"` is not an ARIA role. It is now a named `progressbar`.
 - **Date and time pickers:** Filament nests the labelled input inside a `<button tabindex="-1">`. The wrapper is now a plain element; behaviour is identical to the original markup in Chromium and WebKit (`datepicker-parity.json`).
@@ -246,7 +246,7 @@ No screen overflows horizontally at any viewport. Phones get stacked table rows,
 
 Every capture set has light and dark variants (signature 18 × 2, module families 18 × 2, closure states 12 × 2). axe is clean in dark (§11). Dark-specific fixes at closure:
 - filled success/warning/danger buttons sit one shade deeper for white text;
-- grey utilities on earlier custom pages follow the PeopleOS text tokens;
+- grey utilities on earlier custom pages follow the HumIQ text tokens;
 - placeholders use the muted token.
 
 The WebKit journeys include a dark-mode check (graphite surfaces, `rgb(14, 15, 19)`).
@@ -270,7 +270,7 @@ Cleanup is in §17.
 | **Final code** (`00c025a`, `php artisan test --parallel`) | **1,046 tests · 986 passed · 60 skipped (MySQL-only, as at baseline) · 0 failed** · 13,075 assertions · 570 s |
 | MySQL concurrency and scale suites (opt-in, on MySQL) | 60 tests · 60 passed · 244 assertions |
 | Security, tenancy, identity, audit and architecture groups (final code) | 195 tests · 195 passed · 3,864 assertions |
-| Closure tests | 16 new tests: `Ux15ModuleExperienceTest` (8), `Ux15ApprovalAuthorizationTest` (3), `Ux15Employee360ClosureTest` (3), `Ux15DemoScopeTest` (1), and one architecture rule ("every resource page on a PeopleOS base page"). All pass. No existing test was edited to pass, weakened or disabled |
+| Closure tests | 16 new tests: `Ux15ModuleExperienceTest` (8), `Ux15ApprovalAuthorizationTest` (3), `Ux15Employee360ClosureTest` (3), `Ux15DemoScopeTest` (1), and one architecture rule ("every resource page on a HumIQ base page"). All pass. No existing test was edited to pass, weakened or disabled |
 | Authorisation equivalence | `Ux15ApprovalAuthorizationTest`: oracle = policy outside a pass = policy inside a primed pass for every case; the queue equals the oracle's; a mutant fails the test (§7) |
 | Pint | Passed |
 | Static checks | `php -l` clean on all 312 changed PHP files; `php artisan view:cache` compiles every template; `npm run build` succeeds |
@@ -307,7 +307,7 @@ Scored after the closure, against the UX.15 scores. For traditional-HRMS similar
 | Measure | Signature workspaces: UX.15 → closure | Module pages: UX.15 → closure | Overall: UX.15 → closure | Why it moved, or did not |
 |---|---|---|---|---|
 | Traditional HRMS similarity (lower is better) | 3 → 3 | 7 → 5 | 5 → **4** | Module pages lead with context, chips, drawers, review and decisive actions, but their grids and fields are still recognisably Filament components |
-| PeopleOS differentiation | 8 → 8 | 4 → 6 | 7 → **7.5** | One interaction language now reaches every page. The signature workspaces did not change |
+| HumIQ differentiation | 8 → 8 | 4 → 6 | 7 → **7.5** | One interaction language now reaches every page. The signature workspaces did not change |
 | Premium quality | 8 → 8.5 | 6 → 7 | 7 → **7.5** | The 360 is one calm screen. Record pages lost the coloured button wall. Phone rows are still dense |
 | Usability | 8.5 → 9 | 7 → 8 | 8 → **8.5** | Approvals at 202+ items take 0.7–0.8 s instead of 1.8 s. Lists say what matters and hand decisions to the Approval Center. Row actions stay in reach. Forms end in a review |
 | Consistency | 8 → 8.5 | 5 → 7.5 | 6.5 → **7.5** | The same chips, peek, drawers, tabs, labels and action model run from Home to any record. The configuration workspace and record drawers are still to come (P2) |
@@ -347,8 +347,8 @@ UX.15 gave no separate module-page column. Those "UX.15" figures are estimated a
 | C.22 criterion | Result |
 |---|---|
 | All five P1 issues resolved, or proven impossible because of an external constraint, with no misleading claim | P1-01, P1-02, P1-04 and P1-05 resolved. P1-03 closed as an external constraint: the WebKit engine was validated, and **Apple Safari was not tested** |
-| Module pages no longer broadly look like untouched standard Filament | Yes. All 267 resource page classes compose the PeopleOS layer (§3, §5) |
-| A reusable PeopleOS migration layer exists | Yes (§4; `app/Filament/Support/Pages`, `PeopleOsUi`, `ModuleContext`, `posFormReview`, theme part D) |
+| Module pages no longer broadly look like untouched standard Filament | Yes. All 267 resource page classes compose the HumIQ layer (§3, §5) |
+| A reusable HumIQ migration layer exists | Yes (§4; `app/Filament/Support/Pages`, `HumIqUi`, `ModuleContext`, `posFormReview`, theme part D) |
 | Representative families migrated and validated | Yes. All ten families; matrix, axe and captures |
 | Approval authorisation equivalent | Yes, proven by test with a mutant check (§7) |
 | Approval performance materially improved | 1.80 s → 0.73–0.80 s; 594 → 193 queries |

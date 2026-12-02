@@ -185,7 +185,7 @@ it('validates ranges: order, sign, currency, dates and the configurable range mo
         ->and(fn () => $create(['midpoint' => null]))->toThrow(RuntimeException::class, 'needs a midpoint')
         ->and(fn () => $create(['grade_id' => 999999]))->toThrow(RuntimeException::class, 'does not exist');
 
-    config(['peopleos.compensation.range_model' => 'min_max']);
+    config(['humiq.compensation.range_model' => 'min_max']);
     expect($create(['midpoint' => null, 'minimum' => 500000, 'maximum' => 500000])->midpoint)->toBeNull();
 });
 
@@ -233,7 +233,7 @@ it('picks the most specific range and computes range position and compa-ratio wi
         ->and($this->ranges->position(18000, $monthly, 'USD'))->toMatchArray(['band' => 'within', 'range_position' => 0.5, 'compa_ratio' => 1.0])   // monthly range ×12
         ->and($this->ranges->position(1, null, 'INR')['note'])->toBe('No approved range applies.');
 
-    config(['peopleos.compensation.range_model' => 'min_max']);
+    config(['humiq.compensation.range_model' => 'min_max']);
     $flat = $approve(['salary_structure_id' => $this->standard->id, 'minimum' => 600000, 'midpoint' => null, 'maximum' => 600000]);
     $flatPosition = $this->ranges->position(600000, $flat, 'INR');
     expect($flatPosition)->toMatchArray(['band' => 'within', 'range_position' => null, 'compa_ratio' => null])->and($flatPosition['note'])->toContain('Minimum equals maximum');

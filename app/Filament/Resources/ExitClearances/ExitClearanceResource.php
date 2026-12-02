@@ -95,20 +95,20 @@ class ExitClearanceResource extends Resource
                 TextColumn::make('owner')->label('Owner')->state(fn (ExitClearance $record) => $record->owner?->name ?? $record->ownerRole?->name)->placeholder('Unassigned'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'cleared' => 'success', 'blocked' => 'danger', 'na' => 'gray', default => 'warning'
-                })->formatStateUsing(fn (string $state, ExitClearance $record) => $record->closed_reason !== null ? (ExitClearance::CLOSED_REASONS[$record->closed_reason] ?? $state) : config("peopleos.exit.clearance_statuses.{$state}", $state)),
+                })->formatStateUsing(fn (string $state, ExitClearance $record) => $record->closed_reason !== null ? (ExitClearance::CLOSED_REASONS[$record->closed_reason] ?? $state) : config("humiq.exit.clearance_statuses.{$state}", $state)),
                 TextColumn::make('due_on')->label('Due')->date()->sortable()->placeholder('—')->color(fn (ExitClearance $record) => $record->isOverdue() ? 'danger' : null),
                 TextColumn::make('exitCase.clearance_started_at')->label('Assigned')->date()->placeholder('Not started')->toggleable(),
                 TextColumn::make('expected_on')->label('Expected')->date()->placeholder('—')->toggleable(),
                 TextColumn::make('cleared_at')->label('Completed')->date()->placeholder('—'),
                 TextColumn::make('recoverable_amount')->label('Recover')->numeric(2)->placeholder('—')->toggleable(),
                 TextColumn::make('evidence_name')->label('Evidence')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('exitCase.status')->label('Exit status')->badge()->color('gray')->formatStateUsing(fn (?string $state) => config("peopleos.exit.statuses.{$state}", $state))->toggleable(),
+                TextColumn::make('exitCase.status')->label('Exit status')->badge()->color('gray')->formatStateUsing(fn (?string $state) => config("humiq.exit.statuses.{$state}", $state))->toggleable(),
             ])
             ->defaultSort('id', 'desc')
             ->filters([
-                SelectFilter::make('status')->options(config('peopleos.exit.clearance_statuses'))->multiple()->default(['pending', 'blocked']),
-                SelectFilter::make('stage')->options(collect(config('peopleos.exit.clearance_stages'))->map(fn (array $s) => $s['name'])->all()),
-                SelectFilter::make('exit_status')->label('Exit status')->options(config('peopleos.exit.statuses'))->multiple()
+                SelectFilter::make('status')->options(config('humiq.exit.clearance_statuses'))->multiple()->default(['pending', 'blocked']),
+                SelectFilter::make('stage')->options(collect(config('humiq.exit.clearance_stages'))->map(fn (array $s) => $s['name'])->all()),
+                SelectFilter::make('exit_status')->label('Exit status')->options(config('humiq.exit.statuses'))->multiple()
                     ->query(fn (Builder $query, array $data) => $query->when($data['values'] ?? [], fn (Builder $q, array $values) => $q->whereHas('exitCase', fn (Builder $c) => $c->whereIn('status', $values)))),
                 Filter::make('overdue')->label('Overdue')->toggle()
                     ->query(fn (Builder $query) => $query->whereIn('status', ['pending', 'blocked'])->whereNotNull('due_on')->whereDate('due_on', '<', today()->toDateString())),

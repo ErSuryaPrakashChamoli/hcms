@@ -22,10 +22,10 @@ final class LearningEvidenceService
         if ($this->relationships->forUser($actor)?->id !== $enrolment->employee_id && ! $actor->hasPermission('learning.manage')) {
             throw new RuntimeException('Evidence is uploaded by the learner or L&D.');
         }
-        if (! in_array($mime, config('peopleos.learning.evidence_mimes', []), true)) {
+        if (! in_array($mime, config('humiq.learning.evidence_mimes', []), true)) {
             throw new RuntimeException('Evidence must be a PDF or an image.');
         }
-        if (strlen($contents) > (int) config('peopleos.learning.evidence_max_kb', 10240) * 1024) {
+        if (strlen($contents) > (int) config('humiq.learning.evidence_max_kb', 10240) * 1024) {
             throw new RuntimeException('The evidence file is too large.');
         }
         if (in_array($enrolment->status, ['cancelled', 'rejected', 'withdrawn'], true)) {
@@ -33,7 +33,7 @@ final class LearningEvidenceService
         }
         $path = sprintf('learning/evidence/%d/%d/%s-%s', $enrolment->tenant_id, $enrolment->id, Str::ulid(), preg_replace('/[^A-Za-z0-9._-]/', '_', basename($originalName)));
         // Production readiness closure: the document disk (private object storage in production), recorded on the row.
-        $disk = (string) config('peopleos.documents.disk', 'local');
+        $disk = (string) config('humiq.documents.disk', 'local');
         Storage::disk($disk)->put($path, $contents);
 
         return LearningEvidence::query()->create([

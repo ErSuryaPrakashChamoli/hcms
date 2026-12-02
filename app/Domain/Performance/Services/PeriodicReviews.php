@@ -22,7 +22,7 @@ use Throwable;
  * - plan: when a cycle is launched, each appraisal whose employee's performance policy runs a review cycle shorter than the
  *   appraisal cycle gets one review per period (scheduled, with its window, rated by the appraisal's manager). No policy,
  *   or a yearly review cycle: nothing (as before).
- * - the schedule (peopleos:performance:periodic-reviews, daily) opens reviews whose window has started (unless the policy
+ * - the schedule (humiq:performance:periodic-reviews, daily) opens reviews whose window has started (unless the policy
  *   asks for manual initiation) and marks those whose window has passed unrated as missed; initiate opens them by hand
  *   (performance administrators, or holders of the policy's initiating roles).
  * - submit: the reviewer (or a performance administrator) rates an open review inside its window, on the cycle's scale

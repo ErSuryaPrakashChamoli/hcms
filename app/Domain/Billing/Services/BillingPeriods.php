@@ -323,7 +323,7 @@ final class BillingPeriods
         $unit = $annual && ($period->evidence['method'] ?? null) !== 'flat' ? $period->netUnitAmount()->times(12) : $period->netUnitAmount();
         $partial = ! $annual && $period->days_billed < $period->days_in_period;
         $rounding = ($period->evidence['rounding'] ?? 'half_up') === 'half_even' ? RoundingMode::HalfEven : RoundingMode::HalfUp;
-        $line = new InvoiceLineInput($this->description($period), $period->billed_quantity, $unit, 'peopleos.subscription', $period->plan_price_version_id,
+        $line = new InvoiceLineInput($this->description($period), $period->billed_quantity, $unit, 'humiq.subscription', $period->plan_price_version_id,
             $period->plan_version_id, $period->evidence['first_billable_day'] ?? $period->period_start->toDateString(), $period->evidence['last_billable_day'] ?? $period->period_end->toDateString(),
             $partial ? $period->days_billed : null, $partial ? $period->days_in_period : null, $period->id,
             array_diff_key($period->evidence, ['daily_counts' => true, 'employee_ids' => true]) + ['employee_count' => count($period->evidence['employee_ids'] ?? [])],

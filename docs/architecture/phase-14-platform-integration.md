@@ -1,20 +1,20 @@
 # Phase 14: integration, intelligence and platform hardening
 
 What Phase 14 built, the conventions to follow, and where each rule is enforced. The scope comes from
-the Phase 14 prompt. The full account is in `docs/PeopleOS-Phase-14-Report.md`; the discovery map is in
-`docs/PeopleOS-Phase-14-Discovery.md`.
+the Phase 14 prompt. The full account is in `docs/HumIQ-Phase-14-Report.md`; the discovery map is in
+`docs/HumIQ-Phase-14-Discovery.md`.
 
 ## 1. Integration Hub (`app/Domain/Integration`), ADR-0011 / ADR-0012 implemented
 
 | Table | Purpose | Key rules |
 |---|---|---|
 | `integration_systems` | One per external system per tenant (`code`, `kind`, status, encrypted inbound secret, signature tolerance, bound API key, allowed event types) | Secret shown once (`whsec_…`), rotation audited |
-| `external_references` | PeopleOS entity ↔ external id | Unique `(tenant, system, external type, external id)`. A reference is never re-pointed or deleted, only retired. PeopleOS ids are never replaced |
+| `external_references` | HumIQ entity ↔ external id | Unique `(tenant, system, external type, external id)`. A reference is never re-pointed or deleted, only retired. HumIQ ids are never replaced |
 | `inbound_events` | Signed, idempotent inbound events | Unique `(tenant, system, idempotency key)`; same key + different body → 409. Payload encrypted and purged after retention (metadata and SHA-256 stay). States `received → processing → succeeded / failed / retrying → dead_letter → (reprocess) received`. Leased claim (conditional update) plus an in-lock attempt check |
-| `integration_mappings` | External value → PeopleOS code per dimension | The PeopleOS code is the default mapping |
+| `integration_mappings` | External value → HumIQ code per dimension | The HumIQ code is the default mapping |
 | `webhook_deliveries` (+ `correlation_id`, `dead_lettered_at`, `replay_count`) | Outbound | Leased claim, backoff, dead letter (audited), replay (audited), `X-Correlation-Id` |
 
-Handlers implement `Contracts\InboundEventHandler` and are registered in `peopleos.integration.handlers`.
+Handlers implement `Contracts\InboundEventHandler` and are registered in `humiq.integration.handlers`.
 Two vendor-neutral handlers are built in: `reference.link` and `reference.retire`. No vendor adapters
 and no RMS.
 
@@ -25,7 +25,7 @@ and no RMS.
 - `EnforceIdempotency` (`api.idempotent`, v1 write routes): `api_idempotency_keys` (encrypted response). Replay sets `Idempotent-Replayed`; another body → 422; in flight → 409; a 5xx releases the key. Routes with domain-level idempotency opt out.
 - `PaginatesApi::sorted()` is the single paginator; an unknown sort field → 422.
 - Rate limits are keyed by the key prefix or its SHA-256, never the secret. Suspended tenants' keys do not authenticate.
-- OpenAPI 3.1: `docs/api/openapi.json` (`peopleos:openapi [--check]`) with `x-scope`, `x-audience` and `x-data-classification`.
+- OpenAPI 3.1: `docs/api/openapi.json` (`humiq:openapi [--check]`) with `x-scope`, `x-audience` and `x-data-classification`.
 
 ## 3. Employee 360 and timeline
 
@@ -35,7 +35,7 @@ and no RMS.
 ## 4. Change Intelligence and analytics
 
 - `Audit\Services\ChangeIntelligence`: a read-only lens on the audit trail, organisation-scoped through employee- and person-linked records. Classified values are masked without `employee.sensitive.view`. The generic audit list applies the same scope.
-- `Analytics\Services\PlatformAnalytics`: a cross-domain overview composed from the domains' own analytics, each area gated by its domain permission. Groups below `PEOPLEOS_ANALYTICS_MIN_GROUP` are suppressed. No scoring, ranking or prediction.
+- `Analytics\Services\PlatformAnalytics`: a cross-domain overview composed from the domains' own analytics, each area gated by its domain permission. Groups below `HUMIQ_ANALYTICS_MIN_GROUP` are suppressed. No scoring, ranking or prediction.
 - Leak fixes:
   - KPI gating (`WorkforceMetrics::PERMISSIONS`).
   - Fields fail closed without a user.
@@ -58,7 +58,7 @@ and no RMS.
 - **Scheduler:** `TenantRunner` gives per-tenant isolation and skips suspended tenants; `scheduler_claims` holds once-per-period slots; the heartbeat runs every minute.
 - **Notifications:** in-app messages are stored at once; external channels are delivered by `DeliverNotification` after commit (claimed). Correlation id plus dedupe key. Templates get masked classified subjects.
 - **Storage:** no framework file serving. Grievance evidence is tenant-prefixed and fingerprinted. Every download is audited. Stored report exports can be re-downloaded only by their producer or owner.
-- **Readiness:** `peopleos:readiness` / the Platform readiness page. It never declares production readiness (see `docs/operations/production-configuration.md`).
+- **Readiness:** `humiq:readiness` / the Platform readiness page. It never declares production readiness (see `docs/operations/production-configuration.md`).
 
 ## 7. Security fixes (14.7)
 

@@ -4,7 +4,7 @@ const log = (...a) => console.log(...a);
 // 1 sign in
 let p = await open(s, 'guest', '/admin/login');
 log('m1', await annotate(p, [{ sel: 'input[type=email]', n: 1 }, { sel: 'input[type=password]', n: 2 }, { sel: 'a:has-text("Forgot password")', n: 3 }, { sel: 'button[type=submit]', n: 4 }]));
-await shot(p, 'qs-01-sign-in', { clip: { x: 320, y: 120, width: 800, height: 640 } });
+await shot(p, 'qs-01-sign-in'); // the whole split sign-in page (HumIQ panel on the left, form on the right)
 record(s, { name: 'qs-01-sign-in', persona: 'guest', path: '/admin/login', caption: 'Sign-in page' });
 // 2 employee home
 p = await open(s, 'employee', '/admin');
@@ -31,7 +31,11 @@ await p.locator('[data-pos-action="request_leave_header"]').first().click();
 const modal = p.locator('.fi-modal-window:visible').first();
 await modal.waitFor();
 await settle(p, 800);
+// Step 1 of the wizard with a leave type picked, so the available balance shows (nothing is submitted).
+await modal.locator('select').first().selectOption({ label: 'Casual leave (CL) · 5.0 available' });
+await settle(p, 900);
 log('MODAL', (await modal.innerText()).slice(0, 1200));
 await shot(p, 'qs-04-request-leave-form', { element: modal });
-record(s, { name: 'qs-04-request-leave-form', persona: 'employee', path: '/admin (Request leave)', caption: 'Request leave form' });
+record(s, { name: 'qs-04-request-leave-form', persona: 'employee', path: '/admin (Request leave)', caption: 'Request leave wizard, step 1 (Details)' });
+await p.keyboard.press('Escape');
 await finish(s);

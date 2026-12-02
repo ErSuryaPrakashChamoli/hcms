@@ -9,7 +9,7 @@ use App\Support\Imports\ClearValue;
 
 /**
  * Names first (owner decision 2026-11-26): people fill upload files with the names they see on screen (Finance, Earned
- * leave, General shift, Asha Rao), not with the codes PeopleOS keeps behind them. Before an upload checks or runs a
+ * leave, General shift, Asha Rao), not with the codes HumIQ keeps behind them. Before an upload checks or runs a
  * row, each cell that refers to another record is read here:
  *
  * - a code on file is left exactly as typed, so a file of codes works as it always did;

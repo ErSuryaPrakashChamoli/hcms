@@ -33,9 +33,9 @@ function saas2Count(object $test, string $first): int
 }
 
 it('defines the API rate limit in configuration and applies it per key', function () {
-    expect(config('peopleos.api.rate_limit_per_minute'))->toBe(120);
+    expect(config('humiq.api.rate_limit_per_minute'))->toBe(120);
 
-    config(['peopleos.api.rate_limit_per_minute' => 2]);
+    config(['humiq.api.rate_limit_per_minute' => 2]);
     $this->withHeader('X-Api-Key', $this->write)->getJson('/api/v1/employees')->assertOk();
     $this->withHeader('X-Api-Key', $this->write)->getJson('/api/v1/employees')->assertOk();
     $this->withHeader('X-Api-Key', $this->write)->getJson('/api/v1/employees')->assertStatus(429);
@@ -46,7 +46,7 @@ it('defines the API rate limit in configuration and applies it per key', functio
 });
 
 it('remembers an Idempotency-Key for the configured window, then lets the key be used again', function () {
-    expect(config('peopleos.api.idempotency_ttl_hours'))->toBe(24);
+    expect(config('humiq.api.idempotency_ttl_hours'))->toBe(24);
     $headers = ['X-Api-Key' => $this->write, 'Idempotency-Key' => 'hire-ttl'];
 
     $this->withHeaders($headers)->postJson('/api/v1/employees', saas2Hire('Ttl', 'ACME'))->assertCreated();

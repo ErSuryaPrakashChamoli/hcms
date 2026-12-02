@@ -32,7 +32,7 @@ final class TdsLedgers
 
     public function year(LegalEntity $entity, string $financialYear): TdsFinancialYear
     {
-        $start = Carbon::create((int) substr($financialYear, 0, 4), (int) config('peopleos.compliance.financial_year_start_month', 4), 1);
+        $start = Carbon::create((int) substr($financialYear, 0, 4), (int) config('humiq.compliance.financial_year_start_month', 4), 1);
 
         return TdsFinancialYear::query()->firstOrCreate(
             ['legal_entity_id' => $entity->getKey(), 'financial_year' => $financialYear],

@@ -68,7 +68,7 @@
                         </button>
                         <ul class="pos-di-tips">
                             <li><x-filament::icon icon="heroicon-m-check-circle" />Name other records as they appear on screen (Markedge Technologies, Finance); codes work too.</li>
-                            <li><x-filament::icon icon="heroicon-m-check-circle" />Leave a master's Code blank and one is made from its name. A record added in one worksheet can be named in later ones: PeopleOS works out the order.</li>
+                            <li><x-filament::icon icon="heroicon-m-check-circle" />Leave a master's Code blank and one is made from its name. A record added in one worksheet can be named in later ones: HumIQ works out the order.</li>
                             <li><x-filament::icon icon="heroicon-m-check-circle" />Dates as YYYY-MM-DD or DD-MM-YYYY; Excel dates are read as dates.</li>
                         </ul>
                     </aside>

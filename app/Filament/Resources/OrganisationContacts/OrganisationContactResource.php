@@ -37,7 +37,7 @@ class OrganisationContactResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(2)->components([
-            Select::make('type')->options(config('peopleos.organisation.contact_types'))->required()->native(false),
+            Select::make('type')->options(config('humiq.organisation.contact_types'))->required()->native(false),
             Select::make('company_id')->label('Company')->placeholder('All companies')
                 ->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all()),
             TextInput::make('name')->required()->maxLength(120),
@@ -54,14 +54,14 @@ class OrganisationContactResource extends Resource
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with('company'))
             ->columns([
-                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("peopleos.organisation.contact_types.{$state}", $state)),
+                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("humiq.organisation.contact_types.{$state}", $state)),
                 TextColumn::make('name')->searchable()->description(fn (OrganisationContact $record) => $record->designation),
                 TextColumn::make('company.name')->label('Company')->placeholder('All companies'),
                 TextColumn::make('email')->placeholder('—'),
                 TextColumn::make('mobile')->placeholder('—'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),
             ])
-            ->filters([SelectFilter::make('type')->options(config('peopleos.organisation.contact_types'))])
+            ->filters([SelectFilter::make('type')->options(config('humiq.organisation.contact_types'))])
             ->defaultSort('type')
             ->recordActions([
                 EditAction::make()->using(function (OrganisationContact $record, array $data) {

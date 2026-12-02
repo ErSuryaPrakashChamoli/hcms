@@ -38,7 +38,7 @@ final class LeaveEligibility
             return Eligibility::no("No leave policy grants {$type->name} to this employee.");
         }
 
-        $states = $rule['eligible_states'] ?? config('peopleos.leave.eligible_states');
+        $states = $rule['eligible_states'] ?? config('humiq.leave.eligible_states');
         if (! in_array($employee->lifecycle_state->value, (array) $states, true)) {
             return Eligibility::no("{$type->name} is not available while the employee is {$employee->lifecycle_state->getLabel()}.", $rule);
         }

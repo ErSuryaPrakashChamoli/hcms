@@ -36,7 +36,7 @@ final class ConfigurationChanges
     {
         $class = is_string($subject) ? $subject : $subject::class;
 
-        foreach (config('peopleos.configuration.risk', []) as $level => $classes) {
+        foreach (config('humiq.configuration.risk', []) as $level => $classes) {
             if (in_array($class, $classes, true)) {
                 return RiskLevel::from($level);
             }
@@ -49,7 +49,7 @@ final class ConfigurationChanges
     {
         $class = is_string($subject) ? $subject : $subject::class;
 
-        foreach (config('peopleos.configuration.risk', []) as $classes) {
+        foreach (config('humiq.configuration.risk', []) as $classes) {
             if (in_array($class, $classes, true)) {
                 return true;
             }

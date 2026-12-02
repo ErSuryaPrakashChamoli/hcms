@@ -15,10 +15,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Phase 14 (ADR-0011): links between PeopleOS records and external systems' identifiers.
+ * Phase 14 (ADR-0011): links between HumIQ records and external systems' identifiers.
  *
- * PeopleOS ids are never replaced, derived from or keyed by external ids. One external id points to
- * exactly one PeopleOS record per system and external type. Linking the same pair again is a no-op;
+ * HumIQ ids are never replaced, derived from or keyed by external ids. One external id points to
+ * exactly one HumIQ record per system and external type. Linking the same pair again is a no-op;
  * linking it to a different record is refused (never re-pointed); concurrent links are settled by the
  * unique key.
  */
@@ -54,7 +54,7 @@ final class ExternalReferences
         }
     }
 
-    /** The PeopleOS record an external id refers to (active references only). */
+    /** The HumIQ record an external id refers to (active references only). */
     public function resolve(IntegrationSystem $system, string $externalType, string $externalId): ?Model
     {
         [$externalType, $externalId] = $this->clean($externalType, $externalId);
@@ -64,7 +64,7 @@ final class ExternalReferences
         return $ref?->entityModel();
     }
 
-    /** @return Collection<int, ExternalReference> every system's references for one PeopleOS record */
+    /** @return Collection<int, ExternalReference> every system's references for one HumIQ record */
     public function for(Model $entity): Collection
     {
         return ExternalReference::query()->with('system')->where('entity_type', $this->entities->aliasFor($entity))->where('entity_id', $entity->getKey())->orderBy('id')->get();
@@ -100,7 +100,7 @@ final class ExternalReferences
             return $existing;
         }
 
-        throw new IntegrationRejected('That external id is already linked to another PeopleOS record.', 'external_id_taken', 409);
+        throw new IntegrationRejected('That external id is already linked to another HumIQ record.', 'external_id_taken', 409);
     }
 
     /** @return array{0: string, 1: string} */

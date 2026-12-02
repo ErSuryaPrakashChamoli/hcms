@@ -69,6 +69,37 @@ it('serves the published home page with its menus, mega-menu links and footer', 
         ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
 });
 
+it('draws the Tools menu card an illustration, and keeps a card without one together at the top', function () {
+    publishWebsite();
+    $html = $this->get('/')->assertOk()->getContent();
+    expect($html)->toContain('ps-mega-visual is-tools')->toContain('ps-v-tools');
+
+    // The Resources card has no illustration: it is the plain kind (link right under its words).
+    $resources = substr($html, strpos($html, 'The HR glossary') - 400, 400);
+    expect($resources)->toContain('ps-mega-feature is-plain');
+});
+
+it('gives saved copies of the site the Tools illustration only where the card is still the shipped one', function () {
+    $menus = SiteDefaults::content()['header']['menus'];
+    $tools = array_search('Tools', array_column($menus, 'label'), true);
+    $withVisual = function (string $visual, string $eyebrow = 'Free HR tools') use ($menus, $tools) {
+        $menus[$tools]['feature']['visual'] = $visual;
+        $menus[$tools]['feature']['eyebrow'] = $eyebrow;
+
+        return WebsiteRevision::query()->create(['status' => RevisionStatus::Archived, 'content' => ['header' => ['menus' => $menus]]]);
+    };
+    $shipped = $withVisual('none');
+    $reworded = $withVisual('none', 'Our free tools');
+    $chosen = $withVisual('payroll');
+
+    (require database_path('migrations/2027_02_15_100001_give_tools_menu_card_its_illustration.php'))->up();
+
+    $visual = fn (WebsiteRevision $r) => $r->fresh()->content['header']['menus'][$tools]['feature']['visual'];
+    expect($visual($shipped))->toBe('tools')
+        ->and($visual($reworded))->toBe('none')
+        ->and($visual($chosen))->toBe('payroll');
+});
+
 it('shows the footer contact cards only when set and the company social profiles by default, dropping unsafe profile links', function () {
     publishWebsite();
     // Owner, 2026-11-29: the footer starts with Markedge's own profiles (as listed on markedgetechnologies.com).
@@ -92,7 +123,7 @@ it('shows the footer contact cards only when set and the company social profiles
         ->toContain('href="mailto:sales@example.com"')
         ->toContain('href="tel:+919876543210"')
         ->toContain('+91 98765 43210')
-        ->toContain('href="https://www.linkedin.com/company/example" target="_blank" rel="noopener noreferrer" aria-label="PeopleOS on LinkedIn"')
+        ->toContain('href="https://www.linkedin.com/company/example" target="_blank" rel="noopener noreferrer" aria-label="HumIQ on LinkedIn"')
         ->not->toContain('on YouTube')
         ->not->toContain('x.com/MarkedgeTech')
         ->not->toContain('javascript:alert');

@@ -68,8 +68,8 @@ class SignupStart extends SimplePage
     public function getSubheading(): string|Htmlable|null
     {
         return match (true) {
-            ! $this->enabled => 'Self-service registration is not open. Contact Markedge to set up PeopleOS for your organisation.',
-            $this->signedIn => 'You are signed in to PeopleOS. Sign out first to register another organisation.',
+            ! $this->enabled => 'Self-service registration is not open. Contact Markedge to set up HumIQ for your organisation.',
+            $this->signedIn => 'You are signed in to HumIQ. Sign out first to register another organisation.',
             $this->sent => SignupApplications::STARTED,
             default => 'Start with your work e-mail address. We send you a link to confirm it; then you add your organisation\'s details.',
         };
@@ -134,7 +134,7 @@ class SignupStart extends SimplePage
                 ->visible(fn () => $this->enabled && ! $this->signedIn && ! $this->sent),
             Text::make('Did not receive it after a few minutes? Check your spam folder, then submit the same address again to get a new link.')
                 ->visible(fn () => $this->sent),
-            Actions::make([Action::make('signIn')->label('Already using PeopleOS? Sign in')->link()->url(fn () => Filament::getLoginUrl())])
+            Actions::make([Action::make('signIn')->label('Already using HumIQ? Sign in')->link()->url(fn () => Filament::getLoginUrl())])
                 ->visible(fn () => ! $this->signedIn),
         ]);
     }

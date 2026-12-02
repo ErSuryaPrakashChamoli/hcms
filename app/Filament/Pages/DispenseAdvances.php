@@ -21,7 +21,7 @@ use UnitEnum;
 
 /**
  * HROne setup parity EX-D (Expense → Dispense advance): approved expense advances waiting to be paid, for `expense.pay`
- * holders to record the payment made outside PeopleOS (reference and date). Dispensing posts the ledger and starts the
+ * holders to record the payment made outside HumIQ (reference and date). Dispensing posts the ledger and starts the
  * settle-by clock. EX-E: advances whose policy pays them with payroll are paid by the next payroll unless dispensed here
  * first; once a payroll run not yet finalized carries one, it is refused here. One's own advances are never dispensed here.
  *

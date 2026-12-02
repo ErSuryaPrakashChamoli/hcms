@@ -89,7 +89,7 @@ class Person extends Model
     /** @return list<string> */
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'birthday_key'];
+        return [...config('humiq.audit.ignored_attributes', []), 'birthday_key'];
     }
 
     /** month * 100 + day of the day this person is celebrated, or null when neither date is known. */

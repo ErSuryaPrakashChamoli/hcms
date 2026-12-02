@@ -91,9 +91,9 @@ final class DataInventory
             // column of users, not personal.
             'business_partners'],
         // HROne parity MS-3: profile_change_requests — self-service profile changes; their new values are encrypted until the
-        // request is decided, then purged (highly sensitive while they wait: peopleos.data_classification).
+        // request is decided, then purged (highly sensitive while they wait: humiq.data_classification).
         // HROne parity MS-4: person_identity_documents — passport / driving licence (number encrypted at rest, highly sensitive
-        // in peopleos.data_classification; dates feed reminders) and person_nominations (nominee, benefit, share, guardian).
+        // in humiq.data_classification; dates feed reminders) and person_nominations (nominee, benefit, share, guardian).
         // New columns on people (salutation, is_fresher, personal_phone_country_code), employees (device_user_id,
         // work_phone_country_code: employment), person_family_members, person_qualifications and person_emergency_contacts
         // follow their tables' categories (personal / sensitive), none is a file or a secret.
@@ -101,11 +101,11 @@ final class DataInventory
             'person_identity_documents', 'person_nominations',
             // HROne parity MS-5: employee_insurance_policies (insurer, policy number, sum assured, validity, the e-card file)
             // and insured_members (who a policy covers; the insurer's member id encrypted at rest, highly sensitive in
-            // peopleos.data_classification) — health data, sensitive like the rest of the category.
+            // humiq.data_classification) — health data, sensitive like the rest of the category.
             'employee_insurance_policies', 'insured_members'],
         'employment' => ['confirmation_reviews', 'workforce_reasons', 'clearance_checklists', 'transfer_requests', 'feedback_requests', 'alumni_profiles', 'alumni_requests', 'bgv_cases', 'bgv_checks', 'employee_contracts', 'employee_import_rows', 'employee_imports', 'employee_lifecycle_transitions', 'employee_positions', 'employee_timeline_entries', 'employees', 'exit_cases', 'exit_clearances', 'exit_interviews', 'exit_withdrawal_requests', 'final_settlement_lines', 'final_settlements', 'onboarding_plans', 'onboarding_tasks', 'onboarding_template_items', 'onboarding_templates', 'reporting_relationships'],
         // HROne parity WO-15: vendors — the organisation's suppliers, agencies and consultants (a contact person's name, e-mail
-        // and phone, as organisation_contacts; the PAN encrypted at rest and highly sensitive in peopleos.data_classification).
+        // and phone, as organisation_contacts; the PAN encrypted at rest and highly sensitive in humiq.data_classification).
         'organisation' => ['vendors', 'organisation_contacts', 'business_units', 'companies', 'cost_centres', 'departments', 'designations', 'divisions', 'employee_categories', 'employee_establishment_assignments', 'employment_types', 'establishments', 'grades', 'job_families', 'legal_entities', 'levels', 'locations', 'organisation_nodes', 'position_change_requests', 'position_versions', 'positions', 'profit_centres', 'teams', 'work_modes', 'workforce_budgets', 'workforce_plan_lines', 'workforce_plan_versions', 'workforce_plans', 'workforce_reminder_logs', 'workforce_scenarios',
             // Data import DI-1: regions and business regions (branch groupings), the organisation's own places (states,
             // districts, cities), its own dimension's values, and customers / projects / project members (business records;
@@ -401,9 +401,9 @@ final class DataInventory
     public static function disk(string $role): string
     {
         return (string) match ($role) {
-            'documents' => config('peopleos.documents.disk', 'local'),
-            'compliance' => config('peopleos.storage.compliance_disk', 'local'),
-            'warehouse' => config('peopleos.enterprise.warehouse_disk', 'local'),
+            'documents' => config('humiq.documents.disk', 'local'),
+            'compliance' => config('humiq.storage.compliance_disk', 'local'),
+            'warehouse' => config('humiq.enterprise.warehouse_disk', 'local'),
             default => throw new InvalidArgumentException("Unknown disk role [{$role}]."),
         };
     }

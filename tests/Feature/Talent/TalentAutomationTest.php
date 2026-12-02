@@ -34,7 +34,7 @@ beforeEach(function () {
 it('reminds record owners about reviews and expiring readiness, throttled, and never tells the employee', function () {
     $plan = app(SuccessionPlans::class)->create($this->position, ['review_date' => '2026-10-15'], $this->hr->user);
     $successor = app(SuccessionPlans::class)->addSuccessor($plan, $this->candidate, null, null, null, $this->hr->user);
-    config(['peopleos.talent.readiness_validity_months' => 1]);
+    config(['humiq.talent.readiness_validity_months' => 1]);
     app(Readiness::class)->assess($this->candidate, $this->position->id, null, 'lt_1_year', 'Rotation pending', null, $this->hr->user, $successor);
     app(TalentReviews::class)->create('Q4 review', null, [$this->hr->user->id], $this->admin, '2026-10-12');
 
@@ -58,9 +58,9 @@ it('reminds review participants and runs as a tenant-bound queued job', function
         ->and(NotificationDelivery::query()->where('user_id', $this->hr->user->id)->where('event', 'talent.reminder.review_scheduled')->exists())->toBeTrue();
 
     Queue::fake();
-    $this->artisan('peopleos:talent:send-reminders', ['--queue' => true])->assertSuccessful();
+    $this->artisan('humiq:talent:send-reminders', ['--queue' => true])->assertSuccessful();
     Queue::assertPushed(SendTalentReminders::class, fn ($job) => $job->tenantId() === $this->tenant->id);
-    $this->artisan('peopleos:talent:send-reminders')->assertSuccessful();
+    $this->artisan('humiq:talent:send-reminders')->assertSuccessful();
 });
 
 it('never notifies the candidate or publishes confidential talent events as webhooks', function () {

@@ -32,7 +32,7 @@ use Throwable;
  *   copied onto the round. An employee already in an open round of the same policy and period is left out.
  * - extend: a later closing date (reason required; clients' links follow); close (HR, or the schedule once the window has
  *   passed): answers stop, results become visible as the policy says, linked appraisals are scored again; cancel (reason).
- * - the schedule (peopleos:performance:feedback-rounds, daily): closes rounds whose window has passed, and launches the
+ * - the schedule (humiq:performance:feedback-rounds, daily): closes rounds whose window has passed, and launches the
  *   round of the current period for policies that ask for automatic launch, once its window has opened.
  *
  * Needs performance.feedback_360 (HR), within the access scope; the schedule acts without a user.
@@ -254,7 +254,7 @@ final class FeedbackRounds
         foreach ($relations as $relation) {
             $template = FeedbackTemplate::query()->active()->where('process', 'feedback_360')->find(Feedback360Rules::templateId($settings, $relation));
             if ($template === null) {
-                throw new RuntimeException('The feedback template for '.config("peopleos.performance.feedback_360.relations.{$relation}").' feedback is missing or inactive.');
+                throw new RuntimeException('The feedback template for '.config("humiq.performance.feedback_360.relations.{$relation}").' feedback is missing or inactive.');
             }
             $out[$relation] = ['id' => $template->id, 'name' => $template->name, 'questions' => $template->questions];
         }

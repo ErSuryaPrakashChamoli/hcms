@@ -90,7 +90,7 @@ it('decides each obligation from the establishment\'s own state, type and approp
         ->and($leave['resolved']->form)->toBe('Form XX')
         ->and($leave['determination'])->toBe('APPLICABLE')
         ->and($leave['legal'])->toBe('LEGAL_SOURCE_VERIFIED')
-        ->and($state['resolved']->form)->toStartWith('Register of wages — PeopleOS layout')
+        ->and($state['resolved']->form)->toStartWith('Register of wages — HumIQ layout')
         ->and($state['determination'])->toBe('PENDING_VERIFICATION')
         ->and($unset['determination'])->toBe('MISSING_CONFIGURATION')
         ->and($unset['reason'])->toContain('appropriate government');
@@ -103,13 +103,13 @@ it('decides each obligation from the establishment\'s own state, type and approp
         ->and($tnPt['resolved']->legalReview)->toContain('other local bodies');
 
     // Tamil Nadu's shops and establishments wage register (Form W) rests on the official gazette, but its layout is
-    // PeopleOS's: pending verification. Karnataka's muster-cum-wages register (Form T) rests on secondary sources only:
+    // HumIQ's: pending verification. Karnataka's muster-cum-wages register (Form T) rests on secondary sources only:
     // legally unverified.
     $tnWages = planItem($plan, 'se_wages:TN', $this->chennai->id);
     $kaMuster = planItem($plan, 'se_muster_wages:KA', $this->bengaluru->id);
     expect($tnWages['determination'])->toBe('PENDING_VERIFICATION')
         ->and($tnWages['legal'])->toBe('LEGAL_REVIEW_REQUIRED')
-        ->and($tnWages['resolved']->legalReview)->toContain('PeopleOS register layout')
+        ->and($tnWages['resolved']->legalReview)->toContain('HumIQ register layout')
         ->and($kaMuster['determination'])->toBe('LEGALLY_UNVERIFIED')
         ->and($kaMuster['legal'])->toBe('UNVERIFIED');
 
@@ -132,7 +132,7 @@ it('applies a threshold, a form and a rule from their own dates within one repor
     expect($months['M:2025-09']['applicability'])->toBe('APPLIES')
         ->and($months['M:2025-11']['applicability'])->toBe('PENDING_VERIFICATION')
         ->and($year['determination'])->toBe('PENDING_VERIFICATION')
-        ->and($year['reason'])->toContain('Applies from 20 employees')->toContain('from 2025-10-01')->toContain('PeopleOS counts 12');
+        ->and($year['reason'])->toContain('Applies from 20 employees')->toContain('from 2025-10-01')->toContain('HumIQ counts 12');
 
     // The central register forms changed on 8 May 2026: April 2026 is kept in the earlier consolidated form, June 2026
     // in Form IV — in the same calendar-year pack.

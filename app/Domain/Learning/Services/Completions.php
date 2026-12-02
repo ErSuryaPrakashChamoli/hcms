@@ -36,7 +36,7 @@ final class Completions
     {
         $actor ??= auth()->user();
         foreach (['grade' => 'grades', 'attendance' => 'attendance'] as $field => $list) {
-            if (isset($details[$field]) && ! array_key_exists($details[$field], config("peopleos.learning.{$list}"))) {
+            if (isset($details[$field]) && ! array_key_exists($details[$field], config("humiq.learning.{$list}"))) {
                 throw new RuntimeException("Unknown {$field} '{$details[$field]}'.");
             }
         }

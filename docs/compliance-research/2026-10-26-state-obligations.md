@@ -1,4 +1,4 @@
-# Indian state/UT labour compliance for the PeopleOS Compliance Reports Centre
+# Indian state/UT labour compliance for the HumIQ Compliance Reports Centre
 
 **Researched:** 2026-10-26. **Scope:** state-level obligations only:
 - **A.** Professional Tax (PT)

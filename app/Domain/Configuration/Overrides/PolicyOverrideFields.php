@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Which settings of a policy a company may override: every answer of the policy type's settings form (config
- * peopleos.policies.types.<type>.fields), and, inside its tables (leave entitlements, …), every column of every row the
+ * humiq.policies.types.<type>.fields), and, inside its tables (leave entitlements, …), every column of every row the
  * shared policy has, picked by the row's key (entitlements[leave_type_code=AL].days). Overridden settings are checked
  * together with the type's own validator, as a publish would.
  */
@@ -26,7 +26,7 @@ final class PolicyOverrideFields implements OverrideFields
     public function fields(Model $record): array
     {
         /** @var Policy $record */
-        $schema = (array) config("peopleos.policies.types.{$record->type}.fields", []);
+        $schema = (array) config("humiq.policies.types.{$record->type}.fields", []);
         $settings = $this->shared($record, today()->toDateString());
         $fields = [];
         $this->walk($schema, $settings, null, $fields);

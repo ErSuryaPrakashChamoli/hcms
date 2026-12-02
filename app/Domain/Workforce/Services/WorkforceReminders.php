@@ -28,7 +28,7 @@ final class WorkforceReminders
         $sent = ['pending_approval' => 0, 'plan_expiry' => 0, 'vacancies' => 0];
 
         WorkforcePlanVersion::query()->whereIn('status', ['submitted', 'under_review'])
-            ->where('submitted_at', '<=', $today->copy()->subDays((int) config('peopleos.workforce.approval_reminder_days', 3)))
+            ->where('submitted_at', '<=', $today->copy()->subDays((int) config('humiq.workforce.approval_reminder_days', 3)))
             ->chunkById(500, function ($versions) use (&$sent) {
                 foreach ($versions as $version) {
                     $plan = WorkforcePlan::query()->withoutGlobalScope(AccessScope::class)->find($version->workforce_plan_id);
@@ -40,7 +40,7 @@ final class WorkforceReminders
             });
 
         WorkforcePlanVersion::query()->where('status', 'active')->whereDate('period_end', '>=', $today)
-            ->whereDate('period_end', '<=', $today->copy()->addDays((int) config('peopleos.workforce.plan_expiry_reminder_days', 30)))
+            ->whereDate('period_end', '<=', $today->copy()->addDays((int) config('humiq.workforce.plan_expiry_reminder_days', 30)))
             ->chunkById(500, function ($versions) use (&$sent) {
                 foreach ($versions as $version) {
                     $plan = WorkforcePlan::query()->withoutGlobalScope(AccessScope::class)->find($version->workforce_plan_id);
@@ -51,7 +51,7 @@ final class WorkforceReminders
                 }
             });
 
-        $threshold = $today->copy()->subDays((int) config('peopleos.workforce.vacancy_reminder_days', 30))->toDateString();
+        $threshold = $today->copy()->subDays((int) config('humiq.workforce.vacancy_reminder_days', 30))->toDateString();
         $this->snapshot->vacancies($today)->withoutGlobalScope(AccessScope::class)->where('position_versions.effective_from', '<=', $threshold.' 23:59:59')
             ->with('position:id,code,created_by')->orderBy('position_versions.id')->get()
             ->each(function ($version) use (&$sent) {

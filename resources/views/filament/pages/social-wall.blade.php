@@ -5,7 +5,7 @@
     @php($moderator = auth()->user()->can('wall.moderate'))
     @forelse ($posts as $post)
         <x-filament::section wire:key="wall-post-{{ $post->id }}" :heading="$post->title"
-            :description="(\App\Domain\Recognition\Models\WallPost::TYPES[$post->type] ?? $post->type).' · '.($post->author?->name ?? $post->meta['given_by'] ?? 'PeopleOS').' · '.$post->created_at?->diffForHumans().($post->pinned ? ' · pinned' : '').($post->status === 'hidden' ? ' · hidden: '.$post->hide_reason : '')"
+            :description="(\App\Domain\Recognition\Models\WallPost::TYPES[$post->type] ?? $post->type).' · '.($post->author?->name ?? $post->meta['given_by'] ?? 'HumIQ').' · '.$post->created_at?->diffForHumans().($post->pinned ? ' · pinned' : '').($post->status === 'hidden' ? ' · hidden: '.$post->hide_reason : '')"
             :icon="$post->meta['icon'] ?? 'heroicon-o-megaphone'">
             @if (filled($post->body))
                 <p class="text-sm whitespace-pre-line">{{ $post->body }}</p>

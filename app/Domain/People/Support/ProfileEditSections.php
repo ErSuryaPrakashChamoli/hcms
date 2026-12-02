@@ -13,7 +13,7 @@ namespace App\Domain\People\Support;
  *   "required with" the fields it changes must be on file or attached (DocumentRules).
  *
  * Which sections are editable, and which apply without approval, is the setting `profile.self_edit.sections` (rows =
- * config peopleos.profile.self_edit_sections; default: nothing editable = as before). Legal identity is not a row: it
+ * config humiq.profile.self_edit_sections; default: nothing editable = as before). Legal identity is not a row: it
  * is switched on by `profile.self_edit.legal_identity` (default off).
  */
 final class ProfileEditSections
@@ -56,7 +56,7 @@ final class ProfileEditSections
     public static function label(string $section): string
     {
         return $section === self::LEGAL_IDENTITY ? 'Legal name and date of birth'
-            : (string) (config('peopleos.profile.self_edit_sections.'.$section) ?? ucfirst(str_replace('_', ' ', $section)));
+            : (string) (config('humiq.profile.self_edit_sections.'.$section) ?? ucfirst(str_replace('_', ' ', $section)));
     }
 
     public static function tab(string $section): ?string

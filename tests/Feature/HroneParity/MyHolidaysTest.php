@@ -39,8 +39,8 @@ beforeEach(function () {
     $this->actingAs($this->hr);
     Filament::getPanel('admin')->boot();
     Company::factory()->create();
-    $this->employee = employeeWithUser(null, config('peopleos.roles.employee.permissions'));
-    $this->colleague = employeeWithUser(null, config('peopleos.roles.employee.permissions'));
+    $this->employee = employeeWithUser(null, config('humiq.roles.employee.permissions'));
+    $this->colleague = employeeWithUser(null, config('humiq.roles.employee.permissions'));
     assignSchedule($this->employee, weeklySchedule(generalShift()));
     $this->calendar = HolidayCalendar::create(['name' => 'India 2026', 'code' => 'IN26', 'year' => 2026, 'optional_requires_selection' => true, 'restricted_holiday_quota' => 2]);
     HolidayCalendarRule::create(['holiday_calendar_id' => $this->calendar->id, 'name' => 'All', 'priority' => 1, 'conditions' => [], 'status' => 'active']);
@@ -131,7 +131,7 @@ it('opens My holidays only for an employee with a time or leave right, and lists
     $this->actingAs($bare->user);
     $this->get(MyHolidays::getUrl())->assertForbidden();
 
-    $this->actingAs(tenantUser($this->tenant, config('peopleos.roles.employee.permissions')));
+    $this->actingAs(tenantUser($this->tenant, config('humiq.roles.employee.permissions')));
     $this->get(MyHolidays::getUrl())->assertForbidden();
 });
 

@@ -29,7 +29,7 @@ class QuestionBank extends Model
             if (! preg_match('/^[A-Z0-9_-]{1,32}$/', $bank->code)) {
                 throw new RuntimeException('A question bank code is up to 32 letters, digits, dashes or underscores.');
             }
-            if (! array_key_exists((string) $bank->module, (array) config('peopleos.feedback.modules')) || ! array_key_exists((string) $bank->status, self::STATUSES)) {
+            if (! array_key_exists((string) $bank->module, (array) config('humiq.feedback.modules')) || ! array_key_exists((string) $bank->status, self::STATUSES)) {
                 throw new RuntimeException('Unknown module or status.');
             }
         });

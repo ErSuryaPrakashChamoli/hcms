@@ -1,9 +1,9 @@
 # Compensation & Rewards (Phase 11)
 
-For: engineers extending PeopleOS compensation, and anyone changing how Payroll, Letters or Exit read pay.
+For: engineers extending HumIQ compensation, and anyone changing how Payroll, Letters or Exit read pay.
 
 Code lives in `app/Domain/Compensation`. This file starts with the ownership decision and the caller
-map that preceded the refactor, then describes the design. Phase report: `docs/PeopleOS-Phase-11-Report.md`.
+map that preceded the refactor, then describes the design. Phase report: `docs/HumIQ-Phase-11-Report.md`.
 
 ## 1. Architecture decision: Compensation owns employee compensation (ADR, Phase 11.1)
 
@@ -76,7 +76,7 @@ Baseline `49eff96`. Every read and write of employee salary, classified as the o
 | 18 | `Analytics\EmployeesDataset` (`ctc_annual` column) | Read (relation) | Reporting consumer | `CompensationOutput::annualCtcOn()`; the field now needs `compensation.view` |
 | 19 | `Employee::salaryAssignments()` | Relation | Employee 360 presentation | Kept (read-only presentation); `compensationChanges()` added |
 | 20 | `SalaryRelationManager` (Employee 360) | Read + **direct write** ("Assign / revise salary") | Employee 360 presentation/action | `CompensationRelationManager`: read + "Propose compensation change"; new `CompensationChangesRelationManager` drives the approval chain |
-| 21 | `config/peopleos.php` classification (financial) and risk tier | Classification | — | Moved class; `CompensationChange` added (financial; internal notes highly sensitive) |
+| 21 | `config/humiq.php` classification (financial) and risk tier | Classification | — | Moved class; `CompensationChange` added (financial; internal notes highly sensitive) |
 | 22 | `DatabaseSeeder::seedPayroll` | Write via `Salaries::assign` | Test/support | Full flow with four seeded users |
 | 23 | Tests: the `salariedEmployee()` helper and 8 direct `Salaries::assign` calls in 7 files | Write | Test/support | `compensate()` helper (tests/Pest.php) runs propose → review → approve → execute |
 | 24 | Architecture tests naming `EmployeeSalaryAssignment` (Talent, Workforce, Learning, Performance) | Negative scans | Test | Unchanged (they match the class name) |
@@ -146,9 +146,9 @@ draft ─submit─► pending_approval ─approve (≠ preparer)─► scheduled
   key never overlap: a later version closes the earlier one; an earlier or equal start is refused.
 - **Validation:**
   - minimum ≤ midpoint ≤ maximum, and no negative amount (also MySQL CHECKs);
-  - ISO 4217 currency (`peopleos.compensation.currencies`);
+  - ISO 4217 currency (`humiq.compensation.currencies`);
   - no reversed dates.
-- **Range model:** `peopleos.compensation.range_model`. `min_mid_max` requires a midpoint; `min_max`
+- **Range model:** `humiq.compensation.range_model`. `min_mid_max` requires a midpoint; `min_max`
   makes it optional.
 - **Lookup:** `CompensationRanges::rangeFor` returns the most specific approved range in force
   (designation > job family > company > structure > grade only).
@@ -178,7 +178,7 @@ rows and no date returns two.
 the end date (the timeline closing or reopening around another row) and the status move
 (`EmployeeSalaryAssignment::MUTABLE`).
 
-**Lifecycle** (`peopleos.compensation.lifecycle`):
+**Lifecycle** (`humiq.compensation.lifecycle`):
 
 | May receive | States |
 |---|---|
@@ -216,7 +216,7 @@ reject / return (reviewer or approver) · cancel (proposer before a decision; an
   has not run yet. Otherwise a run finalized before the processor ran would pay the old salary, and the
   processor would then be refused by the closed period.
 
-**Effective-date processor:** `peopleos:compensation:effect`, daily at 00:20, `EffectDueCompensation`
+**Effective-date processor:** `humiq:compensation:effect`, daily at 00:20, `EffectDueCompensation`
 job. It marks scheduled changes **Effective** on their date. Until then a scheduled change can be
 cancelled: its row is kept as `cancelled` and the timeline closes around it.
 
@@ -424,7 +424,7 @@ relationship → field → record:
 - **Jobs and scheduler:**
   - `EffectDueCompensation` and `SendCompensationReminders` are TenantAwareJob + BindTenantContext and
     unique per tenant;
-  - `peopleos:compensation:effect` runs at 00:20 and `peopleos:compensation:send-reminders` at 08:15,
+  - `humiq:compensation:effect` runs at 00:20 and `humiq:compensation:send-reminders` at 08:15,
     both `withoutOverlapping()->onOneServer()`;
   - reminders are throttled through `compensation_reminder_logs`.
 
@@ -636,7 +636,7 @@ The statutory positions behind these changes were researched first; see
   `not_applicable`, `not_due`, `not_levied` (a state without PT or LWF), `no_state`, `not_covered` (ESI above the
   ceiling) and `no_rule`. `complete` holds when no scheme is `no_state` or `no_rule`.
 - **Code wages.** `App\Domain\Payroll\Support\CodeWages` returns the greater of basic + DA + retaining allowance and
-  half of the counted pay (config `peopleos.payroll.code_wages`, from 21 Nov 2025; new classification `retaining`).
+  half of the counted pay (config `humiq.payroll.code_wages`, from 21 Nov 2025; new classification `retaining`).
   ESI coverage and contributions use it (`PayrollComputation::codeWages`), as do the gratuity provision and PF wages.
   For PF, the owner decided the same day ("apply PF on code wages too"). `PayrollComputation::pfWages` counts the core
   heads and the earnings marked PF applicable in full, plus the rest of gross above half of it. Employer PF depends on

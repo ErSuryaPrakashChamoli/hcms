@@ -366,14 +366,14 @@ final class SalaryRevisions
             $change = $changes[$snapshot->assignmentId] ?? null;
             $rows[] = [
                 'assignment_id' => $snapshot->assignmentId, 'from' => $snapshot->effectiveFrom, 'to' => $snapshot->effectiveTo,
-                'type' => (string) config("peopleos.compensation.change_types.{$snapshot->changeType}", ucfirst(str_replace('_', ' ', $snapshot->changeType))),
+                'type' => (string) config("humiq.compensation.change_types.{$snapshot->changeType}", ucfirst(str_replace('_', ' ', $snapshot->changeType))),
                 'change_type' => $snapshot->changeType, 'structure' => (string) ($structures[$snapshot->structureId] ?? $snapshot->structureCode),
                 'currency' => $snapshot->currency, 'ctc' => $snapshot->ctcAnnual, 'variable' => $snapshot->variableTargetAnnual,
                 'previous_ctc' => $previous?->ctcAnnual, 'change' => $comparable ? round($snapshot->ctcAnnual - $previous->ctcAnnual, 2) : null,
                 'percent' => $comparable ? self::percent($previous->ctcAnnual, $snapshot->ctcAnnual) : null,
                 'months_since_previous' => $previous !== null ? (int) $previous->effectiveFrom->diffInMonths($snapshot->effectiveFrom) : null,
                 'in_force' => $snapshot->isInForceOn(today()), 'scheduled' => $snapshot->effectiveFrom->gt(today()),
-                'change_id' => $change?->id, 'reference' => $change?->reference, 'source' => $change ? (string) config("peopleos.compensation.sources.{$change->source}", $change->source) : null,
+                'change_id' => $change?->id, 'reference' => $change?->reference, 'source' => $change ? (string) config("humiq.compensation.sources.{$change->source}", $change->source) : null,
                 'reason' => $snapshot->reason,
                 'audit' => $change === null ? [] : array_values(array_filter([
                     ['step' => 'Proposed', 'who' => $change->proposer?->name, 'at' => $change->created_at],

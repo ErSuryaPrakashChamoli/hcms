@@ -45,7 +45,7 @@ class PeriodReviewsRelationManager extends RelationManager
                 TextColumn::make('period')->label('Period')->state(fn (PerformancePeriodReview $record) => $record->label()),
                 TextColumn::make('window')->label('Window')->state(fn (PerformancePeriodReview $record) => $record->window_opens_on->format('d M').' – '.$record->window_closes_on->format('d M Y')),
                 TextColumn::make('reviewer.person.full_name')->label('Reviewer')->placeholder('—'),
-                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("peopleos.performance.period_review_statuses.{$state}", $state))
+                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("humiq.performance.period_review_statuses.{$state}", $state))
                     ->color(fn (string $state) => match ($state) {
                         'submitted' => 'success', 'open' => 'info', 'missed' => 'danger', default => 'gray'
                     }),

@@ -184,7 +184,7 @@
         "after": null,
         "permission": "employee.view to see; employee.create for Hire employee; employee.update for Edit; bulk.run plus each action's own permission for bulk actions.",
         "depends": null,
-        "limits": "Ticked-row bulk actions are Initiate exit, Start onboarding, Initiate background check, Send e-mail, Generate letters, Start clearance, Complete exit, Change manager, Invite to sign in, Send password reset links. Export appears only when employee upload and export is switched on for your organisation (ask PeopleOS support).",
+        "limits": "Ticked-row bulk actions are Initiate exit, Start onboarding, Initiate background check, Send e-mail, Generate letters, Start clearance, Complete exit, Change manager, Invite to sign in, Send password reset links. Export appears only when employee upload and export is switched on for your organisation (ask HumIQ support).",
         "source": "app/Filament/Resources/Employees/Pages/ListEmployees.php; app/Filament/Resources/Employees/Tables/EmployeesTable.php"
       },
       "people/employees--create": {
@@ -485,7 +485,7 @@
         "source": "app/Filament/Resources/Employees/Pages/CreateEmployee.php; app/Filament/Support/HireWizardSections.php; app/Domain/Employment/Actions/HireEmployeeAction.php; HireWithDetailsAction.php; app/Domain/People/Services/PersonMatcher.php"
       },
       "people/employees--view": {
-        "purpose": "The Employee 360: one person's whole working life. A header with identity and actions, seven views (Now to Records), and every governed record below, each shown only as far as your permissions allow.",
+        "purpose": "The Employee 360: one person's whole working life. A header with identity and actions, and nine views (Now to Activity), each shown only as far as your permissions allow.",
         "when": "Whenever you look after one person: check details, make a change, start a process or read their history.",
         "elements": [
           [
@@ -517,19 +517,24 @@
             "Edit profile, All changes, Statutory details, Edit statutory details, Print profile."
           ],
           [
-            "Now · Journey · Work · Growth · Rewards · Documents · Records",
-            "Switch the view. Records holds All details, Applicable policies and the record tabs."
+            "Now · Profile · Journey · Work · Time · Growth · Rewards · Documents · Activity",
+            "Switch the view. Profile holds every detail of the person by area, each area with its own Edit."
           ]
         ],
         "fields": [
           {
             "label": "Now",
-            "meaning": "Lifecycle state and probation countdown, What's next (probation, leave, onboarding steps, last day), Recently, People snapshot.",
+            "meaning": "Lifecycle state, counts (present and absent days, pending requests, days taken this year, open requests), What's next, Recently, People snapshot.",
             "rule": "Automatic"
           },
           {
-            "label": "People operations",
-            "meaning": "For HR: lifecycle, documents to verify, open HR requests and background check, with a link to Records.",
+            "label": "Profile",
+            "meaning": "Every detail by area: Personal, Contact & addresses, Employment, Statutory, Government IDs, Bank & payment, Family & nominees, Education & experience, Other details. A banner lists key details not recorded yet; each area has its own Edit, and Employment also offers Transfer / promote and Change manager.",
+            "rule": "Automatic"
+          },
+          {
+            "label": "Identity and access",
+            "meaning": "How the person signs in and what they can reach: sign-in account, roles, last sign-in, authenticator app and organisation scope; Users and All changes.",
             "rule": "Automatic"
           },
           {
@@ -548,77 +553,33 @@
             "rule": "Automatic"
           },
           {
-            "label": "All details",
-            "meaning": "Records view: every recorded field, including probation end, confirmation date, birthday, source and device user id.",
-            "rule": "Automatic"
-          },
-          {
-            "label": "Applicable policies",
-            "meaning": "Records view: the policy version of each type that applies today, from your assignment rules.",
-            "rule": "Automatic"
-          },
-          {
-            "label": "Timeline",
-            "meaning": "Record tab: dated events (hire, transfer, letters, exit) by kind and category.",
-            "rule": "Automatic"
-          },
-          {
-            "label": "Employment",
-            "meaning": "Tab group: Employment (position history From/To), Organisation (reporting lines), Onboarding, Exit, Workflows.",
-            "rule": "Automatic"
-          },
-          {
             "label": "Time",
-            "meaning": "Tab group: Attendance and Leave.",
+            "meaning": "View: the attendance and leave of this person.",
             "rule": "Automatic"
           },
           {
-            "label": "Growth",
-            "meaning": "Tab group: Performance, Goals, Learning, Skills, Career, Talent, Succession, Certifications, Development.",
-            "rule": "Automatic"
-          },
-          {
-            "label": "Rewards",
-            "meaning": "Tab group: Compensation (audited on opening), Compensation changes, Payslips.",
-            "rule": "Automatic"
-          },
-          {
-            "label": "Operations",
-            "meaning": "Tab group: Documents (Upload, Verify, Reject), Letters, Requests, Assets, Verification, Communications.",
-            "rule": "Automatic"
-          },
-          {
-            "label": "Bank & personal",
-            "meaning": "Addresses, Emergency contacts, Family & nominees, Education, Previous employment, Bank, Nominations, Passport & licence, Health insurance.",
-            "rule": "Automatic"
-          },
-          {
-            "label": "History / Activity",
-            "meaning": "The audit trail of this record, and everything about the person across modules (audit.view).",
+            "label": "Activity",
+            "meaning": "View: the audit trail of this record and the person’s activity across modules (audit.view).",
             "rule": "Automatic"
           }
         ],
         "after": "Each action saves through its own service, with its own checks, and is audited. Effective-dated actions add a new row and close the old one the day before; nothing in the history is overwritten.",
-        "permission": "employee.view (non-sensitive tabs); employee.sensitive.view for Bank, Passport & licence, Health insurance and Statutory details; employee.sensitive.update to edit them; audit.view for History and Activity.",
+        "permission": "employee.view (non-sensitive areas); employee.sensitive.view for Bank & payment, Government IDs, Health insurance and Statutory details; employee.sensitive.update to edit them; audit.view for Activity.",
         "depends": null,
-        "limits": "A tab or view you have no right for is simply absent. Your organisation's profile-section matrix (Profile access) can hide sections from employees, managers and others, but never from people who maintain employee records.",
+        "limits": "A view or area you have no right for is simply absent. Your organisation's profile-section matrix (Profile access) can hide sections from employees, managers and others, but never from people who maintain employee records.",
         "source": "app/Filament/Resources/Employees/Pages/ViewEmployee.php; EmployeeResource.php; Schemas/EmployeeInfolist.php; resources/views/filament/employees/{header,workspace}.blade.php; app/Domain/Experience/Services/{Employee360,PersonWorkspace,ProfileSectionVisibility}.php"
       },
       "people/employees--edit": {
-        "purpose": "Edit profile: correct the person's own details and contact fields in a four-step wizard (Person, Employment, Additional information, Review). Placement, manager and lifecycle are not here.",
+        "purpose": "Edit profile: correct the person's details in a wizard with one step per Profile area (Personal, Contact & addresses, Employment, Statutory, Government IDs, Bank & payment, Family & nominees, Education & experience, Health insurance, Other details), then Review. Placement, manager and lifecycle are not here.",
         "when": "When personal or contact data is wrong or missing, for example a new personal phone or a corrected name.",
         "elements": [
           [
-            "01 Person … 04 Review",
-            "Wizard steps. Your changes are listed for review before you save."
+            "01 Personal … 11 Review",
+            "Wizard steps, one per Profile area. Your changes are listed for review before you save."
           ],
           [
             "View",
             "Back to the Employee 360 without saving."
-          ],
-          [
-            "Timeline … Activity",
-            "The record tabs of the 360 are shown below the form."
           ],
           [
             "Reason for change",
@@ -628,7 +589,7 @@
         "fields": [
           {
             "label": "Salutation, First name, Middle name, Last name, Preferred name",
-            "meaning": "Person step: the same person fields as in the hire wizard. First name is required.",
+            "meaning": "Personal step: the same person fields as in the hire wizard. First name is required.",
             "rule": "Required"
           },
           {
@@ -653,12 +614,12 @@
           },
           {
             "label": "Personal email, Personal phone: country code, Personal phone",
-            "meaning": "Private contact details.",
+            "meaning": "Contact & addresses step: private contact details.",
             "rule": "Optional"
           },
           {
             "label": "Fresher (no earlier employment)",
-            "meaning": "Locked when previous employment is recorded: such a person is not a fresher.",
+            "meaning": "Education & experience step: locked when previous employment is recorded, because such a person is not a fresher.",
             "rule": "Optional"
           },
           {
@@ -825,7 +786,7 @@
       },
       "people/business-partners": {
         "purpose": "The register of people outside your workforce who may sign in: customers, background verification agents, vendors' staff and system consultants. They have no employee record.",
-        "when": "When an outsider needs limited access to PeopleOS, for example a verification agent.",
+        "when": "When an outsider needs limited access to HumIQ, for example a verification agent.",
         "elements": [
           [
             "Views",
@@ -932,7 +893,7 @@
         "after": null,
         "permission": "employee.view plus at least one lifecycle right (employee.lifecycle, employee.create, onboarding.manage, bgv.view, exit.view, exit.manage, letter.view, letter.issue, partner.view, partner.manage or document.share).",
         "depends": null,
-        "limits": "An entry appears only if you may open its register. Employee upload is listed only when employee upload and export is switched on for your organisation (ask PeopleOS support).",
+        "limits": "An entry appears only if you may open its register. Employee upload is listed only when employee upload and export is switched on for your organisation (ask HumIQ support).",
         "source": "app/Filament/Pages/WorkforceDesk.php; app/Filament/Support/Pages/OperationsDeskPage.php"
       }
     },
@@ -952,7 +913,7 @@
           ],
           [
             "Duplicate check",
-            "PeopleOS compares personal e-mail and phone (definite) and name plus date of birth (possible). A red message stops you; amber asks you to review."
+            "HumIQ compares personal e-mail and phone (definite) and name plus date of birth (possible). A red message stops you; amber asks you to review."
           ],
           [
             "02 Identity numbers",
@@ -1574,7 +1535,7 @@
       "Exact labels of the Employees register Report list were taken from report keys, not the screen.",
       "Employee upload (creating employees from CSV) and the register Export are switched off in the example organisation, so they were not captured.",
       "The Employee hired completion panel and the duplicate notices were described from code; they need captures.",
-      "The PeopleOS Intelligence block on the 360 was seen in the crawl but its content depends on the AI policy and was not documented.",
+      "The HumIQ Intelligence block on the 360 was seen in the crawl but its content depends on the AI policy and was not documented.",
       "Health insurance, Nominations and Passport & licence tabs are described only at tab level (their own forms not detailed)."
     ]
   },
@@ -2505,7 +2466,7 @@
         "source": "app/Filament/Resources/LetterSchedules/LetterScheduleResource.php"
       },
       "people/shared-documents": {
-        "purpose": "Share ready-made files made outside PeopleOS (Form 16, insurance cards, circulars) with many employees at once: a zip with a sheet, or one common file.",
+        "purpose": "Share ready-made files made outside HumIQ (Form 16, insurance cards, circulars) with many employees at once: a zip with a sheet, or one common file.",
         "when": "When the same kind of document goes to many employees, such as yearly tax certificates.",
         "elements": [
           [
@@ -2913,7 +2874,7 @@
           ],
           [
             "Notify and Review",
-            "Keep Tell each employee in PeopleOS on; review and Share."
+            "Keep Tell each employee in HumIQ on; review and Share."
           ],
           [
             "Check",
@@ -3237,7 +3198,7 @@
       "Confirmation reviews open before probation ends: confirm, extend or terminate.",
       "Transfers are effective-dated; requests need a second person to approve.",
       "Letters fill variables from the record; approval needs someone other than the requester.",
-      "Shared documents put files from outside PeopleOS into many employees' documents at once."
+      "Shared documents put files from outside HumIQ into many employees' documents at once."
     ],
     "captures_needed": [
       {
@@ -4027,7 +3988,7 @@
           ],
           [
             "Gratuity",
-            "No line: the gratuity rule maintained by PeopleOS found the establishment not covered (at most 5 employees, below the threshold of 10)."
+            "No line: the gratuity rule maintained by HumIQ found the establishment not covered (at most 5 employees, below the threshold of 10)."
           ],
           [
             "Notice",

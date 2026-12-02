@@ -212,7 +212,7 @@ final class Feedback360Actions
     /** "Peers 2 / 3 · Clients 0 / 1" — answered of asked, per source (no answers). */
     public static function statusText(Model $participant): string
     {
-        $labels = (array) config('peopleos.performance.feedback_360.relations');
+        $labels = (array) config('humiq.performance.feedback_360.relations');
 
         return collect(app(FeedbackRoundResults::class)->statusCounts($participant))
             ->map(fn (array $c, string $relation) => ($labels[$relation] ?? $relation).' '.$c['given'].' / '.$c['asked'])->implode(' · ');

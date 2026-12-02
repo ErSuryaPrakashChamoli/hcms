@@ -7,14 +7,14 @@
     "objectives": [
       "Set up salary components and build a salary structure with the five-step builder, and read the formulas it writes.",
       "Give an employee a first salary or a revision and take it through propose, review, approve and execute.",
-      "Explain an employee's monthly breakup, including a mid-month revision, from the formulas PeopleOS really runs."
+      "Explain an employee's monthly breakup, including a mid-month revision, from the formulas HumIQ really runs."
     ],
     "depends_on": [
       "M03 Organisation structure: companies, grades, designations and locations narrow structures and pay ranges",
       "M05 Users, access and integrations: four different people with compensation rights are needed for every change",
       "M07 Employees: Employee 360 holds the Compensation tab and the statutory details payroll applies",
       "M13 Payroll: reads the approved salary in force on each day of the month and pays it",
-      "M14 Statutory compliance and tax: PF rule versions maintained by PeopleOS give the employer PF estimate; Process bonus needs a verified BONUS rule",
+      "M14 Statutory compliance and tax: PF rule versions maintained by HumIQ give the employer PF estimate; Process bonus needs a verified BONUS rule",
       "M16 Performance: finalized ratings can prefill increments in pay review cycles"
     ],
     "subs": [
@@ -41,7 +41,7 @@
         "after": null,
         "permission": "payroll.view or payroll.manage to see the list; payroll.manage to create and edit.",
         "depends": null,
-        "limits": "PF, ESI, PT, LWF and TDS are not components you add or edit here: payroll works them out from the statutory rules PeopleOS maintains. In the example organisation the list holds BASIC, HRA, CONV, SPECIAL, BONUS and ADV.",
+        "limits": "PF, ESI, PT, LWF and TDS are not components you add or edit here: payroll works them out from the statutory rules HumIQ maintains. In the example organisation the list holds BASIC, HRA, CONV, SPECIAL, BONUS and ADV.",
         "source": "app/Filament/Resources/SalaryComponents/SalaryComponentResource.php; app/Domain/Payroll/Models/SalaryComponent.php; q.php salary_components"
       },
       "people/salary-components--create": {
@@ -92,7 +92,7 @@
         "permission": "payroll.manage.",
         "depends": null,
         "limits": "The code cannot be changed after saving. Statutory components cannot be created here; payroll adds statutory lines itself.",
-        "source": "app/Filament/Resources/SalaryComponents/SalaryComponentResource.php (form); config/peopleos.php payroll.component_types, calculation_methods, classifications; crawl people/salary-components--create"
+        "source": "app/Filament/Resources/SalaryComponents/SalaryComponentResource.php (form); config/humiq.php payroll.component_types, calculation_methods, classifications; crawl people/salary-components--create"
       },
       "people/salary-components--edit": {
         "purpose": "The same four steps for an existing component. The code is locked. You list a reason, and the change is recorded in the audit trail with before and after values.",
@@ -202,12 +202,13 @@
         "when": "To find employees without a salary, assign a first salary or a revision, and follow requests.",
         "elements": [
           ["State cards", "Assigned, Not assigned, Pending, Approved, Rejected with counts. Example organisation: 4 Assigned, 18 Not assigned."],
-          ["Assign salary (row)", "Wizard: Employee statutory, Salary details, Preview, Review. The final button is Propose."],
+          ["Assign salary (row)", "Wizard: Employee statutory, Salary details, Breakup, Review. Also from the Assign salary button above the list."],
           ["Assign salary (selected rows)", "The same proposal for several employees, e.g. revise each by a percentage."],
           ["Columns", "Structure in force, Annual CTC in force, In force from, Latest request, Source, Request date, Tax regime."],
           ["Views", "Presets such as 'Not assigned (no salary structure in force)', Pending requests, 'Approved, not yet in force'."],
           ["Download CSV", "The filtered register as a CSV file; needs compensation.export and is audited."],
-          ["Employee 360 (row)", "Opens the employee's profile."]
+          ["View salary (row)", "Opens the person's current salary: breakup, statutory deductions and revision history."],
+          ["Revise salary", "Proposes a new salary for people who already have one."]
         ],
         "fields": [
           { "label": "Change type", "meaning": "Hire / first compensation for a first salary, Revision (default when one exists), Annual increment and others.", "rule": "Required" },
@@ -226,7 +227,7 @@
         "after": "Propose creates a compensation change (Submitted, or Draft). A reviewer, an approver and an executor then act on it under Compensation changes.",
         "permission": "compensation.view to open; compensation.propose to assign; bulk.run for many at once; compensation.export for the CSV.",
         "depends": "An active structure with an approved version on the effective date that applies to the employee's company and groups.",
-        "limits": "The Preview step estimates PF, ESI, PT and LWF only under verified statutory rules; otherwise it says 'No verified rule: not estimated.' Nobody can assign their own salary.",
+        "limits": "The Breakup step estimates PF, ESI, PT and LWF only under verified statutory rules; otherwise it says 'No verified rule: not estimated.' Nobody can assign their own salary.",
         "source": "app/Filament/Pages/SalaryStructureRegister.php; app/Domain/Experience/BulkOperations/AssignSalaryOperation.php; app/Domain/Compensation/Services/SalaryAssignments.php; app/Domain/Payroll/Services/SalaryProposalPreview.php"
       },
       "people/salary-uploads": {
@@ -297,7 +298,7 @@
         "permission": "compensation.cycles to create and populate; compensation.review, compensation.approve and compensation.execute held by three other people for the next steps.",
         "depends": "Employees with an approved salary in force on the cycle date.",
         "limits": "Execute is all or none: if one line cannot be written (for example it falls in finalized payroll), nothing is written and the cycle stays approved.",
-        "source": "app/Filament/Resources/CompensationCycles/*; app/Domain/Compensation/Services/CompensationCycles.php; config/peopleos.php compensation.cycle_types"
+        "source": "app/Filament/Resources/CompensationCycles/*; app/Domain/Compensation/Services/CompensationCycles.php; config/humiq.php compensation.cycle_types"
       },
       "people/increment-calculator": {
         "purpose": "Plan increments for many people at once: who is in the plan, the basis, tenure proration and a CTC band × rating grid. Each plan is a pay review cycle.",
@@ -453,7 +454,7 @@
       },
       "people/process-bonus": {
         "purpose": "Statutory bonus for an accounting year from finalized payroll: eligibility, wages for bonus (Basic + DA), the bonus at your percentage and any ex gratia, approved and paid with a payroll month.",
-        "when": "Once a year after the accounting year, when PeopleOS has verified the BONUS rule for every month.",
+        "when": "Once a year after the accounting year, when HumIQ has verified the BONUS rule for every month.",
         "elements": [
           ["Tabs: Non processed bonus / Processed bonus", "Lines still to decide, and lines approved for payment."],
           ["Prepare bonus / Recalculate", "Choose Company and Accounting year; measures everyone with finalized payroll."],
@@ -472,7 +473,7 @@
         "after": "Processed lines wait for approval by another person; approved lines are paid with the chosen payroll month and can be unprocessed until paid.",
         "permission": "payroll.view plus payroll.calculate to prepare and process, or payroll.approve to approve.",
         "depends": "Finalized payroll for the year; a verified BONUS rule; the bonus percentage under Setup centre → Payroll (empty = the rule's minimum).",
-        "limits": "Blocked in the example organisation today: the BONUS rule (maintained by PeopleOS) is not verified, so the page shows 'Awaiting verification of the BONUS rule'. Ask PeopleOS support.",
+        "limits": "Blocked in the example organisation today: the BONUS rule (maintained by HumIQ) is not verified, so the page shows 'Awaiting verification of the BONUS rule'. Ask HumIQ support.",
         "source": "app/Filament/Pages/BonusProcessing.php; app/Domain/Payroll/Services/BonusRuns.php; Support/BonusBasis.php; q.php compliance_rules BONUS"
       }
     },
@@ -626,7 +627,7 @@
       },
       {
         "sub": "12.6", "title": "Process the statutory bonus for a year",
-        "before": "Payroll finalized for the accounting year; PeopleOS has verified the BONUS rule for every month; bonus percentage set under Setup centre → Payroll.",
+        "before": "Payroll finalized for the accounting year; HumIQ has verified the BONUS rule for every month; bonus percentage set under Setup centre → Payroll.",
         "steps": [
           ["Prepare", "People › Pay › Process bonus › Prepare bonus: Company and Accounting year."],
           ["Review the lines", "Non processed bonus tab: check eligibility, wages for bonus and bonus to pay; use Pay rate, Ex gratia or Leave out with a reason."],
@@ -656,7 +657,7 @@
         "explain": [
           ["Order", "Rows run top to bottom (sort orders 10, 20, 30, 40); each formula uses only the rows above it."],
           ["ctc_monthly", "Annual CTC ÷ 12, rounded to two decimals: 600,000 ÷ 12 = 50,000.00."],
-          ["pf_employer", "Employer PF on the PF wages above (Basic 20,000) under the PF rule PeopleOS maintains; in the example data 12% = 2,400. Not legal advice."],
+          ["pf_employer", "Employer PF on the PF wages above (Basic 20,000) under the PF rule HumIQ maintains; in the example data 12% = 2,400. Not legal advice."],
           ["Outside the CTC", "PF admin and EDLI charges of 175 are added by payroll, so employer cost is 50,175.00."],
           ["After the breakup", "Payroll then deducts statutory amounts: in the example run PF 2,400, PT 200 and TDS 6,520, so net pay is 38,480.00."],
           ["Where you see it", "People › Pay › Payroll runs › November 2026 › Rahul's entry; or Versions › Preview with a sample CTC of 600,000."]
@@ -680,7 +681,7 @@
           ["Non-prorated items", "A component with Prorated for LOP off is paid once, at the full amount of the newest salary in the month."],
           ["Unpaid days", "Unpaid days are taken from the period they fall in; loss of pay entered manually comes off the last period."],
           ["Conveyance", "CONV stays 1,600 only if the change carries CONV = 1600; without it CONV is 0 from 16 Nov and Special allowance absorbs it."],
-          ["No arrears", "If November were already closed, the change would be refused; PeopleOS does not calculate arrears for back-dated revisions."]
+          ["No arrears", "If November were already closed, the change would be refused; HumIQ does not calculate arrears for back-dated revisions."]
         ],
         "source": "PayrollCalculator::calculate (segments, proration, divisor); CompensationLedger::forPayroll; tenant setting payroll.proration_basis = calendar_days"
       },
@@ -716,10 +717,10 @@
         "explain": [
           ["Formulas written", "The builder writes '% of CTC' as ctc_monthly * P / 100 and 'Rest of CTC' as max(0, ctc_monthly − every other CTC line − pf_employer)."],
           ["Order", "The builder sorts rows by what they use and puts the balancing component last; you never set sort orders."],
-          ["Employer PF", "The estimate follows the PF rule version PeopleOS maintains for the start date; check it on screen. Not legal advice."],
+          ["Employer PF", "The estimate follows the PF rule version HumIQ maintains for the start date; check it on screen. Not legal advice."],
           ["Code on Wages check", "Advisory only: Basic is 53.2% of gross here. The example Standard structure gives 42% (20,000 of 47,600) and shows a warning."]
         ],
-        "source": "StructureBuilder::TEMPLATES, compile, preview; StructureRules::formula; StructureFormulas::balancingFormula, preview; config peopleos.payroll.guardrails"
+        "source": "StructureBuilder::TEMPLATES, compile, preview; StructureRules::formula; StructureFormulas::balancingFormula, preview; config humiq.payroll.guardrails"
       },
       {
         "sub": "12.1",
@@ -760,7 +761,7 @@
       {
         "sub": "12.4", "title": "Four different people for every salary change", "level": "important",
         "headline": "Even with every permission you can take only one step of any one change.",
-        "body": "PeopleOS refuses the same person proposing, reviewing, approving and executing a change, and refuses anyone acting on their own salary. Plan who does each step before go-live.",
+        "body": "HumIQ refuses the same person proposing, reviewing, approving and executing a change, and refuses anyone acting on their own salary. Plan who does each step before go-live.",
         "points": [
           "Proposer: compensation.propose. Reviewer: compensation.review. Approver: compensation.approve. Executor: compensation.execute.",
           "Messages: 'No one proposes, reviews, approves or executes their own compensation.' and 'The proposer of a compensation change cannot approve it.'",
@@ -824,16 +825,16 @@
       {
         "sub": "12.2", "title": "Code on Wages advisory in the preview", "level": "important",
         "headline": "The Check step and Preview warn when Basic (with DA) is under 50% of gross pay.",
-        "body": "The example Standard structure gives Basic 20,000 of gross 47,600 (42%), so the warning appears. It is advisory: PeopleOS does not add the excess back for PF, gratuity or bonus.",
+        "body": "The example Standard structure gives Basic 20,000 of gross 47,600 (42%), so the warning appears. It is advisory: HumIQ does not add the excess back for PF, gratuity or bonus.",
         "points": ["This is not legal advice.", "Confirm your structure with your compliance adviser."],
         "todo": "Review the split with your adviser before approving a structure."
       },
       {
         "sub": "12.6", "title": "Process bonus is waiting for the BONUS rule", "level": "blocked",
         "headline": "Nothing is calculated, processed or approved until a verified BONUS rule applies to every month of the year.",
-        "body": "The BONUS rule is maintained by PeopleOS. In the example organisation it is not yet verified, so the page shows 'Awaiting verification of the BONUS rule'.",
+        "body": "The BONUS rule is maintained by HumIQ. In the example organisation it is not yet verified, so the page shows 'Awaiting verification of the BONUS rule'.",
         "points": ["You can view the rule; you cannot verify it yourself.", "Ex gratia is paid with the bonus run and is never counted as statutory bonus."],
-        "todo": "Ask PeopleOS support when the BONUS rule for your year will be verified."
+        "todo": "Ask HumIQ support when the BONUS rule for your year will be verified."
       },
       {
         "sub": "12.2", "title": "Monthly pay only", "level": "warning",
@@ -900,8 +901,8 @@
       { "title": "Upload a salary file modal", "url": "/admin/salary-uploads", "how": "Click Upload salaries CSV." }
     ],
     "gaps": [
-      "PeopleOS does not calculate arrears for back-dated revisions: dates inside finalized payroll are refused and the difference must be entered as an arrear adjustment.",
-      "Process bonus is blocked in the example organisation: the BONUS rule (maintained by PeopleOS) is not verified, so no bonus lines can be shown.",
+      "HumIQ does not calculate arrears for back-dated revisions: dates inside finalized payroll are refused and the difference must be entered as an arrear adjustment.",
+      "Process bonus is blocked in the example organisation: the BONUS rule (maintained by HumIQ) is not verified, so no bonus lines can be shown.",
       "Statutory rules in the example data are not verified: the Assign salary preview shows 'No verified rule: not estimated', and the PF figures used in the calculations come from rule versions under review.",
       "The example organisation has one structure, salaries for only four current employees, and no cycles, ranges, budgets, uploads or variable pay, so those screens were captured empty.",
       "Only step 01 of the component, builder and structure-edit wizards was captured; later steps, the Versions table rows, Preview, the Assign salary wizard and the Employee 360 propose form are described from source.",

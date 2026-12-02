@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
  */
 abstract class PersonSatelliteRelationManager extends RelationManager
 {
-    /** HROne setup parity CA-6: the profile section (peopleos.profile.sections) this tab belongs to. */
+    /** HROne setup parity CA-6: the profile section (humiq.profile.sections) this tab belongs to. */
     protected static string $profileSection;
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool

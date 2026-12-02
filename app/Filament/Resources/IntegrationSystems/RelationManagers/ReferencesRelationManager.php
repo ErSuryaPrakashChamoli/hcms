@@ -12,7 +12,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
-/** Phase 14: external ids this system holds for PeopleOS records (PeopleOS ids stay canonical). */
+/** Phase 14: external ids this system holds for HumIQ records (HumIQ ids stay canonical). */
 class ReferencesRelationManager extends RelationManager
 {
     protected static string $relationship = 'references';
@@ -23,7 +23,7 @@ class ReferencesRelationManager extends RelationManager
     {
         return $table
             ->columns([
-                TextColumn::make('entity_type')->label('PeopleOS record')->badge()->color('gray'),
+                TextColumn::make('entity_type')->label('HumIQ record')->badge()->color('gray'),
                 TextColumn::make('entity_label')->label('Record')->state(fn (ExternalReference $record) => self::label($record)),
                 TextColumn::make('external_entity_type')->label('External type'),
                 TextColumn::make('external_entity_id')->label('External id')->searchable()->copyable(),

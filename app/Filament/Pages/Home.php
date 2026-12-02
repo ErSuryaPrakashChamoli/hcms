@@ -120,7 +120,7 @@ class Home extends Dashboard
         ];
     }
 
-    /** UX.15: PeopleOS Intelligence for Home (contextual, sourced, gated by the AI policy). */
+    /** UX.15: HumIQ Intelligence for Home (contextual, sourced, gated by the AI policy). */
     #[Computed]
     public function intelligence(): ?array
     {
@@ -163,7 +163,7 @@ class Home extends Dashboard
             && (app(ExperiencePreferences::class)->for(auth()->user())['welcomed_at'] ?? null) === null;
     }
 
-    /** HP-9a: the organisation's own welcome ({name}, {organisation}), or null for PeopleOS's built-in text. */
+    /** HP-9a: the organisation's own welcome ({name}, {organisation}), or null for HumIQ's built-in text. */
     public function welcomeMessage(): ?string
     {
         $message = app(SettingsRepository::class)->get('experience.welcome.message');
@@ -237,7 +237,7 @@ class Home extends Dashboard
                 // HROne parity RQ-2: whose request it is.
                 RequestChrome::header(fn () => $this->home['employee']),
                 DatePicker::make('date')->native(false)->required()->default(now()->subDay())->maxDate(now()),
-                Select::make('type')->options(config('peopleos.attendance.regularisation_types'))->required(),
+                Select::make('type')->options(config('humiq.attendance.regularisation_types'))->required(),
                 TimePicker::make('in')->label('Actual in')->seconds(false),
                 TimePicker::make('out')->label('Actual out')->seconds(false),
                 Textarea::make('reason')->required()->maxLength(255),

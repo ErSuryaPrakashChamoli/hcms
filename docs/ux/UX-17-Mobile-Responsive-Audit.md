@@ -3,7 +3,7 @@
 **Date:** 5 October 2026 · **Branch:** `feature/oct_1_phase_1` · **Starting commit:** `1220a27` (UX.16 complete) · **Scope:** UX.17 mobile and responsive experience. Not UX.18 or UX.19.
 
 This audit was written before any UX.17 code change. Sources:
-- the UX.16 audit and refinement report, read against the code (`HomeComposer`, `RoleLens`, `ExperienceNavigation`, `RoleSignals`, the Home partials, `bottom-nav.blade.php`, `command-center.blade.php`, `peopleos.js`, `workspace.blade.php`, `people.blade.php`, `approvals.blade.php`, the theme);
+- the UX.16 audit and refinement report, read against the code (`HomeComposer`, `RoleLens`, `ExperienceNavigation`, `RoleSignals`, the Home partials, `bottom-nav.blade.php`, `command-center.blade.php`, `humiq.js`, `workspace.blade.php`, `people.blade.php`, `approvals.blade.php`, the theme);
 - a probe of every role's main surfaces at four viewports (`ux17/evidence/m17-probe.mjs`). For each page it records HTTP status, sideways overflow, the headings in the first screen above the bottom bar, where the role's lead section starts, page length in screens, touch targets under 24 px and 40 px, sideways-scrolling regions, the bottom bar and script errors (`probe-phone-before.json`, `probe-other-before.json`);
 - 70 "before" screenshots in `ux17/before/`: first screen, light and dark, phone, small phone, tablet and desktop;
 - seven mobile zero-training tasks on a 390 × 844 touch phone (`zero-training-before.json`);

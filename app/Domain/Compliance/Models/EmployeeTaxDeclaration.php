@@ -35,7 +35,7 @@ class EmployeeTaxDeclaration extends Model
     /** @return list<string> */
     public function auditSensitiveAttributes(): array
     {
-        return [...config('peopleos.audit.sensitive_attributes', []), 'previous_employer'];
+        return [...config('humiq.audit.sensitive_attributes', []), 'previous_employer'];
     }
 
     public function auditModule(): string

@@ -36,20 +36,20 @@ require_once __DIR__.'/ConcurrencyHelpers.php';
 
 /*
  | Phase 14 §15: real concurrency on MySQL for the platform mechanisms added in Phase 14. Same harness
- | and opt-in as the Phase 8–13 suites (PEOPLEOS_MYSQL_CONCURRENCY_DB, name containing "concurrency");
+ | and opt-in as the Phase 8–13 suites (HUMIQ_MYSQL_CONCURRENCY_DB, name containing "concurrency");
  | SQLite runs skip these and claim nothing about MySQL locking.
  */
 
 beforeEach(function () {
-    $database = (string) env('PEOPLEOS_MYSQL_CONCURRENCY_DB', '');
+    $database = (string) env('HUMIQ_MYSQL_CONCURRENCY_DB', '');
     if ($database === '' || ! str_contains($database, 'concurrency') || ! function_exists('pcntl_fork')) {
-        $this->markTestSkipped('Set PEOPLEOS_MYSQL_CONCURRENCY_DB to a disposable MySQL database (name containing "concurrency") and enable pcntl.');
+        $this->markTestSkipped('Set HUMIQ_MYSQL_CONCURRENCY_DB to a disposable MySQL database (name containing "concurrency") and enable pcntl.');
     }
     config(['database.connections.concurrency' => array_merge(config('database.connections.mysql'), ['database' => $database]), 'database.default' => 'concurrency', 'queue.default' => 'sync']);
     DB::purge('concurrency');
-    if (! ($GLOBALS['peopleos_concurrency_migrated'] ?? false)) {
+    if (! ($GLOBALS['humiq_concurrency_migrated'] ?? false)) {
         Artisan::call('migrate:fresh', ['--database' => 'concurrency', '--force' => true]);
-        $GLOBALS['peopleos_concurrency_migrated'] = true;
+        $GLOBALS['humiq_concurrency_migrated'] = true;
     }
     $this->travelTo('2026-10-05 09:00:00');
     $this->tenant = provisionTenant('Platform race '.uniqid());
@@ -84,7 +84,7 @@ function hubKey(): ApiKey
 it('1. records one inbound event and applies it once when the same event arrives twice at once', function () {
     $hub = hubIntegration('erp');
     $employee = ($this->hire)('Asha');
-    $body = hubEvent('evt-1', 'reference.link', ['entity_type' => 'employee', 'peopleos_code' => $employee->employee_code, 'external_entity_type' => 'worker', 'external_entity_id' => 'W-1']);
+    $body = hubEvent('evt-1', 'reference.link', ['entity_type' => 'employee', 'humiq_code' => $employee->employee_code, 'external_entity_type' => 'worker', 'external_entity_id' => 'W-1']);
     $headers = array_change_key_case(hubHeaders($hub['secret'], $body, $hub['key']), CASE_LOWER);
     $receive = fn () => app(InboundEvents::class)->receive($hub['system'], hubKey(), $body, $headers);
 
@@ -98,7 +98,7 @@ it('1. records one inbound event and applies it once when the same event arrives
 it('2. applies an inbound event once when two workers process it at once (leased claim)', function () {
     $hub = hubIntegration('hris');
     $employee = ($this->hire)('Bala');
-    $body = hubEvent('evt-2', 'reference.link', ['entity_type' => 'employee', 'peopleos_code' => $employee->employee_code, 'external_entity_type' => 'worker', 'external_entity_id' => 'W-2']);
+    $body = hubEvent('evt-2', 'reference.link', ['entity_type' => 'employee', 'humiq_code' => $employee->employee_code, 'external_entity_type' => 'worker', 'external_entity_id' => 'W-2']);
     Queue::fake();
     $event = app(InboundEvents::class)->receive($hub['system'], hubKey(), $body, array_change_key_case(hubHeaders($hub['secret'], $body, $hub['key']), CASE_LOWER))['event'];
     $process = fn () => app(InboundEvents::class)->process(InboundEvent::query()->findOrFail($event->id));
@@ -122,7 +122,7 @@ it('3. keeps one owner for an external id when two links race for it', function 
 
 it('4. sends a webhook delivery once when two workers pick it up at once', function () {
     // Every real send appends one byte to a file shared by the forked workers.
-    $sends = tempnam(sys_get_temp_dir(), 'peopleos-webhook');
+    $sends = tempnam(sys_get_temp_dir(), 'humiq-webhook');
     Http::fake(function () use ($sends) {
         file_put_contents($sends, 'x', FILE_APPEND | LOCK_EX);
 
@@ -154,7 +154,7 @@ it('6. records one notification per channel when the same message is sent twice 
     $user = tenantUser($this->tenant, ['task.view']);
     Context::add('request_id', 'race-corr-0006');
     $send = fn () => app(Notifier::class)->send([$user], ['in_app', 'log'], 'Same', 'Message', 'race.event');
-    config(['peopleos.notifications.channels.log' => ['label' => 'Log', 'driver' => LogChannel::class]]);
+    config(['humiq.notifications.channels.log' => ['label' => 'Log', 'driver' => LogChannel::class]]);
     $results = race([$send, $send], slow: platformSlowEvents());
     Context::forget('request_id');
 
@@ -165,8 +165,8 @@ it('6. records one notification per channel when the same message is sent twice 
 });
 
 it('7. sends a queued notification once when two delivery jobs claim it at once', function () {
-    $file = tempnam(sys_get_temp_dir(), 'peopleos-sends');
-    config(['peopleos.notifications.channels.counting' => ['label' => 'Counting', 'driver' => CountingRaceChannel::class], 'peopleos.notifications.race_file' => $file]);
+    $file = tempnam(sys_get_temp_dir(), 'humiq-sends');
+    config(['humiq.notifications.channels.counting' => ['label' => 'Counting', 'driver' => CountingRaceChannel::class], 'humiq.notifications.race_file' => $file]);
     $user = tenantUser($this->tenant, ['task.view']);
     $delivery = NotificationDelivery::create(['user_id' => $user->id, 'channel' => 'counting', 'event' => 'race.claim', 'subject' => 'S', 'body' => 'B', 'status' => 'queued']);
     $deliver = fn () => app(Notifier::class)->deliver(NotificationDelivery::query()->findOrFail($delivery->id));
@@ -186,7 +186,7 @@ it('8. grants a once-per-day scheduler slot to exactly one of two concurrent run
 
 it('9. exports a due report schedule once when two scheduler runs overlap', function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     ($this->hire)('Esha');
     $report = Report::create(['name' => 'People', 'dataset' => 'employees', 'definition' => ['fields' => ['employee_code']], 'owner_id' => $this->hr->id]);
     $schedule = ReportSchedule::create(['report_id' => $report->id, 'frequency' => 'daily', 'time' => '07:00', 'recipient_user_ids' => []]);
@@ -211,6 +211,6 @@ final class CountingRaceChannel implements Channel
 {
     public function send(NotificationDelivery $delivery): void
     {
-        file_put_contents((string) config('peopleos.notifications.race_file'), 'x', FILE_APPEND | LOCK_EX);
+        file_put_contents((string) config('humiq.notifications.race_file'), 'x', FILE_APPEND | LOCK_EX);
     }
 }

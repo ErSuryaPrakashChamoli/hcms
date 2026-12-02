@@ -58,12 +58,14 @@
                                         @endforeach
                                     </div>
                                     @if ($hasFeature)
-                                        <aside class="ps-mega-feature">
+                                        @php($featureVisual = (string) ($feature['visual'] ?? 'none'))
+                                        @php($showVisual = $featureVisual !== 'none' && array_key_exists($featureVisual, \App\Domain\Website\Support\SiteDefaults::VISUALS))
+                                        <aside @class(['ps-mega-feature', 'is-plain' => ! $showVisual])>
                                             @if (filled($feature['eyebrow'] ?? null))<p class="ps-eyebrow">{{ $feature['eyebrow'] }}</p>@endif
                                             <h3>{{ $feature['title'] }}</h3>
                                             @if (filled($feature['text'] ?? null))<p>{{ $feature['text'] }}</p>@endif
-                                            @if (array_key_exists((string) ($feature['visual'] ?? 'none'), \App\Domain\Website\Support\SiteDefaults::VISUALS) && ($feature['visual'] ?? 'none') !== 'none')
-                                                <div class="ps-mega-visual" aria-hidden="true">@include('website.visuals.'.$feature['visual'], ['onInk' => true])</div>
+                                            @if ($showVisual)
+                                                <div class="ps-mega-visual is-{{ $featureVisual }}" aria-hidden="true">@include('website.visuals.'.$featureVisual, ['onInk' => true])</div>
                                             @endif
                                             @if (filled($feature['cta_label'] ?? null))
                                                 <a class="ps-link" href="{{ SiteLink::href($feature['cta_url'] ?? '') }}">{{ $feature['cta_label'] }} <span class="ps-arrow" aria-hidden="true">→</span></a>

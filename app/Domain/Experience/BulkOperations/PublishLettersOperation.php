@@ -95,7 +95,7 @@ final class PublishLettersOperation extends BaseBulkOperation
             $template = LetterTemplate::query()->where('status', 'active')->find($input['template_id']) ?? $this->refuse('The template is no longer active.');
             $new = $letters->supersede($record, $actor, $input['reason'] ?: 'Generated again from another template', $template, issue: true);
 
-            return "Replaced by {$new->number} (".config("peopleos.letters.statuses.{$new->status}", $new->status).')';
+            return "Replaced by {$new->number} (".config("humiq.letters.statuses.{$new->status}", $new->status).')';
         }
         if ($record->status !== 'approved') {
             $this->refuse('Waiting for approval: approve it first.');

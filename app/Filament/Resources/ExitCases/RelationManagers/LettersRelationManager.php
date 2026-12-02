@@ -31,9 +31,9 @@ class LettersRelationManager extends RelationManager
             ->query(fn (): Builder => Letter::query()->where('employee_id', $case->employee_id))
             ->columns([
                 TextColumn::make('number'),
-                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.letters.types.{$state}", $state)),
+                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.letters.types.{$state}", $state)),
                 TextColumn::make('subject')->limit(50),
-                TextColumn::make('status')->badge()->color(fn (string $state) => LetterResource::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.letters.statuses.{$state}", $state)),
+                TextColumn::make('status')->badge()->color(fn (string $state) => LetterResource::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.letters.statuses.{$state}", $state)),
                 TextColumn::make('issued_at')->dateTime()->placeholder('—'),
             ])
             ->defaultSort('id', 'desc')

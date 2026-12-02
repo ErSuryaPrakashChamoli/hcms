@@ -175,7 +175,7 @@ final class GoalImports extends RowImports
         }
         if (isset($r['measure_type'])) {
             $measure = mb_strtolower(trim($r['measure_type']));
-            $types = (array) config('peopleos.performance.measure_types', []);
+            $types = (array) config('humiq.performance.measure_types', []);
             $key = array_key_exists($measure, $types) ? $measure : array_search($measure, array_map('mb_strtolower', $types), true);
             $key === false ? $errors[] = 'Measure must be one of: '.implode(', ', array_keys($types)).'.' : $attributes['measure_type'] = $key;
         }
@@ -231,7 +231,7 @@ final class GoalImports extends RowImports
                 ['Goal', 'Yes', 'The goal\'s title; with the employee and cycle it identifies the goal.', 'Grow revenue in the north region'],
                 ['Description', 'No', 'What the goal is about.', ''],
                 ['KRA', 'No', ReferenceGuide::name('KRA', 'Performance → KRA library', 'A KRA of the KRA library (goal bank).'), 'Grow revenue'],
-                ['Measure', 'No', 'One of: '.implode(', ', array_keys((array) config('peopleos.performance.measure_types', []))).' (the unit\'s, when blank).', 'percentage'],
+                ['Measure', 'No', 'One of: '.implode(', ', array_keys((array) config('humiq.performance.measure_types', []))).' (the unit\'s, when blank).', 'percentage'],
                 ['Start value', 'No', 'Where the measure starts.', '0'],
                 ['Target', 'No', 'The target value.', '15'],
                 ['Unit', 'No', ReferenceGuide::name('unit of measurement', 'Performance → Masters'), ''],

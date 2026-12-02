@@ -17,7 +17,7 @@ use RuntimeException;
 
 /**
  * Data import DI-4 (Payroll → Reimbursement opening balance, pay on claim): what employees had accrued and not claimed
- * of a pay-on-claim reimbursement when PeopleOS went live mid-year, one employee, reimbursement and financial year per
+ * of a pay-on-claim reimbursement when HumIQ went live mid-year, one employee, reimbursement and financial year per
  * row, posted once to the entitlement ledger through ReimbursementClaims::opening(). An opening already posted is never
  * changed (the ledger is append-only), so such rows are skipped. Claims are then checked against the balance it gives.
  */
@@ -137,7 +137,7 @@ final class ReimbursementOpeningImports extends RowImports
                 ['Employee code', 'Yes', "The employee's code.", $code],
                 ['Reimbursement', 'Yes', ReferenceGuide::name('reimbursement', 'Payroll → Pay components', 'One paid on claim.'), $this->sampleComponent()],
                 ['Financial year', 'Yes', 'April to March, as 2026-27.', $this->year()],
-                ['Opening balance', 'Yes', 'Accrued and not yet claimed when PeopleOS went live.', '7500'],
+                ['Opening balance', 'Yes', 'Accrued and not yet claimed when HumIQ went live.', '7500'],
                 ['Note', 'No', 'Kept on the ledger entry.', 'Balance from the old system'],
             ],
             'codes' => SalaryComponent::query()->where('type', 'reimbursement')->where('pay_on_claim', true)->where('status', 'active')->orderBy('name')->pluck('name', 'code')->all(),

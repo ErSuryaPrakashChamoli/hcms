@@ -19,7 +19,7 @@ final class EmailChannel implements Channel
         $envelope = $class !== null && is_subclass_of($class, MailEnvelope::class) ? $delivery->source : null;
         if (! $envelope instanceof MailEnvelope) {
             // HROne parity WO-4: events listed as plain text go without the layout (no link to the application); none = as before.
-            $plain = in_array($delivery->event, (array) config('peopleos.notifications.plain_text_events', []), true);
+            $plain = in_array($delivery->event, (array) config('humiq.notifications.plain_text_events', []), true);
             Mail::to($address)->send(new NotificationMail($delivery->subject, $delivery->body, plainText: $plain));
 
             return;

@@ -67,12 +67,12 @@ class TravelRequest extends Model
 
     public function auditSensitiveAttributes(): array
     {
-        return [...config('peopleos.audit.sensitive_attributes', []), 'visa_number', 'passport_number'];
+        return [...config('humiq.audit.sensitive_attributes', []), 'visa_number', 'passport_number'];
     }
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'attachments'];
+        return [...config('humiq.audit.ignored_attributes', []), 'attachments'];
     }
 
     public function isApproved(): bool

@@ -54,7 +54,7 @@ class Recognition extends Model
     /** @return list<string> */
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'message'];
+        return [...config('humiq.audit.ignored_attributes', []), 'message'];
     }
 
     public function auditModule(): string

@@ -100,8 +100,8 @@ final class WorkforceAnalyst implements Assistant
         $m = $this->metrics->all(['attrition_rate', 'exits_30d', 'exits_in_progress'], $user);
         $v = fn (string $k) => $m[$k]['value'] === null ? 'n/a' : $m[$k]['value'];
 
-        return new AiAnswer(sprintf('Twelve-month attrition is %s%%; %s exit(s) completed in the last 30 days and %s in progress. PeopleOS does not score or predict whether any individual will leave.', $v('attrition_rate'), $v('exits_30d'), $v('exits_in_progress')),
-            [['label' => 'Workforce metrics (live)'], ['label' => 'PeopleOS AI policy', 'detail' => 'No employee scoring or prediction']], [['label' => 'People analytics', 'url' => url('/admin/people-analytics')]], 'attrition', false,
+        return new AiAnswer(sprintf('Twelve-month attrition is %s%%; %s exit(s) completed in the last 30 days and %s in progress. HumIQ does not score or predict whether any individual will leave.', $v('attrition_rate'), $v('exits_30d'), $v('exits_in_progress')),
+            [['label' => 'Workforce metrics (live)'], ['label' => 'HumIQ AI policy', 'detail' => 'No employee scoring or prediction']], [['label' => 'People analytics', 'url' => url('/admin/people-analytics')]], 'attrition', false,
             ['attrition_rate' => $m['attrition_rate']['value'], 'exits_30d' => $m['exits_30d']['value'], 'exits_in_progress' => $m['exits_in_progress']['value']]);
     }
 

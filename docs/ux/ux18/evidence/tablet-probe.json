@@ -9,7 +9,7 @@
     "screens": 2.4,
     "firstScreen": [
       "Good morning, Priya.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "For you2",
       "Need attention3",
       "Your day"
@@ -20,7 +20,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 306
       },
       {
@@ -44,7 +44,7 @@
         "y": 1295
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1459
       },
       {
@@ -384,7 +384,7 @@
     "screens": 3.1,
     "firstScreen": [
       "Good morning, Amit.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Decisions waiting for you6"
     ],
     "heads": [
@@ -393,7 +393,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 386
       },
       {
@@ -417,7 +417,7 @@
         "y": 1821
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 2024
       },
       {
@@ -569,7 +569,7 @@
     "screens": 1.1,
     "firstScreen": [
       "6 decisions need you",
-      "PeopleOS Intelligence",
+      "HumIQ Intelligence",
       "Urgent1",
       "This week3",
       "Later2"
@@ -580,7 +580,7 @@
         "y": 104
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 286
       },
       {
@@ -781,7 +781,7 @@
         "y": 888
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1179
       },
       {
@@ -907,7 +907,7 @@
     "screens": 2.4,
     "firstScreen": [
       "Good morning, Neha.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "People operations4",
       "Decisions waiting for you6"
     ],
@@ -917,7 +917,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 386
       },
       {
@@ -937,7 +937,7 @@
         "y": 1491
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1638
       },
       {
@@ -1305,7 +1305,7 @@
         "y": 835
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1144
       },
       {
@@ -1431,7 +1431,7 @@
     "screens": 2,
     "firstScreen": [
       "Good morning, Meera.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Workforce pulse"
     ],
     "heads": [
@@ -1440,7 +1440,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 386
       },
       {
@@ -1456,7 +1456,7 @@
         "y": 1104
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1363
       },
       {
@@ -1794,7 +1794,7 @@
     "screens": 2.4,
     "firstScreen": [
       "Good morning, Kavya.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Governance2",
       "At a glance",
       "Decisions waiting for you6"
@@ -1805,7 +1805,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 386
       },
       {
@@ -1825,7 +1825,7 @@
         "y": 1389
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1536
       },
       {
@@ -2305,7 +2305,7 @@
         "y": 892
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1247
       },
       {
@@ -2431,7 +2431,7 @@
     "screens": 1.4,
     "firstScreen": [
       "Good morning, Arjun.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Payroll",
       "What changed",
       "For you3"
@@ -2442,7 +2442,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 310
       },
       {
@@ -2716,7 +2716,7 @@
     "screens": 2.1,
     "firstScreen": [
       "Good morning, Priya.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "For you2",
       "Need attention3",
       "Your day"
@@ -2727,7 +2727,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 254
       },
       {
@@ -2751,7 +2751,7 @@
         "y": 1243
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1407
       },
       {
@@ -3087,7 +3087,7 @@
     "screens": 2.7,
     "firstScreen": [
       "Good morning, Amit.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Decisions waiting for you6",
       "Your team2"
     ],
@@ -3097,7 +3097,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 386
       },
       {
@@ -3121,7 +3121,7 @@
         "y": 1821
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 2024
       },
       {
@@ -3273,7 +3273,7 @@
     "screens": 1,
     "firstScreen": [
       "6 decisions need you",
-      "PeopleOS Intelligence",
+      "HumIQ Intelligence",
       "Urgent1",
       "This week3",
       "Later2"
@@ -3284,7 +3284,7 @@
         "y": 104
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 286
       },
       {
@@ -3485,7 +3485,7 @@
         "y": 856
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1147
       },
       {
@@ -3606,7 +3606,7 @@
     "screens": 2.1,
     "firstScreen": [
       "Good morning, Neha.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "People operations4",
       "Decisions waiting for you6"
     ],
@@ -3616,7 +3616,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 386
       },
       {
@@ -3636,7 +3636,7 @@
         "y": 1491
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1638
       },
       {
@@ -4004,7 +4004,7 @@
         "y": 803
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1112
       },
       {
@@ -4125,7 +4125,7 @@
     "screens": 1.8,
     "firstScreen": [
       "Good morning, Meera.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Workforce pulse",
       "What changed"
     ],
@@ -4135,7 +4135,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 386
       },
       {
@@ -4151,7 +4151,7 @@
         "y": 1104
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1363
       },
       {
@@ -4486,7 +4486,7 @@
     "screens": 2,
     "firstScreen": [
       "Good morning, Kavya.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Governance2",
       "At a glance",
       "Decisions waiting for you6"
@@ -4497,7 +4497,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 386
       },
       {
@@ -4517,7 +4517,7 @@
         "y": 1325
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1472
       },
       {
@@ -4999,7 +4999,7 @@
         "y": 860
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1215
       },
       {
@@ -5120,7 +5120,7 @@
     "screens": 1.3,
     "firstScreen": [
       "Good morning, Arjun.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Payroll",
       "What changed",
       "For you3",
@@ -5132,7 +5132,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 310
       },
       {
@@ -5407,7 +5407,7 @@
     "screens": 3.1,
     "firstScreen": [
       "Good morning, Priya.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "For you2",
       "Need attention3"
     ],
@@ -5417,7 +5417,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 306
       },
       {
@@ -5441,7 +5441,7 @@
         "y": 1295
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1459
       },
       {
@@ -5467,7 +5467,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Request leave",
       "Start something",
       "My work →",
@@ -5481,7 +5481,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -5550,7 +5550,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -5562,7 +5562,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -5602,7 +5602,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Directory",
       "Growth",
       "Time & leave",
@@ -5616,7 +5616,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -5673,7 +5673,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Ask HR",
       "Give feedback"
     ],
@@ -5686,7 +5686,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -5724,7 +5724,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -5745,7 +5745,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -5766,7 +5766,7 @@
     "screens": 4,
     "firstScreen": [
       "Good morning, Amit.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Decisions waiting for you6"
     ],
     "heads": [
@@ -5775,7 +5775,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 386
       },
       {
@@ -5799,7 +5799,7 @@
         "y": 1839
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 2042
       },
       {
@@ -5821,7 +5821,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Review 6 decisions",
       "Start something",
       "Approval Center →",
@@ -5837,7 +5837,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 3 unread notifications",
       "New",
@@ -5906,7 +5906,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -5922,7 +5922,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 3 unread notifications",
       "New",
@@ -5943,7 +5943,7 @@
     "screens": 1.4,
     "firstScreen": [
       "6 decisions need you",
-      "PeopleOS Intelligence",
+      "HumIQ Intelligence",
       "Urgent1",
       "This week3"
     ],
@@ -5953,7 +5953,7 @@
         "y": 104
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 286
       },
       {
@@ -5979,7 +5979,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -5990,7 +5990,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 3 unread notifications",
       "New",
@@ -6035,7 +6035,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "My team",
       "Directory",
       "Growth",
@@ -6051,7 +6051,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 3 unread notifications",
       "New",
@@ -6091,7 +6091,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "My team",
       "Directory",
       "Growth",
@@ -6107,7 +6107,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 3 unread notifications",
       "New",
@@ -6144,7 +6144,7 @@
         "y": 888
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1179
       },
       {
@@ -6166,7 +6166,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "My team",
       "Directory",
       "Growth",
@@ -6182,7 +6182,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 3 unread notifications",
       "New",
@@ -6220,7 +6220,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -6241,7 +6241,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 3 unread notifications",
       "New",
@@ -6262,7 +6262,7 @@
     "screens": 3.2,
     "firstScreen": [
       "Good morning, Neha.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "People operations4"
     ],
     "heads": [
@@ -6271,7 +6271,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 386
       },
       {
@@ -6291,7 +6291,7 @@
         "y": 1555
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1702
       },
       {
@@ -6309,7 +6309,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Rahul Sharma",
       "Review 6 decisions",
       "Start something",
@@ -6325,7 +6325,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -6393,7 +6393,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -6409,7 +6409,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -6449,7 +6449,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Directory",
       "Lifecycle",
       "Growth",
@@ -6470,7 +6470,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -6512,7 +6512,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Directory",
       "Lifecycle",
       "Growth",
@@ -6537,7 +6537,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -6581,7 +6581,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "My HR",
       "Knowledge",
       "Grievances",
@@ -6606,7 +6606,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -6643,7 +6643,7 @@
         "y": 835
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1144
       },
       {
@@ -6665,7 +6665,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Directory",
       "Lifecycle",
       "Growth",
@@ -6681,7 +6681,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -6719,7 +6719,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -6740,7 +6740,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -6761,7 +6761,7 @@
     "screens": 2.6,
     "firstScreen": [
       "Good morning, Meera.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Workforce pulse"
     ],
     "heads": [
@@ -6770,7 +6770,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 386
       },
       {
@@ -6786,7 +6786,7 @@
         "y": 1104
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1363
       },
       {
@@ -6804,7 +6804,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Open Workforce pulse",
       "Start something",
       "Explore →",
@@ -6815,7 +6815,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -6880,7 +6880,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -6893,7 +6893,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -6967,13 +6967,13 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system"
+      "HumIQ Employee operating system"
     ],
     "scrollers": [],
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -7013,7 +7013,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "My team",
       "Directory",
       "Growth",
@@ -7028,7 +7028,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -7066,7 +7066,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -7087,7 +7087,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -7108,7 +7108,7 @@
     "screens": 3.1,
     "firstScreen": [
       "Good morning, Kavya.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Governance2",
       "At a glance"
     ],
@@ -7118,7 +7118,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 386
       },
       {
@@ -7138,7 +7138,7 @@
         "y": 1407
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1554
       },
       {
@@ -7156,7 +7156,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Open Admin Centre",
       "Start something",
       "Admin Centre →",
@@ -7172,7 +7172,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -7241,7 +7241,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -7257,7 +7257,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -7359,7 +7359,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "All modules",
       "Platform",
       "Setup",
@@ -7375,7 +7375,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -7417,7 +7417,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "All modules",
       "Platform",
       "Setup",
@@ -7442,7 +7442,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -7482,7 +7482,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Audit",
       "Analytics",
       "Search audit events",
@@ -7502,7 +7502,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -7542,7 +7542,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "My team",
       "Directory",
       "Lifecycle",
@@ -7563,7 +7563,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -7600,7 +7600,7 @@
         "y": 892
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1247
       },
       {
@@ -7622,7 +7622,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "My team",
       "Directory",
       "Lifecycle",
@@ -7638,7 +7638,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -7676,7 +7676,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -7697,7 +7697,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -7718,7 +7718,7 @@
     "screens": 1.9,
     "firstScreen": [
       "Good morning, Arjun.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Payroll",
       "What changed"
     ],
@@ -7728,7 +7728,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 362
       },
       {
@@ -7758,7 +7758,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Start something",
       "Control room →",
       "My work →",
@@ -7768,7 +7768,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications",
       "New",
@@ -7833,7 +7833,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -7846,7 +7846,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications",
       "New",
@@ -7886,7 +7886,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Directory",
       "Growth",
       "Time & leave",
@@ -7907,7 +7907,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications",
       "New",
@@ -7948,7 +7948,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Directory",
       "Growth",
       "Time & leave",
@@ -7973,7 +7973,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications",
       "New",
@@ -7994,7 +7994,7 @@
     "screens": 2.9,
     "firstScreen": [
       "Good morning, Priya.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "For you2",
       "Need attention3"
     ],
@@ -8004,7 +8004,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 306
       },
       {
@@ -8028,7 +8028,7 @@
         "y": 1295
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1459
       },
       {
@@ -8054,7 +8054,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Request leave",
       "Start something",
       "My work →",
@@ -8068,7 +8068,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -8137,7 +8137,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -8149,7 +8149,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -8189,7 +8189,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Directory",
       "Growth",
       "Time & leave",
@@ -8203,7 +8203,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -8260,7 +8260,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Ask HR",
       "Give feedback"
     ],
@@ -8273,7 +8273,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -8311,7 +8311,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -8327,7 +8327,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -8348,7 +8348,7 @@
     "screens": 3.7,
     "firstScreen": [
       "Good morning, Amit.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Decisions waiting for you6"
     ],
     "heads": [
@@ -8357,7 +8357,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 386
       },
       {
@@ -8381,7 +8381,7 @@
         "y": 1821
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 2024
       },
       {
@@ -8403,7 +8403,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Review 6 decisions",
       "Start something",
       "Approval Center →",
@@ -8419,7 +8419,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 3 unread notifications",
       "New",
@@ -8488,7 +8488,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -8504,7 +8504,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 3 unread notifications",
       "New",
@@ -8525,7 +8525,7 @@
     "screens": 1.3,
     "firstScreen": [
       "6 decisions need you",
-      "PeopleOS Intelligence",
+      "HumIQ Intelligence",
       "Urgent1",
       "This week3"
     ],
@@ -8535,7 +8535,7 @@
         "y": 104
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 286
       },
       {
@@ -8561,7 +8561,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -8572,7 +8572,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 3 unread notifications",
       "New",
@@ -8617,7 +8617,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "My team",
       "Directory",
       "Growth",
@@ -8633,7 +8633,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 3 unread notifications",
       "New",
@@ -8673,7 +8673,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "My team",
       "Directory",
       "Growth",
@@ -8689,7 +8689,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 3 unread notifications",
       "New",
@@ -8726,7 +8726,7 @@
         "y": 856
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1147
       },
       {
@@ -8748,7 +8748,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "My team",
       "Directory",
       "Growth",
@@ -8764,7 +8764,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 3 unread notifications",
       "New",
@@ -8802,7 +8802,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -8818,7 +8818,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 3 unread notifications",
       "New",
@@ -8839,7 +8839,7 @@
     "screens": 2.9,
     "firstScreen": [
       "Good morning, Neha.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "People operations4"
     ],
     "heads": [
@@ -8848,7 +8848,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 386
       },
       {
@@ -8868,7 +8868,7 @@
         "y": 1491
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1638
       },
       {
@@ -8886,7 +8886,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Rahul Sharma",
       "Review 6 decisions",
       "Start something",
@@ -8902,7 +8902,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -8971,7 +8971,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -8987,7 +8987,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -9027,7 +9027,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Directory",
       "Lifecycle",
       "Growth",
@@ -9043,7 +9043,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -9085,7 +9085,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Directory",
       "Lifecycle",
       "Growth",
@@ -9110,7 +9110,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -9154,7 +9154,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "My HR",
       "Knowledge",
       "Grievances",
@@ -9175,7 +9175,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -9213,7 +9213,7 @@
         "y": 803
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1112
       },
       {
@@ -9235,7 +9235,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Directory",
       "Lifecycle",
       "Growth",
@@ -9251,7 +9251,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -9289,7 +9289,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -9305,7 +9305,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 2 unread notifications",
       "New",
@@ -9326,7 +9326,7 @@
     "screens": 2.4,
     "firstScreen": [
       "Good morning, Meera.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Workforce pulse"
     ],
     "heads": [
@@ -9335,7 +9335,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 386
       },
       {
@@ -9351,7 +9351,7 @@
         "y": 1100
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1359
       },
       {
@@ -9369,7 +9369,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Open Workforce pulse",
       "Start something",
       "Explore →",
@@ -9380,7 +9380,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -9445,7 +9445,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -9458,7 +9458,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -9532,13 +9532,13 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system"
+      "HumIQ Employee operating system"
     ],
     "scrollers": [],
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -9578,7 +9578,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "My team",
       "Directory",
       "Growth",
@@ -9593,7 +9593,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -9631,7 +9631,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -9647,7 +9647,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -9668,7 +9668,7 @@
     "screens": 2.7,
     "firstScreen": [
       "Good morning, Kavya.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Governance2",
       "At a glance"
     ],
@@ -9678,7 +9678,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 386
       },
       {
@@ -9698,7 +9698,7 @@
         "y": 1325
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1472
       },
       {
@@ -9716,7 +9716,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Open Admin Centre",
       "Start something",
       "Admin Centre →",
@@ -9732,7 +9732,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -9801,7 +9801,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -9817,7 +9817,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -9921,7 +9921,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "All modules",
       "Platform",
       "Setup",
@@ -9937,7 +9937,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -9979,7 +9979,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "All modules",
       "Platform",
       "Setup",
@@ -10000,7 +10000,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -10040,7 +10040,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Audit",
       "Analytics",
       "Search audit events",
@@ -10055,7 +10055,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -10095,7 +10095,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "My team",
       "Directory",
       "Lifecycle",
@@ -10111,7 +10111,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -10148,7 +10148,7 @@
         "y": 860
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1215
       },
       {
@@ -10170,7 +10170,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "My team",
       "Directory",
       "Lifecycle",
@@ -10186,7 +10186,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -10224,7 +10224,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -10240,7 +10240,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications, 1 unread notification",
       "New",
@@ -10261,7 +10261,7 @@
     "screens": 1.7,
     "firstScreen": [
       "Good morning, Arjun.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Payroll",
       "What changed",
       "For you3"
@@ -10272,7 +10272,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 310
       },
       {
@@ -10302,7 +10302,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Start something",
       "Control room →",
       "My work →",
@@ -10312,7 +10312,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications",
       "New",
@@ -10377,7 +10377,7 @@
     "small24Samples": [],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Inbox",
       "Approvals",
       "Task inbox",
@@ -10390,7 +10390,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications",
       "New",
@@ -10430,7 +10430,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Directory",
       "Growth",
       "Time & leave",
@@ -10446,7 +10446,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications",
       "New",
@@ -10487,7 +10487,7 @@
     ],
     "small40Samples": [
       "Skip to content",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Directory",
       "Growth",
       "Time & leave",
@@ -10512,7 +10512,7 @@
     "nav": [],
     "topbar": [
       "Collapse sidebar",
-      "PeopleOS Employee operating system",
+      "HumIQ Employee operating system",
       "Search people, requests, actions… Ctrl K",
       "Notifications",
       "New",

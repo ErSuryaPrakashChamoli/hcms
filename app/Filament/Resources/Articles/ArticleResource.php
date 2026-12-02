@@ -94,7 +94,7 @@ class ArticleResource extends Resource
         return $schema->components([
             Section::make('Article')->columns(3)->schema([
                 TextInput::make('title')->required()->maxLength(255)->columnSpan(2),
-                Select::make('category')->options(config('peopleos.kb.categories'))->default('other')->required(),
+                Select::make('category')->options(config('humiq.kb.categories'))->default('other')->required(),
                 TextInput::make('slug')->maxLength(191)->helperText('Leave empty to derive from the title'),
                 DatePicker::make('effective_from')->native(false),
                 TagsInput::make('tags'),
@@ -124,7 +124,7 @@ class ArticleResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make(fn (Article $record) => self::content($record)['title'])->description(fn (Article $record) => config("peopleos.kb.categories.{$record->category}").' · '.self::content($record)['label'].($record->effective_from ? ' · effective '.$record->effective_from->toDateString() : ''))->schema([
+            Section::make(fn (Article $record) => self::content($record)['title'])->description(fn (Article $record) => config("humiq.kb.categories.{$record->category}").' · '.self::content($record)['label'].($record->effective_from ? ' · effective '.$record->effective_from->toDateString() : ''))->schema([
                 TextEntry::make('summary')->hiddenLabel()->placeholder('')->state(fn (Article $record) => self::content($record)['summary'])->visible(fn (Article $record) => filled(self::content($record)['summary'])),
                 TextEntry::make('body')->hiddenLabel()->markdown()->state(fn (Article $record) => self::content($record)['body']),
                 TextEntry::make('tags')->badge()->placeholder('')->visible(fn (Article $record) => ! empty($record->tags)),
@@ -142,7 +142,7 @@ class ArticleResource extends Resource
                 TextColumn::make('title')->searchable()->sortable()->wrap()
                     ->state(fn (Article $record) => $writer ? $record->title : self::content($record)['title'])
                     ->description(fn (Article $record) => $writer ? $record->summary : self::content($record)['summary']),
-                TextColumn::make('category')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.kb.categories.{$state}", $state)),
+                TextColumn::make('category')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.kb.categories.{$state}", $state)),
                 TextColumn::make('published_version')->label('Published')->formatStateUsing(fn ($state) => "v{$state}")->placeholder('—')->visible($writer),
                 IconColumn::make('requires_acknowledgement')->label('Ack')->boolean(),
                 IconColumn::make('is_mandatory_reading')->label('Mandatory')->boolean(),
@@ -158,7 +158,7 @@ class ArticleResource extends Resource
             ])
             ->defaultSort('published_at', 'desc')
             ->filters([
-                SelectFilter::make('category')->options(config('peopleos.kb.categories')), SelectFilter::make('status')->options(Article::STATUSES)->visible($writer),
+                SelectFilter::make('category')->options(config('humiq.kb.categories')), SelectFilter::make('status')->options(Article::STATUSES)->visible($writer),
                 // HROne setup parity HP-9a (HR handbook): created and published date filters.
                 Filter::make('created')->label('Created')->visible($writer)->schema([DatePicker::make('created_from')->label('Created from')->native(false), DatePicker::make('created_until')->label('Created until')->native(false)])
                     ->query(fn (Builder $query, array $data) => $query->when($data['created_from'] ?? null, fn ($q, $d) => $q->whereDate('articles.created_at', '>=', $d))->when($data['created_until'] ?? null, fn ($q, $d) => $q->whereDate('articles.created_at', '<=', $d))),

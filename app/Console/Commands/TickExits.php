@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 
 class TickExits extends Command
 {
-    protected $signature = 'peopleos:exit:tick {--tenant=}';
+    protected $signature = 'humiq:exit:tick {--tenant=}';
 
     protected $description = 'Start clearance for exits whose last working day is within the lead window';
 

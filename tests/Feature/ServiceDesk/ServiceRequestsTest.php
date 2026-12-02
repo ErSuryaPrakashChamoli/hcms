@@ -24,7 +24,7 @@ require_once __DIR__.'/ServiceDeskTestHelpers.php';
 beforeEach(function () {
     $this->travelTo('2026-09-21 16:00:00'); // a Monday, 16:00 UTC
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->actingAs(tenantUser($this->tenant, ['*']));

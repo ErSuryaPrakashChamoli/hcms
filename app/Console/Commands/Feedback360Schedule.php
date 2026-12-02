@@ -14,7 +14,7 @@ use Illuminate\Console\Command;
  */
 class Feedback360Schedule extends Command
 {
-    protected $signature = 'peopleos:performance:feedback-rounds {--tenant=}';
+    protected $signature = 'humiq:performance:feedback-rounds {--tenant=}';
 
     protected $description = 'Close 360 feedback rounds whose window has passed and launch automatic rounds (360 policy)';
 

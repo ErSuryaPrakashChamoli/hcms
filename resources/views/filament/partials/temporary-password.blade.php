@@ -1,6 +1,6 @@
 {{--
     A generated temporary password, shown once to the administrator who asked for it (App\Filament\Support\SignInActions).
-    PeopleOS keeps only its hash, so closing this is the last time it can be seen.
+    HumIQ keeps only its hash, so closing this is the last time it can be seen.
 --}}
 <div class="space-y-4 text-sm" x-data="{ copied: false }">
     <div class="flex items-center gap-2 rounded-lg bg-gray-50 p-3 ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10">
@@ -16,6 +16,6 @@
             <li>Works until {{ $until }} (UTC).</li>
         @endif
         <li>They choose their own password when they sign in, and go straight in.</li>
-        <li>This is the only time it is shown. PeopleOS does not keep it; generate a new one if it is lost.</li>
+        <li>This is the only time it is shown. HumIQ does not keep it; generate a new one if it is lost.</li>
     </ul>
 </div>

@@ -56,7 +56,7 @@ class AttendanceRecord extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'processed_at', 'calculation_basis'];
+        return [...config('humiq.audit.ignored_attributes', []), 'processed_at', 'calculation_basis'];
     }
 
     public function employee(): BelongsTo
@@ -81,6 +81,6 @@ class AttendanceRecord extends Model
 
     public function statusLabel(): string
     {
-        return config("peopleos.attendance.statuses.{$this->status}", $this->status);
+        return config("humiq.attendance.statuses.{$this->status}", $this->status);
     }
 }

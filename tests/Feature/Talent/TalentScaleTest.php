@@ -76,7 +76,7 @@ it('adds a large talent pool and a large review population in chunks, each as on
         ->and(TalentReviewItem::query()->where('talent_review_session_id', $session->id)->count())->toBe(count($ids))
         ->and(app(TalentReviews::class)->addEmployees($session, $ids, $this->admin))->toBe(0); // idempotent
 
-    config(['peopleos.talent.analytics_min_group' => 5]);
+    config(['humiq.talent.analytics_min_group' => 5]);
     expect(app(TalentAnalytics::class)->summary()['pools'][0])->toBe(['pool' => 'Large pool', 'count' => count($ids), 'suppressed' => false]);
 });
 
@@ -125,7 +125,7 @@ it('computes successor skill gaps per position requirement in chunks, not per-su
     foreach ([1, 2] as $i) {
         app(CareerArchitecture::class)->publishRequirements(Designation::query()->where('code', "ROLE{$i}")->sole(), null, ['skills' => [['skill_id' => $skill->id, 'level' => 3]], 'certifications' => [['course_id' => $certificate->id]]], '2026-01-01', $this->admin);
     }
-    config(['peopleos.talent.analytics_min_group' => 5]);
+    config(['humiq.talent.analytics_min_group' => 5]);
 
     $requirementLookups = 0;
     DB::listen(function ($query) use (&$requirementLookups) {

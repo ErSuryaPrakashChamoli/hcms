@@ -141,7 +141,7 @@ final class BonusBasis
             return [self::PENDING, "Wages crossed the ₹{$ceiling} eligibility ceiling during the year ({$row['over_ceiling']} month(s) above): decide eligibility for the months below it.", self::CROSSED_CEILING];
         }
         if ($rule->param('calculation_ceiling_rule') === 'max_with_minimum_wage') {
-            return [self::PENDING, 'Eligible on wages and days; the calculation ceiling is ₹'.number_format((float) $rule->param('calculation_ceiling')).' or the applicable minimum wage if higher, which PeopleOS does not hold — the bonus shown uses ₹'.number_format((float) $rule->param('calculation_ceiling')).'.', self::MINIMUM_WAGE];
+            return [self::PENDING, 'Eligible on wages and days; the calculation ceiling is ₹'.number_format((float) $rule->param('calculation_ceiling')).' or the applicable minimum wage if higher, which HumIQ does not hold — the bonus shown uses ₹'.number_format((float) $rule->param('calculation_ceiling')).'.', self::MINIMUM_WAGE];
         }
 
         return [self::ELIGIBLE, "Wages at or below ₹{$ceiling} a month and at least {$minimumDays} days' work.", null];

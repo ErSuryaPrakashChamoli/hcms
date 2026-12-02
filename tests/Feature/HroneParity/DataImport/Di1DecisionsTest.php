@@ -37,7 +37,7 @@ require_once __DIR__.'/Di1Helpers.php';
 beforeEach(function () {
     $this->travelTo('2026-09-25 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['*']);
@@ -98,7 +98,7 @@ it('D2: posts a finalized payroll run as one balanced journal voucher by pay com
     $ravi = di1Hire($this->acme, 'EMP2', 'Ravi');
     app(TransferEmployeeAction::class)->handle($asha, ['department_id' => $this->eng->id, 'dimension_value_id' => $this->bfsi->id], '2026-01-01', null, 'Placed');
     app(TransferEmployeeAction::class)->handle($ravi, ['department_id' => $this->finAp->id], '2026-01-01', null, 'Placed');
-    $adv = collect(config('peopleos.payroll.defaults'))->firstWhere('code', 'ADV');
+    $adv = collect(config('humiq.payroll.defaults'))->firstWhere('code', 'ADV');
     $gratuity = SalaryComponent::query()->create(array_merge($adv, ['code' => 'GRAT_ER', 'name' => 'Gratuity (employer)', 'type' => 'employer_contribution', 'status' => 'active']));
     $jv = app(JvCodes::class);
     $jv->set('department', $this->eng, 'CC-ENG');

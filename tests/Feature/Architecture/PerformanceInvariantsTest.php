@@ -80,8 +80,8 @@ it('keeps sensitive performance data out of the API and webhooks', function () {
     foreach (['private_notes', "'notes'", 'calibration_note', 'manager_summary', "'message'", 'went_well', 'blockers', "'reason'", 'objectives', "'outcome'", 'strengths', 'improvements'] as $field) {
         expect($api)->not->toContain("\$m->{$field}")->not->toContain('=> $f->message')->not->toContain("'{$field}' =>");
     }
-    expect(config('peopleos.enterprise.webhook_events'))->not->toContain('performance.calibration.decision_recorded')->not->toContain('performance.pip.opened')->not->toContain('performance.pip.completed')
-        ->and(config('peopleos.enterprise.webhook_redacted_context'))->toContain('from');
+    expect(config('humiq.enterprise.webhook_events'))->not->toContain('performance.calibration.decision_recorded')->not->toContain('performance.pip.opened')->not->toContain('performance.pip.completed')
+        ->and(config('humiq.enterprise.webhook_redacted_context'))->toContain('from');
 });
 
 it('pins template versions and never deletes history in performance models', function () {

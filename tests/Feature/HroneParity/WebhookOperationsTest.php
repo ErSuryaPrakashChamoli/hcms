@@ -34,7 +34,7 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->travelTo('2026-10-29 10:00:00');
-    Storage::fake(config('peopleos.documents.disk', 'local'));
+    Storage::fake(config('humiq.documents.disk', 'local'));
     $this->tenant = provisionTenant('Alpha');
     $this->admin = tenantUser($this->tenant, ['*']);
     actAsTenant($this->tenant);
@@ -66,7 +66,7 @@ it('times every attempt and keeps it, with the last duration on the delivery', f
         ->and(WebhookDeliveryActions::history($delivery->fresh())[0])->toContain('#1')->toContain('HTTP 500');
 
     // Without a rotation, one signature only (as before).
-    Http::assertSent(fn (ClientRequest $r) => $r->hasHeader('X-PeopleOS-Signature') && ! $r->hasHeader(Webhooks::PREVIOUS_SIGNATURE_HEADER));
+    Http::assertSent(fn (ClientRequest $r) => $r->hasHeader('X-HumIQ-Signature') && ! $r->hasHeader(Webhooks::PREVIOUS_SIGNATURE_HEADER));
     actAsTenant(null);
 });
 
@@ -91,9 +91,9 @@ it('rotates a secret with a grace period: both secrets sign until it ends, then 
     $delivery = sv26Delivery($endpoint);
     $webhooks->deliverDue();
     Http::assertSent(function (ClientRequest $r) use ($new) {
-        $ts = $r->header('X-PeopleOS-Timestamp')[0];
+        $ts = $r->header('X-HumIQ-Timestamp')[0];
 
-        return Webhooks::verify($new, $ts, $r->body(), $r->header('X-PeopleOS-Signature')[0])
+        return Webhooks::verify($new, $ts, $r->body(), $r->header('X-HumIQ-Signature')[0])
             && Webhooks::verify('old-secret', $ts, $r->body(), $r->header(Webhooks::PREVIOUS_SIGNATURE_HEADER)[0]);
     });
     expect(WebhookDeliveryAttempt::query()->where('webhook_delivery_id', $delivery->id)->sole()->signed_with_previous)->toBeTrue();
@@ -101,7 +101,7 @@ it('rotates a secret with a grace period: both secrets sign until it ends, then 
     // The rotation is one audited event; the secret is masked and the previous one never enters the trail.
     $event = AuditEvent::query()->withoutTenancy()->where('tenant_id', $this->tenant->id)->where('action', AuditAction::SigningSecretRotated)->sole();
     expect($event->reason)->toBe('Receiver moved to a vault')->and($event->fieldChanges->pluck('field')->all())->not->toContain('previous_secret')
-        ->and($event->fieldChanges->firstWhere('field', 'secret')->after)->toBe(config('peopleos.audit.mask'));
+        ->and($event->fieldChanges->firstWhere('field', 'secret')->after)->toBe(config('humiq.audit.mask'));
     $all = json_encode(AuditEventChange::query()->get(['before', 'after']));
     expect($all)->not->toContain($new)->and($all)->not->toContain('old-secret');
 
@@ -153,12 +153,12 @@ it('sends a sample of any event as a test (never real data), and the ping as bef
     Http::fake(['https://erp.example.test/*' => Http::response('ok', 200)]);
     $webhooks = app(Webhooks::class);
     $ping = $webhooks->sendTest($this->endpoint);
-    expect($ping->status)->toBe('delivered')->and($ping->event)->toBe('ping')->and($ping->payload['data'])->toBe(['message' => 'PeopleOS webhook test']);
+    expect($ping->status)->toBe('delivered')->and($ping->event)->toBe('ping')->and($ping->payload['data'])->toBe(['message' => 'HumIQ webhook test']);
 
     $sample = $webhooks->sendTest($this->endpoint, 'employee.joined');
     expect($sample->payload['test'])->toBeTrue()->and($sample->payload['event'])->toBe('employee.joined')
         ->and($sample->payload['data'])->toMatchArray(['employee_id' => 0, 'employee_code' => 'SAMPLE-0001', 'to' => 'active', 'sample' => true]);
-    foreach (config('peopleos.enterprise.webhook_events') as $event) {
+    foreach (config('humiq.enterprise.webhook_events') as $event) {
         expect(WebhookSamples::data($event)['sample'])->toBeTrue();
     }
     expect(fn () => $webhooks->sendTest($this->endpoint, 'made.up'))->toThrow(RuntimeException::class, 'Unknown webhook event');

@@ -63,7 +63,7 @@ class LetterSignatoryResource extends Resource
                     ->viewData(fn (?LetterSignatory $record) => ['image' => $record?->signatureImage()]),
                 FileUpload::make('signature_upload')->label(fn (?LetterSignatory $record) => filled($record?->signature_path) ? 'Replace the signature' : 'Signature')
                     ->image()->acceptedFileTypes(['image/png', 'image/jpeg'])->maxSize(1024)
-                    ->disk(fn () => config('peopleos.documents.disk'))->directory(fn () => Letters::directory('signatures'))->visibility('private')
+                    ->disk(fn () => config('humiq.documents.disk'))->directory(fn () => Letters::directory('signatures'))->visibility('private')
                     ->rule(fn () => function (string $attribute, mixed $value, Closure $fail): void {
                         $size = $value instanceof TemporaryUploadedFile ? @getimagesize((string) $value->getRealPath()) : false;
                         if ($value instanceof TemporaryUploadedFile && ($size === false || ! in_array($size['mime'], ['image/png', 'image/jpeg'], true))) {
@@ -100,12 +100,12 @@ class LetterSignatoryResource extends Resource
         unset($data['signature_upload']);
         [$oldDisk, $oldPath] = [$record->signature_disk, $record->signature_path];
         if (filled($upload)) {
-            $data['signature_disk'] = config('peopleos.documents.disk');
+            $data['signature_disk'] = config('humiq.documents.disk');
             $data['signature_path'] = $upload;
         }
         $record->withAuditReason($reason)->fill($data)->save();
         if (filled($upload) && filled($oldPath) && $oldPath !== $upload) {
-            Storage::disk($oldDisk ?: config('peopleos.documents.disk'))->delete($oldPath);
+            Storage::disk($oldDisk ?: config('humiq.documents.disk'))->delete($oldPath);
         }
 
         return $record;

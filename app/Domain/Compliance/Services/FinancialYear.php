@@ -12,7 +12,7 @@ final class FinancialYear
 
     public static function make(): self
     {
-        return new self((int) config('peopleos.compliance.financial_year_start_month', 4));
+        return new self((int) config('humiq.compliance.financial_year_start_month', 4));
     }
 
     /** "2025-26" for any date in that FY. */

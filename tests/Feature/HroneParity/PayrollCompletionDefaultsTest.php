@@ -71,7 +71,7 @@ it('computes the same run, bank file and engine version before and after every d
     // Every new organisation setting at its default, written as a tenant setting.
     foreach (['payroll.claims.one_open_per_component' => false, 'payroll.claims.not_above_bills' => false, 'payroll.claims.reminder_task' => 'off', 'payroll.variable.task_day' => 0,
         'compensation.self_service.show_variable_plan' => false, 'payroll.pay_modes' => ['online_transfer'], 'payroll.bank.show_ifsc_branch' => true] as $key => $value) {
-        expect(config('peopleos.settings')[$key])->toBe($value);
+        expect(config('humiq.settings')[$key])->toBe($value);
         app(SettingsRepository::class)->set($key, $value, 'Defaults written out');
     }
     // A structure version naming its CTC mode and balancing component (SPECIAL already balances to CTC, last).

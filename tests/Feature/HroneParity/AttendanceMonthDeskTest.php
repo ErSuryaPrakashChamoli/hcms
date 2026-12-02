@@ -123,9 +123,9 @@ it('keeps today\'s behaviour while month close is off: nothing is closed, nothin
     // Even a closed row left behind has no effect while the setting is off.
     AttendanceMonthClose::create(['company_id' => $this->company->id, 'year' => 2026, 'month' => 10, 'start_date' => '2026-10-01', 'end_date' => '2026-10-31', 'status' => 'closed']);
 
-    expect(config('peopleos.settings')['attendance.month_close.enabled'])->toBeFalse()
-        ->and(config('peopleos.settings')['attendance.close_requires_no_pending'])->toBeTrue()
-        ->and(config('peopleos.settings')['attendance.bulk_apply_leave'])->toBeFalse()
+    expect(config('humiq.settings')['attendance.month_close.enabled'])->toBeFalse()
+        ->and(config('humiq.settings')['attendance.close_requires_no_pending'])->toBeTrue()
+        ->and(config('humiq.settings')['attendance.bulk_apply_leave'])->toBeFalse()
         ->and($this->closes->closedDates($this->asha, '2026-10-01', '2026-10-31'))->toBe([])
         ->and($this->closes->isClosed($this->company->id, 2026, 10))->toBeFalse()
         ->and(app(AttendancePeriodState::class)->closingInUse())->toBeFalse()

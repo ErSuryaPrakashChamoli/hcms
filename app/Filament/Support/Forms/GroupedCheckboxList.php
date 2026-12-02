@@ -22,7 +22,7 @@ use function Filament\Support\generate_icon_html;
  * It is the same field as CheckboxList — the same state, validation, relationship saving and wire:model binding, and
  * the same option markup the wizard's Review reads (which lists the ticked options one line per section through
  * data-pos-review-group). Every option is shown: one that no group names lands in "Other", so nothing can stay
- * ticked out of sight. Behaviour lives in posGroupedChecks (resources/js/peopleos.js); styles in theme.css §T.
+ * ticked out of sight. Behaviour lives in posGroupedChecks (resources/js/humiq.js); styles in theme.css §T.
  */
 class GroupedCheckboxList extends CheckboxList
 {

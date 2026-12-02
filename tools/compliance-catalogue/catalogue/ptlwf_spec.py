@@ -67,7 +67,7 @@ PT = {
              'deducted monthly and deposited by the last day of the next month (r.14(3)); annual return PSDT-6 by 31 August', 'PSDT-6 (annual return); PSDT-8 (challan)', 'LEGAL_REVIEW_REQUIRED', 'Monthly deduction and deposit; annual return',
              note='Punjab levies a State Development Tax of ₹200 a month in place of professional tax, only on employees whose taxable income exceeds the income-tax exemption limit.',
              sources=[('Punjab State Development Tax Act, 2018', 'https://psdt.punjab.gov.in/docs/Punjab_State_Development_Tax_2018.pdf'), ('PSDT First Amendment Rules, 2022', 'https://psdt.punjab.gov.in/docs/PSDT_FirstAmendmentRules_2022.pdf')],
-             legal_review='How the income-tax exemption-limit test works under the new regime and the Income-tax Act, 2025 needs review. PeopleOS has no Punjab rule version.'),
+             legal_review='How the income-tax exemption-limit test works under the new regime and the Income-tax Act, 2025 needs review. HumIQ has no Punjab rule version.'),
     'AS': pt('Assam Professions, Trades, Callings and Employments Taxation Act, 1947 and Rules', 'monthly', {'months_after': 1, 'day': 'end'},
              'Form III with the tax paid, on or before the last day of the next month (r.12(1)–(2)); quarterly, half-yearly or annual returns only with permission (r.12(3))', 'Form III; challans VII-C / VII-CC', _P, 'Monthly',
              note='From 2 Apr 2025: nil up to ₹15,000; ₹180 to ₹24,999; ₹208 above.',
@@ -116,7 +116,7 @@ PT = {
              legal_review='The rates are statutory maximums; each council\'s adopted rates are not confirmed.'),
     'OD': pt('Odisha State Tax on Professions, Trades, Callings and Employments Act, 2000 (repealed from 1 Apr 2026 by Ordinance 02 of 2026)', 'monthly', None,
              'deducted monthly; annual Form V return within three months after the year end (for FY 2025-26, by 30 June 2026)', 'Form V (annual)', 'LEGAL_REVIEW_REQUIRED', 'Monthly deduction, annual return',
-             note='Repealed from 1 April 2026, with earlier liabilities saved. PeopleOS has no Odisha PT rule version, so the statement is empty and says so.',
+             note='Repealed from 1 April 2026, with earlier liabilities saved. HumIQ has no Odisha PT rule version, so the statement is empty and says so.',
              sources=[('Odisha Ordinance 02 of 2026 (Gazette Ext. No. 1496)', 'https://finance.odisha.gov.in/sites/default/files/2026-04/1496-LAW%20DEPTT..pdf'), ('Odisha Commercial Tax — professional tax', 'https://odishatax.gov.in/professional_tax.php?lang=en')],
              legal_review='The repeal is official (Ordinance 02 of 2026). No Repeal Act, assent or Act number was found (official listing read 27-10-2026); without one the Ordinance lapses about 3 November 2026 (calculated) and the 2000 Act revives.', effective_to='2026-03-31'),
     'CG': none('Chhattisgarh Vritti Kar Adhiniyam, 1995', 'The Act exists but every person has been exempt since 1 Apr 2011 (notification F-10/22/2011/CT/V(22)); read from a scan on a non-government host.', _PART),
@@ -137,7 +137,7 @@ SEC = 'SECONDARY_SOURCE_ONLY'
 REVIEW = 'LEGAL_REVIEW_REQUIRED'
 LV = '2026-10-27'
 JAN31 = {'months_after': 1, 'day': 'end'}
-CEIL = 'PeopleOS does not hold the state\'s managerial and supervisory exclusions (wage ceilings differ by state): check who is excluded before relying on the statement.'
+CEIL = 'HumIQ does not hold the state\'s managerial and supervisory exclusions (wage ceilings differ by state): check who is excluded before relying on the statement.'
 
 def lwfx(act, employee, employer, frequency, basis, due, due_text, confidence, frequency_text, sources, notes=(), legal_review=None, form='Contribution to the state labour welfare board'):
     d = lwf(act, employee, employer, frequency, basis, due, due_text, confidence, frequency_text, form=form)
@@ -154,7 +154,7 @@ LWF = {
                'employees on the register on 31 December; deducted from December wages; paid online by 15 January', P, 'Annual (calendar year)',
                [('KLWB press note of 05-12-2025 with the gazette copy of Act 05 of 2025', 'https://klwb.karnataka.gov.in/uploads/Contribution%202025%20Press%20Note%20&%20Gazette%20Copy_1765191206.pdf'), ('Karnataka LWF Act, 1965 consolidated to Act 05 of 2026 (Department of Parliamentary Affairs and Legislation)', 'https://dpal.karnataka.gov.in/uploads/media_to_upload1771238983.pdf')],
                notes=['Rate history (s.7A(2) footnotes): ₹6 / ₹12 from 8 Feb 2011; ₹20 / ₹40 from 6 Apr 2017; ₹50 / ₹100 from 10 Jan 2025. December wages only; paid by 15 January, online from 7 Jan 2026.',
-                      'Covers factories, motor omnibus services, plantations and workshops, and any other establishment employing ten or more persons from 7 Jan 2026 (Act 05 of 2026; more than fifty before). PeopleOS does not test this threshold.',
+                      'Covers factories, motor omnibus services, plantations and workshops, and any other establishment employing ten or more persons from 7 Jan 2026 (Act 05 of 2026; more than fifty before). HumIQ does not test this threshold.',
                       'The rule pack\'s Karnataka v2 (₹50 / ₹100 from 10 Jan 2025) is prepared for review and not in force; payroll still uses v1 (₹20 / ₹40).']),
     'TN': lwfx('Tamil Nadu Labour Welfare Fund Act, 1972 s.15 (amended 2021); TN LWF Rules, 1973 r.11-A, r.12; G.O.(Ms) 161 of 2 Dec 2022', '₹20', '₹40 (Government ₹20)', 'yearly', 'calendar', JAN31,
                'year ending December, paid by 31 January (Form A); the board\'s copy of r.12 says June wages, paid before 31 July — sources conflict', 'CONFLICTING_SOURCES', 'Annual',
@@ -194,7 +194,7 @@ LWF = {
     'MP': lwfx('Madhya Pradesh Shram Kalyan Nidhi Adhiniyam, 1982 s.9; Rules, 1984', '₹10', '₹50 (at least ₹2,500 a half-year below 50 employees)', 'half_yearly', 'calendar', HALF,
                'paid before 15 July and 15 January (s.9(3)), online', PART, 'Half-yearly (June, December)',
                [('MP Shram Kalyan Mandal portal — rate master', 'https://shramkalyanmandal.mp.gov.in/SKM/')],
-               notes=['Rates from the January 2026 half-year. PeopleOS has no employer minimum: the ₹2,500 floor is not computed.'], legal_review='The notification of 28-01-2026 was not read; the employer minimum\'s legal wording is not confirmed.'),
+               notes=['Rates from the January 2026 half-year. HumIQ has no employer minimum: the ₹2,500 floor is not computed.'], legal_review='The notification of 28-01-2026 was not read; the employer minimum\'s legal wording is not confirmed.'),
     'PB': lwfx('Punjab Labour Welfare Fund Act, 1965 s.9-A (Punjab Acts 18 of 2006 and 32 of 2014)', '₹5 a month', '₹20 a month', 'half_yearly', 'financial', HALF,
                'deducted monthly; paid by 15 October (April–September) and 15 April (October–March)', REVIEW, 'Deducted monthly, paid half-yearly',
                [('Punjab Labour Welfare Fund Act, 1965 (Labour Department)', 'https://pblabour.gov.in/pbLabourStaticSiteAdmin/uploads/5c6efb8f-d1d8-465a-b017-0064a1b1b5ad_the_punjab_labour_welfare_fund_act_1965.pdf'), ('Bill 15-PLA-2025 as passed (₹10 / ₹40)', 'https://punjabassembly.gov.in/images/docs/AssemblyFiles/16/179/20250710/Documents/15%20PLA%20passed%20Bill%202025.pdf')],

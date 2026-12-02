@@ -114,7 +114,7 @@ class ImprovementPlanResource extends Resource
                 TextColumn::make('objectives')->label('Objectives')->state(fn (ImprovementPlan $record) => count($record->objectives ?? [])),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'active', 'extended' => 'warning', 'completed' => 'success', 'unsuccessful' => 'danger', 'pending_approval', 'pending_outcome' => 'info', default => 'gray'
-                })->formatStateUsing(fn (string $state) => config("peopleos.performance.pip_statuses.{$state}", $state)),
+                })->formatStateUsing(fn (string $state) => config("humiq.performance.pip_statuses.{$state}", $state)),
                 TextColumn::make('pending_checkpoints_count')->label('Open checkpoints')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('outcome')->limit(60)->placeholder('—')->wrap(),
                 // HROne parity GO-1 (§27.5.1 #5, #6): request and approval facts and the approval trail, for performance HR.
@@ -129,7 +129,7 @@ class ImprovementPlanResource extends Resource
             ])
             ->defaultSort('id', 'desc')
             ->filters([
-                SelectFilter::make('status')->options(config('peopleos.performance.pip_statuses')),
+                SelectFilter::make('status')->options(config('humiq.performance.pip_statuses')),
                 // HROne parity GO-1 (§27.5.1 #3, §27.5.2 #2): evaluation status and the request / approval / end date ranges,
                 // with the WO-2 employee filters — for performance HR only (the manager's and employee's lists are as before).
                 ...PerformanceRegisters::hrOnly([
@@ -160,7 +160,7 @@ class ImprovementPlanResource extends Resource
                     ->action(fn (ImprovementPlan $record, array $data) => PerformanceActions::run(fn () => app(ImprovementPlans::class)->reject($record, $data['note'], auth()->user()), 'Plan rejected')),
                 Action::make('approveOutcome')->label('Approve outcome')->icon('heroicon-m-check-badge')->color('success')
                     ->visible(fn (ImprovementPlan $record) => $record->status === 'pending_outcome' && app(ImprovementPlans::class)->mayDecide(auth()->user(), $record))
-                    ->modalDescription(fn (ImprovementPlan $record) => 'Outcome: '.config("peopleos.performance.pip_statuses.{$record->requested_outcome}", $record->requested_outcome).'.')
+                    ->modalDescription(fn (ImprovementPlan $record) => 'Outcome: '.config("humiq.performance.pip_statuses.{$record->requested_outcome}", $record->requested_outcome).'.')
                     ->schema([Textarea::make('note')->maxLength(500)])
                     ->action(fn (ImprovementPlan $record, array $data) => PerformanceActions::run(fn () => app(ImprovementPlans::class)->approveEvaluation($record, $data['note'] ?? null, auth()->user()), 'Outcome recorded')),
                 Action::make('sendBackOutcome')->label('Send back outcome')->icon('heroicon-m-arrow-uturn-left')->color('danger')
@@ -171,8 +171,8 @@ class ImprovementPlanResource extends Resource
                     ->visible(fn (ImprovementPlan $record) => ($record->isOpen() || in_array($record->status, ['completed', 'unsuccessful'], true)) && auth()->user()->can('update', $record) && $record->checkpoints()->where('status', 'pending')->exists())
                     ->schema(fn (ImprovementPlan $record) => [
                         Select::make('checkpoint_id')->label('Checkpoint')->required()->options($record->checkpoints()->where('status', 'pending')->when(! $record->isOpen(), fn ($q) => $q->where('kind', 'close'))->get()
-                            ->mapWithKeys(fn ($c) => [$c->id => $c->due_date->toDateString().' · '.$c->title.($c->kind !== 'checkpoint' ? ' ('.config("peopleos.performance.checkpoint_kinds.{$c->kind}", $c->kind).($c->owner ? ', '.$c->owner : '').')' : '')])->all()),
-                        Select::make('status')->options(collect(config('peopleos.performance.checkpoint_statuses'))->except('pending')->all())->required(),
+                            ->mapWithKeys(fn ($c) => [$c->id => $c->due_date->toDateString().' · '.$c->title.($c->kind !== 'checkpoint' ? ' ('.config("humiq.performance.checkpoint_kinds.{$c->kind}", $c->kind).($c->owner ? ', '.$c->owner : '').')' : '')])->all()),
+                        Select::make('status')->options(collect(config('humiq.performance.checkpoint_statuses'))->except('pending')->all())->required(),
                         Textarea::make('outcome')->required()->maxLength(1000),
                     ])
                     ->action(fn (ImprovementPlan $record, array $data) => PerformanceActions::run(fn () => app(ImprovementPlans::class)->reviewCheckpoint($record->checkpoints()->findOrFail($data['checkpoint_id']), $data['status'], $data['outcome'], auth()->user()), 'Checkpoint reviewed')),
@@ -182,7 +182,7 @@ class ImprovementPlanResource extends Resource
                     ->action(fn (ImprovementPlan $record, array $data) => PerformanceActions::run(fn () => app(ImprovementPlans::class)->extend($record, $data['end_date'], $data['reason'], auth()->user()), 'Plan extended')),
                 Action::make('close')->label('Close')->icon('heroicon-m-check-circle')->color('success')
                     ->visible(fn (ImprovementPlan $record) => $record->isOpen() && auth()->user()->can('update', $record))
-                    ->schema([Select::make('status')->options(collect(config('peopleos.performance.pip_statuses'))->only(['completed', 'unsuccessful', 'cancelled'])->all())->required(), Textarea::make('outcome')->required()->maxLength(1000)])
+                    ->schema([Select::make('status')->options(collect(config('humiq.performance.pip_statuses'))->only(['completed', 'unsuccessful', 'cancelled'])->all())->required(), Textarea::make('outcome')->required()->maxLength(1000)])
                     ->action(fn (ImprovementPlan $record, array $data) => PerformanceActions::run(fn () => app(ImprovementPlans::class)->close($record, $data['status'], $data['outcome'], auth()->user()), 'Outcome recorded')),
                 Action::make('closeOut')->label('Close plan')->icon('heroicon-m-lock-closed')->color('gray')
                     ->visible(fn (ImprovementPlan $record) => in_array($record->status, ['completed', 'unsuccessful'], true) && auth()->user()->can('update', $record))

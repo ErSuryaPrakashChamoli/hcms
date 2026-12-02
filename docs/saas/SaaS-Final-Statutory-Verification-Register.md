@@ -9,13 +9,13 @@ data: `evidence/SaaS-11-statutory-rules.json`.
 > **0 of 24 rule versions are verified; 5 regulatory notices are open; no specialist is engaged.** No rule is labelled
 > verified. In production the verified-rules gate refuses to finalise payroll or export a return that uses an unverified
 > rule, or a rule with an open notice. Since 11 October 2026 it also refuses payroll in a jurisdiction for which
-> PeopleOS holds no rule at all.
+> HumIQ holds no rule at all.
 
 ## 1. Launch-market coverage
 
 The intended markets are India, the USA, the UK, the EU and the UAE.
 
-| Market | Payroll statutory rules in PeopleOS | Payroll in production today | What is needed |
+| Market | Payroll statutory rules in HumIQ | Payroll in production today | What is needed |
 |---|---|---|---|
 | India | 23 rule versions (EPF, ESI, PT for 9 states, LWF for 7 states, TDS, gratuity), all unverified | **Blocked** by the verified-rules gate | Specialist verification per rule; gratuity decision (§3) |
 | UAE | 1 rule (GPSSA pension for UAE nationals), unverified | **Blocked** by the verified-rules gate | Specialist verification; confirmation that no other UAE payroll statute applies to the launch scope |
@@ -79,8 +79,8 @@ The columns follow the programme's requirements:
     gratuity line; operators can add only manual lines.
   - A payroll classification labelled "Gratuity provision" is a tenants' component label, not a calculation.
 - **Whether it is mandatory for launch is undecided** (owner, with the specialist). The stored rule cites the Payment
-  of Gratuity Act 1972; whether and how it applies to the launch customers is for the specialist. Whether PeopleOS must
-  compute it, or the customer settles it outside PeopleOS with a manual settlement line, is a scope and product
+  of Gratuity Act 1972; whether and how it applies to the launch customers is for the specialist. Whether HumIQ must
+  compute it, or the customer settles it outside HumIQ with a manual settlement line, is a scope and product
   decision. Engineering does not decide it.
 - **If required:** the sequence in the owner action register (O-12) applies. The specialist approves a specification
   first, implementation follows it, the specialist verifies, and it stays behind the verified-rules gate. **If

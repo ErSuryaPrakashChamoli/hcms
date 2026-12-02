@@ -5,7 +5,7 @@
 @if ($h['payroll'] ?? null)
     @php
         $run = $h['payroll']['run'];
-        $stages = config('peopleos.payroll.run_statuses', []);
+        $stages = config('humiq.payroll.run_statuses', []);
         $at = $run ? array_search($run['stage'] ?? '', array_keys($stages), true) : false;
         $last = count($stages) - 1;
         $tone = ['draft' => 'neutral', 'calculated' => 'info', 'validated' => 'info', 'approved' => 'info', 'finalized' => 'success', 'paid' => 'success'][$run['stage'] ?? ''] ?? 'neutral';

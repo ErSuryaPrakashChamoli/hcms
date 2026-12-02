@@ -211,8 +211,8 @@ it('backfills registrations, profiles and assignments from the legacy company pr
     CompanyStatutoryProfile::query()->where('company_id', $this->company->id)->update(['pf_establishment_code' => 'KABNG0000001000', 'tan' => 'BLRD00000A', 'esi_code' => '53000111110001001', 'lwf_applicable' => true, 'lwf_state' => 'MH']);
     $employee = salariedEmployee(600000);
 
-    $this->artisan('peopleos:legal-entities:backfill', ['--tenant' => $this->tenant->slug])->assertSuccessful();
-    $this->artisan('peopleos:legal-entities:backfill', ['--tenant' => $this->tenant->slug])->assertSuccessful();
+    $this->artisan('humiq:legal-entities:backfill', ['--tenant' => $this->tenant->slug])->assertSuccessful();
+    $this->artisan('humiq:legal-entities:backfill', ['--tenant' => $this->tenant->slug])->assertSuccessful();
 
     expect(StatutoryRegistration::query()->pluck('registration_type')->sort()->values()->all())->toBe(['epf_establishment_code', 'esic_employer_code', 'tan'])
         ->and(EstablishmentStatutoryProfile::query()->where('establishment_id', $this->ka->id)->count())->toBe(5)

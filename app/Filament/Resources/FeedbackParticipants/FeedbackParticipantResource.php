@@ -71,9 +71,9 @@ class FeedbackParticipantResource extends Resource
                 TextColumn::make('round.name')->label('Round')->wrap(),
                 TextColumn::make('employee.person.full_name')->label('Employee'),
                 TextColumn::make('round.window_closes_on')->label('Window closes')->date(),
-                TextColumn::make('nomination_status')->label('Nominations')->badge()->formatStateUsing(fn (string $state) => config("peopleos.performance.feedback_360.participant_statuses.{$state}", $state)),
+                TextColumn::make('nomination_status')->label('Nominations')->badge()->formatStateUsing(fn (string $state) => config("humiq.performance.feedback_360.participant_statuses.{$state}", $state)),
                 TextColumn::make('answered')->label('Answered / asked')->state(fn (FeedbackParticipant $record) => Feedback360Actions::statusText($record))->wrap(),
-                TextColumn::make('round.status')->label('Round')->badge()->formatStateUsing(fn (string $state) => config("peopleos.performance.feedback_360.round_statuses.{$state}", $state)),
+                TextColumn::make('round.status')->label('Round')->badge()->formatStateUsing(fn (string $state) => config("humiq.performance.feedback_360.round_statuses.{$state}", $state)),
             ])
             ->defaultSort('id', 'desc')
             ->recordActions(Feedback360Actions::forParticipant());

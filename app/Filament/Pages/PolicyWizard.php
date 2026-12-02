@@ -33,7 +33,7 @@ use Livewire\Attributes\Url;
 /**
  * HROne setup parity: draft, change and publish any policy as a step-by-step wizard, the way HROne's policy screens
  * work (Policy → the policy's own sections → Applicability → Advance applicability → Review). The steps after "Policy"
- * come from the policy type's questions (config peopleos.policies.types, one step per section), so every policy type
+ * come from the policy type's questions (config humiq.policies.types, one step per section), so every policy type
  * gets the wizard. Saving goes through PolicySetup: one audited transaction for the policy, its draft version, its
  * applicability rules and, when asked, publishing.
  */
@@ -90,7 +90,7 @@ class PolicyWizard extends Page implements HasSchemas
             unset($state['advanced_rules']);
         } else {
             abort_unless(auth()->user()->can('policy.create'), 403);
-            $this->type = array_key_exists((string) $this->type, (array) config('peopleos.policies.types')) ? $this->type : null;
+            $this->type = array_key_exists((string) $this->type, (array) config('humiq.policies.types')) ? $this->type : null;
             $state = ['type' => $this->type, 'status' => ActiveStatus::Active->value, 'settings' => [], 'applies_to' => 'everyone', 'applicability' => [],
                 'employees' => [], 'effective_from' => now()->toDateString(), 'rules_until' => null];
         }
@@ -104,7 +104,7 @@ class PolicyWizard extends Page implements HasSchemas
         if ($policy = $this->policy()) {
             return $policy->name;
         }
-        $type = config('peopleos.policies.types.'.($this->data['type'] ?? $this->type).'.label');
+        $type = config('humiq.policies.types.'.($this->data['type'] ?? $this->type).'.label');
 
         return $type ? "New {$type}" : 'New policy';
     }
@@ -190,7 +190,7 @@ class PolicyWizard extends Page implements HasSchemas
     public function review(): array
     {
         $type = (string) ($this->data['type'] ?? '');
-        $fields = (array) config('peopleos.rules.fields');
+        $fields = (array) config('humiq.rules.fields');
         $applicability = $this->advancedRules ? [['Applies to', 'Set by the policy\'s assignment rules (rule editor)']] : [];
         if (! $this->advancedRules) {
             $appliesTo = (string) ($this->data['applies_to'] ?? 'everyone');
@@ -210,7 +210,7 @@ class PolicyWizard extends Page implements HasSchemas
 
         return [
             'policy' => [
-                ['Kind', (string) config("peopleos.policies.types.{$type}.label", $type)],
+                ['Kind', (string) config("humiq.policies.types.{$type}.label", $type)],
                 ['Name', (string) ($this->data['name'] ?? '')],
                 ['Code', (string) ($this->data['code'] ?? '')],
                 ['Status', (($s = $this->data['status'] ?? null) instanceof ActiveStatus ? $s : ActiveStatus::tryFrom((string) $s))?->getLabel() ?? '—'],
@@ -287,7 +287,7 @@ class PolicyWizard extends Page implements HasSchemas
     private function definitions(): array
     {
         $type = (string) ($this->data['type'] ?? $this->type ?? '');
-        $known = array_key_exists($type, (array) config('peopleos.policies.types'));
+        $known = array_key_exists($type, (array) config('humiq.policies.types'));
 
         return [
             ['key' => 'policy', 'label' => 'Policy', 'help' => 'Name the policy and say what it is for.', 'components' => $this->policyStep()],
@@ -307,7 +307,7 @@ class PolicyWizard extends Page implements HasSchemas
 
         return [
             Select::make('type')->label('Kind of policy')->required()->native(false)->searchable()->live()
-                ->options(collect((array) config('peopleos.policies.types'))->map(fn (array $t) => $t['label'])->sort()->all())
+                ->options(collect((array) config('humiq.policies.types'))->map(fn (array $t) => $t['label'])->sort()->all())
                 ->disabled(! $new)->dehydrated()->columnSpanFull(),
             TextInput::make('name')->label('Policy name')->required()->maxLength(255)->live(onBlur: true)
                 ->afterStateUpdated(fn (?string $state, Set $set, Get $get) => $new && blank($get('code')) ? $set('code', Str::upper(Str::slug(Str::limit((string) $state, 30, ''), '_'))) : null),
@@ -324,7 +324,7 @@ class PolicyWizard extends Page implements HasSchemas
         if ($this->advancedRules) {
             return [];
         }
-        $fields = (array) config('peopleos.rules.fields');
+        $fields = (array) config('humiq.rules.fields');
         $selects = array_map(fn (string $field) => Select::make("applicability.{$field}")->label($fields[$field]['label'] ?? $field)
             ->multiple()->searchable()->options(fn () => RuleConditionsSchema::optionsFor($field))
             ->visible(fn (Get $get) => $get('applies_to') === 'groups'), PolicySetup::DIMENSIONS);

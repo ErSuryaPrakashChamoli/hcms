@@ -77,7 +77,7 @@ final class ProfileChanges
             return ['editable' => (bool) $this->settings->get('profile.self_edit.legal_identity', false), 'needs_approval' => true];
         }
         $stored = (array) $this->settings->get('profile.self_edit.sections', []);
-        $row = (array) ($stored[$section] ?? (config('peopleos.settings')['profile.self_edit.sections'][$section] ?? []));
+        $row = (array) ($stored[$section] ?? (config('humiq.settings')['profile.self_edit.sections'][$section] ?? []));
 
         return ['editable' => (bool) ($row['editable'] ?? false), 'needs_approval' => ProfileEditSections::alwaysApproval($section) || (bool) ($row['needs_approval'] ?? true)];
     }
@@ -406,7 +406,7 @@ final class ProfileChanges
         return $type;
     }
 
-    /** @return list<string> CA-4 linked fields (peopleos.documents.linked_fields) the operations change */
+    /** @return list<string> CA-4 linked fields (humiq.documents.linked_fields) the operations change */
     private function linkedFields(array $operations): array
     {
         $fields = [];

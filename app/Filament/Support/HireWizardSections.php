@@ -91,10 +91,10 @@ final class HireWizardSections
     public static function addresses(): Repeater
     {
         return Repeater::make('addresses')->label('Addresses')->defaultItems(0)->addActionLabel('Add an address')->columns(2)
-            ->itemLabel(fn (array $state) => config('peopleos.people.address_types.'.($state['type'] ?? ''), 'Address'))
+            ->itemLabel(fn (array $state) => config('humiq.people.address_types.'.($state['type'] ?? ''), 'Address'))
             ->rule(self::documentRule('address'))
             ->schema([
-                Select::make('type')->options(config('peopleos.people.address_types'))->required(),
+                Select::make('type')->options(config('humiq.people.address_types'))->required(),
                 TextInput::make('country_code')->required()->default('IN')->length(2),
                 TextInput::make('address_line_1')->required()->maxLength(255)->columnSpanFull(),
                 TextInput::make('address_line_2')->maxLength(255)->columnSpanFull(),
@@ -116,7 +116,7 @@ final class HireWizardSections
                     TextInput::make('name')->required()->maxLength(255),
                     Select::make('relation')->options(fn () => app(OptionLists::class)->options('family_relations'))->required(),
                     DatePicker::make('date_of_birth')->native(false),
-                    Select::make('gender')->options(config('peopleos.people.genders')),
+                    Select::make('gender')->options(config('humiq.people.genders')),
                     TextInput::make('phone')->tel()->maxLength(32),
                     TextInput::make('occupation')->maxLength(120),
                     TextInput::make('remarks')->maxLength(255),

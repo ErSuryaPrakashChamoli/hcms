@@ -70,7 +70,7 @@ it('keeps reward points off by default: no credits, no awards, no redemption, no
         ->and(fn () => $this->points->redeem($this->asha, 5, $this->hr))->toThrow(RuntimeException::class, 'switched off')
         ->and($this->points->redemptionRefusal())->toBe('Reward points are switched off.');
 
-    Artisan::call('peopleos:engage:credit-points', ['--tenant' => $this->tenant->slug]);
+    Artisan::call('humiq:engage:credit-points', ['--tenant' => $this->tenant->slug]);
     expect(Artisan::output())->toContain('reward points are off')->and(RewardPointEntry::query()->withoutGlobalScopes()->count())->toBe(0);
 
     $this->actingAs($this->asha->user);
@@ -111,8 +111,8 @@ it('checks the reward points policy before it is published', function () {
     app(Policies::class)->draft($bad, ['credit_cycle' => 'monthly', 'points_per_cycle' => -5]);
     expect(fn () => app(Policies::class)->publish($bad))->toThrow(ConfigurationException::class, 'cannot be negative');
 
-    expect(config('peopleos_setup.modules.engage.policy_types'))->toContain('reward_points')
-        ->and(collect(config('peopleos.policies.types.reward_points.fields'))->where('type', 'section')->pluck('label')->all())->toBe(['Basic', 'Reward points', 'Eligibility']);
+    expect(config('humiq_setup.modules.engage.policy_types'))->toContain('reward_points')
+        ->and(collect(config('humiq.policies.types.reward_points.fields'))->where('type', 'section')->pluck('label')->all())->toBe(['Basic', 'Reward points', 'Eligibility']);
 });
 
 it('credits each employee of the policy once per cycle from the budget, with eligibility rows, and only what the budget covers', function () {
@@ -134,10 +134,10 @@ it('credits each employee of the policy once per cycle from the budget, with eli
 
     // A deposit lets the next run credit whoever was waiting; the run is idempotent.
     $this->points->deposit(1000, $this->hr);
-    Artisan::call('peopleos:engage:credit-points', ['--tenant' => $this->tenant->slug]);
+    Artisan::call('humiq:engage:credit-points', ['--tenant' => $this->tenant->slug]);
     expect(Artisan::output())->toContain('2 employee(s) credited 200 point(s)')
         ->and($this->points->givingBalance($this->asha))->toBe(100)->and($this->points->givingBalance($this->ravi))->toBe(100);
-    Artisan::call('peopleos:engage:credit-points', ['--tenant' => $this->tenant->slug]);
+    Artisan::call('humiq:engage:credit-points', ['--tenant' => $this->tenant->slug]);
     expect(Artisan::output())->toContain('0 employee(s) credited')
         ->and(RewardPointEntry::query()->withoutGlobalScopes()->where('kind', 'credit')->where('employee_id', $this->asha->id)->pluck('cycle_key')->all())->toBe(['2026-10'])
         // deposits = budget + points to give + points received + redeemed + expired

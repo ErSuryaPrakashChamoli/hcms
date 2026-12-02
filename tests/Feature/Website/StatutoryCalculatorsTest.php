@@ -171,8 +171,8 @@ it('offers each state\'s minimum wage, or a table set on the page', function () 
     expect(array_keys($own))->toBe(['KA', 'MH'])
         ->and($own['KA'])->toMatchArray(['name' => 'Karnataka', 'unskilled' => 15000.4, 'semi_skilled' => null, 'skilled' => 17000, 'from' => '2026-10-01', 'source' => 'https://example.gov.in/n.pdf'])
         ->and($own['MH'])->toMatchArray(['unskilled' => null, 'from' => null, 'source' => null])
-        // The PeopleOS table unless the block says otherwise.
-        ->and(MinimumWages::forBlock(['wages' => 'peopleos', 'minimum_wages' => [['state' => 'KA']]]))->toBe($table);
+        // The HumIQ table unless the block says otherwise.
+        ->and(MinimumWages::forBlock(['wages' => 'humiq', 'minimum_wages' => [['state' => 'KA']]]))->toBe($table);
 });
 
 it('adds the new tools to a site saved before them, with their menu links and Free tools tiles', function () {

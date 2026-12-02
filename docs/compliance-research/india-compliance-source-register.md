@@ -41,7 +41,7 @@ thresholds below). `2026-10-27b` has one more entry, Telangana's integrated regi
 | Thresholds: primary / partial / secondary / legal review | 0 / 35 / 15 / 0 | 17 / 25 / 8 / 12 |
 
 A primary label means the source text was read; it does not mean the obligation is legally settled or that the
-PeopleOS layout matches the printed form. Entries with an open legal review are never "legal source verified".
+HumIQ layout matches the printed form. Entries with an open legal review are never "legal source verified".
 
 Two classification errors in `2026-10-27a`, corrected in `2026-10-27b`:
 - **26 entries labelled "secondary source only" cited no source at all.** With nothing cited, the honest label is
@@ -190,7 +190,7 @@ See `statutory-rule-change-register.md` §1 for each version's label, source and
 | NL | Partial | [Nagaland Taxes — PT public notice](https://nagalandtax.nic.in/docs/P_TAX_Public_Notice.pdf) |  |
 | OD | Legal review | [Odisha Ordinance 02 of 2026 (Gazette Ext. No. 1496)](https://finance.odisha.gov.in/sites/default/files/2026-04/1496-LAW%20DEPTT..pdf); [Odisha Commercial Tax — professional tax](https://odishatax.gov.in/professional_tax.php?lang=en) | The repeal is official (Ordinance 02 of 2026). No Repeal Act, assent or Act number was found (official listing read 27-10-2026); without one the Ordinance lapses about 3 November 2026 (calculated) and the 2000 Act revives. |
 | PY | Partial | [Puducherry Local Administration — Profession Tax Rules, 1976](https://lad.py.gov.in/puducherry-municipalities-profession-tax-rules-1976); [Gazette of Puducherry Ext. Part II No. 25, 11-05-2017 (Act 4 of 2017: maximum half-yearly tax)](https://styandptg.py.gov.in/2017/May/EXTRAORDINARYPART-II/1/25-PART-II%20No%2025%20dated%2011-5-2017.pdf); [Finance Dept G.O.Ms. No. 24/F3/2017, 04-07-2017](https://finance.py.gov.in/sites/default/files/proftaxgo04jul17.pdf) | The rates are statutory maximums; each council's adopted rates are not confirmed. |
-| PB | Legal review | [Punjab State Development Tax Act, 2018](https://psdt.punjab.gov.in/docs/Punjab_State_Development_Tax_2018.pdf); [PSDT First Amendment Rules, 2022](https://psdt.punjab.gov.in/docs/PSDT_FirstAmendmentRules_2022.pdf) | How the income-tax exemption-limit test works under the new regime and the Income-tax Act, 2025 needs review. PeopleOS has no Punjab rule version. |
+| PB | Legal review | [Punjab State Development Tax Act, 2018](https://psdt.punjab.gov.in/docs/Punjab_State_Development_Tax_2018.pdf); [PSDT First Amendment Rules, 2022](https://psdt.punjab.gov.in/docs/PSDT_FirstAmendmentRules_2022.pdf) | How the income-tax exemption-limit test works under the new regime and the Income-tax Act, 2025 needs review. HumIQ has no Punjab rule version. |
 | SK | Partial | [Sikkim PT Act, 2006 — Gazette Extraordinary No. 95, 1 Apr 2006 (PRS print)](https://prsindia.org/files/bills_acts/acts_states/sikkim/2006/2006SK5.pdf) | The appointed day (s.1(3)) is not confirmed. |
 | TN | Partial | [Tamil Nadu Urban Local Bodies Rules, 2023 — G.O. Ms. No. 45, MAWS, 12-04-2023, rr.274–282 (gazette print on a tn.gov.in host)](https://tnurbantree.tn.gov.in/sivagangai/wp-content/uploads/sites/38/2023/07/2023-Service-Rules-404-pages.pdf); [Greater Chennai Corporation — Revenue (professional tax)](https://chennaicorporation.gov.in/gcc/department/revenue/); [Greater Chennai Corporation press release of 04-08-2026](https://chennaicorporation.gov.in/gcc/pdf/PT_Press_Release.pdf) | Greater Chennai Corporation's 2024 rates come from its rate page, not the council resolution; other local bodies' revisions and panchayat levies are not confirmed. The rule pack's Tamil Nadu version deducts monthly on the r.275(2) table: wrong structure for every local body and wrong amounts in Chennai since October 2024. |
 | TG | Partial | [Telangana Commercial Taxes — PT schedule](https://www.tgct.gov.in/tgportal/AllActs/APPT/APPTSchedule.aspx); [Telangana PT Rules](https://www.tgct.gov.in/tgportal/AllActs/APPT/APPTRules.aspx) |  |
@@ -333,7 +333,7 @@ Corrections made in the catalogue from this pass:
 - AP's 2025 amendment has been in force since 3 Nov 2025.
 - JK's 2025 Act has commenced.
 
-A primary S&E label still carries a legal-review note: the source is official, but the workbook uses the PeopleOS register
+A primary S&E label still carries a legal-review note: the source is official, but the workbook uses the HumIQ register
 layout with the form's particulars, which has not been compared with the printed state form (decision D6).
 
 ## 10. Secondary sources used only as leads

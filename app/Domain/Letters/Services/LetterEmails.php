@@ -24,7 +24,7 @@ use RuntimeException;
  * - Needs letter.issue and the employee within the sender's access (`view`); the personal e-mail also needs
  *   employee.sensitive.view. Addresses come from the person record only (work e-mail, personal e-mail).
  * - Copies (CC / BCC) go only to people of the organisation (their sign-in e-mail) or to addresses typed in and checked as
- *   e-mail addresses; at most `peopleos.letters.email_max_copies` in all.
+ *   e-mail addresses; at most `humiq.letters.email_max_copies` in all.
  * - One e-mail on the notification delivery log (event letter.emailed, the tenant's mail transport, delivered by the
  *   tenant-bound job after the transaction commits, retried and resendable like any other); its envelope (other
  *   recipients, copies, the attachment) is a LetterEmail row read when the mail is sent, so a letter revoked before then
@@ -42,7 +42,7 @@ final class LetterEmails
     /** Is e-mailing letters switched on for the organisation (and e-mail available)? */
     public function enabled(): bool
     {
-        return (bool) $this->settings->get('letters.email.enabled', false) && (bool) config('peopleos.notifications.channels.email');
+        return (bool) $this->settings->get('letters.email.enabled', false) && (bool) config('humiq.notifications.channels.email');
     }
 
     /**
@@ -80,7 +80,7 @@ final class LetterEmails
         }
         $cc = $this->copies($copies['cc'] ?? [], $recipients);
         $bcc = $this->copies($copies['bcc'] ?? [], $recipients + $cc);
-        $max = max(0, (int) config('peopleos.letters.email_max_copies', 10));
+        $max = max(0, (int) config('humiq.letters.email_max_copies', 10));
         if (count($cc) + count($bcc) > $max) {
             throw new RuntimeException("At most {$max} copies (CC and BCC together).");
         }

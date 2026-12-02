@@ -195,7 +195,7 @@ it('20. keeps canonical employee identity out of the Integration Hub', function 
     expect(invariantOffenders('app/Domain/Integration', '~(Employee|Person)::(create|query\(\)->(update|delete))|use App\\\\Domain\\\\Employment\\\\Actions\\\\~'))->toBe([]);
 });
 
-it('21. never lets an external id replace or re-point a PeopleOS id', function () {
+it('21. never lets an external id replace or re-point a HumIQ id', function () {
     $system = app(IntegrationSystems::class)->create(['code' => 'erp', 'name' => 'ERP'], $this->hr)['system'];
     [$a, $b] = [($this->hire)('Farah'), ($this->hire)('Gita')];
     $reference = app(ExternalReferences::class)->link($system, $a, 'worker', 'W-21');
@@ -214,7 +214,7 @@ it('22. scopes every tenant-owned model to its tenant', function () {
 });
 
 it('23. protects every highly sensitive attribute (encrypted or hidden)', function () {
-    foreach (config('peopleos.data_classification.highly_sensitive') as $class => $attributes) {
+    foreach (config('humiq.data_classification.highly_sensitive') as $class => $attributes) {
         $model = new $class;
         foreach ((array) $attributes as $attribute) {
             $cast = $model->getCasts()[$attribute] ?? '';
@@ -229,7 +229,7 @@ it('24. never treats a mentor, buddy or project lead as the manager', function (
     app(ChangeManagerAction::class)->handle($employee, $mentor, 'mentor');
     app(ChangeManagerAction::class)->handle($employee, ($this->hire)('Jai'), 'project');
     expect($employee->refresh()->currentManager)->toBeNull()
-        ->and(config('peopleos.performance.manager_relationship_types'))->not->toContain('mentor')->not->toContain('buddy')->not->toContain('project');
+        ->and(config('humiq.performance.manager_relationship_types'))->not->toContain('mentor')->not->toContain('buddy')->not->toContain('project');
 });
 
 it('25. preserves tenant context in every queued job', function () {
@@ -266,7 +266,7 @@ it('28. keeps history reconstructable: every audited model is audited with field
 
 it('29. never lets the statutory production gate be bypassed', function () {
     app()->detectEnvironment(fn () => 'production');
-    config(['peopleos.payroll.enforce_verified_rules' => false]);
+    config(['humiq.payroll.enforce_verified_rules' => false]);
     expect(ComplianceRules::enforced())->toBeTrue();
     app()->detectEnvironment(fn () => 'testing');
     expect(file_get_contents(app_path('Domain/Compliance/Services/Returns/StatutoryReturns.php')))->toContain('assertExportable')

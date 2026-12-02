@@ -5,9 +5,9 @@ namespace App\Domain\Billing\Enums;
 use RuntimeException;
 
 /**
- * SaaS.7 configuration: the business values PeopleOS reads instead of constants. Two kinds, kept apart:
+ * SaaS.7 configuration: the business values HumIQ reads instead of constants. Two kinds, kept apart:
  * - company_policy: Markedge's own commercial policy (approved decisions B-3, B-5, B-11, B-15), shipped with a
- *   default in config/peopleos.php (commercial.policy_defaults) and changed by an approved, effective-dated version;
+ *   default in config/humiq.php (commercial.policy_defaults) and changed by an approved, effective-dated version;
  * - statutory: a value set by law (shipped in the statutory dataset, scoped to a country), never defaulted.
  * The calculation logic stays in code; these are its parameters. A customer's own terms are not here: they are its
  * negotiated price and billing terms.

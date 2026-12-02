@@ -7,7 +7,7 @@
                 @forelse ($enrolments as $e)
                     <tr class="border-t border-gray-200 dark:border-gray-700">
                         <td class="py-1"><a class="text-primary-600 hover:underline" href="{{ $this->enrolmentUrl($e) }}">{{ $e->courseVersion?->title ?? $e->course?->title }}</a>@if ($e->is_mandatory) <x-filament::badge color="danger" size="sm">mandatory</x-filament::badge>@endif</td>
-                        <td><x-filament::badge :color="\App\Filament\Resources\LearningEnrolments\LearningEnrolmentResource::statusColor($e->status)">{{ config('peopleos.learning.enrolment_statuses.'.$e->status, $e->status) }}</x-filament::badge></td>
+                        <td><x-filament::badge :color="\App\Filament\Resources\LearningEnrolments\LearningEnrolmentResource::statusColor($e->status)">{{ config('humiq.learning.enrolment_statuses.'.$e->status, $e->status) }}</x-filament::badge></td>
                         <td>
                             <div class="h-2 w-24 rounded bg-gray-200 dark:bg-gray-700"><div class="h-2 rounded bg-primary-500" style="width: {{ (int) $e->progress }}%"></div></div>
                         </td>

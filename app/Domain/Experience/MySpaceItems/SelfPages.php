@@ -76,7 +76,7 @@ use App\Filament\Resources\VariablePayRequests\VariablePayRequestResource;
  * HR), each opened under its own canAccess() (PageItem). Keywords carry HROne's item names (matrix 22 §22.0), so a person
  * coming from HROne finds "Payslip", "Loan history" or "1 on 1" by the old name.
  *
- * HROne items with no PeopleOS page yet are not listed (each owning package adds its item when it builds the page):
+ * HROne items with no HumIQ page yet are not listed (each owning package adds its item when it builds the page):
  * Attendance ytd (MS-11), Shift (MS-11), Fbp approval history (BP-7), Polls and Team announcement (MS-15), Reward store
  * (MS-15 / VEN-3), Social profile (MS-6), Clearance tasks, own Confirmation and Trips (MS-16), QR Code (MS-17); Job
  * requisition and Position assigned are recruitment (N-A). MS-9 / MS-10 / MS-12 added My payslips, My salary YTD and
@@ -108,7 +108,7 @@ final class SelfPages
         'alumni_portal' => ['label' => 'Alumni portal', 'group' => 'profile', 'icon' => 'heroicon-o-user-group', 'target' => AlumniPortal::class,
             'description' => 'Documents and requests after you left', 'keywords' => ['alumni', 'former employee']],
         'preferences' => ['label' => 'Preferences', 'group' => 'profile', 'icon' => 'heroicon-o-adjustments-horizontal', 'target' => Preferences::class,
-            'description' => 'How PeopleOS looks and opens for you', 'keywords' => ['settings', 'density', 'my preferences']],
+            'description' => 'How HumIQ looks and opens for you', 'keywords' => ['settings', 'density', 'my preferences']],
 
         // Time ---------------------------------------------------------------------------------------------------------
         'my_day' => ['label' => 'My day', 'group' => 'time', 'icon' => 'heroicon-o-sun', 'target' => MyDay::class,

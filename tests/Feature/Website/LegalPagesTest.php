@@ -40,8 +40,8 @@ it('serves both legal pages to visitors who are not signed in, with titles, desc
 
     $terms = $this->get('/terms-and-conditions')->assertOk()->getContent();
     expect($terms)
-        ->toContain('<title>Terms &amp; Conditions · PeopleOS</title>')
-        ->toContain('<meta name="description" content="The terms that govern PeopleOS')
+        ->toContain('<title>Terms &amp; Conditions · HumIQ</title>')
+        ->toContain('<meta name="description" content="The terms that govern HumIQ')
         ->toContain('<link rel="canonical" href="'.url('/terms-and-conditions').'">')
         ->toContain('"@type":"BreadcrumbList"')
         ->toContain('Markedge Technologies Private Limited')
@@ -53,7 +53,7 @@ it('serves both legal pages to visitors who are not signed in, with titles, desc
 
     $privacy = $this->get('/privacy-policy')->assertOk()->getContent();
     expect($privacy)
-        ->toContain('<title>Privacy Policy · PeopleOS</title>')
+        ->toContain('<title>Privacy Policy · HumIQ</title>')
         ->toContain('<link rel="canonical" href="'.url('/privacy-policy').'">')
         ->toContain('id="cookies"')->toContain('id="grievances"')->toContain('id="rights"')
         ->toContain('Data Protection Board of India')
@@ -105,7 +105,7 @@ it('fills the legal details into both pages and the footer, and marks required d
         ->toContain('U72900UP2020PTC000000')
         ->toContain('href="mailto:grievance@example.com"')
         ->toContain('write to <a href="mailto:privacy@example.com">privacy@example.com</a>')
-        ->toContain('We host PeopleOS in India, on a cloud provider’s Mumbai region.')
+        ->toContain('We host HumIQ in India, on a cloud provider’s Mumbai region.')
         ->toContain('© '.now()->year.' Markedge Technologies Private Limited. All rights reserved.');
     expect($this->get('/terms-and-conditions')->getContent())->toContain('The seat and venue of arbitration is Noida')
         ->toContain('the courts at Noida have exclusive jurisdiction');

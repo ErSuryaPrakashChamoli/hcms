@@ -459,8 +459,8 @@ final class TravelRequests
         $mode = null;
         if ($kind === 'travel') {
             $mode = (string) ($leg['mode'] ?? '');
-            if (! array_key_exists($mode, (array) config('peopleos.expense.travel_modes', []))) {
-                throw new ExpenseRuleViolation("Leg {$n}: choose how you travel (".implode(', ', (array) config('peopleos.expense.travel_modes')).').');
+            if (! array_key_exists($mode, (array) config('humiq.expense.travel_modes', []))) {
+                throw new ExpenseRuleViolation("Leg {$n}: choose how you travel (".implode(', ', (array) config('humiq.expense.travel_modes')).').');
             }
             if ($text('from_city', 120) === null || $text('to_city', 120) === null) {
                 throw new ExpenseRuleViolation("Leg {$n}: give the places you travel from and to.");
@@ -638,7 +638,7 @@ final class TravelRequests
     private function files(array $paths): array
     {
         $prefix = 'tenants/'.app(TenantContext::class)->id().'/expense/';
-        $disk = Storage::disk(config('peopleos.documents.disk', 'local'));
+        $disk = Storage::disk(config('humiq.documents.disk', 'local'));
         $out = [];
         foreach (array_filter($paths, 'is_string') as $path) {
             if (! str_starts_with($path, $prefix) || str_contains($path, '..') || ! $disk->exists($path)) {

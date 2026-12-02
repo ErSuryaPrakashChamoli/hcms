@@ -27,7 +27,7 @@ class ReportingRelationship extends Model
 
     public function auditLabel(): string
     {
-        return config("peopleos.people.reporting_types.{$this->type}", $this->type).' from '.$this->effective_from?->toDateString();
+        return config("humiq.people.reporting_types.{$this->type}", $this->type).' from '.$this->effective_from?->toDateString();
     }
 
     public function employee(): BelongsTo

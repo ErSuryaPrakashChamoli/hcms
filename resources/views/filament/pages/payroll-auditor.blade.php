@@ -5,7 +5,7 @@
         $counts = collect($findings)->countBy('severity');
         $tone = ['high' => 'danger', 'medium' => 'warning', 'low' => 'info'];
         $icon = ['high' => 'heroicon-o-shield-exclamation', 'medium' => 'heroicon-o-exclamation-triangle', 'low' => 'heroicon-o-information-circle'];
-        $cfg = fn (string $k) => config('peopleos.ai.payroll_audit.'.$k);
+        $cfg = fn (string $k) => config('humiq.ai.payroll_audit.'.$k);
         // A finding's evidence: plain values as "label value" pairs; a run entry's exceptions as their own list (the
         // detector also joins them into the message, so the list replaces that sentence here).
         $evidence = function (array $f): array {
@@ -27,7 +27,7 @@
                 <div class="pos-audit-run">
                     <p class="pos-ws-eyebrow">Payroll run</p>
                     <h2 id="pos-audit-run" class="pos-section-title">{{ $run->period->label() }} · {{ $run->company->name }}</h2>
-                    <p class="pos-meta">{{ number_format($run->total('employees')) }} employees · net {{ number_format($run->total('net'), 2) }} · {{ config('peopleos.payroll.run_statuses.'.$run->status) }}</p>
+                    <p class="pos-meta">{{ number_format($run->total('employees')) }} employees · net {{ number_format($run->total('net'), 2) }} · {{ config('humiq.payroll.run_statuses.'.$run->status) }}</p>
                 </div>
                 <ul class="pos-audit-counts" aria-label="Findings by severity">
                     @foreach (['high' => 'High', 'medium' => 'Medium', 'low' => 'Low'] as $sev => $label)

@@ -8,7 +8,7 @@ For: payroll and compliance operators handling state levies.
 
 ## Principle: the state comes from the establishment
 
-Professional tax (PT) and labour welfare fund (LWF) are state levies. PeopleOS resolves them as:
+Professional tax (PT) and labour welfare fund (LWF) are state levies. HumIQ resolves them as:
 
 ```
 Employee → establishment assignment on the period end date → establishment state

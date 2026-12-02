@@ -116,7 +116,7 @@ class NotificationCenter extends Page
 
         return auth()->user()->notifications()->latest()->limit(200)->get()
             ->map(function (DatabaseNotification $n) use ($snoozed) {
-                $meta = $n->data['viewData']['peopleos'] ?? [];
+                $meta = $n->data['viewData']['humiq'] ?? [];
                 $group = $meta['group'] ?? NotificationCategories::for($meta['event'] ?? null);
                 [$label, $icon, $color] = NotificationCategories::meta($group);
 

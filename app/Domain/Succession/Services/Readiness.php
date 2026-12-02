@@ -35,7 +35,7 @@ final class Readiness
             throw new RuntimeException('That successor entry belongs to another employee.');
         }
         $from = now()->parse($effectiveFrom ?? now())->toDateString();
-        $to = now()->parse($from)->addMonths((int) config('peopleos.talent.readiness_validity_months', 12))->toDateString();
+        $to = now()->parse($from)->addMonths((int) config('humiq.talent.readiness_validity_months', 12))->toDateString();
         $key = ReadinessAssessment::targetKey($criticalPositionId, $designationId);
 
         return DB::transaction(function () use ($employee, $criticalPositionId, $designationId, $level, $reason, $evidence, $actor, $successor, $from, $to, $key) {

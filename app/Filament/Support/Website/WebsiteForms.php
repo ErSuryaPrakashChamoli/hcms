@@ -71,7 +71,7 @@ final class WebsiteForms
     public static function visual(string $name = 'visual', string $default = 'workspace'): Select
     {
         return Select::make($name)->label('Illustration')->options(SiteDefaults::VISUALS)->native(false)->default($default)->selectablePlaceholder(false)
-            ->helperText('Drawn by the site (no image to upload), in the PeopleOS style.');
+            ->helperText('Drawn by the site (no image to upload), in the HumIQ style.');
     }
 
     /**
@@ -148,8 +148,8 @@ final class WebsiteForms
                 TextInput::make('contact_email')->label('Sales e-mail')->email()->maxLength(190),
                 TextInput::make('contact_phone')->label('Sales phone')->tel()->maxLength(40),
             ]),
-            Step::make('Logo and icon')->description('Your own logo instead of the PeopleOS wordmark')->schema([
-                self::image('logo', 'Logo')->helperText('A wide PNG or WebP with a transparent background, about 64 pixels tall or more. Blank keeps the PeopleOS monogram.'),
+            Step::make('Logo and icon')->description('Your own logo instead of the HumIQ wordmark')->schema([
+                self::image('logo', 'Logo')->helperText('A wide PNG or WebP with a transparent background, about 64 pixels tall or more. Blank keeps the HumIQ monogram.'),
                 self::image('logo_on_dark', 'Logo for dark backgrounds (optional)')->helperText('A light version, used on the dark hero and in the footer.'),
                 Toggle::make('logo_name')->label('Show the site name beside the logo')->default(true),
                 self::image('favicon', 'Browser tab icon (favicon)')->helperText('A square PNG, 512 × 512 pixels works everywhere.'),
@@ -287,7 +287,7 @@ final class WebsiteForms
      * Owner, 2026-11-29 ("add it to the CMS so the admin can make changes"): the income tax, PF and bonus calculators
      * follow the rule version in force on Compliance rules — payroll's figures, so a law change published there reaches
      * the page — or figures set on this page, drawn as Compliance rules draws them (RuleParameterFields: % rates, ₹
-     * amounts, slab tables). The bonus calculator's minimum wages are PeopleOS's table or one set on the page.
+     * amounts, slab tables). The bonus calculator's minimum wages are HumIQ's table or one set on the page.
      *
      * Form state "custom_{kind}" is RuleParameterFields' state; the page stores the rule-shaped payload as "custom"
      * (fillPage() and storePage() convert), which CalculatorRules::forBlock() lays over the rule's figures.
@@ -322,10 +322,10 @@ final class WebsiteForms
                 ->visible(fn (Get $get) => $get('kind') === $kind && $get('figures') === 'page');
         }
 
-        $fields[] = Radio::make('wages')->label('Minimum wages by state')->default('peopleos')->live()
-            ->options(['peopleos' => 'PeopleOS table', 'page' => 'Set them on this page'])
+        $fields[] = Radio::make('wages')->label('Minimum wages by state')->default('humiq')->live()
+            ->options(['humiq' => 'HumIQ table', 'page' => 'Set them on this page'])
             ->descriptions([
-                'peopleos' => 'One general monthly rate per state and skill, with its date and source, updated with PeopleOS releases. Visitors can type their own.',
+                'humiq' => 'One general monthly rate per state and skill, with its date and source, updated with HumIQ releases. Visitors can type their own.',
                 'page' => 'Your own table: change any figure, or add a state’s latest notification as soon as it is out.',
             ])
             ->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
@@ -337,7 +337,7 @@ final class WebsiteForms
         $fields[] = Text::make(function (Get $get): string {
             $c = MinimumWages::coverage(MinimumWages::table());
 
-            return "PeopleOS holds minimum wages for {$c['held']} of {$c['of']} (states, union territories and the Central sphere)".($c['latest'] ? ', the latest from '.Carbon::parse($c['latest'])->format('j M Y') : '').'. For the others, visitors type the figure.';
+            return "HumIQ holds minimum wages for {$c['held']} of {$c['of']} (states, union territories and the Central sphere)".($c['latest'] ? ', the latest from '.Carbon::parse($c['latest'])->format('j M Y') : '').'. For the others, visitors type the figure.';
         })->visible(fn (Get $get) => $get('kind') === 'bonus' && $get('wages') !== 'page');
         // One collapsed row per state (its rates on the row), opening into the fields: 39 states fit on a screen.
         $fields[] = Repeater::make('minimum_wages')->label('Minimum wages (₹ a month)')->columnSpanFull()
@@ -383,7 +383,7 @@ final class WebsiteForms
         $rule = $figures['rule'];
         $head = $rule['name'] !== null
             ? e($rule['name']).' v'.$rule['version'].($rule['from'] ? ', in force from '.e($rule['from']) : '').($rule['verified'] ? '' : ' — not yet verified by a second administrator')
-            : 'No rule version is loaded yet: the calculator uses the figures PeopleOS ships with.';
+            : 'No rule version is loaded yet: the calculator uses the figures HumIQ ships with.';
         $website = array_flip((array) ($figures['website_only'] ?? []));
         $rows = '';
         foreach (RuleParameters::rows($code, CalculatorRules::editable($kind)) as $row) {
@@ -619,7 +619,7 @@ final class WebsiteForms
                         'verify' => 'Required, and verified with a code sent by SMS',
                         'optional' => 'Optional, not verified',
                         'hidden' => 'Not asked',
-                    ])->helperText('Full name and work e-mail are always required. Verification needs an SMS provider on the server (PEOPLEOS_SMS_DRIVER); without one the code is only written to the log.'),
+                    ])->helperText('Full name and work e-mail are always required. Verification needs an SMS provider on the server (HUMIQ_SMS_DRIVER); without one the code is only written to the log.'),
                     TextInput::make('success')->label('Thank-you message')->maxLength(160),
                 ])->maxItems(1),
                 Block::make('letter')->label(fn (?array $state) => 'Letter generator'.(filled($state['heading'] ?? null) ? ' · '.$state['heading'] : ''))->icon('heroicon-o-envelope')->schema([
@@ -766,7 +766,7 @@ final class WebsiteForms
                     ->helperText('For rights requests. Blank uses the Grievance Officer’s e-mail.'),
             ]),
             Step::make('Hosting')->description('Where customer data is stored')->schema([
-                TextInput::make('hosting')->label('Hosting, as it reads after “We host PeopleOS …”')->maxLength(160)
+                TextInput::make('hosting')->label('Hosting, as it reads after “We host HumIQ …”')->maxLength(160)
                     ->placeholder('in India, on a cloud provider’s Mumbai region')
                     ->helperText('Enter only what your hosting contract confirms. Blank reads “with a third-party cloud infrastructure provider”.'),
             ]),
@@ -777,7 +777,7 @@ final class WebsiteForms
     public static function signInSteps(): array
     {
         return [
-            Step::make('Welcome panel')->description('The left half of the PeopleOS sign-in page')->schema([
+            Step::make('Welcome panel')->description('The left half of the HumIQ sign-in page')->schema([
                 TextInput::make('headline')->label('Headline')->required()->maxLength(40),
                 TextInput::make('highlight')->label('Highlighted line')->maxLength(50)->helperText('Shown on its own line in gold italic.'),
                 Textarea::make('text')->label('Text')->rows(2)->maxLength(200),

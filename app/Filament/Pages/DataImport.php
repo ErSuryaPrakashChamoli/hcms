@@ -110,7 +110,7 @@ class DataImport extends Page implements HasSchemas
         }
     }
 
-    /** The chosen process, when this person may run it (or it is one PeopleOS does not take from a file: it says why). */
+    /** The chosen process, when this person may run it (or it is one HumIQ does not take from a file: it says why). */
     public function current(): ?array
     {
         $process = ImportCatalogue::find($this->process);

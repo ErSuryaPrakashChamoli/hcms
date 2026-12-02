@@ -12,7 +12,7 @@ history) and carries over its tested facts. No migration was added after SaaS.12
 
 ## 1. Supported upgrade path
 
-No version of PeopleOS has ever been deployed, so there is **no upgrade source to support**. The first production
+No version of HumIQ has ever been deployed, so there is **no upgrade source to support**. The first production
 deployment is a **fresh install**. That path was tested here:
 - 126 of 126 migrations from an empty schema;
 - a second run is a no-op;
@@ -30,7 +30,7 @@ migration (below).
 | SaaS.12 change | `roles.template_keys` JSON, nullable, after `is_system`. MySQL 8.4 adds it with `ALGORITHM=INSTANT` (verified here with the algorithm forced: metadata lock only); no backfill |
 | Destructive operations in migrations | None that drop customer data on `up()`. `down()` methods drop what their `up()` created |
 | Seeders | In production `db:seed --force` runs only `ProductionSeeder` (catalogues, statutory packs, the configured first operator and tenant; idempotent, no demo data, no password; tested). The three showcase seeders refuse production (tested) |
-| Post-migration commands | `peopleos:sync-permissions`: additive, preserves tenants' removals (SaaS.12), audits introductions |
+| Post-migration commands | `humiq:sync-permissions`: additive, preserves tenants' removals (SaaS.12), audits introductions |
 
 ## 3. Production deployment sequence (first install)
 
@@ -43,14 +43,14 @@ Preconditions:
 | # | Step | Command or action | Expected | Stop if |
 |---|---|---|---|---|
 | 1 | Confirm the release | The commit equals the frozen release candidate; `composer.lock` and `package-lock.json` hashes match the release-candidate manifest | Match | Any difference |
-| 2 | Configuration | Secrets from the store; `php artisan peopleos:config:validate --as-production` | Exit 0 | Any error |
+| 2 | Configuration | Secrets from the store; `php artisan humiq:config:validate --as-production` | Exit 0 | Any error |
 | 3 | Build | `composer install --no-dev --optimize-autoloader`; `npm ci && npm run build` (or the prebuilt artefact) | Success | Failure |
 | 4 | Database | `php artisan migrate --force` from **one** server (first install: no `--isolated` with the database cache store) | 126 migrations, about 1–2 minutes | Any error (see §5) |
-| 5 | Baseline seed | `php artisan db:seed --force` (`ProductionSeeder`: `peopleos:sync-permissions`, `peopleos:compliance:sync`, first operator and tenant when configured; `production-configuration.md` §9a) | Catalogue and packs synced; the remaining operator steps printed | Error |
+| 5 | Baseline seed | `php artisan db:seed --force` (`ProductionSeeder`: `humiq:sync-permissions`, `humiq:compliance:sync`, first operator and tenant when configured; `production-configuration.md` §9a) | Catalogue and packs synced; the remaining operator steps printed | Error |
 | 6 | Caches | `config:cache`, `route:cache`, `view:cache`, `event:cache` | Success | Error |
 | 7 | Workers and scheduler | Start the supervised workers; enable `schedule:run` on one server | Heartbeat under 3 minutes | No heartbeat |
-| 8 | Readiness | `php artisan peopleos:readiness` | No FAIL; statutory BLOCKED (expected until G5) | Any FAIL |
-| 9 | Operators | The first operator (created in step 5 from `PEOPLEOS_BOOTSTRAP_OPERATOR_EMAIL`) sets a password from the reset link and enrols MFA at once | Readiness MFA check PASS | Unenrolled operator |
+| 8 | Readiness | `php artisan humiq:readiness` | No FAIL; statutory BLOCKED (expected until G5) | Any FAIL |
+| 9 | Operators | The first operator (created in step 5 from `HUMIQ_BOOTSTRAP_OPERATOR_EMAIL`) sets a password from the reset link and enrols MFA at once | Readiness MFA check PASS | Unenrolled operator |
 | 10 | Smoke tests | §6 | All pass | Any critical failure: stop and roll back (§4) |
 | 11 | Monitoring | Health endpoints wired; a test alert reaches on-call | Alert received | No alert |
 | 12 | Release switches | Registration, deletion and live payments stay **off** unless separately approved | Validator clean | — |
@@ -68,7 +68,7 @@ As in `docs/operations/production-configuration.md` §9:
 2. **A fresh backup**, verified. Do not proceed without it.
 3. Install and build.
 4. `php artisan migrate --force --isolated` (concurrent runs serialised, tested).
-5. `db:seed --force` (or `peopleos:sync-permissions` alone).
+5. `db:seed --force` (or `humiq:sync-permissions` alone).
 6. Caches.
 7. `queue:restart`.
 8. Readiness.
@@ -93,11 +93,11 @@ tenant.
 3. A test tenant (fictional) is provisioned by the operator. Its administrator signs in and creates one employee. A
    second test tenant cannot see it (isolation).
 4. Payroll on the test tenant shows statutory rules **blocked** (the verified-rules gate).
-5. An audit event is recorded, and `peopleos:audit:verify` passes.
+5. An audit event is recorded, and `humiq:audit:verify` passes.
 6. A notification e-mail reaches a monitored mailbox.
 7. A document uploads and downloads through the authorised route; a direct storage URL is refused.
 8. Registration pages show the "not available" notice; deletion and payments are refused.
-9. `peopleos:deletions:reconcile` reports nothing to reconcile.
+9. `humiq:deletions:reconcile` reports nothing to reconcile.
 10. Readiness shows no demo or test accounts, and every operator has MFA enrolled.
 11. A payroll calculation for a company in a jurisdiction without rules is refused (expected while O-18 is open).
 12. Afterwards, the test tenants are offboarded or kept as agreed with the owner.

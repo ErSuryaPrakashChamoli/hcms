@@ -106,7 +106,7 @@ final class AudienceQuery
 
             if (isset($criteria['manager_employee_ids'])) {
                 $query->whereIn('employees.id', ReportingRelationship::query()->select('employee_id')->effectiveOn($day)
-                    ->whereIn('type', config('peopleos.performance.manager_relationship_types', ['line']))->whereIn('manager_id', $criteria['manager_employee_ids']));
+                    ->whereIn('type', config('humiq.performance.manager_relationship_types', ['line']))->whereIn('manager_id', $criteria['manager_employee_ids']));
             }
 
             if (isset($criteria['employee_ids'])) {

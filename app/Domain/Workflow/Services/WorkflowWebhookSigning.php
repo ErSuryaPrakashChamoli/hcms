@@ -11,13 +11,13 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 
 /**
- * SaaS.2: workflow webhook nodes sign every request, with the same scheme as PeopleOS outbound webhooks
+ * SaaS.2: workflow webhook nodes sign every request, with the same scheme as HumIQ outbound webhooks
  * (Integration\Support\Signature):
  *
- *   X-PeopleOS-Event: workflow.webhook
- *   X-PeopleOS-Delivery: <ULID, the same on every retry of one delivery, so receivers can drop duplicates>
- *   X-PeopleOS-Timestamp: <unix seconds>
- *   X-PeopleOS-Signature: sha256=<hex HMAC-SHA256(secret, "<timestamp>.<raw body>")>
+ *   X-HumIQ-Event: workflow.webhook
+ *   X-HumIQ-Delivery: <ULID, the same on every retry of one delivery, so receivers can drop duplicates>
+ *   X-HumIQ-Timestamp: <unix seconds>
+ *   X-HumIQ-Signature: sha256=<hex HMAC-SHA256(secret, "<timestamp>.<raw body>")>
  *
  * Receivers verify in constant time, refuse timestamps older than 5 minutes and remember delivery ids.
  * Each workflow has its own secret (encrypted at rest), created when its first webhook is sent, shown only
@@ -72,13 +72,13 @@ final class WorkflowWebhookSigning
     public function headers(array $configured, string $secret, string $deliveryId, string $body, ?int $now = null): array
     {
         $timestamp = (string) ($now ?? now()->getTimestamp());
-        $own = collect($configured)->reject(fn ($value, $name) => str_starts_with(strtolower((string) $name), 'x-peopleos-'))->all();
+        $own = collect($configured)->reject(fn ($value, $name) => str_starts_with(strtolower((string) $name), 'x-humiq-'))->all();
 
         return $own + [
-            'X-PeopleOS-Event' => 'workflow.webhook',
-            'X-PeopleOS-Delivery' => $deliveryId,
-            'X-PeopleOS-Timestamp' => $timestamp,
-            'X-PeopleOS-Signature' => Signature::sign($secret, $timestamp, $body),
+            'X-HumIQ-Event' => 'workflow.webhook',
+            'X-HumIQ-Delivery' => $deliveryId,
+            'X-HumIQ-Timestamp' => $timestamp,
+            'X-HumIQ-Signature' => Signature::sign($secret, $timestamp, $body),
         ];
     }
 }

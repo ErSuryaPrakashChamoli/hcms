@@ -53,7 +53,7 @@ class WorkforceController extends Controller
     {
         return $this->page(WorkforceScenario::query()->orderBy('code'), $request, fn (WorkforceScenario $s) => [
             'code' => $s->code, 'name' => $s->name, 'status' => $s->status,
-            'assumptions' => collect($s->assumptions ?? [])->map(fn ($value, $key) => ['key' => $key, 'value' => $value, 'label' => config("peopleos.workforce.scenario_assumptions.{$key}")])->values()->all(),
+            'assumptions' => collect($s->assumptions ?? [])->map(fn ($value, $key) => ['key' => $key, 'value' => $value, 'label' => config("humiq.workforce.scenario_assumptions.{$key}")])->values()->all(),
         ]);
     }
 

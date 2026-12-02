@@ -33,7 +33,7 @@ final class WarehouseExport
         if (! $this->enabled()) {
             throw new RuntimeException('The data warehouse feed is not enabled for this organisation.');
         }
-        $disk = config('peopleos.enterprise.warehouse_disk', 'local');
+        $disk = config('humiq.enterprise.warehouse_disk', 'local');
         $tenant = $this->tenants->current();
         $folder = "warehouse/{$tenant->slug}/".now()->format('Y-m-d');
         $out = [];
@@ -47,7 +47,7 @@ final class WarehouseExport
             // tenant explicitly enabled sensitive fields in the warehouse feed (setting warehouse.include_sensitive).
             $fields = array_keys(app(SettingsRepository::class)->get('warehouse.include_sensitive', false) ? $dataset->fields() : $dataset->fieldsFor(null));
             $lines = [];
-            $max = (int) config('peopleos.analytics.max_rows', 10000);
+            $max = (int) config('humiq.analytics.max_rows', 10000);
             $truncated[$key] = $dataset->query()->count() > $max;
             $dataset->query()->limit($max)->get()->each(function ($model) use ($dataset, $fields, &$lines) {
                 $row = ['_exported_at' => now()->toIso8601String()];
@@ -74,7 +74,7 @@ final class WarehouseExport
         if ($days <= 0 || $tenant === null) {
             return 0;
         }
-        $storage = Storage::disk(config('peopleos.enterprise.warehouse_disk', 'local'));
+        $storage = Storage::disk(config('humiq.enterprise.warehouse_disk', 'local'));
         $cutoff = now()->subDays($days)->format('Y-m-d');
         $deleted = 0;
         foreach ($storage->directories("warehouse/{$tenant->slug}") as $folder) {

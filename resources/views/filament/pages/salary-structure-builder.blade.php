@@ -118,7 +118,7 @@
                                         <tbody>
                                             @foreach ($b['rows'] as $row)
                                                 <tr>
-                                                    <td>{{ $row['name'] }}@if ($row['type'] !== 'earning')<span class="pos-step-note"> {{ config('peopleos.payroll.component_types.'.$row['type'], $row['type']) }}</span>@endif @if ($row['nature'] === 'variable')<span class="pos-step-note"> variable</span>@endif</td>
+                                                    <td>{{ $row['name'] }}@if ($row['type'] !== 'earning')<span class="pos-step-note"> {{ config('humiq.payroll.component_types.'.$row['type'], $row['type']) }}</span>@endif @if ($row['nature'] === 'variable')<span class="pos-step-note"> variable</span>@endif</td>
                                                     <td>{{ $row['how'] }}@if ($row['missing'])<span class="pos-step-note"> — type a sample amount above</span>@endif</td>
                                                     <td class="is-num">{{ $money($row['monthly']) }}</td>
                                                     <td class="is-num">{{ $money($row['annual']) }}</td>

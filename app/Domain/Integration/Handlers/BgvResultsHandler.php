@@ -17,7 +17,7 @@ use App\Domain\Integration\Models\IntegrationSystem;
  * processing transaction, so the results and the event outcome commit together.
  *
  * data: {case_reference, checks: [{type, status, notes?}]}. The case is found inside the integration's
- * tenant by its external reference (or its PeopleOS id); a case of another tenant does not exist.
+ * tenant by its external reference (or its HumIQ id); a case of another tenant does not exist.
  * Only a `bgv` integration may report results.
  */
 final class BgvResultsHandler implements InboundEventHandler
@@ -35,7 +35,7 @@ final class BgvResultsHandler implements InboundEventHandler
             throw new IntegrationRejected('Results need case_reference and a non-empty checks list.', 'invalid_payload');
         }
         foreach ($checks as $check) {
-            if (! is_array($check) || ! array_key_exists((string) ($check['type'] ?? ''), config('peopleos.bgv.check_types', []))
+            if (! is_array($check) || ! array_key_exists((string) ($check['type'] ?? ''), config('humiq.bgv.check_types', []))
                 || ! array_key_exists((string) ($check['status'] ?? ''), BgvCheck::STATUSES)
                 || (isset($check['notes']) && (! is_string($check['notes']) || mb_strlen($check['notes']) > 2000))) {
                 throw new IntegrationRejected('Each check needs a known type and status (notes: text up to 2000 characters).', 'invalid_payload');

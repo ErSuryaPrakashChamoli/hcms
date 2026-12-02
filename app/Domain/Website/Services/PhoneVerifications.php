@@ -71,8 +71,8 @@ final class PhoneVerifications
             throw new InvalidArgumentException('Too many codes have been requested. Please try again in an hour.');
         }
 
-        $length = max(4, min(8, (int) config('peopleos.sms.otp_length', 6)));
-        $minutes = max(1, (int) config('peopleos.sms.otp_minutes', 10));
+        $length = max(4, min(8, (int) config('humiq.sms.otp_length', 6)));
+        $minutes = max(1, (int) config('humiq.sms.otp_minutes', 10));
         $code = str_pad((string) random_int(0, 10 ** $length - 1), $length, '0', STR_PAD_LEFT);
         $token = Str::random(48);
 
@@ -109,7 +109,7 @@ final class PhoneVerifications
         }
         if (! hash_equals((string) $entry['hash'], $this->hash($token, preg_replace('/\D/', '', $code) ?? ''))) {
             $entry['tries'] = ($entry['tries'] ?? 0) + 1;
-            Cache::put($this->key($token), $entry, now()->addMinutes((int) config('peopleos.sms.otp_minutes', 10)));
+            Cache::put($this->key($token), $entry, now()->addMinutes((int) config('humiq.sms.otp_minutes', 10)));
             $left = self::MAX_TRIES - $entry['tries'];
             throw new InvalidArgumentException($left > 0 ? "That code is not right. {$left} ".str('try')->plural($left).' left.' : 'Too many wrong codes. Ask for a new one.');
         }

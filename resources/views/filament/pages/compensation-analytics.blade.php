@@ -52,7 +52,7 @@
         <x-filament::section heading="Compensation changes (last 12 months)" description="Counts only; small counts are suppressed.">
             <ul class="text-sm">
                 @forelse ($s['changes']['rows'] as $c)
-                    <li>{{ config('peopleos.compensation.change_types.'.$c['change_type'], $c['change_type']) }} · {{ str_replace('_', ' ', $c['status']) }}: {{ $c['count'] }}</li>
+                    <li>{{ config('humiq.compensation.change_types.'.$c['change_type'], $c['change_type']) }} · {{ str_replace('_', ' ', $c['status']) }}: {{ $c['count'] }}</li>
                 @empty
                     <li class="text-gray-500">None.</li>
                 @endforelse

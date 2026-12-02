@@ -11,7 +11,7 @@ use App\Domain\Organisation\Enums\ActiveStatus;
 /**
  * Master relationships R2, OD-4: a new tenant starts with an "Employment data requirements" policy for everyone,
  * requiring Location, Department, Designation and Employment type (Company always is) on Warn, with the consistency
- * checks on Warn. Seeded at provisioning only (peopleos.employment_requirements.seed_new_tenants); existing tenants
+ * checks on Warn. Seeded at provisioning only (humiq.employment_requirements.seed_new_tenants); existing tenants
  * are never given one, so they keep requiring the company only until they configure more.
  */
 final class EmploymentRequirementsDefaults
@@ -22,7 +22,7 @@ final class EmploymentRequirementsDefaults
 
     public function seed(): ?Policy
     {
-        if (! config('peopleos.employment_requirements.seed_new_tenants', true)
+        if (! config('humiq.employment_requirements.seed_new_tenants', true)
             || Policy::query()->where('type', EmploymentRequirements::TYPE)->exists()) {
             return null;
         }

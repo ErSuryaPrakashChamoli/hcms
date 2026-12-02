@@ -84,7 +84,7 @@ final class PunchImports
 
     public function register(string $path, string $originalName, User $user, ?string $reason = null): EmployeeImport
     {
-        $disk = config('peopleos.documents.disk', 'local');
+        $disk = config('humiq.documents.disk', 'local');
         if (! Storage::disk($disk)->exists($path)) {
             throw new RuntimeException('The uploaded file could not be found on the private disk.');
         }
@@ -98,7 +98,7 @@ final class PunchImports
     public function inspect(EmployeeImport $import): EmployeeImport
     {
         $this->assert($import, ['uploaded', 'inspected']);
-        $max = (int) config('peopleos.attendance.import_max_rows', 50000);
+        $max = (int) config('humiq.attendance.import_max_rows', 50000);
 
         $csv = Reader::from(Storage::disk($import->disk)->readStream($import->path));
         $csv->setHeaderOffset(0);

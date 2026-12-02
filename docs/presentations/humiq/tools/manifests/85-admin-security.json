@@ -1,0 +1,440 @@
+[
+  {
+    "name": "client-onboarding/85-acc-02-new-user-form",
+    "file": "screenshots/client-onboarding/85-acc-02-new-user-form.png",
+    "captured_at": "2026-12-01T01:40:38.993Z",
+    "url": "/admin/users/create",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      4,
+      8
+    ],
+    "workflow": "Users, roles and access scope",
+    "screen": "Admin › Setup › Users › New user › 02 Roles",
+    "action": "Name and e-mail on step 1; the role Auditor here; access scope left empty on step 3 (tenant-wide)",
+    "expected": "Roles are tenant-wide; Access scope (companies, locations, departments, business units, establishments and more) restricts which people and units the user reaches",
+    "prereq": "user.manage / role.view (role editing: Tenant Super Admin only, F5)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Roles",
+        "x": 858,
+        "y": 665,
+        "w": 1224,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Next",
+        "x": 1984,
+        "y": 887,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/85-acc-03-new-user-review",
+    "file": "screenshots/client-onboarding/85-acc-03-new-user-review.png",
+    "captured_at": "2026-12-01T01:40:42.512Z",
+    "url": "/admin/users/create",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      4,
+      8
+    ],
+    "workflow": "Users, roles and access scope",
+    "screen": "New user › 04 Review",
+    "action": "Check the details, then Create user",
+    "expected": "Every detail listed by step; nothing is saved until Create user",
+    "prereq": "user.manage / role.view (role editing: Tenant Super Admin only, F5)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Create user",
+        "x": 1956,
+        "y": 1613,
+        "w": 162,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "security-compliance/85-acc-06-user-roles-scope",
+    "file": "screenshots/security-compliance/85-acc-06-user-roles-scope.png",
+    "captured_at": "2026-12-01T01:49:49.867Z",
+    "url": "/admin/users/11/edit",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      8,
+      4,
+      2
+    ],
+    "workflow": "Users, roles and access scope",
+    "screen": "Admin › Setup › Users › Edit (Amit Verma)",
+    "action": "Open a manager’s account",
+    "expected": "Roles Employee + Manager; Access scope / relationship scope limit the manager to the Platform team and the reporting line; account actions (resend invitation, suspend, reset)",
+    "prereq": "user.manage / role.view (role editing: Tenant Super Admin only, F5)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "security-compliance/85-acc-07-roles",
+    "file": "screenshots/security-compliance/85-acc-07-roles.png",
+    "captured_at": "2026-12-01T01:49:53.255Z",
+    "url": "/admin/roles",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      8,
+      4
+    ],
+    "workflow": "Users, roles and access scope",
+    "screen": "Admin › Setup › Roles",
+    "action": "Open Roles",
+    "expected": "14 system roles (and any custom roles) with permission and user counts",
+    "prereq": "user.manage / role.view (role editing: Tenant Super Admin only, F5)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Permissions",
+        "x": 1479,
+        "y": 291,
+        "w": 218,
+        "h": 85
+      },
+      {
+        "n": "2",
+        "label": "Users",
+        "x": 1685,
+        "y": 291,
+        "w": 148,
+        "h": 85
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "security-compliance/85-acc-08-role-readonly-hr-admin",
+    "file": "screenshots/security-compliance/85-acc-08-role-readonly-hr-admin.png",
+    "captured_at": "2026-12-01T01:50:32.164Z",
+    "url": "/admin/roles",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      8,
+      4
+    ],
+    "workflow": "Users, roles and access scope",
+    "screen": "Roles (as Tenant HR Admin)",
+    "action": "Tenant HR Admin looks for a role",
+    "expected": "The role list is read only (no Edit, rows do not open): the Tenant HR Admin holds role.view only; changing role permissions needs the Tenant Super Admin (F5)",
+    "prereq": "user.manage / role.view (role editing: Tenant Super Admin only, F5)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [
+      "1:Read-only row"
+    ],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "security-compliance/85-acc-09-role-permissions-edit",
+    "file": "screenshots/security-compliance/85-acc-09-role-permissions-edit.png",
+    "captured_at": "2026-12-01T01:50:39.531Z",
+    "url": "/admin/roles/4/edit",
+    "http_status": 200,
+    "persona": "superadmin",
+    "user": "Demo Admin",
+    "role": "Tenant Super Admin",
+    "deck": [
+      8,
+      4
+    ],
+    "workflow": "Users, roles and access scope",
+    "screen": "Roles › HR Manager (as Tenant Super Admin)",
+    "action": "Open the role’s permissions (not saved)",
+    "expected": "Permission catalogue grouped by module with checkboxes (the page continues for every module); changes are audited (ROLE_CHANGED with granted/removed keys); a custom role can be given only by someone holding all its permissions",
+    "prereq": "user.manage / role.view (role editing: Tenant Super Admin only, F5)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "security-compliance/85-sec-01-security-policy",
+    "file": "screenshots/security-compliance/85-sec-01-security-policy.png",
+    "captured_at": "2026-12-01T01:50:42.358Z",
+    "url": "/admin/security-policy-page",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      8,
+      4
+    ],
+    "workflow": "Security policy and integrations",
+    "screen": "Admin › Platform › Security policy",
+    "action": "Open the Security & retention policy (viewed, not saved)",
+    "expected": "Access (require MFA, idle timeout, sessions), passwords, retention days (audit events are never purged), data warehouse feed. Multi-factor is Optional in this tenant",
+    "prereq": "Tenant HR Admin / Account Owner (security policy); Tenant HR Admin (SSO, API keys, webhooks, integration hub)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "\"Expire after days\" is stored but not enforced (F2). Not saved, so no user was forced into MFA set-up.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/85-wf-03-workflow-versions",
+    "file": "screenshots/client-onboarding/85-wf-03-workflow-versions.png",
+    "captured_at": "2026-12-01T01:51:08.582Z",
+    "url": "/admin/workflows/1/edit",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      4,
+      10
+    ],
+    "workflow": "Workflows, policies and notifications",
+    "screen": "Workflow › Versions & builder",
+    "action": "Open Versions & builder",
+    "expected": "Versioned definitions: a published version is immutable; changes are made in a new draft and published; running instances keep their version",
+    "prereq": "workflow.manage / policy.manage / notification.manage",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/85-wf-09-delivery-log",
+    "file": "screenshots/client-onboarding/85-wf-09-delivery-log.png",
+    "captured_at": "2026-12-01T01:51:33.337Z",
+    "url": "/admin/notification-deliveries",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      4,
+      7
+    ],
+    "workflow": "Workflows, policies and notifications",
+    "screen": "Communication › Delivery log",
+    "action": "Open the Delivery log",
+    "expected": "Every notification delivery with channel, event, status (sent / queued / failed) and View; failed deliveries can be sent again",
+    "prereq": "workflow.manage / policy.manage / notification.manage",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "E-mail deliveries stay queued unless a queue worker runs (none runs in this environment).",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [
+      "1:Queued"
+    ],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "security-compliance/85-sec-02-sso-form",
+    "file": "screenshots/security-compliance/85-sec-02-sso-form.png",
+    "captured_at": "2026-12-01T01:51:37.837Z",
+    "url": "/admin/sso-connections/create",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      8,
+      4
+    ],
+    "workflow": "Security policy and integrations",
+    "screen": "Admin › Platform › Single sign-on › New",
+    "action": "Open the New SSO connection form (not saved)",
+    "expected": "OpenID Connect provider details, default role, domains; SAML is not supported (OIDC only)",
+    "prereq": "Tenant HR Admin / Account Owner (security policy); Tenant HR Admin (SSO, API keys, webhooks, integration hub)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "\"Show SSO as the primary login\" has no visible effect (F34). Client secret field left empty.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "security-compliance/85-sec-03-api-key-form",
+    "file": "screenshots/security-compliance/85-sec-03-api-key-form.png",
+    "captured_at": "2026-12-01T01:51:42.196Z",
+    "url": "/admin/api-keys",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      8,
+      10
+    ],
+    "workflow": "Security policy and integrations",
+    "screen": "Admin › Platform › API keys › Issue key",
+    "action": "Open the Issue key dialog (cancelled; no key issued)",
+    "expected": "Name, scopes, expiry; the token is shown once after issuing",
+    "prereq": "Tenant HR Admin / Account Owner (security policy); Tenant HR Admin (SSO, API keys, webhooks, integration hub)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Scopes are not limited to the issuing administrator’s own permissions (F37, security finding). Dialog cancelled.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "security-compliance/85-sec-04-webhook-form",
+    "file": "screenshots/security-compliance/85-sec-04-webhook-form.png",
+    "captured_at": "2026-12-01T01:51:48.596Z",
+    "url": "/admin/webhook-endpoints/create",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      8,
+      10
+    ],
+    "workflow": "Security policy and integrations",
+    "screen": "Admin › Platform › Webhooks › New",
+    "action": "Open the New webhook endpoint form (not saved)",
+    "expected": "URL, events and signing; deliveries are signed so the receiver can verify them",
+    "prereq": "Tenant HR Admin / Account Owner (security policy); Tenant HR Admin (SSO, API keys, webhooks, integration hub)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "security-compliance/85-sec-05-integration-hub-form",
+    "file": "screenshots/security-compliance/85-sec-05-integration-hub-form.png",
+    "captured_at": "2026-12-01T01:51:51.509Z",
+    "url": "/admin/integration-systems/create",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      10,
+      8
+    ],
+    "workflow": "Security policy and integrations",
+    "screen": "Admin › Platform › Integration hub › New",
+    "action": "Open the New integration system form (not saved)",
+    "expected": "External systems are registered here with their identifiers and mappings; the Integration Hub is the only boundary to other products",
+    "prereq": "Tenant HR Admin / Account Owner (security policy); Tenant HR Admin (SSO, API keys, webhooks, integration hub)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "security-compliance/85-sec-07-data-export-request",
+    "file": "screenshots/security-compliance/85-sec-07-data-export-request.png",
+    "captured_at": "2026-12-01T01:52:02.433Z",
+    "url": "/admin/data-export",
+    "http_status": 200,
+    "persona": "superadmin",
+    "user": "Demo Admin",
+    "role": "Tenant Super Admin",
+    "deck": [
+      8,
+      5
+    ],
+    "workflow": "Tenant data export",
+    "screen": "Admin › Platform › Data export › Request a full export",
+    "action": "Open the request dialog with a reason (cancelled, not submitted)",
+    "expected": "An encrypted package is prepared in the background, downloaded here and opened with a passphrase shown once; credentials and secrets are never included",
+    "prereq": "Account Owner / Tenant Super Admin",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Not submitted: generation would display a one-time passphrase (secret).",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": []
+  }
+]

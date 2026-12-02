@@ -59,7 +59,7 @@ use UnitEnum;
  * (TX-2) edits a day ("Edit day" on a cell: a shift, a weekly off or back to the schedule) and runs "Assign shift" /
  * "Remove rostered days" on the selected employees — a shift for a date range with weekly-off weekdays and automatic shift
  * correction, through ShiftRoster::assignPattern / removePattern, with a result summary that lists each refused employee
- * and why. Selections above `peopleos.bulk.confirm_over` run as a WO-1 bulk run (bulk.run, typed count).
+ * and why. Selections above `humiq.bulk.confirm_over` run as a WO-1 bulk run (bulk.run, typed count).
  */
 class RosterBoard extends RegisterTablePage
 {

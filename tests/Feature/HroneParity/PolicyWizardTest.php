@@ -30,7 +30,7 @@ beforeEach(function () {
 });
 
 it('splits every policy type into steps: policy, its sections, applicability, advance applicability and review', function () {
-    foreach (array_keys(config('peopleos.policies.types')) as $type) {
+    foreach (array_keys(config('humiq.policies.types')) as $type) {
         $steps = PolicySettingsSchema::steps($type);
         expect($steps)->not->toBeEmpty($type);
         foreach ($steps as $step) {

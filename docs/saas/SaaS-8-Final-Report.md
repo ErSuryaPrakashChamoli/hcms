@@ -1,9 +1,9 @@
-# PEOPLEOS — SaaS.8 FINAL REPORT
+# HUMIQ — SaaS.8 FINAL REPORT
 
 **Phase:** SaaS.8, discovery, architecture, implementation and validation (owner prompt of 8 October 2026).
 **Branch:** `feature/oct_1_phase_1`. Not pushed, not merged, not deployed. SaaS.9 not started. SaaS.7 not reopened (no regression found).
 
-**STATUS = COMPLETE (SaaS.8 scope: every acceptance check passed). A security blocker remains outside the code: a leaked credential still accepted in the local showcase database, owner action (section 30). PeopleOS is NOT production-ready.**
+**STATUS = COMPLETE (SaaS.8 scope: every acceptance check passed). A security blocker remains outside the code: a leaked credential still accepted in the local showcase database, owner action (section 30). HumIQ is NOT production-ready.**
 
 ## 1. Executive Summary
 
@@ -52,7 +52,7 @@ No business value, legal requirement, price or tax rule was invented. Retention 
 - **Migrations:** UP → DOWN → UP clean on MySQL.
 - **Performance:** the readiness page went from 2,793 ms / 138 queries to 84 ms / 18 queries at 24k audit events; the chain-head read examines 1 row instead of 26,585.
 
-**Not production-ready.** SaaS.8 was not meant to make PeopleOS production-ready, and it does not:
+**Not production-ready.** SaaS.8 was not meant to make HumIQ production-ready, and it does not:
 - the statutory gate is 0/24 verified;
 - backup restore and DR are unverified;
 - WS7 (export, offboarding, deletion) and WS9 are open;
@@ -115,7 +115,7 @@ Full record: `docs/saas/SaaS-8-Discovery-and-Scope.md` (questions A to I, produc
 - **Operators:** tenant lifecycle, commercial configuration, readiness and operations.
 - **Missing:** self-service signup, plan changes, export and deletion (WS6, WS7).
 
-**Integration hub.** RMS stays outside PeopleOS. Only the Integration Hub contract crosses the boundary (architecture test), and no table, id, database or model is shared. Every webhook is signed with a stable delivery id and timestamp (replay-safe for receivers). Every inbound event is keyed and leased. Every queued tenant job carries its tenant (architecture test).
+**Integration hub.** RMS stays outside HumIQ. Only the Integration Hub contract crosses the boundary (architecture test), and no table, id, database or model is shared. Every webhook is signed with a stable delivery id and timestamp (replay-safe for receivers). Every inbound event is keyed and leased. Every queued tenant job carries its tenant (architecture test).
 
 **Notifications.** All are transactional. No marketing channel or automation exists, and none was added.
 
@@ -159,9 +159,9 @@ SaaS.1 §23 minimum for a sales-led paid launch: WS1 → WS2 → WS3 → WS4 (bi
 | S1 Tenant-scoped uniqueness | `TenantUnique::rule()` on employee code (edit and hire wizard), legal-entity code, asset tag; architecture guard |
 | S2 Deferred work | `tenant_deferred_jobs`, `DeferredTenantJobs`, `BindTenantContext` defers; released once on reactivation or by an operator |
 | S3 Lifecycle integrity | `PlatformOperator` guard; `TenantSuspensions` status restore and deferred release; provisioning on the platform chain with a required reason; atomic invitation, `INVITATION_FAILED`, operator "Send invitation"; `TenantProfiles` for edits |
-| S4 Notification reliability | `peopleos:notifications:recover`; "Send again" with `notification.resend` |
+| S4 Notification reliability | `humiq:notifications:recover`; "Send again" with `notification.resend` |
 | S5 Security | `SecurityHeaders`; verified-key rate limit; workflow webhook `PayloadGuard`; payroll four-eyes without operator exception |
-| S6 Integrity and hygiene | `audit_verification_runs`, daily `peopleos:audit:verify --scheduled`, readiness from records; `peopleos:operations:prune`; chain-head index; batched retention |
+| S6 Integrity and hygiene | `audit_verification_runs`, daily `humiq:audit:verify --scheduled`, readiness from records; `humiq:operations:prune`; chain-head index; batched retention |
 | S7 Governance | Warehouse feed opt-in and snapshot retention (Security & retention policy) |
 | S8 Operator console | Platform operations page; Platform audit trail |
 
@@ -178,7 +178,7 @@ SaaS.1 §23 minimum for a sales-led paid launch: WS1 → WS2 → WS3 → WS4 (bi
 | SSO hardening (nonce, PKCE, ID token) | SaaS.2 W3 |
 | Audit partitioning / archive, 100k scale, per-tenant queue fairness | Need staging measurements with audit volume and many tenants |
 | Script CSP | Needs Filament / Livewire nonces |
-| RMS / recruitment | Out of PeopleOS by contract |
+| RMS / recruitment | Out of HumIQ by contract |
 | SaaS.9 | Not started, as instructed |
 
 ## 8. Architecture
@@ -261,7 +261,7 @@ Security headers, the verified-key rate limit, `PayloadGuard` on workflow webhoo
 ## 13. Authorization
 
 - **Platform operators** (`is_platform_admin`, no tenant, MFA): every lifecycle service checks it itself. A web request naming no operator is refused whoever is signed in (test with the console flag off).
-- **Tenant users** keep the PeopleOS chain: AUTH → TENANT → ROLE → PERMISSION → ORG SCOPE → RELATIONSHIP SCOPE → FIELD SECURITY → RECORD.
+- **Tenant users** keep the HumIQ chain: AUTH → TENANT → ROLE → PERMISSION → ORG SCOPE → RELATIONSHIP SCOPE → FIELD SECURITY → RECORD.
   - New permission `notification.resend` (synced). The system roles Tenant Super Admin (`*`) and Tenant HR Admin (`notification.*`) hold it; HR Manager and the other roles do not.
   - The new platform pages are 403 for every tenant persona.
 - **Segregation of duties:** payroll approval now refuses the preparer even when the preparer is an operator.
@@ -293,12 +293,12 @@ Security headers, the verified-key rate limit, `PayloadGuard` on workflow webhoo
 
 | Key | Default |
 |---|---|
-| `PEOPLEOS_NOTIFICATIONS_SENDING_LEASE_MINUTES` | 15 |
-| `PEOPLEOS_NOTIFICATIONS_REQUEUE_AFTER_MINUTES` | 60 |
-| `PEOPLEOS_HSTS_MAX_AGE` | 31536000 |
-| `PEOPLEOS_INVITATION_RESEND_SECONDS` | 60 |
-| `PEOPLEOS_AUDIT_VERIFICATION_MAX_AGE_HOURS` | 48 |
-| `PEOPLEOS_FAILED_JOBS_RETENTION_HOURS` | 720 |
+| `HUMIQ_NOTIFICATIONS_SENDING_LEASE_MINUTES` | 15 |
+| `HUMIQ_NOTIFICATIONS_REQUEUE_AFTER_MINUTES` | 60 |
+| `HUMIQ_HSTS_MAX_AGE` | 31536000 |
+| `HUMIQ_INVITATION_RESEND_SECONDS` | 60 |
+| `HUMIQ_AUDIT_VERIFICATION_MAX_AGE_HOURS` | 48 |
+| `HUMIQ_FAILED_JOBS_RETENTION_HOURS` | 720 |
 | Tenant `warehouse.export_enabled` | false |
 | Tenant `warehouse.retention_days` | 30 |
 
@@ -308,10 +308,10 @@ These are operational defaults, not legal periods. D-8 remains the owner's decis
 
 - **Deferral:** `BindTenantContext` defers instead of dropping. `RunsForSuspendedTenants` jobs still run.
 - **New schedule entries** (all `withoutOverlapping` and `onOneServer`; inventory test):
-  - `peopleos:audit:verify --scheduled` daily 02:30;
-  - `peopleos:operations:prune` daily 03:45;
-  - `peopleos:notifications:recover` every 5 minutes, per tenant through `TenantRunner`.
-- **Warehouse feed:** `peopleos:warehouse:export` skips tenants without the opt-in.
+  - `humiq:audit:verify --scheduled` daily 02:30;
+  - `humiq:operations:prune` daily 03:45;
+  - `humiq:notifications:recover` every 5 minutes, per tenant through `TenantRunner`.
+- **Warehouse feed:** `humiq:warehouse:export` skips tenants without the opt-in.
 - **Tenant context:** every queued tenant job still carries its tenant (architecture test). Deferred jobs keep it, encrypted.
 - **Webhooks:** unchanged and replay-safe for receivers (stable delivery id, timestamped signature). A deferred `SendWebhook` keeps its delivery id.
 
@@ -329,7 +329,7 @@ These are operational defaults, not legal periods. D-8 remains the owner's decis
 
 ## 18. API/Integration Changes
 
-- **Rate limit:** per verified key, otherwise per IP. The OpenAPI description was regenerated (`peopleos:openapi`).
+- **Rate limit:** per verified key, otherwise per IP. The OpenAPI description was regenerated (`humiq:openapi`).
 - **Security headers:** added to API responses.
 - **Workflow webhook payloads:** cleaned by `PayloadGuard`.
 - **Unchanged:** API shapes, scopes, idempotency, inbound events. RMS stays external, with no new dependency.
@@ -544,7 +544,7 @@ Same probe, same machine, SQLite in-memory, before (`cc039cb`) and after (end st
 - commercial inputs B-4/B-7/B-8/B-9 missing;
 - the credential in section 30.
 
-**PeopleOS is NOT production-ready**, and SaaS.8 does not claim otherwise.
+**HumIQ is NOT production-ready**, and SaaS.8 does not claim otherwise.
 
 ## 30. Remaining Risks
 
@@ -564,7 +564,7 @@ Same probe, same machine, SQLite in-memory, before (`cc039cb`) and after (end st
 | Global auto-increment ids | Reveal platform-wide volume over time (low) |
 | Audit at volume | Filters (`whereDate`, `DISTINCT module`), in-memory audit export, no archive; not measured with large audit volume |
 | Many tenants | Scheduled sweeps loop tenants serially on one queue; no per-tenant fairness |
-| Deferred work is at least once | A failed commit after dispatch can repeat a job; PeopleOS jobs are idempotent, a future non-idempotent job must claim its work |
+| Deferred work is at least once | A failed commit after dispatch can repeat a job; HumIQ jobs are idempotent, a future non-idempotent job must claim its work |
 | Scheduled work during suspension | Not deferred (re-derived from state); e.g. a reminder window that passes while suspended is not replayed |
 | Platform operators are equal | No roles or dual control for lifecycle actions (D-15) |
 | Script CSP absent | Only framing is restricted |
@@ -590,10 +590,10 @@ Same probe, same machine, SQLite in-memory, before (`cc039cb`) and after (end st
 `docs/operations/tenant-operations-runbook.md`. Commands:
 
 ```
-php artisan peopleos:audit:verify [--tenant=<slug>] [--scheduled]   # verify and record chains
-php artisan peopleos:notifications:recover [--tenant=<slug>]         # stuck / lost deliveries
-php artisan peopleos:operations:prune                                # failed jobs and batches
-php artisan peopleos:warehouse:export [--tenant=<slug>]              # opted-in tenants only
+php artisan humiq:audit:verify [--tenant=<slug>] [--scheduled]   # verify and record chains
+php artisan humiq:notifications:recover [--tenant=<slug>]         # stuck / lost deliveries
+php artisan humiq:operations:prune                                # failed jobs and batches
+php artisan humiq:warehouse:export [--tenant=<slug>]              # opted-in tenants only
 php artisan queue:failed | queue:retry <id>                           # failed jobs (shown by class on Operations)
 ```
 

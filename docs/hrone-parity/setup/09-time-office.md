@@ -2,20 +2,20 @@
 
 Source: HROne's own Setup screens (Time office → Shift, Weekly off, Holiday, Check in, Attendance, Leave, Short
 leave, Settings), read from the compiled front end on 2026-10-28 (questions, options and form control names).
-Status: **HAVE** (PeopleOS already does it), **BUILT** (built in this programme), **PARTIAL**, **PLANNED** (next
-package, named), **N-A** (with the reason). PeopleOS keeps its own model: policies are versioned and assigned by
+Status: **HAVE** (HumIQ already does it), **BUILT** (built in this programme), **PARTIAL**, **PLANNED** (next
+package, named), **N-A** (with the reason). HumIQ keeps its own model: policies are versioned and assigned by
 rules (HROne's "Applicable on" and "Advance applicability" steps), settings are organisation-wide.
 
-Where HROne's check-in policy also holds request rules, PeopleOS keeps them where its engines read them:
+Where HROne's check-in policy also holds request rules, HumIQ keeps them where its engines read them:
 regularisation (AR) in the **attendance** policy, on duty and shift / week-off change in the **time-office** policy.
 The Setup centre (Time office) lists the policy types in HROne's order.
 
 ## Check in → Check in policy (`checkin` policy type)
 
-| HROne setting (control) | PeopleOS | Status |
+| HROne setting (control) | HumIQ | Status |
 |---|---|---|
 | Web check-in / Mobile check-in (enableWebCheckIn, enableMobileCheckIn) | `allowed_sources` (web, mobile, API, biometric) | HAVE |
-| Timesheet / Integration with WeMe / WhatsApp / Teams check-in requests | — | N-A: timesheets are HP-5; WeMe, WhatsApp and Teams are HROne's channel integrations (no PeopleOS connector) |
+| Timesheet / Integration with WeMe / WhatsApp / Teams check-in requests | — | N-A: timesheets are HP-5; WeMe, WhatsApp and Teams are HROne's channel integrations (no HumIQ connector) |
 | Set maximum punches allowed? → number (enableNoOfPunchInWeb, noOfPunchInWeb; …Mobile) | `web_max_punches_enabled` / `web_max_punches`, `mobile_max_punches_enabled` / `mobile_max_punches` (CheckInGuard) | BUILT |
 | Restrict to a defined window → start / end (defineTimeframeFor…, …StartTime, …EndTime) | `web_window_*`, `mobile_window_*` (windows may cross midnight) | BUILT |
 | Enable IP validation → IP addresses / ranges (enableIPValidation, ipAddresses, ipAddressRange) | `web_ip_validation`, `web_allowed_ips` (IPs or CIDR ranges) | BUILT |
@@ -34,15 +34,15 @@ The Setup centre (Time office) lists the policy types in HROne's order.
 
 ## Check in → Biometric server
 
-| HROne setting | PeopleOS | Status |
+| HROne setting | HumIQ | Status |
 |---|---|---|
 | Biometric name, table name, frequency (hours), service type, server type, server name, connection string | attendance devices: push, or a sync agent reading the attendance server (server type, server name, table, connection reference — credentials stay with the agent —, frequency, column mapping) | BUILT (TO-8) |
-| Email alert on data-sync failure → days, exclude days, email (allowAlertOnDataSyncFailure…) | device alert window, recipients and days without alerts; `peopleos:attendance:device-alerts` (hourly, once per silence, audited) | BUILT (TO-8) |
+| Email alert on data-sync failure → days, exclude days, email (allowAlertOnDataSyncFailure…) | device alert window, recipients and days without alerts; `humiq:attendance:device-alerts` (hourly, once per silence, audited) | BUILT (TO-8) |
 | Mapping (client column → field), preview | column mapping on the device; adapters map pushed payloads | BUILT (TO-8) |
 
 ## Attendance policy (`attendance` policy type)
 
-| HROne step / setting | PeopleOS | Status |
+| HROne step / setting | HumIQ | Status |
 |---|---|---|
 | Basic: name, description, attendance cycle manual / calendar, cut-off day, optimistic attendance, restrict optimistic benefit days, paid days zero when absent all month (also for holidays) | pay cycle (25th–24th months), `payroll.lop_from_attendance`; optimistic attendance is covered by the pay cycle's month and attendance arrears | PARTIAL |
 | Calculation: count check-in double / single / auto / none; timings strict / flexi; weekly off paid / unpaid; salary dividing factor manual / calendar (+ special factor); paid days from monthly hours; expected hours a day; hours round-off and working-hours formulas; hours within shift only; missing minutes for AR / OD / short leave | attendance policy, section Calculation: `punch_mode` (double / single / auto / none), `timing` (strict / flexi), `count_within_shift`, `weekly_off_paid`; salary dividing factor = payroll proration basis | BUILT (TO-4) |
@@ -57,7 +57,7 @@ The Setup centre (Time office) lists the policy types in HROne's order.
 
 ## Shift (shift master + `Shift` model)
 
-| HROne setting | PeopleOS | Status |
+| HROne setting | HumIQ | Status |
 |---|---|---|
 | Basic: code, colour, name | `shifts.code`, `name`, `colour` | BUILT (TO-5) |
 | Timings: start; first-half and second-half length; check-in allowed minutes before start; grace late / early | `start_time`, `end_time`, grace in / out, `first_half_minutes`, `early_checkin_minutes` (the day's punch window) | BUILT (TO-5) |
@@ -67,7 +67,7 @@ The Setup centre (Time office) lists the policy types in HROne's order.
 
 ## Shift rotation and shift group
 
-| HROne setting | PeopleOS | Status |
+| HROne setting | HumIQ | Status |
 |---|---|---|
 | Rotation: name; assign last assigned shift; manual shift; shifts per weekday / week; selected shifts and frequency; preview | multi-week rotating work schedules, rosters and roster upload (HP-1) | HAVE |
 | Auto shift correction: enable; on week off / holiday; sequence of shifts tried; default shift; week-off / holiday status by shift | work schedule `auto_shift_ids`, `auto_shift_on_off_days`: the listed shift nearest the first punch | BUILT (TO-5) |
@@ -75,14 +75,14 @@ The Setup centre (Time office) lists the policy types in HROne's order.
 
 ## Weekly off
 
-| HROne setting | PeopleOS | Status |
+| HROne setting | HumIQ | Status |
 |---|---|---|
 | Weekly off policy: name, days (with alternate weeks), applicability | work schedules: pattern, rules with conditions, effective dates | HAVE |
 | Weekly off limit (max weekly offs in a week) | week-off change limits (TO-3) | PARTIAL |
 
 ## Holiday
 
-| HROne setting | PeopleOS | Status |
+| HROne setting | HumIQ | Status |
 |---|---|---|
 | Calendar name, year; holidays from the holiday bank; notes; applicability | holiday calendars, holidays, holiday library (platform bank, tenant adopt), calendar rules | HAVE |
 | Restricted holiday applicable → max in year | `optional_requires_selection`, `restricted_holiday_quota` (HP-1) | HAVE |
@@ -93,7 +93,7 @@ The Setup centre (Time office) lists the policy types in HROne's order.
 
 ## Leave type and leave policy
 
-| HROne step | PeopleOS | Status |
+| HROne step | HumIQ | Status |
 |---|---|---|
 | Add: code, name, cycle start / end month, paid / unpaid, encashment (allowed, max per request, minimum balance after, monthly / quarterly / half-yearly / yearly encashable balance) | leave types (code, name, paid, encashable), leave year, entitlement `encashment_allowed`, `max_encash_days`, `max_encash_per_request`, `min_balance_after_encash`; quarterly / half-yearly encashable balances: open | PARTIAL |
 | Eligibility: employee status, ESI / non-ESI / both, gender, age range | `applicable_gender`, `eligible_after`, `probation_eligible`, `esi_applicability`, `min_age`, `max_age`, `marital_status` | BUILT (TO-7) |
@@ -108,16 +108,16 @@ The Setup centre (Time office) lists the policy types in HROne's order.
 
 ## Short leave (`short_leave` policy type)
 
-| HROne setting | PeopleOS | Status |
+| HROne setting | HumIQ | Status |
 |---|---|---|
 | Name; interval; total, minimum and maximum short-leave hours; backdated per role with days; more than one a day (number); deduct leave (fixed or by hours, excluded types); future dated; after attendance process | `enabled`, `min_minutes`, `max_minutes`, `max_per_month`, `max_minutes_per_month`, `window_days` per role, `multiple_per_day`, `over_limit`, `deduct_leave_code`, `deduct_days` (HP-1), `short_leave_future_allowed`, `short_leave_after_process` (TO-3) | BUILT |
 
 ## Time office → Settings (organisation settings)
 
-| HROne setting | PeopleOS | Status |
+| HROne setting | HumIQ | Status |
 |---|---|---|
 | Attendance correction arrear → arrear up to (months) | `attendance.allow_corrections_after_lock` (HP-1); a month limit is open | HAVE |
-| Shift scheduled for (none / scheduled time; week / month start day) | rosters are date-based in PeopleOS | N-A |
+| Shift scheduled for (none / scheduled time; week / month start day) | rosters are date-based in HumIQ | N-A |
 | Single punch / auto punch counts the shift's hours | attendance policy `punch_mode` | BUILT (TO-4) |
 | Absenteeism penalties (A–WO–A) | `attendance.sandwich_rule` | HAVE |
 | Pay employees joining after cut-off in the same month (optimistic) | pay cycle month; attendance arrears | PARTIAL |

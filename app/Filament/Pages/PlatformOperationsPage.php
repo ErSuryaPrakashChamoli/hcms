@@ -89,7 +89,7 @@ class PlatformOperationsPage extends Page
     public function contacts(Tenant $tenant): array
     {
         return app(TenantContext::class)->runAs($tenant, fn () => OrganisationContact::query()->with('company')->where('status', 'active')->orderBy('type')->orderBy('name')->get()
-            ->map(fn (OrganisationContact $c) => ['type' => (string) config("peopleos.organisation.contact_types.{$c->type}", $c->type), 'name' => $c->name, 'email' => $c->email, 'mobile' => $c->mobile, 'company' => $c->company?->name])->all());
+            ->map(fn (OrganisationContact $c) => ['type' => (string) config("humiq.organisation.contact_types.{$c->type}", $c->type), 'name' => $c->name, 'email' => $c->email, 'mobile' => $c->mobile, 'company' => $c->company?->name])->all());
     }
 
     public function tenantUrl(Tenant $tenant): string

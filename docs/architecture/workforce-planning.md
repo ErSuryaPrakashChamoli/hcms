@@ -1,9 +1,9 @@
 # Workforce Planning & Position Management (Phase 10)
 
-For: engineers extending PeopleOS workforce planning and positions.
+For: engineers extending HumIQ workforce planning and positions.
 
 Code lives in `app/Domain/Workforce`. Phase 10 adds organisational capacity on top of the existing
-employment history; it does not replace it. Discovery: `docs/PeopleOS-Phase-10-Discovery.md`.
+employment history; it does not replace it. Discovery: `docs/HumIQ-Phase-10-Discovery.md`.
 
 ## 1. Position ≠ employee
 
@@ -34,7 +34,7 @@ Employee ── employee_positions (authoritative employment history; + position
 | Record | Rule |
 |---|---|
 | Position definition | **Draft** is edited in place.<br>**Every later change is a new version from an effective date**: the previous version is closed the day before. A same-day change leaves a zero-length version: kept as history, never in force.<br>Versions are never edited after draft (only `effective_to`, once) and never deleted. Changes cannot start before the latest version. |
-| Lifecycle | `peopleos.workforce.position_transitions`:<br>• draft → proposed;<br>• proposed → approved / back to draft;<br>• approved → planned / open;<br>• open ⇄ frozen / on hold;<br>• → abolished or closed (terminal).<br>The transition is chosen by configuration, never typed. **"Occupied" is not a status**: an open position is filled, partially filled or vacant by its assignments. |
+| Lifecycle | `humiq.workforce.position_transitions`:<br>• draft → proposed;<br>• proposed → approved / back to draft;<br>• approved → planned / open;<br>• open ⇄ frozen / on hold;<br>• → abolished or closed (terminal).<br>The transition is chosen by configuration, never typed. **"Occupied" is not a status**: an open position is filled, partially filled or vacant by its assignments. |
 | Assignments | `employee_positions` rows, written only by `AssignPositionAction`. |
 | Occupancy on a date | **Counts:** rows carrying `position_id` that are effective on the date, for employees who had not left by then.<br>**"Not left" requires both:**<br>• `exit_date` is empty or on / after the date;<br>• no exit transition between the row's start and the date.<br>The second condition matters because exits do not close employment rows and rehire clears `exit_date`.<br>**FTE:** the assignment's own, else the position's per-seat FTE. |
 | Plans | **Draft:** the only editable state.<br>**From submission:** content is locked.<br>**At approval:** the content is checksummed.<br>**Corrections:** new versions (lines copied).<br>**Active:** one active version per plan (`active_key` unique plus the plan row lock); publishing supersedes the previous one. |
@@ -56,7 +56,7 @@ no snapshot rows, runs database aggregates and costs a constant number of querie
 | Frozen / on-hold seats | Seats of frozen / on-hold positions |
 | Employees | People (`WorkforceMetrics::headcount`), never derived from seats |
 
-**A vacancy is a capacity fact, never a requisition.** PeopleOS has no recruitment objects.
+**A vacancy is a capacity fact, never a requisition.** HumIQ has no recruitment objects.
 - Webhooks may announce `workforce.position.opened` / `vacated` to an outside system.
 - **Single occupancy** means exactly one seat.
 - **Multiple occupancy** means N seats with an FTE capacity no greater than seats × FTE per seat.
@@ -121,7 +121,7 @@ transaction. `PositionSeats` (Workforce) implements it.
   - The proposer of a position never approves it.
   - The requester of a change never decides it.
   - Preparers of scenarios and budgets never approve them.
-- **Optional workflow** (`PEOPLEOS_WORKFORCE_PLAN_WORKFLOW`): the instance is pinned to the
+- **Optional workflow** (`HUMIQ_WORKFORCE_PLAN_WORKFLOW`): the instance is pinned to the
   published version. `WorkforceWorkflowBridge` refuses an approval completed by the submitter.
 - **Planning never writes live capacity.** The only bridge is `proposePositionFromLine`, an explicit
   action on an approved or active plan. It creates a **proposed** position that still needs approval.
@@ -131,7 +131,7 @@ transaction. `PositionSeats` (Workforce) implements it.
   - **Actual cost** comes from the Payroll read contract `WorkforceCostReader` (finalized / paid
     employer cost, aggregated in the database). It is compared only with an employer-cost budget
     in the same currency.
-  - It is suppressed when fewer than `peopleos.workforce.analytics_min_group` (5) employees are
+  - It is suppressed when fewer than `humiq.workforce.analytics_min_group` (5) employees are
     behind it.
 - **Forecast** (`WorkforceForecast`), month by month:
   - **Facts:** capacity and occupancy at the start, the plan's dated movements, exits already
@@ -190,7 +190,7 @@ fingerprint).
 - **Webhooks:** `workforce.position.approved / opened / vacated / frozen / abolished / closed`
   only. They carry no costs and no people.
 - **Reminders:** `SendWorkforceReminders` (TenantAwareJob, unique) and
-  `peopleos:workforce:send-reminders` at 08:00 (`withoutOverlapping()->onOneServer()`). They cover:
+  `humiq:workforce:send-reminders` at 08:00 (`withoutOverlapping()->onOneServer()`). They cover:
   - plans waiting for review or approval;
   - plans whose period ends;
   - long vacancies.

@@ -337,7 +337,7 @@ it('never offers Not relevant without task.ignore, on approvals, on runs started
 
 it('adds task.ignore only to the HR admin templates that already hold every task right', function () {
     $keys = fn (string $slug) => Role::query()->where('slug', $slug)->firstOrFail()->permissions()->pluck('key')->all();
-    expect(config('peopleos.permissions.task'))->toHaveKey('task.ignore')
+    expect(config('humiq.permissions.task'))->toHaveKey('task.ignore')
         ->and($keys('tenant-hr-admin'))->toContain('task.ignore')
         ->and($keys('hr-manager'))->toContain('task.ignore')
         ->and($keys('manager'))->not->toContain('task.ignore')

@@ -83,7 +83,7 @@ it('finds expiring documents and the reminder sweep announces them', function ()
 
     expect($this->documents->expiringWithin(30)->pluck('id')->all())->toBe([$soon->id]);
 
-    $this->artisan('peopleos:lifecycle:reminders', ['--tenant' => $this->tenant->slug])->assertSuccessful();
+    $this->artisan('humiq:lifecycle:reminders', ['--tenant' => $this->tenant->slug])->assertSuccessful();
     Event::assertDispatched(DocumentExpiring::class, fn ($e) => $e->document->id === $soon->id);
 });
 

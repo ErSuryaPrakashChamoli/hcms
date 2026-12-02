@@ -107,8 +107,8 @@ it('sends each performance reminder once per subject per day across tenants', fu
     $checkIns->save($this->employee, 'weekly', '2026-09-14', ['went_well' => 'x'], true, $this->employee->user);
     $this->travelTo('2026-09-25 07:00:00');
 
-    $this->artisan('peopleos:performance:reminders')->assertSuccessful();
-    $this->artisan('peopleos:performance:reminders')->assertSuccessful();
+    $this->artisan('humiq:performance:reminders')->assertSuccessful();
+    $this->artisan('humiq:performance:reminders')->assertSuccessful();
 
     expect(PerformanceReminderLog::query()->where('reminder', 'check_in_response')->count())->toBe(1)
         ->and($this->manager->user->notifications()->where('data->title', 'like', 'Reminder:%')->count())->toBe(1);

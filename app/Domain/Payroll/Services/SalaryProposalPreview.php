@@ -401,7 +401,7 @@ final class SalaryProposalPreview
         }
         $gross = (float) ($preview['totals']['gross'] ?? 0);
         $share = $preview['totals']['wage_share'] ?? null;
-        $guardrail = config('peopleos.payroll.guardrails.wage_share');
+        $guardrail = config('humiq.payroll.guardrails.wage_share');
         $out = [];
         if ($share !== null && is_array($guardrail)) {
             $out[] = (float) $share < (float) $guardrail['min_percent']
@@ -410,7 +410,7 @@ final class SalaryProposalPreview
         }
 
         $byCode = $segment->components->mapWithKeys(fn (CompensationComponentLine $line) => [$line->component->code => $line->component]);
-        $classes = (array) config('peopleos.payroll.guardrails.wage_share.classifications', ['basic', 'da']);
+        $classes = (array) config('humiq.payroll.guardrails.wage_share.classifications', ['basic', 'da']);
         $wages = 0.0;
         foreach ($preview['rows'] as $row) {
             $component = $byCode[$row['code']] ?? null;

@@ -27,7 +27,7 @@ $appSources = function (): array {
 };
 
 it('checks only permission keys that exist in the catalogue', function () use ($appSources) {
-    $catalogue = collect(config('peopleos.permissions'))->flatMap(fn (array $keys) => array_keys($keys))->flip();
+    $catalogue = collect(config('humiq.permissions'))->flatMap(fn (array $keys) => array_keys($keys))->flip();
     $unknown = [];
 
     foreach ($appSources() as $file => $code) {

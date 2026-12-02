@@ -63,7 +63,7 @@ final class PayslipPdf
             'default_font' => 'dejavusans', 'tempDir' => $temp]);
         $pdf->SetTitle(trim($payslip->get('company.name').' · '.($settings['title'] ?? 'Payslip').' '.$payslip->get('period.label')));
         $pdf->SetAuthor((string) $payslip->get('company.name'));
-        $pdf->SetCreator('PeopleOS');
+        $pdf->SetCreator('HumIQ');
         if ($protected = $this->protects()) {
             $pdf->SetProtection(['print', 'print-highres'], self::password($payslip), Str::random(32), 128);
         }

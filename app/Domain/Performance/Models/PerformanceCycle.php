@@ -167,7 +167,7 @@ class PerformanceCycle extends Model
 
     public function weight(string $key): float
     {
-        return (float) ($this->weights[$key] ?? config("peopleos.performance.default_weights.{$key}", 0));
+        return (float) ($this->weights[$key] ?? config("humiq.performance.default_weights.{$key}", 0));
     }
 
     public function setting(string $key, mixed $default = null): mixed
@@ -188,7 +188,7 @@ class PerformanceCycle extends Model
     /** Default stage windows spread across the month after the period ends. */
     public static function defaultStages(CarbonInterface $periodEnd): array
     {
-        $labels = config('peopleos.performance.stages');
+        $labels = config('humiq.performance.stages');
         $keys = ['goal_setting', 'self_review', 'manager_review', 'calibration', 'final'];
         $start = $periodEnd->copy()->addDay();
         $stages = [];

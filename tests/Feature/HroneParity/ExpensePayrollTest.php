@@ -104,9 +104,9 @@ function exeSetting(string $key, mixed $value): void
 }
 
 it('keeps today\'s behaviour by default: approved reports wait on Pay expenses and payroll adds nothing', function () {
-    expect(config('peopleos.settings')['expense.payment.step_required'])->toBeTrue()
-        ->and(config('peopleos.settings')['expense.exit.pending_reports'])->toBe('ignore')
-        ->and(collect(config('peopleos_setup.modules.expense.settings'))->pluck('key')->all())->toContain('expense.payment.step_required', 'expense.exit.pending_reports');
+    expect(config('humiq.settings')['expense.payment.step_required'])->toBeTrue()
+        ->and(config('humiq.settings')['expense.exit.pending_reports'])->toBe('ignore')
+        ->and(collect(config('humiq_setup.modules.expense.settings'))->pluck('key')->all())->toContain('expense.payment.step_required', 'expense.exit.pending_reports');
 
     $baseline = exeCalculate(9);
     $before = PayrollEntry::query()->where('payroll_run_id', $baseline->id)->sole();

@@ -22,7 +22,7 @@ require_once __DIR__.'/Di2Helpers.php';
 beforeEach(function () {
     $this->travelTo('2026-10-15 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['*']);

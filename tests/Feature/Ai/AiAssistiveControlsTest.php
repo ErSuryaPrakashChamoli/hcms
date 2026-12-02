@@ -40,7 +40,7 @@ beforeEach(function () {
 
 function enableLanguageModel(): void
 {
-    config(['peopleos.ai.provider' => 'anthropic', 'peopleos.ai.anthropic.key' => 'test-key']);
+    config(['humiq.ai.provider' => 'anthropic', 'humiq.ai.anthropic.key' => 'test-key']);
     app()->forgetInstance(AiProvider::class);
     TenantFeature::query()->updateOrCreate(['feature' => 'ai.llm'], ['enabled' => true]);
     app(FeatureFlags::class)->forget();
@@ -70,7 +70,7 @@ it('classifies data as allowed, restricted or prohibited by key and by value', f
 
 it('sends only policy-cleared facts to the provider, marks the text AI-generated and audits the call without content', function () {
     enableLanguageModel();
-    Http::fake([config('peopleos.ai.anthropic.endpoint') => Http::response(['model' => 'claude-sonnet-5', 'content' => [['type' => 'text', 'text' => 'You have 24 days.']], 'usage' => ['input_tokens' => 10, 'output_tokens' => 4]])]);
+    Http::fake([config('humiq.ai.anthropic.endpoint') => Http::response(['model' => 'claude-sonnet-5', 'content' => [['type' => 'text', 'text' => 'You have 24 days.']], 'usage' => ['input_tokens' => 10, 'output_tokens' => 4]])]);
 
     $interaction = app(AiGateway::class)->ask($this->employee->user, 'employee', 'My PAN is ABCDE1234F and password: hunter2 — how many leaves do I have?');
     Http::assertSent(fn ($request) => ! str_contains($request->body(), 'ABCDE1234F') && ! str_contains($request->body(), 'hunter2') && str_contains($request->body(), 'balances'));
@@ -94,7 +94,7 @@ it('sends only policy-cleared facts to the provider, marks the text AI-generated
 });
 
 it('rate-limits each user and keeps suggested actions as confirm-on-screen proposals', function () {
-    config(['peopleos.ai.rate_limit_per_minute' => 2]);
+    config(['humiq.ai.rate_limit_per_minute' => 2]);
     $gateway = app(AiGateway::class);
     $first = $gateway->ask($this->employee->user, 'employee', 'what should I do next?');
     $gateway->ask($this->employee->user, 'employee', 'How many leaves do I have?');

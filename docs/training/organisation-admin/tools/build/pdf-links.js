@@ -4,10 +4,10 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const JSZip = require(require.resolve('jszip', { paths: [require.resolve('pptxgenjs', { paths: [path.resolve(__dirname, '../../../../presentations/peopleos/tools/build')] })] }));
+const JSZip = require(require.resolve('jszip', { paths: [require.resolve('pptxgenjs', { paths: [path.resolve(__dirname, '../../../../presentations/humiq/tools/build')] })] }));
 
 const EMU = 914400;
-const DECK = path.resolve(__dirname, '../../PeopleOS-Organisation-Administrator-Complete-Training.pptx');
+const DECK = path.resolve(__dirname, '../../HumIQ-Organisation-Administrator-Complete-Training.pptx');
 
 (async () => {
     const zip = await JSZip.loadAsync(fs.readFileSync(DECK));

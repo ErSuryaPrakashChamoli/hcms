@@ -20,7 +20,7 @@ final class ChangeFamilyMemberAction extends ChangePersonRecordAction
             // HROne setup parity CA-3: the organisation's relationship list (built-in codes, renamed or hidden, plus its own).
             'relation' => ['required', 'in:'.implode(',', array_keys(app(OptionLists::class)->labels('family_relations')))],
             'date_of_birth' => ['nullable', 'date', 'before_or_equal:today'],
-            'gender' => ['nullable', 'in:'.implode(',', array_keys(config('peopleos.people.genders', [])))],
+            'gender' => ['nullable', 'in:'.implode(',', array_keys(config('humiq.people.genders', [])))],
             'phone' => ['nullable', 'string', 'max:32'],
             'is_dependent' => ['nullable', 'boolean'],
             'is_nominee' => ['nullable', 'boolean'],

@@ -186,7 +186,7 @@ it('answers command and search with role verbs only when allowed, and a manager\
 
 it('orders unread notifications by what matters to the role', function () {
     $send = function (User $user, string $group, string $title) {
-        $user->notifyNow(Notification::make()->title($title)->viewData(['peopleos' => ['group' => $group]])->toDatabase());
+        $user->notifyNow(Notification::make()->title($title)->viewData(['humiq' => ['group' => $group]])->toDatabase());
         $this->travel(1)->minutes();
     };
     $send($this->manager, 'approvals', 'Leave request from Ravi');

@@ -2,7 +2,7 @@
     Branded sign-in (HROne-style), App\Filament\Auth\Login: a split page with the sign-in form on the right.
     A browser that remembers an organisation shows its sign-in picture on the left (without one, the hero in the
     organisation's colour with its logo and name) and its logo and name over the form. Any other browser shows the
-    PeopleOS hero. Styled in theme.css §Q (.pos-signin).
+    HumIQ hero. Styled in theme.css §Q (.pos-signin).
 --}}
 @php
     $brand = $this->branding();
@@ -16,18 +16,18 @@
     $notice = ($signIn['notice_enabled'] ?? false) && filled($signIn['notice_text'] ?? null);
     $initials = $brand ? \Illuminate\Support\Str::of($brand['name'])->explode(' ')->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('') : '';
 @endphp
-<div @class(['pos-signin', 'is-branded' => $brand !== null, 'is-peopleos' => $brand === null])>
+<div @class(['pos-signin', 'is-branded' => $brand !== null, 'is-humiq' => $brand === null])>
     @if ($brand === null)
-        <aside class="pos-signin-art is-peopleos" aria-hidden="true">
+        <aside class="pos-signin-art is-humiq" aria-hidden="true">
             @include('filament.pages.home.hero-art')
-            {{-- The PeopleOS mark (as filament.shell.brand, without its gradient id: the form's logo carries that one). --}}
+            {{-- The HumIQ mark (as filament.shell.brand, without its gradient id: the form's logo carries that one). --}}
             <div class="pos-signin-art-brand">
                 <svg viewBox="0 0 32 32" focusable="false">
                     <rect width="32" height="32" rx="9" fill="#5a4dd0" />
                     <circle cx="16" cy="12" r="4.2" fill="#ffffff" />
                     <path d="M8.5 24.5c1.1-4.1 4-6.4 7.5-6.4s6.4 2.3 7.5 6.4" fill="none" stroke="#e2c48c" stroke-width="2.4" stroke-linecap="round" />
                 </svg>
-                <span>People<b>OS</b></span>
+                <span>Hum<b>IQ</b></span>
             </div>
             <div class="pos-signin-art-copy">
                 {{-- Platform → Public website → Sign-in page (Website::signIn(); the defaults are this wording) --}}
@@ -40,7 +40,7 @@
             <img class="pos-signin-picture" src="{{ $brand['picture'] }}" alt="" />
         </aside>
     @else
-        {{-- No sign-in picture: the PeopleOS hero, in the organisation's own colour, with its logo (or initials) and name. --}}
+        {{-- No sign-in picture: the HumIQ hero, in the organisation's own colour, with its logo (or initials) and name. --}}
         <aside class="pos-signin-art is-org" aria-hidden="true">
             @include('filament.pages.home.hero-art')
             <div class="pos-signin-art-brand">
@@ -60,8 +60,8 @@
 
     <div class="pos-signin-form">
         @if ($brand === null)
-            {{-- A faint vertical PeopleOS wordmark along the form panel's outer edge (organisation sign-ins keep their own brand). --}}
-            <span class="pos-signin-watermark" aria-hidden="true">People<b>OS</b></span>
+            {{-- A faint vertical HumIQ wordmark along the form panel's outer edge (organisation sign-ins keep their own brand). --}}
+            <span class="pos-signin-watermark" aria-hidden="true">Hum<b>IQ</b></span>
         @endif
         @if ($brand !== null)
             <div class="pos-signin-org">
@@ -115,7 +115,7 @@
         @if ($brand !== null)
             <div class="pos-signin-foot">
                 <button type="button" class="pos-signin-switch" wire:click="forgetWorkspace">Not {{ $brand['name'] }}? Use another organisation</button>
-                <span class="pos-signin-powered">Powered by <strong>PeopleOS</strong></span>
+                <span class="pos-signin-powered">Powered by <strong>HumIQ</strong></span>
             </div>
         @endif
     </div>

@@ -46,7 +46,7 @@ final class ReportPeriod
             throw new InvalidArgumentException("Unknown period {$frequency} / {$basis}.");
         }
 
-        $firstMonth = $basis === 'financial' ? (int) config('peopleos.compliance.financial_year_start_month', 4) : 1;
+        $firstMonth = $basis === 'financial' ? (int) config('humiq.compliance.financial_year_start_month', 4) : 1;
         $offset = ($date->month - $firstMonth + 12) % 12;
         $length = self::MONTHS[$frequency];
         $start = $date->startOfMonth()->subMonths($offset % $length);
@@ -64,7 +64,7 @@ final class ReportPeriod
         }
 
         $basis = $m[1] === 'FY' ? 'financial' : 'calendar';
-        $firstMonth = $basis === 'financial' ? (int) config('peopleos.compliance.financial_year_start_month', 4) : 1;
+        $firstMonth = $basis === 'financial' ? (int) config('humiq.compliance.financial_year_start_month', 4) : 1;
         $yearStart = CarbonImmutable::create((int) $m[2], $firstMonth, 1);
         $part = $m[3] ?? '';
         [$frequency, $index] = match ($part[0] ?? '') {
@@ -173,7 +173,7 @@ final class ReportPeriod
     /** The financial year this period starts in, e.g. 2026 for "2026-27". */
     public function financialYearStart(): int
     {
-        $firstMonth = (int) config('peopleos.compliance.financial_year_start_month', 4);
+        $firstMonth = (int) config('humiq.compliance.financial_year_start_month', 4);
 
         return $this->start->month >= $firstMonth ? $this->start->year : $this->start->year - 1;
     }

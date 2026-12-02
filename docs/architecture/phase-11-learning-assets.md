@@ -16,7 +16,7 @@ Blueprint §37, §38, §121 Phase 11. Built 2026-09-27.
 
 **Services** — `Learning` (`enrol`, `enrolPath`, `applyAssignment` with recurrence-aware coverage, `start`, `completeModule`, `recomputeProgress`, `complete` with certificate + timeline, `fail`, `withdraw`, `tick`), `Assessments::submit` (grades, closes on pass, fails when attempts run out), `TrainingSessions` (`register` creates the enrolment, `markAttendance` completes it unless a quiz remains, `close`).
 
-**Automation** — `peopleos:learning:tick` (daily 03:00): applies rule-based / recurring assignments, marks overdue enrolments, sends due-soon reminders, moves certificates to expiring and expired (the linked enrolment expires too, so the recurring assignment re-enrols).
+**Automation** — `humiq:learning:tick` (daily 03:00): applies rule-based / recurring assignments, marks overdue enrolments, sends due-soon reminders, moves certificates to expiring and expired (the linked enrolment expires too, so the recurring assignment re-enrols).
 
 **Events** — `LearningEvent` (`learning.assigned|due_soon|overdue|completed|failed|certificate_expiring|session.registered`) bridged to notification rules with an in-app fallback to the learner.
 

@@ -43,7 +43,7 @@ use App\Domain\ServiceDesk\Models\TicketCategory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Cloning for every policy type (config peopleos.policies.types: leave, attendance, overtime, exit, expense, …).
+ * Cloning for every policy type (config humiq.policies.types: leave, attendance, overtime, exit, expense, …).
  *
  * - Copies the settings of the version in effect today (else the draft, else the newest), or the version the person
  *   picks, into a new policy's draft v1 (decision OD-5).
@@ -164,7 +164,7 @@ final class PolicyCloneAdapter implements CloneAdapter
     public function references(Snapshot $snapshot): array
     {
         $found = [];
-        $this->walk((array) config('peopleos.policies.types.'.$snapshot->identity['type'].'.fields', []), (array) ($snapshot->content['settings'] ?? []), 'settings.', $found);
+        $this->walk((array) config('humiq.policies.types.'.$snapshot->identity['type'].'.fields', []), (array) ($snapshot->content['settings'] ?? []), 'settings.', $found);
 
         $references = [];
         foreach ($found as [$path, $label, $source, $value]) {
@@ -191,7 +191,7 @@ final class PolicyCloneAdapter implements CloneAdapter
     public function impact(Snapshot $snapshot, Destination $destination, ClonePlan $plan): ?array
     {
         $rules = collect($plan->rulesFor($destination->companyId))->sortBy('priority')->values();
-        $limit = (int) config('peopleos.cloning.limits.impact_employees', 2000);
+        $limit = (int) config('humiq.cloning.limits.impact_employees', 2000);
         $employees = Employee::query()->withoutGlobalScope(AccessScope::class)->with('person')->employed()
             ->whereHas('positions', fn ($q) => $q->effectiveOn(now())->where('company_id', $destination->companyId))
             ->orderBy('id')->limit($limit + 1)->get();

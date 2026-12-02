@@ -67,15 +67,15 @@ class EmployeeFeedbackResource extends Resource
             ->columns([
                 TextColumn::make('submitted_on')->date()->sortable(),
                 TextColumn::make('mode')->badge()->color(fn (string $state) => $state === 'anonymous' ? 'success' : ($state === 'confidential' ? 'warning' : 'gray')),
-                TextColumn::make('category')->formatStateUsing(fn (string $state) => config("peopleos.engagement.feedback_categories.{$state}", $state)),
+                TextColumn::make('category')->formatStateUsing(fn (string $state) => config("humiq.engagement.feedback_categories.{$state}", $state)),
                 TextColumn::make('from')->label('From')->state(fn (EmployeeFeedback $record) => $record->employee_id ? self::employeeLabel((int) $record->employee_id) : '— (not identified)'),
                 TextColumn::make('body')->label('Feedback')->limit(80)->wrap(),
-                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("peopleos.engagement.feedback_statuses.{$state}", $state)),
+                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("humiq.engagement.feedback_statuses.{$state}", $state)),
             ])
             ->defaultSort('submitted_on', 'desc')
             ->filters([
-                SelectFilter::make('status')->options(config('peopleos.engagement.feedback_statuses')),
-                SelectFilter::make('category')->options(config('peopleos.engagement.feedback_categories')),
+                SelectFilter::make('status')->options(config('humiq.engagement.feedback_statuses')),
+                SelectFilter::make('category')->options(config('humiq.engagement.feedback_categories')),
             ])
             ->recordActions([
                 Action::make('read')->label('Read')->icon('heroicon-m-eye')->color('gray')->modalSubmitAction(false)

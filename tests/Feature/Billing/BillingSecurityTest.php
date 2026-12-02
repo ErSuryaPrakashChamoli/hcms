@@ -65,7 +65,7 @@ it('refuses every non-operator in every billing, tax and payment service', funct
             fn () => app(BillingCatalog::class)->draftPriceVersion($price, '1.00', 'Not allowed', $user),
             fn () => app(SupplierProfiles::class)->propose('X1', ['legal_name' => 'X', 'address_line1' => 'X', 'city' => 'X', 'country' => 'US'], '2027-04-01', 'Not allowed', $user),
             fn () => app(InvoiceSeries::class)->create('MARKEDGE-IN-TEST', 'X/', '2027-04-01', '2027-04-30', 4, 'Not allowed', $user),
-            fn () => app(TaxRules::class)->draft(TaxRegime::InGst, 'IN', null, 'peopleos.subscription', '2027-04-01', ['inter_state' => [['type' => 'IGST', 'rate' => '1']]], 'half_up', ['sac' => '1'], 'Not allowed', $user),
+            fn () => app(TaxRules::class)->draft(TaxRegime::InGst, 'IN', null, 'humiq.subscription', '2027-04-01', ['inter_state' => [['type' => 'IGST', 'rate' => '1']]], 'half_up', ['sac' => '1'], 'Not allowed', $user),
             fn () => app(TaxRules::class)->verify($this->setup['rule'], 'Self-verify', null, $user),
             fn () => app(BillingProfiles::class)->record($this->a, $this->setup['market'], ['customer_type' => 'consumer'], '2027-04-01', 'Not allowed', $user),
             fn () => app(Invoices::class)->draft($this->a, $this->setup['market'], [new InvoiceLineInput('X', 1, Money::parse('1', 'INR'))], 'Not allowed', $user),

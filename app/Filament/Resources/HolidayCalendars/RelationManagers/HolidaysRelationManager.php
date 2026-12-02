@@ -32,7 +32,7 @@ class HolidaysRelationManager extends RelationManager
         return $schema->columns(2)->components([
             DatePicker::make('date')->native(false)->required(),
             TextInput::make('name')->required()->maxLength(255),
-            Select::make('type')->options(config('peopleos.attendance.holiday_types'))->default('public')->required(),
+            Select::make('type')->options(config('humiq.attendance.holiday_types'))->default('public')->required(),
             Toggle::make('is_half_day')->label('Half day'),
         ]);
     }
@@ -43,7 +43,7 @@ class HolidaysRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('date')->date('D, d M Y')->sortable(),
                 TextColumn::make('name')->searchable(),
-                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("peopleos.attendance.holiday_types.{$state}", $state)),
+                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("humiq.attendance.holiday_types.{$state}", $state)),
                 IconColumn::make('is_half_day')->label('Half day')->boolean(),
                 TextColumn::make('source')->label('Source')->color('gray')
                     ->state(fn (Holiday $record) => $record->holiday_library_entry_id !== null ? 'Holiday library' : 'Entered here'),

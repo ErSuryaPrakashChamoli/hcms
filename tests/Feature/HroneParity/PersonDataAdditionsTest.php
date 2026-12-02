@@ -71,7 +71,7 @@ require_once __DIR__.'/../Payroll/PayrollTestHelpers.php';
 
 beforeEach(function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->travelTo('2026-10-05 10:00:00');
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
@@ -93,7 +93,7 @@ function ms4Member(Employee $employee, string $name, ?string $dob = '1990-05-01'
 
 function ms4Allow(array $sections, bool $approval = true): void
 {
-    $matrix = (array) app(SettingsRepository::class)->get('profile.self_edit.sections', config('peopleos.settings')['profile.self_edit.sections']);
+    $matrix = (array) app(SettingsRepository::class)->get('profile.self_edit.sections', config('humiq.settings')['profile.self_edit.sections']);
     foreach ($sections as $section) {
         $matrix[$section] = ['editable' => true, 'needs_approval' => $approval];
     }
@@ -119,8 +119,8 @@ function ms4StageCsv(string $csv): EmployeeImport
 
 it('keeps today\'s behaviour by default', function () {
     // Every new self-service section is off, like the rest; the new columns default to "nothing recorded".
-    expect(config('peopleos.settings')['profile.self_edit.sections']['identity_documents'])->toBe(['editable' => false, 'needs_approval' => true])
-        ->and(config('peopleos.settings')['profile.self_edit.sections']['nominations'])->toBe(['editable' => false, 'needs_approval' => true])
+    expect(config('humiq.settings')['profile.self_edit.sections']['identity_documents'])->toBe(['editable' => false, 'needs_approval' => true])
+        ->and(config('humiq.settings')['profile.self_edit.sections']['nominations'])->toBe(['editable' => false, 'needs_approval' => true])
         ->and(app(ProfileChanges::class)->editableSections($this->me, $this->employee))->toBe([]);
     $person = Person::query()->findOrFail($this->employee->person_id);
     expect($person->salutation)->toBeNull()->and($person->isFresher())->toBeFalse()
@@ -155,7 +155,7 @@ it('stores passport and licence numbers encrypted at rest, masked in the audit t
         ->and($passport->fresh()->number_last4)->toBe('4567')
         ->and($passport->fresh()->issuing_country)->toBe('IN')
         ->and($passport->toArray())->not->toHaveKey('number')
-        ->and(config('peopleos.data_classification.highly_sensitive')[PersonIdentityDocument::class])->toBe(['number'])
+        ->and(config('humiq.data_classification.highly_sensitive')[PersonIdentityDocument::class])->toBe(['number'])
         ->and(DataInventory::TABLES['people'])->toContain('person_identity_documents')->toContain('person_nominations');
 
     $event = AuditEvent::query()->where('entity_type', PersonIdentityDocument::class)->where('entity_id', (string) $passport->id)->where('action', 'CREATE')->with('fieldChanges')->sole();
@@ -174,7 +174,7 @@ it('stores passport and licence numbers encrypted at rest, masked in the audit t
     $type->update(['linked_field' => 'passport', 'required_with_field' => true]);
     $other = forceLifecycle(employeeWithUser(), LifecycleState::Active);
     expect(fn () => ms4Passport($other))->toThrow(ProfileChangeRefused::class, 'Passport first')
-        ->and(config('peopleos.documents.linked_fields'))->toHaveKey('passport')->toHaveKey('driving_licence');
+        ->and(config('humiq.documents.linked_fields'))->toHaveKey('passport')->toHaveKey('driving_licence');
     app(ChangeIdentityDocumentAction::class)->add($other, ['kind' => 'driving_licence', 'number' => 'KA01 2020 1234567'], $this->hr);
     expect(PersonIdentityDocument::query()->where('person_id', $other->person_id)->sole()->number)->toBe('KA0120201234567');
 });
@@ -187,15 +187,15 @@ it('reminds through the lifecycle sweep when a passport or licence is about to e
     ms4Passport($gone, ['expires_on' => '2026-10-15']);
     Event::fake([EmployeeReminderDue::class]);
 
-    $this->artisan('peopleos:lifecycle:reminders', ['--tenant' => $this->tenant->slug, '--force' => true])
+    $this->artisan('humiq:lifecycle:reminders', ['--tenant' => $this->tenant->slug, '--force' => true])
         ->expectsOutputToContain('identity documents expiring 1')->assertSuccessful();
 
     Event::assertDispatchedTimes(EmployeeReminderDue::class, 1);
     Event::assertDispatched(EmployeeReminderDue::class, fn (EmployeeReminderDue $e) => $e->name === 'employee.identity_document_expiring'
         && $e->employee->is($this->employee) && $e->context['kind'] === 'passport' && $e->context['days_left'] === 15
         && ! str_contains(json_encode($e->context), '1234567'));
-    expect(config('peopleos.workflows.trigger_events'))->toHaveKey('employee.identity_document_expiring')
-        ->and(config('peopleos.notifications.events'))->toContain('employee.identity_document_expiring');
+    expect(config('humiq.workflows.trigger_events'))->toHaveKey('employee.identity_document_expiring')
+        ->and(config('humiq.notifications.events'))->toContain('employee.identity_document_expiring');
 });
 
 it('matches device punches by the device user id first, and by the employee code exactly as before', function () {

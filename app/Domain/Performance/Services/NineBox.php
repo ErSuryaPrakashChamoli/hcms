@@ -46,7 +46,7 @@ final class NineBox
     {
         $source = (string) $this->settings->get('performance.nine_box.potential_source', 'competencies');
 
-        return array_key_exists($source, (array) config('peopleos.performance.nine_box.potential_sources', [])) ? $source : 'competencies';
+        return array_key_exists($source, (array) config('humiq.performance.nine_box.potential_sources', [])) ? $source : 'competencies';
     }
 
     /** How the viewer sees the grid: all (names, in scope), team (names, their reports), counts (no names), or null. */
@@ -67,7 +67,7 @@ final class NineBox
 
     public static function minGroup(): int
     {
-        return max(1, (int) config('peopleos.performance.analytics_min_group', 5));
+        return max(1, (int) config('humiq.performance.analytics_min_group', 5));
     }
 
     // --- Axes and bands ------------------------------------------------------------------------
@@ -273,7 +273,7 @@ final class NineBox
 
         $placed = array_sum(array_map('count', $cells));
         $counts = [];
-        foreach (array_keys((array) config('peopleos.performance.nine_box.boxes', [])) as $box) {
+        foreach (array_keys((array) config('humiq.performance.nine_box.boxes', [])) as $box) {
             $counts[$box] = count($cells[$box] ?? []);
         }
 
@@ -335,7 +335,7 @@ final class NineBox
     /** @return list<int> versions of the default talent model ("Performance and potential") */
     private function talentVersionIds(): array
     {
-        $model = TalentAssessmentModel::query()->where('code', strtoupper((string) config('peopleos.talent.default_model.code')))->first();
+        $model = TalentAssessmentModel::query()->where('code', strtoupper((string) config('humiq.talent.default_model.code')))->first();
 
         return $model === null ? [] : TalentAssessmentModelVersion::query()->where('talent_assessment_model_id', $model->id)->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
@@ -343,8 +343,8 @@ final class NineBox
     /** @return list<float> the potential levels of the default talent model (its current version, else the configured model) */
     private function talentPotentialLevels(): array
     {
-        $model = TalentAssessmentModel::query()->where('code', strtoupper((string) config('peopleos.talent.default_model.code')))->first();
-        $dimensions = $model?->current_version_id ? (TalentAssessmentModelVersion::query()->find($model->current_version_id)?->dimensions ?? []) : (array) config('peopleos.talent.default_model.dimensions', []);
+        $model = TalentAssessmentModel::query()->where('code', strtoupper((string) config('humiq.talent.default_model.code')))->first();
+        $dimensions = $model?->current_version_id ? (TalentAssessmentModelVersion::query()->find($model->current_version_id)?->dimensions ?? []) : (array) config('humiq.talent.default_model.dimensions', []);
         $levels = collect($dimensions)->firstWhere('key', 'potential')['levels'] ?? [];
         $values = array_map(fn ($l) => (float) $l['value'], $levels);
 

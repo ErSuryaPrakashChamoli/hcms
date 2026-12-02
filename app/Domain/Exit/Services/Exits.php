@@ -46,7 +46,7 @@ final class Exits
 
     public function initiate(Employee $employee, string $type, ?string $reason, CarbonInterface|string|null $resignationDate = null, CarbonInterface|string|null $lastWorkingDay = null, ?int $noticeDays = null, ?User $actor = null, array $extra = []): ExitCase
     {
-        if (! array_key_exists($type, config('peopleos.exit.types'))) {
+        if (! array_key_exists($type, config('humiq.exit.types'))) {
             throw new RuntimeException('Unknown exit type.');
         }
         if (ExitCase::query()->where('employee_id', $employee->id)->whereIn('status', ExitCase::OPEN)->exists()) {
@@ -56,7 +56,7 @@ final class Exits
             throw new RuntimeException('Only current employees can be exited.');
         }
 
-        $immediate = in_array($type, config('peopleos.exit.immediate_types', []), true);
+        $immediate = in_array($type, config('humiq.exit.immediate_types', []), true);
         $resignation = $resignationDate ? Carbon::parse($resignationDate)->startOfDay() : now()->startOfDay();
         // HROne setup parity: the exit policy limits how far HR or a manager may backdate, and sets the notice.
         $policy = app(PolicyResolver::class)->resolve('exit', $employee, now());
@@ -104,12 +104,12 @@ final class Exits
             app(FeedbackRequests::class)->raiseForExit($case, $employee);
             PolicyLetters::draft(app(PolicyResolver::class)->resolve('exit', $employee, now())?->setting('letter_on_exit'), $employee, $actor, $case, 'exit.letter_on_exit');
 
-            $this->lifecycle->transition($employee, LifecycleState::NoticePeriod, now(), $reason ?? config("peopleos.exit.types.{$type}"), ['exit_case_id' => $case->id, 'type' => $type]);
+            $this->lifecycle->transition($employee, LifecycleState::NoticePeriod, now(), $reason ?? config("humiq.exit.types.{$type}"), ['exit_case_id' => $case->id, 'type' => $type]);
             $employee->update(['exit_date' => $lwd]);
 
             // Phase 14: the free-text reason stays on the exit case (exit.view); the timeline carries the fact only.
-            $this->timeline->record($employee, 'exit', config("peopleos.exit.types.{$type}").' initiated', now(), null, $case, ['last_working_day' => $lwd->toDateString()]);
-            ExitEvent::dispatch('exit.initiated', $employee, $case, ['number' => $case->number, 'type' => config("peopleos.exit.types.{$type}"), 'last_working_day' => $lwd->toDateString()], array_filter([$case->manager()->value('user_id')]));
+            $this->timeline->record($employee, 'exit', config("humiq.exit.types.{$type}").' initiated', now(), null, $case, ['last_working_day' => $lwd->toDateString()]);
+            ExitEvent::dispatch('exit.initiated', $employee, $case, ['number' => $case->number, 'type' => config("humiq.exit.types.{$type}"), 'last_working_day' => $lwd->toDateString()], array_filter([$case->manager()->value('user_id')]));
 
             if ($immediate || $lwd->lte(now()->addDays((int) $this->settings->get('exit.clearance_lead_days', 7)))) {
                 $this->startClearance($case->refresh(), $actor);
@@ -222,7 +222,7 @@ final class Exits
         $assets = $this->assets->clearanceFor($employee);
         $i = 0;
 
-        foreach (config('peopleos.exit.clearance_stages', []) as $stage => $definition) {
+        foreach (config('humiq.exit.clearance_stages', []) as $stage => $definition) {
             $items = collect($definition['items'])->map(fn ($item) => ['item' => $item, 'done' => false])->all();
             if ($checklist !== null && ($own = $checklist->itemsFor($stage)) !== []) {
                 $items = $own;
@@ -396,7 +396,7 @@ final class Exits
 
         return DB::transaction(function () use ($case, $actor) {
             $employee = $case->employee;
-            $this->lifecycle->transition($employee, LifecycleState::Exited, $case->last_working_day, config("peopleos.exit.types.{$case->type}"), ['exit_case_id' => $case->id]);
+            $this->lifecycle->transition($employee, LifecycleState::Exited, $case->last_working_day, config("humiq.exit.types.{$case->type}"), ['exit_case_id' => $case->id]);
             $case->update(['status' => 'completed', 'completed_at' => now(), 'completed_by' => $actor?->id ?? auth()->id()]);
 
             if ($employee->user) {

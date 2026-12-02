@@ -13,7 +13,7 @@ use RuntimeException;
  *   Performance bonus is 10% of CTC, variable Food coupons is entered for each employee
  *   Special allowance is whatever is left     The rest goes to Special allowance
  *
- * Deterministic and offline: the same words always give the same rule, nothing leaves PeopleOS, and every
+ * Deterministic and offline: the same words always give the same rule, nothing leaves HumIQ, and every
  * line reports what it was read as (or why it was not), so the person checks the result before saving.
  * Component names stay as written here; StructureBuilder matches them to the component list.
  *

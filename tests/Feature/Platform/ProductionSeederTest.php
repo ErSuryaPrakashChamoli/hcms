@@ -60,7 +60,7 @@ it('seeds the catalogues through db:seed in production, idempotently, with no ac
 
 it('creates the first platform operator once, with no known password, and e-mails a reset link', function () {
     Notification::fake();
-    config(['peopleos.bootstrap.operator' => ['email' => ' First.Operator@Markedge.in ', 'name' => 'First Operator']]);
+    config(['humiq.bootstrap.operator' => ['email' => ' First.Operator@Markedge.in ', 'name' => 'First Operator']]);
 
     seedAsProduction(ProductionSeeder::class);
     seedAsProduction(ProductionSeeder::class);
@@ -83,7 +83,7 @@ it('creates the first platform operator once, with no known password, and e-mail
 it('never promotes a tenant user to platform operator', function () {
     $tenant = provisionTenant();
     $user = tenantUser($tenant, attributes: ['email' => 'hr.lead@acme-industries.in']);
-    config(['peopleos.bootstrap.operator.email' => 'hr.lead@acme-industries.in']);
+    config(['humiq.bootstrap.operator.email' => 'hr.lead@acme-industries.in']);
 
     expect(fn () => seedAsProduction(PlatformOperatorSeeder::class))->toThrow(RuntimeException::class, 'never promoted');
 
@@ -93,7 +93,7 @@ it('never promotes a tenant user to platform operator', function () {
 
 it('refuses a reserved, undeliverable operator address in production only', function () {
     Notification::fake();
-    config(['peopleos.bootstrap.operator.email' => 'ops@markedge.local']);
+    config(['humiq.bootstrap.operator.email' => 'ops@markedge.local']);
 
     expect(fn () => seedAsProduction(PlatformOperatorSeeder::class))->toThrow(RuntimeException::class, 'reserved, undeliverable domain');
     expect(User::query()->count())->toBe(0);
@@ -104,7 +104,7 @@ it('refuses a reserved, undeliverable operator address in production only', func
 
 it('provisions the first tenant once and invites its administrator', function () {
     Notification::fake();
-    config(['peopleos.bootstrap.tenant' => [
+    config(['humiq.bootstrap.tenant' => [
         'name' => 'Acme Industries', 'slug' => null, 'country_code' => 'in', 'timezone' => 'Asia/Kolkata', 'currency' => 'inr',
         'admin_name' => 'Asha Menon', 'admin_email' => 'asha.menon@acme-industries.in',
     ]]);
@@ -121,17 +121,17 @@ it('provisions the first tenant once and invites its administrator', function ()
         $admin = User::query()->where('email', 'asha.menon@acme-industries.in')->sole();
         expect($admin->status)->toBe(UserStatus::Invited)
             ->and($admin->roles()->pluck('slug')->all())->toBe(['tenant-super-admin'])
-            ->and(Role::query()->where('is_system', true)->count())->toBe(count(config('peopleos.roles')));
+            ->and(Role::query()->where('is_system', true)->count())->toBe(count(config('humiq.roles')));
         Notification::assertSentToTimes($admin, InvitationLink::class, 1);
     });
 });
 
 it('refuses a reserved tenant address and an address already in use', function () {
-    config(['peopleos.bootstrap.tenant' => ['name' => 'Admin', 'admin_name' => 'A', 'admin_email' => 'a@acme-industries.in']]);
+    config(['humiq.bootstrap.tenant' => ['name' => 'Admin', 'admin_name' => 'A', 'admin_email' => 'a@acme-industries.in']]);
     expect(fn () => seedAsProduction(FirstTenantSeeder::class))->toThrow(RuntimeException::class, 'is reserved');
 
     platformAdmin()->forceFill(['email' => 'taken@acme-industries.in'])->save();
-    config(['peopleos.bootstrap.tenant' => ['name' => 'Acme', 'admin_name' => 'A', 'admin_email' => 'taken@acme-industries.in']]);
+    config(['humiq.bootstrap.tenant' => ['name' => 'Acme', 'admin_name' => 'A', 'admin_email' => 'taken@acme-industries.in']]);
     expect(fn () => seedAsProduction(FirstTenantSeeder::class))->toThrow(RuntimeException::class, 'already belongs to an account');
 
     expect(Tenant::query()->count())->toBe(0);

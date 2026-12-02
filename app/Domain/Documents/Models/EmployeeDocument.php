@@ -43,7 +43,7 @@ class EmployeeDocument extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'path', 'disk'];
+        return [...config('humiq.audit.ignored_attributes', []), 'path', 'disk'];
     }
 
     public function employee(): BelongsTo

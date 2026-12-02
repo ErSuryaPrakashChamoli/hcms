@@ -13,7 +13,7 @@ final class RuleConditionsSchema
 {
     public static function repeater(): Repeater
     {
-        $fields = config('peopleos.rules.fields');
+        $fields = config('humiq.rules.fields');
 
         return Repeater::make('conditions')
             ->label('Conditions')
@@ -23,7 +23,7 @@ final class RuleConditionsSchema
                     ->required()
                     ->live(),
                 Select::make('operator')
-                    ->options(config('peopleos.rules.operators'))
+                    ->options(config('humiq.rules.operators'))
                     ->required()
                     ->default('equals')
                     ->live(),
@@ -41,13 +41,13 @@ final class RuleConditionsSchema
             ])
             ->columns(3)
             ->minItems(1)
-            ->itemLabel(fn (array $state) => isset($state['field']) ? ($fields[$state['field']]['label'] ?? $state['field']).' '.(config('peopleos.rules.operators')[$state['operator'] ?? ''] ?? '') : null)
+            ->itemLabel(fn (array $state) => isset($state['field']) ? ($fields[$state['field']]['label'] ?? $state['field']).' '.(config('humiq.rules.operators')[$state['operator'] ?? ''] ?? '') : null)
             ->columnSpanFull();
     }
 
     public static function hasOptions(?string $field): bool
     {
-        $type = config("peopleos.rules.fields.{$field}.type");
+        $type = config("humiq.rules.fields.{$field}.type");
 
         return in_array($type, ['model', 'enum', 'options', 'employee'], true);
     }
@@ -55,12 +55,12 @@ final class RuleConditionsSchema
     /** @return array<string|int, string> */
     public static function optionsFor(?string $field): array
     {
-        $definition = config("peopleos.rules.fields.{$field}");
+        $definition = config("humiq.rules.fields.{$field}");
 
         return match ($definition['type'] ?? null) {
             'model' => $definition['model']::query()->orderBy('name')->pluck('name', 'id')->all(),
             'enum' => collect($definition['enum']::cases())->mapWithKeys(fn ($c) => [$c->value => $c->getLabel()])->all(),
-            'options' => config('peopleos.'.$definition['options_key'], []),
+            'options' => config('humiq.'.$definition['options_key'], []),
             'employee' => self::employees(),
             default => [],
         };
@@ -89,8 +89,8 @@ final class RuleConditionsSchema
     /** Human-readable rendering of stored conditions. */
     public static function describe(array $conditions, string $match = 'all'): string
     {
-        $fields = config('peopleos.rules.fields');
-        $operators = config('peopleos.rules.operators');
+        $fields = config('humiq.rules.fields');
+        $operators = config('humiq.rules.operators');
 
         $parts = array_map(function (array $c) use ($fields, $operators) {
             $label = $fields[$c['field']]['label'] ?? $c['field'];

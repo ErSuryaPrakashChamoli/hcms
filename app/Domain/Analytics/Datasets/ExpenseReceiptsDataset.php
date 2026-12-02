@@ -44,7 +44,7 @@ class ExpenseReceiptsDataset extends Dataset
             'category' => ['label' => 'Expense category', 'type' => 'string', 'value' => fn ($r) => $r->category?->name],
             'category_code' => ['label' => 'Category code', 'type' => 'string', 'value' => fn ($r) => $r->category?->code],
             'expense_group' => ['label' => 'Expense group', 'type' => 'string', 'value' => fn ($r) => $r->category?->group?->name],
-            'type' => ['label' => 'Type', 'type' => 'string', 'value' => fn ($r) => config('peopleos.expense.types.'.$r->type, $r->type)],
+            'type' => ['label' => 'Type', 'type' => 'string', 'value' => fn ($r) => config('humiq.expense.types.'.$r->type, $r->type)],
             'currency' => ['label' => 'Currency', 'type' => 'string', 'value' => fn ($r) => $r->currency],
             'amount' => ['label' => 'Amount (receipt currency)', 'type' => 'number', 'value' => fn ($r) => (float) $r->amount],
             'exchange_rate' => ['label' => 'Exchange rate', 'type' => 'number', 'value' => fn ($r) => (float) $r->exchange_rate],

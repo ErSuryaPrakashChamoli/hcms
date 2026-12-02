@@ -37,7 +37,7 @@ class CompanyForm
                             ->default(ActiveStatus::Active)
                             ->required(),
                         // HROne setup parity CA-2 (Company → Industry): defaults to the organisation's industry (Setup → Core HR).
-                        Select::make('industry')->options(config('peopleos.organisation.industries'))->searchable()
+                        Select::make('industry')->options(config('humiq.organisation.industries'))->searchable()
                             ->default(fn () => app(SettingsRepository::class)->get('organisation.industry')),
                     ]),
                 // HROne setup parity CA-2 (Company → phone, fax, contact person, social handles, logo).
@@ -50,9 +50,9 @@ class CompanyForm
                         Select::make('contact_employee_id')->label('Contact person')->searchable()->placeholder('—')
                             ->options(fn () => CreateEmployee::managerOptions()),
                         ...array_map(fn (string $network, string $label) => TextInput::make("social_links.{$network}")->label($label)->url()->maxLength(255),
-                            array_keys(config('peopleos.organisation.social_networks')), array_values(config('peopleos.organisation.social_networks'))),
+                            array_keys(config('humiq.organisation.social_networks')), array_values(config('humiq.organisation.social_networks'))),
                         FileUpload::make('logo_path')->label('Logo')->image()->acceptedFileTypes(['image/png', 'image/jpeg'])->maxSize(5120)
-                            ->disk(fn () => config('peopleos.documents.disk'))->directory(fn () => Company::logoDirectory())->visibility('private')
+                            ->disk(fn () => config('humiq.documents.disk'))->directory(fn () => Company::logoDirectory())->visibility('private')
                             ->helperText('PNG or JPEG up to 5 MB. Kept privately; shown on the company card.')->columnSpanFull(),
                     ]),
                 // Country, then its state and city where the country asks for them (AddressRules), time zone and currency.

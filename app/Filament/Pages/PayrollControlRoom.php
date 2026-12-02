@@ -194,7 +194,7 @@ class PayrollControlRoom extends Page implements HasTable
             ->columns([
                 TextColumn::make('period.start_date')->label('Period')->formatStateUsing(fn ($state, PayrollRun $record) => $record->period->label())->sortable(),
                 TextColumn::make('company.name')->label('Company'),
-                TextColumn::make('status')->badge()->color(fn (string $state) => PayrollRunResource::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.payroll.run_statuses.{$state}", $state)),
+                TextColumn::make('status')->badge()->color(fn (string $state) => PayrollRunResource::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.payroll.run_statuses.{$state}", $state)),
                 TextColumn::make('totals.employees')->label('Employees')->placeholder('—'),
                 TextColumn::make('totals.net')->label('Net pay')->numeric(2)->placeholder('—'),
                 TextColumn::make('exception_count')->label('Exceptions')->badge()->color(fn ($state) => $state > 0 ? 'warning' : 'gray'),

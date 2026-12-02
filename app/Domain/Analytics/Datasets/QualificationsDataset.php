@@ -34,7 +34,7 @@ class QualificationsDataset extends Dataset
             'qualification' => ['label' => 'Qualification', 'type' => 'string', 'value' => fn ($q) => $q->qualification],
             'specialisation' => ['label' => 'Specialisation', 'type' => 'string', 'value' => fn ($q) => $q->specialisation],
             // HROne setup parity CA-3: the level of the qualification master the entry was picked from.
-            'qualification_level' => ['label' => 'Qualification level', 'type' => 'string', 'value' => fn ($q) => $q->master?->level ? config('peopleos.people.qualification_levels.'.$q->master->level, $q->master->level) : null],
+            'qualification_level' => ['label' => 'Qualification level', 'type' => 'string', 'value' => fn ($q) => $q->master?->level ? config('humiq.people.qualification_levels.'.$q->master->level, $q->master->level) : null],
             'institution' => ['label' => 'Institution', 'type' => 'string', 'value' => fn ($q) => $q->institution],
             'board_or_university' => ['label' => 'Board / university', 'type' => 'string', 'value' => fn ($q) => $q->board_or_university],
             'year_of_completion' => ['label' => 'Year of completion', 'type' => 'number', 'value' => fn ($q) => $q->year_of_completion !== null ? (int) $q->year_of_completion : null],

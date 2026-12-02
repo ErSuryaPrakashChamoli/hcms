@@ -62,12 +62,12 @@ final class PerformanceActions
                 ->visible(fn (PerformanceCycle $record) => in_array($record->status, ['draft', 'scheduled'], true) && auth()->user()->can('performance.manage'))
                 ->requiresConfirmation()->modalDescription(fn (PerformanceCycle $record) => 'Pins the template version and creates an appraisal for every eligible employee ('.app(Appraisals::class)->eligible($record)->count().'), then opens the first stage. The configuration cannot change afterwards.')
                 ->action(fn (PerformanceCycle $record) => self::run(fn () => app(Appraisals::class)->launch($record, auth()->user()), 'Cycle launched')),
-            Action::make('advance')->label(fn (PerformanceCycle $record) => $record->nextStage() ? 'Move to '.config('peopleos.performance.stages.'.$record->nextStage()) : 'Close cycle')->icon(Heroicon::OutlinedForward)->color('primary')
+            Action::make('advance')->label(fn (PerformanceCycle $record) => $record->nextStage() ? 'Move to '.config('humiq.performance.stages.'.$record->nextStage()) : 'Close cycle')->icon(Heroicon::OutlinedForward)->color('primary')
                 ->visible(fn (PerformanceCycle $record) => $record->status === 'active' && auth()->user()->can('performance.manage'))
                 ->requiresConfirmation()
                 // HP-8g: closing shows how the ratings compare with the bell curve targets when the check is on.
                 ->modalDescription(fn (PerformanceCycle $record) => $record->nextStage() === null ? app(PerformanceDistribution::class)->warning($record) : null)
-                ->action(fn (PerformanceCycle $record) => self::run(fn () => app(Appraisals::class)->advance($record, auth()->user()), fn (PerformanceCycle $c) => $c->status === 'closed' ? self::withDistributionWarning($c, 'Cycle closed') : 'Now at '.config("peopleos.performance.stages.{$c->current_stage}"))),
+                ->action(fn (PerformanceCycle $record) => self::run(fn () => app(Appraisals::class)->advance($record, auth()->user()), fn (PerformanceCycle $c) => $c->status === 'closed' ? self::withDistributionWarning($c, 'Cycle closed') : 'Now at '.config("humiq.performance.stages.{$c->current_stage}"))),
             // HP-8b: manual publishing — show the finalized ratings of the cycle to the employees.
             Action::make('publishRatings')->label('Publish ratings')->icon(Heroicon::OutlinedMegaphone)->color('success')
                 ->visible(fn (PerformanceCycle $record) => $record->status === 'active' && auth()->user()->can('performance.calibrate') && self::unpublished($record) > 0)
@@ -122,7 +122,7 @@ final class PerformanceActions
                 ->visible(fn (Appraisal $record) => ! $record->isFinal() && ($user()->can('performance.manage') || $record->manager_id === self::me()?->id))
                 ->schema(fn (Appraisal $record) => [
                     Select::make('reviewer_id')->label('Reviewer')->required()->searchable()->options(fn () => Employee::query()->with('person')->employed()->get()->mapWithKeys(fn ($e) => [$e->id => "{$e->employee_code} · {$e->person?->full_name}"])->all()),
-                    Select::make('type')->options(collect(config('peopleos.performance.review_types'))->except(['self', 'manager', 'approver'])->all())->default('peer')->required(),
+                    Select::make('type')->options(collect(config('humiq.performance.review_types'))->except(['self', 'manager', 'approver'])->all())->default('peer')->required(),
                     // HP-8b: the cycle's "Peer reviews anonymous by default" option.
                     Checkbox::make('is_anonymous')->label('Anonymous to the employee')->default(fn () => (bool) $record->cycle?->setting('peer_anonymous', false)),
                 ])
@@ -266,8 +266,8 @@ final class PerformanceActions
         }
         if ($config['evidence'] !== 'off') {
             $components[] = Section::make('Evidence')->schema([
-                FileUpload::make('evidence')->label('Upload evidence')->multiple()->maxFiles(5)->disk(config('peopleos.documents.disk', 'local'))->directory('performance-evidence')->visibility('private')
-                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('peopleos.documents.max_kb', 10240))->required($config['evidence'] === 'required'),
+                FileUpload::make('evidence')->label('Upload evidence')->multiple()->maxFiles(5)->disk(config('humiq.documents.disk', 'local'))->directory('performance-evidence')->visibility('private')
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('humiq.documents.max_kb', 10240))->required($config['evidence'] === 'required'),
             ]);
         }
 
@@ -454,7 +454,7 @@ final class PerformanceActions
                     Select::make('key_result_id')->label(PerformanceLabels::get('kpi', 'Key result'))->options($krs->pluck('title', 'id')->all())->placeholder('The goal itself')->visible($krs->isNotEmpty()),
                     TextInput::make('value')->label(PerformanceLabels::get('achievement', 'Current value'))->numeric()->required(),
                     Select::make('confidence')->options(GoalCheckIn::CONFIDENCE)->default('on_track'),
-                    Select::make('health')->label('Goal status')->options(config('peopleos.performance.goal_health'))->placeholder('Unchanged')
+                    Select::make('health')->label('Goal status')->options(config('humiq.performance.goal_health'))->placeholder('Unchanged')
                         ->helperText('Shown on the goal and in its filters (not started, on track, behind, at risk).'),
                     DatePicker::make('period_start')->label('Period from')->native(false),
                     DatePicker::make('period_end')->label('Period to')->native(false),

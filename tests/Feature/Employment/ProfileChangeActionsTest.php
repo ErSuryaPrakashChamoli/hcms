@@ -60,7 +60,7 @@ it('changes bank accounts only through the action: authorized, validated, dedupl
 
     $created = AuditEvent::query()->where('entity_type', EmployeeBankAccount::class)->where('action', 'CREATE')->with('fieldChanges')->sole();
     expect($created->approval_reference)->toBe('TKT-2026-00042')->and($created->reason)->toBe('New salary account')
-        ->and($created->fieldChanges->firstWhere('field', 'account_number')->after)->toBe(config('peopleos.audit.mask'));
+        ->and($created->fieldChanges->firstWhere('field', 'account_number')->after)->toBe(config('humiq.audit.mask'));
     Event::assertDispatched(EmploymentEvent::class, fn ($e) => $e->name === 'employee.bank_account_changed' && $e->context === ['operation' => 'added', 'source' => 'service_desk', 'reference' => 'TKT-2026-00042', 'operation_id' => 'op-1']);
     expect(EmployeeTimelineEntry::query()->where('employee_id', $this->employee->id)->where('category', 'bank')->value('title'))->toBe('Bank account added');
 
@@ -94,7 +94,7 @@ it('changes statutory identity and applicability through separate actions with m
     expect($detail->refresh()->tax_regime)->toBe('old')->and($detail->esic_applicable)->toBeTrue();
 
     $masked = AuditEvent::query()->where('action', 'CREATE')->whereHas('fieldChanges', fn ($q) => $q->where('field', 'pan'))->with('fieldChanges')->sole();
-    expect($masked->fieldChanges->firstWhere('field', 'pan')->after)->toBe(config('peopleos.audit.mask'));
+    expect($masked->fieldChanges->firstWhere('field', 'pan')->after)->toBe(config('humiq.audit.mask'));
     Event::assertDispatched(EmploymentEvent::class, fn ($e) => $e->name === 'employee.statutory_identity_changed' && ! str_contains(json_encode($e->context), 'ABCDE'));
     Event::assertDispatched(EmploymentEvent::class, fn ($e) => $e->name === 'employee.statutory_applicability_changed');
 });
@@ -140,7 +140,7 @@ it('applies the domain control fixes: manager change permission, own documents, 
     expect(fn () => app(ChangeManagerAction::class)->change($this->employee, $manager, $noPosition))->toThrow(InvalidArgumentException::class, 'employee.position')
         ->and(app(ChangeManagerAction::class)->change($this->employee, $manager, $this->hr)->manager_id)->toBe($manager->id);
 
-    Storage::fake(config('peopleos.documents.disk'));
+    Storage::fake(config('humiq.documents.disk'));
     $doc = app(Documents::class)->store($this->employee, UploadedFile::fake()->create('id.pdf', 10, 'application/pdf'), null, 'ID proof');
     $colleague = activeEmployee(null, ['document.own']);
     expect($this->employee->user->can('view', $doc))->toBeFalse();   // no document.own yet

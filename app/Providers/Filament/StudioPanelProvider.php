@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Domain\Identity\Services\MultiFactor;
 use App\Filament\Studio\Auth\Login;
 use App\Filament\Studio\Auth\Profile;
 use App\Filament\Studio\Auth\RequestPasswordReset;
@@ -32,7 +33,7 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
  * it too (same session as the workspace).
  *
  * Sign-in: invitation link → choose a password (platform rules) → authenticator app (required unless
- * PEOPLEOS_WEBSITE_TEAM_MFA_REQUIRED=false) → the editor. "Forgot password" never tells whether an address exists.
+ * HUMIQ_WEBSITE_TEAM_MFA_REQUIRED=false) → the editor. "Forgot password" never tells whether an address exists.
  */
 class StudioPanelProvider extends PanelProvider
 {
@@ -45,8 +46,8 @@ class StudioPanelProvider extends PanelProvider
             ->passwordReset(RequestPasswordReset::class, ResetPassword::class)
             ->authPasswordBroker('website_team')
             ->profile(Profile::class, isSimple: false)
-            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()], isRequired: fn (): bool => (bool) config('peopleos.website.team_mfa_required', true))
-            ->brandName('PeopleOS Website studio')
+            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()->brandName(MultiFactor::authenticatorIssuer('HumIQ Website studio'))], isRequired: fn (): bool => (bool) config('humiq.website.team_mfa_required', true))
+            ->brandName('HumIQ Website studio')
             ->brandLogo(fn () => view('filament.studio.brand'))
             ->brandLogoHeight('1.75rem')
             ->favicon(asset('favicon.svg'))

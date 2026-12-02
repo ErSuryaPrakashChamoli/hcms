@@ -35,7 +35,7 @@ class SendWebhook implements ShouldBeEncrypted, ShouldQueue, TenantAwareJob
     /** Tenant captured at dispatch; re-bound by BindTenantContext inside the worker. */
     public ?int $tenantId;
 
-    /** SaaS.2: one id per delivery, fixed at dispatch, so every retry carries the same X-PeopleOS-Delivery. */
+    /** SaaS.2: one id per delivery, fixed at dispatch, so every retry carries the same X-HumIQ-Delivery. */
     public readonly string $deliveryId;
 
     /** @param  array<string, mixed>  $payload */
@@ -74,7 +74,7 @@ class SendWebhook implements ShouldBeEncrypted, ShouldQueue, TenantAwareJob
 
             return;
         }
-        // SaaS.2: signed like every PeopleOS webhook. The exact bytes sent are the bytes signed.
+        // SaaS.2: signed like every HumIQ webhook. The exact bytes sent are the bytes signed.
         $body = json_encode($this->payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $signing = app(WorkflowWebhookSigning::class);
         $secret = $signing->secretFor(Workflow::query()->findOrFail($this->instance->workflow_id));

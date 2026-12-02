@@ -53,7 +53,7 @@ final class CompensationBudgets
         }
         $this->assertDimensionsInScope($actor, ['company_id' => $companyId, 'location_id' => $data['location_id'] ?? null, ...array_intersect_key($node, array_flip(OrganisationDimensions::UNIT_COLUMNS))]);
         $currency = strtoupper((string) ($data['currency'] ?? Company::query()->whereKey($companyId)->value('currency') ?? 'INR'));
-        if (! in_array($currency, config('peopleos.compensation.currencies', []), true)) {
+        if (! in_array($currency, config('humiq.compensation.currencies', []), true)) {
             throw new CompensationRuleViolation("[{$currency}] is not a supported ISO 4217 currency.");
         }
         if (! is_numeric($data['amount']) || (float) $data['amount'] < 0) {

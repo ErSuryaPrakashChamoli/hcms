@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 /** SaaS.3: what shadow mode observed: what would have been denied, and what could not be decided. */
 class EntitlementShadowReport extends Command
 {
-    protected $signature = 'peopleos:entitlements:shadow-report {--days=7} {--tenant= : Tenant id or slug (all when omitted)} {--by-surface}';
+    protected $signature = 'humiq:entitlements:shadow-report {--days=7} {--tenant= : Tenant id or slug (all when omitted)} {--by-surface}';
 
     protected $description = 'Summarise shadow entitlement observations (counts are lower bounds)';
 

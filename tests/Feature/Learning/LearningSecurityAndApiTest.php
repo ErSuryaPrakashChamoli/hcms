@@ -143,7 +143,7 @@ it('keeps learning analytics aggregate and suppresses small groups', function ()
         ->and($summary['costs'])->toBeNull()
         ->and(collect($summary['by_department'])->every(fn ($row) => $row['suppressed']))->toBeTrue();
 
-    config(['peopleos.learning.analytics_min_group' => 1]);
+    config(['humiq.learning.analytics_min_group' => 1]);
     expect(app(LearningAnalytics::class)->skillGaps()[0])->toMatchArray(['skill' => 'Kotlin', 'employees' => 1, 'average_gap' => 3.0]);
 });
 

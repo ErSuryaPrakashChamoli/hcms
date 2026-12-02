@@ -15,7 +15,7 @@ final class AnthropicProvider implements AiProvider
 
     public function complete(string $system, string $user, int $maxTokens = 700): ?array
     {
-        $config = config('peopleos.ai.anthropic');
+        $config = config('humiq.ai.anthropic');
         if (blank($config['key'] ?? null)) {
             return null;
         }

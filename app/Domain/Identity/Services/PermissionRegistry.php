@@ -7,7 +7,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * The permission catalogue lives in config/peopleos.php; this service mirrors it into the
+ * The permission catalogue lives in config/humiq.php; this service mirrors it into the
  * permissions table and expands wildcard patterns into concrete keys.
  */
 final class PermissionRegistry
@@ -17,7 +17,7 @@ final class PermissionRegistry
     {
         $all = [];
 
-        foreach (config('peopleos.permissions', []) as $keys) {
+        foreach (config('humiq.permissions', []) as $keys) {
             $all += $keys;
         }
 
@@ -32,7 +32,7 @@ final class PermissionRegistry
     /** @return list<string> */
     public function modules(): array
     {
-        return array_keys(config('peopleos.permissions', []));
+        return array_keys(config('humiq.permissions', []));
     }
 
     /**
@@ -81,7 +81,7 @@ final class PermissionRegistry
         $existing = Permission::query()->pluck('id', 'key');
         $created = 0;
 
-        foreach (config('peopleos.permissions', []) as $module => $keys) {
+        foreach (config('humiq.permissions', []) as $module => $keys) {
             foreach ($keys as $key => $description) {
                 Permission::query()->updateOrCreate(['key' => $key], ['module' => $module, 'description' => $description]);
 

@@ -166,7 +166,7 @@ it('creates to-do tasks, waits for time, calls webhooks and sends notifications'
 
     expect($this->engine->tick())->toBe(0);
     $this->travel(25)->hours();
-    $this->artisan('peopleos:workflows:tick')->assertSuccessful();
+    $this->artisan('humiq:workflows:tick')->assertSuccessful();
 
     $instance->refresh();
     expect($instance->status)->toBe(InstanceStatus::Completed);

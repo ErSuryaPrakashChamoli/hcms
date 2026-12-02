@@ -7,7 +7,7 @@ use App\Domain\Employment\Models\EmployeePosition;
 use Illuminate\Support\Carbon;
 
 /**
- * Master relationships R2: the "Employment data requirements" policy type (peopleos.policies.types.employment_data).
+ * Master relationships R2: the "Employment data requirements" policy type (humiq.policies.types.employment_data).
  * Which position fields a hire or a change must name, and consistency checks, each Off, Warn or Block. Warn is the
  * default (OD-3); Block is accepted only with a current pre-flight that found it safe (EmploymentRequirementsPreflight).
  * A tenant without such a policy keeps today's rule: only the company is required.

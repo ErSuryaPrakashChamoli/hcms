@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** SaaS.9: one exit of a tenant from PeopleOS (TenantOffboardings). Audited explicitly on both chains. */
+/** SaaS.9: one exit of a tenant from HumIQ (TenantOffboardings). Audited explicitly on both chains. */
 #[Fillable(['tenant_id', 'reference', 'status', 'open_key', 'reason', 'customer_reference', 'service_end_date', 'requested_by', 'requested_at',
     'closed_by', 'closed_at', 'closed_from_status', 'warehouse_was_enabled', 'cancelled_by', 'cancelled_at', 'cancel_reason',
     'export_waived_by', 'export_waived_at', 'export_waiver_reason', 'deletion_started_at', 'completed_at'])]

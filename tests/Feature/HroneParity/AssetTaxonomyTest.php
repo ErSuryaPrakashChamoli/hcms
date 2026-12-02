@@ -30,7 +30,7 @@ require_once __DIR__.'/../Performance/PerformanceTestHelpers.php';
 beforeEach(function () {
     $this->travelTo('2026-09-21 09:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->admin = tenantUser($this->tenant, ['*']);
@@ -100,7 +100,7 @@ it('asks for an acknowledgement on My tasks and reminds every N days until the e
 
     expect($this->assets->remindAcknowledgements())->toBe(0); // not due yet
     $this->travelTo('2026-09-24 09:00:00');
-    $this->artisan('peopleos:assets:acknowledgement-reminders')->assertSuccessful();
+    $this->artisan('humiq:assets:acknowledgement-reminders')->assertSuccessful();
     actAsTenant($this->tenant);
     $titles = $this->employee->user->notifications()->get()->map(fn ($n) => (string) data_get($n->data, 'title'));
     expect($titles->filter(fn ($t) => str_contains($t, 'Please acknowledge receipt of Laptop [LT-1]')))->toHaveCount(1)

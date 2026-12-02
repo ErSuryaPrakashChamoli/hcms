@@ -250,7 +250,7 @@ final class PunchIngestion
 
     private function adapter(string $key): BiometricAdapter
     {
-        $driver = config("peopleos.attendance.adapters.{$key}.driver") ?? throw new InvalidArgumentException("Unknown attendance adapter [{$key}].");
+        $driver = config("humiq.attendance.adapters.{$key}.driver") ?? throw new InvalidArgumentException("Unknown attendance adapter [{$key}].");
 
         return app($driver);
     }

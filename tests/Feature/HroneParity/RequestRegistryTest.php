@@ -63,7 +63,7 @@ beforeEach(function () {
     actAsTenant($this->tenant);
     Filament::getPanel('admin')->boot();
     $this->company = Company::factory()->create();
-    $this->employeeTemplate = config('peopleos.roles.employee.permissions');
+    $this->employeeTemplate = config('humiq.roles.employee.permissions');
     $this->asha = rq1Employee('Asha', $this->employeeTemplate);
     $this->user = $this->asha->user;
     $this->actingAs($this->user);
@@ -140,8 +140,8 @@ it('registers one request type per module request, with unique keys and a status
             continue;
         }
         $expected = match ($key) {
-            'helpdesk' => array_keys(config('peopleos.servicedesk.statuses')),
-            'resignation' => array_keys(config('peopleos.exit.statuses')),
+            'helpdesk' => array_keys(config('humiq.servicedesk.statuses')),
+            'resignation' => array_keys(config('humiq.exit.statuses')),
             'goal_change' => ['pending', 'approved', 'rejected'],
             default => $statuses($model),
         };
@@ -340,7 +340,7 @@ it('keeps requests inside their tenant and the person\'s own employee record (fa
 });
 
 it('lets a manager follow a report\'s requests as the modules let them see them, comp-off and encashments included', function () {
-    $manager = rq1Employee('Meera', config('peopleos.roles.manager.permissions'));
+    $manager = rq1Employee('Meera', config('humiq.roles.manager.permissions'));
     $ravi = rq1Employee('Ravi', $this->employeeTemplate, $manager);
     $compOff = rq1TimeOffice($ravi, 'comp_off', 'pending', '2026-09-20');
     $encashment = LeaveEncashment::create(['employee_id' => $ravi->id, 'leave_type_id' => LeaveType::query()->orderBy('id')->value('id'), 'period_year' => 2026, 'days' => 2, 'status' => 'pending', 'reason' => 'Year end']);
@@ -357,7 +357,7 @@ it('lets a manager follow a report\'s requests as the modules let them see them,
         ->and(app(MyRequestsModel::class)->team($manager->user)->pluck('id')->all())->toBe([$ravi->id]);
 
     // The module decides what the manager sees: without leave.view, no leave or encashments.
-    $narrow = rq1Employee('Neel', array_values(array_diff(config('peopleos.roles.manager.permissions'), ['leave.view', 'leave.approve'])));
+    $narrow = rq1Employee('Neel', array_values(array_diff(config('humiq.roles.manager.permissions'), ['leave.view', 'leave.approve'])));
     $kiran = rq1Employee('Kiran', $this->employeeTemplate, $narrow);
     rq1Leave($kiran, 'pending');
     $kiranCompOff = rq1TimeOffice($kiran, 'comp_off', 'pending', '2026-09-20');

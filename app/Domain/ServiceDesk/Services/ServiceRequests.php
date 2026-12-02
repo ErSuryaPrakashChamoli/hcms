@@ -98,7 +98,7 @@ final class ServiceRequests
         if ($version->attachment_rule === 'none' && filled($attachment)) {
             throw new ServiceDeskRuleViolation('This service does not take attachments.');
         }
-        $priority = array_key_exists((string) ($options['priority'] ?? ''), config('peopleos.servicedesk.priorities')) ? $options['priority'] : $version->default_priority;
+        $priority = array_key_exists((string) ($options['priority'] ?? ''), config('humiq.servicedesk.priorities')) ? $options['priority'] : $version->default_priority;
 
         return $this->create($employee, $requester, [
             'ticket_category_id' => $service->ticket_category_id ?? $this->fallbackCategory()->id,
@@ -141,7 +141,7 @@ final class ServiceRequests
 
         return $this->create($employee, $raiser, [
             'ticket_category_id' => $category->id, 'source' => $source, 'subject' => Str::limit($subject, 250, ''), 'description' => $description,
-            'priority' => array_key_exists($priority, config('peopleos.servicedesk.priorities')) ? $priority : 'normal', 'confidentiality' => 'standard',
+            'priority' => array_key_exists($priority, config('humiq.servicedesk.priorities')) ? $priority : 'normal', 'confidentiality' => 'standard',
             'visible_to_employee' => true,
         ], null, null, ['idempotency_key' => $idempotencyKey], $category);
     }

@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  * Phase 12: the only way a request's status (and its assignment, SLA and hand-off columns) changes.
  * Every change:
  * - locks the request row and checks the optimistic `lock_version` the caller saw;
- * - allows only the moves in `peopleos.servicedesk.transitions`;
+ * - allows only the moves in `humiq.servicedesk.transitions`;
  * - demands a reason where configured;
  * - stamps the lifecycle timestamps and pauses / resumes / restarts the SLA (SlaClock);
  * - appends a ticket_transitions row;
@@ -36,7 +36,7 @@ final class RequestLifecycle
 
     public static function allowed(string $from, string $to): bool
     {
-        return in_array($to, config("peopleos.servicedesk.transitions.{$from}", []), true);
+        return in_array($to, config("humiq.servicedesk.transitions.{$from}", []), true);
     }
 
     /**
@@ -87,7 +87,7 @@ final class RequestLifecycle
                     throw new ServiceDeskRuleViolation('A '.$this->label($from).' request cannot move to '.$this->label($to).'.');
                 }
                 $reopen = in_array($from, ['resolved', 'closed'], true) && $to === 'in_progress';
-                $required = config('peopleos.servicedesk.reason_required', []);
+                $required = config('humiq.servicedesk.reason_required', []);
                 if (blank($reason) && (in_array($to, $required, true) || ($reopen && in_array('reopen', $required, true)) || $to === 'resolved')) {
                     throw new ServiceDeskRuleViolation($to === 'resolved' ? 'A resolution is required.' : 'A reason is required.');
                 }
@@ -136,7 +136,7 @@ final class RequestLifecycle
 
     public function label(string $status): string
     {
-        return strtolower((string) config("peopleos.servicedesk.statuses.{$status}", $status));
+        return strtolower((string) config("humiq.servicedesk.statuses.{$status}", $status));
     }
 
     /** @return array<string, mixed> lifecycle timestamps for a move */

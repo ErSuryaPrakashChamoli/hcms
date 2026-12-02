@@ -192,7 +192,7 @@ it('chooses employees only in the access scope, by search, organisation filters 
 });
 
 it('waits for another person\'s approval by default, in the Approval Center or on the batch, before any encashment is made', function () {
-    expect(config('peopleos.settings')[LeaveEncashmentBatches::APPROVAL_SETTING])->toBeTrue()->and($this->batches->approvalRequired())->toBeTrue();
+    expect(config('humiq.settings')[LeaveEncashmentBatches::APPROVAL_SETTING])->toBeTrue()->and($this->batches->approvalRequired())->toBeTrue();
 
     $batch = $this->batches->submit($this->el, 'policy', null, null, $this->picked, 'Year end', $this->maker);
     expect($batch->status)->toBe('pending')->and($batch->employee_count)->toBe(2)->and(LeaveEncashment::query()->count())->toBe(0)
@@ -333,7 +333,7 @@ it('unprocesses only what no finalized payroll has paid and no open run carries,
 
 it('lets HR raise an encashment request for an employee in scope, never for themselves, checked and approved like the employee\'s own', function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     Livewire::test(ListLeaveEncashments::class)->assertActionVisible('encashForEmployee')->assertActionVisible('encashLeavesBatch')
         ->callAction('encashForEmployee', ['employee_id' => $this->asha->id, 'leave_type_id' => $this->el->id, 'days' => 3, 'pay_month' => '2026-11', 'reason' => 'Asked by phone'])
         ->assertHasNoActionErrors();
@@ -440,6 +440,6 @@ it('offers the batch screen, its wizard, filters, view and unprocess, on the pay
 
 it('classifies the new table and keeps the setting under Setup → Payroll', function () {
     expect(DataInventory::TABLES['leave'])->toContain('leave_encashment_batches')
-        ->and(collect(config('peopleos_setup.modules.payroll.settings'))->pluck('key')->all())->toContain(LeaveEncashmentBatches::APPROVAL_SETTING)
+        ->and(collect(config('humiq_setup.modules.payroll.settings'))->pluck('key')->all())->toContain(LeaveEncashmentBatches::APPROVAL_SETTING)
         ->and(User::query()->count())->toBeGreaterThan(0);
 });

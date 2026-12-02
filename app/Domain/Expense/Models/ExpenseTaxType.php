@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * HROne setup parity EX-A (Expense → Tax): the tax heads an employee splits a receipt's tax into. Tenant data, unrelated
  * to the platform's own billing tax engine. The default rate is only a suggestion an administrator may enter; the
- * receipt carries the tax actually charged. PeopleOS never ships a rate.
+ * receipt carries the tax actually charged. HumIQ never ships a rate.
  */
 #[Fillable(['tenant_id', 'name', 'code', 'default_rate', 'sort_order', 'status'])]
 class ExpenseTaxType extends Model

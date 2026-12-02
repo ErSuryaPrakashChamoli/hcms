@@ -25,7 +25,7 @@ final class SettingFiles
 
     public static function disk(): string
     {
-        return (string) config('peopleos.documents.disk', 'local');
+        return (string) config('humiq.documents.disk', 'local');
     }
 
     public function directory(): string
@@ -38,7 +38,7 @@ final class SettingFiles
     /** The declared `file` setting with this key, from any Setup module. @return array<string, mixed>|null */
     public static function declared(string $key): ?array
     {
-        foreach ((array) config('peopleos_setup.modules', []) as $module) {
+        foreach ((array) config('humiq_setup.modules', []) as $module) {
             foreach ((array) ($module['settings'] ?? []) as $setting) {
                 if (($setting['key'] ?? null) === $key && ($setting['type'] ?? null) === 'file') {
                     return $setting;
@@ -60,7 +60,7 @@ final class SettingFiles
             throw new RuntimeException("{$setting['label']}: the uploaded file is not available.");
         }
         $bytes = (int) $disk->size($path);
-        $maxKb = (int) ($setting['max_kb'] ?? config('peopleos.documents.max_kb', 10240));
+        $maxKb = (int) ($setting['max_kb'] ?? config('humiq.documents.max_kb', 10240));
         if ($bytes <= 0 || $bytes > $maxKb * 1024) {
             throw new RuntimeException("{$setting['label']} can be at most ".round($maxKb / 1024, 1).' MB.');
         }

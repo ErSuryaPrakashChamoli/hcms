@@ -587,7 +587,7 @@
         "after": null,
         "permission": "attendance.view to see; attendance.manage to change.",
         "depends": null,
-        "limits": "Create from holiday library appears only when PeopleOS has published holiday lists; the example organisation has none, so add holidays by hand.",
+        "limits": "Create from holiday library appears only when HumIQ has published holiday lists; the example organisation has none, so add holidays by hand.",
         "source": "app/Filament/Resources/HolidayCalendars/HolidayCalendarResource.php; app/Filament/Resources/HolidayCalendars/Pages/ListHolidayCalendars.php"
       },
       "people/holiday-calendars--create": {
@@ -766,7 +766,7 @@
         "permission": "attendance.view and attendance.holiday_change (attendance.manage includes it).",
         "depends": "A holiday calendar for the people concerned.",
         "limits": "Changes reach back only to the first day of the month 2 months before the current one; raise the limit in Admin › Setup › Time office (up to 24).",
-        "source": "app/Filament/Pages/HolidayChanges.php; app/Domain/Attendance/Services/EmployeeHolidayChanges.php; config/peopleos_setup.php"
+        "source": "app/Filament/Pages/HolidayChanges.php; app/Domain/Attendance/Services/EmployeeHolidayChanges.php; config/humiq_setup.php"
       },
       "people/roster-board": {
         "purpose": "A week or month grid of employees and days showing each day's shift (the rostered day first, then the work schedule), weekly offs, holidays and leave.",
@@ -849,7 +849,7 @@
         "source": "app/Filament/Resources/ShiftOverrides/Pages/ListShiftOverrides.php; app/Domain/Attendance/Services/ShiftResolver.php"
       },
       "people/devices": {
-        "purpose": "Biometric devices that send punches to PeopleOS. Each has a code used in its push address and an adapter for the device's format.",
+        "purpose": "Biometric devices that send punches to HumIQ. Each has a code used in its push address and an adapter for the device's format.",
         "when": "When you install a new attendance device or check whether a device is still sending punches.",
         "elements": [
           [
@@ -2345,7 +2345,7 @@
       [
         "Nothing changes after a punch arrives",
         "Recalculation runs in the background and may lag",
-        "Reprocess the day; if it persists, ask PeopleOS support",
+        "Reprocess the day; if it persists, ask HumIQ support",
         ""
       ],
       [

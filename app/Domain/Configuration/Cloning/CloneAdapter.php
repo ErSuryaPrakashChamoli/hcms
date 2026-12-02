@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
  * transaction, idempotency, lineage and audit. The adapter owns what is specific: reading a snapshot, the references it
  * holds, the type's own conflicts, its impact, and creating the copy INACTIVE through the module's own service.
  *
- * A type becomes cloneable by registering its adapter in config('peopleos.cloning.adapters'); no engine change.
+ * A type becomes cloneable by registering its adapter in config('humiq.cloning.adapters'); no engine change.
  */
 interface CloneAdapter
 {

@@ -20,7 +20,7 @@ class VersionsRelationManager extends RelationManager
             ->modifyQueryUsing(fn ($query) => $query->with(['designation', 'parent']))
             ->columns([
                 TextColumn::make('version')->prefix('v'),
-                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("peopleos.workforce.position_statuses.{$state}", $state)),
+                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("humiq.workforce.position_statuses.{$state}", $state)),
                 TextColumn::make('effective_from')->date(),
                 TextColumn::make('effective_to')->date()->placeholder('open')->description(fn (PositionVersion $record) => $record->isInForce() ? null : 'superseded the same day'),
                 TextColumn::make('title'),

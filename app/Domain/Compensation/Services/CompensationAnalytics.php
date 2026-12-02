@@ -21,7 +21,7 @@ use Illuminate\Support\Collection;
  * Phase 11 compensation analytics (§24, §43): facts only, in a constant number of queries, within the
  * viewer's organisation scope, as of a date.
  *
- * Privacy: the established small-group rule (peopleos.compensation.analytics_min_group, 5, the same
+ * Privacy: the established small-group rule (humiq.compensation.analytics_min_group, 5, the same
  * threshold as workforce, talent and learning). A group of fewer people shows its count band only —
  * never an amount — and when the filtered population itself is below the threshold nothing but that
  * fact is returned, so a filter cannot isolate a person. Amounts are never added across currencies.
@@ -42,7 +42,7 @@ final class CompensationAnalytics
             throw new CompensationRuleViolation('This needs compensation.analytics.');
         }
         $asOf = Carbon::parse($asOf ?? now())->toDateString();
-        $min = max(1, (int) config('peopleos.compensation.analytics_min_group', 5));
+        $min = max(1, (int) config('humiq.compensation.analytics_min_group', 5));
         $rows = $this->rows($viewer, $filters, $asOf);
         $base = ['as_of' => $asOf, 'min_group' => $min, 'filters' => array_filter($filters), 'basis' => 'Annual CTC of approved compensation in force on the date'];
         if ($rows->count() < $min) {

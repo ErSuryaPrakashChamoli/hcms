@@ -73,7 +73,7 @@ it('flags payroll on or after a notice date, blocking under enforcement', functi
         ->and($calc(9)->inputs['tax']['legal_basis']['section'])->toBe('392(1)')   // TDS resolves v3 (Income-tax Act, 2025), not the affected v2
         ->and($september->pluck('blocking')->filter()->all())->toBe([]);
 
-    config(['peopleos.payroll.enforce_verified_rules' => true]);
+    config(['humiq.payroll.enforce_verified_rules' => true]);
     app(ComplianceRules::class)->forget();
     // SaaS.12: the notice itself blocks (not only the unverified rules beside it).
     $pending = collect($calc(9)->exceptions)->where('type', 'statutory_change_pending');
@@ -151,7 +151,7 @@ it('keeps evidence documents immutable and closed once a version is verified', f
 });
 
 it('forces verified-rule enforcement in production regardless of the development override', function () {
-    config(['peopleos.payroll.enforce_verified_rules' => false]);
+    config(['humiq.payroll.enforce_verified_rules' => false]);
     expect(ComplianceRules::enforced())->toBeFalse();
 
     app()->detectEnvironment(fn () => 'production');

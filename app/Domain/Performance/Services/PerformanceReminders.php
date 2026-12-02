@@ -27,7 +27,7 @@ final class PerformanceReminders
     public function tick(): array
     {
         $today = now()->startOfDay();
-        $lead = (int) config('peopleos.performance.reminder_days_before', 3);
+        $lead = (int) config('humiq.performance.reminder_days_before', 3);
         $sent = ['reviews' => 0, 'check_ins' => 0, 'checkpoints' => 0];
 
         $windows = app(PerformanceWindows::class);
@@ -100,14 +100,14 @@ final class PerformanceReminders
             'self' => 'self_review', 'manager' => 'manager_review', 'approver' => 'approver_review', default => 'peer_review'
         };
         if ($cycle->hasStage($stageKey) && ! $cycle->isAtOrPast($stageKey)) {
-            throw new \RuntimeException('The '.config("peopleos.performance.stages.{$stageKey}", $stageKey).' stage has not opened yet.');
+            throw new \RuntimeException('The '.config("humiq.performance.stages.{$stageKey}", $stageKey).' stage has not opened yet.');
         }
         if (! $this->once('review_due', $review, now()->startOfDay())) {
             return false;
         }
         // HROne parity GO-2: the stage's end as extended for the employee (or everyone).
         $end = app(PerformanceWindows::class)->stageEnd($cycle, $stageKey, (int) $appraisal->employee_id);
-        $due = $end !== null ? $end->toDateString() : 'the end of the '.mb_strtolower((string) config("peopleos.performance.stages.{$stageKey}", 'review')).' stage';
+        $due = $end !== null ? $end->toDateString() : 'the end of the '.mb_strtolower((string) config("humiq.performance.stages.{$stageKey}", 'review')).' stage';
         PerformanceEvent::dispatch('performance.reminder.review_due', $appraisal->employee, $review, ['cycle' => $cycle->name, 'due' => $due], [(int) $review->reviewer_id]);
 
         return true;

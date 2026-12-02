@@ -59,7 +59,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('sequence')->default(1);
             $table->string('kind', 16)->comment('travel | accommodation (the category travel form)');
             $table->foreignId('expense_category_id')->constrained()->restrictOnDelete();
-            $table->string('mode', 16)->nullable()->comment('peopleos.expense.travel_modes (journeys)');
+            $table->string('mode', 16)->nullable()->comment('humiq.expense.travel_modes (journeys)');
             $table->string('from_city', 120)->nullable();
             $table->string('from_state', 64)->nullable();
             $table->string('to_city', 120)->nullable()->comment('the destination, or the city of a stay');

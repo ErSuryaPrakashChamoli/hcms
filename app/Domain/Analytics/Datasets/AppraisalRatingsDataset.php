@@ -58,7 +58,7 @@ class AppraisalRatingsDataset extends Dataset
         return [
             'cycle' => ['label' => 'Cycle', 'type' => 'string', 'value' => fn (AppraisalRating $r) => $review($r)?->appraisal?->cycle?->name],
             ...$this->employeeFields(fn (AppraisalRating $r) => $review($r)?->appraisal?->employee),
-            'level' => ['label' => 'Review level', 'type' => 'string', 'value' => fn (AppraisalRating $r) => $review($r) ? config("peopleos.performance.review_types.{$review($r)->type}", $review($r)->type) : null],
+            'level' => ['label' => 'Review level', 'type' => 'string', 'value' => fn (AppraisalRating $r) => $review($r) ? config("humiq.performance.review_types.{$review($r)->type}", $review($r)->type) : null],
             'level_code' => ['label' => 'Review level (code)', 'type' => 'string', 'value' => fn (AppraisalRating $r) => $review($r)?->type],
             'reviewer' => ['label' => 'Reviewer', 'type' => 'string', 'value' => fn (AppraisalRating $r) => $review($r) ? AppraisalReviewsDataset::reviewerName($review($r)) : null],
             'is_final_level' => ['label' => 'Final level (1 = yes)', 'type' => 'number', 'value' => fn (AppraisalRating $r) => self::isFinalLevel($r) ? 1 : 0],

@@ -1,10 +1,10 @@
-{{-- PeopleOS error state: what happened, what it means, what to do. Self-contained (no build assets needed). --}}
+{{-- HumIQ error state: what happened, what it means, what to do. Self-contained (no build assets needed). --}}
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title }} · PeopleOS</title>
+    <title>{{ $title }} · HumIQ</title>
     <style>
         :root { --bg: #f6f6fa; --card: #fff; --text: #15172e; --muted: #5d617e; --primary: #574bc4; --on-primary: #fff; --soft: #f0eefc; --border: #e7e7f0; }
         @media (prefers-color-scheme: dark) { :root { --bg: #0c0e1d; --card: #13152b; --text: #eceaf8; --muted: #9093b4; --primary: #a49cf2; --on-primary: #0c0e1d; --soft: rgb(164 156 242 / .16); --border: #262a4d; } }

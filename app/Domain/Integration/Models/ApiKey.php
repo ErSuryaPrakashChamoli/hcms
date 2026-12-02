@@ -49,7 +49,7 @@ class ApiKey extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'secret_hash', 'last_used_at'];
+        return [...config('humiq.audit.ignored_attributes', []), 'secret_hash', 'last_used_at'];
     }
 
     public function creator(): BelongsTo
@@ -97,6 +97,6 @@ class ApiKey extends Model
     {
         $own = $this->getAttributes()['rate_limit_per_minute'] ?? null;
 
-        return $own !== null && (int) $own > 0 ? (int) $own : (int) config('peopleos.api.rate_limit_per_minute');
+        return $own !== null && (int) $own > 0 ? (int) $own : (int) config('humiq.api.rate_limit_per_minute');
     }
 }

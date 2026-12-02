@@ -102,7 +102,7 @@ None. HEAD was the SaaS.1 commit itself, and no finding had been fixed since Saa
   Only the set-up, challenge, verification and sign-out routes stay reachable meanwhile.
 - **Who must use MFA** (`MultiFactor::requiredFor`):
   - a tenant user, when their tenant's `security.mfa_required` is on;
-  - a platform operator, when `peopleos.security.platform_mfa_required` is on (default on; `ProductionConfigValidator` refuses production with it off).
+  - a platform operator, when `humiq.security.platform_mfa_required` is on (default on; `ProductionConfigValidator` refuses production with it off).
   An operator inside a tenant follows the platform rule, never the tenant's.
 - **Proof per session.** Every login (`Login` event: password, remember-me, SSO) stamps the session as unproven. The proof comes from one of:
   - the password login challenge (`App\Filament\Auth\Login`);
@@ -118,7 +118,7 @@ None. HEAD was the SaaS.1 commit itself, and no finding had been fixed since Saa
   - a reason is required;
   - their own authenticator is refused (use the profile);
   - another tenant's user is refused.
-  The person's sessions end everywhere. Operators who have lost everything are reset from the console: `peopleos:mfa:reset {email} --reason=…` (audited, no actor, source console).
+  The person's sessions end everywhere. Operators who have lost everything are reset from the console: `humiq:mfa:reset {email} --reason=…` (audited, no actor, source console).
 - **Audit.** `MFA_CHANGED` with `event` = `enabled`, `disabled`, `recovery_code_used`, `recovery_codes_regenerated` or `reset_by_administrator`. Never a secret, code or recovery code (asserted against every stored audit row).
 
 | Case | Behaviour |
@@ -182,7 +182,7 @@ flowchart LR
 - **Notification.** Our own `PasswordResetLink`, not Filament's queued one, so the token never sits in the `jobs` table.
 
 **Invitations (FIXED):**
-- **Creation.** `UserForm` no longer has a password field. A new user is `invited` with a random password nobody knows. `UserInvitations::issue` stores the SHA-256 of a 64-character token, expiry `peopleos.identity.invitation_hours` (72), and e-mails the link (`InvitationLink`, not queued).
+- **Creation.** `UserForm` no longer has a password field. A new user is `invited` with a random password nobody knows. `UserInvitations::issue` stores the SHA-256 of a 64-character token, expiry `humiq.identity.invitation_hours` (72), and e-mails the link (`InvitationLink`, not queued).
 - **Acceptance.** `AcceptInvitation` (guest page `admin/invitation/{token}`, throttled):
   - locks the invitation, then the user;
   - checks still pending, same user, same tenant, user still `invited`, tenant accessible;
@@ -223,7 +223,7 @@ The smallest secure model, chosen over enterprise workflow:
   - tenant;
   - reason and reference;
   - mode `full_support`;
-  - entered and expires times, from `peopleos.platform.tenant_access_minutes` (60).
+  - entered and expires times, from `humiq.platform.tenant_access_minutes` (60).
   The session id is regenerated.
 - **Binding.** `ResolveTenant` binds an operator to a tenant **only** through a valid, unexpired grant. The old bare session key is no longer honoured (and is removed if present).
 - **Ending.** An expired grant ends on the next request, audited as `expired` with the end time set to the expiry. Explicit exit (`exit`), sign-out (`sign_out`), switching tenants (`switched`) and a vanished tenant (`tenant_missing`) are audited too.
@@ -290,21 +290,21 @@ The smallest secure model, chosen over enterprise workflow:
 |---|---|---|
 | Payroll population excluded `pre_employee`, `alumni`, and two non-existent states (`offer_accepted`, `candidate`); `preboarding` and `onboarding` (pre-joining: "Mark as joined" is offered from both) passed; RMS pre-employees have no joining date, which also passed the date filter | Positive list `LifecycleState::isPayrollEligible()`: joined, probation, confirmed, active, on leave, suspended, notice period, exited (exited by exit date, as before). Alumni stay with full and final settlement. A future state is excluded until classified | Every real state, an RMS pre-employee, preboarding with a joining date inside the period, a rehire, and the calculation itself; proven to fail on the old code |
 | Admin Centre checked `customfield.view` and `feature.view` | `custom_field.view`, `features.view` | Behavioural test plus an architecture test refusing any permission key outside the catalogue (proven to fail on the old code). It also found `succession.read`, an API scope, checked as a permission (always false), now removed |
-| `peopleos.api.rate_limit_per_minute` undefined | Defined: 120 (the value that always applied), env `PEOPLEOS_API_RATE_LIMIT_PER_MINUTE`; a technical default, not a commercial quota. The unused named `ai` limiter was removed (AI is limited per user inside `AiGateway`) | Limit applied per key; another tenant's key has its own bucket |
+| `humiq.api.rate_limit_per_minute` undefined | Defined: 120 (the value that always applied), env `HUMIQ_API_RATE_LIMIT_PER_MINUTE`; a technical default, not a commercial quota. The unused named `ai` limiter was removed (AI is limited per user inside `AiGateway`) | Limit applied per key; another tenant's key has its own bucket |
 
 ## 12. Webhook Security
 
-**Outbound workflow webhooks (W12, FIXED).** Every request from a workflow webhook node is signed with the PeopleOS scheme:
+**Outbound workflow webhooks (W12, FIXED).** Every request from a workflow webhook node is signed with the HumIQ scheme:
 
 | Header | Content |
 |---|---|
-| `X-PeopleOS-Event` | `workflow.webhook` |
-| `X-PeopleOS-Delivery` | A ULID fixed at dispatch, the same on every retry, so receivers can drop duplicates |
-| `X-PeopleOS-Timestamp` | Unix seconds |
-| `X-PeopleOS-Signature` | `sha256=` HMAC-SHA256 of `timestamp.body` |
+| `X-HumIQ-Event` | `workflow.webhook` |
+| `X-HumIQ-Delivery` | A ULID fixed at dispatch, the same on every retry, so receivers can drop duplicates |
+| `X-HumIQ-Timestamp` | Unix seconds |
+| `X-HumIQ-Signature` | `sha256=` HMAC-SHA256 of `timestamp.body` |
 
 - **What is signed.** The exact bytes sent; the body is encoded once.
-- **Header protection.** Configured headers cannot override the signature headers (a forged `X-PeopleOS-Signature` in the node configuration is replaced).
+- **Header protection.** Configured headers cannot override the signature headers (a forged `X-HumIQ-Signature` in the node configuration is replaced).
 - **Secret.** Each workflow has its own secret, encrypted at rest and hidden from serialisation. It is created once (first writer wins) when its first webhook is sent. It is shown only to people who can edit workflows (each viewing audited) and rotated with a reason (`SIGNING_SECRET_ROTATED`).
 - **Delivery.** Retries, backoff and the SSRF guard are unchanged.
 - **Receivers** verify in constant time, refuse timestamps older than 5 minutes and remember delivery ids. The instructions are shown next to the secret.
@@ -316,7 +316,7 @@ The smallest secure model, chosen over enterprise workflow:
 **Before.** Rows were scoped by (tenant, API key, key) and stored the encrypted response; a 24 h `expires_at` was written. Nothing purged them, and the middleware ignored the expiry, so a key was replayed or blocked forever.
 
 **Now (FIXED).**
-- **Window.** A key is remembered for `peopleos.api.idempotency_ttl_hours` (24).
+- **Window.** A key is remembered for `humiq.api.idempotency_ttl_hours` (24).
   - Inside the window: replay of the stored response, refusal for another body, 409 while in flight; a 5xx releases the key.
   - After the window: the key is reusable. The expired row is released with a conditional delete (only if it is still the expired one), then the key is claimed afresh. Two requests racing on one expired key run the action once (MySQL race test).
 - **Purge.** `retention:purge` deletes expired rows in batches of 1,000 per tenant, so the table is bounded.
@@ -341,7 +341,7 @@ Each fix was followed by a review of its class, not only the instance:
 **Hard-coded credentials (H-5, FIXED in the repository):**
 - **`DatabaseSeeder`**:
   - refuses production;
-  - contains no password: every seeded account uses `PEOPLEOS_SEED_PASSWORD`, or a password generated per run and printed once;
+  - contains no password: every seeded account uses `HUMIQ_SEED_PASSWORD`, or a password generated per run and printed once;
   - the demo administrator is now `admin@demo.local` (synthetic).
 - **`UxShowcaseSeeder`** keeps a fixed persona password as an explicit test-only fixture. The visual and browser suites sign in with it, and the seeder refuses any database not named `*_showcase`.
 - **Test fixtures** contain deterministic test-only values.
@@ -503,14 +503,14 @@ NOT IN SCOPE and not started:
    - the workflow secret column;
    - the e-mail verification back-fill, recorded as the account's creation time.
 2. Set mail transport (already required).
-3. Keep `PEOPLEOS_PLATFORM_MFA_REQUIRED` on.
+3. Keep `HUMIQ_PLATFORM_MFA_REQUIRED` on.
 4. Operators set up an authenticator at their next sign-in.
 5. Existing remember-me cookies keep working until the next password change, sign-out-everywhere or suspension.
 
 **Development notes:**
 - The 8090 showcase serves this working tree, but `hcm_ux_showcase` has **not** been migrated. Its personas have no verification date, so they are sent to the verification prompt. Running `DB_DATABASE=hcm_ux_showcase php artisan migrate` (additive) restores normal sign-in. It was not run without approval.
 - The development database `hcm` is likewise unmigrated.
-- The seeded platform operator must set up an authenticator, unless `PEOPLEOS_PLATFORM_MFA_REQUIRED=false` is set locally.
+- The seeded platform operator must set up an authenticator, unless `HUMIQ_PLATFORM_MFA_REQUIRED=false` is set locally.
 
 ## 22. Final Verdict
 

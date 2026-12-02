@@ -27,7 +27,7 @@ class WorkforceScenario extends Model
         static::saving(function (self $s) {
             $s->code = strtoupper(trim((string) $s->code));
             foreach (array_keys((array) $s->assumptions) as $key) {
-                if (! array_key_exists($key, config('peopleos.workforce.scenario_assumptions'))) {
+                if (! array_key_exists($key, config('humiq.workforce.scenario_assumptions'))) {
                     throw new \RuntimeException("Unknown planning assumption '{$key}'.");
                 }
             }

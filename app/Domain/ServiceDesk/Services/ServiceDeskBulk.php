@@ -45,7 +45,7 @@ final class ServiceDeskBulk
     /** @param  list<int>  $ids */
     public function move(array $ids, string $to, User $actor, ?string $reason = null): array
     {
-        if (! array_key_exists($to, config('peopleos.servicedesk.statuses')) || in_array($to, ['draft', 'resolved', 'closed', 'cancelled', 'awaiting_approval'], true)) {
+        if (! array_key_exists($to, config('humiq.servicedesk.statuses')) || in_array($to, ['draft', 'resolved', 'closed', 'cancelled', 'awaiting_approval'], true)) {
             throw new ServiceDeskRuleViolation('Bulk status moves are limited to working statuses (resolve, close and cancel each case individually).');
         }
 

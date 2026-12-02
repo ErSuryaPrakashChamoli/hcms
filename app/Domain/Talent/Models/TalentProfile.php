@@ -23,7 +23,7 @@ class TalentProfile extends Model
     protected static function booted(): void
     {
         static::saving(function (self $p) {
-            if ($p->mobility !== null && ! array_key_exists($p->mobility, config('peopleos.talent.mobility_levels'))) {
+            if ($p->mobility !== null && ! array_key_exists($p->mobility, config('humiq.talent.mobility_levels'))) {
                 throw new \RuntimeException("Unknown mobility '{$p->mobility}'.");
             }
         });

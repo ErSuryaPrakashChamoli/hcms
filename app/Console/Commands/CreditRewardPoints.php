@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
  */
 class CreditRewardPoints extends Command
 {
-    protected $signature = 'peopleos:engage:credit-points {--date=} {--tenant=}';
+    protected $signature = 'humiq:engage:credit-points {--date=} {--tenant=}';
 
     protected $description = 'Credit reward points per the reward points policies (cycle credits, lapses and expiry)';
 

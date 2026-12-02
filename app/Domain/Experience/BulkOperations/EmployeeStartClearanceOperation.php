@@ -56,7 +56,7 @@ final class EmployeeStartClearanceOperation extends BaseBulkOperation
             return 'No exit is open for this employee.';
         }
 
-        return in_array($case->status, ['initiated', 'notice'], true) ? null : 'Clearance starts only on an exit serving its notice (this one is '.config('peopleos.exit.statuses.'.$case->status, $case->status).').';
+        return in_array($case->status, ['initiated', 'notice'], true) ? null : 'Clearance starts only on an exit serving its notice (this one is '.config('humiq.exit.statuses.'.$case->status, $case->status).').';
     }
 
     public function handle(Model $record, array $input, User $actor): string

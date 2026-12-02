@@ -69,13 +69,13 @@ class PositionResource extends Resource
                 TextColumn::make('currentVersion.fte_capacity')->label('FTE'),
                 TextColumn::make('occupied_seats')->label('Occupied'),
                 TextColumn::make('first_effective_from')->label('From')->date(),
-                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("peopleos.workforce.position_statuses.{$state}", $state))
+                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("humiq.workforce.position_statuses.{$state}", $state))
                     ->color(fn (string $state) => match ($state) {
                         'open' => 'success', 'frozen', 'on_hold' => 'warning', 'abolished', 'closed' => 'gray', 'proposed', 'approved', 'planned' => 'info', default => 'gray'
                     }),
             ])
             ->defaultSort('code')
-            ->filters([SelectFilter::make('status')->options(config('peopleos.workforce.position_statuses'))])
+            ->filters([SelectFilter::make('status')->options(config('humiq.workforce.position_statuses'))])
             ->recordActions([ViewAction::make()])
             ->emptyStateHeading('No positions')->emptyStateDescription('A position is capacity (seats and FTE) that employees occupy through their employment record.');
     }
@@ -86,12 +86,12 @@ class PositionResource extends Resource
             Section::make('Overview')->columns(4)->schema([
                 TextEntry::make('code')->copyable(),
                 TextEntry::make('title')->weight('bold'),
-                TextEntry::make('status')->badge()->formatStateUsing(fn (string $state) => config("peopleos.workforce.position_statuses.{$state}", $state)),
+                TextEntry::make('status')->badge()->formatStateUsing(fn (string $state) => config("humiq.workforce.position_statuses.{$state}", $state)),
                 TextEntry::make('occupancy_state')->label('Occupancy today')->state(fn (Position $record) => self::occupancyLabel($record)),
                 TextEntry::make('currentVersion.headcount')->label('Seats'),
                 TextEntry::make('currentVersion.fte')->label('FTE per seat'),
                 TextEntry::make('currentVersion.fte_capacity')->label('FTE capacity'),
-                TextEntry::make('currentVersion.occupancy_mode')->label('Occupancy mode')->formatStateUsing(fn (?string $state) => config("peopleos.workforce.occupancy_modes.{$state}", $state)),
+                TextEntry::make('currentVersion.occupancy_mode')->label('Occupancy mode')->formatStateUsing(fn (?string $state) => config("humiq.workforce.occupancy_modes.{$state}", $state)),
             ]),
             Section::make('Organisation')->columns(4)->schema([
                 TextEntry::make('company.name')->label('Company'),
@@ -104,7 +104,7 @@ class PositionResource extends Resource
                 TextEntry::make('currentVersion.costCentre.name')->label('Cost centre')->placeholder('—'),
                 TextEntry::make('currentVersion.parent.code')->label('Parent position')->placeholder('—'),
                 TextEntry::make('currentVersion.employmentType.name')->label('Employment type')->placeholder('—'),
-                TextEntry::make('currentVersion.worker_type')->label('Worker type')->formatStateUsing(fn (?string $state) => config("peopleos.workforce.worker_types.{$state}", $state)),
+                TextEntry::make('currentVersion.worker_type')->label('Worker type')->formatStateUsing(fn (?string $state) => config("humiq.workforce.worker_types.{$state}", $state)),
                 TextEntry::make('first_effective_from')->label('First effective')->date(),
             ]),
             Grid::make(3)->schema([

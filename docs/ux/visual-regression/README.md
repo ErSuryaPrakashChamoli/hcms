@@ -1,4 +1,4 @@
-# PeopleOS visual regression references
+# HumIQ visual regression references
 
 Experience Transformation §52. These are reference screenshots of the redesigned experience. Use them to spot unintended visual change when the theme, shell or components are touched.
 

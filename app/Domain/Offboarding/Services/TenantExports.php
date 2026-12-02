@@ -80,7 +80,7 @@ final class TenantExports
                 return $this->tenants->runAs($tenant, fn () => TenantExport::query()->create([
                     'tenant_id' => $tenant->getKey(), 'offboarding_id' => $case?->getKey(), 'reference' => (string) Str::ulid(), 'purpose' => $purpose,
                     'status' => ExportStatus::Queued, 'in_flight_key' => $tenant->getKey(), 'requested_by' => $actor?->getKey(), 'reason' => $reason,
-                    'disk' => (string) config('peopleos.offboarding.export_disk', 'local'),
+                    'disk' => (string) config('humiq.offboarding.export_disk', 'local'),
                 ]));
             });
         } catch (UniqueConstraintViolationException) {
@@ -96,7 +96,7 @@ final class TenantExports
     /** The worker's step (GenerateTenantExport). Returns false when another worker holds the export. */
     public function generate(int $exportId): bool
     {
-        $lease = now()->subMinutes((int) config('peopleos.offboarding.export_lease_minutes', 30));
+        $lease = now()->subMinutes((int) config('humiq.offboarding.export_lease_minutes', 30));
         $claimed = $this->tenants->bypass(fn () => TenantExport::query()->whereKey($exportId)
             ->where(fn ($q) => $q->where('status', ExportStatus::Queued->value)
                 ->orWhere(fn ($q) => $q->where('status', ExportStatus::Generating->value)->where('heartbeat_at', '<', $lease)))
@@ -129,7 +129,7 @@ final class TenantExports
             'status' => ExportStatus::Ready->value, 'in_flight_key' => null, 'path' => $result['path'], 'size_bytes' => $result['size'], 'sha256' => $result['sha256'],
             'manifest' => json_encode($result['manifest']), 'manifest_sha256' => $result['manifest_sha256'], 'manifest_signature' => $result['signature'],
             'record_count' => $result['records'], 'file_count' => $result['files'], 'completed_at' => now(), 'heartbeat_at' => now(),
-            'expires_at' => now()->addDays((int) config('peopleos.offboarding.export_expiry_days', 7)), 'failure' => null, 'updated_at' => now(),
+            'expires_at' => now()->addDays((int) config('humiq.offboarding.export_expiry_days', 7)), 'failure' => null, 'updated_at' => now(),
         ]));
         $export = $this->find($exportId);
         $this->audit->record(AuditAction::ExportCompleted, $tenant, $export, 'Export ready', null,
@@ -165,15 +165,15 @@ final class TenantExports
     }
 
     /**
-     * The sweep (peopleos:offboarding:tick): an export whose worker stopped is dispatched again (it resumes from its
+     * The sweep (humiq:offboarding:tick): an export whose worker stopped is dispatched again (it resumes from its
      * checkpoint), or failed after the maximum attempts; a ready export past its expiry loses its file.
      *
      * @return array{resumed: int, failed: int, expired: int}
      */
     public function sweep(): array
     {
-        $lease = now()->subMinutes((int) config('peopleos.offboarding.export_lease_minutes', 30));
-        $max = (int) config('peopleos.offboarding.export_max_attempts', 5);
+        $lease = now()->subMinutes((int) config('humiq.offboarding.export_lease_minutes', 30));
+        $max = (int) config('humiq.offboarding.export_max_attempts', 5);
         $out = ['resumed' => 0, 'failed' => 0, 'expired' => 0];
         $stale = $this->tenants->bypass(fn () => TenantExport::query()->where('status', ExportStatus::Generating->value)->where('heartbeat_at', '<', $lease)->get());
         foreach ($stale as $export) {
@@ -215,7 +215,7 @@ final class TenantExports
             throw new LifecycleRefused('This export is not available for download.');
         }
 
-        return URL::temporarySignedRoute('offboarding.exports.download', now()->addMinutes((int) config('peopleos.offboarding.download_link_minutes', 5)),
+        return URL::temporarySignedRoute('offboarding.exports.download', now()->addMinutes((int) config('humiq.offboarding.download_link_minutes', 5)),
             ['reference' => $export->reference, 'u' => $actor->getKey()]);
     }
 

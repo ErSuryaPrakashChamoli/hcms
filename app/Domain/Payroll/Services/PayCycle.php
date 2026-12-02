@@ -151,10 +151,10 @@ final class PayCycle implements PayCycleReader
         return collect($changes)->filter(fn (array $c) => $c['first'] <= $at)->last()['day'] ?? 1;
     }
 
-    /** The last month of the financial year a month (year * 12 + month - 1) is named in (peopleos.compliance.financial_year_start_month). */
+    /** The last month of the financial year a month (year * 12 + month - 1) is named in (humiq.compliance.financial_year_start_month). */
     public static function financialYearEnd(int $at): int
     {
-        $fyStart = max(1, min(12, (int) config('peopleos.compliance.financial_year_start_month', 4))) - 1;
+        $fyStart = max(1, min(12, (int) config('humiq.compliance.financial_year_start_month', 4))) - 1;
 
         return $at + 11 - ($at % 12 - $fyStart + 12) % 12;
     }

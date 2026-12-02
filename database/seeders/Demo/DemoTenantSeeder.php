@@ -150,7 +150,10 @@ class DemoTenantSeeder extends Seeder
 
             $leavePolicy = Policy::query()->where('code', 'IT_LEAVE')->first();
 
-            if (Policy::query()->doesntExist() || ($leavePolicy && ! isset($leavePolicy->versionEffectiveOn()?->settings['entitlements']))) {
+            // The configuration pack goes onto a tenant with no leave policy yet. Provisioning already adds a policy of its
+            // own (employment data requirements), so "no policy at all" would skip the pack and leave the demo without
+            // leave, attendance, work-schedule and exit policies.
+            if (Policy::query()->where('type', 'leave')->doesntExist() || ($leavePolicy && ! isset($leavePolicy->versionEffectiveOn()?->settings['entitlements']))) {
                 app(Blueprints::class)->applyPack('it-company', 'Development seed', $policiesFrom);
             }
 
@@ -230,7 +233,7 @@ class DemoTenantSeeder extends Seeder
             // Phase 13: an announcement is approved by someone other than its preparer before it is published.
             $approver = $this->demoActor('communication.approver@demo.local', 'Communication Approver (demo)', 'hr-manager');
             foreach ([
-                ['title' => 'Welcome to MY PEOPLEOS', 'type' => 'announcement', 'body' => 'Your new employee portal is live. Check in, apply leave, read your payslip and ask HR from **My Day**.', 'is_pinned' => true, 'requires_acknowledgement' => true],
+                ['title' => 'Welcome to MY HUMIQ', 'type' => 'announcement', 'body' => 'Your new employee portal is live. Check in, apply leave, read your payslip and ask HR from **My Day**.', 'is_pinned' => true, 'requires_acknowledgement' => true],
                 ['title' => 'Quarterly fire drill', 'type' => 'circular', 'body' => 'Register for the drill from Learning → Training sessions.'],
             ] as $row) {
                 $draft = $comms->create($row, $admin);
@@ -341,7 +344,7 @@ class DemoTenantSeeder extends Seeder
             ['pt_state' => 'KA', 'lwf_state' => 'KA', 'lwf_applicable' => true, 'pf_establishment_code' => 'KABNG0000001000', 'tan' => 'BLRD00000A'] + CompanyStatutoryProfile::defaults(),
         );
         // ADR-0001: every company gets an explicit legal entity and establishment (state from the profile).
-        app(Kernel::class)->call('peopleos:legal-entities:backfill');
+        app(Kernel::class)->call('humiq:legal-entities:backfill');
 
         // Phase 11: compensation is written only through an approved change, by four different people.
         $structure = SalaryStructure::query()->where('code', 'STANDARD')->first();

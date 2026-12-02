@@ -41,7 +41,7 @@ class PerformanceCheckInsDataset extends Dataset
             'cycle' => ['label' => 'Cycle', 'type' => 'string', 'value' => fn (PerformanceCheckIn $c) => $c->cycle?->name],
             ...$this->employeeFields(fn (PerformanceCheckIn $c) => $c->employee),
             'manager' => ['label' => 'Manager', 'type' => 'string', 'value' => fn (PerformanceCheckIn $c) => $c->manager?->person?->full_name],
-            'cadence' => ['label' => 'Cadence', 'type' => 'string', 'value' => fn (PerformanceCheckIn $c) => config("peopleos.performance.check_in_cadences.{$c->cadence}", $c->cadence)],
+            'cadence' => ['label' => 'Cadence', 'type' => 'string', 'value' => fn (PerformanceCheckIn $c) => config("humiq.performance.check_in_cadences.{$c->cadence}", $c->cadence)],
             'status' => ['label' => 'Status', 'type' => 'string', 'value' => fn (PerformanceCheckIn $c) => $c->status],
             'submitted_on' => ['label' => 'Submitted on', 'type' => 'date', 'value' => fn (PerformanceCheckIn $c) => $c->submitted_at],
             'reviewed_on' => ['label' => 'Reviewed on', 'type' => 'date', 'value' => fn (PerformanceCheckIn $c) => $c->reviewed_at],

@@ -16,7 +16,7 @@ use Throwable;
  * Phase 14 production readiness: one report combining configuration, runtime health, audit integrity,
  * the statutory production gate, and the evidence that only operators can supply.
  *
- * The report never declares PeopleOS production-ready. Its verdict is the conjunction of:
+ * The report never declares HumIQ production-ready. Its verdict is the conjunction of:
  * - configuration (no FAIL);
  * - statutory gate (every rule verified, no open notice);
  * - backup and disaster recovery (verified by restoring in the target environment);
@@ -84,10 +84,10 @@ final class PlatformReadiness
         $add('queue', 'retry_after exceeds the longest job timeout (3600 s)', $queue === 'sync' || $retry > 3600 ? self::PASS : self::FAIL, $queue === 'sync' ? 'sync' : "{$retry} s");
 
         // Storage
-        $disk = (string) config('peopleos.documents.disk', 'local');
+        $disk = (string) config('humiq.documents.disk', 'local');
         $diskDriver = (string) config("filesystems.disks.{$disk}.driver");
         $add('storage', 'Local private disk does not serve files directly', config('filesystems.disks.local.serve') ? self::FAIL : self::PASS, config('filesystems.disks.local.serve') ? 'serve on' : 'serve off');
-        $s3Disks = collect([$disk, (string) config('peopleos.enterprise.warehouse_disk', 'local')])->filter(fn ($d) => config("filesystems.disks.{$d}.driver") === 's3')->unique();
+        $s3Disks = collect([$disk, (string) config('humiq.enterprise.warehouse_disk', 'local')])->filter(fn ($d) => config("filesystems.disks.{$d}.driver") === 's3')->unique();
         $adapter = class_exists(AwsS3V3Adapter::class);
         $add('storage', 'S3 adapter installed for S3 disks', $s3Disks->isEmpty() ? ($adapter ? self::PASS : self::WARN) : ($adapter ? self::PASS : self::FAIL),
             $adapter ? 'league/flysystem-aws-s3-v3 present' : 'adapter not installed'.($s3Disks->isEmpty() ? ' (no S3 disk configured; needed for multi-node storage)' : ' but S3 disks configured'));
@@ -97,7 +97,7 @@ final class PlatformReadiness
         $mailer = (string) config('mail.default');
         $add('mail', 'Mailer is a real transport', in_array($mailer, ['log', 'array'], true) ? ($production ? self::FAIL : self::WARN) : self::PASS, $mailer);
         $add('mail', 'From address is configured', str_contains((string) config('mail.from.address'), 'example.com') ? self::WARN : self::PASS, str_contains((string) config('mail.from.address'), 'example.com') ? 'default example address' : 'set');
-        $add('security', 'Health token is set', filled(config('peopleos.health.token')) ? self::PASS : self::WARN, filled(config('peopleos.health.token')) ? 'set' : 'not set');
+        $add('security', 'Health token is set', filled(config('humiq.health.token')) ? self::PASS : self::WARN, filled(config('humiq.health.token')) ? 'set' : 'not set');
         // SaaS.11 (F8): an operator with no authenticator is asked to enrol one at the next sign-in, so a leaked password alone
         // would let someone else enrol theirs. Every operator who can sign in enrols before production. Counts only.
         $operators = User::query()->where('is_platform_admin', true)->where('status', '!=', UserStatus::Suspended->value);
@@ -111,13 +111,13 @@ final class PlatformReadiness
             }
         })->count();
         $add('security', 'No demo or test sign-in accounts (reserved e-mail domains)', $level($demo === 0), $demo === 0 ? 'none' : "{$demo} account(s) on reserved domains (.local, .test, example.*)");
-        $provider = (string) config('peopleos.ai.provider', 'none');
-        $add('ai', 'AI provider and data boundary', $provider === 'none' || filled(config('peopleos.ai.anthropic.key')) ? self::PASS : self::WARN, $provider === 'none' ? 'deterministic only (no external provider)' : "provider {$provider}; tenant data policy applies");
+        $provider = (string) config('humiq.ai.provider', 'none');
+        $add('ai', 'AI provider and data boundary', $provider === 'none' || filled(config('humiq.ai.anthropic.key')) ? self::PASS : self::WARN, $provider === 'none' ? 'deterministic only (no external provider)' : "provider {$provider}; tenant data policy applies");
 
-        // Production readiness closure: the configuration validator (peopleos:config:validate --as-production).
+        // Production readiness closure: the configuration validator (humiq:config:validate --as-production).
         $validator = app(ProductionConfigValidator::class)->summary(asProduction: true);
         $add('configuration', 'Production configuration validator (as production)', $validator['errors'] === 0 ? self::PASS : ($production ? self::FAIL : self::WARN),
-            "{$validator['errors']} error(s), {$validator['warnings']} warning(s): run peopleos:config:validate --as-production");
+            "{$validator['errors']} error(s), {$validator['warnings']} warning(s): run humiq:config:validate --as-production");
 
         // Runtime health
         $health = $this->health->run();
@@ -139,7 +139,7 @@ final class PlatformReadiness
             AuditVerifications::PASS => "{$audit['checked']} events verified across {$audit['chains']} chains (oldest result {$audit['oldest']})",
             AuditVerifications::FAIL => 'broken: '.implode(', ', $audit['broken']),
             default => trim(($audit['never'] !== [] ? 'never verified: '.implode(', ', array_slice($audit['never'], 0, 10)).(count($audit['never']) > 10 ? ' …' : '').'. ' : '')
-                .($audit['stale'] !== [] ? 'result too old: '.implode(', ', array_slice($audit['stale'], 0, 10)).'. ' : '').'Run peopleos:audit:verify (scheduled daily at 02:30).'),
+                .($audit['stale'] !== [] ? 'result too old: '.implode(', ', array_slice($audit['stale'], 0, 10)).'. ' : '').'Run humiq:audit:verify (scheduled daily at 02:30).'),
         });
 
         // SaaS.12: no tenant a restore brought back past a certified deletion is in use; the register agrees with the database.
@@ -149,7 +149,7 @@ final class PlatformReadiness
                 $r['resurrected_operating'] > 0 || $r['identity_mismatch'] > 0 || $r['invalid'] > 0 => $production ? self::FAIL : self::WARN,
                 $r['resurrected'] > 0 || $r['unregistered'] > 0 => self::WARN,
                 default => self::PASS,
-            }, sprintf('%d consistent, %d re-applied, %d restored past a deletion (%d in use), %d identity mismatch, %d invalid, %d unregistered. Run peopleos:deletions:reconcile.',
+            }, sprintf('%d consistent, %d re-applied, %d restored past a deletion (%d in use), %d identity mismatch, %d invalid, %d unregistered. Run humiq:deletions:reconcile.',
                 $r['consistent'], $r['reapplied'], $r['resurrected'], $r['resurrected_operating'], $r['identity_mismatch'], $r['invalid'], $r['unregistered']));
         } catch (Throwable $e) {
             $add('offboarding', 'Deletion register reconciled (no deleted tenant restored and in use)', $production ? self::FAIL : self::WARN, 'register unreadable: '.$e::class);

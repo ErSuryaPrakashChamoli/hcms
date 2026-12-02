@@ -59,9 +59,9 @@ class SalaryComponentResource extends Resource
                         in_array(strtolower($value), FormulaVariables::reserved(), true) => $fail('This code is a formula variable or function name; choose another.'),
                         default => null,
                     }),
-                Select::make('type')->options(config('peopleos.payroll.component_types'))->required()->disabled($locked)->dehydrated(),
-                Select::make('classification')->options(config('peopleos.payroll.classifications'))->required()->default('allowance')->disabled($locked)->dehydrated(),
-                Select::make('calculation_method')->label('Calculated')->options(collect(config('peopleos.payroll.calculation_methods'))->except('statutory')->all())->default('fixed')->required()->live()->disabled($locked)->dehydrated()
+                Select::make('type')->options(config('humiq.payroll.component_types'))->required()->disabled($locked)->dehydrated(),
+                Select::make('classification')->options(config('humiq.payroll.classifications'))->required()->default('allowance')->disabled($locked)->dehydrated(),
+                Select::make('calculation_method')->label('Calculated')->options(collect(config('humiq.payroll.calculation_methods'))->except('statutory')->all())->default('fixed')->required()->live()->disabled($locked)->dehydrated()
                     // HROne setup parity BP-2 (CTC formula tags).
                     ->helperText(fn (Get $get) => $get('calculation_method') === 'input' ? 'A value set on each employee\'s compensation (e.g. a rate or a target) that formulas read by the lowercase code. It is never paid or printed; its name is what people see.' : null),
                 TextInput::make('sort_order')->numeric()->default(0)->helperText('Default position in new structures; in a structure, a formula uses only the rows above it'),
@@ -110,7 +110,7 @@ class SalaryComponentResource extends Resource
                 Toggle::make('pay_in_joining_month')->label('Pay in the joining month')->default(true),
                 Toggle::make('pay_in_exit_month')->label('Pay in the exit month')->default(true),
                 Select::make('rounding')->options(['nearest_1' => 'Nearest rupee', 'up_1' => 'Up to the rupee', 'nearest_10' => 'Nearest ten'])->placeholder('No rounding'),
-                Select::make('exempt_in_regimes')->label('Tax-free in (non-taxable components)')->multiple()->options(config('peopleos.compliance.tax_regimes'))->placeholder('Every regime'),
+                Select::make('exempt_in_regimes')->label('Tax-free in (non-taxable components)')->multiple()->options(config('humiq.compliance.tax_regimes'))->placeholder('Every regime'),
                 Select::make('claim_attachment_required')->label('Claims need bills')->options([1 => 'Yes', 0 => 'No'])->placeholder('Organisation setting')
                     ->visible(fn ($get) => $get('type') === 'reimbursement'),
                 TextInput::make('claim_window_days')->label('Bills no older than (days)')->numeric()->minValue(1)->visible(fn ($get) => $get('type') === 'reimbursement'),
@@ -129,7 +129,7 @@ class SalaryComponentResource extends Resource
                 TextColumn::make('code'),
                 TextColumn::make('type')->badge()->color(fn (string $state) => match ($state) {
                     'earning' => 'success', 'deduction' => 'danger', 'employer_contribution' => 'info', default => 'gray'
-                })->formatStateUsing(fn (string $state) => config("peopleos.payroll.component_types.{$state}", $state)),
+                })->formatStateUsing(fn (string $state) => config("humiq.payroll.component_types.{$state}", $state)),
                 TextColumn::make('calculation_method')->label('Method')->badge()->color('gray'),
                 TextColumn::make('formula')->limit(40)->placeholder('—')->toggleable(),
                 IconColumn::make('taxable')->boolean(),
@@ -140,7 +140,7 @@ class SalaryComponentResource extends Resource
                 TextColumn::make('status')->badge(),
             ])
             ->defaultSort('sort_order')
-            ->filters([SelectFilter::make('type')->options(config('peopleos.payroll.component_types')), TernaryFilter::make('transfer_allowance')->label('Transfer allowances')])
+            ->filters([SelectFilter::make('type')->options(config('humiq.payroll.component_types')), TernaryFilter::make('transfer_allowance')->label('Transfer allowances')])
             ->recordActions([EditAction::make()]);
     }
 

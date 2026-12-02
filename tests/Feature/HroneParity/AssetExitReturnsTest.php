@@ -45,7 +45,7 @@ it('raises a return request for every company asset by default, and none when th
     expect($settings->get('asset.exit.return_requests'))->toBeTrue()
         ->and($settings->get('asset.exit.return_excluded_exit_types'))->toBe([])
         ->and($settings->get('asset.exit.return_excluded_categories'))->toBe([])
-        ->and(collect(config('peopleos_setup.modules.asset.settings'))->pluck('key')->all())->toContain('asset.exit.return_excluded_exit_types', 'asset.exit.return_excluded_categories');
+        ->and(collect(config('humiq_setup.modules.asset.settings'))->pluck('key')->all())->toContain('asset.exit.return_excluded_exit_types', 'asset.exit.return_excluded_categories');
 
     // Nothing held: no request, the exit goes on as before.
     $empty = activeEmployee(null, ['exit.resign']);
@@ -86,8 +86,8 @@ it('leaves out the exit types and asset types listed as exceptions, and raises n
 it('offers the exceptions in Setup → Asset from the exit types and the asset types, and refuses unknown values', function () {
     $catalogue = app(SetupCatalogue::class);
     $policyOptions = (new ReflectionMethod(PolicySettingsSchema::class, 'options'))->invoke(null, ['options_from' => 'exit_types']);
-    expect($catalogue->optionsFor(['type' => 'multiselect', 'options_from' => 'exit_types']))->toBe(config('peopleos.exit.types'))
-        ->and($policyOptions)->toBe(config('peopleos.exit.types'));
+    expect($catalogue->optionsFor(['type' => 'multiselect', 'options_from' => 'exit_types']))->toBe(config('humiq.exit.types'))
+        ->and($policyOptions)->toBe(config('humiq.exit.types'));
 
     $changed = $catalogue->save('asset', [
         SetupCatalogue::field('asset.exit.return_excluded_exit_types') => ['death'],

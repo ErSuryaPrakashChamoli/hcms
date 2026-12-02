@@ -452,7 +452,7 @@ final class Recognitions
     private function checkedAttachments(array $paths): array
     {
         $paths = array_values(array_filter(array_map('strval', $paths)));
-        $disk = Storage::disk(config('peopleos.documents.disk', 'local'));
+        $disk = Storage::disk(config('humiq.documents.disk', 'local'));
         $prefix = self::directory().'/';
         foreach ($paths as $path) {
             if (! str_starts_with($path, $prefix) || str_contains($path, '..') || ! $disk->exists($path)) {

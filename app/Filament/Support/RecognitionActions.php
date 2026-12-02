@@ -41,9 +41,9 @@ final class RecognitionActions
                     ->helperText(fn (Get $get) => self::badge($get('badge_id'))?->description),
                 Textarea::make('message')->label('Reason')->rows(3)->maxLength(Recognitions::MESSAGE_MAX)
                     ->required(fn (Get $get) => (bool) self::badge($get('badge_id'))?->reason_required),
-                FileUpload::make('attachments')->label('Attachment')->multiple()->maxFiles(3)->disk(config('peopleos.documents.disk', 'local'))
+                FileUpload::make('attachments')->label('Attachment')->multiple()->maxFiles(3)->disk(config('humiq.documents.disk', 'local'))
                     ->directory(fn () => Recognitions::directory())->visibility('private')->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])
-                    ->maxSize((int) config('peopleos.documents.max_kb', 10240))
+                    ->maxSize((int) config('humiq.documents.max_kb', 10240))
                     ->required(fn (Get $get) => (bool) self::badge($get('badge_id'))?->attachment_required),
             ])
             ->action(function (array $data) use ($after) {

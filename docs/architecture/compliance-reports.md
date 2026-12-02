@@ -24,7 +24,7 @@ ESI / PT / LWF / TDS returns) and on the authorities' portals. Every page, workb
 | Shared, memoised reads | `Support/ReportData.php` |
 | Context passed to a builder | `Support/ReportContext.php` |
 | Output | `Support/ReportSheet.php` → `Support/XlsxWorkbook.php` (OpenSpout) |
-| Builders | `app/Domain/ComplianceReports/Builders/*`, wired in `peopleos.compliance.report_builders` |
+| Builders | `app/Domain/ComplianceReports/Builders/*`, wired in `humiq.compliance.report_builders` |
 | Plan, single report, pack, download, review | `Services/ComplianceReports.php` |
 | Background pack build | `Jobs/GenerateComplianceReportPack.php` (`ShouldBeUnique`, tenant-aware) |
 | Pack record | `compliance_report_packs` → `Models/ComplianceReportPack.php`, `Policies/ComplianceReportPackPolicy.php` |
@@ -57,7 +57,7 @@ It never writes. `ComplianceInvariantsTest` checks that builders and support cla
 | Half-year | `FY:2026:H1` / `CY:2026:H2` |
 | Year | `FY:2026` / `CY:2026` |
 
-`FY` years start in `peopleos.compliance.financial_year_start_month` (April); `CY` years in January. An obligation
+`FY` years start in `humiq.compliance.financial_year_start_month` (April); `CY` years in January. An obligation
 can follow its own `basis` (calendar: unified annual return, leave register, PoSH, holidays, most LWF; financial: TDS,
 bonus, the Employment Information Return).
 
@@ -102,7 +102,7 @@ For each target and period the decision uses, in order:
      date. Wages registers: AP, BR, LA, GJ, AR, SK, LD, RJ, UP, UK. OSH leave register and annual return: AP, GJ, RJ,
      AR, UP, LA, LD, JK, MZ. SS women register: AP, AR, BR, GJ, LA, UP. Example: Rajasthan's employee register is
      Form IV from 12 Aug 2026.
-   - **State otherwise** (24 states and UTs have draft rules only) gives a PeopleOS layout with the particulars of
+   - **State otherwise** (24 states and UTs have draft rules only) gives a HumIQ layout with the particulars of
      the central form, under legal review: the earlier Acts' rules and registers continue.
    - **Unknown** means configuration required, with the action shown.
 5. **The statutory profile and registrations** (`requires`, `registration`): EPF, ESI, PT, LWF, TAN.
@@ -122,7 +122,7 @@ For each target and period the decision uses, in order:
      location), whoever is asking.
 
    A threshold that is not primary-verified never excludes on its own. The item becomes `PENDING_VERIFICATION`, is
-   still generated, and its reason states the count ("PeopleOS counts 12"). The gratuity threshold is the one
+   still generated, and its reason states the count ("HumIQ counts 12"). The gratuity threshold is the one
    primary-verified threshold, so an office that has never had ten employees is `NOT_APPLICABLE` for the gratuity
    register.
 
@@ -181,7 +181,7 @@ PT KL v2. See `docs/compliance-research/statutory-rule-change-register.md`.
 | legal | LEGAL_SOURCE_VERIFIED, LEGAL_REVIEW_REQUIRED, UNVERIFIED, NOT_STATUTORY (internal controls) |
 | readiness | BLOCKED, CONFIGURATION_REQUIRED, INCOMPLETE, UNVERIFIED, LEGAL_REVIEW_REQUIRED, LEGAL_SOURCE_VERIFIED, INTERNAL_CONTROL, NOT_APPLICABLE |
 | review | pack-level: reviewed by, at, note |
-| filing | where the employer files or pays, outside PeopleOS |
+| filing | where the employer files or pays, outside HumIQ |
 
 Internal controls (`obligation = internal_control`) include the salary variance, joiners and leavers, ESI
 contribution-period summary and equal remuneration checks. They never read as "legal source verified".
@@ -207,7 +207,7 @@ The job's `build()`:
      no entry can climb out of its folder.
    - Work happens in a `0700` temporary directory that is removed afterwards.
 3. Adds `00 Index.xlsx`: Reports (every status per item), Configuration (gaps), Rules (versions used), Checklist
-   (kept outside PeopleOS) and About.
+   (kept outside HumIQ) and About.
 4. Checks that the ZIP holds exactly the files the index lists. It then streams the ZIP to the compliance disk at a
    deterministic path.
 
@@ -224,7 +224,7 @@ exception is logged (database errors without bindings); its message never reache
 | `compliance.sensitive.view` | Unmasked identifiers |
 
 - Tenant HR Admin gets these through `compliance.*`. Payroll Admin gets `compliance.reports.view` and
-  `compliance.reports.generate`. Run `php artisan peopleos:sync-permissions` after deploying.
+  `compliance.reports.generate`. Run `php artisan humiq:sync-permissions` after deploying.
 - **Download** (`canDownload()` / `downloadRefusal()`) is limited to the requester. It also needs the generate
   permission now, and the sensitive permission for an unmasked pack. The requester's current access scope must
   still match the fingerprint taken at generation (sha256 of `AccessScopes::for`). A pack built with wider access
@@ -246,7 +246,7 @@ exception is logged (database errors without bindings); its message never reache
   straddles the Payment of Bonus Act and the Code on Wages; the sheet says so and asks for legal review. Statuses:
   - `ELIGIBLE` and `INELIGIBLE` need a verified version in force.
   - `PENDING_DETERMINATION`: wages crossed the ₹21,000 ceiling during the year, or the calculation ceiling depends on
-    a minimum wage PeopleOS does not hold.
+    a minimum wage HumIQ does not hold.
   - `INSUFFICIENT_DATA`: no basic or DA in finalized payroll.
   - `LEGALLY_UNVERIFIED`: the version is proposed or unverified, so the determination is shown as provisional.
 - **Gratuity register.** Each row is `GratuityEntitlements::accrued()`, the calculator settlements use at exit (see
@@ -306,7 +306,7 @@ hashed the specification in written order, and MySQL's `json` column re-sorts ke
 `2026_11_09_100004` adds `checksum_algorithm`:
 - New layouts are sealed `canonical-v2`: keys sorted at every level, list order kept.
 - Existing rows keep NULL (the original algorithm) and their checksum byte-for-byte.
-- `ExportLayouts::integrity()` and the read-only `php artisan peopleos:compliance:layout-checksums` tell "broken only
+- `ExportLayouts::integrity()` and the read-only `php artisan humiq:compliance:layout-checksums` tell "broken only
   by key order" apart from tampering. Under owner decision D7, option B (2026-10-27), a row broken only by key order
   holds (`intact_against_pack`) when its stored checksum is the original algorithm's checksum of the layout pack's
   definition and its content equals that definition. Nothing stored is rewritten; anything else stays `mismatch`.
@@ -374,13 +374,13 @@ The coverage, and what is not covered, is listed in `docs/compliance-research/co
 
 ## Known gaps
 
-- Layouts carry the particulars of the forms but are PeopleOS layouts. Where a state prescribes its own layout, keep
+- Layouts carry the particulars of the forms but are HumIQ layouts. Where a state prescribes its own layout, keep
   the register in that layout.
 - No contract labour, accidents, welfare amenities, unions or inspections are held. These are checklist items.
 - Minimum wages are not held, so the bonus calculation ceiling ("₹7,000 or the Central minimum wage, whichever is
   higher") is computed at ₹7,000 and marked pending determination. The 2026 central minimum wages are far above
   ₹7,000 a month, so this matters (B2, C3).
-- Gratuity coverage counts the employees PeopleOS holds; contract labour and service before PeopleOS are not
+- Gratuity coverage counts the employees HumIQ holds; contract labour and service before HumIQ are not
   counted, and there is no customer override (C10).
 - Compliance pack files are kept indefinitely; the retention purge does not cover them (D9).
 - State LWF managerial and supervisory exclusions (wage ceilings differ by state), employer minimums (Madhya

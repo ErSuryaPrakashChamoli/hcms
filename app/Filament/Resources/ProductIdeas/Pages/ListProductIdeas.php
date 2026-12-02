@@ -19,14 +19,14 @@ class ListProductIdeas extends PeopleListRecords
 
     public function getSubheading(): ?string
     {
-        return trim($this->moduleContext()['sentence'].' Your organisation\'s ideas for PeopleOS and where Markedge\'s product team has them; the person who sent one is told when its status changes.');
+        return trim($this->moduleContext()['sentence'].' Your organisation\'s ideas for HumIQ and where Markedge\'s product team has them; the person who sent one is told when its status changes.');
     }
 
     protected function getHeaderActions(): array
     {
         return [
             CreateAction::make()->label('Suggest an improvement')->icon(Heroicon::OutlinedLightBulb)
-                ->modalHeading('Suggest an improvement to PeopleOS')
+                ->modalHeading('Suggest an improvement to HumIQ')
                 ->modalDescription('Your idea goes to Markedge\'s product team. Describe the challenge, how you manage it today and what would help.')
                 ->createAnother(false)
                 ->using(function (array $data, Action $action): ProductIdea {

@@ -1,61 +1,49 @@
-import { start, open, annotate, clearCallouts, shot, record, finish, settle, BASE } from './lib.mjs';
+// People chapter (modules/02), part C: employee imports (ppl-15-import-staged).
+// Bulk employee import is switched on per organisation by Markedge (platform flag employee.import_export).
+//  - Switched on: CREATES employee import #1 on the disposable showcase from ppl-import-example.csv (Upload CSV,
+//    Create, Inspect file; nothing is written to employees), then captures the staged import.
+//  - Switched off (as in the seeded Demo Group): the Employee imports screen is not available, so the figure shows the
+//    Admin › Data import page, where administrators start every bulk upload. Nothing is written.
+import { start, open, annotate, shot, record, finish, settle, BASE } from './lib.mjs';
 const s = await start('ppl');
-const only = process.argv[2] ? process.argv[2].split(',') : null;
-const want = (n) => !only || only.includes(n);
-async function step(name, fn) { if (!want(name)) return; try { await fn(); console.log('OK', name); } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); } }
-const rec = (name, persona, path, caption) => record(s, { name, persona, path, caption });
 const modal = (p) => p.locator('.fi-modal-window:visible').last();
 const CSV = new URL('./ppl-import-example.csv', import.meta.url).pathname;
 
-await step('15', async () => {
-  const p = await open(s, 'admin', '/admin/employee-imports');
-  await p.getByRole('button', { name: 'Upload CSV' }).click(); await p.waitForTimeout(1500);
-  const m = modal(p);
-  await m.locator('input[type=file]').setInputFiles(CSV);
-  await p.waitForTimeout(4000);
-  await shot(p, 'ppl-15-import-upload');
-  rec('ppl-15-import-upload', 'admin', '/admin/employee-imports', 'Employee imports: Upload CSV with a fictional file');
-  const btns = await m.locator('button').allInnerTexts();
-  console.log('modal buttons', btns.map(b => b.trim()).filter(Boolean));
-  await m.getByRole('button', { name: /^Create$/ }).click();
-  await p.waitForURL(/employee-imports\/\d+/, { timeout: 60000 }); await settle(p, 1500);
-  console.log('import url', p.url());
-  await p.getByRole('button', { name: 'Inspect file' }).click(); await settle(p, 2500);
-  await p.getByRole('button', { name: 'Map columns' }).click(); await p.waitForTimeout(2000);
-  await shot(p, 'ppl-16a-import-map', { element: modal(p) });
-  await modal(p).getByRole('button', { name: /Submit|Save/ }).first().click(); await settle(p, 2500);
-  await p.getByRole('button', { name: 'Validate rows' }).click(); await settle(p, 3000);
-  await p.reload(); await settle(p, 2000);
-  const mm = await annotate(p, [
-    { loc: p.getByRole('button', { name: 'Approve import' }), n: 1 },
-    { loc: p.getByRole('button', { name: 'Discard' }), n: 2 },
-    { loc: p.locator('.fi-section', { hasText: 'To review' }).first(), n: 3 },
+const p = await open(s, 'admin', '/admin/employee-imports');
+const available = !(await p.getByText('This page is not available to you').count());
+if (available) {
+  let id = await p.locator('main .fi-ta-row a').first().getAttribute('href').catch(() => null);
+  if (!id) {
+    await p.locator('main').getByRole('button', { name: 'Upload CSV' }).click(); await p.waitForTimeout(1500);
+    await modal(p).locator('input[type=file]').setInputFiles(CSV);
+    await p.waitForTimeout(4000);
+    await modal(p).getByRole('button', { name: /^Create$/ }).click();
+    await p.waitForURL(/employee-imports\/\d+/, { timeout: 60000 }); await settle(p, 1500);
+    await p.locator('main').getByRole('button', { name: 'Inspect file' }).click(); await settle(p, 2500);
+    id = p.url();
+  }
+  const q = await open(s, 'admin', id.replace(BASE, ''));
+  const mm = await annotate(q, [
+    { loc: q.locator('main').getByRole('button', { name: 'Inspect file' }), n: 1 },
+    { loc: q.locator('main').getByRole('button', { name: 'Map columns' }), n: 2 },
+    { loc: q.locator('.fi-section', { hasText: 'To review' }).first(), n: 3 },
+    { loc: q.locator('.fi-section', { hasText: 'Mapping' }).first(), n: 4 },
   ]);
   if (mm.length) console.log('MISSING', mm);
-  await shot(p, 'ppl-16-import-validated', { fullPage: true });
-  rec('ppl-16-import-validated', 'admin', p.url().replace(BASE, ''), 'A validated import: counts, mapping and rows (create, update, error); not approved');
-  console.log(await p.locator('main').innerText());
-  await p.close();
-});
-await step('16', async () => {
-  const p = await open(s, 'admin', '/admin/employee-imports/1');
-  await p.locator('main').getByRole('button', { name: 'Map columns' }).first().click({ force: true }); await p.waitForTimeout(2500);
-  console.log('modals', await p.locator('.fi-modal-window:visible').count());
-  await shot(p, 'ppl-16a-import-map', { element: modal(p) });
-  console.log('map buttons', (await modal(p).locator('button').allInnerTexts()).map(b=>b.trim()).filter(Boolean));
-  const sb = modal(p).getByRole('button', { name: 'Submit', exact: true }); await sb.scrollIntoViewIfNeeded(); await sb.click({ force: true }); await settle(p, 2500);
-  await p.locator('main').getByRole('button', { name: 'Validate rows' }).first().click({ force: true }); await settle(p, 3000);
-  await p.reload(); await settle(p, 2000);
-  const mm = await annotate(p, [
-    { loc: p.getByRole('button', { name: 'Approve import' }), n: 1 },
-    { loc: p.locator('.fi-section', { hasText: 'To review' }).first(), n: 2 },
-    { loc: p.locator('th', { hasText: 'Action' }).first(), n: 3 },
-    { loc: p.locator('th', { hasText: 'Matched' }).first(), n: 4 },
+  await shot(q, 'ppl-15-import-staged', { element: 'main' });
+  record(s, { name: 'ppl-15-import-staged', persona: 'admin', path: q.url().replace(BASE, ''), caption: 'A fictional import after Inspect file: rows staged, nothing written to employees' });
+} else {
+  console.log('Employee import is switched off for this organisation: capturing Admin › Data import instead.');
+  const q = await open(s, 'admin', '/admin/data-import');
+  const main = q.locator('main');
+  const mm = await annotate(q, [
+    { loc: main.locator('nav.pos-tabs').first(), n: 1 },
+    { loc: main.getByText('Select process', { exact: true }).first().locator('xpath=ancestor::*[2]'), n: 2 },
+    { loc: main.locator('input[type=text]:visible, input[type=search]:visible').first(), n: 3 },
+    { loc: main.getByText('Employee Master', { exact: true }).first().locator('xpath=ancestor::*[3]'), n: 4 },
   ]);
   if (mm.length) console.log('MISSING', mm);
-  await shot(p, 'ppl-16-import-validated', { fullPage: true });
-  rec('ppl-16-import-validated', 'admin', '/admin/employee-imports/1', 'A validated import: counts, mapping and rows (create, update, error); not approved');
-  console.log(await p.locator('main').innerText());
-  await p.close();
-});
+  await shot(q, 'ppl-15-import-staged');
+  record(s, { name: 'ppl-15-import-staged', persona: 'admin', path: '/admin/data-import', caption: 'Admin › Data import (employee import is switched off for the demonstration organisation)' });
+}
 await finish(s);

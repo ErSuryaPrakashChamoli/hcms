@@ -64,7 +64,7 @@ final class WorkforceSnapshot
     {
         $day = Carbon::parse($on ?? now())->toDateString();
         $rows = $this->withinScope($this->aggregate($day, null), $scope)->toBase()->get()->keyBy('status');
-        $effective = config('peopleos.workforce.effective_statuses');
+        $effective = config('humiq.workforce.effective_statuses');
         $sum = fn (array $statuses, string $field) => round((float) $rows->only($statuses)->sum($field), 2);
 
         return [
@@ -108,7 +108,7 @@ final class WorkforceSnapshot
     {
         $day = Carbon::parse($on ?? now())->toDateString();
 
-        return $this->aggregate($day, $dimension)->whereIn('position_versions.status', config('peopleos.workforce.effective_statuses'))->toBase()->get()
+        return $this->aggregate($day, $dimension)->whereIn('position_versions.status', config('humiq.workforce.effective_statuses'))->toBase()->get()
             ->groupBy('dimension_id')->map(fn ($group, $id) => [
                 'id' => $id === '' ? null : (int) $id,
                 'positions' => (int) $group->sum('positions'), 'seats' => (int) $group->sum('seats'), 'fte' => round((float) $group->sum('fte_capacity'), 2),

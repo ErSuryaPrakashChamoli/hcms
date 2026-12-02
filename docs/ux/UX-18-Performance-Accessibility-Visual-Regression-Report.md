@@ -9,7 +9,7 @@ Companion documents:
 
 ## 1. Executive summary
 
-PeopleOS can now show, with repeatable evidence, that the UX transformation is fast at 10,585 employees, accessible on the surfaces audited, visually guarded, and stable across Chromium, Firefox and the WebKit engine. Security was not weakened along the way.
+HumIQ can now show, with repeatable evidence, that the UX transformation is fast at 10,585 employees, accessible on the surfaces audited, visually guarded, and stable across Chromium, Firefox and the WebKit engine. Security was not weakened along the way.
 
 - **Performance.**
   - Measured first, at 100, 1,000 and 10,585 employees, for every role surface (93 measurements per scale; median and p95; queries; database time; per-component server time).
@@ -63,8 +63,8 @@ Line counts for baseline images are counted as binary. No history was rewritten.
 | Area | Files |
 |---|---|
 | Application (16 PHP files) | `WorkforceMetrics`, `ChangeFeed`, `PeopleVisibility`, `AccessScope`, **`CurrentEmployee` (new)**, `PerformanceRelationships`, `FeatureFlags`, `MyCompensation`, `MyHr`, `MyTeam`, `People`, `LearningActions`, `ServiceDeskActions`, `CommandCenter`, `AppServiceProvider`, `AdminPanelProvider` |
-| Configuration and seeders | `config/peopleos.php` (the visual clock setting), `UxShowcaseNotificationsSeeder` |
-| Front end | `resources/js/peopleos.js`, `resources/css/filament/admin/theme.css` |
+| Configuration and seeders | `config/humiq.php` (the visual clock setting), `UxShowcaseNotificationsSeeder` |
+| Front end | `resources/js/humiq.js`, `resources/css/filament/admin/theme.css` |
 | Blade views (9) | `errors/404`, `errors/pos-layout`, `employees/workspace`, `experience/approvals`, `experience/my-work`, `pages/home`, `livewire/experience/{ai-assistant, command-center, drawer-host}` |
 | PHP tests | `Ux18PerformanceTest` (new), `VisualClockGuardTest` (new), `tests/Pest.php` (the MySQL e-mail provider) |
 | Browser tests | `tests/browser/` (new): `playwright.config.mjs`, `back`, `aborted-calls`, `focus-order` |
@@ -305,7 +305,7 @@ No human screen-reader pass was possible here (§7 of the audit).
 | # | WCAG | Fix |
 |---|---|---|
 | A1 | 2.4.3 Focus order | For anyone with several views, Tab no longer skips the skip link, header and navigation (UX.17 regression: `scrollIntoView` moved the focus starting point) |
-| A2 | 1.4.3 Contrast | Filament 600 status text shades take the PeopleOS status tokens |
+| A2 | 1.4.3 Contrast | Filament 600 status text shades take the HumIQ status tokens |
 | A3 | 1.4.3 Contrast | Error pages: dark label on the dark-mode primary button |
 | A4 | 2.1.1 Keyboard | The hire wizard's step header wraps on tablets instead of scrolling with nothing focusable |
 | A5 | 2.5.8 Target size | Table row actions and intelligence links at least 24 px |
@@ -378,7 +378,7 @@ Full details: [UX-18-Visual-Regression-Report.md](UX-18-Visual-Regression-Report
 
 UX.17 found that Android Back left the page while a sheet was open. The cause: Livewire's SPA navigation owns history, and nothing gave an overlay its own history step.
 
-**Fix** (`overlayBack` in `peopleos.js`):
+**Fix** (`overlayBack` in `humiq.js`):
 - **Following overlays.** It follows open overlays from the DOM: Filament modals, the phone menu, the command center, drawers and sheets, the assistant.
 - **One step per overlay.** Each overlay gets a same-URL history step. Back pops it and closes that overlay; only then does Back navigate.
 - **Closing another way.** Esc, Cancel, a click outside or a finished action take the step back out.
@@ -407,18 +407,18 @@ Each condition: leave the page 0, 150, 400 or 900 ms after it starts loading, 6 
 
 Same personas before and after (manager and HR): **57 of 96 loads before, 0 of 96 after.** In the WebKit engine the error reproduced before the fix (a targeted run with the notifications request in flight) and is **0 of 32** after (manager, both networks).
 
-- **Is it application-side?** The trigger is general to Livewire, and the call left in flight was Filament's, so ownership is shared. PeopleOS controls both levers, so it is fixed here, with no vendor patch.
+- **Is it application-side?** The trigger is general to Livewire, and the call left in flight was Filament's, so ownership is shared. HumIQ controls both levers, so it is fixed here, with no vendor patch.
 - **Is it notification-specific?** The notifications request was the one always in flight; any in-flight call reproduces it (shown with the command center).
 - **Role- or page-specific?** No: every role, every page with the shell.
 - **Slow network?** Yes: a slow network widens the window to 100 %.
 
 **Fix:**
 - database notifications load with the page (`isLazy: false`);
-- PeopleOS's own Livewire calls catch an aborted call (`quiet()`).
+- HumIQ's own Livewire calls catch an aborted call (`quiet()`).
 
 A browser regression test (`aborted-calls.browser.mjs`) slows every Livewire call and leaves pages mid-load and mid-call in all three engines.
 
-**Follow-up for the Livewire and Filament owners:** an aborted call should not reject with a non-Error object, or should be marked as aborted. Any future uncaught `$wire` call in PeopleOS can reintroduce the symptom; the pattern is recorded in the project conventions.
+**Follow-up for the Livewire and Filament owners:** an aborted call should not reject with a non-Error object, or should be marked as aborted. Any future uncaught `$wire` call in HumIQ can reintroduce the symptom; the pattern is recorded in the project conventions.
 
 ## 16. Touch-target validation
 
@@ -428,7 +428,7 @@ Measured on every audited page and state (`a11y-audit-final.json`, WCAG 2.5.8 wi
 |---|---|---|
 | Phone | 1: the "—" placeholder link in the audit list's stacked rows (12 × 48 px) | Filament |
 | Tablet | 0 | — |
-| Desktop | 0 (after A5: 10 Filament "Edit" row actions and one PeopleOS intelligence link were 20 px tall) | — |
+| Desktop | 0 (after A5: 10 Filament "Edit" row actions and one HumIQ intelligence link were 20 px tall) | — |
 
 UX.17's coarse-pointer sizes (40 px top bar and space bar, 32 px row actions, 24 px filter removal, 40 px command row actions) remain. The one Filament remainder belongs to the module grids (UX.19). Controls were not enlarged across the board; only targets that failed were changed.
 
@@ -524,7 +524,7 @@ Light and dark across 6 personas and 41 screens. Actual and diff images of any r
 | R4 | Workforce pulse and the executive Home are the slowest executive surfaces at 10k (≈0.9–1.2 s server) | P3 | Production hardening: precomputed daily workforce snapshots |
 | R5 | Filament-owned leftovers: empty action-column table header and the wizard step's `role="group"` (best practice), one 12 px "—" link on the phone audit list, the employee register's table queries | P3 | UX.19 (module grids) |
 | R6 | Visual baselines are tied to this workstation's font rendering | P3 | When CI is set up: generate CI baselines once, review, commit |
-| R7 | Livewire rejects aborted calls with a plain object; any future uncaught `$wire` call can reintroduce the Firefox symptom | P3 (guarded by a test and a convention) | Upstream report to Livewire/Filament; keep catching in PeopleOS |
+| R7 | Livewire rejects aborted calls with a plain object; any future uncaught `$wire` call can reintroduce the Firefox symptom | P3 (guarded by a test and a convention) | Upstream report to Livewire/Filament; keep catching in HumIQ |
 | R8 | The "View as" chips are a `tablist` whose tabs switch the page rather than a panel | P3 (observation) | UX.19 (a toggle-button group may describe them better) |
 
 No blocker, P0 or P1 remains open.
@@ -579,7 +579,7 @@ No blocker, P0 or P1 remains open.
 Against the completion gate (brief §37):
 
 - **Measured and fixed.** Performance was measured at three scales, and every UX.17 handoff was investigated and improved. No surface is slower at any scale.
-- **Accessibility.** The full audit, keyboard review and touch-target audit are done. 0 WCAG violations remain on PeopleOS-controlled surfaces.
+- **Accessibility.** The full audit, keyboard review and touch-target audit are done. 0 WCAG violations remain on HumIQ-controlled surfaces.
 - **Android Back** is fixed and tested in three engines.
 - **Firefox.** The `[object Object]` error was reproduced, explained and fixed.
 - **Engines and tablets.** Chromium, Firefox, the WebKit engine and tablets are validated.

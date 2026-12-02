@@ -20,7 +20,7 @@
         <x-filament::section heading="Succession" description="Confidential. Your team members are not told about their candidacy.">
             <ul class="text-sm">
                 @forelse ($this->succession() as $s)
-                    <li>{{ $s['name'] }} — successor for {{ $s['position'] }} ({{ config('peopleos.talent.readiness_levels.'.$s['readiness'], 'not assessed') }})</li>
+                    <li>{{ $s['name'] }} — successor for {{ $s['position'] }} ({{ config('humiq.talent.readiness_levels.'.$s['readiness'], 'not assessed') }})</li>
                 @empty
                     <li class="text-gray-500">No one in your team is on a succession plan.</li>
                 @endforelse

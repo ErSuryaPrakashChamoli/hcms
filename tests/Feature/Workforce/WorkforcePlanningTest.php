@@ -168,7 +168,7 @@ it('compares budget with planned and actual employer cost on the same basis and 
     expect($comparison)->toMatchArray(['budget' => 150000.0, 'planned' => 100000.0, 'actual' => 120000.0, 'budget_vs_planned' => 50000.0, 'budget_vs_actual' => 30000.0])
         ->and(fn () => $budgets->comparison($budget, $this->reviewer))->toThrow(RuntimeException::class, 'workforce.costs');
 
-    config(['peopleos.workforce.analytics_min_group' => 10]);
+    config(['humiq.workforce.analytics_min_group' => 10]);
     expect($budgets->comparison($budget, $this->approver))->toMatchArray(['actual' => null])->and($budgets->comparison($budget, $this->approver)['note'])->toContain('suppressed');
 
     $annual = $budgets->create(['name' => 'Salaries', 'company_id' => $this->org['company']->id, 'period_start' => '2026-04-01', 'period_end' => '2027-03-31', 'cost_basis' => 'annual_salary', 'amount' => 500000], $this->planner);

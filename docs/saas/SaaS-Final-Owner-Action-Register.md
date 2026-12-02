@@ -1,6 +1,6 @@
 # Final owner action register
 
-Date: 11 October 2026; **re-verified 13 October 2026**. **For:** the owner of Markedge PeopleOS.
+Date: 11 October 2026; **re-verified 13 October 2026**. **For:** the owner of Markedge HumIQ.
 
 **This is the authoritative register of decisions, access and approvals still needed.** It supersedes
 `SaaS-12-Owner-Decision-Register.md`; the IDs are unchanged and that file is kept as history. Step-by-step instructions
@@ -40,7 +40,7 @@ specialist engagement or infrastructure access has been recorded since SaaS.10. 
 | O-15 | Disposable local test databases | OWNER DECISION | Keep or drop (local only) | Say which | Nothing |
 | O-16 | D-15: two-operator rule or a dedicated approver role | OWNER DECISION | Default works | Choice | Nothing |
 | O-17 | D-16: entitlement enforcement (shadow today) | OWNER DECISION | Limits shown, not enforced | Choice | Paid plans |
-| **O-18** (new) | **Payroll in the USA, UK and EU at launch** | OWNER DECISION + STATUTORY SPECIALIST | PeopleOS has no statutory rules there, and payroll is now blocked (`064c262`). (a) Exclude payroll for these markets from launch; the platform's other modules remain usable. (b) Commission specialist-defined rules per country (substantial work, never invented) | "(a)" or "(b)" per market | Payroll in those markets |
+| **O-18** (new) | **Payroll in the USA, UK and EU at launch** | OWNER DECISION + STATUTORY SPECIALIST | HumIQ has no statutory rules there, and payroll is now blocked (`064c262`). (a) Exclude payroll for these markets from launch; the platform's other modules remain usable. (b) Commission specialist-defined rules per country (substantial work, never invented) | "(a)" or "(b)" per market | Payroll in those markets |
 | D8-1…D8-8 | Retention and deletion policy | OWNER DECISION (with counsel) | See `SaaS-9-Retention-Decision-Register.md` §3 | Approved policy versions | Deletion activation |
 | D10-1…D10-11 | Public registration | OWNER DECISION | See `SaaS-12-Owner-Decision-Register.md` Group B (Terms and Privacy are both D10-4) | Recorded decisions | Signup activation |
 | B-4, B-7, B-8, B-9 | Prices, selling entity and registrations, India SAC, foreign registrations | OWNER DECISION (finance, tax) | Per market (India, USA, UK, EU, UAE); entered as governed data, never code | Approved values | Billing activation |

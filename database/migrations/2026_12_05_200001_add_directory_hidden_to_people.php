@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * HROne setup parity CA-6 (Core HR → Employee → Social profile access, "Allow employee to hide this section"): the
- * directory-card sections a person has hidden from colleagues (keys of peopleos.directory.sections). Null = none hidden.
+ * directory-card sections a person has hidden from colleagues (keys of humiq.directory.sections). Null = none hidden.
  * Only sections the organisation lets employees hide (directory.sections_employee_may_hide) are honoured.
  */
 return new class extends Migration

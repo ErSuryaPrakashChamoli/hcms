@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /**
- * One configuration type in config('peopleos.configuration_types'): what it is, which company owns a record (if any),
+ * One configuration type in config('humiq.configuration_types'): what it is, which company owns a record (if any),
  * which permission manages it, and which of the three capabilities it supports (shared across companies, per-company
  * overrides, cloning), with the references and usages the framework validates.
  */

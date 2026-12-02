@@ -18,7 +18,7 @@ use Illuminate\Console\Command;
  */
 class BirthdayNotices extends Command
 {
-    protected $signature = 'peopleos:birthdays:send {--tenant=} {--force : Send again even if today\'s notices already went out}';
+    protected $signature = 'humiq:birthdays:send {--tenant=} {--force : Send again even if today\'s notices already went out}';
 
     protected $description = 'Send birthday greetings, nudges and the daily and monthly birthday lists (each tenant on its own date)';
 

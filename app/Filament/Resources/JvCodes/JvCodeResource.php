@@ -46,7 +46,7 @@ class JvCodeResource extends Resource
         return $schema->components([
             Section::make('Record')->columns(2)->schema([
                 Select::make('dimension')->options(JvCodes::dimensions())->required()->disabledOn('edit'),
-                TextInput::make('record_code')->label('PeopleOS code')->helperText('The record\'s code (the employee code for employees).')->required()->maxLength(64)
+                TextInput::make('record_code')->label('HumIQ code')->helperText('The record\'s code (the employee code for employees).')->required()->maxLength(64)
                     ->visibleOn('create'),
                 Select::make('integration_system_id')->label('Accounting system')->placeholder('Every system')
                     ->options(fn () => IntegrationSystem::query()->orderBy('name')->pluck('name', 'id')->all())->disabledOn('edit'),

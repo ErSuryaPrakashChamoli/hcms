@@ -16,7 +16,7 @@
         <div class="pos-step-company-grid">
             @foreach ($this->getCompanies() as $row)
                 @php
-                    $statusLabel = $row['status'] === 'not_started' ? 'Not started' : config('peopleos.payroll.run_statuses.'.$row['status'], $row['status']);
+                    $statusLabel = $row['status'] === 'not_started' ? 'Not started' : config('humiq.payroll.run_statuses.'.$row['status'], $row['status']);
                     $statusTone = match ($row['status']) { 'not_started' => 'na', 'draft' => 'idle', 'finalized', 'paid' => 'clear', default => 'pending' };
                 @endphp
                 <x-filament::section :heading="$row['company']->name" :description="'Payroll for ' . $row['period_label'] . ' · ' . $row['period_dates']">

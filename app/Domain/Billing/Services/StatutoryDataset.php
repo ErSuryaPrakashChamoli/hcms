@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * SaaS.7 configuration: the statutory dataset PeopleOS ships (database/data/statutory): the current tax rules and
+ * SaaS.7 configuration: the statutory dataset HumIQ ships (database/data/statutory): the current tax rules and
  * statutory parameters of the launch jurisdictions, researched against official sources, each with its legal
  * reference, URL, source date and verification status. It is data, never code: an operator loads a dataset version
  * (rules arrive pending verification), and a different operator verifies it with a reference, which makes the
@@ -28,8 +28,8 @@ final class StatutoryDataset
     /** @return list<string> the dataset versions shipped with this release */
     public function versions(): array
     {
-        $files = glob(base_path((string) config('peopleos.commercial.statutory_dataset.path')).'/peopleos-statutory-*.json') ?: [];
-        $versions = array_map(fn (string $f) => preg_replace('/^.*peopleos-statutory-(.+)\.json$/', '$1', $f), $files);
+        $files = glob(base_path((string) config('humiq.commercial.statutory_dataset.path')).'/humiq-statutory-*.json') ?: [];
+        $versions = array_map(fn (string $f) => preg_replace('/^.*humiq-statutory-(.+)\.json$/', '$1', $f), $files);
         sort($versions);
 
         return $versions;
@@ -41,7 +41,7 @@ final class StatutoryDataset
         if (preg_match('/^[0-9]{4}\.[0-9]{2}$/', $version) !== 1 || ! in_array($version, $this->versions(), true)) {
             throw new RuntimeException("No shipped statutory dataset {$version}.");
         }
-        $data = json_decode((string) file_get_contents(base_path((string) config('peopleos.commercial.statutory_dataset.path'))."/peopleos-statutory-{$version}.json"), true);
+        $data = json_decode((string) file_get_contents(base_path((string) config('humiq.commercial.statutory_dataset.path'))."/humiq-statutory-{$version}.json"), true);
         if (! is_array($data) || ($data['dataset_version'] ?? null) !== $version) {
             throw new RuntimeException("The statutory dataset {$version} is not readable.");
         }

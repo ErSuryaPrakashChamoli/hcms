@@ -8,10 +8,10 @@ use App\Domain\Exit\Models\ExitCase;
 
 /**
  * Working sheet for the unified annual return (Form XVII of the OSH (Central) Rules, 2026 = Form XXIII of the Social
- * Security (Central) Rules) or a half-yearly return: the Part I figures PeopleOS holds — manpower (largest and average
+ * Security (Central) Rules) or a half-yearly return: the Part I figures HumIQ holds — manpower (largest and average
  * daily employment, fixed-term employees, by sex), working time, separations, maternity, bonus, wages and
  * contributions — and, with option part_iv, the Part IV month-wise EPFO / ESIC self-declaration. Hours and shifts,
- * contractors, welfare amenities, unions, strikes and accidents are not in PeopleOS and are left to complete.
+ * contractors, welfare amenities, unions, strikes and accidents are not in HumIQ and are left to complete.
  */
 final class ReturnWorkingSheet extends Builder
 {

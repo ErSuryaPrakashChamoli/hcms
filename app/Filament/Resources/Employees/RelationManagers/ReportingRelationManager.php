@@ -25,7 +25,7 @@ class ReportingRelationManager extends RelationManager
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with('manager.person'))
             ->columns([
-                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("peopleos.people.reporting_types.{$state}", $state)),
+                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("humiq.people.reporting_types.{$state}", $state)),
                 TextColumn::make('manager.employee_code')->label('Manager')->formatStateUsing(fn ($state, $record) => $record->manager?->auditLabel()),
                 IconColumn::make('is_primary')->label('Primary')->boolean(),
                 TextColumn::make('effective_from')->date()->sortable(),

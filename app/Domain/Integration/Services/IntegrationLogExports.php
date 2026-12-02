@@ -90,7 +90,7 @@ final class IntegrationLogExports
             $writer->addFormatter((new EscapeFormula)->escapeRecord(...));
             $rows = $export->kind === 'webhook_deliveries' ? $this->writeDeliveries($writer, $export->filters ?? []) : $this->writeApiCalls($writer, $export->filters ?? []);
             rewind($stream);
-            $disk = config('peopleos.documents.disk', 'local');
+            $disk = config('humiq.documents.disk', 'local');
             $path = "tenants/{$export->tenant_id}/integrations/{$export->kind}-".now()->format('Ymd-His')."-{$export->id}.csv";
             Storage::disk($disk)->writeStream($path, $stream);
             if (is_resource($stream)) {

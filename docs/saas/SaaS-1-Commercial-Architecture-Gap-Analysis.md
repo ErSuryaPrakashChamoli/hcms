@@ -15,11 +15,11 @@
 
 ## 1. Executive Summary
 
-**The question:** what must PeopleOS become technically and architecturally to operate as a real commercial multi-tenant SaaS product?
+**The question:** what must HumIQ become technically and architecturally to operate as a real commercial multi-tenant SaaS product?
 
 **The answer in one paragraph.**
 
-PeopleOS has a **strong multi-tenant HCM foundation** and **no commercial layer**:
+HumIQ has a **strong multi-tenant HCM foundation** and **no commercial layer**:
 - tenant isolation is fail-closed and tested;
 - the queues and scheduler are tenant-aware;
 - audit is hash-chained;
@@ -41,7 +41,7 @@ These come first.
 - cached per tenant and version;
 - enforced under the permission layer, in domain actions (with locks for count limits), in the API, and in jobs.
 
-PeopleOS remains the commercial system of record:
+HumIQ remains the commercial system of record:
 - it issues its own GST invoices;
 - payment providers are adapters;
 - provider webhooks go through a verified, idempotent, platform-level event pipeline that never touches HCM data.
@@ -52,7 +52,7 @@ Tenant lifecycle and subscription lifecycle are separate state machines. They co
 
 **Verdict:**
 - **The SaaS architecture and gap analysis is complete. SaaS implementation has not started.**
-- PeopleOS is **not** a commercial SaaS product today, and is not production-ready (§28).
+- HumIQ is **not** a commercial SaaS product today, and is not production-ready (§28).
 
 **SaaS.1 — COMPLETE.**
 
@@ -188,8 +188,8 @@ Gap ids refer to §5.2.
 | 7 | MFA | TOTP and recovery codes; challenge only if a secret exists; tenant requirement evaluated at route registration (never applies); no enrolment UI | `AdminPanelProvider.php:204`, `User.php` | `users` (encrypted) | `SecurityPolicy` | none | `security.manage` | — | none | ARCH. INSUFFICIENT | **G-ID-1 (W1)** |
 | 8 | SSO | OIDC auth-code via userinfo, JIT, domain allow-list, state check; no ID-token validation, no nonce, no `enforce` | `SsoController.php`, `Enterprise/Services/Sso.php` | `sso_connections` | `Sso` | `/sso/{slug}/*` | `sso.manage` | — | `EnterpriseTest:133`, `OutboundSsrfTest` | PARTIAL | G-ID-3 (W3) |
 | 9 | Password recovery | None (`password_reset_tokens` unused) | — | `password_reset_tokens` | — | — | — | — | — | MISSING | **G-ID-2 (W2)** |
-| 10 | Roles | 13 system roles (config), custom roles, system-role permissions editable | `config/peopleos.php` roles, `RoleResource` | `roles`, `permission_role`, `role_user` | `PermissionRegistry` | Roles | `role.*` | — | `PermissionTest` | EXISTS | W8 |
-| 11 | Permissions | 254 keys in 49 groups; wildcards at provision; `Gate::before` | `config/peopleos.php`, `PermissionRegistry`, `AppServiceProvider:752` | `permissions` | `PermissionRegistry` | — | — | `sync-permissions` | `PermissionTest` | EXISTS | G-ENT-2 |
+| 10 | Roles | 13 system roles (config), custom roles, system-role permissions editable | `config/humiq.php` roles, `RoleResource` | `roles`, `permission_role`, `role_user` | `PermissionRegistry` | Roles | `role.*` | — | `PermissionTest` | EXISTS | W8 |
+| 11 | Permissions | 254 keys in 49 groups; wildcards at provision; `Gate::before` | `config/humiq.php`, `PermissionRegistry`, `AppServiceProvider:752` | `permissions` | `PermissionRegistry` | — | — | `sync-permissions` | `PermissionTest` | EXISTS | G-ENT-2 |
 | 12 | Organisation scope | `user_access_scopes`, global `AccessScope`, `AccessScopes::allows` | `Identity/Scopes/AccessScope.php`, `Services/AccessScopes.php` | `user_access_scopes` | `AccessScopes` | Users | `user.*` | — | `AccessScopeTest` | EXISTS | W7 |
 | 13 | Relationship scope | Typed effective-dated reporting; managers reach reports | `AccessScopes.php:94`, `PerformanceRelationships.php` | `reporting_relationships` | — | — | — | — | `AccessScopeTest:164`, `PlatformInvariantsTest:222` | EXISTS | — |
 | 14 | Feature flags | 8 tenant-toggleable flags, cached, 2 never read | `Platform/Services/FeatureFlags.php` | `tenant_features` | `FeatureFlags` | Customisation › Feature flags | `features.*` | — | flag tests | PARTIAL | G-ENT-3 (W13) |
@@ -286,7 +286,7 @@ These are not SaaS gaps, but SaaS.1 found them while verifying the code. They be
 |---|---|---|---|
 | H-1 | **The payroll population excludes non-existent states (`offer_accepted`, `candidate`) and does not exclude `preboarding`.** Pre-employees from the RMS hand-over have a null `joining_date`, so one with a position in the run's company on the period end date passes the joining-date filter | `PayrollRuns.php:58-83` | Payroll hardening: verify whether a preboarding employee can enter a payroll run, and align with `isEmployed()` or an explicit payroll rule |
 | H-2 | Admin Centre checks permission keys that do not exist (`customfield.view`, `feature.view`; the real keys are `custom_field.view`, `features.view`) | `AdminCentre.php:65` | Platform / UX maintenance |
-| H-3 | `peopleos.api.rate_limit_per_minute` is undefined (the 120 fallback always applies); the named `ai` limiter is unused | `AppServiceProvider.php:531-542` | Platform |
+| H-3 | `humiq.api.rate_limit_per_minute` is undefined (the 120 fallback always applies); the named `ai` limiter is unused | `AppServiceProvider.php:531-542` | Platform |
 | H-4 | `AccessScopes` singleton holds a request-scoped `TenantContext` (W7) | `AppServiceProvider.php`, `AccessScopes.php:35` | Platform (before any long-lived worker acts as a user, or Octane) |
 | H-5 | Seeder contains hard-coded development credentials (a platform admin and a tenant administrator) | `DatabaseSeeder.php:84-98` | Production readiness: confirm seeders never run in production (the readiness validator should check) |
 | H-6 | The workflow webhook node sends unsigned requests (W12) | `SendWebhook.php:63-83` | Workflow / Integration |
@@ -304,7 +304,7 @@ It shares the database, tenancy, audit, queue, notification and integration prim
 1. Commercial terms (plan versions) are pinned on subscription items.
 2. The items, with add-ons and overrides, compile into effective-dated entitlement snapshots.
 3. One gate evaluates snapshot ∧ access mode ∧ operational flag ∧ limit for every HCM question.
-4. Money flows through PeopleOS invoices; providers collect.
+4. Money flows through HumIQ invoices; providers collect.
 
 Full design: [Target Architecture](SaaS-1-Target-Architecture.md) §1–§2.
 
@@ -416,7 +416,7 @@ Diagrams and transition tables: [Lifecycle State Machines §3–§5](SaaS-1-Life
 ## 11. Billing Architecture
 
 **Principles:**
-- **PeopleOS is the system of record.** It issues GST tax invoices itself: supplier and recipient GSTIN, place of supply, CGST/SGST/IGST split, SAC, consecutive numbering per financial year **[verify]**.
+- **HumIQ is the system of record.** It issues GST tax invoices itself: supplier and recipient GSTIN, place of supply, CGST/SGST/IGST split, SAC, consecutive numbering per financial year **[verify]**.
 - **Providers are adapters** behind a `PaymentGateway` contract: `RazorpayGateway`, `StripeGateway`, a `ManualGateway` for bank transfer, and a `FakeGateway` for tests.
 - **Money** is integer minor units with a currency.
 - **No card data**, ever.
@@ -690,7 +690,7 @@ Full matrix: [Target Architecture §15](SaaS-1-Target-Architecture.md#15-failure
 
 ## 22. Performance Strategy
 
-PeopleOS's UX.18 and UX.19 performance work must not regress:
+HumIQ's UX.18 and UX.19 performance work must not regress:
 - **Entitlements and access mode.** One cache read per request (memoised in a request-scoped service, reset per request and per job), or one indexed row on a cold cache.
 - **Module licensing.** Filtered once when a user's permission keys load (already cached per user instance), so zero cost per `can()` check.
 - **Counts.** Only in write paths that increase a count (one row lock + one indexed count).
@@ -779,7 +779,7 @@ The workstreams were derived from the gaps, not from a template. They are sequen
 
 | | |
 |---|---|
-| Objective | Customers can leave with their data; PeopleOS can forget them lawfully |
+| Objective | Customers can leave with their data; HumIQ can forget them lawfully |
 | Scope | Tenant export (G-OFF-2), closing and retention, deletion workflow with cooling-off, legal hold and certificate (G-OFF-1, G-OFF-3), storage inventory (G-OFF-4), retention policy and pruning (G-OFF-5), DR tombstones |
 | Dependencies | WS3 (closing states), legal input on retention (D-8) |
 | Migrations | Exports, deletion requests, legal holds |
@@ -832,7 +832,7 @@ The workstreams were derived from the gaps, not from a template. They are sequen
 | Commercial logic leaks into HCM modules (`if plan === …`) | Unmaintainable; security holes | Contract-only dependency, enforced by architecture tests; code review rule |
 | Enforcement false positives lock customers out of payroll or attendance at month end | Severe customer harm; statutory exposure | Observe-then-enforce rollout per capability; statutory work completes under restriction (D-7); a platform override for incidents |
 | GST errors (wrong split, numbering gaps, missing fields) | Tax liability; invoices to reissue | Verified tax rules gate; pure calculator with exhaustive tests; adviser sign-off; integrity checks |
-| Provider lock-in | Migration cost; pricing exposure | `PaymentGateway` contract; PeopleOS owns invoices and state |
+| Provider lock-in | Migration cost; pricing exposure | `PaymentGateway` contract; HumIQ owns invoices and state |
 | RBI recurring-payment rules limit automatic collection | Failed renewals | Invoice collection for enterprise; pre-debit notifications; mandates with appropriate limits **[verify]** |
 | Irreversible deletion mistakes | Data loss | Cooling-off, dual control, legal hold, final export, ordered purge with counts, certificate |
 | Conflict between "audit is never purged" and deletion | Contract breach or retention violation | Explicit, documented exception (ADR-0025) through the deletion workflow only, with the platform chain recording the purge |

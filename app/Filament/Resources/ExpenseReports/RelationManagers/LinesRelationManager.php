@@ -51,7 +51,7 @@ class LinesRelationManager extends RelationManager
                 TextColumn::make('expense_date')->date()->sortable(),
                 TextColumn::make('category.name')->label('Category'),
                 TextColumn::make('type')->label('Type')->sortable()->toggleable()
-                    ->formatStateUsing(fn (?string $state) => (string) config("peopleos.expense.types.{$state}", (string) $state)),
+                    ->formatStateUsing(fn (?string $state) => (string) config("humiq.expense.types.{$state}", (string) $state)),
                 TextColumn::make('distance_km')->label('Distance (km)')->numeric(2)->sortable()->toggleable()->placeholder('—')
                     ->state(fn (ExpenseReceipt $r) => $r->type === ExpenseCategory::MILEAGE ? $r->distance_km : null),
                 TextColumn::make('merchant')->placeholder('—')->toggleable(),
@@ -59,7 +59,7 @@ class LinesRelationManager extends RelationManager
                 TextColumn::make('claimable_amount')->label('Claimable')->numeric(2),
                 TextColumn::make('approved_amount')->label('Approved')->numeric(2)->placeholder('—'),
                 TextColumn::make('checks')->label('Checks')->badge()->color('warning')->placeholder('—')
-                    ->state(fn (ExpenseReceipt $r) => [...($r->is_exceptional ? ['Exceptional: '.$r->exception_reason] : []), ...array_map(fn (string $f) => (string) config("peopleos.expense.receipt_flags.{$f}", $f), (array) $r->flags),
+                    ->state(fn (ExpenseReceipt $r) => [...($r->is_exceptional ? ['Exceptional: '.$r->exception_reason] : []), ...array_map(fn (string $f) => (string) config("humiq.expense.receipt_flags.{$f}", $f), (array) $r->flags),
                         ...($r->isHeldAsSuspected() ? ['Held as suspected: '.$r->suspicion_note] : [])]),
                 TextColumn::make('files')->label('Files')->html()->state(fn (ExpenseReceipt $r) => new HtmlString(collect($r->attachments ?? [])->values()
                     ->map(fn (string $path, int $i) => '<a class="text-primary-600 underline" target="_blank" href="'.e(ParityFileController::url('expense-receipt', $r, $i)).'">'.e(basename($path)).'</a>')->implode('<br>')))->placeholder('—'),
@@ -71,7 +71,7 @@ class LinesRelationManager extends RelationManager
             ])
             ->filters([
                 // HROne parity XO-3 (§26.4.3 #25): HROne's Amount / Mileage tabs.
-                SelectFilter::make('type')->label('Expense type')->options(fn () => (array) config('peopleos.expense.types')),
+                SelectFilter::make('type')->label('Expense type')->options(fn () => (array) config('humiq.expense.types')),
             ])
             ->headerActions([
                 Action::make('reviewColumns')->label('Columns')->icon('heroicon-m-view-columns')->color('gray')

@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 
 class SyncComplianceRules extends Command
 {
-    protected $signature = 'peopleos:compliance:sync';
+    protected $signature = 'humiq:compliance:sync';
 
     protected $description = 'Load the platform statutory rule packs (database/data/compliance) into compliance_rules';
 

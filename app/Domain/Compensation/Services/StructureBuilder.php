@@ -525,7 +525,7 @@ final class StructureBuilder
             $rows = collect($compiled['lines'])->map(fn (array $line) => [
                 'salary_component_id' => $line['component']->id, 'formula_override' => $line['formula_override'], 'sort_order' => $line['sort_order'],
                 'pay_nature' => ($compiled['rows'][$line['key']]['nature'] ?? 'fixed') === 'variable' ? 'variable' : 'fixed',
-                'frequency' => array_key_exists((string) ($compiled['rows'][$line['key']]['frequency'] ?? ''), (array) config('peopleos.compensation.component_frequencies')) ? $compiled['rows'][$line['key']]['frequency'] : 'monthly',
+                'frequency' => array_key_exists((string) ($compiled['rows'][$line['key']]['frequency'] ?? ''), (array) config('humiq.compensation.component_frequencies')) ? $compiled['rows'][$line['key']]['frequency'] : 'monthly',
             ])->all();
             $data = self::applicability($state) + [
                 'effective_from' => $state['effective_from'] ?? now()->toDateString(), 'currency' => $state['currency'] ?? $this->currencies->baseCurrency(), 'pay_frequency' => 'monthly',

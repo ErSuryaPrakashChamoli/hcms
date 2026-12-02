@@ -18,7 +18,7 @@ final class WebhookSamples
     public static function events(): array
     {
         $events = [self::PING => 'ping (connection test)'];
-        foreach (config('peopleos.enterprise.webhook_events', []) as $event) {
+        foreach (config('humiq.enterprise.webhook_events', []) as $event) {
             $events[$event] = $event;
         }
 
@@ -27,7 +27,7 @@ final class WebhookSamples
 
     public static function exists(string $event): bool
     {
-        return $event === self::PING || in_array($event, config('peopleos.enterprise.webhook_events', []), true);
+        return $event === self::PING || in_array($event, config('humiq.enterprise.webhook_events', []), true);
     }
 
     /** @return array<string, mixed> the sample `data` of an event */
@@ -38,7 +38,7 @@ final class WebhookSamples
         $family = explode('.', $event)[0];
 
         $data = match (true) {
-            $event === self::PING => ['message' => 'PeopleOS webhook test'],
+            $event === self::PING => ['message' => 'HumIQ webhook test'],
             isset(self::LIFECYCLE[$event]) => $employee + ['from' => 'probation', 'to' => self::LIFECYCLE[$event], 'effective_date' => $today],
             $event === 'workflow.completed' => ['instance_id' => 0, 'workflow' => 'sample_workflow', 'outcome' => 'approved'],
             $event === 'document.expiring' => ['document_id' => 0, 'employee_id' => 0, 'expires_on' => now()->addDays(30)->toDateString()],

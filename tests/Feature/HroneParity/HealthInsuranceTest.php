@@ -50,7 +50,7 @@ require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 
 beforeEach(function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->travelTo('2026-10-05 10:00:00');
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
@@ -74,7 +74,7 @@ function ms5Policy(Employee $employee, array $members = [], array $data = []): I
 
 function ms5Allow(bool $approval = true): void
 {
-    $matrix = (array) app(SettingsRepository::class)->get('profile.self_edit.sections', config('peopleos.settings')['profile.self_edit.sections']);
+    $matrix = (array) app(SettingsRepository::class)->get('profile.self_edit.sections', config('humiq.settings')['profile.self_edit.sections']);
     $matrix['health_insurance'] = ['editable' => true, 'needs_approval' => $approval];
     app(SettingsRepository::class)->set('profile.self_edit.sections', $matrix, 'test');
 }
@@ -92,8 +92,8 @@ function ms5Upload(string $csv, string $mode): EmployeeImport
 
 it('keeps today\'s behaviour by default', function () {
     // Nothing editable, the section ticked for every audience, no policy, no new tab on My profile, no new line in the sweep.
-    expect(config('peopleos.settings')['profile.self_edit.sections']['health_insurance'])->toBe(['editable' => false, 'needs_approval' => true])
-        ->and(config('peopleos.settings')['profile.section_visibility']['health_insurance'])->toBe(['employee' => true, 'manager' => true, 'others' => true])
+    expect(config('humiq.settings')['profile.self_edit.sections']['health_insurance'])->toBe(['editable' => false, 'needs_approval' => true])
+        ->and(config('humiq.settings')['profile.section_visibility']['health_insurance'])->toBe(['employee' => true, 'manager' => true, 'others' => true])
         ->and(app(ProfileChanges::class)->editableSections($this->me, $this->employee))->toBe([])
         ->and(InsurancePolicy::query()->count())->toBe(0)->and(InsuredMember::query()->count())->toBe(0);
     $this->actingAs($this->me);
@@ -101,7 +101,7 @@ it('keeps today\'s behaviour by default', function () {
         ->and(fn () => app(ProfileChanges::class)->submit($this->employee->fresh(), $this->me, 'health_insurance', ['insurer_name' => 'X', 'policy_number' => 'P1'], 'Mine'))
         ->toThrow(ProfileChangeRefused::class, 'cannot be changed here');
     $this->actingAs($this->hr);
-    $this->artisan('peopleos:lifecycle:reminders', ['--tenant' => $this->tenant->slug, '--force' => true])
+    $this->artisan('humiq:lifecycle:reminders', ['--tenant' => $this->tenant->slug, '--force' => true])
         ->doesntExpectOutputToContain('insurance')->assertSuccessful();
 
     // The 360 tab is new and empty; nothing else on the profile changed.
@@ -120,7 +120,7 @@ it('stores member ids encrypted at rest, masks them in lists and the audit trail
         ->and($self->name)->toBe($this->employee->person->full_name)->and($self->relation)->toBe('self')
         ->and($policy->policy_number)->toBe('GHI/2026/001')->and($policy->insurer_code)->toBe('STAR')
         ->and(InsuredMember::query()->where('member_key', 'family:'.$spouse->id)->sole()->only(['name', 'relation', 'gender']))->toBe(['name' => 'Kiran Rao', 'relation' => 'spouse', 'gender' => 'female'])
-        ->and(config('peopleos.data_classification.highly_sensitive')[InsuredMember::class])->toBe(['member_id']);
+        ->and(config('humiq.data_classification.highly_sensitive')[InsuredMember::class])->toBe(['member_id']);
 
     $event = AuditEvent::query()->where('entity_type', InsuredMember::class)->where('entity_id', (string) $self->id)->where('action', 'CREATE')->with('fieldChanges')->sole();
     $change = $event->fieldChanges->firstWhere('field', 'member_id');
@@ -271,7 +271,7 @@ it('shows the employee their own policy and members on My profile, member ids on
 
     // The profile-access matrix can hide the section from employees (HR still sees the 360 tab).
     $this->actingAs($this->hr);
-    $matrix = config('peopleos.settings')['profile.section_visibility'];
+    $matrix = config('humiq.settings')['profile.section_visibility'];
     $matrix['health_insurance']['employee'] = false;
     app(SettingsRepository::class)->set('profile.section_visibility', $matrix, 'test');
     expect(InsuranceRelationManager::canViewForRecord($this->employee, ViewEmployee::class))->toBeTrue();
@@ -330,15 +330,15 @@ it('reminds through the lifecycle sweep when a policy\'s cover is about to end, 
     ms5Policy($gone, [], ['valid_until' => '2026-10-15']);
     Event::fake([EmployeeReminderDue::class]);
 
-    $this->artisan('peopleos:lifecycle:reminders', ['--tenant' => $this->tenant->slug, '--force' => true])
+    $this->artisan('humiq:lifecycle:reminders', ['--tenant' => $this->tenant->slug, '--force' => true])
         ->expectsOutputToContain('insurance policies expiring 1')->assertSuccessful();
 
     Event::assertDispatchedTimes(EmployeeReminderDue::class, 1);
     Event::assertDispatched(EmployeeReminderDue::class, fn (EmployeeReminderDue $e) => $e->name === 'employee.insurance_expiring'
         && $e->employee->is($this->employee) && $e->context['insurer'] === 'Star Health' && $e->context['days_left'] === 15
         && ! str_contains(json_encode($e->context), '100245') && ! array_key_exists('member_id', $e->context));
-    expect(config('peopleos.workflows.trigger_events'))->toHaveKey('employee.insurance_expiring')
-        ->and(config('peopleos.notifications.events'))->toContain('employee.insurance_expiring');
+    expect(config('humiq.workflows.trigger_events'))->toHaveKey('employee.insurance_expiring')
+        ->and(config('humiq.notifications.events'))->toContain('employee.insurance_expiring');
 });
 
 it('reports insured members for sensitive HR only, never with a member id, and leaves sensitive fields out of reader-less feeds', function () {

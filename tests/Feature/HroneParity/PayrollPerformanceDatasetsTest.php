@@ -225,7 +225,7 @@ it('registers the AN-26 and AN-27 datasets and templates, each behind the right 
     $library = app(ReportLibrary::class);
     foreach ([...an26Datasets(), ...an27Datasets()] as $key) {
         expect($registry->has($key))->toBeTrue($key)
-            ->and(config("peopleos.analytics.unattended_datasets.{$key}"))->toBeNull(); // never read without a signed-in user
+            ->and(config("humiq.analytics.unattended_datasets.{$key}"))->toBeNull(); // never read without a signed-in user
     }
     expect(collect(an26Datasets())->map(fn ($k) => $registry->get($k)->category())->unique()->all())->toBe(['Payroll & compensation'])
         ->and(collect(an27Datasets())->map(fn ($k) => $registry->get($k)->category())->unique()->all())->toBe(['Performance & learning']);

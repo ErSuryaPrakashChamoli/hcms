@@ -37,12 +37,12 @@ use ZipArchive;
 
 /**
  * HROne parity WO-14 ("Share letters / documents", matrix 23 §23.7.3 #1–9, §23.7.4 #1–3, §23.9 #20): HR shares ready-made
- * files (made outside PeopleOS) with many employees at once. Letters made in PeopleOS are published through Letters
+ * files (made outside HumIQ) with many employees at once. Letters made in HumIQ are published through Letters
  * ("Generate & publish"); this is for every other file.
  *
  * - Needs `document.share`. The document type must be active and one employees may see (CA-4 "Employee can view").
  * - Files: a zip with a sheet of employee code + file name ("sheet"; the name with or without its extension), or one common
- *   file for everyone chosen with the WO-2 / WO-16 employee selection ("common"). Limits `peopleos.documents.share`.
+ *   file for everyone chosen with the WO-2 / WO-16 employee selection ("common"). Limits `humiq.documents.share`.
  * - start() checks the request, keeps the uploaded files on the documents disk under the tenant's document-shares folder,
  *   writes one item per sheet row or chosen employee (pasted codes nobody has are listed as failed at once) and queues
  *   RunDocumentShare. run() works as the person who shared: only employees in their access scope are reached (anyone else
@@ -90,12 +90,12 @@ final class DocumentShares
 
     public static function emailAvailable(): bool
     {
-        return (bool) config('peopleos.notifications.channels.email');
+        return (bool) config('humiq.notifications.channels.email');
     }
 
     public static function limit(string $key, int $default): int
     {
-        return max(1, (int) config("peopleos.documents.share.{$key}", $default));
+        return max(1, (int) config("humiq.documents.share.{$key}", $default));
     }
 
     public static function directory(int $batchId): string
@@ -151,7 +151,7 @@ final class DocumentShares
         // The selection is read as the person sharing (their access scope), whoever is signed in.
         [$rows, $selection] = $mode === 'sheet' ? [$this->checkSheetAndZip($files), null] : ScreenAccess::as($actor, fn () => $this->chooseEmployees($data, $files, $confirmed));
 
-        $disk = (string) config('peopleos.documents.disk');
+        $disk = (string) config('humiq.documents.disk');
         $stored = [];
         try {
             return DB::transaction(function () use ($actor, $type, $title, $message, $mode, $email, $emailTo, $data, $files, $rows, $selection, $disk, &$stored) {
@@ -509,10 +509,10 @@ final class DocumentShares
             if ($entry['size'] <= 0) {
                 return $fail('The file is empty.');
             }
-            if ($entry['size'] > 1024 * (int) config('peopleos.documents.max_kb', 10240)) {
+            if ($entry['size'] > 1024 * (int) config('humiq.documents.max_kb', 10240)) {
                 return $fail('The file is too large.');
             }
-            $tmp = (string) tempnam(sys_get_temp_dir(), 'peopleos-share-');
+            $tmp = (string) tempnam(sys_get_temp_dir(), 'humiq-share-');
             $in = $zip?->getStream($entry['path']);
             if (! is_resource($in)) {
                 @unlink($tmp);
@@ -520,7 +520,7 @@ final class DocumentShares
                 return $fail('The file could not be read from the zip.');
             }
             $out = fopen($tmp, 'wb');
-            stream_copy_to_stream($in, $out, 1024 * (int) config('peopleos.documents.max_kb', 10240) + 1);
+            stream_copy_to_stream($in, $out, 1024 * (int) config('humiq.documents.max_kb', 10240) + 1);
             fclose($out);
             fclose($in);
             $name = $entry['name'];
@@ -623,7 +623,7 @@ final class DocumentShares
 
     private function removeSources(DocumentShareBatch $batch): void
     {
-        $disk = Storage::disk($batch->source_disk ?: (string) config('peopleos.documents.disk'));
+        $disk = Storage::disk($batch->source_disk ?: (string) config('humiq.documents.disk'));
         foreach (array_filter([$batch->source_path, $batch->sheet_path]) as $path) {
             $disk->delete($path);
         }
@@ -638,7 +638,7 @@ final class DocumentShares
         if (is_string($local) && is_file($local)) {
             return [$local, false];
         }
-        $tmp = (string) tempnam(sys_get_temp_dir(), 'peopleos-share-src-');
+        $tmp = (string) tempnam(sys_get_temp_dir(), 'humiq-share-src-');
         $in = $disk->readStream($path) ?: throw new RuntimeException('The uploaded files are no longer available.');
         $out = fopen($tmp, 'wb');
         stream_copy_to_stream($in, $out);

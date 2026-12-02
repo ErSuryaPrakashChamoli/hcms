@@ -80,7 +80,7 @@ class LearningEnrolmentResource extends Resource
         return $schema->components([
             Section::make(fn (LearningEnrolment $record) => $record->course->title)->columns(4)->schema([
                 TextEntry::make('employee.person.full_name')->label('Learner'),
-                TextEntry::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.learning.enrolment_statuses.{$state}", $state)),
+                TextEntry::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.learning.enrolment_statuses.{$state}", $state)),
                 TextEntry::make('progress')->suffix('%'),
                 TextEntry::make('due_on')->date()->placeholder('—'),
                 TextEntry::make('score')->placeholder('—')->suffix('%'),
@@ -102,7 +102,7 @@ class LearningEnrolmentResource extends Resource
             ->columns([
                 TextColumn::make('course.title')->label('Course')->searchable()->sortable(),
                 TextColumn::make('employee.person.full_name')->label('Learner')->searchable(['first_name', 'last_name']),
-                TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.learning.enrolment_statuses.{$state}", $state)),
+                TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.learning.enrolment_statuses.{$state}", $state)),
                 TextColumn::make('progress')->suffix('%')->sortable(),
                 TextColumn::make('due_on')->date()->sortable()->placeholder('—')->color(fn (LearningEnrolment $record) => $record->isOpen() && $record->due_on?->isPast() ? 'danger' : null),
                 TextColumn::make('is_mandatory')->label('Mandatory')->formatStateUsing(fn ($state) => $state ? 'Yes' : '—'),
@@ -111,7 +111,7 @@ class LearningEnrolmentResource extends Resource
             ])
             ->defaultSort('id', 'desc')
             ->filters([
-                SelectFilter::make('status')->options(config('peopleos.learning.enrolment_statuses')),
+                SelectFilter::make('status')->options(config('humiq.learning.enrolment_statuses')),
                 SelectFilter::make('course_id')->label('Course')->relationship('course', 'title'),
             ])
             ->recordActions([ViewAction::make()->label('Open')]);

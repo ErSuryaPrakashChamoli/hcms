@@ -118,7 +118,7 @@ it('names why an exited employee may not be rehired, and tells the recruitment s
 
 it('lets the organisation add, rename and hide relationships while keeping built-in codes', function () {
     $lists = app(OptionLists::class);
-    expect($lists->options('family_relations'))->toBe(config('peopleos.people.family_relations'));
+    expect($lists->options('family_relations'))->toBe(config('humiq.people.family_relations'));
 
     OptionList::create(['list_key' => 'family_relations', 'code' => 'guardian', 'label' => 'Guardian']);
     OptionList::create(['list_key' => 'family_relations', 'code' => 'spouse', 'label' => 'Spouse / partner']);
@@ -140,7 +140,7 @@ it('lets the organisation add, rename and hide relationships while keeping built
 });
 
 it('uses the chosen skill scale for profile and career path proficiencies, and the built-in list by default', function () {
-    expect(SkillProficiencies::options())->toBe(config('peopleos.people.skill_proficiencies'))
+    expect(SkillProficiencies::options())->toBe(config('humiq.people.skill_proficiencies'))
         ->and(SkillProficiencies::default())->toBe('intermediate')
         ->and(SkillProficiencies::isExpert('advanced'))->toBeTrue()
         ->and(SkillProficiencies::isExpert('intermediate'))->toBeFalse();

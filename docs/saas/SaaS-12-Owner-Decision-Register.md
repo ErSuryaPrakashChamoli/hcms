@@ -2,7 +2,7 @@
 
 > **Superseded on 11 October 2026 by `SaaS-Final-Owner-Action-Register.md`** (same IDs; this file is kept as history).
 
-Date: 10 October 2026. **For:** the owner of Markedge PeopleOS (and, where named, counsel, finance and tax advisers).
+Date: 10 October 2026. **For:** the owner of Markedge HumIQ (and, where named, counsel, finance and tax advisers).
 
 **None of these decisions has been made.** Nothing below is approved by being written here. A recommendation is
 engineering's view, not a decision. Values that only the owner, counsel or a specialist can give are never filled in.
@@ -26,7 +26,7 @@ configuration) and never in code. Configuration references go into the environme
 
 | ID | Decision | Options and consequences | Evidence needed | Work proceeds without it? | Blocks release? |
 |---|---|---|---|---|---|
-| O-1 | **Leaked credential: rotate everywhere it was used** | No real option. Until it is rotated, any system that accepts the value is exposed, whatever happens to the repository | Your confirmation per system (GitHub, e-mail, hosting, other products, devices). PeopleOS here: already refuses it | Yes | **Yes** |
+| O-1 | **Leaked credential: rotate everywhere it was used** | No real option. Until it is rotated, any system that accepts the value is exposed, whatever happens to the repository | Your confirmation per system (GitHub, e-mail, hosting, other products, devices). HumIQ here: already refuses it | Yes | **Yes** |
 | O-2 | **Repository visibility** | Private stops new exposure, not existing clones. Public keeps the value readable in `feature/sep_28_phase_1` | Decision | Yes | **Yes** (G2) |
 | O-3 | **`feature/sep_28_phase_1` and history** | (a) delete the remote branch; (b) push a commit removing the value; (c) rewrite history (`SaaS-11-Security-Findings.md` §2.3: force-push, PR #1 recreated, every clone re-clones, GitHub Support purge). (a) or (b) removes it from current files only | Explicit authorisation naming the option; for (c), authorisation to rewrite your own commits | Yes | **Yes** for current files; history is your risk decision |
 | O-4 | **Engage the independent security reviewer** | Without it, gate G3 cannot pass | Engagement, scope and a review environment (O-8) | Yes | **Yes** |
@@ -67,7 +67,7 @@ These are the same IDs as `SaaS-9-Retention-Decision-Register.md` §3, where eac
 - the production-copy rehearsal (G16);
 - the deletion register disk configured (SaaS.12);
 - an independent review of the deletion workflow;
-- `PEOPLEOS_TENANT_DELETION_AUTHORISATION`.
+- `HUMIQ_TENANT_DELETION_AUTHORISATION`.
 
 ## Group B — public registration (D10-1 to D10-11)
 

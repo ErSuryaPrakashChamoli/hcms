@@ -23,7 +23,7 @@ use RuntimeException;
 /**
  * HROne parity TX-8a (matrix 24 §24.6.6, global action "Carry forward leaves"; §24.1 #22 the HR-desk alert): the
  * year-end screen's reads and its posting. The figures are LeaveAccrual::yearEnd() — the calculation the year close
- * (`peopleos:leave:accrue --close-year`, and the daily run's close of the previous year) posts — read without writing,
+ * (`humiq:leave:accrue --close-year`, and the daily run's close of the previous year) posts — read without writing,
  * and the posting is LeaveAccrual::closeYear() for the chosen employees and leave types. So the preview is what gets
  * posted, the ledger keys (`cf-{year}`, `lapse-{year}`) keep it idempotent (a second post writes nothing), and the
  * audit events are the year close's own.

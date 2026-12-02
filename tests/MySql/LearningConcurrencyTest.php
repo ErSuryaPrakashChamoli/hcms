@@ -28,20 +28,20 @@ require_once __DIR__.'/ConcurrencyHelpers.php';
 /*
  | Phase 8 §49: real concurrency on MySQL. Each race forks processes that hit the same row at the
  | same moment, with a pause between "read the state" and "write" so a missing row lock would let
- | both through. SQLite tests cannot show this; these run only when PEOPLEOS_MYSQL_CONCURRENCY_DB
+ | both through. SQLite tests cannot show this; these run only when HUMIQ_MYSQL_CONCURRENCY_DB
  | names a disposable database (its name must contain "concurrency"). It is migrated fresh here.
  */
 
 beforeEach(function () {
-    $database = (string) env('PEOPLEOS_MYSQL_CONCURRENCY_DB', '');
+    $database = (string) env('HUMIQ_MYSQL_CONCURRENCY_DB', '');
     if ($database === '' || ! str_contains($database, 'concurrency') || ! function_exists('pcntl_fork')) {
-        $this->markTestSkipped('Set PEOPLEOS_MYSQL_CONCURRENCY_DB to a disposable MySQL database (name containing "concurrency") and enable pcntl.');
+        $this->markTestSkipped('Set HUMIQ_MYSQL_CONCURRENCY_DB to a disposable MySQL database (name containing "concurrency") and enable pcntl.');
     }
     config(['database.connections.concurrency' => array_merge(config('database.connections.mysql'), ['database' => $database]), 'database.default' => 'concurrency', 'queue.default' => 'sync']);
     DB::purge('concurrency');
-    if (! ($GLOBALS['peopleos_concurrency_migrated'] ?? false)) {
+    if (! ($GLOBALS['humiq_concurrency_migrated'] ?? false)) {
         Artisan::call('migrate:fresh', ['--database' => 'concurrency', '--force' => true]);
-        $GLOBALS['peopleos_concurrency_migrated'] = true;
+        $GLOBALS['humiq_concurrency_migrated'] = true;
     }
     $this->tenant = provisionTenant('Race '.uniqid());
     actAsTenant($this->tenant);
@@ -126,5 +126,5 @@ it('finalizes a skill assessment once and completes a development plan once unde
 });
 
 it('keeps the audit chain intact after concurrent writes', function () {
-    expect(Artisan::call('peopleos:audit:verify'))->toBe(0);
+    expect(Artisan::call('humiq:audit:verify'))->toBe(0);
 });

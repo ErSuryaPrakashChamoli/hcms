@@ -140,8 +140,8 @@ class TaskInbox extends Page implements HasTable
             ->columns([
                 TextColumn::make('title')->weight('medium')->wrap()->description(fn (OnboardingTask $record) => $record->description),
                 TextColumn::make('plan.employee.person.display_name')->label('For'),
-                TextColumn::make('phase')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.onboarding.phases.{$state}.label", $state)),
-                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("peopleos.onboarding.item_types.{$state}", $state)),
+                TextColumn::make('phase')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.onboarding.phases.{$state}.label", $state)),
+                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("humiq.onboarding.item_types.{$state}", $state)),
                 TextColumn::make('due_on')->date()->placeholder('—')->sortable()->color(fn (OnboardingTask $record) => $record->isOverdue() ? 'danger' : null),
             ])
             ->defaultSort('due_on')

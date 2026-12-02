@@ -11,7 +11,7 @@ verification passes listed in `india-compliance-source-register.md`. Labels: **P
 **This is not a claim of India-wide coverage.**
 - Only 12 of 36 states and UTs have final rules under at least one Labour Code. Elsewhere the earlier Acts' rules and registers continue.
 - Shops-and-establishments facts were re-checked for 24 states and UTs in the second pass: six now rest on primary sources (MH, TN, GJ, HR, PY, TG's integrated register), and the rest on partial or secondary ones (`india-compliance-source-register.md` §9).
-- PeopleOS computes PT and LWF in payroll only where a rule version exists (PT: MH, KA, TG, AP, WB, TN, GJ, MP, KL; LWF: MH, KA, TG, DL, TN, GJ, HR).
+- HumIQ computes PT and LWF in payroll only where a rule version exists (PT: MH, KA, TG, AP, WB, TN, GJ, MP, KL; LWF: MH, KA, TG, DL, TN, GJ, HR).
 
 ## 1. State rules under the four Labour Codes
 
@@ -69,12 +69,12 @@ Labels in this table are the verification pass's own: there, "Primary" includes 
 | UK Uttarakhand | Final 25-08-2026 (Primary) | Final 25-08-2026 (Primary) | Draft (Partial) | Draft (Partial) |
 | WB West Bengal | Draft (Primary) | Draft (Primary) | Draft (Primary) | Draft (Primary) |
 
-PeopleOS uses a state's own register forms from its final rules' effective date where they are prescribed (catalogue variants):
+HumIQ uses a state's own register forms from its final rules' effective date where they are prescribed (catalogue variants):
 - Wages registers: AP, BR, LA (central numbering); GJ, AR, SK, LD (Form IV employee, Form I wages); RJ (IV / I / V); UP (II / I); UK (VI / I).
 - OSH leave register and unified annual return: AP, GJ, RJ, AR, UP, LA, LD, JK, MZ.
 - SS register of women employees: AP, AR, BR, GJ, LA, UP.
 
-Before those dates, and in the other states, the register uses a PeopleOS layout with the particulars of the central form, under legal review.
+Before those dates, and in the other states, the register uses a HumIQ layout with the particulars of the central form, under legal review.
 
 ## 2. Professional tax, labour welfare fund and shops and establishments
 
@@ -120,7 +120,7 @@ Before those dates, and in the other states, the register uses a PeopleOS layout
 "PT in payroll" and "LWF in payroll" mean a rule version exists, so payroll deducts and the statement has figures. Where it
 does not, the statement is generated empty and says why. Versions found out of date are listed in `statutory-rule-change-register.md`.
 
-## 3. Gaps by state (what PeopleOS cannot yet do)
+## 3. Gaps by state (what HumIQ cannot yet do)
 
 | Gap | States / UTs |
 |---|---|

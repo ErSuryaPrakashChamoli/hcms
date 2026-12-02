@@ -68,7 +68,7 @@ Before the site is made public, someone must:
 
 ## 3. Product statements and their evidence in the code
 
-Every factual statement about PeopleOS was checked against the code on 29 November 2026.
+Every factual statement about HumIQ was checked against the code on 29 November 2026.
 
 | Statement on the pages | Evidence |
 |---|---|
@@ -80,12 +80,12 @@ Every factual statement about PeopleOS was checked against the code on 29 Novemb
 | Exports are encrypted packages, links are short-lived, and packages are deleted after 7 days | Offboarding export (AES-256 ZIP, 5-minute links, 7-day expiry) |
 | Deletion: export first, two approvals, 14-day cooling-off, legal hold, deletion record | SaaS.9 offboarding. **The switch is OFF by default** (see §4.E) |
 | No biometric templates; device punch records only; location, Wi-Fi and photos only when the employer turns them on (mobile API) | `BiometricAdapter`; `WebPunch`; `Api/V1/AttendanceController` |
-| AI is off by default; "none" sends nothing; the default policy withholds restricted data; secrets are never sent; requests are audited | `PEOPLEOS_AI_PROVIDER=none`; `AiDataPolicy` |
+| AI is off by default; "none" sends nothing; the default policy withholds restricted data; secrets are never sent; requests are audited | `HUMIQ_AI_PROVIDER=none`; `AiDataPolicy` |
 | Enquiry IP stored only as an HMAC; the phone code is valid for 10 minutes and stored hashed | `Enquiries::submit`; `PhoneVerifications` |
-| Cookies and storage: session (120 min), XSRF-TOKEN, `remember_web_*` (about 400 days), `peopleos_workspace` (1 year, encrypted), `ps-consent`, `ps-attribution` (session storage, kept longer only after consent), `ps-announce:*`, `peopleos.device`, `pos-*` | `config/session.php`; `RememberedWorkspace`; `resources/js/site.js` |
+| Cookies and storage: session (120 min), XSRF-TOKEN, `remember_web_*` (about 400 days), `humiq_workspace` (1 year, encrypted), `ps-consent`, `ps-attribution` (session storage, kept longer only after consent), `ps-announce:*`, `humiq.device`, `pos-*` | `config/session.php`; `RememberedWorkspace`; `resources/js/site.js` |
 | Bunny Fonts on every page; YouTube no-cookie or Vimeo `dnt` loaded only on play; the six tracking tools only after Accept | `layout.blade.php`; `VideoEmbed`; `site.js` |
 | Sign-up records the accepted versions, the time and the IP address | `SignupApplications` |
-| Commercial terms: net 15 days, prices exclude tax, 30 days' notice of a price increase, business customers only, refunds by credit note, no refund of annual commitments, trials not charged | `config/peopleos.php` `commercial.policy_defaults` (B-5, B-11, B-15); SaaS-7 decisions B-1 and B-12 |
+| Commercial terms: net 15 days, prices exclude tax, 30 days' notice of a price increase, business customers only, refunds by credit note, no refund of annual commitments, trials not charged | `config/humiq.php` `commercial.policy_defaults` (B-5, B-11, B-15); SaaS-7 decisions B-1 and B-12 |
 | Payroll refuses unverified statutory rules | The verified-rules gate (`enforce_verified_rules`) |
 
 **Deliberately not stated**, because nothing verifies them:

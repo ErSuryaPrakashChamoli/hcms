@@ -119,7 +119,7 @@ final class EmployeeImports
 
     public static function disk(): string
     {
-        return config('peopleos.documents.disk', 'local');
+        return config('humiq.documents.disk', 'local');
     }
 
     public static function directory(): string
@@ -178,7 +178,7 @@ final class EmployeeImports
     public function inspect(EmployeeImport $import): EmployeeImport
     {
         $this->assertStatus($import, ['uploaded', 'inspected']);
-        $max = (int) config('peopleos.people.import_max_rows', 5000);
+        $max = (int) config('humiq.people.import_max_rows', 5000);
 
         $csv = Reader::from(Storage::disk($import->disk)->readStream($import->path));
         $csv->setHeaderOffset(0);
@@ -291,8 +291,8 @@ final class EmployeeImports
         $what = [
             'person.first_name' => ['Given name.', 'Asha'], 'person.middle_name' => ['', ''], 'person.last_name' => ['Family name.', 'Rao'],
             'person.preferred_name' => ['The name used day to day, if different.', 'Ash'], 'person.date_of_birth' => ['YYYY-MM-DD.', '1995-01-15'],
-            'person.gender' => ['One of: '.implode(', ', array_keys(config('peopleos.people.genders', []))).'.', 'female'],
-            'person.marital_status' => ['One of: '.implode(', ', array_keys(config('peopleos.people.marital_statuses', []))).'.', 'single'],
+            'person.gender' => ['One of: '.implode(', ', array_keys(config('humiq.people.genders', []))).'.', 'female'],
+            'person.marital_status' => ['One of: '.implode(', ', array_keys(config('humiq.people.marital_statuses', []))).'.', 'single'],
             'person.nationality' => ['Two-letter country code.', 'IN'], 'person.personal_email' => ['Also used to spot a person already on file.', 'asha@example.com'],
             'person.personal_phone' => ['Also used to spot a person already on file.', '+919800000000'],
             'employee.employee_code' => ['Adding: leave blank to have it generated from the company\'s code series. Updating: the code of the employee to update.', 'EMP0001'],
@@ -304,7 +304,7 @@ final class EmployeeImports
             'person.personal_phone_country_code' => ['International dialling code without + (91 for India). With a code the phone is checked and stored as +91…; blank keeps the phone as typed.', '91'],
             'employee.work_phone_country_code' => ['As for the personal phone.', ''],
             'employee.device_user_id' => ['The id the attendance device knows the person by, if it is not the employee code. Unique.', ''],
-            'person.blood_group' => ['One of: '.implode(', ', (array) config('peopleos.people.blood_groups', [])).'.', 'B+'],
+            'person.blood_group' => ['One of: '.implode(', ', (array) config('humiq.people.blood_groups', [])).'.', 'B+'],
             'person.birthday' => ['Day and month only (14-05 or 14 May), when the birthday the person celebrates differs from the date of birth on official papers. Blank: the date of birth.', ''],
             'person.wedding_anniversary' => ['Day and month only (14-05 or 14 May).', ''],
             'manager_code' => [ReferenceGuide::person('reporting manager', 'A manager added in the same file is named by their employee code.'), 'EMP0002'],
@@ -753,7 +753,7 @@ final class EmployeeImports
             // "B+", "b +ve", "B positive" and "B pos" are all B+.
             $given = mb_strtoupper((string) preg_replace('/\s+/', '', (string) $record['person']['blood_group']));
             $given = (string) preg_replace(['/(POSITIVE|POS|\+VE)$/', '/(NEGATIVE|NEG|-VE)$/'], ['+', '-'], $given);
-            $record['person']['blood_group'] = in_array($given, (array) config('peopleos.people.blood_groups', []), true) ? $given : $record['person']['blood_group'];
+            $record['person']['blood_group'] = in_array($given, (array) config('humiq.people.blood_groups', []), true) ? $given : $record['person']['blood_group'];
         }
         // Day and month into the person's columns; a cell that cannot be read stays under its own key and is reported.
         foreach (['birthday' => 'birthday', 'wedding_anniversary' => 'wedding_anniversary'] as $key => $prefix) {
@@ -808,8 +808,8 @@ final class EmployeeImports
         if (isset($record['person']['salutation']) && ! array_key_exists((string) $record['person']['salutation'], app(OptionLists::class)->options('salutations'))) {
             $errors[] = 'Salutation must be one of: '.implode(', ', array_keys(app(OptionLists::class)->options('salutations'))).'.';
         }
-        if (isset($record['person']['blood_group']) && ! in_array($record['person']['blood_group'], (array) config('peopleos.people.blood_groups', []), true)) {
-            $errors[] = 'Blood group must be one of: '.implode(', ', (array) config('peopleos.people.blood_groups', [])).'.';
+        if (isset($record['person']['blood_group']) && ! in_array($record['person']['blood_group'], (array) config('humiq.people.blood_groups', []), true)) {
+            $errors[] = 'Blood group must be one of: '.implode(', ', (array) config('humiq.people.blood_groups', [])).'.';
         }
         foreach (['birthday', 'wedding_anniversary'] as $key) {
             if (isset($record['person'][$key])) {
@@ -867,7 +867,7 @@ final class EmployeeImports
             }
         }
 
-        $genders = array_keys(config('peopleos.people.genders', []));
+        $genders = array_keys(config('humiq.people.genders', []));
         if (isset($record['person']['gender']) && $genders !== [] && ! in_array(mb_strtolower($record['person']['gender']), $genders, true)) {
             $errors[] = 'Gender must be one of: '.implode(', ', $genders).'.';
         }

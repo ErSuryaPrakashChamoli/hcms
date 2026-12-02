@@ -97,7 +97,7 @@ class ParityFileController extends Controller
             : (Gate::allows('view', $record) || ($employeeId !== null && app(OwnRecords::class)->isOwn($request->user(), $employeeId))), 403);
 
         $path = array_values((array) ($record->{$attribute} ?? []))[$index] ?? null;
-        $disk = config('peopleos.documents.disk', 'local');
+        $disk = config('humiq.documents.disk', 'local');
         abort_unless(is_string($path) && Storage::disk($disk)->exists($path), 404);
 
         $audit->record(AuditAction::AttachmentDownloaded, $module, $record, metadata: ['type' => $type, 'file' => basename($path)], reason: 'attachment download');

@@ -27,8 +27,8 @@ class InvitationLink extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject("You have been invited to {$this->organisation} on PeopleOS")
-            ->line("{$this->organisation} has invited you to PeopleOS.")
+            ->subject("You have been invited to {$this->organisation} on HumIQ")
+            ->line("{$this->organisation} has invited you to HumIQ.")
             ->action('Accept the invitation', $this->url)
             ->line('The link works once and expires on '.$this->expiresAt->toDayDateTimeString().' (UTC).')
             ->line('If you were not expecting this invitation, you can ignore this e-mail.');

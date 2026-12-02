@@ -67,12 +67,12 @@ class AuthenticateApiKey
     public function terminate(Request $request, Response $response): void
     {
         // Once per request, even where a route stacks two api.key middleware (a group's scope and its own).
-        if ($request->attributes->get('peopleos.api_request_logged') === true) {
+        if ($request->attributes->get('humiq.api_request_logged') === true) {
             return;
         }
         $key = $this->keys->resolveFor($request);
         if ($key !== null) {
-            $request->attributes->set('peopleos.api_request_logged', true);
+            $request->attributes->set('humiq.api_request_logged', true);
             app(ApiRequestLogs::class)->record($key, $request, $response);
         }
     }

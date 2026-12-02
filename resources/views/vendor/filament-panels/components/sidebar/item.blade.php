@@ -23,8 +23,8 @@
 
     $sidebarCollapsible = $sidebarCollapsible && filament()->isSidebarCollapsibleOnDesktop();
 
-    // PeopleOS: a rail section of several areas (ExperienceNavigation marks it data-pos-section) is a button, not a
-    // link: clicking it opens or folds its list of areas (rail sections in resources/js/peopleos.js). Its areas start
+    // HumIQ: a rail section of several areas (ExperienceNavigation marks it data-pos-section) is a button, not a
+    // link: clicking it opens or folds its list of areas (rail sections in resources/js/humiq.js). Its areas start
     // open only while one of them is the current page.
     $section = filled($childItems) ? $attributes->get('data-pos-section') : null;
     $areasId = filled($section) ? 'pos-rail-areas-'.$section : null;
@@ -161,7 +161,7 @@
     </a>
     @endif
 
-    {{-- PeopleOS: Filament renders a section's areas only while the section is current. Every section's areas are in the
+    {{-- HumIQ: Filament renders a section's areas only while the section is current. Every section's areas are in the
          page here, folded (data-pos-rail-closed) unless the current page is one of them, so clicking the section opens
          them. These, the section button above (its tile, title and orb) are the only changes from Filament 5.8's
          sidebar/item.blade.php. --}}

@@ -255,7 +255,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
                 'text' => StructureRules::sentence($row, $names, str_starts_with($key, 'new:') && ($row['new_type'] ?? 'earning') !== 'earning' ? $row['new_type'] : null),
                 'new' => str_starts_with($key, 'new:'),
             ])->values()->all(),
-            'added' => collect($compiled['components'])->filter(fn (SalaryComponent $c) => ! $c->exists)->map(fn (SalaryComponent $c) => $c->name.' ('.config('peopleos.payroll.component_types.'.$c->type, $c->type).')')->values()->all(),
+            'added' => collect($compiled['components'])->filter(fn (SalaryComponent $c) => ! $c->exists)->map(fn (SalaryComponent $c) => $c->name.' ('.config('humiq.payroll.component_types.'.$c->type, $c->type).')')->values()->all(),
             'date' => $date,
             'existing' => $this->structure() !== null,
         ];

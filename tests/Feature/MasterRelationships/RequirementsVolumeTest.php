@@ -85,7 +85,7 @@ it('runs the pre-flight and the readiness batch check at volume', function (int 
         ? $measure(fn () => app(PositionRequirements::class)->assessMany(Employee::query()->with('person')->get(), today()))
         : [null, null, null, null];
     // I.13: the queued pre-flight end to end (the sync queue runs the job at once): claim, batches with progress, result.
-    config(['peopleos.employment_requirements.preflight_queue_threshold' => 0, 'queue.default' => 'sync']);
+    config(['humiq.employment_requirements.preflight_queue_threshold' => 0, 'queue.default' => 'sync']);
     [$run, $queuedSeconds, $queuedQueries, $queuedMb] = $measure(fn () => app(EmploymentRequirementsPreflight::class)->record($policy, $this->admin)->fresh());
 
     expect($report['employees'])->toBe($size)

@@ -20,7 +20,7 @@ use App\Support\Imports\ReferenceGuide;
  * once (status approved): the person running the upload approves it through Loans::approve, as on the loan screen
  * (payroll in scope, never their own loan; an interest rate other than the policy's only when the policy lets the
  * approver change it; a loan beyond the policy's limits stays requested for the approver). A loan paid out before or
- * outside PeopleOS gives "Paid out on" and is marked paid out (it is then never paid by payroll); instalments are
+ * outside HumIQ gives "Paid out on" and is marked paid out (it is then never paid by payroll); instalments are
  * recovered by payroll from the recovery month. Rows only add loans; the same open loan is skipped.
  */
 final class LoanImports extends RowImports
@@ -75,7 +75,7 @@ final class LoanImports extends RowImports
         [$employeeId, $errors] = $this->employeeOf($r, $context);
         $type = $this->type($r['loan_type'] ?? null);
         if ($type === null) {
-            $errors[] = "Loan type '".($r['loan_type'] ?? '')."' is not one of: ".implode(', ', array_keys((array) config('peopleos.loans.types'))).'.';
+            $errors[] = "Loan type '".($r['loan_type'] ?? '')."' is not one of: ".implode(', ', array_keys((array) config('humiq.loans.types'))).'.';
         }
         $amount = $this->money($r['amount'] ?? null);
         if ($amount === null || $amount <= 0) {
@@ -133,7 +133,7 @@ final class LoanImports extends RowImports
             return ['action' => 'error', 'errors' => ['Loans are not offered under this employee\'s loan policy.'], 'employee_id' => $employeeId];
         }
         if ($allowed !== [] && ! in_array($type, $allowed, true)) {
-            return ['action' => 'error', 'errors' => [config("peopleos.loans.types.{$type}").' is not offered under this employee\'s loan policy.'], 'employee_id' => $employeeId];
+            return ['action' => 'error', 'errors' => [config("humiq.loans.types.{$type}").' is not offered under this employee\'s loan policy.'], 'employee_id' => $employeeId];
         }
         if ($interest !== null && round($interest, 3) !== round((float) ($policy?->setting('interest_rate') ?? 0), 3) && ! in_array($policy?->setting('interest_editable'), [true, 1, '1', 'true', 'yes', 'on'], true)) {
             return ['action' => 'error', 'errors' => ['The loan policy does not let the approver change the interest rate; leave it blank for the policy rate.'], 'employee_id' => $employeeId];
@@ -170,7 +170,7 @@ final class LoanImports extends RowImports
         $changes = isset($r['interest_rate']) ? ['interest_rate' => (float) $this->money(rtrim($r['interest_rate'], '%'))] : [];
         $loan = $loans->approve($loan, 'Approved in '.$this->label()." #{$import->getKey()}", $user, $changes);
         if (isset($r['paid_out_on']) && $loan->status === 'approved') {
-            $loan = $loans->markDisbursed($loan, $this->date($r['paid_out_on']), 'Paid out before or outside PeopleOS ('.$this->label()." #{$import->getKey()})");
+            $loan = $loans->markDisbursed($loan, $this->date($r['paid_out_on']), 'Paid out before or outside HumIQ ('.$this->label()." #{$import->getKey()})");
         }
 
         return "Loan {$loan->number} {$loan->status}: EMI ".number_format((float) $loan->emi, 2).' from '.$loan->first_due_month;
@@ -179,7 +179,7 @@ final class LoanImports extends RowImports
     private function type(?string $value): ?string
     {
         $given = mb_strtolower(trim((string) $value));
-        foreach ((array) config('peopleos.loans.types', []) as $key => $label) {
+        foreach ((array) config('humiq.loans.types', []) as $key => $label) {
             if ($given === $key || $given === mb_strtolower($label)) {
                 return $key;
             }
@@ -212,9 +212,9 @@ final class LoanImports extends RowImports
                 ['Reason', 'Yes', 'Why the loan is given.', 'Medical emergency'],
                 ['Guarantors', 'No', ReferenceGuide::people('guarantors', 'Only when the loan policy asks for them.'), 'EMP0002'],
                 ['Status (requested/approved)', 'No', 'requested (blank): sent for approval on the loan screen. approved: you approve it now, as on the loan screen.', 'requested'],
-                ['Paid out on', 'No', 'With status approved: the date it was paid out before or outside PeopleOS (payroll then never pays it out).', ''],
+                ['Paid out on', 'No', 'With status approved: the date it was paid out before or outside HumIQ (payroll then never pays it out).', ''],
             ],
-            'codes' => (array) config('peopleos.loans.types'),
+            'codes' => (array) config('humiq.loans.types'),
             'codes_title' => 'Loan types',
             'notes' => [
                 'Each row raises one loan under the employee\'s loan policy (amount, instalments, open loans, guarantors, service); the same open loan is skipped.',

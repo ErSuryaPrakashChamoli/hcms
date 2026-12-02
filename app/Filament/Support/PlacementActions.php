@@ -44,7 +44,7 @@ final class PlacementActions
                 Step::make('Context')->description('Today, and the kind of change')->schema([
                     self::context(),
                     Grid::make(3)->schema([
-                        Select::make('change_type')->options(config('peopleos.people.position_change_types'))->required(),
+                        Select::make('change_type')->options(config('humiq.people.position_change_types'))->required(),
                         DatePicker::make('effective_from')->label('Effective from')->required()->live(),
                     ]),
                 ]),
@@ -97,7 +97,7 @@ final class PlacementActions
             ->steps([
                 Step::make('Context')->description('Today, and which relationship')->schema([
                     self::context(true),
-                    Select::make('type')->label('Relationship')->options(config('peopleos.people.reporting_types'))->required(),
+                    Select::make('type')->label('Relationship')->options(config('humiq.people.reporting_types'))->required(),
                 ]),
                 Step::make('Change')->description('Who, and from when')->schema([
                     Select::make('manager_id')->label('Manager')->options(fn (Employee $record) => CreateEmployee::managerOptions($record->id))->searchable()->required()->live(),

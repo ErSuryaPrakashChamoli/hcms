@@ -434,7 +434,7 @@ Screenshot pairs share file names in `ux16/before/` and `ux16/after/`.
 
 Out of 10, before → after, judged from the captures, the zero-training runs and the tests. Not inflated; none above 8.5, because UX.17–UX.19 work remains.
 
-| Role | Clarity | Task efficiency | Context relevance | Navigation | Information hierarchy | PeopleOS differentiation | Consistency |
+| Role | Clarity | Task efficiency | Context relevance | Navigation | Information hierarchy | HumIQ differentiation | Consistency |
 |---|---|---|---|---|---|---|---|
 | Employee | 8 → 8.5 | 8 → 8.5 | 7 → 8.5 | 8 → 8 | 8 → 8.5 | 8 → 8 | 8 → 8.5 |
 | Manager | 8 → 8.5 | 8 → 8.5 | 7.5 → 8.5 | 7.5 → 8 | 7.5 → 8.5 | 8 → 8.5 | 8 → 8.5 |

@@ -54,7 +54,7 @@ class GoalPlansDataset extends Dataset
             'draft_goals' => ['label' => 'Goals in draft', 'type' => 'number', 'value' => fn (Appraisal $a) => (int) ($a->getAttributes()['sheet_drafts'] ?? 0)],
             'goals_waiting' => ['label' => 'Goals waiting for approval', 'type' => 'number', 'value' => fn (Appraisal $a) => (int) ($a->getAttributes()['sheet_waiting_goals'] ?? 0)],
             'versions' => ['label' => 'Goal plans submitted', 'type' => 'number', 'value' => fn (Appraisal $a) => (int) ($a->getAttributes()['sheet_plans'] ?? 0)],
-            'latest_plan_status' => ['label' => 'Latest goal plan', 'type' => 'string', 'value' => fn (Appraisal $a) => ($s = $attribute('sheet_plan_status')($a)) === null ? null : config("peopleos.performance.goal_plan_statuses.{$s}", $s)],
+            'latest_plan_status' => ['label' => 'Latest goal plan', 'type' => 'string', 'value' => fn (Appraisal $a) => ($s = $attribute('sheet_plan_status')($a)) === null ? null : config("humiq.performance.goal_plan_statuses.{$s}", $s)],
             'submitted_on' => ['label' => 'Latest plan submitted on', 'type' => 'date', 'value' => $date('sheet_submitted_at')],
             'decided_on' => ['label' => 'Latest plan decided on', 'type' => 'date', 'value' => $date('sheet_decided_at')],
             'appraisal_status' => ['label' => 'Appraisal status', 'type' => 'string', 'value' => fn (Appraisal $a) => $a->status],

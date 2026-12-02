@@ -2,7 +2,7 @@
     <div class="ps-win">
         <div class="ps-win-bar"><i></i><i></i><i></i><span></span></div>
         <div class="ps-win-main" style="padding:18px; gap:12px">
-            <div style="display:flex;justify-content:space-between;align-items:center"><div class="ps-v-greet">Assistant<small>Answers from your PeopleOS records</small></div><span class="ps-v-pill is-iris">Sources shown</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center"><div class="ps-v-greet">Assistant<small>Answers from your HumIQ records</small></div><span class="ps-v-pill is-iris">Sources shown</span></div>
             <div class="ps-chat is-me">How many days of earned leave do I have left this year?</div>
             <div class="ps-chat">
                 You have <b>12.5 days</b> of earned leave. 3 days are booked for 18–20 Dec, which would leave <b>9.5 days</b>.

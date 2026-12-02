@@ -71,7 +71,7 @@ final class PlatformAnalytics
 
     public function minGroup(): int
     {
-        return max(1, (int) config('peopleos.analytics.min_group', 5));
+        return max(1, (int) config('humiq.analytics.min_group', 5));
     }
 
     public function allows(User $viewer, string $area): bool

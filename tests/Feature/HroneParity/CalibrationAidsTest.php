@@ -225,7 +225,7 @@ it('shows managers only their team, analytics viewers only counts (suppressed be
     hp8gScores($cycle, $this->d->id, 5, 5);
     $counts = app(NineBox::class)->grid($cycle, $analyst);
     expect($counts['counts']['moderate_moderate'])->toBeNull()->and($counts['counts']['high_high'])->toBeNull()->and($counts['counts']['low_low'])->toBe(0);
-    config(['peopleos.performance.analytics_min_group' => 10]);
+    config(['humiq.performance.analytics_min_group' => 10]);
     expect(app(NineBox::class)->grid($cycle, $analyst)['suppressed'])->toBeTrue();
 
     $employee = $this->a->user;

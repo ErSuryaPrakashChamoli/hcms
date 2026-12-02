@@ -1,5 +1,5 @@
-{{-- Website studio wordmark: the PeopleOS monogram, the name and "Website studio" (styles: theme .pos-brand). --}}
-<span class="pos-brand" aria-label="PeopleOS Website studio">
+{{-- Website studio wordmark: the HumIQ monogram, the name and "Website studio" (styles: theme .pos-brand). --}}
+<span class="pos-brand" aria-label="HumIQ Website studio">
     <svg class="pos-brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
         <defs>
             <linearGradient id="pos-studio-grad" x1="0" y1="0" x2="1" y2="1">
@@ -12,7 +12,7 @@
         <path d="M8.5 24.5c1.1-4.1 4-6.4 7.5-6.4s6.4 2.3 7.5 6.4" fill="none" stroke="#e2c48c" stroke-width="2.4" stroke-linecap="round" />
     </svg>
     <span class="pos-brand-text">
-        <span class="pos-brand-word">People<span>OS</span></span>
+        <span class="pos-brand-word">Hum<span>IQ</span></span>
         <span class="pos-brand-tag">Website studio</span>
     </span>
 </span>

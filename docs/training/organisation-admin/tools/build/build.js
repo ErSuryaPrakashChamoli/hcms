@@ -1,16 +1,16 @@
-// Builds PeopleOS-Organisation-Administrator-Complete-Training.pptx from:
+// Builds HumIQ-Organisation-Administrator-Complete-Training.pptx from:
 //   tools/course.js                 groups, modules, colours, screen → module rules
 //   tools/.work/assignment.json     screens per module (assign.js)
 //   tools/.work/crawl.json          the interface as the organisation administrator sees it (capture/10-crawl.mjs)
 //   tools/.work/annotations.json    element boxes for numbered callouts (capture/20-annotate.mjs), optional
 //   tools/content/*.json            researched content per module (see AGENT-BRIEF.md), plus content/course.json
 //   screenshots/<id>.png            genuine screens (masked), the flows in screenshots/flows/
-// Uses the navigable design system of docs/presentations/peopleos/tools/build (design.js, modular.js, lib.js) and
+// Uses the navigable design system of docs/presentations/humiq/tools/build (design.js, modular.js, lib.js) and
 // validates every internal link afterwards (check-nav.js). node build/build.js [--only M13,M14]
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const P = path.resolve(__dirname, '../../../../presentations/peopleos/tools/build');
+const P = path.resolve(__dirname, '../../../../presentations/humiq/tools/build');
 const lib = require(path.join(P, 'lib'));
 const { ModularDeck, tw } = require(path.join(P, 'modular'));
 const D = require(path.join(P, 'design'));
@@ -24,7 +24,7 @@ const SHOTS = path.join(PKG, 'screenshots');
 const { BRAND, CHROME: K } = D;
 const { W, MX } = K;
 const readJson = (f, d = null) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d);
-process.env.PEOPLEOS_DECK_OUT = path.resolve(__dirname, '../..');   // the deck is written to docs/training/organisation-admin/
+process.env.HUMIQ_DECK_OUT = path.resolve(__dirname, '../..');   // the deck is written to docs/training/organisation-admin/
 const args = process.argv.slice(2);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
 
@@ -85,7 +85,7 @@ function moduleModel(m) {
     return {
         ...m, c, subs, screensById: Object.fromEntries(screens.map((s) => [s.id, s])), related,
         desc: m.desc ?? short(c.intro ?? m.name, 56),
-        intro: short(c.intro ?? `${m.name} in PeopleOS.`, 320),
+        intro: short(c.intro ?? `${m.name} in HumIQ.`, 320),
         who: short(c.who ?? 'The organisation administrator.', 230),
         where: short(c.where ?? '', 230) || 'See the module contents.',
         objectives: (c.objectives ?? [`Find your way around ${m.name.toLowerCase()}`]).slice(0, 3).map((o) => short(o, 140)),
@@ -161,7 +161,7 @@ class CourseDeck extends ModularDeck {
         return [`SCREEN: ${title}. WHERE: ${crumbs}.`, info.purpose ? `SAY: ${info.purpose}` : '', info.when ? `WHEN: ${info.when}` : '',
             items.length ? `POINT OUT:\n${items.map((x, i) => `${x.badge ?? '•'} ${x.name}${x.rule ? ` (${x.rule})` : ''}: ${x.text}`).join('\n')}` : '',
             info.after ? `AFTERWARDS: ${info.after}` : '', info.depends ? `FIRST: ${info.depends}` : '', info.limit ? `NOTE: ${info.limit}` : '',
-            'Real screen of PeopleOS, signed in as the organisation administrator of the fictional example organisation (Demo Group). Personal identifiers are masked.'].filter(Boolean).join('\n');
+            'Real screen of HumIQ, signed in as the organisation administrator of the fictional example organisation (Demo Group). Personal identifiers are masked.'].filter(Boolean).join('\n');
     }
 }
 
@@ -251,15 +251,15 @@ async function screenSlides(d, mod, id) {
         modules: models.map((m) => ({ code: m.code, num: m.num, group: m.group, color: m.color, icon: m.icon, name: m.name, desc: m.desc, intro: m.intro, who: m.who, where: m.where, objectives: m.objectives, subs: m.subs.map((x) => ({ id: x.id, name: x.name, desc: short(x.desc, 100) })), related: m.related })),
     };
     const meta = {
-        num: 'OA', file: 'PeopleOS-Organisation-Administrator-Complete-Training.pptx', short: 'Organisation administrator training',
+        num: 'OA', file: 'HumIQ-Organisation-Administrator-Complete-Training.pptx', short: 'Organisation administrator training',
         title: 'Organisation Administrator Training',
-        subtitle: 'Everything an organisation administrator needs to run PeopleOS for their company: from the first sign-in to payroll, reports and signing out.',
-        audience: 'The organisation administrator of a company that uses PeopleOS, and the HR and payroll leads they work with',
+        subtitle: 'Everything an organisation administrator needs to run HumIQ for their company: from the first sign-in to payroll, reports and signing out.',
+        audience: 'The organisation administrator of a company that uses HumIQ, and the HR and payroll leads they work with',
         navMapDir: path.join(TOOLS, 'nav-map'),
         dedupeMedia: true,
     };
     const d = new CourseDeck(meta, course);
-    d.cover({ shot: 'home/home', kicker: 'PEOPLEOS HCM  ·  ORGANISATION ADMINISTRATOR TRAINING', date: 'Every screen in this course is a real PeopleOS screen of a fictional example organisation (Demo Group). Personal identifiers are masked.' });
+    d.cover({ shot: 'home/home', kicker: 'HUMIQ HCM  ·  ORGANISATION ADMINISTRATOR TRAINING', date: 'Every screen in this course is a real HumIQ screen of a fictional example organisation (Demo Group). Personal identifiers are masked.' });
     d.toc({ title: 'Contents', groups: ['A', 'B', 'C', 'D', 'E'], key: 'toc', more: { label: 'More modules', key: 'toc2' } });
     d.toc({ title: 'Contents (continued)', groups: ['F', 'G', 'H', 'I'], key: 'toc2', back: { label: 'First page', key: 'toc' } });
     for (const m of models) {
@@ -312,6 +312,6 @@ async function screenSlides(d, mod, id) {
     console.log(`${meta.file}: ${r.slides} slides, ${r.shots.length} screenshots${lib.WARN.length ? `, ${lib.WARN.length} warnings` : ''}`);
     for (const w of lib.WARN.slice(0, 40)) console.log('   ! ' + w);
     fs.writeFileSync(path.join(WORK, 'build-warnings.json'), JSON.stringify(lib.WARN, null, 2));
-    const res = require('child_process').spawnSync(process.execPath, [path.join(P, 'check-nav.js'), 'OA'], { stdio: 'inherit', env: { ...process.env, NAV_MAP_DIR: meta.navMapDir, PEOPLEOS_DECK_OUT: PKG } });
+    const res = require('child_process').spawnSync(process.execPath, [path.join(P, 'check-nav.js'), 'OA'], { stdio: 'inherit', env: { ...process.env, NAV_MAP_DIR: meta.navMapDir, HUMIQ_DECK_OUT: PKG } });
     process.exit(res.status ?? 1);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -53,7 +53,7 @@ final class WorkforceMetrics
     /** CA-10: trend series a slice narrows (people_cost through the payroll read contract). */
     public const SLICEABLE_SERIES = ['headcount', 'joiners', 'exits', 'absenteeism', 'people_cost'];
 
-    /** Phase 14: shares of a small population are suppressed (the PeopleOS small-group principle). */
+    /** Phase 14: shares of a small population are suppressed (the HumIQ small-group principle). */
     public const SUPPRESSED_BELOW_GROUP = ['women_share', 'high_performers', 'avg_tenure_months'];
 
     public function allowed(string $key, ?User $viewer): bool
@@ -79,12 +79,12 @@ final class WorkforceMetrics
     /** @return array{key: string, label: string, value: mixed, format: string, hint: ?string} */
     private function computeMetric(string $key, ?User $viewer): array
     {
-        $label = config("peopleos.analytics.metrics.{$key}", $key);
+        $label = config("humiq.analytics.metrics.{$key}", $key);
         $viewer ??= auth()->user();
         if (! $this->allowed($key, $viewer)) {
             return ['key' => $key, 'label' => $label, 'value' => null, 'format' => 'number', 'hint' => 'Restricted: needs '.implode(' or ', self::PERMISSIONS[$key]), 'restricted' => true];
         }
-        if (in_array($key, self::SUPPRESSED_BELOW_GROUP, true) && $this->headcount() < (int) config('peopleos.performance.analytics_min_group', 5)) {
+        if (in_array($key, self::SUPPRESSED_BELOW_GROUP, true) && $this->headcount() < (int) config('humiq.performance.analytics_min_group', 5)) {
             return ['key' => $key, 'label' => $label, 'value' => null, 'format' => 'number', 'hint' => 'Suppressed: population below the privacy threshold'];
         }
         [$value, $format, $hint] = match ($key) {
@@ -238,7 +238,7 @@ final class WorkforceMetrics
             };
         }
 
-        return ['labels' => $labels, 'series' => [config("peopleos.analytics.metrics.{$key}", ucfirst($key)) => $values]];
+        return ['labels' => $labels, 'series' => [config("humiq.analytics.metrics.{$key}", ucfirst($key)) => $values]];
     }
 
     public function attritionRate(): ?float

@@ -293,7 +293,7 @@ final class RuleParameters
             'slabs' => self::slabText($code, $path, (array) $value, $payload),
             'choice' => (string) ($spec['options'][$value] ?? $value),
             'bool' => $value ? 'Yes' : 'No',
-            'classes' => collect((array) $value)->map(fn ($c) => (string) config("peopleos.payroll.classifications.{$c}", $c))->implode(', ') ?: 'None',
+            'classes' => collect((array) $value)->map(fn ($c) => (string) config("humiq.payroll.classifications.{$c}", $c))->implode(', ') ?: 'None',
             'tags' => implode(', ', array_map('strval', (array) $value)) ?: 'None',
             default => is_array($value) ? (string) json_encode($value, JSON_UNESCAPED_UNICODE) : (string) ($value ?? '—'),
         };

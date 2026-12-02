@@ -58,7 +58,7 @@ final class SiteContent
 
     public function name(): string
     {
-        return (string) ($this->content['site']['name'] ?: 'PeopleOS');
+        return (string) ($this->content['site']['name'] ?: 'HumIQ');
     }
 
     /** @return list<array<string, mixed>> */

@@ -75,7 +75,7 @@ function go4VisibleIds(): array
 
 it('keeps today\'s behaviour by default: public goals, no owner, final achievement = system, check-ins as before', function () {
     expect($this->settings->get('performance.goals.achievement_override'))->toBeFalse()
-        ->and(json_encode(config('peopleos_setup')))->toContain('performance.goals.achievement_override');
+        ->and(json_encode(config('humiq_setup')))->toContain('performance.goals.achievement_override');
 
     $company = $this->goals->create(['level' => 'company', 'title' => 'Grow ARR']);
     expect($company->visibility)->toBe('public')->and($company->owner_employee_id)->toBeNull()->and($company->health)->toBeNull()

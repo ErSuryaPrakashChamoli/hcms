@@ -80,11 +80,11 @@ function invoiceSeries(User $operator, string $entity = 'MARKEDGE-IN-TEST', stri
     return app(InvoiceSeries::class)->create($entity, $prefix, $from ?? now()->toDateString(), $to ?? now()->addYear()->toDateString(), 6, 'Fictional series for tests', $operator);
 }
 
-/** A verified India GST rule with fictional rates (7.5 % split 3.75 + 3.75), category peopleos.subscription. */
+/** A verified India GST rule with fictional rates (7.5 % split 3.75 + 3.75), category humiq.subscription. */
 function verifiedIndiaRule(User $author, User $verifier, ?string $from = null, array $outcomes = []): TaxRule
 {
     $rules = app(TaxRules::class);
-    $rule = $rules->draft(TaxRegime::InGst, 'IN', null, 'peopleos.subscription', $from ?? now()->toDateString(), $outcomes ?: [
+    $rule = $rules->draft(TaxRegime::InGst, 'IN', null, 'humiq.subscription', $from ?? now()->toDateString(), $outcomes ?: [
         'intra_state' => [['type' => 'CGST', 'rate' => '3.75'], ['type' => 'SGST', 'rate' => '3.75']],
         'intra_union_territory' => [['type' => 'CGST', 'rate' => '3.75'], ['type' => 'UTGST', 'rate' => '3.75']],
         'inter_state' => [['type' => 'IGST', 'rate' => '7.5']],
@@ -196,7 +196,7 @@ function pepmPrice(PlanVersion $planVersion, BillingMarket $market, string $inte
 /** Razorpay in TEST MODE with fictional keys (never a real key; no request leaves the test: see fakeRazorpay()). */
 function razorpayTestMode(array $overrides = []): void
 {
-    config(['peopleos.billing.razorpay' => array_merge(config('peopleos.billing.razorpay'), ['enabled' => true, 'key_id' => 'rzp_test_FICTIONAL0001',
+    config(['humiq.billing.razorpay' => array_merge(config('humiq.billing.razorpay'), ['enabled' => true, 'key_id' => 'rzp_test_FICTIONAL0001',
         'key_secret' => 'fictional-key-secret', 'webhook_secret' => 'fictional-razorpay-webhook-secret'], $overrides)]);
 }
 
@@ -266,7 +266,7 @@ function razorpayWebhook(string $eventId, string $event, array $payment, ?string
     $body = json_encode(['entity' => 'event', 'account_id' => 'acc_FAKE', 'event' => $event, 'contains' => ['payment'], 'payload' => ['payment' => ['entity' => $payment]],
         'created_at' => now()->getTimestamp()]);
 
-    return [$body, ['X-Razorpay-Signature' => hash_hmac('sha256', $body, $secret ?? (string) config('peopleos.billing.razorpay.webhook_secret')), 'X-Razorpay-Event-Id' => $eventId]];
+    return [$body, ['X-Razorpay-Signature' => hash_hmac('sha256', $body, $secret ?? (string) config('humiq.billing.razorpay.webhook_secret')), 'X-Razorpay-Event-Id' => $eventId]];
 }
 
 /** Posts a raw provider webhook (signed sandbox headers unless given). */
@@ -284,5 +284,5 @@ function postWebhook($test, string $body, ?array $headers = null, string $provid
 /** Overrides a shipped Markedge policy default for one test (an approved configuration version is the production path). */
 function policyDefault(string $key, mixed $value): void
 {
-    config(['peopleos.commercial.policy_defaults' => array_merge((array) config('peopleos.commercial.policy_defaults', []), [$key => $value])]);
+    config(['humiq.commercial.policy_defaults' => array_merge((array) config('humiq.commercial.policy_defaults', []), [$key => $value])]);
 }

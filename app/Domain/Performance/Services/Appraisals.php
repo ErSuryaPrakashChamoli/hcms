@@ -149,7 +149,7 @@ final class Appraisals
             $cycle->update(['status' => 'active', 'current_stage' => $first, 'launched_at' => now(), 'performance_template_version_id' => $version->id]);
             $this->audit->record(AuditAction::Update, 'performance', $cycle, [['field' => 'status', 'before' => $before, 'after' => 'active']], null, actor: $actor, metadata: ['appraisals' => $employees->count(), 'template_version_id' => $version->id, 'template_checksum' => $version->checksum]);
             PerformanceEvent::dispatch('performance.cycle.published', null, $cycle, ['cycle' => $cycle->name, 'template_version' => $version->version], []);
-            PerformanceEvent::dispatch('performance.cycle.launched', null, $cycle, ['cycle' => $cycle->name, 'stage' => config("peopleos.performance.stages.{$first}"), 'appraisals' => $employees->count()], $employees->pluck('id')->all());
+            PerformanceEvent::dispatch('performance.cycle.launched', null, $cycle, ['cycle' => $cycle->name, 'stage' => config("humiq.performance.stages.{$first}"), 'appraisals' => $employees->count()], $employees->pluck('id')->all());
             if (! $cycle->hasStage('goal_setting')) {
                 // HP-8e: the goal sheet policy's system mapping (at goal setting when the cycle has that stage).
                 app(GoalTemplates::class)->assignForCycle($cycle);
@@ -263,7 +263,7 @@ final class Appraisals
             $reviews = $this->openReviews($locked, $appraisal, $employee, true);
             $this->audit->record(AuditAction::Update, 'performance', $locked, [], 'Added '.$employee->employee_code.' to the running cycle', actor: $actor,
                 metadata: ['event' => 'employee_added', 'employee_id' => $employee->id, 'appraisal_id' => $appraisal->id, 'stage' => $locked->current_stage]);
-            PerformanceEvent::dispatch('performance.appraisal.added', $employee, $appraisal, ['cycle' => $locked->name, 'stage' => config("peopleos.performance.stages.{$locked->current_stage}", $locked->current_stage)], [$employee->id]);
+            PerformanceEvent::dispatch('performance.appraisal.added', $employee, $appraisal, ['cycle' => $locked->name, 'stage' => config("humiq.performance.stages.{$locked->current_stage}", $locked->current_stage)], [$employee->id]);
 
             return ['appraisal' => $appraisal->refresh(), 'created' => true, 'reviews' => $reviews];
         });
@@ -286,7 +286,7 @@ final class Appraisals
         foreach ($tell as $review) {
             $stage = PerformanceWindows::stageOfReview($review->type);
             if ($review->status === 'pending' && $cycle->hasStage($stage) && $cycle->isAtOrPast($stage)) {
-                PerformanceEvent::dispatch('performance.review.assigned', $employee, $review, ['cycle' => $cycle->name, 'type' => config("peopleos.performance.review_types.{$review->type}")], array_filter([$review->reviewer_id]));
+                PerformanceEvent::dispatch('performance.review.assigned', $employee, $review, ['cycle' => $cycle->name, 'type' => config("humiq.performance.review_types.{$review->type}")], array_filter([$review->reviewer_id]));
             }
         }
         if ($cycle->isAtOrPast('manager_review')) {
@@ -384,7 +384,7 @@ final class Appraisals
         $cycle->update(['current_stage' => $next]);
         $this->audit->record(AuditAction::Update, 'performance', $cycle, [['field' => 'current_stage', 'before' => $previous, 'after' => $next]], null, actor: $actor);
         $this->onStageEntered($cycle, $next);
-        PerformanceEvent::dispatch('performance.cycle.stage_changed', null, $cycle, ['cycle' => $cycle->name, 'stage' => config("peopleos.performance.stages.{$next}")], $cycle->appraisals()->where('status', '!=', 'withdrawn')->pluck('employee_id')->all());
+        PerformanceEvent::dispatch('performance.cycle.stage_changed', null, $cycle, ['cycle' => $cycle->name, 'stage' => config("humiq.performance.stages.{$next}")], $cycle->appraisals()->where('status', '!=', 'withdrawn')->pluck('employee_id')->all());
 
         return $cycle->refresh();
     }
@@ -408,7 +408,7 @@ final class Appraisals
             $cycle->appraisals()->where('status', 'pending')->update(['status' => 'in_review']);
 
             AppraisalReview::query()->with('appraisal.employee')->whereIn('appraisal_id', $cycle->appraisals()->pluck('id'))->where('type', $type)->where('status', 'pending')->get()
-                ->each(fn (AppraisalReview $review) => PerformanceEvent::dispatch('performance.review.assigned', $review->appraisal->employee, $review, ['cycle' => $cycle->name, 'type' => config("peopleos.performance.review_types.{$type}")], array_filter([$review->reviewer_id])));
+                ->each(fn (AppraisalReview $review) => PerformanceEvent::dispatch('performance.review.assigned', $review->appraisal->employee, $review, ['cycle' => $cycle->name, 'type' => config("humiq.performance.review_types.{$type}")], array_filter([$review->reviewer_id])));
         }
         if ($stage === 'manager_review') {
             // HP-8e: the feedback form of the goal templates, asked of the manager with the manager review.
@@ -497,7 +497,7 @@ final class Appraisals
         }
 
         $review = $appraisal->reviews()->firstOrCreate(['type' => $type, 'reviewer_id' => $reviewer->id], ['status' => 'pending', 'is_anonymous' => $anonymous]);
-        PerformanceEvent::dispatch('performance.review.assigned', $appraisal->employee, $review, ['cycle' => $appraisal->cycle->name, 'type' => config("peopleos.performance.review_types.{$type}")], [$reviewer->id]);
+        PerformanceEvent::dispatch('performance.review.assigned', $appraisal->employee, $review, ['cycle' => $appraisal->cycle->name, 'type' => config("humiq.performance.review_types.{$type}")], [$reviewer->id]);
 
         return $review;
     }
@@ -527,7 +527,7 @@ final class Appraisals
             'self' => 'self_review', 'manager' => 'manager_review', 'approver' => 'approver_review', default => 'peer_review'
         };
         if ($cycle->hasStage($stage) && ! $cycle->isAtOrPast($stage)) {
-            throw new RuntimeException('The '.config("peopleos.performance.stages.{$stage}").' stage has not opened yet.');
+            throw new RuntimeException('The '.config("humiq.performance.stages.{$stage}").' stage has not opened yet.');
         }
 
         $scale = $cycle->ratingScale();
@@ -607,7 +607,7 @@ final class Appraisals
                 $appraisal->update(['recommendations' => $recommendations]);
             }
             $this->score($appraisal->refresh());
-            PerformanceEvent::dispatch('performance.review.submitted', $appraisal->employee, $review, ['cycle' => $appraisal->cycle->name, 'type' => config("peopleos.performance.review_types.{$review->type}")], array_filter([$review->type === 'self' ? $appraisal->manager_id : ($review->type === 'manager' ? null : $appraisal->manager_id)]));
+            PerformanceEvent::dispatch('performance.review.submitted', $appraisal->employee, $review, ['cycle' => $appraisal->cycle->name, 'type' => config("humiq.performance.review_types.{$review->type}")], array_filter([$review->type === 'self' ? $appraisal->manager_id : ($review->type === 'manager' ? null : $appraisal->manager_id)]));
 
             return $review->refresh();
         });
@@ -692,7 +692,7 @@ final class Appraisals
             ]);
             $this->score(Appraisal::query()->withoutGlobalScope(AccessScope::class)->findOrFail($current->id));
             PerformanceEvent::dispatch('performance.review.reopened', $appraisal->employee, $locked, [
-                'cycle' => $appraisal->cycle?->name, 'type' => config("peopleos.performance.review_types.{$locked->type}", $locked->type), 'reason' => $reason,
+                'cycle' => $appraisal->cycle?->name, 'type' => config("humiq.performance.review_types.{$locked->type}", $locked->type), 'reason' => $reason,
             ], array_filter([(int) $locked->reviewer_id]));
 
             return $locked->refresh();

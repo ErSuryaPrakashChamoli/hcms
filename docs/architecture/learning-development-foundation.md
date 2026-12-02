@@ -1,6 +1,6 @@
 # Learning, Development & Skills Foundation (Phase 8)
 
-For: engineers extending PeopleOS learning, skills and development.
+For: engineers extending HumIQ learning, skills and development.
 
 Phase 8 hardens and extends the Learning module from the blueprint build (`phase-11-learning-assets.md`).
 Code lives in `app/Domain/Learning`, `app/Domain/Skills` and `app/Domain/Development`.
@@ -95,7 +95,7 @@ created.
 | Bulk assignment | One audited bulk operation (`operation_id` on the assignment and every audit event); employees are processed with `chunkById`. |
 
 `tests/MySql/LearningConcurrencyTest.php` forks real processes against a disposable MySQL database
-(`PEOPLEOS_MYSQL_CONCURRENCY_DB=hcm_…_concurrency php artisan test tests/MySql`). The SQLite suite
+(`HUMIQ_MYSQL_CONCURRENCY_DB=hcm_…_concurrency php artisan test tests/MySql`). The SQLite suite
 skips it and does not claim MySQL lock semantics. Removing the session lock makes the seat race fail.
 
 ## 7. API, events, automation
@@ -121,9 +121,9 @@ skips it and does not claim MySQL lock semantics. Removing the session lock make
 - **Jobs:** `SendLearningReminders` and `GenerateCertificateDocument` are `TenantAwareJob` with
   `BindTenantContext`, unique and retry-safe.
 - **Scheduler:**
-  - `peopleos:learning:tick` (03:00) handles assignments, overdue, due soon, certificate expiry,
+  - `humiq:learning:tick` (03:00) handles assignments, overdue, due soon, certificate expiry,
     recertification and scheduled releases.
-  - `peopleos:learning:send-reminders` (07:30) is throttled through `learning_reminder_logs`.
+  - `humiq:learning:send-reminders` (07:30) is throttled through `learning_reminder_logs`.
   - Both run with `withoutOverlapping()->onOneServer()`.
 - **Analytics** (`LearningAnalytics`):
   - Covers enrolment, completion rate, mandatory compliance, learning hours, certificates, popular

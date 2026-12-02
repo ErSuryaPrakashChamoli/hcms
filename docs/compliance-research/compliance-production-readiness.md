@@ -55,7 +55,7 @@ caveats shown in the product):
 4. **D1–D3:**
    - the owner commits;
    - CI runs, including the new catalogue job and the MySQL suites;
-   - migrations `2026_11_09_100004` and `2026_11_11_100001` are applied, with `peopleos:sync-permissions`, in each
+   - migrations `2026_11_09_100004` and `2026_11_11_100001` are applied, with `humiq:sync-permissions`, in each
      environment;
    - the read-only layout check is run there.
 5. **C1:** establishment configuration (state, type, both appropriate governments) made mandatory, or verified for
@@ -111,7 +111,7 @@ external action), **NOT APPLICABLE**.
 | # | Criterion | Mark | Evidence or blocker |
 |---|---|---|---|
 | 1 | Existing uncommitted work remains preserved | **PASS** | No reset, clean, stash, checkout or restore was run. The index was not changed by this work (staged by something outside this session at 10:24). Other sessions' files were left alone, with these exceptions, each made while the owning session was idle or ended, and each a targeted addition that keeps that session's changes:
-<ul><li>an additive guard in the profile model (2026-10-27);</li><li>on 2026-10-28, the unattended-run guard in `ReportRunner` (report-library session, ended);</li><li>the analytics allow-list in `config/peopleos.php`;</li><li>the reopen block in the working tree of the staged `PayrollRunTest`, where the index is unchanged</li></ul>
+<ul><li>an additive guard in the profile model (2026-10-27);</li><li>on 2026-10-28, the unattended-run guard in `ReportRunner` (report-library session, ended);</li><li>the analytics allow-list in `config/humiq.php`;</li><li>the reopen block in the working tree of the staged `PayrollRunTest`, where the index is unchanged</li></ul>
 | 2 | All nine reported MySQL compliance-folder failures are resolved | **PASS** | Reproduced on 2026-10-27 (13 tests: 1 failed, 8 errors), then fixed. `snap-final4`: 242 / 242. `snap-final5`, which adds `Enterprise`: 267 / 268. The one error is a different test, the order-dependent flake in row 3 | |
 | 3 | The full relevant MySQL suite passes without unexplained skips or failures | **FAIL** (pre-existing test flake) | `snap-final5`:<ul><li>`tests/MySql` 141 / 141, 0 skipped (stage 3, including the two new payroll races);</li><li>stage 2: 267 / 268, with **1 error** in `EpfReturnTest` "keeps returns inside the company scope…".</li></ul>Cause: `employeeWithUser()` takes `Company::query()->first()` with no order, and on MySQL the `(tenant_id, code)` index may return the other company first, since factory codes are random. On unchanged code it failed 2 of 6 runs (`test-runs/epf-company-order-flake-mysql.txt`). Proposed one-line fix: `test-runs/proposed-employee-helper-company-order.patch`. Not applied, because it is a shared test helper outside this work and needs full re-runs | |
 | 4 | SQLite regressions pass | **FAIL** (outside compliance) | `snap-final5` (2026-10-28 08:35, digest `e689bd3afbd3ba86`): 1,838 tests, 1,696 passed, **1 failed**, 141 skipped. The 141 are `tests/MySql`, run on MySQL in stage 3: 141 / 141. The one failure is unchanged since `snap-sqlite5`. The theme owner's approval of the patch is still missing. The design-system test fails on another session's theme CSS. Its `border-radius: 999px` was replaced by the existing token `var(--pos-radius-pill)`, an identical value, one line. The same test then fails on raw hex colours in that session's iris button. A token patch is proposed (`test-runs/proposed-theme-css-iris-tokens.patch`): it passes the test 4 / 4 on a copy and renders the same in both themes. Not applied, because it adds design tokens to another session's work. No compliance, payroll or exit test failed |
@@ -169,7 +169,7 @@ This is another session's work, inspected read-only and not judged faulty.
   - changes to 10 existing datasets, the `Dataset` base, `DatasetRegistry`, `ReportRunner`, `ListReports` and
     `ReportBuilderSchema`;
   - `ExperienceNavigation`;
-  - `config/peopleos.php` (Report Builder filter operators only);
+  - `config/humiq.php` (Report Builder filter operators only);
   - `phase-14-analytics.md`;
   - three test files.
 - **Shared code with compliance reports.** None. Nothing references `ComplianceReports`, the statutory engine, the
@@ -229,7 +229,7 @@ changes.
 - **Reproduced:** on a disposable copy of today's code, a shared family-members report answered 200
   (`test-runs/analytics-api-gap-unpatched.txt`).
 - **Proposed fix** (`test-runs/proposed-analytics-unattended-datasets.patch`, 40 lines):
-  - an allow-list `peopleos.analytics.unattended_datasets`, holding the nine reviewed datasets;
+  - an allow-list `humiq.analytics.unattended_datasets`, holding the nine reviewed datasets;
   - the API answers 403 for any other dataset;
   - `ReportRunner` refuses a no-user run on one too.
 - **Verified on a disposable copy:** the proposed test `test-runs/proposed-ReadApiUnattendedDatasetsTest.php`, plus
@@ -239,7 +239,7 @@ changes.
 **Resolution (2026-10-28).** It goes further than the proposal, which would have trusted the nine datasets' fields
 wholesale and checked neither row scope nor key scopes.
 - **Default deny for unattended results.** A run with no user, or the read API, uses only datasets **and fields**
-  listed in `peopleos.analytics.unattended_datasets`, never a sensitive or permissioned field. A definition that
+  listed in `humiq.analytics.unattended_datasets`, never a sensitive or permissioned field. A definition that
   selects, filters, groups or aggregates on any other field is refused before a row is read (`ReportRunner`).
 - **The nine datasets, reviewed one by one** against what the matching API scope already returns:
   - **exits:** excluded. No exits scope exists, and it carries the exit-interview reason, rehire eligibility and the
@@ -292,26 +292,26 @@ Computed from catalogue revision `2026-10-27b` (`ResolvedForm::legalStatus()`) f
 (Karnataka, both governments Central) and a state-sphere one (Maharashtra, both State), in September 2026 or the
 period the report is in force. Output classes:
 - **Legally verified prescribed form:** a register whose prescribed form rests on official text with no open review.
-  The workbook still uses PeopleOS's layout with the form's particulars.
+  The workbook still uses HumIQ's layout with the form's particulars.
 - **Internally prepared working sheet:** a working paper for a return, challan or certificate. The filing itself
   happens on the authority's portal.
 - **Management control report:** an internal check, not a statutory report.
 - **Draft requiring professional review:** the source is partly verified, conflicting, or under legal review.
 - **Unverified statutory output:** no official source behind it.
-- **Checklist item:** kept outside PeopleOS; listed in the pack's checklist.
+- **Checklist item:** kept outside HumIQ; listed in the pack's checklist.
 
 "ENGINEERING_VERIFIED" means the builder runs in tests (CRT builds a whole year, every builder and frequency). It
 says nothing about legal correctness.
 
 | Report | Engineering | Central-sphere form | Legal status · output class | State-sphere form | Legal status · output class | Owner decisions |
 |---|---|---|---|---|---|---|
-| Employee register | ENGINEERING_VERIFIED | Form I (= OSH Form XIII) | LEGAL_SOURCE_VERIFIED · Legally verified prescribed form | Register of employees — PeopleOS layout with the particular… | LEGAL_REVIEW_REQUIRED · Draft requiring professional review |  |
-| Register of wages, overtime, advances, fines and deductions | ENGINEERING_VERIFIED | Form IV (= OSH Form XV) | LEGAL_SOURCE_VERIFIED · Legally verified prescribed form | Register of wages — PeopleOS layout with the particulars of… | LEGAL_REVIEW_REQUIRED · Draft requiring professional review |  |
-| Attendance register-cum-muster roll | ENGINEERING_VERIFIED | Form IX (= OSH Form XIV) | LEGAL_SOURCE_VERIFIED · Legally verified prescribed form | Muster roll — PeopleOS layout with the particulars of Form … | LEGAL_REVIEW_REQUIRED · Draft requiring professional review |  |
+| Employee register | ENGINEERING_VERIFIED | Form I (= OSH Form XIII) | LEGAL_SOURCE_VERIFIED · Legally verified prescribed form | Register of employees — HumIQ layout with the particular… | LEGAL_REVIEW_REQUIRED · Draft requiring professional review |  |
+| Register of wages, overtime, advances, fines and deductions | ENGINEERING_VERIFIED | Form IV (= OSH Form XV) | LEGAL_SOURCE_VERIFIED · Legally verified prescribed form | Register of wages — HumIQ layout with the particulars of… | LEGAL_REVIEW_REQUIRED · Draft requiring professional review |  |
+| Attendance register-cum-muster roll | ENGINEERING_VERIFIED | Form IX (= OSH Form XIV) | LEGAL_SOURCE_VERIFIED · Legally verified prescribed form | Muster roll — HumIQ layout with the particulars of Form … | LEGAL_REVIEW_REQUIRED · Draft requiring professional review |  |
 | Deductions, loans, advances and fines — detail | ENGINEERING_VERIFIED | Supports Form IV (earlier Form C) | LEGAL_REVIEW_REQUIRED · Draft requiring professional review | Supports Form IV (earlier Form C) | LEGAL_REVIEW_REQUIRED · Draft requiring professional review |  |
 | Overtime detail | ENGINEERING_VERIFIED | Supports Forms IV and IX (overtime hours and wages) | LEGAL_REVIEW_REQUIRED · Draft requiring professional review | Supports Forms IV and IX (overtime hours and wages) | LEGAL_REVIEW_REQUIRED · Draft requiring professional review |  |
-| Register for leave with wages | ENGINEERING_VERIFIED | Form XX | LEGAL_SOURCE_VERIFIED · Legally verified prescribed form | Leave register — PeopleOS layout with the particulars of Fo… | LEGAL_REVIEW_REQUIRED · Draft requiring professional review |  |
-| Register of women employees (maternity benefit) | ENGINEERING_VERIFIED | Form XXII | LEGAL_SOURCE_VERIFIED · Legally verified prescribed form | Register of women employees — PeopleOS layout with the part… | LEGAL_REVIEW_REQUIRED · Draft requiring professional review |  |
+| Register for leave with wages | ENGINEERING_VERIFIED | Form XX | LEGAL_SOURCE_VERIFIED · Legally verified prescribed form | Leave register — HumIQ layout with the particulars of Fo… | LEGAL_REVIEW_REQUIRED · Draft requiring professional review |  |
+| Register of women employees (maternity benefit) | ENGINEERING_VERIFIED | Form XXII | LEGAL_SOURCE_VERIFIED · Legally verified prescribed form | Register of women employees — HumIQ layout with the part… | LEGAL_REVIEW_REQUIRED · Draft requiring professional review |  |
 | PF statement and challan (ECR working) | ENGINEERING_VERIFIED | ECR — Electronic Challan cum Return (A/c 1, 2, 10, 21, 22) | LEGAL_REVIEW_REQUIRED · Internally prepared working sheet (draft, professional review) | ECR — Electronic Challan cum Return (A/c 1, 2, 10, 21, 22) | LEGAL_REVIEW_REQUIRED · Internally prepared working sheet (draft, professional review) |  |
 | ESI contribution statement and challan | ENGINEERING_VERIFIED | Monthly contribution (ESIC portal) | LEGAL_REVIEW_REQUIRED · Internally prepared working sheet (draft, professional review) | Monthly contribution (ESIC portal) | LEGAL_REVIEW_REQUIRED · Internally prepared working sheet (draft, professional review) |  |
 | TDS on salary — monthly deduction and deposit | ENGINEERING_VERIFIED | Tax deposited through the income-tax challan (TAN) | LEGAL_SOURCE_VERIFIED · Internally prepared working sheet (rule verified) | Tax deposited through the income-tax challan (TAN) | LEGAL_SOURCE_VERIFIED · Internally prepared working sheet (rule verified) |  |
@@ -319,7 +319,7 @@ says nothing about legal correctness.
 | TDS on salary — quarterly statement working | ENGINEERING_VERIFIED | Form No. 138 (earlier Form 24Q) | LEGAL_SOURCE_VERIFIED · Internally prepared working sheet (rule verified) | Form No. 138 (earlier Form 24Q) | LEGAL_SOURCE_VERIFIED · Internally prepared working sheet (rule verified) |  |
 | TDS on salary — quarterly statement working (Form 24Q) | ENGINEERING_VERIFIED | Form 24Q | UNVERIFIED · Unverified statutory output | Form 24Q | UNVERIFIED · Unverified statutory output |  |
 | Half-yearly return working sheet (factories) | ENGINEERING_VERIFIED | Half-yearly return under the state factories rules | UNVERIFIED · Unverified statutory output | Half-yearly return under the state factories rules | UNVERIFIED · Unverified statutory output |  |
-| Salary variance report | ENGINEERING_VERIFIED | PeopleOS payroll check | NOT_APPLICABLE (internal control) · Management control report | PeopleOS payroll check | NOT_APPLICABLE (internal control) · Management control report |  |
+| Salary variance report | ENGINEERING_VERIFIED | HumIQ payroll check | NOT_APPLICABLE (internal control) · Management control report | HumIQ payroll check | NOT_APPLICABLE (internal control) · Management control report |  |
 | Joiners and leavers — statutory actions | ENGINEERING_VERIFIED | UAN / ESIC registration of joiners; date of exit of leavers | NOT_APPLICABLE (internal control) · Management control report | UAN / ESIC registration of joiners; date of exit of leavers | NOT_APPLICABLE (internal control) · Management control report |  |
 | Unified annual return working sheet | ENGINEERING_VERIFIED | Form XVII (OSH (Central) Rules, 2026) — Parts I and IV | LEGAL_SOURCE_VERIFIED · Internally prepared working sheet (rule verified) | Annual return under the state's rules (Code rules where not… | LEGAL_REVIEW_REQUIRED · Internally prepared working sheet (draft, professional review) |  |
 | Employment Information Return working | ENGINEERING_VERIFIED | Form XXVI (replaces ER-I and ER-II) | LEGAL_REVIEW_REQUIRED · Internally prepared working sheet (draft, professional review) | Form XXVI (replaces ER-I and ER-II) | LEGAL_REVIEW_REQUIRED · Internally prepared working sheet (draft, professional review) | B5 |
@@ -368,13 +368,13 @@ unverified. State reports are labelled in the catalogue download and in `state-w
 
 ## 6. Production operational requirements
 
-1. **Migrations** `2026_11_09_100001` to `_100004`, then `php artisan peopleos:sync-permissions`.
-2. **Before relying on any export layout on MySQL:** run `php artisan peopleos:compliance:layout-checksums`.
+1. **Migrations** `2026_11_09_100001` to `_100004`, then `php artisan humiq:sync-permissions`.
+2. **Before relying on any export layout on MySQL:** run `php artisan humiq:compliance:layout-checksums`.
    - It is read-only.
    - Exit code 1 means a real mismatch, which must be investigated.
    - `intact_against_pack` rows were sealed with the original algorithm and are proven against the layout pack (D7,
      decision B); they can then go through maker-checker verification.
-3. **Statutory rules:** `php artisan peopleos:compliance:sync` (scheduled weekly) loads the pack; it never activates a
+3. **Statutory rules:** `php artisan humiq:compliance:sync` (scheduled weekly) loads the pack; it never activates a
    version.
 4. **Queue workers** for `GenerateComplianceReportPack` (packs are built in the background).
 5. **Enforcement** is always on in production (`ComplianceRules::enforced()`). Unverified rule versions do not decide
@@ -384,7 +384,7 @@ unverified. State reports are labelled in the catalogue download and in `state-w
 7. **CI:**
    - `php artisan test`;
    - `DB_CONNECTION=mysql` on the compliance folder;
-   - `tests/MySql` with `PEOPLEOS_MYSQL_CONCURRENCY_DB` on disposable databases;
+   - `tests/MySql` with `HUMIQ_MYSQL_CONCURRENCY_DB` on disposable databases;
    - `composer audit`;
    - Pint.
 8. **Customer onboarding:** each establishment's state, type, appropriate government (Wages / OSH) and Social

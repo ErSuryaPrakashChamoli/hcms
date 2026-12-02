@@ -68,10 +68,10 @@ function websiteMember(string $role = 'editor', array $extra = []): User
 // ------------------------------------------------------------------ SEO
 
 it('prints share images, verification tags, the language and structured data, and honours a page hidden from search', function () {
-    $share = uploadPicture('share.png', 1200, 630, 'PeopleOS');
+    $share = uploadPicture('share.png', 1200, 630, 'HumIQ');
     liveSite(function (Website $website, $operator) use ($share) {
         $website->saveArea('seo', ['allow_indexing' => true, 'share_image' => $share, 'lang' => 'en-IN', 'org_name' => 'Markedge Technologies',
-            'verify_google' => '<meta name="google-site-verification" content="abcDEF_123-x" />', 'x_handle' => '@peopleos'], $operator);
+            'verify_google' => '<meta name="google-site-verification" content="abcDEF_123-x" />', 'x_handle' => '@humiq'], $operator);
         $website->saveArea('footer', ['social' => [['network' => 'linkedin', 'url' => 'https://www.linkedin.com/company/example']]], $operator);
         $pricing = $website->draft()->page('pricing');
         $website->savePage('pricing', ['noindex' => true, 'seo_description' => 'Plans </script><script>alert(1)</script>'] + $pricing, $operator);
@@ -82,7 +82,7 @@ it('prints share images, verification tags, the language and structured data, an
         ->toContain('<html lang="en-IN">')
         ->toContain('<meta name="google-site-verification" content="abcDEF_123-x">')
         ->toContain('<meta property="og:image" content="'.route('website.media', ['key' => $share]).'">')
-        ->toContain('<meta name="twitter:site" content="@peopleos">')
+        ->toContain('<meta name="twitter:site" content="@humiq">')
         ->toContain('"@type":"Organization"')->toContain('Markedge Technologies')
         ->toContain('"sameAs":["https://www.linkedin.com/company/example"]');
 

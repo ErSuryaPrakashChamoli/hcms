@@ -51,10 +51,10 @@ class VersionsRelationManager extends RelationManager
             ->modifyQueryUsing(fn ($query) => $query->withCount('questions'))
             ->columns([
                 TextColumn::make('version')->label('v')->sortable(),
-                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("peopleos.engagement.statuses.{$state}", $state))->color(fn (string $state) => SurveyResource::statusColor($state)),
+                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("humiq.engagement.statuses.{$state}", $state))->color(fn (string $state) => SurveyResource::statusColor($state)),
                 TextColumn::make('anonymity_mode')->label('Responses')->badge()->color(fn (string $state) => $state === 'anonymous' ? 'success' : ($state === 'confidential' ? 'warning' : 'gray')),
                 TextColumn::make('questions_count')->label('Questions'),
-                TextColumn::make('breakdown_dimension')->label('Breakdown')->formatStateUsing(fn (?string $state) => $state ? config("peopleos.engagement.breakdown_dimensions.{$state}") : '—')->placeholder('Overall only'),
+                TextColumn::make('breakdown_dimension')->label('Breakdown')->formatStateUsing(fn (?string $state) => $state ? config("humiq.engagement.breakdown_dimensions.{$state}") : '—')->placeholder('Overall only'),
                 TextColumn::make('audience')->label('Audience')->state(fn (SurveyVersion $record) => $record->audience_id ? 'Audience: '.Audience::query()->whereKey($record->audience_id)->value('name') : AudienceCriteriaSchema::describe($record->audience_criteria))->wrap(),
                 TextColumn::make('opens_at')->label('Opens')->dateTime()->placeholder('On publication'),
                 TextColumn::make('closes_at')->label('Closes')->dateTime(),
@@ -98,7 +98,7 @@ class VersionsRelationManager extends RelationManager
                                 ->schema([
                                     TextInput::make('id')->hidden(),
                                     TextInput::make('key')->required()->maxLength(64)->helperText('Stable key: answers and trends follow it across versions.'),
-                                    Select::make('type')->options(config('peopleos.engagement.question_types'))->required()->live(),
+                                    Select::make('type')->options(config('humiq.engagement.question_types'))->required()->live(),
                                     Toggle::make('required'),
                                     Textarea::make('prompt')->required()->rows(2)->columnSpanFull(),
                                     TextInput::make('help')->columnSpanFull(),
@@ -165,10 +165,10 @@ class VersionsRelationManager extends RelationManager
     {
         return [
             Section::make('Responses and privacy')->columns(3)->schema([
-                Select::make('anonymity_mode')->options(config('peopleos.engagement.anonymity_modes'))->required()->live()->columnSpan(2),
-                Select::make('response_rule')->options(config('peopleos.engagement.response_rules'))->required()->live()->helperText('Anonymous and confidential: one response.'),
-                Select::make('response_period')->options(config('peopleos.engagement.response_periods'))->visible(fn ($get) => $get('response_rule') === 'per_period'),
-                Select::make('breakdown_dimension')->label('Results breakdown (one dimension, pinned)')->options(config('peopleos.engagement.breakdown_dimensions'))->placeholder('Overall only')
+                Select::make('anonymity_mode')->options(config('humiq.engagement.anonymity_modes'))->required()->live()->columnSpan(2),
+                Select::make('response_rule')->options(config('humiq.engagement.response_rules'))->required()->live()->helperText('Anonymous and confidential: one response.'),
+                Select::make('response_period')->options(config('humiq.engagement.response_periods'))->visible(fn ($get) => $get('response_rule') === 'per_period'),
+                Select::make('breakdown_dimension')->label('Results breakdown (one dimension, pinned)')->options(config('humiq.engagement.breakdown_dimensions'))->placeholder('Overall only')
                     ->helperText('Groups below the privacy threshold are merged or suppressed.'),
                 Select::make('visibility')->label('Results visible to')->multiple()->options(['hr' => 'HR analysts (in scope)', 'managers' => 'Managers — own team (needs the line-manager breakdown)', 'employees' => 'Participants — overall only']),
             ]),

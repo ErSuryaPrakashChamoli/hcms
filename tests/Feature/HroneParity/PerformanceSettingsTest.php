@@ -322,11 +322,11 @@ it('prompts goal check-ins on the scheduled days at the scheduled hour, once per
     $hour = Carbon::now($this->tenant->timezone)->hour;
     if ($hour < 23) {
         $this->settings->set('performance.checkin.send_at', $hour + 1, 'Later');
-        $this->artisan('peopleos:performance:check-in-prompts', ['--tenant' => $this->tenant->slug])->expectsOutputToContain('before')->assertSuccessful();
+        $this->artisan('humiq:performance:check-in-prompts', ['--tenant' => $this->tenant->slug])->expectsOutputToContain('before')->assertSuccessful();
     }
     $this->settings->set('performance.checkin.send_at', 0, 'Midnight');
-    $this->artisan('peopleos:performance:check-in-prompts', ['--tenant' => $this->tenant->slug])->expectsOutputToContain('employee 1')->assertSuccessful();
-    $this->artisan('peopleos:performance:check-in-prompts', ['--tenant' => $this->tenant->slug])->expectsOutputToContain('already run today')->assertSuccessful();
+    $this->artisan('humiq:performance:check-in-prompts', ['--tenant' => $this->tenant->slug])->expectsOutputToContain('employee 1')->assertSuccessful();
+    $this->artisan('humiq:performance:check-in-prompts', ['--tenant' => $this->tenant->slug])->expectsOutputToContain('already run today')->assertSuccessful();
     expect(Goal::query()->count())->toBe(2);
 });
 

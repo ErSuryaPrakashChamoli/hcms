@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * HROne parity RQ-1: one kind of request a person can raise for themselves (tag: `peopleos.request_types`).
+ * HROne parity RQ-1: one kind of request a person can raise for themselves (tag: `humiq.request_types`).
  *
  * A request type only READS and LINKS. It never creates, changes or cancels anything: the form it points at is the
  * module's existing request form (a page URL that opens the module's own Filament action, `?action=`), so the module's

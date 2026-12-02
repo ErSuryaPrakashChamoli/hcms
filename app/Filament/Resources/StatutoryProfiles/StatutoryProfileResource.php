@@ -52,9 +52,9 @@ class StatutoryProfileResource extends Resource
             Section::make('Entity')->columns(3)->schema([
                 Select::make('company_id')->label('Company')->required()->disabled(fn (string $operation) => $operation === 'edit')->dehydrated()
                     ->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all())->unique(ignoreRecord: true),
-                Select::make('jurisdiction')->options(config('peopleos.compliance.jurisdictions'))->default('IN')->required(),
-                Select::make('pt_state')->label('Professional tax state')->options(config('peopleos.compliance.states'))->placeholder('Not registered'),
-                Select::make('lwf_state')->label('Labour welfare fund state')->options(config('peopleos.compliance.states'))->placeholder('Same as PT state'),
+                Select::make('jurisdiction')->options(config('humiq.compliance.jurisdictions'))->default('IN')->required(),
+                Select::make('pt_state')->label('Professional tax state')->options(config('humiq.compliance.states'))->placeholder('Not registered'),
+                Select::make('lwf_state')->label('Labour welfare fund state')->options(config('humiq.compliance.states'))->placeholder('Same as PT state'),
             ]),
             Section::make('Applicability')->columns(3)->schema([
                 Toggle::make('pf_applicable')->label('EPF')->default(true),
@@ -86,7 +86,7 @@ class StatutoryProfileResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('company.name')->label('Company')->sortable(),
-                TextColumn::make('pt_state')->label('PT state')->placeholder('—')->formatStateUsing(fn (?string $state) => config("peopleos.compliance.states.{$state}", $state)),
+                TextColumn::make('pt_state')->label('PT state')->placeholder('—')->formatStateUsing(fn (?string $state) => config("humiq.compliance.states.{$state}", $state)),
                 IconColumn::make('pf_applicable')->label('EPF')->boolean(),
                 IconColumn::make('esi_applicable')->label('ESI')->boolean(),
                 IconColumn::make('pt_applicable')->label('PT')->boolean(),
