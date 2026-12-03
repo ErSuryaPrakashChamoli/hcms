@@ -10,8 +10,11 @@ use App\Domain\Compensation\Services\CompensationChanges;
 use App\Domain\Compensation\Services\CompensationCycles;
 use App\Domain\Employment\Models\EmployeeBankAccount;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Payroll\Models\PayrollAdjustment;
 use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Payroll\Services\PayrollRuns;
+use App\Domain\Payroll\Services\SalaryArrears;
+use App\Domain\Platform\Services\SettingsRepository;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
@@ -175,25 +178,58 @@ it('5. resolves a cancellation racing the effective-date processor to exactly on
     assertContiguous(($this->activeRows)());
 });
 
-it('6. never finalizes payroll on compensation that a concurrent execution changes inside the period', function () {
-    EmployeeBankAccount::create(['employee_id' => $this->employee->id, 'account_holder_name' => 'X', 'bank_name' => 'HDFC', 'account_number' => '1234567890', 'ifsc' => 'HDFC0000001', 'is_primary' => true]);
-    $payrollApprover = tenantUser($this->tenant, ['payroll.*', 'employee.*']);
+/** September approved for payroll, a pay change dated inside it approved, and both set off at once. */
+function raceFinalizeAgainstBackDatedChange(): array
+{
+    $test = test();
+    EmployeeBankAccount::create(['employee_id' => $test->employee->id, 'account_holder_name' => 'X', 'bank_name' => 'HDFC', 'account_number' => '1234567890', 'ifsc' => 'HDFC0000001', 'is_primary' => true]);
+    $payrollApprover = tenantUser($test->tenant, ['payroll.*', 'employee.*']);
     $runs = app(PayrollRuns::class);
-    $run = $runs->approve($runs->validate($runs->calculate($runs->open($this->company, 2026, 9))), $payrollApprover);
-    $change = ($this->approved)('2026-09-16', 660000, 'market_adjustment');
+    $run = $runs->approve($runs->validate($runs->calculate($runs->open($test->company, 2026, 9))), $payrollApprover);
+    $calculated = (float) $run->total('gross');
+    $change = ($test->approved)('2026-09-16', 660000, 'market_adjustment');
 
     $results = race([
-        fn () => $this->changes->schedule(($this->fresh)($change->id), $this->actors['executor']),
+        fn () => $test->changes->schedule(($test->fresh)($change->id), $test->actors['executor']),
         fn () => app(PayrollRuns::class)->finalize(PayrollRun::query()->findOrFail($run->id), $payrollApprover),
     ], slow: compensationSlowEvents());
 
-    $run = PayrollRun::query()->findOrFail($run->id);
-    $written = EmployeeSalaryAssignment::query()->withoutGlobalScope(AccessScope::class)->where('compensation_change_id', $change->id)->exists();
-    expect(collect($results)->filter(fn ($r) => $r === 'ok'))->toHaveCount(1)
+    return [
+        'results' => $results,
+        'run' => PayrollRun::query()->findOrFail($run->id),
+        'calculated' => $calculated,
+        'written' => EmployeeSalaryAssignment::query()->withoutGlobalScope(AccessScope::class)->where('compensation_change_id', $change->id)->exists(),
+        'arrears' => PayrollAdjustment::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $test->employee->id)->where('source_type', SalaryArrears::SOURCE)->count(),
+    ];
+}
+
+it('6. never finalizes payroll on compensation that a concurrent execution changes inside the period (arrears switched off)', function () {
+    app(SettingsRepository::class)->set('payroll.arrears.back_dated', false, 'Race: a closed month takes no back-dated change');
+    $o = raceFinalizeAgainstBackDatedChange();
+
+    expect(collect($o['results'])->filter(fn ($r) => $r === 'ok'))->toHaveCount(1)
         // The invariant: a finalized period never contains compensation written after its calculation.
-        ->and($run->status === 'finalized' && $written)->toBeFalse();
-    $failure = collect($results)->first(fn ($r) => $r !== 'ok');
+        ->and($o['run']->status === 'finalized' && $o['written'])->toBeFalse()
+        ->and($o['arrears'])->toBe(0);
+    $failure = collect($o['results'])->first(fn ($r) => $r !== 'ok');
     expect($failure)->toMatch('/Compensation changed for 1 employee\(s\)|closed payroll period/');
+});
+
+it('6b. leaves the closed month as it was calculated when a back-dated change lands with it, and pays the difference as arrears', function () {
+    // Arrears of back-dated changes are on (the default since 28 Nov 2026): the change is accepted either way. If it
+    // commits first, payroll refuses to finalize on the old salary; if payroll commits first, the closed month keeps its
+    // amounts and the difference waits as arrears.
+    $o = raceFinalizeAgainstBackDatedChange();
+
+    expect($o['written'])->toBeTrue()->and($o['results'][0])->toBe('ok');
+    if ($o['results'][1] === 'ok') {
+        expect($o['run']->status)->toBe('finalized')
+            ->and((float) $o['run']->total('gross'))->toBe($o['calculated'])
+            ->and($o['arrears'])->toBeGreaterThan(0);
+    } else {
+        expect($o['results'][1])->toContain('Compensation changed for 1 employee(s)')
+            ->and($o['run']->status)->toBe('approved')->and($o['arrears'])->toBe(0);
+    }
 });
 
 it('keeps every race tenant\'s audit chain intact', function () {
