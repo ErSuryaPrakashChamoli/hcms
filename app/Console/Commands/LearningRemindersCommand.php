@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 
 class LearningRemindersCommand extends Command
 {
-    protected $signature = 'peopleos:learning:send-reminders {--tenant=} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
+    protected $signature = 'humiq:learning:send-reminders {--tenant=} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
 
     protected $description = 'Send learning reminders (due soon, mandatory overdue, skill assessments in draft, development milestones) with throttling';
 

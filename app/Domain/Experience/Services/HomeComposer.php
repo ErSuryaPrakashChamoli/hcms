@@ -501,7 +501,7 @@ final class HomeComposer
             'last_out' => $last?->direction === 'out' ? $last->punched_at : null,
             'can_punch' => $user->can('attendance.regularise') || $user->can('leave.apply'),
             'needs_location' => app(CheckInGuard::class)->needsLocation($employee),
-            'status' => $record ? config("peopleos.attendance.statuses.{$record->status}", $record->status) : null,
+            'status' => $record ? config("humiq.attendance.statuses.{$record->status}", $record->status) : null,
             'balances' => array_slice($balances, 0, 4),
             'payslip' => $payslip && $user->can('view', $payslip) ? ['label' => $payslip->period?->label() ?? $payslip->generated_at?->format('M Y'), 'url' => PayslipResource::getUrl('view', ['record' => $payslip])] : null,
             'next_leave' => $nextLeave ? ['label' => ($nextLeave->leaveType?->name ?? 'Leave').' · '.$nextLeave->from_date->format('d M').($nextLeave->to_date->isSameDay($nextLeave->from_date) ? '' : ' → '.$nextLeave->to_date->format('d M')), 'status' => $nextLeave->status] : null,
@@ -556,7 +556,7 @@ final class HomeComposer
         return [
             // 'stage' is the raw status, so Home can place the run on its way from draft to paid. Run totals keep net pay
             // under 'net' (PayrollRuns::calculate); 'net_pay' is the entry column and always read 0 here.
-            'run' => $run ? ['label' => $run->period?->label() ?? 'Run #'.$run->id, 'status' => config("peopleos.payroll.run_statuses.{$run->status}", $run->status), 'stage' => (string) $run->status,
+            'run' => $run ? ['label' => $run->period?->label() ?? 'Run #'.$run->id, 'status' => config("humiq.payroll.run_statuses.{$run->status}", $run->status), 'stage' => (string) $run->status,
                 'exceptions' => (int) $run->exception_count, 'employees' => (int) $run->total('employees'), 'net' => $run->total('net')] : null,
             'url' => RunPayroll::canAccess() ? RunPayroll::getUrl() : (PayrollControlRoom::canAccess() ? PayrollControlRoom::getUrl() : null),
         ];

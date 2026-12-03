@@ -117,7 +117,7 @@ final class LetterSalaryChecks
             return null;
         }
         $byCode = $segment->components->mapWithKeys(fn (CompensationComponentLine $line) => [$line->component->code => $line->component]);
-        $classes = (array) config('peopleos.payroll.guardrails.wage_share.classifications', ['basic', 'da']);
+        $classes = (array) config('humiq.payroll.guardrails.wage_share.classifications', ['basic', 'da']);
         $wages = 0.0;
         foreach ($preview['rows'] as $row) {
             /** @var SalaryComponent|null $component */

@@ -1,12 +1,12 @@
 # UX.15 Experience Elevation: research and audit
 
-This document records what UX.15 found **before** implementation: what the repository actually contains, how the UX.1–UX.14 experience compares with its own specification, what the market does, and where PeopleOS still reads as a traditional HRMS or as Filament. It ends with the screen audit matrix and the implementation plan that the rest of UX.15 follows.
+This document records what UX.15 found **before** implementation: what the repository actually contains, how the UX.1–UX.14 experience compares with its own specification, what the market does, and where HumIQ still reads as a traditional HRMS or as Filament. It ends with the screen audit matrix and the implementation plan that the rest of UX.15 follows.
 
 **Baseline.** Branch `feature/oct_1_phase_1`, commit `53522ee` ("docs(ux): UX.14 final UX audit and transformation report"). Working tree clean. The branch is 70 commits ahead of `origin/feature/oct_1_phase_1`; nothing has been pushed, merged or deployed. Last full suite at this tree: 987 tests, 927 passed, 60 MySQL-only skipped, 0 failed. `vendor/bin/pint --test`: passed.
 
-**Reference package.** The brief names "PeopleOS Experience Transformation.zip". No such file exists on this machine (the whole filesystem and `~/Downloads` were searched). The same material is in the repository and was used instead:
-- `docs/ux/PeopleOS-UX-Transformation-Report.md` (the UX.14 report, 31 sections);
-- `docs/ux/PeopleOS-Design-System.md` and `docs/ux/PeopleOS-UX-Research.md`;
+**Reference package.** The brief names "HumIQ Experience Transformation.zip". No such file exists on this machine (the whole filesystem and `~/Downloads` were searched). The same material is in the repository and was used instead:
+- `docs/ux/HumIQ-UX-Transformation-Report.md` (the UX.14 report, 31 sections);
+- `docs/ux/HumIQ-Design-System.md` and `docs/ux/HumIQ-UX-Research.md`;
 - `docs/ux/visual-regression/` (20 reference screenshots);
 - the private report page published from that report (same content, same screenshots).
 
@@ -34,11 +34,11 @@ This document records what UX.15 found **before** implementation: what the repos
 | Livewire | `CommandCenter`, `DrawerHost`, `ChangeFeedPanel`, `AiAssistant` |
 | Components | 15 Blade components in `resources/views/components/pos` (avatar, status, empty, tile-icon, ring, bars, columns, donut, sparkline, hero-art, before-after, approval-card, journey, stepper, ai-response) |
 | Theme | `resources/css/filament/admin/theme.css` (1,501 lines): tokens, light and dark sets, density, motion, Filament overrides, component layer |
-| Script | `resources/js/peopleos.js` (198 lines): command palette, list keyboard navigation, drawer, pan-zoom, shortcuts, reduced motion |
+| Script | `resources/js/humiq.js` (198 lines): command palette, list keyboard navigation, drawer, pan-zoom, shortcuts, reduced motion |
 
 ### 1.2 Which screens are custom and which are still standard Filament
 
-- **Custom PeopleOS surfaces (10):** Home, My work, Approvals, People, Organisation map, Workforce Command Centre, Notifications, Admin Centre, Preferences, and the Employee 360 header, journey and overview.
+- **Custom HumIQ surfaces (10):** Home, My work, Approvals, People, Organisation map, Workforce Command Centre, Notifications, Admin Centre, Preferences, and the Employee 360 header, journey and overview.
 - **Standard Filament (the large majority):** 147 resources.
 
 | Page pattern | Resources |
@@ -67,7 +67,7 @@ Read models never write, apart from personal display preferences and anonymous d
 | Layer | Mechanism |
 |---|---|
 | Auth and tenant | `ResolveTenant` binds the tenant. `BelongsToTenant` adds a fail-closed `TenantScope` (`1 = 0` when no tenant is bound). Cross-tenant writes throw |
-| Role and permission | Permission keys declared in `config/peopleos.php`. `User::hasPermission()`. `Gate::before` resolves dotted keys and grants platform administrators. Policies are registered explicitly; `PermissionPolicy` maps abilities to keys and adds scope |
+| Role and permission | Permission keys declared in `config/humiq.php`. `User::hasPermission()`. `Gate::before` resolves dotted keys and grants platform administrators. Policies are registered explicitly; `PermissionPolicy` maps abilities to keys and adds scope |
 | Organisation scope | `AccessScopes` over `user_access_scopes` (no rows means tenant-wide), applied through the `AccessScope` global scope and the `ScopedByEmployee` / `ScopedByOrganisation` traits |
 | Relationship scope | `AccessScopes::employeeKeys()`: a manager reaches today's reports through any reporting type |
 | Field security | `employee.sensitive.view/update`. Bank details masked with an audited, reasoned reveal. Statutory view audited. Encrypted casts for identifiers and account numbers. `TimelineCategories::SENSITIVE` (compensation, bank, statutory, personal). `CompensationAccess::level()` (full / team / self) |
@@ -102,7 +102,7 @@ The reference is the UX.14 report and its 20 references. The specification is th
 | People directory | People feel like people; search, filter, group, cards, list, table, recently changed; peek → drawer → 360 | Cards or a compact list, search and four filters, a preview drawer | No grouping, no table view, no recently-changed view, no peek; card clicks open the drawer directly | Add group-by (team, department, location, manager), a table view, a "Recently changed" view, and the person peek on hover or focus everywhere a person is named |
 | Organisation map | Zoom, pan, expand, collapse, focus, search, employee and team peek, manager, dotted-line, functional and matrix relationships | Tree with zoom, pan, expand, focus, search, department view | Only the primary line; no dotted, functional or matrix relationships; no peek; team view minimal | Relationship overlays from `reporting_relationships`, highlighted on hover and focus; person peek; team peek in the department view |
 | Workforce Command Center | A workforce story with progressive drill-down | KPI tile row (6), What changed block, decisions block, risks block, two charts. 13 boxed cards | A wall of tiles and charts; no narrative; no movement story; no drill-down | "Workforce pulse": a headline sentence from real data, then movement (internal moves, promotions, exits, critical positions affected), attendance, performance, capability, planning, exceptions as narrative rows, each opening a drill-down drawer of the people behind the number (permission-aware) |
-| Contextual AI | Not a chatbot; insights from the current context, labelled, auditable | A chat panel and a Home chat card that greets the user; "Summarise" on the 360 runs the HR copilot | Generic greeting pattern; no proactive, contextual insight | "PeopleOS Intelligence" cards: deterministic facts from permitted data in the current context (probation ending, onboarding documents open, pending decisions, upcoming leave), each with its source and a suggested screen. Asking a question still goes through `AiGateway` |
+| Contextual AI | Not a chatbot; insights from the current context, labelled, auditable | A chat panel and a Home chat card that greets the user; "Summarise" on the 360 runs the HR copilot | Generic greeting pattern; no proactive, contextual insight | "HumIQ Intelligence" cards: deterministic facts from permitted data in the current context (probation ending, onboarding documents open, pending decisions, upcoming leave), each with its source and a suggested screen. Asking a question still goes through `AiGateway` |
 | What changed | First-class, since your last visit, business language | A 30-day feed of timeline entries and announcements | No "since your last visit"; no grouped summary; items do not open in context | Since-your-last-visit summary ("3 things changed: 2 transfers, 1 pay change…"), grouped by business event, each opening a contextual drawer. Timeline entries only; never raw audit records |
 | Before → After | Manager, organisation, position, compensation, employment changes | Leave form; Transfer / promote and Change manager forms; compensation in the approval card | Present but visually inconsistent between form and approval | One PeopleChange component (field, before, after, effective date) used in forms, approvals and drawers |
 | Peek → Drawer → Workspace | One consistent three-level model | Drawer and workspace exist; no peek; some person names open the drawer, others link straight to the 360, others are plain text | No peek at all; inconsistent person interactions | A person chip component with peek (hover, focus or long-press), drawer (click), workspace (Open profile), used everywhere a person is named |
@@ -237,16 +237,16 @@ Research date 4 October 2026. The full notes, with a source URL for every observ
 
 Rippling and Personio observations are treated as hypotheses, not facts, in the decisions below.
 
-### 4.2 Observed → PeopleOS decision → rejected → reason
+### 4.2 Observed → HumIQ decision → rejected → reason
 
-Each topic separates what was **observed** (with product names that point to the notes), what PeopleOS **adopts**, what it **rejects**, and **why**.
+Each topic separates what was **observed** (with product names that point to the notes), what HumIQ **adopts**, what it **rejects**, and **why**.
 
 **Navigation and information architecture**
 
 | | |
 |---|---|
 | **Observed** | The left sidebar is now universal. BambooHR (2024/25) and Workday (2025R2) both moved to one. Apple: at most two levels in a sidebar, deeper trees go to a split view. Recents + pins form an automatic second tier (Stripe "Shortcuts", Notion). Linear dims its chrome (2026) so content leads. Lattice (2026) moved "My team" into each area instead of a separate manager dashboard. Suite breadth is the top complaint about Rippling, Workday and Personio (reviews, excerpt) |
-| **PeopleOS decision** | Keep the nine outcome sections with a maximum of two levels (section → area). Keep pins and recents as the second tier. Dim the rail so the workspace leads. Role is a lens on the same sections (as Lattice), not a separate place. Workspaces carry their own header; module names appear only at the records level and in "Setup" |
+| **HumIQ decision** | Keep the nine outcome sections with a maximum of two levels (section → area). Keep pins and recents as the second tier. Dim the rail so the workspace leads. Role is a lens on the same sections (as Lattice), not a separate place. Workspaces carry their own header; module names appear only at the records level and in "Setup" |
 | **Rejected** | A top bar of modules. A separate manager or HR "portal". User-reorderable sidebars in this phase |
 | **Reason** | Outcome sections answer "what can I accomplish?". Separate portals split the record. Reordering adds state to support before the default structure has been proven |
 
@@ -255,7 +255,7 @@ Each topic separates what was **observed** (with product names that point to the
 | | |
 |---|---|
 | **Observed** | Cmd/Ctrl+K in Linear (runs actions, selection-aware) and Notion. `?` shortcut sheets (Linear, Stripe). Recents shown before typing (Notion, Apple). Stripe's typed omni-search (paste an ID, field filters, results grouped by type, state in the URL). Lattice's "Search or ask" bar. **No HCM product documents a palette that executes actions**; HCM vendors went to chatbots instead |
-| **PeopleOS decision** | The command center stays the first-class entry point and grows. Explicit verb commands are added: Apply leave, Create employee, Start transfer, Change manager, Approve request, Open Workforce pulse. Each appears only when the server authorises it. An Intelligence group ("Show recent organisation changes", "Who joined this month") answers from fixed, permission-checked queries. Paste an employee ID to jump straight to the person. Recents before typing |
+| **HumIQ decision** | The command center stays the first-class entry point and grows. Explicit verb commands are added: Apply leave, Create employee, Start transfer, Change manager, Approve request, Open Workforce pulse. Each appears only when the server authorises it. An Intelligence group ("Show recent organisation changes", "Who joined this month") answers from fixed, permission-checked queries. Paste an employee ID to jump straight to the person. Recents before typing |
 | **Rejected** | Free-text natural-language-to-SQL. A chat box as the primary search |
 | **Reason** | The brief forbids an unrestricted NL-to-SQL engine. A palette that acts is the clearest differentiator found in the market; a chatbot as search hides navigation problems (anti-pattern A13) |
 
@@ -264,7 +264,7 @@ Each topic separates what was **observed** (with product names that point to the
 | | |
 |---|---|
 | **Observed** | An escalation ladder everywhere: peek (Linear Space, Quick Look style) → side panel beside the content (Notion side peek, Stripe ContextView, Culture Amp explorer) → focus view only for start-to-finish tasks (Stripe FocusView, Apple sheets) → full page. Next / previous without closing (Linear, Notion). Culture Amp: the panel "adds nothing new" and only re-surfaces data available elsewhere. **HCM products rarely open a person as a peek from a list** |
-| **PeopleOS decision** | Standardise Peek → Drawer → Workspace for people everywhere. Peek on hover or focus (with a delay), and on long-press on touch. Drawer on click. Employee 360 as the workspace. The drawer and peek only re-surface data the viewer can already open (PeopleVisibility), so they can never become a second source of truth. Multi-step changes use a focused step flow |
+| **HumIQ decision** | Standardise Peek → Drawer → Workspace for people everywhere. Peek on hover or focus (with a delay), and on long-press on touch. Drawer on click. Employee 360 as the workspace. The drawer and peek only re-surface data the viewer can already open (PeopleVisibility), so they can never become a second source of truth. Multi-step changes use a focused step flow |
 | **Rejected** | Floating multi-panel layouts. More than one drawer open at once (the drawer stacks with Back instead) |
 | **Reason** | One ladder learned once works everywhere (brief Phase 20 and 30). Multiple panels shrink content (Canvas caution) |
 
@@ -273,7 +273,7 @@ Each topic separates what was **observed** (with product names that point to the
 | | |
 |---|---|
 | **Observed** | One inbox for every request type with a count (Ramp, Personio, BambooHR, Workday). Ramp's readiness gating (only complete items reach approvers), grouping, non-binary rejection ("Request changes" vs "Request repay") and an AI recommendation that cites the policy text and version. Lattice reopens a submission through the chain "without restarting". Approval context is thin in HCM (balances before approving time off; coverage rarely shown). Workday Inbox items that do not finish where they start (anti-pattern A3) |
-| **PeopleOS decision** | A decision workspace: a queue on the left, the selected decision with its full context on the right. Context includes the person, request, reason, impact, effective date, Before → After, the requester's balance and who else is away in the same period (from approved leave the viewer may see), and the record's recent history. A headline of "N decisions need you". Decisions finish in place. "Request clarification" only where a domain supports it (compensation: return to proposer) |
+| **HumIQ decision** | A decision workspace: a queue on the left, the selected decision with its full context on the right. Context includes the person, request, reason, impact, effective date, Before → After, the requester's balance and who else is away in the same period (from approved leave the viewer may see), and the record's recent history. A headline of "N decisions need you". Decisions finish in place. "Request clarification" only where a domain supports it (compensation: return to proposer) |
 | **Rejected** | Bulk approve in this phase. AI recommendations to approve or reject. Simulated clarification for domains without a send-back state |
 | **Reason** | Bulk approval needs per-item checks the domains do not yet offer as a batch. The brief forbids autonomous employment decisions, and a recommendation to approve is one step from that. Faking a clarification state would bypass workflow rules |
 
@@ -282,7 +282,7 @@ Each topic separates what was **observed** (with product names that point to the
 | | |
 |---|---|
 | **Observed** | Header + tabs + sections is the convention (Notion layouts, Rippling configurable profiles *(excerpt)*). Personio's "About" tab as a "how to work with this person" card (relationships, local time, location). Effective-dated history lives in **separate tables** (BambooHR, HiBob, Personio) rather than in the profile's story. Profiles are organised by data category, not by task |
-| **PeopleOS decision** | The Employee 360 is a person workspace organised by meaning: Now, Journey, Work, Growth, Rewards, Documents. History is woven into the story ("What changed", the lifetime journey). What's next lists upcoming events and deadlines. Relationships show the manager, team and every reporting type (dotted, functional, project, mentor, buddy, HRBP). Actions are contextual. The system-of-record tables remain under Records |
+| **HumIQ decision** | The Employee 360 is a person workspace organised by meaning: Now, Journey, Work, Growth, Rewards, Documents. History is woven into the story ("What changed", the lifetime journey). What's next lists upcoming events and deadlines. Relationships show the manager, team and every reporting type (dotted, functional, project, mentor, buddy, HRBP). Actions are contextual. The system-of-record tables remain under Records |
 | **Rejected** | Admin-configurable profile layouts in this phase. Tabs as the primary structure |
 | **Reason** | A configurable layout is a configuration product of its own. Tabs-first is exactly the "profile header → tabs → tables" pattern the brief rejects |
 
@@ -291,7 +291,7 @@ Each topic separates what was **observed** (with product names that point to the
 | | |
 |---|---|
 | **Observed** | Widget homes with click-to-drill (BambooHR, Stripe, Notion 3.4). Linear's narrative updates with an automatic diff shown only when something moved. Culture Amp: metric → explorer panel → owner → action, with small-group fallbacks and confidentiality minimums. Outside Culture Amp, HCM analytics stop at charts |
-| **PeopleOS decision** | The Workforce Command Center becomes "Workforce pulse". A headline sentence states what changed, from real figures. Movement, attendance, performance, capability, planning and exceptions are narrative rows. Each figure opens a drill-down drawer of the people or events behind it, permission-aware and with the existing small-group suppression. Rows appear only when there is something to say |
+| **HumIQ decision** | The Workforce Command Center becomes "Workforce pulse". A headline sentence states what changed, from real figures. Movement, attendance, performance, capability, planning and exceptions are narrative rows. Each figure opens a drill-down drawer of the people or events behind it, permission-aware and with the existing small-group suppression. Rows appear only when there is something to say |
 | **Rejected** | A customisable widget canvas. Generated prose that is not traceable to figures |
 | **Reason** | Widget canvases recreate the card wall. Every sentence must be reproducible from the figures shown |
 
@@ -300,7 +300,7 @@ Each topic separates what was **observed** (with product names that point to the
 | | |
 |---|---|
 | **Observed** | Filters as chips with clear-all; display options separate from filters; personal vs shared view state; density (Linear); "filter before pagination" (Stripe). Workday admits its own grid falls short. **No HCM product has saved views on the people list** |
-| **PeopleOS decision** | Tables are the records level, not the first experience. The People directory gets group-by and a table view. Saved personal views (named filter sets in the URL) on the operator tables that need them most. Density follows the personal setting |
+| **HumIQ decision** | Tables are the records level, not the first experience. The People directory gets group-by and a table view. Saved personal views (named filter sets in the URL) on the operator tables that need them most. Density follows the personal setting |
 | **Rejected** | Shared or workspace-wide saved views in this phase. Rebuilding Filament's table engine |
 | **Reason** | Shared views need their own permission model. Filament's table already enforces scopes and policies, so replacing it would risk the security model for a presentation gain |
 
@@ -309,7 +309,7 @@ Each topic separates what was **observed** (with product names that point to the
 | | |
 |---|---|
 | **Observed** | The effective date is a first-class question (Personio, Lattice, HiBob, BambooHR history rows). Review before commit (HiBob summary of proposed changes; Rippling staged changes *(excerpt)*; Stripe "you only need to confirm"). A sticky task footer (Canvas action bar). Canvas: don't disable submit, explain unavailable fields, buttons say what happens next. **A visual before/after on a date for job changes is not documented by any HCM product** |
-| **PeopleOS decision** | High-value changes (transfer / promote, change manager) become step flows: context → change → review (Before → After with the effective date) → confirm. One PeopleChange component everywhere a change is previewed: forms, approvals, drawers. Button labels state the result ("Confirm transfer"). Unavailable options are explained, not just disabled |
+| **HumIQ decision** | High-value changes (transfer / promote, change manager) become step flows: context → change → review (Before → After with the effective date) → confirm. One PeopleChange component everywhere a change is previewed: forms, approvals, drawers. Button labels state the result ("Confirm transfer"). Unavailable options are explained, not just disabled |
 | **Rejected** | Temporary changes with automatic revert. Editing historical effective dates |
 | **Reason** | Both change domain behaviour (the brief keeps domains as they are). Before → After on a date is the differentiator and needs no domain change |
 
@@ -318,7 +318,7 @@ Each topic separates what was **observed** (with product names that point to the
 | | |
 |---|---|
 | **Observed** | Purposeful, brief, interruptible, optional (Apple, Canvas). Concrete easing tokens (Canvas "Quick" `cubic-bezier(0.2,0,0.2,1)`). A loader delay of 200–300 ms against flashing (Stripe). Fades instead of movement under reduced motion (Apple) |
-| **PeopleOS decision** | Four duration tokens (160, 220, 280, 360 ms) and two easings (standard, emphasised). Motion explains origin, destination and change: peek and drawer from their trigger, list items leaving after a decision, journey progression, the command palette. A loader delay. Reduced motion becomes fades only |
+| **HumIQ decision** | Four duration tokens (160, 220, 280, 360 ms) and two easings (standard, emphasised). Motion explains origin, destination and change: peek and drawer from their trigger, list items leaving after a decision, journey progression, the command palette. A loader delay. Reduced motion becomes fades only |
 | **Rejected** | Decorative loops. Motion on very frequent interactions |
 | **Reason** | Motion should carry meaning; on frequent actions it slows people down |
 
@@ -327,7 +327,7 @@ Each topic separates what was **observed** (with product names that point to the
 | | |
 |---|---|
 | **Observed** | One workhorse sans plus a display face (Linear Inter / Inter Display; BambooHR's serif for warmth). Apple: avoid light weights, respect minimum sizes, few typefaces. Linear generates themes in LCH so lightness stays perceptually even. BambooHR's extra white space was "divisive among data-oriented users". Only Linear offers a density setting |
-| **PeopleOS decision** | Instrument Sans for the interface, Instrument Serif only for display and page titles, an 8-step scale with nothing below 12 px, tabular figures. Comfortable and compact density, chosen per person |
+| **HumIQ decision** | Instrument Sans for the interface, Instrument Serif only for display and page titles, an 8-step scale with nothing below 12 px, tabular figures. Comfortable and compact density, chosen per person |
 | **Rejected** | More typefaces. Sub-12 px meta text |
 | **Reason** | The audit found 20 sizes down to 9.5 px; legibility comes before fitting more in |
 
@@ -336,7 +336,7 @@ Each topic separates what was **observed** (with product names that point to the
 | | |
 |---|---|
 | **Observed** | Bottom navigation plus a global create action (Linear, Notion, Stripe). Mobile = monitor + high-frequency actions (approve, request time off, clock in, payslips). A bottom action bar on detail screens (Stripe). Apple: at most five tabs, never hide tabs, explain empty states |
-| **PeopleOS decision** | Bottom bar: Home (today), Work, Actions (the authorised quick actions, centred), People, Services. Notifications on the top-bar bell; profile under the top-bar avatar. Phone-first ordering on Home (decisions and today first). Approvals in one tap from Work. Drawers become bottom sheets |
+| **HumIQ decision** | Bottom bar: Home (today), Work, Actions (the authorised quick actions, centred), People, Services. Notifications on the top-bar bell; profile under the top-bar avatar. Phone-first ordering on Home (decisions and today first). Approvals in one tap from Work. Drawers become bottom sheets |
 | **Rejected** | A separate mobile app or feature subset |
 | **Reason** | One responsive product keeps one security model |
 
@@ -345,7 +345,7 @@ Each topic separates what was **observed** (with product names that point to the
 | | |
 |---|---|
 | **Observed** | Respect the OS setting, with an override (Notion; Apple prefers system-only). Apple: base vs elevated backgrounds, test with increased contrast. Web dark mode is absent or recent across HR products |
-| **PeopleOS decision** | A separately designed graphite set with elevated surface steps instead of shadows. The indigo, gold and status colours are re-tuned for dark. System default plus the existing toggle |
+| **HumIQ decision** | A separately designed graphite set with elevated surface steps instead of shadows. The indigo, gold and status colours are re-tuned for dark. System default plus the existing toggle |
 | **Rejected** | An inverted light palette. Violet-tinted surfaces |
 | **Reason** | The audit found "purple everywhere" in dark; meaning must come from colour, not ambience |
 
@@ -354,7 +354,7 @@ Each topic separates what was **observed** (with product names that point to the
 | | |
 |---|---|
 | **Observed** | Contrast 4.5:1 for text and 3:1 for non-text; never colour alone; keyboard operability; polite live regions for toasts (Canvas). Canvas's step-difference contrast rule. Lattice's candid "partially compliant with WCAG 2.2" |
-| **PeopleOS decision** | Keep axe-core at zero violations across roles and themes. Peek reachable by keyboard focus. Every state has text, not just colour. Targets at least 24 px (48 px in the phone bar). An honest statement of what was tested |
+| **HumIQ decision** | Keep axe-core at zero violations across roles and themes. Peek reachable by keyboard focus. Every state has text, not just colour. Targets at least 24 px (48 px in the phone bar). An honest statement of what was tested |
 | **Rejected** | Claiming full conformance |
 | **Reason** | Automated audits do not prove conformance; claims must match evidence |
 
@@ -363,7 +363,7 @@ Each topic separates what was **observed** (with product names that point to the
 | | |
 |---|---|
 | **Observed** | Show something immediately; skeleton when the layout is known (Apple, Canvas). State precedence loading → error with retry → empty → content. Distinguish first-use, filtered-to-zero and all-removed empties (Stripe). Errors near the problem with the fix, no blame (Apple, Canvas). Permission-caused emptiness explained (Canvas) |
-| **PeopleOS decision** | One state component with variants: loading (skeleton), empty (first use / filtered / caught up), error with retry, permission denied (explains why), stale ("updated N min ago · refresh") and partial failure (one block fails, the rest of the page stays) |
+| **HumIQ decision** | One state component with variants: loading (skeleton), empty (first use / filtered / caught up), error with retry, permission denied (explains why), stale ("updated N min ago · refresh") and partial failure (one block fails, the rest of the page stays) |
 | **Rejected** | Full-page errors for a single failed block. "Oops" copy |
 | **Reason** | A workspace composed from many domains must degrade by block |
 
@@ -372,7 +372,7 @@ Each topic separates what was **observed** (with product names that point to the
 | | |
 |---|---|
 | **Observed** | Toast for transient success, banner for persistent issues, dialog only for decisions (Stripe, Canvas). Avoid confirmations for common reversible actions (Apple; NN/g). **No HCM product documents undo for HR actions**; "pending, cancellable" is the HCM equivalent |
-| **PeopleOS decision** | Toasts state the result in a few words; banners for persistent issues. Decisions confirm in place with a short note, not a modal. Cancelling one's own pending request stays the "undo", through the existing domain cancellation paths |
+| **HumIQ decision** | Toasts state the result in a few words; banners for persistent issues. Decisions confirm in place with a short note, not a modal. Cancelling one's own pending request stays the "undo", through the existing domain cancellation paths |
 | **Rejected** | A generic undo for decisions |
 | **Reason** | An approval notifies people and starts downstream work; reversing it must go through the domain's own cancellation rules |
 
@@ -381,11 +381,11 @@ Each topic separates what was **observed** (with product names that point to the
 | | |
 |---|---|
 | **Observed** | Assistants in a right drawer (Stripe, Lattice). Permission-scoped answers (Lattice, Personio, Deel). Act only with confirmation (Stripe, Lattice). Citations: Lattice "Source", Ramp cites the policy and its version. Few products show what data the AI used. Using assistants as a substitute for navigation is anti-pattern A13 |
-| **PeopleOS decision** | "PeopleOS Intelligence": proactive, contextual statements computed from data the viewer may already see in that context. Each insight carries its source, a "generated" label and a suggested screen. Gated by the same assistant permissions and feature flags as `AiGateway`. Questions still go through `AiGateway` and its `ai_interactions` log. No greeting chatbot |
+| **HumIQ decision** | "HumIQ Intelligence": proactive, contextual statements computed from data the viewer may already see in that context. Each insight carries its source, a "generated" label and a suggested screen. Gated by the same assistant permissions and feature flags as `AiGateway`. Questions still go through `AiGateway` and its `ai_interactions` log. No greeting chatbot |
 | **Rejected** | Autonomous actions. Recommendations on employment, pay or promotion. A generic "How can I help?" opener |
 | **Reason** | The brief's AI rules, and the market's best practice of citations and confirmation |
 
-### 4.3 What PeopleOS takes from the market, in one paragraph
+### 4.3 What HumIQ takes from the market, in one paragraph
 
 The market converges on a sidebar, a home of "what needs me", an inbox, side panels and assistants. The gaps in HCM specifically:
 - a command palette that **acts on people**;
@@ -395,7 +395,7 @@ The market converges on a sidebar, a home of "what needs me", an inbox, side pan
 - **analytics that tell a story** with drill-down and privacy thresholds;
 - **contextual intelligence with sources**.
 
-These gaps are PeopleOS's interaction language. None of them requires copying another product's screens, and all of them can be built on PeopleOS's existing single record, effective-dated history and security model.
+These gaps are HumIQ's interaction language. None of them requires copying another product's screens, and all of them can be built on HumIQ's existing single record, effective-dated history and security model.
 
 ---
 
@@ -434,7 +434,7 @@ Modules become progressively discoverable: through the command center, the Admin
 
 | Token family | Rule |
 |---|---|
-| Colour | Neutral-led surfaces (cool grey in light, graphite in dark). Indigo = PeopleOS identity: primary action, selection, focus, links. Gold = high-value moments (milestones, promotions, recognition, the lifetime record). Green = positive / completed. Amber = attention. Red = critical / destructive. Blue = informational. Neutral = normal information. Module tiles become neutral; colour only when it carries meaning |
+| Colour | Neutral-led surfaces (cool grey in light, graphite in dark). Indigo = HumIQ identity: primary action, selection, focus, links. Gold = high-value moments (milestones, promotions, recognition, the lifetime record). Green = positive / completed. Amber = attention. Red = critical / destructive. Blue = informational. Neutral = normal information. Module tiles become neutral; colour only when it carries meaning |
 | Typography | One scale of 8 steps: 12 caption, 13 meta, 14 body, 16 lead, 18 section title, 22 page title, 28 display, 36 hero display. Nothing below 12 px. Serif (Instrument Serif) only for display and page titles; Instrument Sans for everything else; tabular figures for numbers |
 | Spacing | 4 px grid: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64. Page gutter 24 (desktop) / 16 (phone); section gap 32; card padding 20 (comfortable) / 14 (compact) |
 | Density | Comfortable (default) and compact (operators); one switch changes row height, padding and gaps |
@@ -449,7 +449,7 @@ Modules become progressively discoverable: through the command center, the Admin
 The nine sections match the brief's structure and stay. What changes:
 - **Workspaces have no module bar.** Home, My work, Approvals, People, Org map, Employee 360, Workforce pulse, Services and Admin show their own workspace header instead.
 - **Module pages keep a quieter space bar.** Everyday modules come first; configuration modules sit behind "Setup".
-- **The rail footer becomes a compact "Ask PeopleOS" entry**, not a permanent card.
+- **The rail footer becomes a compact "Ask HumIQ" entry**, not a permanent card.
 - **Phone bottom bar:** Home (today), Work, Actions (the authorised quick actions, in the centre), People and Services. Notifications stay on the top-bar bell and your profile on the top-bar avatar. *(Revised during UX.15.5 from "Today, Work, People, Actions, Inbox": the bell already covers notifications, Services is a frequent employee task, and the labels match the existing mobile-layout test.)*
 - **Personal pages stay under the avatar** ("You"), as in UX.14.
 
@@ -475,7 +475,7 @@ Priority: P0 = signature experience that fails the traditional-HRMS test; P1 = i
 | Notifications | Grouped list, snooze | Fine | — | Token alignment only | P2 | Implemented: tokens only (UX.15.4, 5cb7de8) |
 | Preferences | Density, lens, theme | Fine | — | Token alignment only | P2 | Implemented: tokens only (UX.15.4, 5cb7de8) |
 | Command center | Grouped results, row actions | Lacks an "intelligence" group and verbs like "Start transfer" | — | Add intelligence and change verbs (authorised only) | P1 | Implemented (UX.15.5, af36e87) |
-| Module list, form and detail pages (~150) | Restyled Filament | Recognisably Filament | CRUD tables | Token alignment, quieter space bar, saved views where needed; full re-architecture deferred | P1 | Implemented in the UX.15 closure: all 267 resource page classes on PeopleOS base pages (context, lens, review, record context), modal forms as drawers, person chips (2ae626d, d44bf51); record pages led by decisive actions with "More", section-nav tabs, panel labels and pinned row actions (00c025a); WCAG AA for the Filament chrome inside the layer (777da9f); six custom pages moved from KPI tiles to figure strips (c6aa53a). Tables and fields remain Filament components inside the PeopleOS layer |
+| Module list, form and detail pages (~150) | Restyled Filament | Recognisably Filament | CRUD tables | Token alignment, quieter space bar, saved views where needed; full re-architecture deferred | P1 | Implemented in the UX.15 closure: all 267 resource page classes on HumIQ base pages (context, lens, review, record context), modal forms as drawers, person chips (2ae626d, d44bf51); record pages led by decisive actions with "More", section-nav tabs, panel labels and pinned row actions (00c025a); WCAG AA for the Filament chrome inside the layer (777da9f); six custom pages moved from KPI tiles to figure strips (c6aa53a). Tables and fields remain Filament components inside the HumIQ layer |
 | Mobile (all) | Bottom bar, stacked pages | Decoration first; wrong active state | Shrunk desktop | Phone-first order; bottom bar Home / Work / Actions / People / Services | P1 | Implemented (UX.15.16, 8664333; quick-launch icon fix in UX.15.21) |
 | Dark mode | Violet-tinted set | Purple everywhere | — | Graphite neutrals, indigo by meaning | P1 | Implemented (UX.15.17, 8664333) |
 | Error pages | Designed 403/404/419/429/500/503 | Fine | — | Token alignment | P2 | Implemented: tokens only (UX.15.4, 5cb7de8) |

@@ -6,7 +6,7 @@ use App\Domain\Tax\Enums\TaxIdType;
 use App\Domain\Tax\Enums\TaxRegime;
 
 /**
- * SaaS.7: the code-owned map of jurisdictions PeopleOS knows how to describe: the regime of each country, its
+ * SaaS.7: the code-owned map of jurisdictions HumIQ knows how to describe: the regime of each country, its
  * registration identifier, its customer distinction and what is known about invoice requirements. Describing a
  * jurisdiction is not supporting it: support status is computed by the TaxEngine (determiner + verified rules)
  * and never claims legal compliance. Countries not listed have no regime here and are not supported.

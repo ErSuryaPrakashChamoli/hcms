@@ -22,13 +22,13 @@ final class Alumni
         if (! $profile->portal_enabled) {
             throw new RuntimeException('The alumni portal is disabled for this profile.');
         }
-        if (! array_key_exists($type, config('peopleos.alumni.request_types'))) {
+        if (! array_key_exists($type, config('humiq.alumni.request_types'))) {
             throw new RuntimeException('Unknown request type.');
         }
 
         $request = AlumniRequest::create(['number' => $this->nextNumber(), 'alumni_profile_id' => $profile->id, 'type' => $type, 'details' => $details, 'status' => 'submitted']);
         $this->audit->record(AuditAction::Create, 'alumni', $request, [], null, actor: $requester, metadata: ['type' => $type]);
-        ExitEvent::dispatch('alumni.request.created', $profile->employee()->first(), $request, ['number' => $request->number, 'type' => config("peopleos.alumni.request_types.{$type}")], User::forCurrentTenant()->get()->filter(fn (User $u) => $u->hasPermission('alumni.manage'))->pluck('id')->all());
+        ExitEvent::dispatch('alumni.request.created', $profile->employee()->first(), $request, ['number' => $request->number, 'type' => config("humiq.alumni.request_types.{$type}")], User::forCurrentTenant()->get()->filter(fn (User $u) => $u->hasPermission('alumni.manage'))->pluck('id')->all());
 
         return $request;
     }
@@ -51,7 +51,7 @@ final class Alumni
         }
         $request->update(['status' => 'approved', 'handled_by' => $handler->id, 'response' => $note ?? $request->response]);
 
-        $letterType = config("peopleos.alumni.letter_for_request.{$request->type}");
+        $letterType = config("humiq.alumni.letter_for_request.{$request->type}");
         if ($letterType) {
             $employee = $request->profile()->firstOrFail()->employee()->firstOrFail();
             // The alumnus asked for the letter (Phase 12: the requester never approves it); the handler approves and issues.

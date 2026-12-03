@@ -32,20 +32,20 @@ class ItemsRelationManager extends RelationManager
     public function form(Schema $schema): Schema
     {
         return $schema->columns(3)->components([
-            Select::make('phase')->options(collect(config('peopleos.onboarding.phases'))->map(fn ($p) => $p['label'])->all())->required(),
-            Select::make('type')->options(config('peopleos.onboarding.item_types'))->default('task')->required()->live(),
+            Select::make('phase')->options(collect(config('humiq.onboarding.phases'))->map(fn ($p) => $p['label'])->all())->required(),
+            Select::make('type')->options(config('humiq.onboarding.item_types'))->default('task')->required()->live(),
             TextInput::make('sort_order')->numeric()->default(0),
             TextInput::make('title')->required()->maxLength(255)->columnSpan(2),
             TextInput::make('due_offset_days')->label('Due (days from joining)')->numeric()->helperText('Blank uses the phase default.'),
             Textarea::make('description')->rows(2)->columnSpanFull(),
-            Select::make('owner_type')->options(config('peopleos.onboarding.owner_types'))->default('employee')->required()->live(),
+            Select::make('owner_type')->options(config('humiq.onboarding.owner_types'))->default('employee')->required()->live(),
             Select::make('owner_role_id')->label('Role')->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all())->visible(fn (Get $get) => $get('owner_type') === 'role')->required(fn (Get $get) => $get('owner_type') === 'role'),
             Select::make('owner_user_id')->label('User')->options(fn () => User::query()->forCurrentTenant()->orderBy('name')->pluck('name', 'id')->all())->searchable()->visible(fn (Get $get) => $get('owner_type') === 'user')->required(fn (Get $get) => $get('owner_type') === 'user'),
             Select::make('document_type_id')->label('Document type')->options(fn () => DocumentType::grouped(DocumentType::query()->orderBy('name')->get()))->searchable()->visible(fn (Get $get) => $get('type') === 'document'),
             Select::make('form_id')->label('Form')->options(fn () => Form::query()->orderBy('name')->pluck('name', 'id')->all())->visible(fn (Get $get) => $get('type') === 'form'),
             // HROne setup parity P13: a profile section to complete, a feedback template to answer (e.g. the induction
             // evaluation), a declaration the owner confirms.
-            Select::make('profile_section')->label('Profile section')->options(config('peopleos.onboarding.profile_sections'))->native(false)
+            Select::make('profile_section')->label('Profile section')->options(config('humiq.onboarding.profile_sections'))->native(false)
                 ->visible(fn (Get $get) => $get('type') === 'profile_section')->required(fn (Get $get) => $get('type') === 'profile_section')
                 ->helperText('The item can be completed once this section of the profile is filled in.'),
             Select::make('feedback_template_id')->label('Feedback template')->options(fn () => FeedbackTemplates::options())->native(false)
@@ -63,14 +63,14 @@ class ItemsRelationManager extends RelationManager
             // The owner column names the role or user of each item: loaded with the rows, not one query per row.
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['ownerRole', 'ownerUser']))
             ->columns([
-                TextColumn::make('phase')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.onboarding.phases.{$state}.label", $state)),
+                TextColumn::make('phase')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.onboarding.phases.{$state}.label", $state)),
                 TextColumn::make('sort_order')->label('#'),
                 TextColumn::make('title')->wrap(),
-                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("peopleos.onboarding.item_types.{$state}", $state)),
+                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("humiq.onboarding.item_types.{$state}", $state)),
                 TextColumn::make('owner_type')->label('Owner')->formatStateUsing(fn (string $state, OnboardingTemplateItem $record) => match ($state) {
                     'role' => 'Role: '.$record->ownerRole?->name,
                     'user' => $record->ownerUser?->name,
-                    default => config("peopleos.onboarding.owner_types.{$state}", $state),
+                    default => config("humiq.onboarding.owner_types.{$state}", $state),
                 }),
                 TextColumn::make('due_offset_days')->label('Due +days')->placeholder('phase'),
                 IconColumn::make('is_mandatory')->boolean()->label('Mandatory'),

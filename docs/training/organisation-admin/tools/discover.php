@@ -19,7 +19,7 @@ require __DIR__.'/../../../../vendor/autoload.php';
 $app = require __DIR__.'/../../../../bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
-if (DB::connection()->getDatabaseName() !== 'hcm_orgadmin_showcase') {
+if (basename(DB::connection()->getDatabaseName()) !== 'hcm_orgadmin_showcase') { // MySQL database, or a SQLite file of that name
     fwrite(STDERR, 'Refusing: not the training database ('.DB::connection()->getDatabaseName().'). Source tools/env.sh first.'.PHP_EOL);
     exit(1);
 }

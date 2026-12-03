@@ -89,7 +89,7 @@ final class Letters
                 $rendered = $this->render($template, $context);
                 if ($rendered['file'] !== null) {
                     $file = self::directory('issued').'/'.Str::ulid().'.docx';
-                    Storage::disk(config('peopleos.documents.disk'))->put($file, $rendered['file']);
+                    Storage::disk(config('humiq.documents.disk'))->put($file, $rendered['file']);
                 }
                 $letter = Letter::create([
                     'number' => $number,
@@ -103,7 +103,7 @@ final class Letters
                     'format' => $template->format,
                     'subject' => $rendered['subject'],
                     'body' => $rendered['body'],
-                    'file_disk' => $file ? config('peopleos.documents.disk') : null,
+                    'file_disk' => $file ? config('humiq.documents.disk') : null,
                     'file_path' => $file,
                     'context' => ['template_version' => $template->version] + LetterContext::snapshot($context, $rendered['variables']),
                     'status' => $template->requires_approval ? 'pending_approval' : 'approved',
@@ -120,14 +120,14 @@ final class Letters
                 $this->audit->record(AuditAction::Create, 'letters', $letter, [], null, actor: $requester, metadata: array_filter(['type' => $template->type, 'template' => $template->code, 'format' => $template->format,
                     'process' => $letter->process, 'supersedes' => $supersedes?->number, 'signatories' => count($letter->signatoryIds())]));
                 if ($template->requires_approval) {
-                    ExitEvent::dispatch('letter.requested', $employee, $letter, ['number' => $number, 'type' => config("peopleos.letters.types.{$template->type}")], User::forCurrentTenant()->get()->filter(fn (User $u) => $u->hasPermission('letter.issue'))->pluck('id')->all());
+                    ExitEvent::dispatch('letter.requested', $employee, $letter, ['number' => $number, 'type' => config("humiq.letters.types.{$template->type}")], User::forCurrentTenant()->get()->filter(fn (User $u) => $u->hasPermission('letter.issue'))->pluck('id')->all());
                 }
 
                 return $letter;
             });
         } catch (Throwable $e) {
             if ($file !== null) {
-                Storage::disk(config('peopleos.documents.disk'))->delete($file);
+                Storage::disk(config('humiq.documents.disk'))->delete($file);
             }
             throw $e;
         }
@@ -209,7 +209,7 @@ final class Letters
      */
     private function withTemplateFile(LetterTemplate $template, callable $callback): mixed
     {
-        $disk = Storage::disk($template->file_disk ?: config('peopleos.documents.disk'));
+        $disk = Storage::disk($template->file_disk ?: config('humiq.documents.disk'));
         if (blank($template->file_path) || ! $disk->exists($template->file_path)) {
             throw new RuntimeException("The Word file of the template {$template->name} is missing. Upload it again.");
         }
@@ -257,7 +257,7 @@ final class Letters
     {
         $type = $type !== '' ? $type : 'custom';
 
-        return DocumentType::query()->firstOrCreate(['code' => 'LETTER_'.strtoupper($type)], ['name' => config("peopleos.letters.types.{$type}", ucfirst($type)).' letter', 'category' => 'company', 'requires_expiry' => false, 'mandatory_for_onboarding' => false]);
+        return DocumentType::query()->firstOrCreate(['code' => 'LETTER_'.strtoupper($type)], ['name' => config("humiq.letters.types.{$type}", ucfirst($type)).' letter', 'category' => 'company', 'requires_expiry' => false, 'mandatory_for_onboarding' => false]);
     }
 
     /** Freezes the letter in the employee's document store: the page for a written letter, the filled Word file for a .docx one. */
@@ -437,7 +437,7 @@ final class Letters
         if (! $letter->isDocx()) {
             return ['content' => $this->html($letter), 'name' => Str::slug($letter->number).'.html', 'mime' => 'text/html'];
         }
-        $disk = Storage::disk($letter->file_disk ?: config('peopleos.documents.disk'));
+        $disk = Storage::disk($letter->file_disk ?: config('humiq.documents.disk'));
         if (blank($letter->file_path) || ! $disk->exists($letter->file_path)) {
             throw new RuntimeException('The Word file of this letter is missing.');
         }
@@ -499,7 +499,7 @@ final class Letters
         $company = e($company);
         $number = e($number);
 
-        return "<!doctype html><html><head><meta charset=\"utf-8\"><title>{$number}</title><style>body{font-family:Georgia,serif;max-width:720px;margin:40px auto;line-height:1.5;color:#111}header{border-bottom:2px solid #111;margin-bottom:24px;padding-bottom:8px}footer{margin-top:48px;font-size:12px;color:#555}table{border-collapse:collapse}td,th{vertical-align:top}img.signature{display:block;margin:8px 0}@media print{body{margin:0 auto}}</style></head><body><header><strong>{$company}</strong><div style=\"float:right\">{$number} · ".e($date ?? now()->format('d M Y')).'</div></header><h2>'.e($subject)."</h2>{$body}<footer>This letter was generated by PeopleOS and can be verified against reference {$number}.</footer></body></html>";
+        return "<!doctype html><html><head><meta charset=\"utf-8\"><title>{$number}</title><style>body{font-family:Georgia,serif;max-width:720px;margin:40px auto;line-height:1.5;color:#111}header{border-bottom:2px solid #111;margin-bottom:24px;padding-bottom:8px}footer{margin-top:48px;font-size:12px;color:#555}table{border-collapse:collapse}td,th{vertical-align:top}img.signature{display:block;margin:8px 0}@media print{body{margin:0 auto}}</style></head><body><header><strong>{$company}</strong><div style=\"float:right\">{$number} · ".e($date ?? now()->format('d M Y')).'</div></header><h2>'.e($subject)."</h2>{$body}<footer>This letter was generated by HumIQ and can be verified against reference {$number}.</footer></body></html>";
     }
 
     /**

@@ -66,12 +66,30 @@ class PayrollControlRoom extends Page implements HasTable
 
     public function getSubheading(): ?string
     {
-        $unverified = app(ComplianceRules::class)->unverified()->pluck('code')->unique();
-
         // Streamline review: one name for the read-only view of every company's month (it used to carry three).
-        return $unverified->isEmpty()
-            ? 'Every company\'s pay month and its runs at a glance. Run a month in Run payroll.'
-            : 'Statutory rules '.$unverified->implode(', ').' are not VERIFIED against official sources'.(ComplianceRules::enforced() ? '; payroll using them cannot be finalized.' : ' (enforcement is off in this environment).');
+        return 'Every company\'s pay month and its runs at a glance. Run a month in Run payroll.';
+    }
+
+    /**
+     * The unverified statutory rules, said on the page itself (it was the subheading, which the module's own pages no
+     * longer draw: the area bar names them, so the warning had disappeared, 2026-12-02).
+     *
+     * @return array{tone: string, title: string, sub: string}|null
+     */
+    public function statutoryNotice(): ?array
+    {
+        $unverified = app(ComplianceRules::class)->unverified()->pluck('code')->unique()->values();
+        if ($unverified->isEmpty()) {
+            return null;
+        }
+        $enforced = ComplianceRules::enforced();
+
+        return [
+            'tone' => $enforced ? 'blocked' : 'warning',
+            'title' => $enforced ? 'Payroll cannot be finalised yet: statutory rules are not verified' : 'Statutory rules are not verified (enforcement is off here)',
+            'sub' => 'Not yet checked against official sources: '.$unverified->implode(', ').'. Runs can be calculated and reviewed; '
+                .($enforced ? 'finalising waits until two platform administrators verify the rules a run uses.' : 'this environment lets them be finalised anyway.'),
+        ];
     }
 
     protected function getHeaderActions(): array
@@ -194,7 +212,7 @@ class PayrollControlRoom extends Page implements HasTable
             ->columns([
                 TextColumn::make('period.start_date')->label('Period')->formatStateUsing(fn ($state, PayrollRun $record) => $record->period->label())->sortable(),
                 TextColumn::make('company.name')->label('Company'),
-                TextColumn::make('status')->badge()->color(fn (string $state) => PayrollRunResource::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.payroll.run_statuses.{$state}", $state)),
+                TextColumn::make('status')->badge()->color(fn (string $state) => PayrollRunResource::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.payroll.run_statuses.{$state}", $state)),
                 TextColumn::make('totals.employees')->label('Employees')->placeholder('—'),
                 TextColumn::make('totals.net')->label('Net pay')->numeric(2)->placeholder('—'),
                 TextColumn::make('exception_count')->label('Exceptions')->badge()->color(fn ($state) => $state > 0 ? 'warning' : 'gray'),

@@ -140,7 +140,7 @@ final readonly class Money implements JsonSerializable
     private static function fit(BigInteger $value): int
     {
         if ($value->isGreaterThan(PHP_INT_MAX) || $value->isLessThan(PHP_INT_MIN)) {
-            throw new InvalidArgumentException('The amount is outside the range PeopleOS stores (signed 64-bit minor units).');
+            throw new InvalidArgumentException('The amount is outside the range HumIQ stores (signed 64-bit minor units).');
         }
 
         return $value->toInt();

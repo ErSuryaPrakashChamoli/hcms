@@ -3,14 +3,14 @@
 > **In this chapter:** the screens that summarise your work and your organisation — Home, the Approval Center, the
 > control rooms and the analytics dashboards — and which ones to check for your role. **Who should read it:** everyone.
 
-PeopleOS has one personal start page (**Home**) and several summary screens for specialists. They all follow three
+HumIQ has one personal start page (**Home**) and several summary screens for specialists. They all follow three
 rules:
 
 1. **You only see your scope.** Every figure counts only records you are allowed to see. The same dashboard can show
    a headcount of 21 to the CEO and 19 to an HR manager who looks after one company.
 2. **Small groups are hidden.** Figures about fewer than five people are shown as "fewer than 5" (Markedge can set a
    different threshold for your organisation), so nobody can work out a colleague's details.
-3. **Facts, not predictions.** Dashboards show counts, shares and trends. PeopleOS never scores, ranks or predicts
+3. **Facts, not predictions.** Dashboards show counts, shares and trends. HumIQ never scores, ranks or predicts
    whether a person will leave or be promoted.
 
 ---
@@ -20,9 +20,9 @@ rules:
 | Role | Start of the day | Specialist screens | Analytics |
 |---|---|---|---|
 | **Employee** | **Home** (For you), **My day** | **My HR** | — |
-| **Manager** | **Home** (Your team), **My work › Approvals** | **People › My team**, **Leave calendar**, **Exception centre** | People analytics |
+| **Manager** | **Home** (Your team), the **Approval Center** | **People › My team**, **Leave calendar**, **Exception centre** | People analytics |
 | **HR Manager / HR Executive** | **Home** (People operations), **My work** | **Services › Service Desk › HR queue**, onboarding plans, exit cases | People analytics, Service analytics, Exit insights, Survey results |
-| **Payroll Admin** | **Home** (Payroll) | **People › Pay › Control room** (payroll and compliance), Payroll Auditor | Compensation analytics |
+| **Payroll Admin** | **Home** (Payroll) | **People › Pay › Payroll overview** and **Compliance control room**, Payroll Auditor | Compensation analytics |
 | **Attendance Admin** | **Home** | **Exception centre**, Regularisations | People analytics |
 | **Executive** | **Home** (Company) | — | **Workforce Command Centre**, **Dashboards**, Workforce analytics, Compensation analytics |
 | **Tenant HR Admin / Super Admin** | **Home** (Administration) | **Admin › All modules**, Change Centre | Change intelligence, all analytics |
@@ -46,14 +46,14 @@ gives you extra access.
 | Company | The workforce pulse: joiners, exits, promotions and internal moves against last month |
 | Administration | Governance items (for example "Multi-factor sign-in is not required"), active users, roles, configuration changes |
 
-Every view has **PeopleOS Intelligence** on the right: a few statements computed from your records, each with its
+Every view has **HumIQ Intelligence** on the right: a few statements computed from your records, each with its
 source, ending with "It suggests; you decide." Home is explained screen by screen, with a figure for each view, in
 [5.1 Your workspace — Home](modules/01-workspace-and-self-service.md#home).
 
 ## 4.3 My work and the Approval Center
 
 **My work** is your inbox of everything to do, decide or follow up; the number next to it in the menu counts what
-waits for you. **My work › Approvals** (the Approval Center) lists decisions *This week* and *Later*, and shows the
+waits for you. The **Approval Center** (**Review *N* decisions** on Home) lists decisions *Urgent*, *This week* and *Later*, and shows the
 context and the **Before → After** effect of each one beside **Approve** and **Reject**. See
 [5.1 — My work](modules/01-workspace-and-self-service.md#my-work-inbox) and
 [Approvals](modules/01-workspace-and-self-service.md#approvals-approval-center).
@@ -66,19 +66,19 @@ These screens help specialists run a process. Each is explained in its module ch
 
 | Screen | What it shows | Where | Who | Chapter |
 |---|---|---|---|---|
-| **Payroll control room** | Readiness of the current payroll: employees, exceptions, the latest runs and their status | People › Pay › Control room | Payroll Admin, Tenant HR Admin, Auditor | [5.4](modules/04-payroll-compensation-and-compliance.md) |
-| **Compliance control room** | Statutory rule verification, open regulatory notices, establishments and registrations, every return with its production gate | People › Pay › Control room (compliance) | Tenant HR Admin, Payroll Admin, Auditor | [5.4](modules/04-payroll-compensation-and-compliance.md) |
+| **Payroll overview** | Readiness of the current payroll: employees, exceptions, the latest runs and their status | People › Pay › Payroll overview | Payroll Admin, Tenant HR Admin, Auditor | [5.4](modules/04-payroll-compensation-and-compliance.md) |
+| **Compliance control room** | Statutory rule verification, open regulatory notices, establishments and registrations, every return with its production gate | People › Pay › Compliance control room | Tenant HR Admin, Payroll Admin, Auditor | [5.4](modules/04-payroll-compensation-and-compliance.md) |
 | **Exception centre** | Attendance days that need attention (missed punches, absences, late arrivals) | People › Time & leave › Exception centre | Managers, Attendance Admin, HR | [5.3](modules/03-time-and-leave.md) |
 | **Leave calendar** | Who is away and when | People › Time & leave › Leave calendar | Managers, HR | [5.3](modules/03-time-and-leave.md) |
 | **My team** | Your reports: in today, on leave, needing attention | People › My team | Managers | [5.5](modules/05-performance-learning-and-talent.md) |
 | **Calibration board** | Ratings across teams in a performance cycle, for fair calibration | People › Growth › Calibration | Tenant HR Admin | [5.5](modules/05-performance-learning-and-talent.md) |
-| **Learning dashboard** | Enrolments, completion, mandatory learning, hours | People › Growth › Dashboard (Learning) | Tenant HR Admin, Auditor | [5.5](modules/05-performance-learning-and-talent.md) |
-| **Talent dashboard** | Talent pools, reviews and succession cover | People › Growth › Dashboard (Talent) | Tenant HR Admin | [5.5](modules/05-performance-learning-and-talent.md) |
-| **Workforce dashboard** | Seats, FTE, occupied and vacant positions, plans awaiting approval | Organisation › Workforce › Dashboard | Executive, Tenant HR Admin | [5.6](modules/06-organisation-workforce-and-assets.md) |
+| **Learning overview** | Enrolments, completion, mandatory learning, hours | People › Growth › Learning overview | Tenant HR Admin, Auditor | [5.5](modules/05-performance-learning-and-talent.md) |
+| **Talent overview** | Talent pools, reviews and succession cover | People › Growth › Talent overview | Tenant HR Admin | [5.5](modules/05-performance-learning-and-talent.md) |
+| **Workforce overview** | Seats, FTE, occupied and vacant positions, plans awaiting approval | Organisation › Workforce › Workforce overview | Executive, Tenant HR Admin | [5.6](modules/06-organisation-workforce-and-assets.md) |
 | **Admin Centre** | Every module you can open, grouped by area | Admin › All modules | Administrators, HR | [5.9](modules/09-administration-and-security.md) |
 
-![Payroll control room](../assets/screenshots/pay-01-payroll-control-room.png)
-*Figure 4.1 — The payroll control room for a Payroll Admin (Arjun Bose). Demonstration data (fictional).*
+![Payroll overview](../assets/screenshots/pay-01-payroll-control-room.png)
+*Figure 4.1 — The payroll overview for a Payroll Admin (Arjun Bose). Demonstration data (fictional).*
 
 ![Attendance exception centre](../assets/screenshots/time-15-exception-centre.png)
 *Figure 4.2 — The attendance exception centre. Demonstration data (fictional).*
@@ -104,9 +104,7 @@ These screens help specialists run a process. Each is explained in its module ch
 *Figure 4.4 — The HR overview dashboard. Demonstration data (fictional).*
 
 > **Note.** As shipped, the Executive role has no permission on the report datasets, so report tiles on dashboards
-> show "You cannot report on the … dataset." Your administrator can add the dataset permissions. A known defect also
-> leaves the report builder's filter and grouping field lists empty when you create or edit a report; running
-> existing reports is not affected.
+> show "You cannot report on the … dataset." Your administrator can add the dataset permissions.
 
 ---
 
@@ -115,5 +113,5 @@ These screens help specialists run a process. Each is explained in its module ch
 - **Click the figure.** Most figures open the list of records behind them, so you can act on them.
 - **Check the date and scope.** Figures are "as of" a date and limited to your scope; compare like with like.
 - **Use "View as" deliberately.** Switch Home to the view that matches the task you are about to do.
-- **Don't export more than you need.** Exports are recorded in the audit trail and personal data leaves PeopleOS.
+- **Don't export more than you need.** Exports are recorded in the audit trail and personal data leaves HumIQ.
 - **New organisations have little data.** Trends become meaningful after a few months of use.

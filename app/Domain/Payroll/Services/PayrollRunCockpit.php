@@ -65,7 +65,7 @@ final class PayrollRunCockpit
         'entries' => 'Salaries',
     ];
 
-    /** Payroll input sources (`peopleos.payroll_inputs` keys) by name; any other key on a run is shown under its own name. */
+    /** Payroll input sources (`humiq.payroll_inputs` keys) by name; any other key on a run is shown under its own name. */
     public const SOURCES = [
         'attendance_arrear' => 'Attendance arrears',
         'variable_pay' => 'Variable pay',
@@ -843,7 +843,7 @@ final class PayrollRunCockpit
                 'gross' => (float) $e->gross,
                 'deductions' => (float) $e->total_deductions,
                 'net' => (float) $e->net_pay,
-                'issues' => collect($e->exceptions ?? [])->pluck('type')->map(fn ($t) => config("peopleos.payroll.exception_types.{$t}", $t))->implode(', ') ?: null,
+                'issues' => collect($e->exceptions ?? [])->pluck('type')->map(fn ($t) => config("humiq.payroll.exception_types.{$t}", $t))->implode(', ') ?: null,
                 'checked_by' => $e->reviewer?->name,
                 'checked_at' => $e->reviewed_at?->toDateString(),
             ])->values()->all(),

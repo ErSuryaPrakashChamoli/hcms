@@ -86,7 +86,7 @@ final class TimeOfficeDetails
             ]);
 
             return [
-                'label' => (string) config("peopleos.attendance.statuses.{$record->status}", $record->status),
+                'label' => (string) config("humiq.attendance.statuses.{$record->status}", $record->status),
                 'detail' => $parts === [] ? null : implode(' · ', $parts),
                 'locked' => (bool) $record->is_locked,
             ];

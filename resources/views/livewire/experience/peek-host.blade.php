@@ -1,4 +1,4 @@
-{{-- PeoplePeek: drawn by posPeek (resources/js/peopleos.js) from PeekHost::peek(); supplementary to the drawer. --}}
+{{-- PeoplePeek: drawn by posPeek (resources/js/humiq.js) from PeekHost::peek(); supplementary to the drawer. --}}
 <div x-data="posPeek($wire)" x-on:pos-peek-hide.window="hide()" class="contents">
     <div x-show="open" x-cloak id="pos-peek" role="tooltip" class="pos-peek pos-peek-in" :style="style"
         x-on:mouseenter="keep()" x-on:mouseleave="leave()">

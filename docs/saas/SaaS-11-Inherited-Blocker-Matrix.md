@@ -15,8 +15,8 @@ Code references are at `62f2603`.
 
 | ID | Blocker | Evidence gathered today | Status | Gate |
 |---|---|---|---|---|
-| F1 | Leaked credential in public history | API: repository **public**, 0 forks, PR #1 open. `d75226e` is in `feature/oct_1_phase_1` and `feature/sep_28_phase_1`, not `main`. No PeopleOS database accepts the value (5 checked, yes/no). The rotated accounts have no sessions or remember-me tokens | **Refined:** the value is also in the **current tree** of public `feature/sep_28_phase_1` (S11-4) | Owner: rotate elsewhere, decide visibility, branch and history (`SaaS-11-Security-Findings.md` §2.3) |
-| F2 | Statutory: 24 rules, 0 verified | `peopleos:readiness`: 24 rules, 0 verified, 5 open notices; 21 draft, 3 in review. Enforcement always on in production | **Unchanged.** Evidence package produced | Statutory specialist (`SaaS-11-Statutory-Verification-Evidence-Package.md`) |
+| F1 | Leaked credential in public history | API: repository **public**, 0 forks, PR #1 open. `d75226e` is in `feature/oct_1_phase_1` and `feature/sep_28_phase_1`, not `main`. No HumIQ database accepts the value (5 checked, yes/no). The rotated accounts have no sessions or remember-me tokens | **Refined:** the value is also in the **current tree** of public `feature/sep_28_phase_1` (S11-4) | Owner: rotate elsewhere, decide visibility, branch and history (`SaaS-11-Security-Findings.md` §2.3) |
+| F2 | Statutory: 24 rules, 0 verified | `humiq:readiness`: 24 rules, 0 verified, 5 open notices; 21 draft, 3 in review. Enforcement always on in production | **Unchanged.** Evidence package produced | Statutory specialist (`SaaS-11-Statutory-Verification-Evidence-Package.md`) |
 | F3 | Backup restore and DR not verified in a target | No target environment exists. A local, isolated rehearsal ran 14 of 14 steps (mechanics only) | **Unchanged** for the target | Infrastructure (`SaaS-11-Backup-and-DR-Test-Report.md` §4) |
 | F4 | Production configuration not validated | The validator, run as production on the development `.env`: 11 errors, 2 warnings (expected here). The validator now also covers release switches, seed password, HSTS and robots (S11-3); readiness covers operator MFA (F8) | **Unchanged** for the target; **rules extended** | Infrastructure (`SaaS-11-Production-Configuration-Assessment.md`) |
 | F5 | Production-copy offboarding rehearsal not executed | No production-like copy exists | **Unchanged** | Infrastructure plus the owner |
@@ -29,7 +29,7 @@ Code references are at `62f2603`.
 | D8-1 … D8-8 | Retention decisions | Register unchanged; no value invented | **Unchanged**: owner and counsel |
 | D8-5 | Backup ageing evidence | No backup system exists to prove expiry | **Unchanged** |
 | F11 | No automated re-application of deletions after restore | The certificate lives only in the database; a restore before a deletion erases its proof | **Refined (S11-5):** an out-of-database deletion register is required, plus reconciliation before traffic (DR report §5) |
-| — | Deletion switch | `PEOPLEOS_TENANT_DELETION_ENABLED` unset (false) in `.env` and the 8090 server. Production now refuses it without `PEOPLEOS_TENANT_DELETION_AUTHORISATION` | **OFF; gate added** |
+| — | Deletion switch | `HUMIQ_TENANT_DELETION_ENABLED` unset (false) in `.env` and the 8090 server. Production now refuses it without `HUMIQ_TENANT_DELETION_AUTHORISATION` | **OFF; gate added** |
 | — | Maker-checker, holds, cooling-off | Code unchanged since the closure except one inventory entry (`signup_applications`). Tests pass in today's SQLite run | **Unchanged** (controls in place) |
 
 ## 3. Security and hygiene findings
@@ -75,5 +75,5 @@ Code references are at `62f2603`.
 | S11-3 | Release switches unknown to the production gate | **Closed** (`cf70e5d`) |
 | S11-4 | Credential in a public branch's current tree | Open: owner |
 | S11-5 | Deletion proof only in the database | Open: precondition for deletion |
-| S11-6 | No PeopleOS scheduler or worker anywhere; CI covers SQLite only | Open: deployment and CI |
+| S11-6 | No HumIQ scheduler or worker anywhere; CI covers SQLite only | Open: deployment and CI |
 | — | Independent security review | **Not started** (external gate) |

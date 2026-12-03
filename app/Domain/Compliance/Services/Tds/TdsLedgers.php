@@ -13,6 +13,7 @@ use App\Domain\Compliance\Services\FinancialYear;
 use App\Domain\Compliance\Services\Returns\StatutoryPayrollSource;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\LegalEntity;
 use App\Domain\Payroll\Models\PayrollRun;
 use Illuminate\Support\Carbon;
@@ -32,7 +33,7 @@ final class TdsLedgers
 
     public function year(LegalEntity $entity, string $financialYear): TdsFinancialYear
     {
-        $start = Carbon::create((int) substr($financialYear, 0, 4), (int) config('peopleos.compliance.financial_year_start_month', 4), 1);
+        $start = Carbon::create((int) substr($financialYear, 0, 4), (int) config('humiq.compliance.financial_year_start_month', 4), 1);
 
         return TdsFinancialYear::query()->firstOrCreate(
             ['legal_entity_id' => $entity->getKey(), 'financial_year' => $financialYear],
@@ -143,7 +144,7 @@ final class TdsLedgers
     public function verify(LegalEntity $entity, string $financialYear, User $actor): TdsFinancialYear
     {
         if (! $actor->hasPermission('compliance.tds.manage')) {
-            throw new RuntimeException('You do not have the compliance.tds.manage permission.');
+            throw new RuntimeException(('You do not have the '.PermissionName::of('compliance.tds.manage').' permission.'));
         }
 
         $this->sync($entity, $financialYear);

@@ -25,23 +25,23 @@ use OpenSpout\Writer\XLSX\Writer;
 | Master uploads on MySQL (production acceptance): the workbook columns, the JSON queries of the preview, name
 | resolution, applicability and the tree on a real MySQL server, and the volume figures there. SQLite never enforces
 | column lengths and plans queries differently. Off unless pointed at a disposable database whose name contains
-| "workbook" (PEOPLEOS_MYSQL_WORKBOOK_DB); the server comes from DB_HOST / DB_PORT / DB_USERNAME / DB_PASSWORD.
+| "workbook" (HUMIQ_MYSQL_WORKBOOK_DB); the server comes from DB_HOST / DB_PORT / DB_USERNAME / DB_PASSWORD.
 */
 
 beforeEach(function () {
-    $database = (string) env('PEOPLEOS_MYSQL_WORKBOOK_DB', '');
+    $database = (string) env('HUMIQ_MYSQL_WORKBOOK_DB', '');
     if ($database === '' || ! str_contains($database, 'workbook')) {
-        $this->markTestSkipped('Set PEOPLEOS_MYSQL_WORKBOOK_DB to a disposable MySQL database (name containing "workbook").');
+        $this->markTestSkipped('Set HUMIQ_MYSQL_WORKBOOK_DB to a disposable MySQL database (name containing "workbook").');
     }
     config(['database.connections.workbook' => array_merge(config('database.connections.mysql'), ['database' => $database]), 'database.default' => 'workbook', 'queue.default' => 'sync']);
     DB::purge('workbook');
-    if (! ($GLOBALS['peopleos_workbook_migrated'] ?? false)) {
+    if (! ($GLOBALS['humiq_workbook_migrated'] ?? false)) {
         Artisan::call('migrate:fresh', ['--database' => 'workbook', '--force' => true]);
-        $GLOBALS['peopleos_workbook_migrated'] = true;
+        $GLOBALS['humiq_workbook_migrated'] = true;
     }
     $this->travelTo('2026-11-23 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local', 'peopleos.imports.workbooks.queue' => false]);
+    config(['humiq.documents.disk' => 'local', 'humiq.imports.workbooks.queue' => false]);
     $this->tenant = provisionTenant('Workbook '.uniqid());
     actAsTenant($this->tenant);
     $this->admin = tenantUser($this->tenant, ['*']);

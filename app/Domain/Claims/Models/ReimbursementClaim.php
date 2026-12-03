@@ -40,7 +40,7 @@ class ReimbursementClaim extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'attachments'];
+        return [...config('humiq.audit.ignored_attributes', []), 'attachments'];
     }
 
     public function employee(): BelongsTo

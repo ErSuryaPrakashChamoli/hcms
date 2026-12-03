@@ -182,7 +182,7 @@ class EmployeeForm
             // A state code the statutory rules use, each saying what it levies; a code recorded earlier that is not in the list
             // stays selectable. It decides professional tax and LWF alike.
             Select::make('pt_state_code')->label('State (decides professional tax and LWF)')->searchable()
-                ->options(fn (mixed $state) => app(StateLevies::class)->options() + (filled($state) && is_string($state) && ! array_key_exists($state, (array) config('peopleos.compliance.states')) ? [$state => $state] : [])),
+                ->options(fn (mixed $state) => app(StateLevies::class)->options() + (filled($state) && is_string($state) && ! array_key_exists($state, (array) config('humiq.compliance.states')) ? [$state => $state] : [])),
         ];
     }
 
@@ -234,11 +234,11 @@ class EmployeeForm
             TextInput::make('preferred_name')->maxLength(255),
             DatePicker::make('date_of_birth')->native(false)->maxDate(now()->subYears(14)),
             ...self::birthdayFields(),
-            Select::make('gender')->options(config('peopleos.people.genders')),
-            Select::make('marital_status')->options(config('peopleos.people.marital_statuses')),
+            Select::make('gender')->options(config('humiq.people.genders')),
+            Select::make('marital_status')->options(config('humiq.people.marital_statuses')),
             ...self::weddingAnniversaryFields(),
             TextInput::make('nationality')->maxLength(64)->default('Indian'),
-            Select::make('blood_group')->options(array_combine(config('peopleos.people.blood_groups'), config('peopleos.people.blood_groups'))),
+            Select::make('blood_group')->options(array_combine(config('humiq.people.blood_groups'), config('humiq.people.blood_groups'))),
         ];
     }
 

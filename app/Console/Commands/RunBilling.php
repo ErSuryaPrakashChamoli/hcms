@@ -13,11 +13,11 @@ use Illuminate\Support\Carbon;
  * billing terms and drafts their invoices; it never issues, sends or collects anything (issue stays an operator
  * step, gated by a verified tax rule). Idempotent (one period per subscription, kind and start), safe to retry and
  * to run twice; one tenant's failure never stops the others. Suspended tenants are included: a technical suspension
- * does not stop commercial dates. Scheduled daily only when peopleos.billing.run_enabled is on.
+ * does not stop commercial dates. Scheduled daily only when humiq.billing.run_enabled is on.
  */
 class RunBilling extends Command
 {
-    protected $signature = 'peopleos:billing:run {--tenant= : Tenant id or slug (all when omitted)} {--as-of= : Business date (YYYY-MM-DD), today when omitted}';
+    protected $signature = 'humiq:billing:run {--tenant= : Tenant id or slug (all when omitted)} {--as-of= : Business date (YYYY-MM-DD), today when omitted}';
 
     protected $description = 'Calculate due billing periods and draft their invoices (drafts only; SaaS.7)';
 

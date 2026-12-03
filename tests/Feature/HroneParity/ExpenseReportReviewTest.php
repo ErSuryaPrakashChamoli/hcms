@@ -149,8 +149,8 @@ function xo3Zip(string $bytes): array
 // ---- Defaults ---------------------------------------------------------------------------------------------------------
 
 it('keeps today\'s behaviour by default: no Suspected decision, the flag ignored, the employee\'s own screens as before', function () {
-    expect(config('peopleos.settings')['expense.review.suspect_button'])->toBeFalse()
-        ->and(collect(config('peopleos_setup.modules.expense.settings'))->pluck('key')->all())->toContain('expense.review.suspect_button')
+    expect(config('humiq.settings')['expense.review.suspect_button'])->toBeFalse()
+        ->and(collect(config('humiq_setup.modules.expense.settings'))->pluck('key')->all())->toContain('expense.review.suspect_button')
         ->and($this->reports->suspicionOffered())->toBeFalse();
 
     $food = xo3Expense($this->employee, $this->user, $this->food, '2026-06-08', 800);
@@ -407,7 +407,7 @@ it('downloads the documents of chosen reports as one zip: only files the person 
 
     // Expired zips are removed by the daily expense run; the rows stay.
     $this->travel(25)->hours();
-    Artisan::call('peopleos:expense:expire', ['--tenant' => $this->tenant->id]);
+    Artisan::call('humiq:expense:expire', ['--tenant' => $this->tenant->id]);
     expect($download->refresh()->status)->toBe('expired')->and($download->file_path)->toBeNull()
         ->and(ExpenseDocumentDownload::query()->count())->toBe(2)
         ->and(fn () => $downloads->fetch($download, $north))->toThrow(RuntimeException::class, 'expired');

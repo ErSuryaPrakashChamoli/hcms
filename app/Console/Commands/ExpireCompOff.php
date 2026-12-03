@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 /** HROne parity HP-1: lapse comp-off credits whose validity ended (first in, first out). Idempotent per claim. */
 class ExpireCompOff extends Command
 {
-    protected $signature = 'peopleos:leave:expire-comp-off {--date= : Expire as of this date (default today)} {--tenant=}';
+    protected $signature = 'humiq:leave:expire-comp-off {--date= : Expire as of this date (default today)} {--tenant=}';
 
     protected $description = 'Lapse unused comp-off credits past their validity';
 

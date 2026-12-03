@@ -295,7 +295,7 @@ it('downloads a cover letter only when switched on: the standard sheet, or the t
     LetterTemplate::query()->create(['code' => 'EXP_COVER', 'type' => 'expense_cover', 'name' => 'Expense cover', 'format' => 'html', 'status' => 'active', 'subject' => 'Cover {{ expense.report_number }}',
         'body' => '<p>Report {{ expense.report_number }} for {{ employee.name }}: {{ expense.currency }} {{ expense.total_claimed }}</p><p>{{ expense.lines }}</p>']);
     $filled = $letters->download($report, $this->user);
-    expect($filled['content'])->toContain('Report '.$report->number, 'INR 250.00', '<table', $receipt->number)->not->toContain('PEOPLEOSEXPENSELINESTABLE');
+    expect($filled['content'])->toContain('Report '.$report->number, 'INR 250.00', '<table', $receipt->number)->not->toContain('HUMIQEXPENSELINESTABLE');
 });
 
 it('tells the people concerned in-app when no notification rule is set up', function () {

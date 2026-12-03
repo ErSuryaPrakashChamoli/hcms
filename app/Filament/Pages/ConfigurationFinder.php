@@ -90,7 +90,7 @@ class ConfigurationFinder extends Page
         $matched = $term === '' ? null : array_column($search->relevant($term, PHP_INT_MAX), 'url');
 
         $items = [];
-        foreach (config('peopleos.ai.config_search', []) as $entry) {
+        foreach (config('humiq.ai.config_search', []) as $entry) {
             $url = url($entry['url']);
             if (($matched === null || in_array($url, $matched, true)) && $catalogue->opens($user, $url)) {
                 $items[$entry['module'] ?? 'general'][] = ['label' => $entry['label'], 'url' => $url, 'setting' => false];
@@ -98,7 +98,7 @@ class ConfigurationFinder extends Page
         }
         $settings = rescue(fn () => TenantSettingResource::canAccess() ? TenantSettingResource::getUrl('index') : null, null, false);
         if ($settings !== null) {
-            foreach ($term === '' ? array_keys(config('peopleos.settings', [])) : $search->settings($term) as $key) {
+            foreach ($term === '' ? array_keys(config('humiq.settings', [])) : $search->settings($term) as $key) {
                 $items[$this->settingModule($key)][] = ['label' => ConfigurationSearch::settingLabel($key), 'url' => $settings.'?search='.urlencode($key), 'setting' => true, 'key' => $key];
             }
         }

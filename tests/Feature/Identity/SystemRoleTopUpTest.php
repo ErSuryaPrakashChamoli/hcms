@@ -7,7 +7,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\PermissionRegistry;
 
 /*
-| SaaS.12 deployment safety: `peopleos:sync-permissions` runs on every deploy. It may give a tenant's system roles the
+| SaaS.12 deployment safety: `humiq:sync-permissions` runs on every deploy. It may give a tenant's system roles the
 | permissions a release introduces (audited), but it never gives back a permission the tenant removed, and it never
 | touches custom roles, role assignments or passwords.
 */
@@ -24,7 +24,7 @@ function systemRole(string $slug): Role
 
 function deploySync(object $test, $tenant): void
 {
-    $test->artisan('peopleos:sync-permissions')->assertSuccessful();
+    $test->artisan('humiq:sync-permissions')->assertSuccessful();
     actAsTenant($tenant);
 }
 
@@ -52,7 +52,7 @@ it('keeps it removed for a role recorded before template tracking (the first dep
 });
 
 it('gives system roles the permissions a release introduces, and audits the change', function () {
-    config(['peopleos.permissions.leave' => [...config('peopleos.permissions.leave'), 'leave.s12_probe' => 'Probe permission']]);
+    config(['humiq.permissions.leave' => [...config('humiq.permissions.leave'), 'leave.s12_probe' => 'Probe permission']]);
 
     deploySync($this, $this->tenant);
 
@@ -82,7 +82,7 @@ it('never touches custom roles, role assignments or passwords', function () {
 
 it('gives a new tenant\'s system roles their full template and records it', function () {
     $role = systemRole('hr-manager');
-    $template = app(PermissionRegistry::class)->keysMatching(config('peopleos.roles.hr-manager.permissions'));
+    $template = app(PermissionRegistry::class)->keysMatching(config('humiq.roles.hr-manager.permissions'));
 
     expect($role->permissions()->pluck('key')->sort()->values()->all())->toBe(collect($template)->sort()->values()->all())
         ->and(collect($role->template_keys)->sort()->values()->all())->toBe(collect($template)->sort()->values()->all());

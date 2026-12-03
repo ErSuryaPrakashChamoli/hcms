@@ -4,6 +4,7 @@ use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Audit\Models\AuditEventChange;
 use App\Domain\Enterprise\Services\Retention;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Models\ApiKey;
 use App\Domain\Integration\Models\ApiRequestLog;
 use App\Domain\Integration\Models\IntegrationLogExport;
@@ -38,7 +39,7 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->travelTo('2026-10-29 10:00:00');
-    Storage::fake(config('peopleos.documents.disk', 'local'));
+    Storage::fake(config('humiq.documents.disk', 'local'));
     $this->tenant = provisionTenant('Alpha');
     $this->other = provisionTenant('Beta');
     $this->admin = tenantUser($this->tenant, ['*']);
@@ -68,7 +69,7 @@ it('keeps today\'s behaviour for a key without limits: any address, the API-wide
     expect($this->key->ipAllowlist())->toBe([])->and($this->key->rateLimitPerMinute())->toBe(120)
         ->and($this->key->getAttributes()['allowed_ips'] ?? null)->toBeNull()->and($this->key->getAttributes()['rate_limit_per_minute'] ?? null)->toBeNull();
 
-    config(['peopleos.api.rate_limit_per_minute' => 2]);
+    config(['humiq.api.rate_limit_per_minute' => 2]);
     ca11Get($this, $this->token, '198.51.100.7')->assertOk();
     ca11Get($this, $this->token, '2001:db8::5')->assertOk();
     ca11Get($this, $this->token, '203.0.113.1')->assertStatus(429); // same key, any address: one bucket, as before
@@ -108,7 +109,7 @@ it('refuses a key outside its IP allowlist before scopes or tenant, and keeps a 
 });
 
 it('applies a per-key rate limit, and a key used from a refused address cannot drain its owner\'s bucket', function () {
-    config(['peopleos.api.rate_limit_per_minute' => 2]);
+    config(['humiq.api.rate_limit_per_minute' => 2]);
     $limited = ca11Key($this, ['rate_limit_per_minute' => 1]);
     ca11Get($this, $limited['plaintext'])->assertOk();
     ca11Get($this, $limited['plaintext'])->assertStatus(429);
@@ -182,7 +183,7 @@ it('regenerates a key: the old one is revoked at once, the new one keeps name, s
     ca11Get($this, $this->token, '203.0.113.5')->assertOk();
     actAsTenant($this->tenant);
     expect(fn () => app(ApiKeys::class)->regenerate($old, $this->admin, '  '))->toThrow(RuntimeException::class, 'reason')
-        ->and(fn () => app(ApiKeys::class)->regenerate($old, tenantUser($this->tenant, ['api_key.view']), 'No'))->toThrow(RuntimeException::class, 'api_key.manage');
+        ->and(fn () => app(ApiKeys::class)->regenerate($old, tenantUser($this->tenant, ['api_key.view']), 'No'))->toThrow(RuntimeException::class, PermissionName::of('api_key.manage'));
     $new = app(ApiKeys::class)->regenerate($old, $this->admin, 'Shown in a support ticket');
     actAsTenant(null);
 
@@ -285,7 +286,7 @@ it('serves the API reference from the route table and lets it be downloaded', fu
     $this->get(ApiReference::getUrl())->assertOk()->assertSee('/api/v1/employees')->assertSee('employees.read')->assertSee('ip_not_allowed');
     actAsTenant($this->tenant);
     Livewire::test(ApiReference::class)->set('search', 'leave/requests')->assertSee('/api/v1/leave/requests')->assertDontSee('/api/v1/employees/{employee}/lifecycle')
-        ->callAction('download')->assertFileDownloaded('peopleos-openapi.json');
+        ->callAction('download')->assertFileDownloaded('humiq-openapi.json');
     actAsTenant(null);
 });
 

@@ -98,7 +98,7 @@ final class EmployeeAssistant implements Assistant
         if ($requests->isEmpty()) {
             return AiAnswer::text('You have not applied for any leave yet.', 'leave_status', [], [['label' => 'Apply leave', 'url' => url('/admin/my-day')]]);
         }
-        $lines = $requests->map(fn ($r) => sprintf('%s %s–%s (%.1f d): %s', $r->leaveType?->name, $r->from_date->toDateString(), $r->to_date->toDateString(), $r->days, config("peopleos.leave.statuses.{$r->status}", $r->status)))->all();
+        $lines = $requests->map(fn ($r) => sprintf('%s %s–%s (%.1f d): %s', $r->leaveType?->name, $r->from_date->toDateString(), $r->to_date->toDateString(), $r->days, config("humiq.leave.statuses.{$r->status}", $r->status)))->all();
 
         return new AiAnswer("Your recent leave requests:\n- ".implode("\n- ", $lines), [['label' => 'Leave requests']], [['label' => 'Open leave requests', 'url' => url('/admin/leave-requests')]], 'leave_status', false, ['requests' => $lines]);
     }
@@ -122,7 +122,7 @@ final class EmployeeAssistant implements Assistant
         $present = $records->whereIn('status', ['present', 'half_day', 'wfh', 'on_duty'])->count();
         $late = $records->where('late_minutes', '>', 0)->count();
         $absent = $records->where('status', 'absent')->count();
-        $answer = sprintf('This month so far: %d day(s) present, %d late arrival(s), %d absent. Today: %s.', $present, $late, $absent, $today ? config("peopleos.attendance.statuses.{$today->status}", $today->status) : 'not processed yet');
+        $answer = sprintf('This month so far: %d day(s) present, %d late arrival(s), %d absent. Today: %s.', $present, $late, $absent, $today ? config("humiq.attendance.statuses.{$today->status}", $today->status) : 'not processed yet');
         $actions = [['label' => 'My Day (check in / regularise)', 'url' => url('/admin/my-day')]];
         if ($late > 0 || $absent > 0) {
             $actions[] = ['label' => 'Regularise attendance', 'url' => url('/admin/my-day')];
@@ -138,7 +138,7 @@ final class EmployeeAssistant implements Assistant
         if ($open->isEmpty()) {
             return AiAnswer::text('You have no open HR requests. I can raise one for you from My Day → Ask HR.', 'requests', [], [['label' => 'Ask HR', 'url' => url('/admin/my-day')]]);
         }
-        $lines = $open->map(fn ($t) => "{$t->number} {$t->serviceName()} — ".config("peopleos.servicedesk.statuses.{$t->status}"))->all();
+        $lines = $open->map(fn ($t) => "{$t->number} {$t->serviceName()} — ".config("humiq.servicedesk.statuses.{$t->status}"))->all();
 
         return new AiAnswer("Your open requests:\n- ".implode("\n- ", $lines), [['label' => 'Service desk']], [['label' => 'My requests', 'url' => url('/admin/tickets')]], 'requests', false, ['open' => $lines]);
     }

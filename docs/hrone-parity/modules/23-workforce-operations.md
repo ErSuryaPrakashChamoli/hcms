@@ -1,4 +1,4 @@
-# HROne vs PeopleOS — 23 Workforce operations (HR Desk → Workforce), field by field
+# HROne vs HumIQ — 23 Workforce operations (HR Desk → Workforce), field by field
 
 Prepared 2026-10-29, analysis only (no code, no tests, no HROne access). Recruitment is out of scope (separate RMS):
 such rows are N-A. Package prefix: **WO-**.
@@ -50,7 +50,7 @@ such rows are N-A. Package prefix: **WO-**.
   `induction/request/Admin/Search`, `Transfer/Reason`.
 - Page text and screenshots under the session scratchpad `hrone/deep/<id>/` for the ids above (structure only; no
   personal data copied).
-- PeopleOS, checked in code: `app/Filament/Resources/Employees/{EmployeeResource, Tables/EmployeesTable,
+- HumIQ, checked in code: `app/Filament/Resources/Employees/{EmployeeResource, Tables/EmployeesTable,
   Pages/{ListEmployees,CreateEmployee,EditEmployee,ViewEmployee}, Schemas/{EmployeeForm,EmployeeInfolist},
   RelationManagers/*}`, `app/Filament/Pages/{People,ChangeIntelligencePage,RecentUploads,TaskInbox,PeopleAnalyticsPage,
   WorkforceAnalyticsPage,WorkforceDashboard,ExitInsights}.php`, resources `OnboardingPlans`, `OnboardingTemplates`,
@@ -64,8 +64,8 @@ such rows are N-A. Package prefix: **WO-**.
   `ExitInterviews`, `FinalSettlements`, `ResignationWorkflowBridge`), `Letters` (`Letters`, `PolicyLetters`), `Identity`
   (`UserInvitations`, `PasswordResets`), `Integration` (`IntegrationMappings`, `ExternalReferences`), `Configuration`
   (`Blueprints`), `Analytics` (`ReportLibrary`, `EmployeesDataset`, `WorkforceMetrics`), `Experience` approval sources;
-  `config/peopleos.php` (permissions, lifecycle transitions, exit / letters / onboarding / bgv vocabularies, feature
-  `employee.import_export`), `config/peopleos_setup.php`; docs `docs/architecture/hrone-parity.md` (WF-1, WF-2, WF-3 / P13,
+  `config/humiq.php` (permissions, lifecycle transitions, exit / letters / onboarding / bgv vocabularies, feature
+  `employee.import_export`), `config/humiq_setup.php`; docs `docs/architecture/hrone-parity.md` (WF-1, WF-2, WF-3 / P13,
   P2 import governance, CA-1 … CA-4), `docs/hrone-parity/setup/00-build-status.md`, `HROne-Gap-Register.md` (WF-01 …
   WF-13, IP-04).
 
@@ -103,23 +103,23 @@ bulk actions, employee search". The counts below are the analysis-time counts.
 **Status key.** HAVE: HR can see / do the same today. PARTIAL: something exists but does not cover the HROne element
 (often: one-at-a-time where HROne works in bulk, a filter on a general list where HROne has a dedicated register, or the
 data is recorded but not shown). MISSING: nothing equivalent. N-A: UI chrome, vendor marketing / licensing, recruitment,
-or a deliberate PeopleOS rule (stated in the build note). *(inferred)* marks a meaning taken from a control name because
+or a deliberate HumIQ rule (stated in the build note). *(inferred)* marks a meaning taken from a control name because
 HROne's label or behaviour was not captured.
 
 **Conventions used in the build notes** (same as matrices 20–22): additive changes whose defaults reproduce today's
 behaviour; per-group options as Policy Engine type fields; organisation switches as typed settings in
-`config/peopleos_setup.php`; new models tenant-scoped (`BelongsToTenant` + `Auditable`, `HasEffectiveDates` where history
+`config/humiq_setup.php`; new models tenant-scoped (`BelongsToTenant` + `Auditable`, `HasEffectiveDates` where history
 matters), classified in `DataInventory`, guarded by a policy; sensitive values encrypted and masked without the
 sensitive permission; every write through the owning domain action / service (People / Employment actions with
 `ProfileChangeGuard`, `LifecycleEngine`, `Exits`, `Onboarding`, `Letters`, `TransferRequests`); approvals through a
 workflow trigger (P5 bridge) or a tagged `ApprovalSource`; uploads on the staged pipeline under P2 import governance
 (`ImportTypes` registry, `RowImportTypes` for one-row-one-change uploads); bulk actions authorise and audit each record
 on its own and never hard-delete business records (cancel / supersede instead); permissions declared in
-`config/peopleos.php` then `php artisan peopleos:sync-permissions`; statutory values never hard-coded (rule data).
+`config/humiq.php` then `php artisan humiq:sync-permissions`; statutory values never hard-coded (rule data).
 
 ---
 
-## 0. PeopleOS building blocks this matrix relies on
+## 0. HumIQ building blocks this matrix relies on
 
 | Building block | Where | Relevance |
 |---|---|---|
@@ -127,7 +127,7 @@ on its own and never hard-delete business records (cancel / supersede instead); 
 | People directory: cards or list, group by department / location / manager, search, filters department / location / status / manager, person peek | `app/Filament/Pages/People.php` | HROne card view |
 | Hire wizard (Person → Employment → Position → Manager): person fields, duplicate-person check, company, joining date, probation end, employee code auto / manual from the company's code series, work email / phone, position dimensions, line manager, audit reason; a future joining date makes a preboarding employee, today or a past date a joined employee in probation | `Pages/CreateEmployee.php`, `Schemas/EmployeeForm.php`, `HireEmployeeAction`, `EmployeeCodeGenerator` | HROne Add employee / Add new hire |
 | Employee 360 actions: Message; Request (Raise an HR request, Generate a letter); Action (Transfer / promote, Change manager, Change lifecycle state, Mark as joined, Start onboarding, Initiate background check, Assign work schedule, Start workflow); More (Edit profile, All changes, Statutory details view / edit); 30+ relation tabs (addresses, family, qualifications, experience, documents, bank, skills, positions, reporting, onboarding, BGV, letters, exit, timeline, workflows …) | `Pages/ViewEmployee.php`, `RelationManagers/*` | HROne card menu and profile tabs |
-| Lifecycle: pre_employee → preboarding / onboarding → joined → probation → confirmed / active … notice_period → exited → alumni; transitions in `peopleos.lifecycle.transitions` | `LifecycleState`, `LifecycleEngine` | HROne employment status |
+| Lifecycle: pre_employee → preboarding / onboarding → joined → probation → confirmed / active … notice_period → exited → alumni; transitions in `humiq.lifecycle.transitions` | `LifecycleState`, `LifecycleEngine` | HROne employment status |
 | Onboarding / induction plans from templates (items: task, document, form, acknowledgement, profile section, feedback; owner employee / manager / buddy / HRBP / role / user; phases preboarding … day 90; templates may start N days before joining) | `Onboarding`, `OnboardingPlanResource`, `OnboardingTemplateResource` | HROne Preboardings, Profile completion, Inductions |
 | BGV cases (manual provider; checks identity, address, education, employment, reference, criminal, document; consent) | `Bgv`, `BgvCaseResource` | HROne Background verifications |
 | Confirmation reviews (WF-1: opened daily, confirm / extend / terminate, manager feedback and self-review P13) | `ConfirmationReviews`, `ConfirmationReviewResource` | HROne Confirmations |
@@ -191,7 +191,7 @@ button, an "IMPORTS" (or "Imports ▾") button, a split action button (e.g. "Add
 "SHOW MORE" paging and, on bulk-capable pages, a note "In order to do bulk action, please select filters" (or "send bulk
 email" / "download letter in bulk").
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Rail "Workforce" panel with groups People, Onboarding, Confirmations, Transfer, Separation, Workforce letters, Business partners, Reports, Workforce Setup; collapse arrows; panel search "Search" | One home for every HR operations register, grouped by employee journey | Navigation groups People (Employees, Directory, Confirmation reviews, Transfer requests, Exit cases …), Workforce (positions, planning), Onboarding plans / templates, Letters; no single "operations" panel grouped by journey | PARTIAL → built (WO-1: Workforce desk, journey-ordered over the existing registers, preset views) | WO-1: a "Workforce desk" navigation group (or cluster) ordering the registers by journey (People · Onboarding · Confirmations · Transfer · Separation · Letters · Business partners · Reports), each entry linking the existing resource with its preset filter; no new screen where a resource already exists |
 | 2 | Tabs "Records" / "Reports" on each page | Records = the operational register; Reports = the page's default report with "Create View" | Registers are Filament lists; reports live in the report library (Analytics → Report library) | PARTIAL → built (WO-1: "Report" on each register opens the library template with the register's filters) | WO-1: a "Report" header action on each register opening the matching library template with the register's filters (no second report engine) |
@@ -205,7 +205,7 @@ email" / "download letter in bulk").
 | 10 | Card grid with avatar, "SHOW MORE" | Card view of records | Tables everywhere; the People directory offers cards | PARTIAL → built (WO-1: card view on Employees) | WO-1: card layout toggle on the Employees register (Filament `contentGrid` + a card view) |
 | 11 | Settings gear "Customize" ("Please select the fields you want to view in the card") | Choose card fields | Toggleable table columns on Employees | PARTIAL → built (WO-1: card-field picker, kept with the saved view) | WO-1: card-field picker stored with the saved view |
 | 12 | "Employee(s) selected" + bulk actions (the note "In order to do bulk action, please select filters") | Act on the filtered set | No bulk actions on the workforce registers | MISSING → built (WO-1: bulk actions on selected rows or all matching the filters; per-record result) | WO-1: bulk-action framework: select rows or "all matching the filters"; each record authorised and audited by its own service; result summary (done / refused with reasons) |
-| 13 | Typed-count confirmation for bulk initiate / delete (`app-delete-task`: "You are going to initiate / permanently delete the … number of records", "Please enter the number of records … in the box to confirm", captcha, "This action is irreversible") | Guard against mass mistakes | Destructive actions ask a reason; no bulk | MISSING → built (WO-1: type the count over 25 records; cancel instead of delete per D-WO3) | WO-1: typed-count confirmation for any bulk action over 25 records; PeopleOS cancels instead of deleting (owner decision D-WO3) |
+| 13 | Typed-count confirmation for bulk initiate / delete (`app-delete-task`: "You are going to initiate / permanently delete the … number of records", "Please enter the number of records … in the box to confirm", captcha, "This action is irreversible") | Guard against mass mistakes | Destructive actions ask a reason; no bulk | MISSING → built (WO-1: type the count over 25 records; cancel instead of delete per D-WO3) | WO-1: typed-count confirmation for any bulk action over 25 records; HumIQ cancels instead of deleting (owner decision D-WO3) |
 | 14 | Bulk progress popup (`app-bulk-process-popup`: "Please hold on…", OK) and result popup (`app-bulk-request-status-popup`) | Long bulk runs | Queued jobs exist (e.g. `IssueOnboardingItems`); no shared popup | MISSING → built (WO-1: queued run, notification, Bulk runs page with each record's outcome) | WO-1: queued bulk run with a progress / result notification |
 | 15 | "IMPORTS" button on each page (the page's import types; `AvailableSearch.importIds`) | Upload data for this register | Upload screens (Employee import, Bank details upload) under Data → Uploads | PARTIAL | §23.10; WO-1 links each register to its upload types |
 | 16 | Split action button "▾" (all Workforce actions: §23.9) | Start an HR action from any page | Header actions per resource; Employee 360 action groups | PARTIAL | §23.9 |
@@ -224,7 +224,7 @@ Captured: cards in a three-column grid, the bulk-action note, "Imports ▾", "Ad
 `Employee/EmployeeList` (returns `employeeCount`, `filterEmployeeCount`, `filterEmployeeIds` for bulk use),
 `Employee/StaticPageLayoutDetails/3` (tenant field layout), `BGV/Setting?kycFor=E`.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Card header: avatar / initials, "Name (#code)", company, second line (department *(inferred)*), ⋮ menu | Who the employee is | Table row: ID, name, designation, department, company (toggle); People directory cards: name, title, team, location | PARTIAL | WO-1 card layout on Employees (§23.1 #10) |
 | 2 | Card "Date of joining :" | DOJ | Column "Joining date" (toggleable, sortable) | HAVE | — |
@@ -243,7 +243,7 @@ Captured: cards in a three-column grid, the bulk-action note, "Imports ▾", "Ad
 
 ### 23.2.2 Employees (profile) — card menu and bulk actions (`app-manage-employee-search` dialogs; rights of Search → Workforce → Profile)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Employee info" (card menu) | Open the profile | Row "View" → Employee 360 | HAVE | — |
 | 2 | "Activity log" ("Message", "Send Date", "View Details") | Messages / mailers sent to the employee | Notification deliveries (`NotificationDeliveryResource`, by recipient) and the Communications tab of the 360 | PARTIAL → built (WO-2: Activity tab from the audit trail; deliveries stay on the delivery log) | WO-2: "Activity" tab on the 360 merging notification deliveries and audit events about the employee |
@@ -253,7 +253,7 @@ Captured: cards in a three-column grid, the bulk-action note, "Imports ▾", "Ad
 | 6 | "Initiate clearance" (bulk and card) | Start clearance tasks | Exit case → "Start clearance" (one case) | PARTIAL → built (WO-1: bulk Start clearance on exit cases); → built (WO-11: bulk Start clearance from the Employees and Clearances registers) | WO-11 bulk start from the Employees / Clearances registers |
 | 7 | "Initiate final clearance" | Start the final clearance step | Exit case → "Complete exit" (after clearances and settlement) | PARTIAL → built (WO-1: bulk Complete exit on exit cases); → built (WO-11: bulk Complete exit from the Employees register) | WO-11 |
 | 8 | "Initiate onboarding" (bulk and card) | Start onboarding tasks | Employee 360 → "Start onboarding" (template or best match) | PARTIAL → built (WO-1: bulk Start onboarding) | WO-1 bulk start (each through `Onboarding::start`) |
-| 9 | "Initiate preboarding" | Start pre-joining tasks | Templates with "starts N days before joining" start on their day (`peopleos:onboarding:start-due`) or via "Start onboarding"; no separate preboarding start | PARTIAL | WO-8 |
+| 9 | "Initiate preboarding" | Start pre-joining tasks | Templates with "starts N days before joining" start on their day (`humiq:onboarding:start-due`) or via "Start onboarding"; no separate preboarding start | PARTIAL | WO-8 |
 | 10 | "Send completion mailer" / "Send profile completion mailer" ("In order to send bulk email, apply filters") | Ask employees to complete their profile | Onboarding `profile_section` items remind their owner; no mailer | PARTIAL | WO-8 profile-completion request (mail template + task) in bulk |
 | 11 | "Initiate BGV" — "Please select the integration partner" (ON GRID / CFIRST / SPRING VERIFY), "BGV Partner:", "Please select the verification types:", "Following details are being shared" (Full Name, Phone no, Email id), Initiate | Send the employee to a BGV vendor | Employee 360 → "Initiate background check" (check types, written consent, consent document; manual provider only) | PARTIAL → built (WO-1: bulk Initiate background check, consent per person; vendors after CA-15) | Vendor partners after CA-15 (external); WO-1 bulk initiate |
 | 12 | "Download BGV report"; card "BGV Completion Status - / BGV Partner - / BGV Quality - / Review Status -" | Vendor report and status on the card | BGV case view (status, result per check, evidence documents); no report file | PARTIAL → built (WO-2: background check column on Employees; vendor report after CA-15) | WO-2: BGV status columns on Employees; vendor report file after CA-15 |
@@ -270,7 +270,7 @@ Captured: cards in a three-column grid, the bulk-action note, "Imports ▾", "Ad
 
 ### 23.2.3 Add employee (split button "Add employee"; `app-create-new-employee` → `app-create-employee-advance-tabs` steps Basic · Additional Details · Access & Settings; `app-create-employee-snapshot`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Step layout Basic → Additional Details → Access & Settings (Next / Previous / Create Employee) | Guided creation | Wizard Person → Employment → Position → Manager | HAVE | — |
 | 2 | Prefix · `salutation` | Title | — | MISSING → built (WO-3: the MS-4 salutation on the Person step) | MS-4 (matrix 22) adds `people.salutation`; WO-3 shows it in the wizard |
@@ -298,11 +298,11 @@ Captured: cards in a three-column grid, the bulk-action note, "Imports ▾", "Ad
 
 ### 23.2.4 Grantable rights of HR Desk → Search → Workforce → Profile (38)
 
-HROne grants each right per role. PeopleOS grants by permission key (`employee.view`, `employee.update`,
+HROne grants each right per role. HumIQ grants by permission key (`employee.view`, `employee.update`,
 `employee.position`, `employee.lifecycle`, `employee.sensitive.view`, `document.*`, `bgv.*`, `onboarding.*`, `exit.*`);
 per-section view / update is the pending CA-6 "profile visibility" package.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | View | Open employee profiles | `employee.view` (non-sensitive 360) within the access scope | HAVE | — |
 | 2 | View snapshot / Update snapshot | Basic details | 360 header and "All details"; Edit profile (`employee.update`) | HAVE | — |
@@ -340,7 +340,7 @@ Matrix 22 §22.2 rates every field of the ten profile sections from the employee
 direct edit rights; this table rates the HR side once per section and adds the HR-only parts matrix 22 left here
 (§22.2.13).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | HR edits Snapshot (`app-create-employee-snapshot`) | HR changes basic details | Edit profile (person + employment + custom fields, audit reason) | HAVE | Field gaps (prefix, biometric id, ISD) in matrix 22 §22.2.1 |
 | 2 | HR edits Personal / Family / Professional / Bank / Previous employer / Documents / Skills sections | HR maintains the record | 360 relation tabs with create / edit (permissions per tab) | HAVE | Field gaps in matrix 22 §22.2.2–22.2.11 |
@@ -363,14 +363,14 @@ direct edit rights; this table rates the HR side once per section and adds the H
 | 19 | Facial biometric (De-register, "Registration missing") · `isEnableFacialRecognition` | Face check-in data | Check-in photos (TO-2); no face template | N-A | No face-recognition data kept (biometric data minimisation) — owner decision D-WO12 |
 | 20 | Wi-Fi attendance (Device Name, Device UUID, Add device, Download Instructions) | Wi-Fi check-in devices | Wi-Fi rules in the check-in policy; banks pending | PARTIAL | After CA-8 |
 | 21 | SSO integration licence · `isActiveSingleSign`, `singleSignInId`; SCIM licence · `enableProvisioning` | SSO / SCIM per person | SSO connections per tenant (`SsoConnectionResource`); SCIM pending (CA-14) | PARTIAL | CA-14 |
-| 22 | Licences: WhatsApp, team, geo pulse, facial recognition, expense live trip, project, LND (`enableTeamsAccess`, `enableWhatsappAccess`, `isEnableLiveTracking`, `isEnableContinuousLocation`, `enableProjectAccess`, `enableLNDAccess`) | Per-person paid add-ons | Entitlements per tenant plan (SaaS.3–5); features per tenant | N-A | Vendor licensing; PeopleOS licenses per tenant plan, not per person |
+| 22 | Licences: WhatsApp, team, geo pulse, facial recognition, expense live trip, project, LND (`enableTeamsAccess`, `enableWhatsappAccess`, `isEnableLiveTracking`, `isEnableContinuousLocation`, `enableProjectAccess`, `enableLNDAccess`) | Per-person paid add-ons | Entitlements per tenant plan (SaaS.3–5); features per tenant | N-A | Vendor licensing; HumIQ licenses per tenant plan, not per person |
 
 ### 23.2.6 Employees (profile) — Reports tab (33 columns; report `employeeReport/1/3853`)
 
 The Reports tab shows HROne's "Employee details"-style report for the page. The catalogue report is rated in matrix 21
 §21.2.2 Workforce #11 (HAVE via `employee_master`); the columns are rated here against `EmployeesDataset`.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Employee code, Full name | Identity | `employee_code`, `name` | HAVE | — |
 | 2 | Prefix | Title | — | MISSING | MS-4 then the dataset |
@@ -386,7 +386,7 @@ The Reports tab shows HROne's "Employee details"-style report for the page. The 
 
 ### 23.2.7 Employees history (profile history) (`/app/processes/search/employeeProfileHistory/history`, `profilehistory_159`; `app-profile-history`, `-card`, `-flyer`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of profile change requests (one card per request): employee, company, department, "Profile type :" (Snapshot, Personal, Bank …), status (Approved / Rejected / Pending), "Last approved date :", "On :", "Pending With :" | Every profile change raised by employees (and HR), section by section | Profile change services (address, bank account, PAN / UAN, emergency contact, family member) on the service desk; Change intelligence lists audited changes per employee / field | PARTIAL | WO-7 (after MS-3 change requests): "Profile changes" register over change requests with section, status, pending with, decided on |
 | 2 | Flyer "Profile history": Earlier / New per field, Remarks | What changed | Change intelligence: field, before → after (sensitive values masked) | HAVE | — |
@@ -405,7 +405,7 @@ The Reports tab shows HROne's "Employee details"-style report for the page. The 
 Captured: empty register with "Filters", note "In order to send bulk email, apply filters", "Imports ▾", "Add new hire
 (upcoming join) ▾". API `Upcoming/Employee/Search`.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of upcoming joiners (people created before joining, not yet employees) | Track offers accepted until day one | Employees in lifecycle pre_employee / preboarding (Employees filter "Status"); Home / Command centre "Joining in 14 days"; template `upcoming_joiners` | PARTIAL → built (WO-4: People → Upcoming joiners — expected joining date, days to join, onboarding progress, background check, documents pending; WO-2 filters, saved views, report link, audited CSV, access scope) | WO-4: "Upcoming joiners" register (preset of Employees: pre-joining states, expected joining date, days to join, onboarding progress, BGV status, documents pending) |
 | 2 | "Add new hire (upcoming join)" form — Basic Information: upcoming join photo, salutation, first / middle / last name, employee code, DOB, gender, nationality | Create a pre-joiner | "Hire employee" with a future joining date creates a preboarding employee (same person fields; no photo, no salutation) | PARTIAL | Photo → MS-7; salutation → MS-4 |
@@ -432,7 +432,7 @@ Captured: empty register with "Filters", note "In order to send bulk email, appl
 Captured: empty register, note "In order to send bulk email, apply filters", "IMPORTS", "ACTIONS"; APIs
 `BGV/Setting?kycFor=U` and `Upcoming/Employee/Search` (the register lists upcoming joiners and employees with their BGV).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of people sent to BGV (joiners and employees) with status | Track verifications | Background checks list (`BgvCaseResource`: case, employee, provider, status, overall result, initiated, completed; filters status, result) | HAVE | — |
 | 2 | Card fields "BGV Completion Status -", "BGV Partner -", "BGV Quality -" (Done — all checks cleared / some checks need clarification / multiple issues found), "Review Status -" | Vendor status and quality | Case status + overall result; per-check status and notes (Checks tab) | HAVE | Quality grading wording comes with vendors (CA-15) |
@@ -447,7 +447,7 @@ Captured: empty register, note "In order to send bulk email, apply filters", "IM
 
 ### 23.3.3 Preboardings (`/app/processes/search/preboarding/search`, `preboarding_779`; `app-onboarding-search`, `app-on-boarding-pre-task`, `app-onboarding-search-view-flyer`, `app-delete-task`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of joiners with pre-joining tasks; card "Joining date :", "Pre-requisite task", DONE / PENDING per task, ⋮ | Pre-joining task status across joiners | Onboarding plans list (employee, template, kind, anchor date, progress, open tasks, overdue, status; filter kind); tasks per employee on the 360 Onboarding tab; owners see their tasks in the task inbox | PARTIAL | WO-8: "Pre-joining tasks" register (one row per task: joiner, task, owner, due, status; filters phase, owner, status, joining date) |
 | 2 | Filters Status, Joining date | Narrow | Plan status / kind only | PARTIAL | WO-8 |
@@ -460,7 +460,7 @@ Captured: empty register, note "In order to send bulk email, apply filters", "IM
 
 ### 23.3.4 Welcome team members (`/app/processes/search/welcomenotes/search`, `welcomenotesearch_704`; `app-welcome-note-search`, `app-welcome-employee`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of welcome notes; card "Shared by :", "Shared on :", "Read by :", "Read on :"; filter Status | Who welcomed whom and whether the joiner read it | — | MISSING | WO-8: `welcome_notes` (employee, manager, content, shared_at, read_at, status) + register |
 | 2 | Manager task "Welcome team member": Welcome message (required), Things you should know, Things you should avoid at work, Comments | The manager writes a welcome for the joiner | Tenant-wide first-login welcome message (HP-9a, `experience.welcome.message`); social-wall joiner post | PARTIAL | WO-8: onboarding item type `welcome_note` owned by the manager (fields as HROne), shown to the joiner on first sign-in / My HR |
@@ -473,7 +473,7 @@ Captured: empty register, note "In order to send bulk email, apply filters", "IM
 
 ### 23.3.5 Profile completion (`/app/processes/search/welcometask/search`, `welcometask_1582`; `app-welcome-task-search`, `app-welcome-task`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of joiners asked to complete their profile; card "Joining date :", "Complete profile"; filters Status, Joining date | Track profile completion | Onboarding items of type `profile_section` (complete only when the section is filled) inside plans | PARTIAL | WO-8: register over `profile_section` items + completion % from the `ProfileCompletion` service (§23.2.6 #9) |
 | 2 | Joiner task "Profile completion — Takes just 10-15 minutes to finish!" with sections snapshot, personal, professional, family, health insurance, other details, bank, previous employer, documents, skills; Submit | The joiner fills their own profile | The employee cannot edit their record; changes through HR services (matrix 22 §22.2) | PARTIAL | MS-3 (self-service changes) then WO-8 links each item to the section form |
@@ -482,7 +482,7 @@ Captured: empty register, note "In order to send bulk email, apply filters", "IM
 
 ### 23.3.6 Inductions (`/app/processes/search/induction/search`, `induction_1086`; `app-induction-search`, `app-induction-request`, `app-induction-approval-details`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of inductions; card "Induction period : start – end", status (e.g. Ignored), workflow flyer | Track each joiner's induction | Onboarding plans of kind induction (filter kind; anchor date, progress, status) | PARTIAL | WO-8: induction register columns start / end, status, approver |
 | 2 | "Initiate induction approval": Start date · `startDate`, End date · `endDate` | Induction window | Plan anchor date; item due offsets | PARTIAL | WO-8: `onboarding_plans.ends_on` for induction plans |
@@ -497,7 +497,7 @@ Captured: empty register, note "In order to send bulk email, apply filters", "IM
 
 ### 23.3.7 Induction evaluations (`/app/processes/search/inductionevaluation/search`, `induction_1090`; `app-induction-evaluation`, `app-induction-eval-details`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of induction evaluations; card "Induction period :", status | Track evaluations | Feedback requests of process `induction` (Me → Feedback for the respondent; HR reads with `onboarding.manage`); no register | PARTIAL | WO-8: evaluation column / filter on the induction register |
 | 2 | Evaluation form: Progress · `requestProgress`, Plans · `requestPlan`, Challenges · `requestProblems`, Any other feedback · `otherMinutesOfMeeting` | Structured evaluation | Feedback template questions (any wording; starter "Induction evaluation" template in the library) | HAVE | — |
@@ -516,7 +516,7 @@ MORE". API `globalSearch/Confirmation` (fields `dateOfConfirmation`, `confirmati
 `confirmationProbationDays`, `confirmationExtensionDays`, `confirmationNoOfExtension`, `feedbackId`, `confirmationStatus`,
 approver, remarks).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of confirmations (one card per employee due / decided) | Track probation confirmations | People → Confirmation reviews (`ConfirmationReviewResource`): employee, probation end, extension no., status, feedback, extended to, decision note, decided by | HAVE | — |
 | 2 | Card "Confirmation date :" and status chip (Pending / Confirmed) | Due date and outcome | Probation end date and review status | HAVE | — |
@@ -537,7 +537,7 @@ approver, remarks).
 
 ### 23.5.1 Transfer requests (`/app/processes/search/transfer/search`, `transferrequest_919`; `app-transfer-search` → `app-transfer-cards`, `app-transfer-request`, `app-transfer-request-view-form`, `app-transfer-approval-details`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of transfer requests; card "Transfer request date :", "Transfer approval date :", status | Track requests | People → Transfer requests (`TransferRequestResource`): employee, from (effective date), changes (before → after summary), reason, allowances, requested by, status | HAVE | — |
 | 2 | Filters Status, Transfer request date, Transfer approval date, Transfer date | Narrow | Filter status | PARTIAL | WO-10 date-range filters (requested, reviewed, effective) |
@@ -555,10 +555,10 @@ approver, remarks).
 
 ### 23.5.2 Transfers — do transfer (`/app/processes/search/dotransfer/search`, `dotransfer_929`; `app-do-transfer-details`, `app-do-transfer-view-form`, `app-do-transfer-approval`)
 
-In HROne an approved request becomes a "Do transfer" task where HR fixes the effective date and side effects; PeopleOS
+In HROne an approved request becomes a "Do transfer" task where HR fixes the effective date and side effects; HumIQ
 applies the approved request directly (`TransferEmployeeAction`) and also lets HR transfer directly ("Transfer / promote").
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of final transfers (`Transfer/Insight/Search/FinalTransfer`), filters as §23.5.1 #2 | Transfers awaiting / done by HR | Approved transfer requests (status filter); position history per employee; template `transfers` | PARTIAL | WO-10: "Transfers" preset (approved + effective date) |
 | 2 | Effective transfer date · `finalTransferDate` (may differ from "Requested Transfer Date") | HR fixes the date | The request's effective date is applied as is | PARTIAL | WO-10: approver may set the effective date (within the transfer policy's notice / backdating days) |
@@ -576,7 +576,7 @@ applies the approved request directly (`TransferEmployeeAction`) and also lets H
 
 ### 23.5.3 Pre-Transfers and Post-Transfers (`pretransfersearch` `pretransfer_1104`, `posttransfersearch` `posttransfer_1103`; `app-pre-transfer`, `app-pre-transfer-search`, `app-pre-tansfer-pre-task`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Pre-transfer register: tasks to finish before a transfer; card "Pre-requisite task", DONE / PENDING; filters Status | Checklist before the move (handover, asset return …) | — (transfers have no tasks) | MISSING | WO-10: transfer checklists = onboarding templates of new kinds `pre_transfer` / `post_transfer` (same items, owners, due offsets from the effective date), started when a transfer is approved |
 | 2 | Post-transfer register: tasks after the move (same card) | Checklist after the move (new access, induction in the new unit …) | — | MISSING | WO-10 |
@@ -590,7 +590,7 @@ applies the approved request directly (`TransferEmployeeAction`) and also lets H
 
 ### 23.6.1 Resignation requests (`/app/processes/search/separation/search`, `resignation_91`; `app-separation-process-search`, `-card`, `-view-form` → `app-separation-task`, `-workflow`, `app-resignation-detail`, `app-employee-resignation-card-view`, `app-review-relieving-details`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of resignations; card "Resignation date :"; "SHOW MORE" | Track resignations | Exit cases (`ExitCaseResource`): case no., employee, type, last working day (red within 7 days), status, clearance n / m, F&F, manager; filters status (open by default), type | HAVE | — |
 | 2 | Search; organisation / date filters | Find | Search case no. / employee name; filters status, type | PARTIAL → built (WO-2: shared search and filters, resignation date and last-working-day ranges) | WO-2 shared search and filters (resignation date range, LWD range) |
@@ -616,7 +616,7 @@ applies the approved request directly (`TransferEmployeeAction`) and also lets H
 
 ### 23.6.2 Resignation cancellation (`/app/processes/search/cancelseparation/search`, `cancelresignation_156`; `app-separation-cancellation-process-search`, `-view-form`, `-workflow`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of cancellation requests (cards as resignations) | Track withdrawals of resignations | Exit cases with status withdrawn (filter) | PARTIAL → built (WO-11: ExitWithdrawalRequest (pending → approved / rejected / cancelled) behind exit.withdrawal.requires_approval (off)) | WO-11: a withdrawal request (pending → approved / rejected) instead of an immediate withdrawal when the setting asks for it |
 | 2 | View form: the original request (`app-request-separation`) + the task (`app-separation-task`) | What is being cancelled | Case view | HAVE | — |
@@ -625,7 +625,7 @@ applies the approved request directly (`TransferEmployeeAction`) and also lets H
 
 ### 23.6.3 Clearances (`/app/processes/search/clearance/search`, `clearance_89`; `app-clearance-process-search`, `app-clearance-process-card`, `app-clearance-process-view-form` → `app-view-clearance-task`, `app-delete-task`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of leavers with clearance; card "Relieving date :", status ("Not initiated" …), ⋮; filter Status | Track clearance per leaver | Exit cases list "Clearance n / m" column; clearance stages on each case | PARTIAL → built (WO-11: Clearances register (ExitClearanceResource): one row per stage) | WO-11: "Clearances" register (one row per stage / task: leaver, LWD, stage, owner, status, recoverable) |
 | 2 | Bulk "Employees selected" → Initiate / Delete (typed-count confirmation) | Start or remove clearance for many | "Start clearance" per case | PARTIAL → built (WO-1: bulk start; cancel instead of delete waits for WO-11 per D-WO3) | WO-1 bulk start; delete → cancel (D-WO3) |
@@ -646,7 +646,7 @@ applies the approved request directly (`TransferEmployeeAction`) and also lets H
 
 ### 23.6.4 Final clearances (`/app/processes/search/finalclearance/search`, `finalclearance_157`; `app-final-clearance-process-search`, `app-final-clearance-process-view-form` → `app-view-clearance-task`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of leavers for final clearance; card "Relieving date :", "Not initiated", ⋮; filters | The last step after department clearances | Exit cases in status clearance / settlement | PARTIAL → built (WO-11: preset "Ready to complete (all stages cleared)") | WO-11 preset "Ready to complete" (all stages cleared) |
 | 2 | Initiate (bulk / card), Delete, Edit (rights View, Delete, Initiate, Edit) | Start / undo final clearance | "Complete exit" (needs all stages cleared and an approved settlement, or "complete without settlement") | PARTIAL → built (WO-1: bulk Complete exit, refused when not ready) | WO-1 bulk complete (each refused when not ready) |
@@ -656,7 +656,7 @@ applies the approved request directly (`TransferEmployeeAction`) and also lets H
 
 ### 23.6.5 Exit interviews (`/app/processes/search/exitinterview/search`, `exitinterview_88`; `app-exit-interview-process-search`, `-card`, `-view-form` → `app-exit-interview-task`, `app-exit-interview`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of exit interviews; card "Relieving date :" | Track interviews | Interview status on each exit case; feedback requests (exit interview by employee / manager / HR) on Me → Feedback; Exit insights (aggregates) | PARTIAL | WO-12: "Exit interviews" register (leaver, LWD, employee / manager / HR interview status, received on) |
 | 2 | View form "Feedback" (dynamic form answers) | Read an interview | "Record exit interview" (standard form) and feedback answers for `exit.interview` holders | HAVE | — |
@@ -672,12 +672,12 @@ applies the approved request directly (`TransferEmployeeAction`) and also lets H
 
 The eight registers are one component filtered by letter type (`LetterList/1/{2,3,5,26,34,18,128,4}`; each type maps a
 template, a mode and "upload allowed"). A process (confirmation, transfer, resignation …) assigns a letter to the
-register; HR generates, signs and publishes it. PeopleOS: Letters (`LetterResource`: number, employee, type, subject,
+register; HR generates, signs and publishes it. HumIQ: Letters (`LetterResource`: number, employee, type, subject,
 status, created, issued; filter type; "Generate letter"; approve / reject / issue / download / Word draft), policy letters
 drafted on confirm / extend / terminate and on exit start / completion, the 360 "Generate a letter" and the exit case
 "Generate letter".
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | One register per process letter type | A queue per letter kind | One Letters list with a type filter | PARTIAL → built (WO-13: per-type views of the Letters register, incl. extension, termination, contract, transfer intimation, resignation acceptance) | WO-13: per-type presets (navigation entries with the type filter) — no new screens |
 | 2 | Pending letters assigned by a process (card shows "Type :", status; columns "Letter process", "Assigned on") | Letters waiting to be generated after an event | Policy letters are generated as drafts immediately (`PolicyLetters::draft`); status draft / pending approval | PARTIAL → built (WO-13: "Process" column and filter (the policy hook kept on the letter, else the source); "Ready to issue" view) | WO-13: letters keep `source` (already stored) shown as "Process"; draft = assigned |
@@ -704,13 +704,13 @@ drafted on confirm / extend / terminate and on exit start / completion, the 360 
 | 23 | Termination letters (`terminationletter_358`) | Letters on termination | Drafted on terminate (confirmation policy `letter_on_terminate`); types warning / show cause; no `termination` type | PARTIAL → built (WO-13: type termination; confirmation policy letter_on_terminate) | WO-13 |
 | 24 | Contract letters (`contractletter_945`) | Letters for contracts | — (no contracts) | MISSING → built (WO-13: type contract and its register view; drafting from contracts waits for WO-5) | WO-13 after WO-5 |
 | 25 | Transfer intimation letters (`transferintimationletter_2241`) | Notice of an upcoming transfer | — (transfers draft no letter) | MISSING → built (WO-13: type transfer_intimation; transfer policy letter_on_request_approval) | WO-13: transfer policy `letter_on_request_approval` (intimation) and `letter_on_effect` (transfer letter) |
-| 26 | Transfer letters (`transferletter_943`) | Letter on transfer | Type `transfer`, generated by hand | PARTIAL → built (WO-13: transfer policy letter_on_effect (on approval when due, else on the effective date by peopleos:letters:tick)) | WO-13 (row 25) |
+| 26 | Transfer letters (`transferletter_943`) | Letter on transfer | Type `transfer`, generated by hand | PARTIAL → built (WO-13: transfer policy letter_on_effect (on approval when due, else on the effective date by humiq:letters:tick)) | WO-13 (row 25) |
 | 27 | Resignation acceptance letters (`resignationacceptanceletter_2215`) | Letter on accepting a resignation | Exit policy `letter_on_exit` drafts at exit start (not on acceptance) | PARTIAL → built (WO-13: type resignation_acceptance; exit policy letter_on_acceptance on Exits::acceptResignation) | WO-13: exit policy `letter_on_acceptance` |
 | 28 | Relieving letters (`relievingletter_256`) | Letter at relieving | Type `relieving`; exit policy `letter_on_completion`; exit case "Generate letter" | HAVE | — |
 
 ### 23.7.2 Adhoc letters (misc. letter) (`/app/processes/search/otherletter/search`, `otherletter_438`; "Generate letter (misc. letter)" → `app-other-letter-generation`; "View schedules")
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of miscellaneous letters (grid as §23.7.1 rows 3–4, 19–20; note on bulk download) | Any-purpose letters | Letters list (types appreciation, warning, salary certificate, employment certificate, NOC, custom …) | HAVE | — |
 | 2 | "Select event frequency": trigger type One time / Event based (`triggerTypeId`) | Send now or on an event | Generate now only | PARTIAL → built (WO-13: letter schedules: one time / event based) | WO-13: letter schedules (`letter_schedules`: template, trigger, event, offset, audience, next run; daily command) |
@@ -728,7 +728,7 @@ drafted on confirm / extend / terminate and on exit start / completion, the 360 
 
 ### 23.7.3 Shared letters (`/app/processes/search/sharedLetter/search`, `sharedletter_1072`; "Share letters/ documents" → `app-publish-letter-search`; register `app-shared-letter-card`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Share letters/ documents": Letter type · `letterTypeId` (Appointment, Confirmation, Salary, Transfer, Form 16, Other, Medical insurance E-cards, Virtual ID cards, Contract, Employee details document), Letter name · `letterName` | Publish ready-made files (made outside) to many employees | Documents uploaded one employee at a time (Documents tab); Form 16 has its own upload (My tax certificates) | PARTIAL → built (WO-14: "Share documents" wizard: document type (active, employee-visible) and title, optional message) | WO-14: "Share documents in bulk" (document type, title) |
 | 2 | Step 1 DOWNLOAD the sheet (employee code + file name, "Do not add extension") | Map files to employees | — | MISSING → built (WO-14: "Sheet template" CSV: Employee code, File name (with or without extension)) | WO-14: template sheet (employee code, file name) |
@@ -742,7 +742,7 @@ drafted on confirm / extend / terminate and on exit start / completion, the 360 
 
 ### 23.7.4 Shared letters by employee (`/app/processes/search/publishedLetterdocument/search`, `publishedlettersdocuments_2203`; `app-published-letter-document`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register: one card per employee and published letter / document — "Letter type :", "Published on :", "Published By :" | What each employee received | Employee documents per employee (Documents tab); issued letters in Letters | PARTIAL → built (WO-14: Published documents list: one row per employee and shared document (type, title, file, published on / by, status, share)) | WO-14: "Published to employees" list (documents of company category + issued letters; filters type, published by, date) |
 | 2 | Filters Letter type, Published By, Publish date, Created by | Narrow | — (per employee only) | MISSING → built (WO-14: filters document type, published by, published-on range, status, share, WO-2 codes / organisation, employee search) | WO-14 |
@@ -758,7 +758,7 @@ cards with e-mail, mobile, ⋮ and the user type; "IMPORTS", "Add business partn
 (user types) and `External/Employee/search` (salutation, code, names, gender, nationality, mobile, DOB, user type,
 reference, personal / official e-mail, vendor).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of business partners; card: avatar, e-mail, mobile, user type, ⋮ | Who outside the workforce has access | Users without an employee record exist (Users list: name, e-mail, roles, status); organisation contacts (CA-2) have no login | PARTIAL → built (WO-15: Business partners register — name, e-mail, mobile, type, vendor, sign-in, status; table or cards; ⋮ Edit, Invite, Disable / Enable login, Open sign-in; partners are users of kind `partner`) | WO-15 (gap register IP-04): "Business partners" = users of kind `partner` with a profile; owner decision D-WO2 on what partners may see |
 | 2 | Filters User type, Status | Narrow | Users filters (status, role) | PARTIAL → built (WO-15: filters type, status, sign-in, vendor; search; preset and saved views) | WO-15 |
@@ -775,7 +775,7 @@ reference, personal / official e-mail, vendor).
 
 ## 23.9 HR Desk actions — Action → Workforce [5] and the Workforce global actions (`globalAction`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "All action" (`allaction_252`) — the Actions tab of HR Desk listing every action the role may run | One place to start any HR action | Command Center / global search actions and quick actions per role | HAVE → built (AC-1: the Actions panel — top-bar "Actions" and /admin/actions: every HR action by module, search, recent and pinned actions; recruitment out) | — |
 | 2 | Add employee (`profile_50`; right "Add employee") | Create an employee | Employees → "Hire employee" | HAVE | §23.2.3 |
@@ -798,7 +798,7 @@ reference, personal / official e-mail, vendor).
 | 19 | Resignation request (`resignation_91`; right "Request on behalf") | Resign on behalf | "Initiate exit"; fields in matrix 20 §20.1.2 | PARTIAL → built (AC-2: in part: the resignation request type names "Initiate exit" (`exit.manage`, exit cases `?action=initiate`, type resignation) as its on-behalf form for "Raise for someone" and the Actions launcher; the form's fields stay RQ-6) | RQ-6 |
 | 20 | Share letters/ documents (`publishletters_700`) | Bulk share | §23.7.3 | MISSING → built (WO-14: "Share documents" (?action=shareDocuments on Shared documents) and "Share letters" (Letters ready to issue → Generate & publish)) | WO-14 |
 | 21 | Add business partner (`addexternal_1069`; right "Add") | Create a partner | §23.8 | PARTIAL → built (WO-15: Lifecycle desk → Business partners → "Add business partner", `BusinessPartnerResource` `?action=create`) | WO-15 |
-| 22 | Product enhancement request / Feature request (`featurerequestcreate_1010`; `app-feature-request`: Modules, Process, challenges you face, how you manage today, ideal solution, "don't have feature"; `app-product-enhancement-wizard`, `app-product-map` roadmap) | Ask the vendor for a feature | — | N-A → built (AC-3: owner asked for it 2026-10-31 — Platform → Product ideas: "Suggest an improvement" wizard (module, process, new feature / improvement, challenge, today's workaround, ideal solution, impact, files; `?action=create`), the organisation's ideas with status and Markedge's response, the sender told on each change; operators' Platform → Product ideas across organisations with Change status + response, audited on both chains; `product.feedback`) | Vendor product feedback (PeopleOS takes product feedback outside the tenant workspace); AC-3 built it in the workspace at the owner's request. Not built: HROne's paid fast-track request and a published roadmap of Markedge's own features |
+| 22 | Product enhancement request / Feature request (`featurerequestcreate_1010`; `app-feature-request`: Modules, Process, challenges you face, how you manage today, ideal solution, "don't have feature"; `app-product-enhancement-wizard`, `app-product-map` roadmap) | Ask the vendor for a feature | — | N-A → built (AC-3: owner asked for it 2026-10-31 — Platform → Product ideas: "Suggest an improvement" wizard (module, process, new feature / improvement, challenge, today's workaround, ideal solution, impact, files; `?action=create`), the organisation's ideas with status and Markedge's response, the sender told on each change; operators' Platform → Product ideas across organisations with Change status + response, audited on both chains; `product.feedback`) | Vendor product feedback (HumIQ takes product feedback outside the tenant workspace); AC-3 built it in the workspace at the owner's request. Not built: HROne's paid fast-track request and a published roadmap of Markedge's own features |
 
 ---
 
@@ -806,12 +806,12 @@ reference, personal / official e-mail, vendor).
 
 ### 23.10.0 Import wizard, logs and approval (`app-import-dashboard` → `app-new-do-imports` steps 1–4, `app-new-recent-import`, `app-recent-imports`, `app-use-import`, `app-import-approval*`)
 
-PeopleOS uploads: Employee import (`EmployeeImportResource`: modes add / update / both, template download, format
+HumIQ uploads: Employee import (`EmployeeImportResource`: modes add / update / both, template download, format
 guide, column mapping, validation with per-row errors, approve, run, result file) and Bank details upload, both on the
 staged pipeline with P2 governance and Recent uploads. The employee import / export is a platform-controlled feature
 (`employee.import_export`, off until Markedge enables it for the organisation).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Stepper "Select Process → Import intent → Prepare your data → Review & fix" | Guided import | Upload → inspect → map → validate → approve → run on each upload screen | HAVE | — |
 | 2 | Step 1: "All modules" picker, search, "Recent", "No imports", "No access — Currently you don't have access to this feature" | Pick an import type the role may use | Each upload has its own screen and permission; Recent uploads lists types the viewer may work on | PARTIAL | WO-17: one "New upload" picker over `ImportTypes` (module, search, recent) |
@@ -831,7 +831,7 @@ staged pipeline with P2 governance and Recent uploads. The employee import / exp
 
 ### 23.10.1 Imports → Workforce [20]
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Employee | Add / update employees | Employee import (27 fields: names, DOB, gender, marital status, nationality, personal e-mail / phone, code, joining / probation dates, work e-mail / phone, external reference, company and position dimension codes, manager code) | HAVE | Feature `employee.import_export` must be on |
 | 2 | Employee (advance) | Employees with more fields *(inferred: statutory, managers, settings)* | — (blood group, salutation, functional manager, statutory numbers not importable) | PARTIAL | WO-17: extra columns (blood group, functional manager code, HRBP code, statutory numbers through `ChangeStatutoryIdentityAction`, custom fields) |
@@ -856,7 +856,7 @@ staged pipeline with P2 governance and Recent uploads. The employee import / exp
 
 ### 23.10.2 Imports → Core [18]
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Departments | Department master | Created on screen; not importable | MISSING | SV-9 organisation master imports (setup matrix 13) = WO-18 |
 | 2 | Sub departments | Sub-departments | Departments with a parent (CA-2); not importable | MISSING | WO-18 (parent department code column) |
@@ -879,9 +879,9 @@ staged pipeline with P2 governance and Recent uploads. The employee import / exp
 
 ### 23.10.3 Imports → Integration [13] (journal voucher mappings)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
-| 1 | JV company / business unit / department / sub department / designation / grade / level / region / branch / sub branch mapping (10 imports) | GL / ERP codes per organisation unit, in bulk | Integration systems → mappings (dimension value ↔ external value per system, `IntegrationMappings`), entered one by one; no journal voucher yet | PARTIAL | SV-27 journal vouchers (setup matrix 13) + WO-18 mapping upload (system, dimension, PeopleOS code, external value) |
+| 1 | JV company / business unit / department / sub department / designation / grade / level / region / branch / sub branch mapping (10 imports) | GL / ERP codes per organisation unit, in bulk | Integration systems → mappings (dimension value ↔ external value per system, `IntegrationMappings`), entered one by one; no journal voucher yet | PARTIAL | SV-27 journal vouchers (setup matrix 13) + WO-18 mapping upload (system, dimension, HumIQ code, external value) |
 | 2 | JV employee mapping | ERP / vendor code and GL codes per employee | External references per employee (`ExternalReferences`) | PARTIAL | WO-18 upload into external references (setup matrix 01 §6.7) |
 | 3 | JV cost distribution mapping | Split an employee's cost across units by % | — | MISSING | SV-27 (`employee_cost_allocations`) |
 | 4 | JV dimension mapping | GL codes per custom dimension | Mappings support any registered dimension | PARTIAL | SV-27 / WO-18 |
@@ -891,11 +891,11 @@ staged pipeline with P2 governance and Recent uploads. The employee import / exp
 ## 23.11 Inbox Insights → Workforce [32]
 
 The Inbox Insights page (organisation-wide open-task counts by type, overdue / all pending / relieved owners, reminders,
-bulk archive) is rated in matrix 21 §21.3 (AN-30, MISSING). Each row here rates whether PeopleOS has the **task kind**
+bulk archive) is rated in matrix 21 §21.3 (AN-30, MISSING). Each row here rates whether HumIQ has the **task kind**
 that AN-30 would count: HAVE = the kind exists and is listed somewhere for its owners; PARTIAL = it exists only in part
 or only on its own screen (not as a task); MISSING = no such task.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Profile | Profile changes awaiting approval | Profile-change service requests (address, bank, PAN / UAN, emergency contact, family member) | PARTIAL | MS-3 change requests, then AN-30 counts them |
 | 2 | Contract approval | Contracts awaiting approval | — | MISSING | WO-5 |
@@ -906,7 +906,7 @@ or only on its own screen (not as a task); MISSING = no such task.
 | 7 | Termination letter | As row 5 | As row 5 | PARTIAL → built (WO-13: as row 5 (type termination)) | WO-13 |
 | 8 | Resignation | Resignations to accept | Workflow tasks when a resignation workflow exists; otherwise none | PARTIAL | WF-02 / RQ-6 |
 | 9 | Exit interview | Interviews to give | Feedback requests (exit interview by employee / manager / HR) in My tasks | HAVE | — |
-| 10 | Clearance task | Clearance tasks to do | Clearance stages for their owner user / role (`exit.clear`) on the exit case; not in My tasks | PARTIAL → built (WO-11: ClearanceTaskSource behind exit.clearance.my_tasks (off)) | WO-11: clearance stages as a task source (`peopleos.experience.task_sources`) |
+| 10 | Clearance task | Clearance tasks to do | Clearance stages for their owner user / role (`exit.clear`) on the exit case; not in My tasks | PARTIAL → built (WO-11: ClearanceTaskSource behind exit.clearance.my_tasks (off)) | WO-11: clearance stages as a task source (`humiq.experience.task_sources`) |
 | 11 | Final clearance | Final clearances to complete | Exits ready to complete (no task) | PARTIAL → built (WO-11: exits ready to complete as HR tasks (same switch)) | WO-11 |
 | 12 | Relieving letter | As row 5 | As row 5 (policy letter on completion) | PARTIAL → built (WO-13: as row 5 (type relieving)) | WO-13 |
 | 13 | Resignation acceptance letter | As row 5 | — (no acceptance letter) | MISSING → built (WO-13: as row 5 (type resignation_acceptance; exit policy letter_on_acceptance)) | WO-13 |
@@ -934,7 +934,7 @@ or only on its own screen (not as a task); MISSING = no such task.
 
 ## 23.12 Analytics → Workforce [7] and Team → Analytics → Workforce [1]
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Active headcount | Current headcount widget | Metric `headcount` (Workforce metrics, dashboards, People analytics) | HAVE | — |
 | 2 | Gender ratio | Gender split | Template `gender_diversity` (pie); metric `women_share` | HAVE | — |
@@ -949,7 +949,7 @@ or only on its own screen (not as a task); MISSING = no such task.
 
 ## 23.13 Reports — HR Desk → Reports → Workforce [51], the Workforce panel "Reports" page and Team → Reports → Workforce [14]
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | HR Desk → Reports → Workforce [51] (Business partners report … EKYC overall status) | The Workforce report catalogue | All 51 rated one by one in matrix 21 §21.2.2 "Workforce (51)": 17 HAVE / 29 PARTIAL / 5 MISSING. Name differences: the tree's "Headcount by branch" = matrix 21 #20 "Headcount by sub branch"; "Employees other details" = #15 "Employee other detail"; "EKYC overall status" = #13 "Employee eKYC Summary"; "Welcome note report" = #47 "Welcome note". Corrections from this matrix: #34–#35 (pre / post transfer checklists) are MISSING in code (no transfer tasks) | PARTIAL | AN-29 / AN-30 (matrix 21) + WO-19 |
 | 2 | Workforce panel "Reports" page (`openReports`): categories Favourite, All, New Hire, Employee, Confirmation, Transfer, Separation, Business partner, History; search; each report card with name, format (.xlsx), description, Download, Open; counts per process (`report/Count/Process`) | Browse and run the module's reports | Report library: categories, search, templates with descriptions, run, export CSV, schedules | PARTIAL | Spreadsheet output (.xlsx) → matrix 21 AN-* output package; "History" = download history (matrix 20 §20.4) |
@@ -962,7 +962,7 @@ or only on its own screen (not as a task); MISSING = no such task.
 Team actions per member are rated item by item in matrix 20 §20.3.1–20.3.2; the Workforce ones are repeated here
 because they reach workforce processes.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Team → People → People (View) | The manager's team list | My team (direct reports, today's status) | PARTIAL | RQ-11 (indirect / functional teams) |
 | 2 | Team → People → Action → Workforce: Resignation (on behalf of a member) | Manager resigns a member on their behalf *(inferred: e.g. absconding or a verbal resignation)* | Only HR initiates exits (`exit.manage`) | MISSING | RQ-11: manager "Raise resignation for a member" through `Exits::initiate` with `by_manager` (needs the setting `exit.manager_may_initiate`, default off) |
@@ -1032,7 +1032,7 @@ Imports 57 (10 / 14 / 30 / 3).
 
 1. **No bulk work on any workforce register** (§23.1 #12–14, §23.2.2 #5–11, §23.3.2 #5, §23.3.3 #4–5, §23.4 #8,
    §23.6.3 #2, §23.6.4 #2): HROne's registers are built for "filter, select, act" (initiate onboarding / pre-boarding /
-   clearance / final clearance / BGV / separation, confirm, mail), with a typed-count guard; PeopleOS acts one record at a
+   clearance / final clearance / BGV / separation, confirm, mail), with a typed-count guard; HumIQ acts one record at a
    time from the Employee 360 or the case.
 2. **Letter lifecycle** (§23.7.1–23.7.2, §23.11 #5–16): one letter per generation, one signatory, no bulk generate or
    bulk download, no revoke / unpublish or supersede, no e-mail with the letter, no acknowledgement, no scheduled or
@@ -1090,19 +1090,19 @@ vendor-dependent BGV / e-KYC / CCRV / bank and EPFO verification (CA-15, externa
 ## Build packages (ordered)
 
 Prefix **WO-**. Every package is additive and keeps today's defaults; bulk actions call the existing services per
-record (authorised and audited one by one); new settings in `config/peopleos_setup.php`, new permissions in
-`config/peopleos.php` then `php artisan peopleos:sync-permissions`.
+record (authorised and audited one by one); new settings in `config/humiq_setup.php`, new permissions in
+`config/humiq.php` then `php artisan humiq:sync-permissions`.
 
 | # | Package | Scope (rows it closes) | Files likely touched | Depends on | Size (S/M/L) |
 |---|---|---|---|---|---|
 | 1 | **WO-1 Workforce desk and bulk-action framework** → built (2026-10-29; `docs/architecture/hrone-parity.md` "WO-1 / WO-2") — journey-ordered navigation over the existing registers, per-register "Report" link, saved views (per user, per register), card view and card fields on Employees, bulk actions on "selected" or "all matching the filters" with typed-count confirmation over 25 records, queued run with a result summary | §23.1 #1–2, 9–14; bulk rows §23.2.2 #5–8, §23.3.2 #5, §23.3.3 #4, §23.4 #8, §23.6.3 #2, §23.6.4 #2 | `app/Filament/Support/Pages/PeopleListRecords.php`, new `app/Filament/Support/BulkRecordActions.php` + job, `ExperiencePreferences` (saved views), `ModuleCatalogue` / `ExperienceNavigation`, `EmployeesTable.php` | — | L |
 | 2 | **WO-2 Shared employee search and filters; Employees register depth** → built (2026-10-29; same section) — search by code / names / e-mail / designation, pasted employee-code list, organisation filter group, date ranges (joining, created, request), "exclude pending resignation", BGV filter; 360 actions Rehire / reactivate, Send e-mail, printable profile, Activity tab | §23.1 #3, 5–8; §23.2.1 #7–8; §23.2.2 #2, 4, 17–18; §23.3.2 #3; §23.4 #3; §23.6.1 #2 | new `app/Filament/Support/EmployeeFilters.php`, `EmployeesTable.php`, `ViewEmployee.php`, `RehireEmployeeAction`, notification deliveries query | WO-1 | M |
-| 3 | **WO-13 Letter registers and lifecycle** → built (2026-10-30; `docs/architecture/hrone-parity.md` "WO-13"; e-sign rows wait for SV-17 behind the `LetterSignatureProvider` seam; contract letters drafted from contracts wait for WO-5) — per-type presets, process column, filters; bulk generate (policy template or chosen), bulk download (zip); up to four signatories; revoke and supersede (D-WO5, D-WO6); e-mail the letter (attachment, CC / BCC); compliance warnings on salary letters; new types (probation extension, termination, contract, transfer intimation, resignation acceptance) with policy hooks (`letter_on_acceptance`, transfer letters); letter schedules (one-time later, event-based ± days, audiences, saved, schedule list) | §23.7.1 #1–3, 5–6, 8, 11–12, 14, 16, 22–27; §23.7.2 #2–5, 7–8, 11–12; §23.11 #5–7, 12–16 | `app/Domain/Letters/{Services/Letters.php, Models/Letter.php, Support/PolicyLetters.php}`, new `LetterSchedule` model + `LetterSchedules` service + daily command, `LetterResource`, `config/peopleos.php` (`letters.types`, `letters.statuses`), policy types `exit` / `transfer` / `confirmation` | WO-1; e-sign rows wait for SV-17 | L |
+| 3 | **WO-13 Letter registers and lifecycle** → built (2026-10-30; `docs/architecture/hrone-parity.md` "WO-13"; e-sign rows wait for SV-17 behind the `LetterSignatureProvider` seam; contract letters drafted from contracts wait for WO-5) — per-type presets, process column, filters; bulk generate (policy template or chosen), bulk download (zip); up to four signatories; revoke and supersede (D-WO5, D-WO6); e-mail the letter (attachment, CC / BCC); compliance warnings on salary letters; new types (probation extension, termination, contract, transfer intimation, resignation acceptance) with policy hooks (`letter_on_acceptance`, transfer letters); letter schedules (one-time later, event-based ± days, audiences, saved, schedule list) | §23.7.1 #1–3, 5–6, 8, 11–12, 14, 16, 22–27; §23.7.2 #2–5, 7–8, 11–12; §23.11 #5–7, 12–16 | `app/Domain/Letters/{Services/Letters.php, Models/Letter.php, Support/PolicyLetters.php}`, new `LetterSchedule` model + `LetterSchedules` service + daily command, `LetterResource`, `config/humiq.php` (`letters.types`, `letters.statuses`), policy types `exit` / `transfer` / `confirmation` | WO-1; e-sign rows wait for SV-17 | L |
 | 4 | **WO-11 Separation desk** → built (2026-10-30; `docs/architecture/hrone-parity.md` "WO-11 Separation desk"; every switch off by default; bulk change manager stays WO-16, checklist task depth SV-23, approval-level reports AN-30) — accept / reject without a workflow (setting `exit.resignation.requires_acceptance`), approver reason, change last working day, notice relaxation days and notice-shortfall settlement line (rule from the exit policy), rehire-eligibility action, withdrawal requests with approval (D-WO8), clearance register, stage dates, evidence file, P4 delegation, withdrawn exits mark stages n.a., roles / reportees hand-over step (D-WO10), relieving review panel, clearance stages as a task source | §23.6.1 #6–11, 14, 17–18; §23.6.2 #1, 3–4; §23.6.3 #1, 4, 7, 9, 11–13; §23.6.4 #1; §23.2.2 #6–7, 20; §23.11 #10–11, 17 | `app/Domain/Exit/{Services/Exits.php, Services/FinalSettlements.php, Models/ExitCase.php, Models/ExitClearance.php, Listeners/ResignationWorkflowBridge.php}`, new `ExitWithdrawalRequest`, new `ClearanceTaskSource`, `ExitActions.php`, `ExitCaseResource`, exit policy type fields | WO-1, WO-16 | L |
 | 5 | **WO-16 Bulk change manager and bulk invitations** → built (2026-10-30; `docs/architecture/hrone-parity.md` "WO-16 Bulk change manager and bulk invitations"; no migration, no new permission, nothing changes until someone runs a wizard) — pick a manager's reporting / functional team or any employees, new manager, effective date, optional re-assignment of their open workflow tasks; invite employees without a login (create user from work e-mail, link, invitation), reset links for existing users, CC, batch delivery view | §23.9 #4–5, 7–8, 10, 14, 17; §23.6.3 #13 | `ChangeManagerAction`, `WorkflowEngine::reassign`, new `BulkInvitations` service, `UserInvitations`, `PasswordResets`, Employees / Users list actions | WO-1 | M |
 | 6 | **WO-3 Hire wizard depth** → built (2026-10-31; `docs/architecture/hrone-parity.md` "WO-3 Hire wizard depth"; migration `2027_01_01_200001` (PAN / Aadhaar lookup hashes); no new permission; every new part optional, the sign-in unticked) — optional statutory step (PAN / Aadhaar reference), returning-employee match on PAN / Aadhaar with past exit and rehire eligibility, starting state for historic loads, position seat, functional manager / HRBP, optional section steps (address, family, bank, previous employment, custom fields), "create a login and invite", completion panel | §23.2.3 #7–8, 12, 15–18, 22 (#2, #6, #9 with MS-4) | `Pages/CreateEmployee.php`, `HireEmployeeAction`, `PersonMatcher`, `ChangeStatutoryIdentityAction`, `UserInvitations` | MS-4 (matrix 22) for prefix / device id / ISD | M |
-| 7 | **WO-4 Upcoming joiners** → built (2026-10-31; `docs/architecture/hrone-parity.md` "WO-4 Upcoming joiners"; migration `2027_01_07_200001`; no new permission; both switches off; the joiner's own profile filling waits for D-WO11) — register (expected joining, days to join, onboarding progress, BGV, documents pending), change expected joining date (reschedules onboarding), not-joining outcome (D-WO1), joining-day task to HR, "download all documents", profile-completion mail; joiner-filled sections with review / send-back after D-WO11 | §23.3.1 #1, 8–9, 11, 13–14, 16 (+ #7, 10, 12 after D-WO11); §23.11 #18 | `EmployeeResource` preset or new `UpcomingJoiners` page, `LifecycleEngine` + `peopleos.lifecycle.transitions`, `Onboarding::cancel`, notification template `employee.profile_completion_requested` | D-WO1, D-WO11 | M |
-| 8 | **WO-8 Onboarding desk** — pre-joining task register (filters phase / owner / status / joining date), links and videos on items, cancel plan, welcome-note item (manager: message, things to know / avoid, comments, links; buddy and ad-hoc buddy tasks; joiner view; register and dataset), profile-completion register and `ProfileCompletion` service, induction plan fields (window, expected standards, outcomes), `one_on_one` item, optional induction approval (`induction.planned`), manager-initiated induction, extend induction, latest one-on-one in the evaluation | §23.3.3 #1–3, 5; §23.3.4 #1–3, 5, 7–8; §23.3.5 #1, 3–4; §23.3.6 #1–4, 6, 9; §23.3.7 #1, 3–5; §23.2.6 #9; §23.11 #23–24, 27, 29, 32 | `app/Domain/Onboarding/{Services/Onboarding.php, Models/OnboardingPlan.php, Models/OnboardingTemplateItem.php}`, new `WelcomeNote` model, new `ProfileCompletion` service, `OnboardingPlanResource`, new task register page, `config/peopleos.php` (`onboarding.item_types`) | WO-1; MS-3 (matrix 22) for joiner-filled sections | L |
+| 7 | **WO-4 Upcoming joiners** → built (2026-10-31; `docs/architecture/hrone-parity.md` "WO-4 Upcoming joiners"; migration `2027_01_07_200001`; no new permission; both switches off; the joiner's own profile filling waits for D-WO11) — register (expected joining, days to join, onboarding progress, BGV, documents pending), change expected joining date (reschedules onboarding), not-joining outcome (D-WO1), joining-day task to HR, "download all documents", profile-completion mail; joiner-filled sections with review / send-back after D-WO11 | §23.3.1 #1, 8–9, 11, 13–14, 16 (+ #7, 10, 12 after D-WO11); §23.11 #18 | `EmployeeResource` preset or new `UpcomingJoiners` page, `LifecycleEngine` + `humiq.lifecycle.transitions`, `Onboarding::cancel`, notification template `employee.profile_completion_requested` | D-WO1, D-WO11 | M |
+| 8 | **WO-8 Onboarding desk** — pre-joining task register (filters phase / owner / status / joining date), links and videos on items, cancel plan, welcome-note item (manager: message, things to know / avoid, comments, links; buddy and ad-hoc buddy tasks; joiner view; register and dataset), profile-completion register and `ProfileCompletion` service, induction plan fields (window, expected standards, outcomes), `one_on_one` item, optional induction approval (`induction.planned`), manager-initiated induction, extend induction, latest one-on-one in the evaluation | §23.3.3 #1–3, 5; §23.3.4 #1–3, 5, 7–8; §23.3.5 #1, 3–4; §23.3.6 #1–4, 6, 9; §23.3.7 #1, 3–5; §23.2.6 #9; §23.11 #23–24, 27, 29, 32 | `app/Domain/Onboarding/{Services/Onboarding.php, Models/OnboardingPlan.php, Models/OnboardingTemplateItem.php}`, new `WelcomeNote` model, new `ProfileCompletion` service, `OnboardingPlanResource`, new task register page, `config/humiq.php` (`onboarding.item_types`) | WO-1; MS-3 (matrix 22) for joiner-filled sections | L |
 | 9 | **WO-10 Transfer desk** — request filters by dates, functional manager and attachment on requests, approver-set effective date (within policy days), flags for goal review / salary revision / geo-location end-dating (D-WO9), company-change warning, pre- and post-transfer checklists as onboarding templates of kinds `pre_transfer` / `post_transfer` (tasks, inbox, dataset) | §23.5.1 #2, 5, 8; §23.5.2 #1–2, 5–7, 10, 12; §23.5.3 #1–5; §23.11 #26, 30–31; §23.2.3 #20 | `app/Domain/Employment/{Services/TransferRequests.php, Models/TransferRequest.php, Actions/TransferEmployeeAction.php}`, `TransferRequestResource`, `Onboarding` (kinds), transfer policy type fields | WO-8 (task mechanics); SV-6 | M |
 | 10 | **WO-17 Workforce uploads** — upload-type picker, column choice for update templates, .xlsx and organisation date format, online grid / fix online; new types: employee (advance) columns, addresses, family (children, dependants, parents / spouse, nominees), work experience, education, previous employment, custom fields, skills, new hires preset, employee-code change; later settings, vendors, contracts, health insurance | §23.10.0 #2, 5, 7–9; §23.10.1 #2–11, 13–20; §23.10.2 #16 | `app/Domain/Employment/Imports/{RowImportTypes.php, ImportTypes.php}`, new `*Imports` services, `RecentUploads` | P2 (done); WO-5 / WO-6 / WO-15 / WF-10 for their types; spreadsheet-library decision (matrix 21) | L |
 | 11 | **WO-18 Organisation master and mapping uploads** (= setup SV-9 + the mapping part of SV-27) — departments (with parent), designations, designation skills, business units, locations, grades, levels, skills, dimensions; integration mappings and employee external references | §23.10.2 #1–12, 14–15, 18; §23.10.3 #1–2, 4 | `RowImportTypes` (area core), new master import services, `IntegrationMappings`, `ExternalReferences` | SV-9; CA-7 for geography | M |

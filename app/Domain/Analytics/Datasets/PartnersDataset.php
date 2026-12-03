@@ -56,7 +56,7 @@ class PartnersDataset extends Dataset
             'official_email' => ['label' => 'Official e-mail', 'type' => 'string', 'value' => fn (BusinessPartner $p) => $p->official_email],
             'personal_email' => ['label' => 'Personal e-mail', 'type' => 'string', 'value' => fn (BusinessPartner $p) => $p->personal_email],
             'mobile' => ['label' => 'Mobile', 'type' => 'string', 'value' => fn (BusinessPartner $p) => $p->mobileDisplay()],
-            'gender' => ['label' => 'Gender', 'type' => 'string', 'value' => fn (BusinessPartner $p) => $p->gender === null ? null : (config('peopleos.people.genders')[$p->gender] ?? $p->gender)],
+            'gender' => ['label' => 'Gender', 'type' => 'string', 'value' => fn (BusinessPartner $p) => $p->gender === null ? null : (config('humiq.people.genders')[$p->gender] ?? $p->gender)],
             'nationality' => ['label' => 'Nationality', 'type' => 'string', 'value' => fn (BusinessPartner $p) => $p->nationality],
             'date_of_birth' => ['label' => 'Date of birth', 'type' => 'date', 'sensitive' => true, 'value' => fn (BusinessPartner $p) => $p->date_of_birth],
             'sign_in' => ['label' => 'Sign-in', 'type' => 'string', 'value' => fn (BusinessPartner $p) => BusinessPartner::SIGN_IN[$p->signInState()]],

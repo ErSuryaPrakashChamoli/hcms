@@ -1,4 +1,4 @@
-// PeopleOS visual regression references (Experience Transformation §52).
+// HumIQ visual regression references (Experience Transformation §52).
 //
 // Usage (against a disposable showcase database, never production data):
 //   DB_DATABASE=hcm_ux_showcase php artisan migrate --force

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CriticalPositions;
 
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Designation;
 use App\Domain\Succession\Models\CriticalPosition;
 use App\Domain\Succession\Models\CriticalPositionAssessment;
@@ -46,11 +47,11 @@ class CriticalPositionResource extends Resource
     public static function assessmentFields(): array
     {
         return [
-            Select::make('criticality')->options(config('peopleos.talent.criticality_levels'))->required(),
-            Select::make('business_impact')->label('Business impact')->options(config('peopleos.talent.impact_levels'))->required(),
-            Select::make('scarcity')->label('Talent scarcity')->options(config('peopleos.talent.impact_levels'))->required(),
-            Select::make('replacement_difficulty')->label('Replacement difficulty')->options(config('peopleos.talent.impact_levels'))->required(),
-            Select::make('operational_dependency')->label('Operational dependency')->options(config('peopleos.talent.impact_levels'))->required(),
+            Select::make('criticality')->options(config('humiq.talent.criticality_levels'))->required(),
+            Select::make('business_impact')->label('Business impact')->options(config('humiq.talent.impact_levels'))->required(),
+            Select::make('scarcity')->label('Talent scarcity')->options(config('humiq.talent.impact_levels'))->required(),
+            Select::make('replacement_difficulty')->label('Replacement difficulty')->options(config('humiq.talent.impact_levels'))->required(),
+            Select::make('operational_dependency')->label('Operational dependency')->options(config('humiq.talent.impact_levels'))->required(),
             Textarea::make('reason')->label('Reason')->required()->maxLength(1000),
         ];
     }
@@ -80,7 +81,7 @@ class CriticalPositionResource extends Resource
             ->columns([
                 TextColumn::make('title')->searchable()->wrap(),
                 TextColumn::make('designation.name')->label('Role'),
-                TextColumn::make('currentAssessment.criticality')->label('Criticality')->badge()->formatStateUsing(fn (?string $state) => config("peopleos.talent.criticality_levels.{$state}", $state))
+                TextColumn::make('currentAssessment.criticality')->label('Criticality')->badge()->formatStateUsing(fn (?string $state) => config("humiq.talent.criticality_levels.{$state}", $state))
                     ->color(fn (?string $state) => match ($state) {
                         'critical' => 'danger', 'high' => 'warning', default => 'gray'
                     }),
@@ -106,7 +107,7 @@ class CriticalPositionResource extends Resource
                 Action::make('plan')->label('Create succession plan')->icon(Heroicon::OutlinedUserGroup)->color('primary')
                     ->visible(fn (CriticalPosition $record) => $record->status === 'active' && $record->open_plans === 0 && auth()->user()->can('succession.manage'))
                     ->schema([
-                        Select::make('vacancy_risk')->label('Vacancy risk (recorded judgement)')->options(config('peopleos.talent.vacancy_risk_levels')),
+                        Select::make('vacancy_risk')->label('Vacancy risk (recorded judgement)')->options(config('humiq.talent.vacancy_risk_levels')),
                         DatePicker::make('review_date')->native(false),
                         Textarea::make('confidential_notes')->label('Confidential notes')->rows(2),
                     ])
@@ -116,7 +117,7 @@ class CriticalPositionResource extends Resource
                     ->schema([Textarea::make('reason')->required()->maxLength(500)])
                     ->action(fn (CriticalPosition $record, array $data) => TalentActions::run(fn () => app(CriticalPositions::class)->retire($record, $data['reason'], auth()->user()), 'Critical position retired')),
             ])
-            ->emptyStateHeading('No critical positions')->emptyStateDescription('People with succession.manage designate roles as critical and record why.');
+            ->emptyStateHeading('No critical positions')->emptyStateDescription(('People with '.PermissionName::phrase('succession.manage').' designate roles as critical and record why.'));
     }
 
     public static function getPages(): array

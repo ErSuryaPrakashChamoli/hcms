@@ -9,6 +9,7 @@ use App\Domain\Identity\Services\MultiFactor;
 use App\Domain\Identity\Services\PasswordHistory;
 use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Domain\Platform\Models\Tenant;
+use App\Domain\Platform\Support\DemoOrganisation;
 use App\Domain\Website\Support\WebsiteAccess;
 use App\Support\Tenancy\TenantContext;
 use Database\Factories\UserFactory;
@@ -34,6 +35,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -79,6 +81,15 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     protected static function booted(): void
     {
         static::saving(function (self $user): void {
+            // The demo organisation's shared sign-ins keep their password, address and authenticator (removing an
+            // authenticator, an administrator's recovery path, stays possible; so does the sign-in's re-hash of a password
+            // stored under older hashing settings): DemoOrganisation.
+            $rehash = $user->isDirty('password') && Hash::needsRehash((string) $user->getRawOriginal('password'));
+            if ($user->exists && (($user->isDirty('password') && ! $rehash) || $user->isDirty('email')
+                || ($user->isDirty('app_authentication_secret') && filled($user->getAttributes()['app_authentication_secret'] ?? null))
+                || ($user->isDirty('app_authentication_recovery_codes') && filled($user->getAttributes()['app_authentication_recovery_codes'] ?? null)))) {
+                DemoOrganisation::assertAccountChangeAllowed($user);
+            }
             $user->passwordSaved = $user->isDirty('password');
             if ($user->isDirty('password')) {
                 $user->password_changed_at = now();
@@ -99,6 +110,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
                 $user->disabled_by_rule = false;
             }
         });
+        static::deleting(fn (self $user) => DemoOrganisation::assertAccountChangeAllowed($user));
         static::saved(function (self $user): void {
             if ($user->passwordSaved) {
                 $user->passwordSaved = false;
@@ -119,6 +131,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function saveAppAuthenticationSecret(?string $secret): void
     {
         if ($secret !== null) {
+            DemoOrganisation::assertAccountChangeAllowed($this);
             $claimed = static::query()->whereKey($this->getKey())->whereNull('app_authentication_secret')
                 ->update(['app_authentication_secret' => Crypt::encryptString($secret)]);
             if ($claimed === 0) {
@@ -154,7 +167,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         app(MultiFactor::class)->recoveryCodesChanged($this, $before, $codes);
     }
 
-    /** SaaS.2: the verification link goes through the PeopleOS panel's signed route (Filament's notification). */
+    /** SaaS.2: the verification link goes through the HumIQ panel's signed route (Filament's notification). */
     public function sendEmailVerificationNotification(): void
     {
         $notification = app(VerifyEmailNotification::class);
@@ -180,7 +193,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     public function auditExcludedAttributes(): array
     {
-        return ['app_authentication_secret', 'app_authentication_recovery_codes', ...config('peopleos.audit.ignored_attributes', []), 'last_login_at', 'email_verified_at', 'session_epoch'];
+        return ['app_authentication_secret', 'app_authentication_recovery_codes', ...config('humiq.audit.ignored_attributes', []), 'last_login_at', 'email_verified_at', 'session_epoch'];
     }
 
     public function tenant(): BelongsTo
@@ -265,7 +278,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
      * Exact-key permission check. Wildcards are expanded when roles are provisioned, so the
      * stored graph is always concrete.
      *
-     * HROne parity TX-2: a key split out of a broader one (`peopleos.permission_splits`, e.g. attendance.roster out of
+     * HROne parity TX-2: a key split out of a broader one (`humiq.permission_splits`, e.g. attendance.roster out of
      * attendance.manage) is also granted by that broader key, so roles holding only the broader key keep their access.
      */
     public function hasPermission(string $key, ?int $companyId = null): bool
@@ -279,7 +292,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             return true;
         }
         // Dotted keys are read from the parent array, never through config("a.{$key}").
-        $broader = ((array) config('peopleos.permission_splits', []))[$key] ?? null;
+        $broader = ((array) config('humiq.permission_splits', []))[$key] ?? null;
 
         return is_string($broader) && $keys->contains($broader);
     }

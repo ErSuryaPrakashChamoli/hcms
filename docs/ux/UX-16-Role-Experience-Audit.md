@@ -3,7 +3,7 @@
 **Date:** 4 October 2026 · **Branch:** `feature/oct_1_phase_1` · **Starting commit:** `b43efa4` (UX.15 closure complete) · **Scope:** UX.16 role-based experience refinement. Not UX.17–UX.19.
 
 This audit was written before any UX.16 code change. Sources:
-- the UX.15 reports (`PeopleOS-UX-15-Experience-Elevation-Report.md`, `UX-15-Research-and-Audit.md`, `UX-15-Closure-Report.md`, `UX-15-Module-Migration-Plan.md`);
+- the UX.15 reports (`HumIQ-UX-15-Experience-Elevation-Report.md`, `UX-15-Research-and-Audit.md`, `UX-15-Closure-Report.md`, `UX-15-Module-Migration-Plan.md`);
 - a read of the implementation (file references below);
 - 60 "before" screenshots in `docs/ux/ux16/before/`: 30 views × light/dark, one set per role persona, including the command palette.
 
@@ -17,7 +17,7 @@ This audit was written before any UX.16 code change. Sources:
 
 ## 1. How the experience adapts today
 
-**Roles are permission bundles.** The `roles` table is mirrored from `config/peopleos.php` (13 system roles). A user can hold several roles through `role_user`, which has a company pivot. Security is decided by `User::hasPermission`, policies, `AccessScopes` (organisation scope), relationship rules and field gates. The UI does not decide access.
+**Roles are permission bundles.** The `roles` table is mirrored from `config/humiq.php` (13 system roles). A user can hold several roles through `role_user`, which has a company pivot. Security is decided by `User::hasPermission`, policies, `AccessScopes` (organisation scope), relationship rules and field gates. The UI does not decide access.
 
 **Lenses.** `app/Domain/Experience/Services/RoleLens.php` derives seven experience lenses from permissions and reporting relationships, never from role names:
 

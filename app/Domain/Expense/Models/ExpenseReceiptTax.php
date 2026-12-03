@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * HROne setup parity EX-C: the tax a receipt's supplier charged, split by tax head (CGST, SGST …), as printed on the
- * receipt. Recorded, never computed: no rate comes from PeopleOS.
+ * receipt. Recorded, never computed: no rate comes from HumIQ.
  */
 #[Fillable(['tenant_id', 'expense_receipt_id', 'expense_tax_type_id', 'rate', 'amount'])]
 class ExpenseReceiptTax extends Model

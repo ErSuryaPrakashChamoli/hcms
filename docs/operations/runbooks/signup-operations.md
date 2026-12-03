@@ -9,7 +9,7 @@ The first section reads only configuration; nothing on this page changes it.
 
 | Row | Meaning | Where to fix |
 |---|---|---|
-| Public registration switch | `off` until the owner authorises it (D10-1) | Environment: `PEOPLEOS_PUBLIC_SIGNUP_ENABLED` (see `signup-configuration.md`) |
+| Public registration switch | `off` until the owner authorises it (D10-1) | Environment: `HUMIQ_PUBLIC_SIGNUP_ENABLED` (see `signup-configuration.md`) |
 | Offers (`signup.offers`) | Plans, trial days and countries offered | Platform → Commercial policies → Propose change; a second operator approves |
 | `<plan> in <country>` | `available`, or the code that stops it | See the codes in §5 |
 | Terms of Service, Privacy Notice | Version and address the applicant accepts | Commercial policies (`signup.terms`, `signup.privacy_notice`) |
@@ -69,7 +69,7 @@ Nothing from a failed attempt is kept (one transaction), so a retry starts clean
 | `MARKET_NOT_CONFIGURED`, `MARKET_AMBIGUOUS`, `MARKET_CHANGED` | eligibility, failure | No market, more than one market, or a different market for the country | Billing catalogue |
 | `PRICE_NOT_CONFIGURED` | eligibility, failure | No price on sale for the plan in that market | Billing catalogue (maker-checker) |
 | `OVER_PLAN_LIMIT` | eligibility | Intended employees exceed the plan's limit | Reject or cancel; suggest a larger plan |
-| `EMAIL_IN_USE` | eligibility, failure | The address now signs in to PeopleOS (one login per address, D-17) | Reject or cancel; ask for another address |
+| `EMAIL_IN_USE` | eligibility, failure | The address now signs in to HumIQ (one login per address, D-17) | Reject or cancel; ask for another address |
 | `PROVISIONING_ERROR` | failure | Unexpected error; the class and line are in the application log | Retried automatically; see `signup-recovery.md` |
 | `INTERRUPTED` | failure | The set-up stopped before committing (lease passed) | Retried automatically |
 

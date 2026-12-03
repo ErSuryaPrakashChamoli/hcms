@@ -72,9 +72,9 @@ class TeamCareer extends Page
 
             return [
                 'code' => $e->employee_code, 'name' => $e->person?->full_name,
-                'aspirations' => $canCareer && $p?->share_aspirations_with_manager ? ($aspirations[$e->id] ?? collect())->map(fn ($a) => config("peopleos.career.aspiration_terms.{$a->term}").': '.($a->targetDesignation?->name ?? $a->aspiration))->all() : null,
+                'aspirations' => $canCareer && $p?->share_aspirations_with_manager ? ($aspirations[$e->id] ?? collect())->map(fn ($a) => config("humiq.career.aspiration_terms.{$a->term}").': '.($a->targetDesignation?->name ?? $a->aspiration))->all() : null,
                 'goals' => $canCareer && ($p === null || $p->share_goals_with_manager) ? ($goals[$e->id] ?? collect())->pluck('title')->all() : null,
-                'mobility' => $canCareer && $p?->share_mobility_with_manager ? collect($p->mobility ?? [])->filter()->keys()->map(fn ($k) => config("peopleos.career.mobility_options.{$k}", $k))->all() : null,
+                'mobility' => $canCareer && $p?->share_mobility_with_manager ? collect($p->mobility ?? [])->filter()->keys()->map(fn ($k) => config("humiq.career.mobility_options.{$k}", $k))->all() : null,
                 'development' => ($plans[$e->id] ?? collect())->map(fn ($plan) => $plan->title.' ('.($plan->items_count - $plan->open_items_count).'/'.$plan->items_count.')')->all(),
             ];
         })->all();

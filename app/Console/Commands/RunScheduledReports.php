@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 
 class RunScheduledReports extends Command
 {
-    protected $signature = 'peopleos:reports:run-due {--tenant=}';
+    protected $signature = 'humiq:reports:run-due {--tenant=}';
 
     protected $description = 'Run report schedules that are due, store the export and notify recipients; send the shared dashboard views\' notices that are due';
 

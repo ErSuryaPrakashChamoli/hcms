@@ -8,6 +8,7 @@ use App\Domain\Employment\Models\ReportingRelationship;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Notifications\Services\NotificationContext;
 use App\Domain\Workflow\Enums\TaskStatus;
@@ -65,7 +66,7 @@ final class BulkManagerChanges
     public function prepare(array $data, User $actor): array
     {
         if (! $actor->hasPermission('employee.position')) {
-            throw new RuntimeException('Changing managers needs the employee.position permission.');
+            throw new RuntimeException(('Changing managers needs the '.PermissionName::of('employee.position').' permission.'));
         }
         $manager = Employee::query()->find((int) ($data['manager_id'] ?? 0));
         if ($manager === null) {
@@ -78,7 +79,7 @@ final class BulkManagerChanges
             throw new RuntimeException($refusal);
         }
         $type = (string) ($data['type'] ?? 'line');
-        if (! array_key_exists($type, (array) config('peopleos.people.reporting_types', []))) {
+        if (! array_key_exists($type, (array) config('humiq.people.reporting_types', []))) {
             throw new RuntimeException('Choose the relationship that changes.');
         }
         try {
@@ -93,7 +94,7 @@ final class BulkManagerChanges
         $reassign = (bool) ($data['reassign_tasks'] ?? false);
         if ($reassign) {
             if (! $actor->hasPermission('task.reassign')) {
-                throw new RuntimeException('Moving open approvals needs the task.reassign permission.');
+                throw new RuntimeException(('Moving open approvals needs the '.PermissionName::of('task.reassign').' permission.'));
             }
             if (! in_array($type, self::TASK_TYPES, true)) {
                 throw new RuntimeException('Open approvals move only with a line or functional manager change.');

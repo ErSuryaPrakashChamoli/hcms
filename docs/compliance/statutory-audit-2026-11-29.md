@@ -1,6 +1,6 @@
 # Statutory compliance audit — legal baseline and zero-deviation check (29 Nov 2026)
 
-For: the PeopleOS owner deciding whether the statutory rule feature may be committed and released. Two gates, as the
+For: the HumIQ owner deciding whether the statutory rule feature may be committed and released. Two gates, as the
 owner set them: **legal accuracy** (the values are right in law) and **software consistency** (every module uses those
 values and gets the same results). Detailed legal tables with sources: `docs/compliance-research/2026-11-29-baseline-audit/`.
 Changes that need approval: [statutory-remediation-requirements-2026-11-29.md](statutory-remediation-requirements-2026-11-29.md).
@@ -25,7 +25,7 @@ row per parameter, with source URLs, dates and confidence) are in the research f
 
 ### B.1 PF, ESI, gratuity, Labour Code wages ([pf-esi-gratuity-codewages.md](../compliance-research/2026-11-29-baseline-audit/pf-esi-gratuity-codewages.md))
 
-| Area | Parameter | Verified legal value | PeopleOS value | Effective | Official source | Result |
+| Area | Parameter | Verified legal value | HumIQ value | Effective | Official source | Result |
 |---|---|---|---|---|---|---|
 | EPF | employee / employer rate | 12% / 12% | 0.12 / 0.12 | 21 Nov 2025 (S.O. 3582(E)) | EPF Scheme 2026 para 18(2) | Match (10% classes not modelled) |
 | EPF | EPS share | 8.33% (EPFO applies 8.33%, not 8⅓%) | 0.0833 | — | EPS 2026 para 4(1) | Match |
@@ -64,7 +64,7 @@ salaries are right as of 29 Nov 2026 (Odisha's repeal from 1 Apr 2026 confirmed 
 no state introduced PT in 2025–26). Meghalaya levies PT (2022 Amendment Act) but its current rates could not be verified,
 so the pack holds no rule and payroll stops with a missing-rule exception there (fails safe).
 
-| State | Parameter | Verified legal value | PeopleOS value (version payroll uses) | Effective | Official source | Result |
+| State | Parameter | Verified legal value | HumIQ value (version payroll uses) | Effective | Official source | Result |
 |---|---|---|---|---|---|---|
 | **West Bengal** | slabs | **from 1 Oct 2026: up to ₹20,000 nil; ₹30,000 ₹100; ₹50,000 ₹140; ₹1 lakh ₹170; above ₹208** | **v1 (2013 table)**; v2 with the new slabs is *proposed* | 1 Oct 2026 | Notification 1406-F.T. (comtax.wb.gov.in); final 1607-F.T. secondary | **Mismatch (AUD-23)** — High that v1 is stale, Med-High on v2 slabs |
 | **Tamil Nadu** | basis, amounts, months | **half-yearly ₹180 / 425 / 930 / 1,025 / 1,250, deducted with the August and January pay** | **v1: 2018 rates ÷ 6 every month** (also rounds 170.83 / 208.33); v2 = law, *proposed* | Oct 2024 | Greater Chennai Corporation release 04-08-2026 | **Mismatch (AUD-23)** |
@@ -87,7 +87,7 @@ All 22 LWF versions and the 36-state catalogue checked. **Applicability: correct
 payroll LWF are exactly the ones that do (UP, Rajasthan, Bihar and the rest have none; Dadra & Nagar Haveli and Daman &
 Diu only draft rules).
 
-| State | Parameter | Verified legal value | PeopleOS value (version payroll uses) | Effective | Official source | Result |
+| State | Parameter | Verified legal value | HumIQ value (version payroll uses) | Effective | Official source | Result |
 |---|---|---|---|---|---|---|
 | **Haryana** | contribution | **0.2% of wages, at most ₹35; employer twice** (cap indexed each January) | **v1: flat ₹31 / ₹62 a month** (v2–v5 with the rate are *proposed*, unverified) | 1 Jan 2026 (₹35) | Haryana LWB rate table; Haryana Act 18 of 2019 | **Mismatch (AUD-22)** |
 | Haryana | v2 start | 1 Apr 2019 (₹10 / ₹20 flat Apr 2012–Mar 2019, not in the pack) | v2 2020-01-01 | 1 Apr 2019 | as above | Mismatch (history) |
@@ -114,7 +114,7 @@ September 2026 day-split; the s.202 rates as "rates in force" for salary TDS.
 
 - **Storage:** `compliance_rules` — platform-owned versions (jurisdiction, code, state, version, effective_from/to,
   parameters, checksum over identity + dates + payload; never edited or deleted; unique (jurisdiction, code, state,
-  version)). Packs `database/data/compliance/*.php` synced insert-only by `peopleos:compliance:sync`.
+  version)). Packs `database/data/compliance/*.php` synced insert-only by `humiq:compliance:sync`.
 - **Versioning / selection:** `ComplianceRules::resolve($code, $date, $state)` — active, not rejected or superseded,
   effective on the date, latest `effective_from` then highest version (request-scoped cache). Proposed versions are
   never resolved until verified. State switches: `StateLevies` (catalogue + dated `compliance_state_levies`).
@@ -157,7 +157,7 @@ minimum salary); it shows a typical month (April) for PT/LWF.
 | `resources/js/site.js` (CTC) | PF/ESI/PT/LWF/gratuity maths in the browser | Active (necessary client copy) | **Centralised** in `resources/js/statutory-math.js`, parity-tested against PHP; ESI-in-CTC and rounding fixed (AUD-10) |
 | `StatutoryEngine::contributionsOn` / `employerPfOn` | PF/ESI base × rate, second path | Active, same engine | Kept; **proven equal** to `apply()` (AUD-19 suggests a refactor) |
 | `CalculatorRules` constants, `statutory-math.js` `RULE_DEFAULTS` | rates, ceilings | Default before packs load | Documented; never used once rules exist (tested) |
-| `config peopleos.payroll.code_wages` | wage definition | Default before packs load | Cannot override the CODE_WAGES rule (tested) |
+| `config humiq.payroll.code_wages` | wage definition | Default before packs load | Cannot override the CODE_WAGES rule (tested) |
 | `TaxComputer` | no-PAN 20% (s.206AA), ₹10 rounding, HRA 50%/40%/10% | Active statutory values in code | Documented (AUD-16); to become rule parameters |
 | `SiteDefaults` gratuity calculator ceiling `'2000000'` | website block default | Display default | Documented (AUD-16) |
 | `GratuityEntitlements` | basic + DA wage base | Active, divergent | Reported (AUD-05) |
@@ -276,7 +276,7 @@ the page returned errors (missing class import and view). Those files were left 
 Order, on the server, after a database backup:
 1. `php artisan down` (optional; the migrations are additive, < 1 s on MySQL).
 2. `php artisan migrate --force` — creates `compliance_state_levies`, adds two nullable / defaulted columns.
-3. `php artisan peopleos:compliance:sync` — inserts CODE_WAGES v1 and any new pack versions; repeatable.
+3. `php artisan humiq:compliance:sync` — inserts CODE_WAGES v1 and any new pack versions; repeatable.
 4. `npm run build` — the website module `statutory-math.js` and the Filament theme.
 5. `php artisan optimize:clear` then `php artisan filament:cache-components` (new State PT & LWF page) and the usual
    `optimize` caches.

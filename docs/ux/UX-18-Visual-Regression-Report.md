@@ -4,7 +4,7 @@
 
 ## 1. What it is
 
-PeopleOS now has an automated screenshot comparison of the role experiences against reviewed baselines. Playwright Test's `toHaveScreenshot` drives it (`@playwright/test` 1.62.1, pinned in `package.json`):
+HumIQ now has an automated screenshot comparison of the role experiences against reviewed baselines. Playwright Test's `toHaveScreenshot` drives it (`@playwright/test` 1.62.1, pinned in `package.json`):
 
 - `npm run visual:test` rebuilds the data at a frozen moment and compares every screen with its baseline;
 - each difference produces expected, actual and diff images and an HTML report (`tests/visual/results/report/`);
@@ -20,7 +20,7 @@ Screenshots alone are not the strategy. The suite fails a run when a screen diff
 | Viewport | Project: phone 390 × 844 (touch), tablet 768 × 1024 (touch), landscape tablet 1024 × 768 (touch), desktop 1440 × 900 |
 | Theme | File name suffix `-light` / `-dark` (the theme is set before load; `prefers-color-scheme` emulated) |
 | Role and persona | Screen id prefix (`employee-`, `manager-`, `hr-`, `executive-`, `admin-`, `payroll-`); personas in `tests/visual/personas.mjs`, each signing in with its own permissions (no elevated fixture user) |
-| Dataset | `hcm_ux_visual_showcase`, rebuilt by `prepare.sh` from `UxShowcaseSeeder` (fictional people) at `PEOPLEOS_VISUAL_FROZEN_NOW` = 2026-10-05 09:00 |
+| Dataset | `hcm_ux_visual_showcase`, rebuilt by `prepare.sh` from `UxShowcaseSeeder` (fictional people) at `HUMIQ_VISUAL_FROZEN_NOW` = 2026-10-05 09:00 |
 | Expected state | The `SHOTS` table in `ux.visual.mjs`: path, viewports, themes, and the action that sets up the state (palette query, modal, sheet, menu, held request, error) |
 | Location | `tests/visual/__screenshots__/<project>/<screen>-<theme>.png` |
 | Commit | Created in `11ae8f1`; every later baseline change is in a commit that says which screens changed and why (§6) |

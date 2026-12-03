@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Phase 11 compensation API (`/api/v1/compensation/*`, scope compensation.read). Read-only: every
- * change goes through the approval chain in PeopleOS (no API writes until they can meet the same
+ * change goes through the approval chain in HumIQ (no API writes until they can meet the same
  * separation of duties; see docs/architecture/compensation.md).
  *
  * Definitions (structures, grades, ranges, cycles) need compensation.read. Employee compensation

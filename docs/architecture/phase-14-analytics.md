@@ -6,7 +6,7 @@ Blueprint §56, §84, §85, §121 Phase 14. Built 2026-09-27.
 
 **Datasets (`App\Domain\Analytics\Datasets`)** — one class per reportable subject, each declaring the permission(s) that unlock it, an optional sensitive permission, a tenant-scoped Eloquent query with eager loads, and a field catalogue (`label`, `type` string / number / date / boolean, `value` closure, `sensitive`). Nine datasets: employees (headcount, demographics, tenure, org dimensions, CTC behind `employee.sensitive.view`), attendance, leave, payroll (finalized / paid entries), exits, performance, learning, assets, service desk. `DatasetRegistry` resolves them and filters by user.
 
-**Report builder (§84)** — `Report` stores `dataset` + `definition` JSON: `fields`, `filters` (`field`, `operator`, `value`; operators equals / not equals / any of / contains / gt / gte / lt / lte / between / empty / not empty / last N days / this month / this year), `group_by` + `aggregations` (count / sum / avg / min / max with optional labels), `calculated` fields (safe `FormulaEngine` formulas over numeric row values, usable in filters, grouping and charts), `sort`, `limit`, `visualization` (table / bar / line / pie / kpi with x and y). `ReportRunner` maps rows in memory (bounded by `analytics.max_rows`), so every dataset behaves identically; it returns a `ReportResult` (columns, rows, total, grouped flag, chart series, kpi). `ReportExports` writes UTF‑8 BOM CSV (Excel-compatible) to the documents disk and records a `ReportRun` with an `EXPORT` audit event. `ReportSchedule` (daily / weekly / monthly at a time, recipients) is run by `peopleos:reports:run-due` hourly; recipients get an in-app notice.
+**Report builder (§84)** — `Report` stores `dataset` + `definition` JSON: `fields`, `filters` (`field`, `operator`, `value`; operators equals / not equals / any of / contains / gt / gte / lt / lte / between / empty / not empty / last N days / this month / this year), `group_by` + `aggregations` (count / sum / avg / min / max with optional labels), `calculated` fields (safe `FormulaEngine` formulas over numeric row values, usable in filters, grouping and charts), `sort`, `limit`, `visualization` (table / bar / line / pie / kpi with x and y). `ReportRunner` maps rows in memory (bounded by `analytics.max_rows`), so every dataset behaves identically; it returns a `ReportResult` (columns, rows, total, grouped flag, chart series, kpi). `ReportExports` writes UTF‑8 BOM CSV (Excel-compatible) to the documents disk and records a `ReportRun` with an `EXPORT` audit event. `ReportSchedule` (daily / weekly / monthly at a time, recipients) is run by `humiq:reports:run-due` hourly; recipients get an in-app notice.
 
 **Metrics (`WorkforceMetrics`)** — headcount as of a date (joining / exit aware), joiners and exits in 30 days, 12‑month attrition rate (exits ÷ average headcount), absenteeism (absent ÷ scheduled days, 30 days), on leave today, people cost and cost per head from the last finalized payroll, average tenure, women share, high performers (final rating ≥ 4 in the latest cycle), mandatory learning completion, open tickets / grievances / exits / approvals; monthly series for headcount, joiners, exits, people cost, absenteeism; critical skills (fewest advanced / expert holders).
 
@@ -27,7 +27,7 @@ Blueprint §56, §84, §85, §121 Phase 14. Built 2026-09-27.
 - Report runs and exports are audited; scheduled runs carry `run_by = null` and the schedule id.
 - **Unattended runs (2026-10-28).** A result that goes to no signed-in user is unattended: a run with no user, or the
   read API (`GET /api/v1/reports/{report}/run`).
-  - It is default deny. Only datasets and fields listed in `peopleos.analytics.unattended_datasets` are used, never a
+  - It is default deny. Only datasets and fields listed in `humiq.analytics.unattended_datasets` are used, never a
     sensitive or permissioned field.
   - A definition that selects, filters, groups or aggregates on any other field is refused before a row is read
     (`ReportRunner::unattendedFields()`).
@@ -57,7 +57,7 @@ Benchmarked against the standard report catalogues of greytHR, Keka, Zoho People
 
 **Report library** (`ReportLibrary`, page Analytics → Report library, `ReportLibraryPage`) — 149 ready-made definitions in nine categories (People 47, Attendance 21, Leave 19, Payroll & compensation 21, Statutory & income tax 12, Joining & exit 15, Performance & learning 7, Assets & service desk 4, Administration 3). A template is offered only when the user may read its dataset; "Use" saves it as the user's own report (`analytics.reports`), optionally narrowed to one employee code (datasets with `employee_code` only) or shared (`analytics.manage` only), and opens it for run / CSV export / edit / schedule. Reports list has a "Report library" header action.
 
-**Operators** — added `not_in`, `next_days`, `today`, `yesterday`, `this_week`, `last_month`, `this_financial_year`, `last_financial_year` (start month `peopleos.compliance.financial_year_start_month`). Date filters also accept `today` as a value (`lt today`).
+**Operators** — added `not_in`, `next_days`, `today`, `yesterday`, `this_week`, `last_month`, `this_financial_year`, `last_financial_year` (start month `humiq.compliance.financial_year_start_month`). Date filters also accept `today` as a value (`lt today`).
 
 **Conventions**
 

@@ -10,7 +10,7 @@ confirmed that an official government source supports every parameter of its pay
 
 Payroll may be finalized only on VERIFIED, intact rule versions when
 `payroll.enforce_verified_rules` is on. It is on by default in every environment
-(`PEOPLEOS_ENFORCE_VERIFIED_RULES`, default `true`). The test harness switches it off because the
+(`HUMIQ_ENFORCE_VERIFIED_RULES`, default `true`). The test harness switches it off because the
 packs are not verified.
 
 Verification is about evidence, not about code. Passing tests never make a rule verified.
@@ -31,7 +31,7 @@ Every step is an append-only row in `compliance_rule_verifications` and a platfo
 ## 3. Rules for evidence
 
 - **Official sources only.** The source URL must be HTTPS on an authoritative domain listed in
-  `peopleos.compliance.authoritative_domains` (for India: `gov.in`, `nic.in`, `epfindia.gov.in`,
+  `humiq.compliance.authoritative_domains` (for India: `gov.in`, `nic.in`, `epfindia.gov.in`,
   `epfo.gov.in`, `esic.gov.in`, `incometax.gov.in`, `incometaxindia.gov.in`, `tdscpc.gov.in`,
   `egazette.gov.in`, `indiacode.nic.in`, `labour.gov.in` and their subdomains). Blogs, payroll
   vendors, consultants and news articles are refused.
@@ -47,7 +47,7 @@ Every step is an append-only row in `compliance_rule_verifications` and a platfo
 
 - Identity (jurisdiction, code, state, version), dates, name and payload never change; the checksum
   (SHA-256 of the canonical payload) proves it.
-- `peopleos:compliance:sync` only inserts new versions. If a pack entry differs from the stored
+- `humiq:compliance:sync` only inserts new versions. If a pack entry differs from the stored
   version, the sync fails with "publish it as version N+1".
 - A correction is a new version. When it is verified, earlier versions with the same effective date
   become SUPERSEDED.
@@ -147,7 +147,7 @@ New open notices (5 in total):
 - **EPF v2:** the two contradicted values and the September 2026 split.
   - EPFO's FAQs prorate September by days (1–16 at ₹15,000, 17–30 at ₹25,000) and are internally
     inconsistent.
-  - PeopleOS payroll applies the version effective on the period end to the whole wage month.
+  - HumIQ payroll applies the version effective on the period end to the whole wage month.
   - EPFO's ECR instructions "are being issued".
 - **TDS v3:** the s.202 → s.392 rate linkage, the 1961-Act deduction references and the
   advance-tax-only surcharge cap.

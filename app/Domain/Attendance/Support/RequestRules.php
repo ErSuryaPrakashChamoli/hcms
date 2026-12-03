@@ -19,7 +19,7 @@ use RuntimeException;
 
 /**
  * HROne setup parity (TO-3): the request rules HROne's check-in policy sets for regularisation (AR), on duty (OD),
- * shift / week-off change and short leave, read from the policy that owns each request type in PeopleOS (attendance
+ * shift / week-off change and short leave, read from the policy that owns each request type in HumIQ (attendance
  * for AR, time-office for OD and shift / week-off change, short-leave). Every rule is checked only when the policy
  * sets it, so policies written before keep their behaviour. Keys use a prefix per request type: `ar`, `on_duty`,
  * `shift_change`, `week_off_change`, `short_leave`.

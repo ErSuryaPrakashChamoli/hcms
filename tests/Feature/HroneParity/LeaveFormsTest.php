@@ -329,7 +329,7 @@ it('shows the balance available and the encashment rule\'s limits before asking'
 
 it('asks for a supporting file only when the encashment rule says so, stores it safely and serves it under the access rules', function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     rq4Policy(['EL' => ['days' => 12, 'encashment_allowed' => true, 'encash_document_required' => true], 'SL' => ['days' => 6]], 'RQ4_FILES');
     $adjust = app(LeaveAdjustments::class);
     $disk = Storage::disk('local');

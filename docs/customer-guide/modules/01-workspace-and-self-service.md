@@ -1,27 +1,29 @@
 # Your workspace: signing in, Home, My work and approvals
 
-> **In this chapter:** how to sign in safely, how PeopleOS shows each person what matters to them, and how to handle your work, decisions and notifications in one place. **Who should read it:** everyone — employees, managers, HR, payroll, executives and administrators.
+> **In this chapter:** how to sign in safely, how HumIQ shows each person what matters to them, and how to handle your work, decisions and notifications in one place. **Who should read it:** everyone — employees, managers, HR, payroll, executives and administrators.
 
-PeopleOS is built so that work comes to people, rather than people hunting through menus. After you sign in, **Home** tells you in one sentence what needs you today, and why. **My work** collects everything you must do, decide or follow up. The **Approval Center** shows each decision with the facts you need beside it. A search bar finds people, requests and actions in a few keystrokes. What you see depends on your role: an employee sees their own leave, tasks and requests; a manager also sees their team; HR, payroll, executives and administrators each get a view of their own responsibilities. Nobody sees more than their access allows.
+HumIQ is built so that work comes to people, rather than people hunting through menus. After you sign in, **Home** tells you in one sentence what needs you today, and why. **My work** collects everything you must do, decide or follow up. The **Approval Center** shows each decision with the facts you need beside it. A search bar finds people, requests and actions in a few keystrokes. What you see depends on your role: an employee sees their own leave, tasks and requests; a manager also sees their team; HR, payroll, executives and administrators each get a view of their own responsibilities. Nobody sees more than their access allows.
 
 | Module | What it is for | Where to find it | Who uses it | Status |
 |---|---|---|---|---|
-| Sign in, Forgot password, invitation | Getting into PeopleOS safely | The sign-in page; the invitation e-mail | Everyone | Available |
+| Sign in, Forgot password, invitation | Getting into HumIQ safely | The sign-in page; the invitation e-mail | Everyone | Available |
 | Multi-factor sign-in (authenticator app) | A second check at sign-in, with a code from your phone | Avatar menu › Account security | Everyone; required only if your organisation turns it on | Available |
 | Account security | Change your password; set up or renew your authenticator app | Avatar menu › Account security | Everyone | Available |
 | Home | "What matters to me now", per role | Sidebar › Home | Everyone | Available |
 | Navigation, search and quick actions | Finding any screen, person or action | Sidebar, top bar, Ctrl K | Everyone | Available |
-| Ask PeopleOS | Asking a question in plain words | Sidebar › Ask PeopleOS | Most roles (see below) | Available with limitations |
-| My work (Inbox) | One list of everything you must do, decide or follow up | My work › Inbox | Everyone | Available |
-| Approvals (Approval Center) | Deciding requests with their context | My work › Approvals | Managers, HR, payroll, administrators; employees who are given tasks | Available with limitations |
+| Ask HumIQ | Asking a question in plain words | Sidebar › Ask HumIQ | Most roles (see below) | Available with limitations |
+| My work (Overview) | One list of everything you must do, decide or follow up | My work › Overview | Everyone | Available |
+| Inbox | Decisions and your own tasks, by request type, with filters such as Overdue and Due today | My work › Inbox | Everyone | Available |
+| My requests and New request | Every request you raised and where it stands; everything you can request, in one place | My work › My requests; My work › New request | Everyone | Available |
+| Approvals (Approval Center) | Deciding requests with their context | Home › Review *N* decisions; My work › Overview › Jump to | Managers, HR, payroll, administrators; employees who are given tasks | Available with limitations |
 | Task inbox | Workflow and onboarding tasks given to you or your role | My work › Task inbox | Most roles | Available |
 | Team HR requests | Status of your team's HR requests | My work › Team HR requests | Managers and HR | Available with limitations |
-| Notifications | Everything PeopleOS told you, grouped | My work › Notifications; the bell | Everyone | Available |
+| Notifications | Everything HumIQ told you, grouped | My work › Notifications; the bell | Everyone | Available |
 | My day | A personal one-page summary of today | Avatar menu › My day | Anyone with an employee record | Available |
-| Preferences | How PeopleOS looks and opens for you | Avatar menu › Preferences | Everyone | Available |
+| Preferences | How HumIQ looks and opens for you | Avatar menu › Preferences | Everyone | Available |
 | Phone, tablet and dark mode | The same workspace on smaller screens and in a dark theme | Automatic; theme in the avatar menu | Everyone | Available with limitations |
 
-> **Note:** PeopleOS is not yet generally released. The screens in this chapter come from a demonstration organisation ("Demo Group") with fictional people. Commercial terms, hosting region and support channels are to be confirmed with the SaaS provider, Markedge.
+> **Note:** HumIQ is not yet generally released. The screens in this chapter come from a demonstration organisation ("Demo Group") with fictional people. Commercial terms, hosting region and support channels are to be confirmed with the SaaS provider, Markedge.
 
 ---
 
@@ -33,19 +35,19 @@ PeopleOS is built so that work comes to people, rather than people hunting throu
 
 You sign in with your work e-mail address and a password that only you know. New users receive an **invitation** by e-mail with a temporary password (or the administrator hands one over); the first time you sign in you choose your own, so nobody else knows it after that. A temporary password stops working after a few days. If you forget your password, you can ask for a reset link yourself, or ask your administrator for a new temporary password.
 
-Your organisation can also require **multi-factor sign-in** (PeopleOS also calls it two-factor authentication, or 2FA). This means that, after your password, you type a 6-digit code from an authenticator app on your phone. Whether it is required is a decision your organisation makes in its security policy; in the demonstration organisation it is optional.
+Your organisation can also require **multi-factor sign-in** (HumIQ also calls it two-factor authentication, or 2FA). This means that, after your password, you type a 6-digit code from an authenticator app on your phone. Whether it is required is a decision your organisation makes in its security policy; in the demonstration organisation it is optional.
 
-Before you can use PeopleOS, three checks must be complete, in this order: your authenticator code (if you use one), setting up an authenticator (if your organisation requires one and you have none), and confirming your e-mail address (if it has not been confirmed yet). Until they are done, PeopleOS shows only the page for the next step, and sign out.
+Before you can use HumIQ, three checks must be complete, in this order: your authenticator code (if you use one), setting up an authenticator (if your organisation requires one and you have none), and confirming your e-mail address (if it has not been confirmed yet). Until they are done, HumIQ shows only the page for the next step, and sign out.
 
 ### Where to find it
 
-- **Menu path:** the sign-in page of your organisation's PeopleOS address; afterwards, **avatar menu (top right) › Account security**.
+- **Menu path:** the sign-in page of your organisation's HumIQ address; afterwards, **avatar menu (top right) › Account security**.
 - **Who can open it:** anyone with an active account in an organisation that is not suspended.
 - **Set-up needed first:** your administrator creates your user and assigns your roles. E-mail delivery for invitations and reset links is set up by Markedge (your provider).
 
 ### The screen at a glance
 
-![The PeopleOS sign-in page with numbered callouts](../../assets/screenshots/ws-01-sign-in.png)
+![The HumIQ sign-in page with numbered callouts](../../assets/screenshots/ws-01-sign-in.png)
 *Figure 1.1 — The sign-in page. Demonstration data (fictional).*
 
 1. **Email address** — your work e-mail address.
@@ -98,10 +100,10 @@ flowchart TD
 
 #### Task: Sign in
 
-**Purpose:** open your PeopleOS workspace.
-**Before you start:** you need an active account (you accepted your invitation) and your organisation's PeopleOS address.
+**Purpose:** open your HumIQ workspace.
+**Before you start:** you need an active account (you accepted your invitation) and your organisation's HumIQ address.
 
-1. Open your organisation's PeopleOS address. The **Sign in** page appears.
+1. Open your organisation's HumIQ address. The **Sign in** page appears.
 2. Enter your **Email address** and **Password** (both required).
 3. Tick **Remember me** only on your own device.
 4. Click **Sign in**.
@@ -110,28 +112,28 @@ flowchart TD
 **Expected result:** Home opens with a greeting such as "Good morning, Priya." and a one-sentence summary of your day.
 **How to verify:** your initials appear in the round avatar at the top right.
 **Common mistakes:** typing a personal e-mail address instead of your work address; leaving Caps Lock on.
-**If it fails:** "These credentials do not match our records." means the address or password is wrong, or your account or organisation is not active. After several failed attempts PeopleOS shows **Too many login attempts** and asks you to wait. Use **Forgot password?** or contact your administrator.
+**If it fails:** "These credentials do not match our records." means the address or password is wrong, or your account or organisation is not active. After several failed attempts HumIQ shows **Too many login attempts** and asks you to wait. Use **Forgot password?** or contact your administrator.
 
-> **Tip:** if you ticked **Remember me** and you use an authenticator app, PeopleOS asks you to **Confirm it is you** the next time you come back: enter a code and click **Verify**, or click **Sign out**.
+> **Tip:** if you ticked **Remember me** and you use an authenticator app, HumIQ asks you to **Confirm it is you** the next time you come back: enter a code and click **Verify**, or click **Sign out**.
 
 #### Task: Activate your account from an invitation (first sign-in)
 
-**Purpose:** choose your own password and start using PeopleOS.
-**Before you start:** your administrator has created your user. You receive an e-mail titled "You have been invited to *your organisation* on PeopleOS".
+**Purpose:** choose your own password and start using HumIQ.
+**Before you start:** your administrator has created your user. You receive an e-mail titled "You have been invited to *your organisation* on HumIQ".
 
 1. Open the e-mail and click **Accept the invitation**. The page **Accept your invitation** opens and says "Choose a password for *your address*."
 2. Enter a **Password** and the same password again in **Confirm password** (both required).
 3. Click **Activate my account**.
-4. PeopleOS shows "Your account is ready. Sign in with your new password." and opens the sign-in page.
-5. Sign in. If your organisation requires multi-factor sign-in, PeopleOS now asks you to set up your authenticator app (see the next tasks).
+4. HumIQ shows "Your account is ready. Sign in with your new password." and opens the sign-in page.
+5. Sign in. If your organisation requires multi-factor sign-in, HumIQ now asks you to set up your authenticator app (see the next tasks).
 
 **Expected result:** your account is active and your e-mail address counts as confirmed.
 **How to verify:** you can sign in with the new password.
-**Common mistakes:** opening the link while someone else is signed in on the same browser. PeopleOS then says "You are signed in to PeopleOS. Sign out, then open the invitation link again."
+**Common mistakes:** opening the link while someone else is signed in on the same browser. HumIQ then says "You are signed in to HumIQ. Sign out, then open the invitation link again."
 **If it fails:**
 - "This invitation link is invalid or has expired. Ask your administrator to send a new one." appears for every reason a link cannot be used: it was already used, it expired (by default after 72 hours), a newer invitation replaced it, it was revoked, or the organisation is suspended. Ask your administrator to use **Send a new invitation**.
 - If the password does not meet your organisation's rules, the form tells you what to fix, for example "Use at least 10 characters.", "Mix upper- and lower-case letters." or "Include a number." (the minimum length is set by your organisation).
-- After five attempts in a minute, PeopleOS asks you to wait ("Too many attempts. Try again in … seconds.").
+- After five attempts in a minute, HumIQ asks you to wait ("Too many attempts. Try again in … seconds.").
 
 **Flowchart — First sign-in from an invitation.** *Roles:* administrator, new user. *Starts:* the administrator creates the user. *Ends:* the new user reaches Home.
 
@@ -163,10 +165,10 @@ flowchart TD
 
 1. On the sign-in page, click **Forgot password?**.
 2. Enter your **Email address** (required) and click **Send email**.
-3. PeopleOS always answers: "If an account uses that address, we have sent it a link to choose a new password." and "The link expires in 60 minutes."
-4. Open the e-mail "Reset your PeopleOS password" and click **Choose a new password**.
+3. HumIQ always answers: "If an account uses that address, we have sent it a link to choose a new password." and "The link expires in 60 minutes."
+4. Open the e-mail "Reset your HumIQ password" and click **Choose a new password**.
 5. On **Reset your password**, enter your **Email address**, a new **Password** and **Confirm password**, then click **Reset password**.
-6. PeopleOS shows "Your password has been changed. Sign in with it now." and signs you out of every other device.
+6. HumIQ shows "Your password has been changed. Sign in with it now." and signs you out of every other device.
 
 **Expected result:** you can sign in with the new password.
 **How to verify:** sign in. If you use an authenticator app, you are still asked for a code: resetting a password never switches multi-factor sign-in off.
@@ -183,7 +185,7 @@ flowchart TD
     B --> C["Same message for every address"]
     C --> D{{"Active account in an active organisation?"}}
     D -- "No" --> E["No e-mail is sent. Ask your administrator"]
-    D -- "Yes" --> F["E-mail: Reset your PeopleOS password, valid 60 minutes, once"]
+    D -- "Yes" --> F["E-mail: Reset your HumIQ password, valid 60 minutes, once"]
     F --> G["Click Choose a new password"]
     G --> H{{"Link valid and unused?"}}
     H -- "No" --> I["Link is invalid or has expired. Request a new one"]
@@ -200,7 +202,7 @@ flowchart TD
 **Purpose:** add a second check to your sign-in.
 **Before you start:** install an authenticator app (for example Google Authenticator) on your phone.
 
-1. Open **avatar menu › Account security**. (If your organisation requires it, PeopleOS opens the page **Set up two-factor authentication (2FA)** for you.)
+1. Open **avatar menu › Account security**. (If your organisation requires it, HumIQ opens the page **Set up two-factor authentication (2FA)** for you.)
 2. Under **Authenticator app**, click **Set up**.
 3. In **Set up authenticator app**, scan the QR code with your phone, or type the code shown under "Or enter this code manually:".
 4. Save the **recovery codes** in a safe place. They are shown only once. You can copy or download them all at once.
@@ -208,9 +210,9 @@ flowchart TD
 6. On the required set-up page, click **Continue**.
 
 **Expected result:** "Authenticator app has been enabled". The page now shows **Enabled**.
-**How to verify:** sign out and sign in again: PeopleOS asks for a code.
+**How to verify:** sign out and sign in again: HumIQ asks for a code.
 **Common mistakes:** not saving the recovery codes; letting the phone's clock drift (codes are time-based).
-**If it fails:** "The code you entered is invalid." — wait for the next code and try again. After several wrong codes PeopleOS asks you to wait.
+**If it fails:** "The code you entered is invalid." — wait for the next code and try again. After several wrong codes HumIQ asks you to wait.
 
 #### Task: Sign in without your phone, or after losing it
 
@@ -231,12 +233,12 @@ flowchart TD
 3. Fill in **Confirm new password** and **Current password** (both appear once you start typing).
 4. Click **Save changes**.
 
-**Expected result:** "Saved". PeopleOS signs you out on your other devices; this device stays signed in.
+**Expected result:** "Saved". HumIQ signs you out on your other devices; this device stays signed in.
 **If it fails:** the form lists the rule your new password breaks (length, upper- and lower-case letters, a number), or says your current password is wrong.
 
 #### Task: Confirm your e-mail address
 
-**Purpose:** prove that your mailbox is yours. PeopleOS asks for this when your address has not been confirmed — for example after an administrator changes it.
+**Purpose:** prove that your mailbox is yours. HumIQ asks for this when your address has not been confirmed — for example after an administrator changes it.
 
 1. After signing in, the page **Verify your email address** says it has sent an e-mail to your address.
 2. Open that e-mail and click the confirmation link while signed in as yourself.
@@ -286,7 +288,7 @@ Every number on Home comes from records you are allowed to see. A view never giv
 
 ### Where to find it
 
-- **Menu path:** **Home** (first item in the sidebar). PeopleOS also opens Home after you sign in.
+- **Menu path:** **Home** (first item in the sidebar). HumIQ also opens Home after you sign in.
 - **Who can open it:** every role (Account Owner, Alumni, Asset Admin, Attendance Admin, Auditor, Employee, Executive, HR Executive, HR Manager, Manager, Payroll Admin, Performance Admin, Tenant HR Admin, Tenant Super Admin).
 - **Set-up needed first:** none. Personal parts (your day, leave, momentum) need your user to be linked to an employee record by HR.
 
@@ -296,12 +298,12 @@ Every number on Home comes from records you are allowed to see. A view never giv
 *Figure 1.4 — Home for an employee (Priya Nair). Demonstration data (fictional).*
 
 1. **The brief** — one sentence counting what needs you, with the numbers in bold. "You're all caught up. Nothing needs you right now." when there is nothing.
-2. **Primary button** — the most useful action for your view. Employees see **Request leave**; people with decisions waiting see **Review *N* decisions**; executives see **Open Workforce pulse**; administrators see **Open Admin Centre**.
+2. **Primary button** — the most useful action for your view. Employees see **Request leave** (and, next to it, **My attendance**); people with decisions waiting see **Review *N* decisions**; executives see **Open Workforce pulse**; administrators see **Open Admin Centre**.
 3. **Start something** — opens the list of actions you can start (the same list as **+ New**).
 4. **Welcome note** — shown on your first visits. **Shortcuts** lists the keyboard shortcuts; **Got it** hides the note for good.
 5. **For you** — dates and changes on your own record, such as "Your probation review is due in 12 days" or "Your Passport expires in 18 days".
 6. **Need attention** — up to three next actions, most urgent first. **Open** takes you to the right screen; **Not now** hides the item until tomorrow (the item itself is not changed). **My work →** shows them all.
-7. **PeopleOS Intelligence** — short statements computed from your records, each with its source ("Source: Your leave balances"). It ends with "It suggests; you decide. No employment, pay or compensation decision is made here."
+7. **HumIQ Intelligence** — short statements computed from your records, each with its source ("Source: Your leave balances"). It ends with "It suggests; you decide. No employment, pay or compensation decision is made here."
 
 ![Lower part of the employee Home](../../assets/screenshots/ws-05-home-employee-day.png)
 *Figure 1.5 — Further down the employee Home. Demonstration data (fictional).*
@@ -317,11 +319,11 @@ Every number on Home comes from records you are allowed to see. A view never giv
 ![Home for a manager](../../assets/screenshots/ws-06-home-manager.png)
 *Figure 1.6 — Home for a manager (Amit Verma), in the Your team view. Demonstration data (fictional).*
 
-1. **View as** — one chip per view you hold. Click one to switch the whole Home; PeopleOS remembers your choice.
-2. **Review 5 decisions** — opens the Approval Center.
-3. **Decisions waiting for you** — up to four decisions with the person, the kind of request and when it is due. "1 more in the Approval Center" links to the rest.
+1. **View as** — one chip per view you hold. Click one to switch the whole Home; HumIQ remembers your choice.
+2. **Review 6 decisions** — opens the Approval Center.
+3. **Decisions waiting for you** — the decisions with the person, the kind of request and when it is due. **Approval Center →** opens them all.
 4. **Review** — opens the decision in a side panel, with the same buttons as the Approval Center.
-5. **PeopleOS Intelligence** — for managers, for example "5 probation decisions are due" with an **Open →** link.
+5. **HumIQ Intelligence** — for managers, for example "5 probation decisions are due" with an **Open →** link.
 
 Further down, a manager also sees **Your team** (team exceptions such as probation decisions), **Your day**, **What changed**, **For you**, and on the right **Team pulse** (team in today, on leave, approvals pending, needing attention).
 
@@ -337,7 +339,7 @@ Further down, a manager also sees **Your team** (team exceptions such as probati
 
 1. **Workforce headline** — for executives the brief starts with movement this month against last month.
 2. **Open Workforce pulse** — opens the Workforce Command Centre (see the Insights chapter).
-3. **Workforce pulse** — joiners, exits, promotions and internal moves against last month; people today, joined and left in 30 days, attrition over 12 months, on leave today; a trend chart. The card states: "Counts from PeopleOS records you are allowed to see. Nothing here is estimated or predicted."
+3. **Workforce pulse** — joiners, exits, promotions and internal moves against last month; people today, joined and left in 30 days, attrition over 12 months, on leave today; a trend chart. The card states: "Counts from HumIQ records you are allowed to see. Nothing here is estimated or predicted."
 
 ![Home for a Tenant HR Admin](../../assets/screenshots/ws-09-home-admin.png)
 *Figure 1.9 — Home for a Tenant HR Admin (Kavya Menon), Administration view. Demonstration data (fictional).*
@@ -373,7 +375,7 @@ The **Payroll** view (for Payroll Admins) leads with a **Payroll** card: the lat
 
 ### Example from everyday work
 
-*Illustrative scenario.* On Monday morning Amit Verma opens PeopleOS. The brief says five decisions are waiting. He clicks **Review 5 decisions**, deals with Rahul Sharma's missed punch first because it is due tomorrow, then switches to **For you** to request his own leave.
+*Illustrative scenario.* On Monday morning Amit Verma opens HumIQ. The brief says five decisions are waiting. He clicks **Review 5 decisions**, deals with Rahul Sharma's missed punch first because it is due tomorrow, then switches to **For you** to request his own leave.
 
 ### Related modules
 
@@ -389,7 +391,7 @@ The **Payroll** view (for Payroll Admins) leads with a **Payroll** card: the lat
 
 ### Overview
 
-The workspace has the same frame on every page: a **sidebar** on the left, a **top bar** with search, notifications and your avatar, and, on module pages, an **area bar** that shows where you are. The sidebar has up to nine sections — **Home, My work, People, Organisation, Insights, Workflows, Services, Communication, Admin** — and shows only those where you may open at least one screen. Their order follows your role: an employee's sidebar starts Home, My work, People, Services; an administrator's starts Home, Admin, Organisation.
+The workspace has the same frame on every page: a **sidebar** on the left, a **top bar** with search, notifications and your avatar, and, on module pages, an **area bar** that shows where you are. The sidebar has up to nine sections, always in this order — **Home, My work, People, Organisation, Workflows, Services, Communication, Insights, Admin** — and shows only those where you may open at least one screen. An employee typically sees Home, My work, People, Organisation, Services and Communication. Clicking a section (or its **+** button) opens the list of its areas; clicking it again (**−**) closes the list.
 
 ### Where to find it
 
@@ -404,11 +406,11 @@ The workspace has the same frame on every page: a **sidebar** on the left, a **t
 
 1. **Search people, requests, actions…** — opens search and commands (also **Ctrl K**).
 2. **Bell** — your notifications. The small number is how many are unread. The panel has **Mark all as read** and **Clear**.
-3. **+ New** — starts something new: leave, an HR request, an approval and more (also the **N** key).
+3. **+ New** — starts something new: leave, an HR request, an approval and more (also the **N** key). Managers, HR and administrators also see **Actions**, which opens search with suggested actions for their role (for example **Review 6 approvals** or **Team leave calendar**).
 4. **Account security** — your password and authenticator app.
 5. **Theme switcher** — light, dark or follow your device ("system").
-6. **Personal pages** — **My profile**, **My HR**, **My day**, **My career**, **My learning**, **My compensation**. You see only those that apply to you.
-7. **Preferences** — how PeopleOS looks and opens for you. **Sign out** is at the bottom of the menu.
+6. **Personal pages** — **My profile**, **My HR**, **My day**, **My career**, **My learning**, **My compensation** and **My space**. You see only those that apply to you.
+7. **Preferences** — how HumIQ looks and opens for you. **Sign out** is at the bottom of the menu.
 
 ![Sidebar sub-menu and the area bar](../../assets/screenshots/ws-11-navigation-area-bar.png)
 *Figure 1.11 — A manager on People › Time & leave › Leave requests, with the "All in" menu open. Demonstration data (fictional).*
@@ -416,8 +418,8 @@ The workspace has the same frame on every page: a **sidebar** on the left, a **t
 1. **Sidebar section with a count** — **My work** shows how many decisions wait for you.
 2. **Sub-menu** — clicking a section opens its areas (here People: My team, Directory, Growth, Time & leave, Pay, Lifecycle).
 3. **Where you are** — "People / Time & leave" (section / area).
-4. **Everyday modules** — the most-used screens of the area, one click away.
-5. **All in Time & leave** — the rest of the area (set-up and reference screens), with how many there are.
+4. **Pages of the area** — the page you are on comes first. Click its star to keep it at the front of this bar; starred pages are listed under **Favourites**.
+5. **All in Time & leave** — every page of the area, grouped (here **Attendance** and **Leave**), with how many there are.
 6. **Find in Time & leave** — type to filter that list.
 
 In this handbook, a path such as **People › Time & leave › Leave requests** means: click **People** in the sidebar, then **Time & leave**, then **Leave requests** in the area bar. A path with **All in …** means the screen is in that menu. Administrators can also open **Admin › All modules** to see every screen they may open.
@@ -463,14 +465,14 @@ Press **?** anywhere (or **Shortcuts** in the welcome note) for the list:
 
 **Expected result:** the right form or screen opens. The list contains only actions your role allows.
 
-### Ask PeopleOS
+### Ask HumIQ
 
 **Status:** Available with limitations
 
-**Ask PeopleOS** (bottom of the sidebar: "Explains with sources. Never decides.") opens the **PeopleOS Assistant** panel. The same assistant has its own page, **Assistant**, in the "You / Your pages" area bar. It is available to the Employee, Executive, HR Manager, Manager, Payroll Admin, Tenant HR Admin and Tenant Super Admin roles, when your organisation has the assistant switched on.
+**Ask HumIQ** (bottom of the sidebar: "Explains with sources. Never decides.") opens the **HumIQ Assistant** panel. The same assistant has its own page, **Assistant**, in the "You / Your pages" area bar. It is available to the Employee, Executive, HR Manager, Manager, Payroll Admin, Tenant HR Admin and Tenant Super Admin roles, when your organisation has the assistant switched on.
 
-![The Ask PeopleOS panel](../../assets/screenshots/ws-13-ask-peopleos.png)
-*Figure 1.13 — The PeopleOS Assistant panel for an employee. Demonstration data (fictional).*
+![The Ask HumIQ panel](../../assets/screenshots/ws-13-ask-humiq.png)
+*Figure 1.13 — The HumIQ Assistant panel for an employee. Demonstration data (fictional).*
 
 1. **Assistant tabs** — for example **Employee Assistant** and **Policy Assistant**; you see those your role allows.
 2. **Suggested questions** — for example "Explain my leave balance", "Show my latest payslip", "What is pending on my requests?".
@@ -478,7 +480,7 @@ Press **?** anywhere (or **Shortcuts** in the welcome note) for the list:
 
 #### Task: Ask a question
 
-1. Click **Ask PeopleOS** in the sidebar.
+1. Click **Ask HumIQ** in the sidebar.
 2. Click a suggested question, or type your own in **Ask anything…** and press the send button.
 3. Read the answer, its key facts and its sources. A suggestion only opens a screen; you decide what to do.
 
@@ -487,7 +489,7 @@ Press **?** anywhere (or **Shortcuts** in the welcome note) for the list:
 ### Related modules
 
 - **Admin › All modules** — the full list of screens you may open (Admin chapter).
-- **Insights chapter** — assistants and PeopleOS Intelligence in depth.
+- **Insights chapter** — assistants and HumIQ Intelligence in depth.
 
 ---
 
@@ -501,7 +503,7 @@ Press **?** anywhere (or **Shortcuts** in the welcome note) for the list:
 
 ### Where to find it
 
-- **Menu path:** **My work › Inbox** (the **My work** section opens it). Keyboard: **G** then **W**.
+- **Menu path:** **My work › Overview**. Keyboard: **G** then **W**.
 - **Who can open it:** every role.
 - **Set-up needed first:** none.
 
@@ -510,21 +512,22 @@ Press **?** anywhere (or **Shortcuts** in the welcome note) for the list:
 ![My work for an employee](../../assets/screenshots/ws-14-my-work.png)
 *Figure 1.14 — My work for an employee. Demonstration data (fictional).*
 
-1. **Filters** — **Everything**, **Decisions**, **Tasks**, **Follow-ups**, **Waiting on others**, **Done**, each with a count. **J** / **K** move through the list; **Enter** opens.
+1. **Show** — **Everything**, **Decisions**, **Tasks**, **Follow-ups**, **My requests**, **Done**, some with a count. **J** / **K** move through the list; **Enter** opens.
 2. **Do this next** — the single most urgent item, with its reason.
 3. **Later** — hides that item until tomorrow; **Open** takes you to it.
-4. **Your own block** — what your role is here for: **About you** for employees ("Dates and changes on your own record"), **Your team** for managers, **People operations** for HR, **Payroll**, **Workforce** for executives, **Governance** for administrators.
-5. **At a glance** — counts of **Need attention**, **Today**, **Upcoming** and **Waiting on others**.
+4. **Your own block** — what your role is here for: **About you** for employees ("Dates and changes on your own record, from HumIQ."), **Your team** for managers, **People operations** for HR, **Payroll**, **Workforce** for executives, **Governance** for administrators.
+5. **At a glance** — counts of **Need attention**, **Due today**, **Coming up** and **My requests** (your requests with someone else).
+6. **Jump to** — links such as **My learning**, **My career**, **Approval Center**, **Notifications** and **My HR**.
 
-Further down: **Decisions** (with **Review**), **Follow-ups** ("Reminders about your own records and your team, each with the reason"), **My requests** ("Your requests and where each one stands"), **Coming up** ("Due later. Nothing to do yet." with **Continue**), and **Elsewhere** (links such as My learning, My career, Approval Center, Notifications, My HR).
+Further down: **Decisions** (with **Review**), **Follow-ups** ("Reminders about your own records and your team, each with the reason."), **My requests** ("Your requests and where each one stands.") and **Coming up** ("Due later. Nothing to do yet.").
 
-> **Tip:** in the demonstration, Priya Nair (an employee) sees 4 items needing attention (missing bank account, missing PAN, policies to acknowledge, reviews to complete), 3 for today (announcements and assets to acknowledge, tax declaration), 3 coming up (policy and announcement acknowledgements) and 1 request waiting on others (her casual leave, waiting for her manager). She has no decisions, because no one reports to her and her role approves nothing.
+> **Tip:** in the demonstration, Priya Nair (an employee) sees 3 items needing attention, 3 due today, 4 coming up and 1 of her own requests with someone else (her casual leave, waiting for her manager). She has no decisions, because no one reports to her and her role approves nothing.
 
 ### Tasks
 
 #### Task: Work through your list
 
-1. Open **My work › Inbox**.
+1. Open **My work › Overview**.
 2. Start with **Do this next** and click **Open**.
 3. Complete the action on the screen that opens (for example upload a document, acknowledge a policy).
 4. Return to **My work**; the item has gone once the underlying record is done.
@@ -535,7 +538,7 @@ Further down: **Decisions** (with **Review**), **Follow-ups** ("Reminders about 
 
 #### Task: Check where your own requests stand
 
-1. Open **My work › Inbox** and click **Waiting on others**.
+1. Open **My work › Overview** and click **My requests** (or open **My work › My requests**).
 2. Read each row: the request, who it is with, and since when ("Waiting for approval since …").
 
 **Expected result:** your pending leave, attendance corrections, HR requests and letters are listed until someone decides them.
@@ -553,13 +556,13 @@ Further down: **Decisions** (with **Review**), **Follow-ups** ("Reminders about 
 
 ### Overview
 
-The **Approval Center** shows every decision waiting for you — leave requests and leave cancellations, attendance corrections, compensation changes, letters and workflow steps — in one list, most urgent first. When you select an item, PeopleOS shows what is being asked, by whom, why, the impact (for example "No one else in the team is away on these dates"), the effective date and, where it applies, a **Before → After** comparison such as the leave balance before and after.
+The **Approval Center** shows every decision waiting for you — leave requests and leave cancellations, attendance corrections, compensation changes, letters and workflow steps — in one list, most urgent first. When you select an item, HumIQ shows what is being asked, by whom, why, the impact (for example "No one else in the team is away on these dates"), the effective date and, where it applies, a **Before → After** comparison such as the leave balance before and after.
 
 The Approval Center does not decide anything by itself. Your decision is sent to the module that owns the request, which checks its own rules again: whether the item is still waiting, whether you are allowed to decide it, whether the balance is still enough, and separation of duties (for example, the person who proposed a pay change never decides it).
 
 ### Where to find it
 
-- **Menu path:** **My work › Approvals**. Also **Review *N* decisions** on Home. Keyboard: **G** then **A**.
+- **Menu path:** **Review *N* decisions** or **Approval Center →** on Home, or **Jump to › Approval Center** on **My work › Overview**. Keyboard: **G** then **A**.
 - **Who can open it:** Account Owner, Asset Admin, Attendance Admin, Employee, HR Executive, HR Manager, Manager, Payroll Admin, Tenant HR Admin, Tenant Super Admin. What each person sees in the list depends on what they may decide: a manager sees their team's requests; HR sees requests in their scope.
 - **Set-up needed first:** reporting lines (who manages whom) and roles. Approval chains for workflows are set up in **Workflows** (Workflows chapter).
 
@@ -576,7 +579,7 @@ The Approval Center does not decide anything by itself. Your decision is sent to
 6. **Reject** — or **Keep leave** for a cancellation request. Pay changes also offer **Return to proposer**.
 7. **View details** — opens the full record in its own module.
 
-Above the list, managers may see **Summarise what is pending** (opens the assistant) and the **PeopleOS Intelligence** card. The heading says how many decisions need you; at the bottom, **Completed** lists the decisions you took in the last two weeks (**Show your last two weeks**). On narrower screens, the decision opens in a side panel instead of beside the list.
+At the top, the heading says how many decisions need you ("6 decisions need you"), **At a glance** counts **Urgent**, **This week**, **Later** and **Decided** (by you in the last two weeks), and **Summarise what is pending** opens the assistant. The **HumIQ Intelligence** card sits above the list. On narrower screens, the decision opens in a side panel instead of beside the list.
 
 ![The reason box after choosing Reject](../../assets/screenshots/ws-16-approval-reason.png)
 *Figure 1.16 — After clicking Reject: the reason box (nothing is sent until you confirm). Demonstration data (fictional).*
@@ -592,13 +595,13 @@ Above the list, managers may see **Summarise what is pending** (opens the assist
 **Purpose:** agree to a request with its context in front of you.
 **Before you start:** the item is in your Approval Center.
 
-1. Open **My work › Approvals**.
+1. Open the Approval Center (for example **Review *N* decisions** on Home).
 2. Click the item in the list. Read the reason, the impact and the **Before → After**.
 3. Click **Approve** (or the item's own label, such as **Mark done**).
 4. Optionally type a **Note (optional)**.
 5. Click **Confirm: Approve**.
 
-**Expected result:** a short confirmation such as "Leave approved" or "Approved and attendance reprocessed". The item leaves the list and the next one is selected. The decision appears under **Completed**.
+**Expected result:** a short confirmation such as "Leave approved" or "Approved and attendance reprocessed". The item leaves the list and the next one is selected. The decision is counted under **Decided** in **At a glance**.
 **How to verify:** the requester's request shows the new status in their own My work and in the owning module. The decision is recorded with who, what and when.
 **Common mistakes:** approving without opening **View details** when the context is not enough.
 **If it fails:** a **Not done** message explains why. "This item is no longer waiting for your decision." means someone else decided it first, it was withdrawn, or it is no longer yours. "This request has already been decided." means the same. A leave approval can also stop with "Insufficient … balance" if another approval used the balance meanwhile.
@@ -612,7 +615,7 @@ Above the list, managers may see **Summarise what is pending** (opens the assist
 **Expected result:** "Leave rejected", "Correction rejected" or similar.
 **If it fails:** "Add a reason so the requester knows what to do next." means the reason box is empty.
 
-> **Note:** most requests cannot be "sent back" for changes. PeopleOS says so on the card: "Need more information? This kind of request can't be sent back in PeopleOS. Reject with a reason the requester will see, or ask … directly first." Only pay changes have **Return to proposer**.
+> **Note:** most requests cannot be "sent back" for changes. HumIQ says so on the card: "Need more information? This kind of request can't be sent back in HumIQ. Reject with a reason the requester will see, or ask … directly first." Only pay changes have **Return to proposer**.
 
 #### Task: Decide from Home without leaving it
 
@@ -625,7 +628,7 @@ Above the list, managers may see **Summarise what is pending** (opens the assist
 
 ```mermaid
 flowchart TD
-    A["A request needs you: leave, attendance correction, pay change, letter or workflow step"] --> B["Open My work then Approvals, or Review on Home"]
+    A["A request needs you: leave, attendance correction, pay change, letter or workflow step"] --> B["Open the Approval Center, or Review on Home"]
     B --> C["Select the item: reason, impact, Before and After"]
     C --> D{{"Your decision"}}
     D -- "Approve or Mark done" --> E["Optional note, then Confirm"]
@@ -634,7 +637,7 @@ flowchart TD
     F --> G
     G -- "No" --> H["Not done: the message says why, for example already decided"]
     G -- "Yes" --> I["Owning module applies the decision and records it"]
-    I --> J["Item moves to Completed and the next item is selected"]
+    I --> J["Item counted as Decided and the next item is selected"]
     I --> K["Requester sees the new status in My work"]
     K --> L{{"Notification rule set up for this event?"}}
     L -- "Yes" --> M["Requester is also notified in-app or by e-mail"]
@@ -643,7 +646,7 @@ flowchart TD
 
 > **Important:** a request can appear in several people's Approval Centers at once (for example the manager's and HR's). The first decision counts; for everyone else the item disappears. Whether the requester receives a notification depends on your organisation's **Notification rules** (Communication chapter); the status itself is always visible to them.
 
-> **Note:** when very many decisions are waiting, PeopleOS lists the first 200 items of each kind (earliest first) and shows "200+" so it never under-counts. **Show … more** at the bottom loads the next items, 25 at a time.
+> **Note:** when very many decisions are waiting, HumIQ lists the first 200 items of each kind (earliest first) and shows "200+" so it never under-counts. **Show … more** at the bottom loads the next items, 25 at a time.
 
 ### Statuses explained
 
@@ -652,11 +655,11 @@ flowchart TD
 | **Urgent** | Overdue, starting within a day, or flagged (for example "The leave has already started", "Several people in the team are away", "Close to the payroll cut-off", "Effective date already passed", or escalated) | Decide first |
 | **This week** | Due within two days, taking effect within a week, or waiting for two days already. Attendance corrections are due two days after they are raised | Decide soon |
 | **Later** | Everything else | Decide when convenient |
-| **Completed** | Decisions you took in the last two weeks | Open them to review |
+| **Decided** | Decisions you took in the last two weeks | Counted in **At a glance** |
 
 ### Example from everyday work
 
-*Illustrative scenario.* Amit Verma opens **My work › Approvals**. Rahul Sharma's missed punch is at the top: "Forgot to punch out after the release call", with In 09:30 and Out 19:10. Amit approves it, and PeopleOS confirms that attendance is reprocessed. He then looks at Priya Nair's two days of casual leave, sees that no one else in the team is away, and approves it.
+*Illustrative scenario.* Amit Verma opens the **Approval Center**. Rahul Sharma's missed punch is at the top: "Forgot to punch out after the release call", with In 09:30 and Out 19:10. Amit approves it, and HumIQ confirms that attendance is reprocessed. He then looks at Priya Nair's two days of casual leave, sees that no one else in the team is away, and approves it.
 
 ### Related modules
 
@@ -723,7 +726,7 @@ The table columns are **Number**, **Team member**, **Service**, **Status**, **Ra
 
 ### Overview
 
-PeopleOS keeps every in-app notification you receive. The **bell** in the top bar shows the latest ones; the **Notifications** page shows them all, grouped, with unread items first in the order that matters for your role. Opening a notification takes you straight to its context — but only if you may open that record.
+HumIQ keeps every in-app notification you receive. The **bell** in the top bar shows the latest ones; the **Notifications** page shows them all, grouped, with unread items first in the order that matters for your role. Opening a notification takes you straight to its context — but only if you may open that record.
 
 ### Where to find it
 
@@ -785,7 +788,7 @@ PeopleOS keeps every in-app notification you receive. The **bell** in the top ba
 
 ### Overview
 
-Preferences change how PeopleOS looks and opens for you alone. Nobody else is affected.
+Preferences change how HumIQ looks and opens for you alone. Nobody else is affected.
 
 ### Where to find it
 
@@ -837,7 +840,7 @@ The same workspace adapts to smaller screens. On a phone, the sidebar becomes a 
 
 To switch theme, open the avatar menu and choose light, dark or system (follows your device's setting).
 
-> **Note:** the PeopleOS team tested Chromium-based browsers and Firefox on desktop, and the WebKit engine at phone width. Apple Safari (iPhone, iPad, Mac) and Chrome on Android devices have not been tested yet.
+> **Note:** the HumIQ team tested Chromium-based browsers and Firefox on desktop, and the WebKit engine at phone width. Apple Safari (iPhone, iPad, Mac) and Chrome on Android devices have not been tested yet.
 
 ---
 

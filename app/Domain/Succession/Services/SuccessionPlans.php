@@ -9,6 +9,7 @@ use App\Domain\Development\Services\DevelopmentPlans;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Succession\Events\SuccessionEvent;
 use App\Domain\Succession\Models\CriticalPosition;
 use App\Domain\Succession\Models\SuccessionPlan;
@@ -76,7 +77,7 @@ final class SuccessionPlans
             }
             $plan->setRawAttributes($current->getAttributes(), true);
 
-            $key = config('peopleos.talent.succession_plan_workflow_key');
+            $key = config('humiq.talent.succession_plan_workflow_key');
             $workflow = $to === 'active' && $current->status === 'draft' && $key ? Workflow::query()->where('key', $key)->where('status', 'active')->first() : null;
             if ($workflow && $workflow->published()->exists() && ! $current->workflow_instance_id) {
                 $instance = $this->workflows->start($workflow, $plan, ['succession_plan' => ['position' => $plan->position?->title]], $actor);
@@ -96,7 +97,7 @@ final class SuccessionPlans
     public function addSuccessor(SuccessionPlan $plan, Employee $employee, ?string $strengths, ?string $gaps, ?string $confidentialNotes, User $actor): Successor
     {
         if (! $this->access->mayManageSuccession($actor, $employee->id)) {
-            throw new RuntimeException('Successors are added with succession.manage, within your organisation scope, never yourself.');
+            throw new RuntimeException(('Successors are added with '.PermissionName::phrase('succession.manage').', within your organisation scope, never yourself.'));
         }
         if ($this->positions->incumbents($plan->position()->firstOrFail())->contains('id', $employee->id)) {
             throw new RuntimeException('The incumbent is not a successor to their own position.');
@@ -125,7 +126,7 @@ final class SuccessionPlans
     public function removeSuccessor(Successor $successor, string $reason, User $actor): Successor
     {
         if (! $this->access->mayManageSuccession($actor, $successor->employee_id) || trim($reason) === '') {
-            throw new RuntimeException('Removing a successor needs succession.manage within scope and a reason.');
+            throw new RuntimeException(('Removing a successor needs '.PermissionName::phrase('succession.manage').' within scope and a reason.'));
         }
 
         return DB::transaction(function () use ($successor, $reason, $actor) {
@@ -150,9 +151,9 @@ final class SuccessionPlans
     public function addDevelopmentAction(Successor $successor, string $type, string $title, array $data, User $actor): TalentDevelopmentAction
     {
         if (! $this->access->mayManageSuccession($actor, $successor->employee_id)) {
-            throw new RuntimeException('Development actions for successors need succession.manage within scope.');
+            throw new RuntimeException(('Development actions for successors need '.PermissionName::phrase('succession.manage').' within scope.'));
         }
-        if (! array_key_exists($type, config('peopleos.talent.development_action_types'))) {
+        if (! array_key_exists($type, config('humiq.talent.development_action_types'))) {
             throw new RuntimeException("Unknown development action type '{$type}'.");
         }
         // The employee sees the item in their own development plan, so the title must not disclose candidacy.
@@ -178,7 +179,7 @@ final class SuccessionPlans
     private function assertManager(User $actor): void
     {
         if (! $actor->hasPermission('succession.manage')) {
-            throw new RuntimeException('Succession plans are managed with succession.manage.');
+            throw new RuntimeException(('Succession plans are managed with '.PermissionName::phrase('succession.manage').'.'));
         }
     }
 }

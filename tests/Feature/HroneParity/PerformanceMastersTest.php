@@ -168,7 +168,7 @@ it('names the performance terms as the organisation chooses, keeps the built-in 
         ->and(PerformanceLabels::get('target', 'Target value'))->toBe('Target value')
         ->and(KraResource::getNavigationLabel())->toBe('KRA library')
         ->and(CompetencyResource::getNavigationLabel())->toBe('Competencies')
-        ->and(PerformanceLabels::goalTypes())->toBe(config('peopleos.performance.goal_types'))
+        ->and(PerformanceLabels::goalTypes())->toBe(config('humiq.performance.goal_types'))
         ->and(fn () => PerformanceLabels::get('salary'))->toThrow(RuntimeException::class, 'Unknown performance term');
 
     app(SetupCatalogue::class)->save('performance', [SetupCatalogue::field('performance.labels.kra') => 'Result area', SetupCatalogue::field('performance.labels.competency') => 'Behaviour'], 'Our words', $this->hr);

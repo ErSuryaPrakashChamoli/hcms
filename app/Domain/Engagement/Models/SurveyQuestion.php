@@ -57,7 +57,7 @@ class SurveyQuestion extends Model
     {
         return match ($this->type) {
             'yes_no' => ['yes' => 'Yes', 'no' => 'No'],
-            'likert' => config('peopleos.engagement.likert_options'),
+            'likert' => config('humiq.engagement.likert_options'),
             'rating' => collect(range((int) ($this->scale['min'] ?? 1), (int) ($this->scale['max'] ?? 5)))->mapWithKeys(fn ($n) => [(string) $n => (string) $n])->all(),
             'single_choice', 'multiple_choice' => collect($this->options ?? [])->mapWithKeys(fn ($o, $k) => is_array($o) ? [(string) ($o['value'] ?? $k) => (string) ($o['label'] ?? $o['value'] ?? $k)] : [(string) (is_int($k) ? $o : $k) => (string) $o])->all(),
             default => [],

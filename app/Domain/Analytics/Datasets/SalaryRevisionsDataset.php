@@ -34,7 +34,7 @@ class SalaryRevisionsDataset extends Dataset
             'reference' => ['label' => 'Reference', 'type' => 'string', 'value' => fn ($c) => $c->reference],
             ...$this->employeeFields(fn ($c) => $c->employee),
             'change_type' => ['label' => 'Change type', 'type' => 'string', 'value' => fn ($c) => $c->change_type],
-            'source' => ['label' => 'Source', 'type' => 'string', 'value' => fn ($c) => config('peopleos.compensation.sources.'.$c->source, $c->source)],
+            'source' => ['label' => 'Source', 'type' => 'string', 'value' => fn ($c) => config('humiq.compensation.sources.'.$c->source, $c->source)],
             'cycle' => ['label' => 'Compensation cycle', 'type' => 'string', 'value' => fn ($c) => $c->cycle?->name],
             'status' => ['label' => 'Status', 'type' => 'string', 'value' => fn ($c) => $c->status],
             'effective_from' => ['label' => 'Effective from', 'type' => 'date', 'value' => fn ($c) => $c->effective_from],

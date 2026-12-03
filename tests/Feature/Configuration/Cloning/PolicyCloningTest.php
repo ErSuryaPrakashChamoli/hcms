@@ -360,7 +360,7 @@ it('reports conflicts: codes in use or repeated are blockers, outranked copies a
 });
 
 it('turns a code taken while the copies are written into a conflict, never a server error, and leaves nothing (AC-F7, AC-F8)', function () {
-    config(['peopleos.cloning.adapters.policy' => CodeThiefPolicyAdapter::class]);
+    config(['humiq.cloning.adapters.policy' => CodeThiefPolicyAdapter::class]);
     $counts = fn () => [Policy::query()->count(), PolicyVersion::query()->count(), PolicyAssignmentRule::query()->count(), ConfigurationLineage::query()->count()];
     $before = $counts();
 
@@ -375,7 +375,7 @@ it('turns a code taken while the copies are written into a conflict, never a ser
 });
 
 it('is all or nothing: a failure on the second of three companies leaves no copy, a failed record and its audit summary (AC-F8)', function () {
-    config(['peopleos.cloning.adapters.policy' => FailingSecondPolicyAdapter::class]);
+    config(['humiq.cloning.adapters.policy' => FailingSecondPolicyAdapter::class]);
     FailingSecondPolicyAdapter::$calls = 0;
     $counts = fn () => [Policy::query()->count(), PolicyVersion::query()->count(), PolicyAssignmentRule::query()->count(), ConfigurationLineage::query()->count()];
     $before = $counts();
@@ -394,7 +394,7 @@ it('is all or nothing: a failure on the second of three companies leaves no copy
         ->and(AuditEvent::query()->where('action', AuditAction::Create->value)->where('entity_type', Policy::class)->where('operation_id', $operation->audit_operation_id)->exists())->toBeFalse();
 
     // The same wizard may try again once fixed: the key was freed.
-    config(['peopleos.cloning.adapters.policy' => PolicyCloneAdapter::class]);
+    config(['humiq.cloning.adapters.policy' => PolicyCloneAdapter::class]);
     expect($this->cloner->execute(($this->request)([new Destination($this->fe->id, 'A', 'COPY_A')], ['idempotencyKey' => 'k-fail']), $this->admin)->completed())->toBeTrue();
 });
 
@@ -498,14 +498,14 @@ it('classifies every policy settings source and every rule field, so no referenc
             $walk((array) ($field['fields'] ?? []));
         }
     };
-    foreach ((array) config('peopleos.policies.types') as $type) {
+    foreach ((array) config('humiq.policies.types') as $type) {
         $walk((array) ($type['fields'] ?? []));
     }
     $classified = [...array_keys(PolicyCloneAdapter::OPTION_SOURCES), ...PolicyCloneAdapter::STATIC_SOURCES];
 
     expect(array_values(array_diff(array_unique($sources), $classified)))->toBe([])
-        ->and(collect(array_keys((array) config('peopleos.rules.fields')))->reject(fn (string $f) => ApplicabilityRewriter::classify($f) !== null)->values()->all())->toBe([])
-        ->and(collect((array) config('peopleos.cloning.adapters'))->every(fn (string $class) => is_a($class, CloneAdapter::class, true)))->toBeTrue();
+        ->and(collect(array_keys((array) config('humiq.rules.fields')))->reject(fn (string $f) => ApplicabilityRewriter::classify($f) !== null)->values()->all())->toBe([])
+        ->and(collect((array) config('humiq.cloning.adapters'))->every(fn (string $class) => is_a($class, CloneAdapter::class, true)))->toBeTrue();
 });
 
 it('lists every setting the copy points at as reused, and flags ones that are gone', function () {

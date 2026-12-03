@@ -55,7 +55,7 @@ EXPORT / OFFBOARD / RETAIN / DELETE: not built (WS7, needs D-8)
   - only if the tenant is accessible;
   - in batches of 100: `SELECT … FOR UPDATE` on the tenant's rows by `(tenant_id, id)`, `dispatch()` each job, delete the rows, commit;
   - two releases serialise on the row locks, so each job is dispatched once (MySQL race 1);
-  - **at least once:** dispatch happens before the commit, so a failed commit can repeat a job but never loses one. PeopleOS jobs are idempotent (delivery claims, unique locks, delivery ids, leased claims).
+  - **at least once:** dispatch happens before the commit, so a failed commit can repeat a job but never loses one. HumIQ jobs are idempotent (delivery claims, unique locks, delivery ids, leased claims).
 - **Deferral racing reactivation:** after inserting, `defer()` reads the tenant status again and releases at once if the tenant is accessible. A job deferred while the tenant is being reactivated never waits for a reactivation that already happened (MySQL race 2).
 - **Unserializable jobs:** only an object that never went through a queue (an anonymous class, a closure) cannot be serialized. It is logged as an error, not stored.
 - **Not deferred: scheduled work.** `TenantRunner` skips suspended tenants, and every scheduled sweep is re-derived from state on its next run.
@@ -69,7 +69,7 @@ EXPORT / OFFBOARD / RETAIN / DELETE: not built (WS7, needs D-8)
   - A failure is recorded as `INVITATION_FAILED` on both chains (exception class only). The tenant stays provisioned, and the create page warns the operator.
 - **Send invitation** (Tenants list; `TenantFirstAdministrator::send`):
   - **Who:** an operator, with a reason, for a tenant that is not suspended and whose first super administrator is still `invited`.
-  - **Concurrency:** the administrator's user row is locked, and an invitation issued within `peopleos.identity.invitation_resend_seconds` (60) is refused. Two operators at once produce one invitation (MySQL race 7). One attempt only: a deadlock retry could e-mail a second link.
+  - **Concurrency:** the administrator's user row is locked, and an invitation issued within `humiq.identity.invitation_resend_seconds` (60) is refused. Two operators at once produce one invitation (MySQL race 7). One attempt only: a deadlock retry could e-mail a second link.
   - **Audit:** `INVITATION_ISSUED` on the platform chain too.
 
 ### 2.5 Tenant record edits (`TenantProfiles`)
@@ -88,9 +88,9 @@ queued ──claim──► sending ──► sent
 failed ──"Send again" (notification.resend, reason)──► queued ──► …            [administrator]
 ```
 
-- **Sweep** (`peopleos:notifications:recover`, every 5 minutes, per tenant; suspended tenants wait):
-  - `sending` older than `PEOPLEOS_NOTIFICATIONS_SENDING_LEASE_MINUTES` (15) becomes `failed` with `UNKNOWN_OUTCOME`. The lease is far above the job's 60 s timeout. It is never sent again automatically, because the recipient may have received it.
-  - Async `queued` older than `PEOPLEOS_NOTIFICATIONS_REQUEUE_AFTER_MINUTES` (60) is touched first with a conditional update, then dispatched again. Two sweeps dispatch it once (MySQL race 6), and the delivery claim prevents a double send anyway.
+- **Sweep** (`humiq:notifications:recover`, every 5 minutes, per tenant; suspended tenants wait):
+  - `sending` older than `HUMIQ_NOTIFICATIONS_SENDING_LEASE_MINUTES` (15) becomes `failed` with `UNKNOWN_OUTCOME`. The lease is far above the job's 60 s timeout. It is never sent again automatically, because the recipient may have received it.
+  - Async `queued` older than `HUMIQ_NOTIFICATIONS_REQUEUE_AFTER_MINUTES` (60) is touched first with a conditional update, then dispatched again. Two sweeps dispatch it once (MySQL race 6), and the delivery claim prevents a double send anyway.
 - **Resend:** the actor must hold `notification.resend` (policy `resend`, checked in the service), act in the delivery's tenant, give a reason of 5 to 500 characters, and the delivery must be `failed`.
   - **Concurrency:** `failed → queued` is a conditional update, so two administrators produce one resend (MySQL race 5).
   - **Audit:** `NOTIFICATION_RESENT` on the tenant chain, with channel, event and count, and no subject or body.
@@ -101,7 +101,7 @@ failed ──"Send again" (notification.resend, reason)──► queued ──�
 - **`SecurityHeaders`** (appended to every response: panel, API, downloads, health):
   - `X-Frame-Options: SAMEORIGIN` and `Content-Security-Policy: frame-ancestors 'self'`;
   - `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()` (none is used);
-  - `Strict-Transport-Security: max-age=<PEOPLEOS_HSTS_MAX_AGE, default 31536000>` on HTTPS requests only, without subdomains;
+  - `Strict-Transport-Security: max-age=<HUMIQ_HSTS_MAX_AGE, default 31536000>` on HTTPS requests only, without subdomains;
   - a header a route already set is kept;
   - a full script CSP is not attempted (Filament and Livewire need nonces).
 - **API rate limit:**
@@ -113,14 +113,14 @@ failed ──"Send again" (notification.resend, reason)──► queued ──�
 
 ## 5. Integrity, hygiene and governance
 - **Audit verification:**
-  - `peopleos:audit:verify --scheduled` runs daily at 02:30. `AuditVerifications` writes one `audit_verification_runs` row per chain (`subject_tenant_id`, `chain`, `valid`, `checked`, `broken_event_id`, `reason`, `trigger`, timings).
-  - `status()`: FAIL if any chain's latest result is broken; STALE if a chain was never verified or its latest result is older than `PEOPLEOS_AUDIT_VERIFICATION_MAX_AGE_HOURS` (48); otherwise PASS.
-  - The readiness page reads the recorded results (`report(verifyAudit: false)`). `peopleos:readiness` still verifies live unless `--skip-audit`, and records the results.
+  - `humiq:audit:verify --scheduled` runs daily at 02:30. `AuditVerifications` writes one `audit_verification_runs` row per chain (`subject_tenant_id`, `chain`, `valid`, `checked`, `broken_event_id`, `reason`, `trigger`, timings).
+  - `status()`: FAIL if any chain's latest result is broken; STALE if a chain was never verified or its latest result is older than `HUMIQ_AUDIT_VERIFICATION_MAX_AGE_HOURS` (48); otherwise PASS.
+  - The readiness page reads the recorded results (`report(verifyAudit: false)`). `humiq:readiness` still verifies live unless `--skip-audit`, and records the results.
 - **Chain-head index** `audit_events (tenant_id, id)`. `AuditRecorder` reads the head through it (`forceIndex`):
   - Left to itself, MySQL kept a backward primary-key scan even with the index present. EXPLAIN ANALYZE for a quiet tenant: 26,585 rows examined in 13.4 ms, against 1 row in 0.09 ms through the index.
   - Under `FOR UPDATE` that scan read and locked other tenants' newest rows.
   - A MySQL test (race suite, test 9) captures the recorder's real query and asserts the plan uses the chain index and examines at most one row.
-- **`peopleos:operations:prune`** (daily 03:45): `queue:prune-failed` and `queue:prune-batches` after `PEOPLEOS_FAILED_JOBS_RETENTION_HOURS` (720).
+- **`humiq:operations:prune`** (daily 03:45): `queue:prune-failed` and `queue:prune-batches` after `HUMIQ_FAILED_JOBS_RETENTION_HOURS` (720).
 - **Warehouse feed:**
   - `warehouse.export_enabled` (default **off**) is required by `WarehouseExport::run` and by the command.
   - `warehouse.retention_days` (default 30; 0 keeps) is applied by the retention purge to `warehouse/<slug>/<date>` folders of the bound tenant only.
@@ -174,12 +174,12 @@ All four were run UP → DOWN → UP on MySQL 8.4.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `PEOPLEOS_NOTIFICATIONS_SENDING_LEASE_MINUTES` | 15 (min 5) | `sending` older than this lost its worker |
-| `PEOPLEOS_NOTIFICATIONS_REQUEUE_AFTER_MINUTES` | 60 (min 15) | async `queued` older than this lost its job |
-| `PEOPLEOS_HSTS_MAX_AGE` | 31536000 (0 = off) | HSTS on HTTPS responses |
-| `PEOPLEOS_INVITATION_RESEND_SECONDS` | 60 | throttle on the first-administrator invitation |
-| `PEOPLEOS_AUDIT_VERIFICATION_MAX_AGE_HOURS` | 48 | recorded verification older than this is STALE |
-| `PEOPLEOS_FAILED_JOBS_RETENTION_HOURS` | 720 (min 24) | failed jobs and batches pruned after this |
+| `HUMIQ_NOTIFICATIONS_SENDING_LEASE_MINUTES` | 15 (min 5) | `sending` older than this lost its worker |
+| `HUMIQ_NOTIFICATIONS_REQUEUE_AFTER_MINUTES` | 60 (min 15) | async `queued` older than this lost its job |
+| `HUMIQ_HSTS_MAX_AGE` | 31536000 (0 = off) | HSTS on HTTPS responses |
+| `HUMIQ_INVITATION_RESEND_SECONDS` | 60 | throttle on the first-administrator invitation |
+| `HUMIQ_AUDIT_VERIFICATION_MAX_AGE_HOURS` | 48 | recorded verification older than this is STALE |
+| `HUMIQ_FAILED_JOBS_RETENTION_HOURS` | 720 (min 24) | failed jobs and batches pruned after this |
 | Tenant setting `warehouse.export_enabled` | false | the daily warehouse feed runs for this tenant |
 | Tenant setting `warehouse.retention_days` | 30 | daily snapshots kept (0 keeps) |
 | Permission `notification.resend` | system roles Tenant Super Admin (`*`) and Tenant HR Admin (`notification.*`) | send a failed delivery again |

@@ -7,8 +7,8 @@ use App\Domain\Configuration\Exceptions\ConfigurationException;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The cloneable configuration types: config('peopleos.cloning.adapters'), key => adapter class, plus every type registered
- * in config('peopleos.configuration_types') with a 'clone' key of its own name, served by GenericCloneAdapter.
+ * The cloneable configuration types: config('humiq.cloning.adapters'), key => adapter class, plus every type registered
+ * in config('humiq.configuration_types') with a 'clone' key of its own name, served by GenericCloneAdapter.
  */
 final class CloneRegistry
 {
@@ -18,8 +18,8 @@ final class CloneRegistry
     /** @return array<string, class-string<CloneAdapter>> */
     public function keys(): array
     {
-        $keys = (array) config('peopleos.cloning.adapters', []);
-        foreach ((array) config('peopleos.configuration_types', []) as $type => $spec) {
+        $keys = (array) config('humiq.cloning.adapters', []);
+        foreach ((array) config('humiq.configuration_types', []) as $type => $spec) {
             if (($spec['clone'] ?? null) === $type && ! isset($keys[$type])) {
                 $keys[$type] = GenericCloneAdapter::class;
             }

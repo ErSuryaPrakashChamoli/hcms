@@ -67,16 +67,16 @@ class AnnouncementResource extends Resource
         return $schema->components([
             Section::make('Message')->columns(3)->schema([
                 TextInput::make('title')->required()->maxLength(255)->columnSpan(2),
-                Select::make('type')->options(config('peopleos.communication.types'))->default('announcement')->required()
+                Select::make('type')->options(config('humiq.communication.types'))->default('announcement')->required()
                     ->helperText('Policy publications and instructions are mandatory: preferences cannot switch them off.'),
                 MarkdownEditor::make('body')->required()->columnSpanFull()->helperText('Never include salary, bank, PAN, tax, case or performance details. Link a Knowledge Base article for policy content.'),
                 Select::make('article_id')->label('Link a knowledge article')->placeholder('—')->searchable()->options(fn () => Article::query()->where('status', 'published')->orderBy('title')->pluck('title', 'id')->all()),
-                Select::make('priority')->options(config('peopleos.communication.priorities'))->default('normal')->required(),
+                Select::make('priority')->options(config('humiq.communication.priorities'))->default('normal')->required(),
                 Select::make('campaign_id')->label('Campaign')->placeholder('—')->options(fn () => EngagementCampaign::query()->whereNotIn('status', ['completed', 'cancelled'])->orderBy('name')->pluck('name', 'id')->all()),
                 DateTimePicker::make('publish_at')->native(false)->placeholder('Immediately on publish'),
                 DateTimePicker::make('expires_at')->native(false)->placeholder('Never'),
-                FileUpload::make('attachment_upload')->label('Attachment (private)')->disk(config('peopleos.documents.disk', 'local'))->directory('communication')->visibility('private')
-                    ->maxSize((int) config('peopleos.documents.max_kb', 10240))->storeFileNamesIn('attachment_upload_name')->dehydrated(),
+                FileUpload::make('attachment_upload')->label('Attachment (private)')->disk(config('humiq.documents.disk', 'local'))->directory('communication')->visibility('private')
+                    ->maxSize((int) config('humiq.documents.max_kb', 10240))->storeFileNamesIn('attachment_upload_name')->dehydrated(),
             ]),
             Section::make('Audience & options')->columns(2)->schema([
                 Toggle::make('is_pinned')->label('Pin to the top'),
@@ -96,7 +96,7 @@ class AnnouncementResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('title')->searchable()->wrap()->description(fn (Announcement $record) => $record->version > 1 ? 'Version '.$record->version : null),
-                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.communication.types.{$state}", $state)),
+                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.communication.types.{$state}", $state)),
                 TextColumn::make('priority')->badge()->color(fn (string $state) => match ($state) {
                     'critical' => 'danger', 'high' => 'warning', default => 'gray'
                 })->toggleable(),
@@ -117,7 +117,7 @@ class AnnouncementResource extends Resource
                 TextColumn::make('expires_at')->dateTime()->placeholder('Never')->toggleable(),
             ])
             ->defaultSort('id', 'desc')
-            ->filters([SelectFilter::make('status')->options(Announcement::STATUSES), SelectFilter::make('type')->options(config('peopleos.communication.types'))])
+            ->filters([SelectFilter::make('status')->options(Announcement::STATUSES), SelectFilter::make('type')->options(config('humiq.communication.types'))])
             ->recordActions([
                 EditAction::make()->visible(fn (Announcement $record) => $record->status === 'draft'),
                 Action::make('attachment')->label('Attachment')->icon('heroicon-m-paper-clip')->color('gray')

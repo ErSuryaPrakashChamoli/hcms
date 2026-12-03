@@ -21,7 +21,7 @@ use Throwable;
  *
  * Owner, 2026-11-29 ("what if the law changes"): the definition is a dated statutory rule, CODE_WAGES (core
  * classifications, share), changed on Compliance → Compliance rules → Law change like any other. Before the rule
- * packs are loaded the release default applies (peopleos.payroll.code_wages); once they are, a date without a version
+ * packs are loaded the release default applies (humiq.payroll.code_wages); once they are, a date without a version
  * in force (before 21 Nov 2025) means each Act's own wage heads.
  */
 final class CodeWages
@@ -54,14 +54,14 @@ final class CodeWages
         } catch (Throwable) {
             // No database (e.g. building config): the release default below.
         }
-        $from = config('peopleos.payroll.code_wages.from');
+        $from = config('humiq.payroll.code_wages.from');
         if ($from === null || $day < (string) $from) {
             return null;
         }
 
         return [
-            'core' => array_values((array) config('peopleos.payroll.code_wages.core', ['basic', 'da', 'retaining'])),
-            'share' => (float) config('peopleos.payroll.code_wages.share', 50) / 100,
+            'core' => array_values((array) config('humiq.payroll.code_wages.core', ['basic', 'da', 'retaining'])),
+            'share' => (float) config('humiq.payroll.code_wages.share', 50) / 100,
             'rule' => null,
         ];
     }
@@ -69,7 +69,7 @@ final class CodeWages
     /** @return list<string> the classifications that are wages in full (basic, DA, retaining allowance) */
     public static function core(CarbonInterface|string|null $on = null): array
     {
-        return self::definition($on)['core'] ?? array_values((array) config('peopleos.payroll.code_wages.core', ['basic', 'da', 'retaining']));
+        return self::definition($on)['core'] ?? array_values((array) config('humiq.payroll.code_wages.core', ['basic', 'da', 'retaining']));
     }
 
     /** Whether an earning of this classification is wages in full (the rest counts only through the add-back). */
@@ -81,7 +81,7 @@ final class CodeWages
     /** The share p of all remuneration the other remuneration may be before the rest is added back (0.5 = one-half). */
     public static function share(CarbonInterface|string|null $on = null): float
     {
-        return self::definition($on)['share'] ?? (float) config('peopleos.payroll.code_wages.share', 50) / 100;
+        return self::definition($on)['share'] ?? (float) config('humiq.payroll.code_wages.share', 50) / 100;
     }
 
     /** Whether the Codes' definition governs a date (from 21 Nov 2025; before it, each Act's own wage heads). */

@@ -9,7 +9,7 @@ use App\Domain\Identity\Scopes\AccessScope;
 
 /**
  * HROne setup parity P13 (task settings → task groups such as profile completion): whether a section of an employee's
- * profile is filled in, for onboarding items of type profile_section (peopleos.onboarding.profile_sections). The check
+ * profile is filled in, for onboarding items of type profile_section (humiq.onboarding.profile_sections). The check
  * is deliberately simple: personal details need the date of birth, gender and a personal phone or e-mail; the other
  * sections need at least one record (statutory: a PAN).
  */
@@ -34,6 +34,6 @@ final class ProfileSections
 
     public static function label(string $section): string
     {
-        return (string) config("peopleos.onboarding.profile_sections.{$section}", $section);
+        return (string) config("humiq.onboarding.profile_sections.{$section}", $section);
     }
 }

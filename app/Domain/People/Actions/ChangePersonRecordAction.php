@@ -36,7 +36,7 @@ abstract class ChangePersonRecordAction
 
     abstract protected function label(): string;
 
-    /** HROne setup parity CA-4: the profile field a document type may be required with (peopleos.documents.linked_fields). */
+    /** HROne setup parity CA-4: the profile field a document type may be required with (humiq.documents.linked_fields). */
     protected function linkedDocumentField(): ?string
     {
         return null;

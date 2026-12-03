@@ -15,7 +15,7 @@ final class ChangeAddressAction extends ChangePersonRecordAction
     public function rules(): array
     {
         return [
-            'type' => ['required', 'in:'.implode(',', array_keys(config('peopleos.people.address_types', [])))],
+            'type' => ['required', 'in:'.implode(',', array_keys(config('humiq.people.address_types', [])))],
             'country_code' => ['required', 'string', 'size:2'],
             'address_line_1' => ['required', 'string', 'max:255'],
             'address_line_2' => ['nullable', 'string', 'max:255'],

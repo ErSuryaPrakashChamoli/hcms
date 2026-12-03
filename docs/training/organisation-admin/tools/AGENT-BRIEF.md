@@ -1,8 +1,8 @@
 # Brief for the content researchers of the Organisation Administrator training
 
-You research part of PeopleOS HCM and write the **content** of a training course for one audience: the
+You research part of HumIQ HCM and write the **content** of a training course for one audience: the
 **Organisation Administrator of a client company** (in the application: the tenant's first administrator, role
-*Tenant Super Admin*). They run their own organisation in PeopleOS. They are not Markedge staff.
+*Tenant Super Admin*). They run their own organisation in HumIQ. They are not Markedge staff.
 
 Another process turns your content into slides with the real screenshots. You write facts and explanations only.
 
@@ -14,7 +14,7 @@ Another process turns your content into slides with the real screenshots. You wr
 - Never mention internal project matters: release gates, "NO-GO", owner decisions, defect codes such as F25, test
   databases, seeders, commits, "verified in the running application". Write for a customer.
 - Where something is provided or maintained by the service provider (for example statutory rule versions that the
-  provider publishes and verifies), say so plainly: "maintained by PeopleOS; you can view it" or "ask PeopleOS support".
+  provider publishes and verifies), say so plainly: "maintained by HumIQ; you can view it" or "ask HumIQ support".
 - Where a feature is incomplete or behaves in a limiting way **today**, state the limitation and the workaround in
   plain words (no defect codes). Do not hide it, and do not invent a fix.
 - Never invent screens, fields, buttons, menus, formulas, statutory rates or reports. Every statement must come from
@@ -35,7 +35,7 @@ Another process turns your content into slides with the real screenshots. You wr
 - Source code: the `class` of each screen (e.g. `App\Filament\Resources\PayrollRuns\PayrollRunResource` lives in
   `app/Filament/Resources/PayrollRuns/`), its Pages/Schemas/Tables/RelationManagers, and the domain services it calls
   (`app/Domain/<Module>/Services`, `Models`, `Policies`, `Enums`). Permission keys and role templates:
-  `config/peopleos.php`. Feature notes: `docs/architecture/`, `docs/streamline/`, `docs/hrone/` if present.
+  `config/humiq.php`. Feature notes: `docs/architecture/`, `docs/streamline/`, `docs/hrone/` if present.
 - Data (read-only, training database only): `php docs/training/organisation-admin/tools/q.php "SELECT …"`.
   It refuses anything but one SELECT/SHOW/DESCRIBE. The organisation is the fictional **Demo Group** (tenant slug
   `demo`); people and amounts are fictional.
@@ -61,7 +61,7 @@ from the training database are fictional examples: say "in the example organisat
   "M13": {
     "intro": "2–3 sentences: what this module is for an organisation administrator.",
     "why": "Why it matters / what goes wrong without it (1–2 sentences).",
-    "who": "Which roles use it (from config/peopleos.php), in plain words.",
+    "who": "Which roles use it (from config/humiq.php), in plain words.",
     "where": "Menu paths, e.g. People › Pay › Payroll runs.",
     "objectives": ["three short 'you will be able to' outcomes"],
     "depends_on": ["M10 Attendance: processed attendance feeds paid days", "…"],

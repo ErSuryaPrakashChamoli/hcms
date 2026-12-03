@@ -1,4 +1,4 @@
-# PeopleOS security and architecture invariants
+# HumIQ security and architecture invariants
 
 These hold for every change (Phase 0.2, extended in Phase 0.3 by the architecture contract). The architecture tests in `tests/Feature/Architecture/ArchitectureTest.php`
 enforce the mechanical ones on every CI run; the rest are reviewed.
@@ -54,7 +54,7 @@ enforce the mechanical ones on every CI run; the rest are reviewed.
 11. Every `Auditable` model writes field-level before/after changes with actor, roles, tenant, IP,
     user agent, source, request id and reason. Sensitive attributes are masked.
 12. Audit rows are append-only: model events and the Eloquent builder both refuse update, delete and
-    force-delete; the per-tenant hash chain is verified by `peopleos:audit:verify`.
+    force-delete; the per-tenant hash chain is verified by `humiq:audit:verify`.
 13. Bulk operations run inside `AuditRecorder::operation()`, which stamps every event with one
     `operation_id` and writes a `BULK_OPERATION` summary (entity count, success and failure counts,
     affected ids, error).
@@ -64,7 +64,7 @@ enforce the mechanical ones on every CI run; the rest are reviewed.
 ## Statutory data
 
 15. Compliance rules carry `verification_status`; packs load as `illustrative`. With
-    `peopleos.compliance.enforce_verified_rules` on (default in production) payroll cannot be
+    `humiq.compliance.enforce_verified_rules` on (default in production) payroll cannot be
     finalized on illustrative rules. Nothing in the repository claims legal compliance.
 
 ## Historical integrity and versioning
@@ -79,17 +79,17 @@ enforce the mechanical ones on every CI run; the rest are reviewed.
 
 ## Integration and AI
 
-19. PeopleOS carries no RecruitmentEdge / RMS namespace, model, migration, database connection or
+19. HumIQ carries no RecruitmentEdge / RMS namespace, model, migration, database connection or
     package (architecture test). External systems are represented by external references and mappings;
-    PeopleOS owns its primary keys.
-20. No integration path bypasses PeopleOS authorisation: API keys carry scopes and bind the tenant
+    HumIQ owns its primary keys.
+20. No integration path bypasses HumIQ authorisation: API keys carry scopes and bind the tenant
     before any lookup; inbound events (future) are idempotent and audited; outbound webhooks are signed.
 21. AI assistants run as the user through the same tenant, permission, scope and classification layers,
     receive redacted facts only, never write, and are logged.
 
 ## Data classification
 
-22. `config('peopleos.data_classification')` lists the highly sensitive, financial, statutory and
+22. `config('humiq.data_classification')` lists the highly sensitive, financial, statutory and
     confidential classes; every highly-sensitive attribute is masked in audit, excluded or encrypted
     (architecture test). Tenant administrators are not implicitly entitled to sensitive fields.
 
@@ -124,7 +124,7 @@ enforce the mechanical ones on every CI run; the rest are reviewed.
     through employee- and person-linked records; classified values are masked without
     `employee.sensitive.view`.
 28. **AI data boundary (ADR-0016).** Prohibited data (passwords, keys, tokens, secrets) never leaves
-    PeopleOS and is not stored in the AI log. Restricted data leaves only under the tenant's
+    HumIQ and is not stored in the AI log. Restricted data leaves only under the tenant's
     `restricted` policy. Each external call is audited with counts only; the AI log is readable only with
     `ai.admin` (or by its author).
 29. **Logs never carry secrets or protected identifiers.** Every channel has the
@@ -159,14 +159,14 @@ enforce the mechanical ones on every CI run; the rest are reviewed.
     policy message, locked against double use, and never queued. Administrators never choose passwords. Owner
     decision 2026-10-31: tenant users are invited with a generated temporary password (`TemporaryPasswords`), e-mailed
     directly (never queued) or, with `security.manage`, shown once to the administrator; only its hash is stored, it
-    expires after `peopleos.identity.invitation_hours`, and `EnforceAccountSecurity` makes the person choose their own
+    expires after `humiq.identity.invitation_hours`, and `EnforceAccountSecurity` makes the person choose their own
     before anything else. Platform operators and the first tenant administrator keep the one-time invitation link.
 37. **Status changes go through their service.** Tenant suspension and reactivation use `TenantSuspensions`
     (conditional update, never a lock on the tenants row); the tenant edit form cannot change the status. A
     `Tenant`'s own changes are audited in its own chain (`auditTenantId()`); `AuditRecorder` writes to the
     platform chain only when asked (`platform: true`).
-38. **Outbound workflow webhooks are signed** with the PeopleOS scheme (`X-PeopleOS-Timestamp`,
-    `X-PeopleOS-Signature`, a delivery id stable across retries); configured headers cannot override them.
+38. **Outbound workflow webhooks are signed** with the HumIQ scheme (`X-HumIQ-Timestamp`,
+    `X-HumIQ-Signature`, a delivery id stable across retries); configured headers cannot override them.
 
 ## SaaS.3 additions (entitlements, shadow mode)
 
@@ -260,7 +260,7 @@ enforce the mechanical ones on every CI run; the rest are reviewed.
 
 66. **No hardcoded commercial value.** Prices, customer deals, tax rates, statutory parameters and Markedge policy are read
     from versioned data (`plan_price_versions`, `negotiated_price_versions`, `tax_rules`, `configuration_versions`, policy
-    defaults in `config/peopleos.php`); code holds algorithms only. A value that is missing or expired for a day is refused
+    defaults in `config/humiq.php`); code holds algorithms only. A value that is missing or expired for a day is refused
     ([CONFIGURATION_MISSING], TAX_CONFIGURATION_MISSING, NO_PRICE_CONFIGURED), never assumed or taken from an older version.
 67. **Missing tax configuration is never 0 %.** No rule, an unverified, rejected, retired or expired rule, an unknown condition
     or an unresolved place of supply refuses the invoice with its reason code; a zero-rated or not-taxable outcome is a
@@ -316,7 +316,7 @@ SaaS.9 additions (tenant data exit: `docs/architecture/saas-9-offboarding.md`):
     it, and nothing kept depends on it.
 90. **Deletion takes two operators, an unchanged plan and the switch.** The maker never approves. The checker approves
     the fingerprinted plan only if nothing changed. Nothing is planned, approved or executed while
-    `PEOPLEOS_TENANT_DELETION_ENABLED` is false (the default).
+    `HUMIQ_TENANT_DELETION_ENABLED` is false (the default).
 91. **Nothing a legal hold covers is deleted after the hold commits.** Every deletion batch and every retention purge
     batch re-reads the holds under the exit lock, immediately before it deletes.
 92. **Markedge's billing, invoice, payment and subscription records are never deleted with a tenant**, and offboarding
@@ -333,7 +333,7 @@ SaaS.9 additions (tenant data exit: `docs/architecture/saas-9-offboarding.md`):
 97. **The audit chain is deleted only whole, newest first, by the deletion executor**, after its head hash is recorded.
     What remains is always a valid chain prefix.
 98. **A tenant whose deletion has started can never be reopened**, even after the run stopped.
-99. **No copy outside PeopleOS is reported deleted without an operator's recorded confirmation**, and a confirmation is
+99. **No copy outside HumIQ is reported deleted without an operator's recorded confirmation**, and a confirmation is
     final.
 100. **No tenant user and no API key can close, hold, change retention, plan, approve or execute a deletion.** The
      services refuse anyone but platform operators, and no API route reaches the exit.
@@ -405,7 +405,7 @@ SaaS.13 additions:
 Public website additions (2026-11-16):
 
 126. **Visitors only ever see the published website**: operators edit one draft; site pages, menus, the footer and the
-     sign-in page's PeopleOS copy come from the published revision (`Website::published()`), and the draft is visible
+     sign-in page's HumIQ copy come from the published revision (`Website::published()`), and the draft is visible
      only to platform operators through the preview (404 for everyone else).
 127. **Operator content cannot inject script into public pages**: every text is escaped, links pass `SiteLink::href`
      (site paths, http(s), mailto, tel; anything else becomes `#`), Markdown is rendered with HTML escaped and unsafe

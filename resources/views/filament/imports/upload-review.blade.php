@@ -1,5 +1,5 @@
 {{-- An upload's own page (owner request 2026-11-26): the columns of the file and the field each is read as (a heading
-     PeopleOS did not recognise is flagged to choose its field), and the names the file gives that need a decision
+     HumIQ did not recognise is flagged to choose its field), and the names the file gives that need a decision
      (not available: choose an existing record or add a new one). Both re-check the file; the page reloads after. --}}
 <div class="pos-di" style="gap: var(--pos-space-4)">
     @if ($columns)

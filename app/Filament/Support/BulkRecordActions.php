@@ -25,7 +25,7 @@ use RuntimeException;
  *   search (a filter or a search must be applied first, so a whole register is never acted on by accident).
  *
  * Both ask the operation's inputs once, ask the person to type the number of records when there are more than
- * `peopleos.bulk.confirm_over`, and start a BulkRuns run (queued; one result per record, a notification at the end).
+ * `humiq.bulk.confirm_over`, and start a BulkRuns run (queued; one result per record, a notification at the end).
  * They are offered only to people holding bulk.run and the operation's permission; every record is still authorised
  * on its own when the run executes. See docs/architecture/hrone-parity.md "WO-1 / WO-2" for how a register opts in.
  */

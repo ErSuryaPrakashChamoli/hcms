@@ -39,7 +39,7 @@ use Livewire\Livewire;
 beforeEach(function () {
     $this->travelTo('2026-11-24 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local', 'peopleos.imports.workbooks.queue' => false]);
+    config(['humiq.documents.disk' => 'local', 'humiq.imports.workbooks.queue' => false]);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->admin = tenantUser($this->tenant, ['*']);

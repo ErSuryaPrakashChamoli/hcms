@@ -142,7 +142,7 @@ Some kinds are not records, for example `family_member` ("this employee gets fam
   - The first non-empty row is the header, and blank rows are left out.
   - A last column, `Sheet row`, keeps each row's Excel row number for every message and the error workbook.
   - Dates become YYYY-MM-DD, whole numbers lose ".0", and booleans become yes / no.
-  - Limits: `peopleos.imports.workbooks.max_sheet_rows` (20,000) and `.max_rows` (50,000).
+  - Limits: `humiq.imports.workbooks.max_sheet_rows` (20,000) and `.max_rows` (50,000).
 - **Error workbook** (`WorkbookWriter::errors`): a Summary tab (sheet problems and warnings), then per worksheet the
   rows with errors, waiting rows and rows that failed in the run. Each row carries its Sheet row, status, what to fix
   and the original cells. Bank rows show no values: their data is sealed.
@@ -157,22 +157,63 @@ type with `parent_id`, `sheet` and `stage` (migration `2027_02_07_100001`).
 2. **Check** (queued, `RunWorkbookImport` phase `check`): `inspect` stages each populated worksheet and matches its
    columns. A worksheet is *blocked*, with the reason, when its columns cannot be matched, its header repeats a
    column, or the person may not make that upload. Then `validate` checks every row in run order, as described above.
-3. **Review**: counts (to add, update, skip, waiting, errors), each worksheet in run order and the error workbook.
-   Rows that may be people already on file are decided on the Employees worksheet's own upload (Open).
-4. **Approve** (`approve`): refused while a worksheet is blocked, rows await a decision, nothing would change, or the
+   **Live status (2026-12-02, `Workbooks\CheckProgress`).** The check notes where it stands on the upload
+   (`options.check`, written quietly: no audit entry, no import event): queued → opening the workbook → reading
+   worksheet *n* of *m* → checking worksheet *n* of *m* → done, with rows found, rows read and checked, start / last
+   activity / finish times and the seconds it took. The page shows it with a Refresh button, a meter, uploaded / started
+   / time taken / time left / last activity, and the steps. Time left comes from the check's own pace once 15 % is
+   done, before that from the organisation's earlier checks (median seconds per row, rows per KB; default 0.05 s per
+   row). **Stuck checks are named:** queued for `waiting_alert_seconds` (60) without a worker → "Not started yet", saying
+   whether a worker is running at all (`Support\Observability\QueueHeartbeat`: every worker notes Looping /
+   JobProcessing in the cache at most every 30 s) or busy; no activity for 10 minutes (or 3× what its worksheet should
+   take) → "stopped responding". The uploader can then **check it here** (in the request, workbooks up to
+   `check_here_max_kb`, 2 MB) or **queue it again** (`WorkbookImports::restartCheck`). Each check carries a token
+   (`RunWorkbookImport::$token`): a replaced attempt stops at its next step (`CheckSuperseded`) and its `failed()`
+   leaves the upload alone; a cache lock runs one check of an upload at a time. **The same file is not taken twice**
+   while its first copy is checked (MD5 checksum kept as `options.checksum`, or name + size): the upload step lists
+   the person's checks in progress and a second upload of the same file opens the first. Recent uploads shows the
+   status in words next to the file (Checking · Checking worksheet 3 of 16 · about 1 min left / Waiting for worker /
+   Check stopped), refreshes itself every 5 s while a check or run is in progress, and has a Refresh button.
+   **No worker (2026-12-02):** when no worker has reported for `QueueHeartbeat::FRESH_SECONDS` (jobs run inside a web
+   request, the sync queue, never count as a worker), `queueCheck` still queues the job **and** has the web server run
+   it right after the page has answered (`dispatchAfterResponse`, how = `web`, workbooks up to `check_here_max_kb`;
+   off with `HUMIQ_WORKBOOK_WEB_FALLBACK=false`). Whichever starts first does the check; the other finds it done or
+   locked. `start()` does the same for the approved run (`execute`: lock, resumable). A web process gets `set_time_limit(900)` and `ignore_user_abort`. The duplicate guard compares content
+   (checksum) when both uploads have one, and name + size only otherwise.
+3. **Match names first (2026-12-02, owner request).** When the check finds names the workbook uses that are not in
+   HumIQ (departments, units, divisions, companies, designations, locations …), the page shows them **before any
+   rows** (stepper: Choose → Upload → **Match names** → Check rows → Import; `WorkbookImports::names()`):
+   - each distinct name once (per company), with the rows that use it, grouped by kind, most-used first;
+   - group buttons: **add every name that matched nothing as new** (never a near miss: it may be a typo) and **use the
+     closest match** for every near miss; or per name: a suggestion, any other record ("Choose another…"), add as new;
+   - choices are drafts; **Apply** settles them all through `ReferenceMappings` (each re-checked) — a name of a list
+     shared by companies (designation, grade …) is created once for every company that names it — then the rows are
+     **checked again once**, without reading the workbook again (`queueCheck(reread: false)`: `validate` only, on the
+     worksheets already taken in; the live status says "Checking the rows again");
+   - "Continue to the rows without these" moves on (`options.names_done`); the rows step offers "Match the *n* names
+     left" to come back. Approval waits until the person has passed the names step.
+   - A code that belongs to **another company's** record no longer hides the row company's own record of that name or
+     the review's choice (`EmployeeImports`, `PositionChangeImports`, `MasterImports::lookup`, `ReferenceCells`): bulk
+     "add as new" gives the second company GROWTH_2, and its rows typing "Growth" still find their own Growth.
+4. **Review the rows**: counts (to add, update, skip, waiting, errors), **what to fix, most common first**
+   (`WorkbookImports::errorKinds()`, kept as `options.error_kinds` when the check ends: errors grouped with their own
+   values left out — "Work email '…' also appears in row …" — with rows count and first rows), each worksheet in run
+   order and the error workbook. Rows that may be people already on file are decided on the Employees worksheet's own
+   upload (Open).
+5. **Approve** (`approve`): refused while a worksheet is blocked, rows await a decision, nothing would change, or the
    approver may not make every kind of upload in it.
-5. **Import** (queued, `RunWorkbookImport` phase `run` → `execute`):
+6. **Import** (queued, `RunWorkbookImport` phase `run` → `execute`):
    - Runs worksheet by worksheet as the **uploader**. Their permissions are checked again at the start.
    - Each worksheet is approved by the engine and run by its own service.
    - The whole run is one audit operation; each worksheet adds its own.
    - A cache lock keeps two workers off one workbook.
    - Progress (current worksheet, rows done) is shown live.
-6. **Results**: per worksheet added / updated / skipped / failed, and the error workbook.
+7. **Results**: per worksheet added / updated / skipped / failed, and the error workbook.
 
 **Resumable**: `RowImports`, `EmployeeImports` and `BankAccountImports` now run only rows still `pending`, and write a
 row's outcome in the same transaction as its change (fixes G6). A retried job continues where it stopped. Uploads that
 build something in one step (`CompensationRowImports`: compensation cycles per company) declare `resumable() = false`;
-an interrupted one is marked failed for a person to look at, never run twice. `queue` is `PEOPLEOS_WORKBOOK_QUEUE`
+an interrupted one is marked failed for a person to look at, never run twice. `queue` is `HUMIQ_WORKBOOK_QUEUE`
 (default true). Set it false only on a machine without a worker (the run then happens in the request).
 
 ## 7. Security and governance
@@ -261,12 +302,12 @@ Employees worksheet takes (5,000 people, below) runs in about 17 minutes. That i
 a retry resumes where the run stopped.
 
 An Employees worksheet is the employee upload, so it keeps that upload's limit of 5,000 people per file
-(`peopleos.people.import_max_rows`). A larger sheet is refused when the workbook is checked ("The file has more than
+(`humiq.people.import_max_rows`). A larger sheet is refused when the workbook is checked ("The file has more than
 5000 rows; split it."), the workbook cannot be approved, and nobody is hired; the volume test asserts this for 10,000
 (2026-11-24). Other worksheets take up to their upload's limit, and a whole workbook up to 50,000 rows.
 
 **MySQL 8.4** (`tests/MySql/WorkbookMySqlTest.php`, run 2026-11-23 on a private throwaway server: own data folder and
-port, root on 127.0.0.1, database `hcm_workbook_mysql`; `PEOPLEOS_MYSQL_WORKBOOK_DB`, `DB_HOST` / `DB_PORT` /
+port, root on 127.0.0.1, database `hcm_workbook_mysql`; `HUMIQ_MYSQL_WORKBOOK_DB`, `DB_HOST` / `DB_PORT` /
 `DB_USERNAME` / `DB_PASSWORD`, `WORKBOOK_VOLUME`):
 
 | Workbook | Rows | Check | Run | Peak memory |
@@ -311,7 +352,7 @@ is not specific to workbooks and is worth profiling on MySQL.
 - A worksheet whose rows await a person's decision at run time (possible duplicates that appeared after approval) is
   failed with that reason; its dependants' rows then fail on their missing references.
 - **Locally there is no queue worker for this project.** Run `php artisan queue:work`, or set
-  `PEOPLEOS_WORKBOOK_QUEUE=false`.
+  `HUMIQ_WORKBOOK_QUEUE=false`. Without a worker the check page says so after a minute and offers "Check it here now".
 
 ## 11. Deploying
 

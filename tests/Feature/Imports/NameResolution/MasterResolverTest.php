@@ -26,7 +26,7 @@ use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 
 /*
-| Name-based import resolution (docs/architecture/name-resolution.md): "users manage names, PeopleOS manages codes".
+| Name-based import resolution (docs/architecture/name-resolution.md): "users manage names, HumIQ manages codes".
 |
 | Markedge Technologies (MK) and FynnEdge Advisory (FE) each own a "Human Resources" department; Markedge also has
 | "Sales & Business Development" and an inactive "Legacy Ops"; "Finance" is shared (no company). Designations and

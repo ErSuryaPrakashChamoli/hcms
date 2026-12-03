@@ -145,7 +145,7 @@ it('keeps today\'s behaviour by default: the stage\'s own window, everyone launc
         ->and(Appraisal::query()->where('performance_cycle_id', $cycle->id)->count())->toBe(3)
         ->and(Schema::hasTable('performance_window_extensions'))->toBeTrue()
         ->and(collect(DataInventory::TABLES)->flatten()->contains('performance_window_extensions'))->toBeTrue()
-        ->and(config('peopleos.performance.appraisal_statuses'))->toHaveKey('withdrawn');
+        ->and(config('humiq.performance.appraisal_statuses'))->toHaveKey('withdrawn');
 });
 
 // ---- Add employees to cycle --------------------------------------------------------------------------------------

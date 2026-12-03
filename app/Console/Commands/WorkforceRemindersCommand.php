@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 
 class WorkforceRemindersCommand extends Command
 {
-    protected $signature = 'peopleos:workforce:send-reminders {--tenant=} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
+    protected $signature = 'humiq:workforce:send-reminders {--tenant=} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
 
     protected $description = 'Send workforce reminders (plans awaiting approval, plans ending, long vacancies) with throttling';
 

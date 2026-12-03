@@ -146,6 +146,15 @@ it('answers change questions read-only, inside the viewer organisation scope, wi
     $priyaEvents = AuditEvent::query()->where('entity_type', Employee::class)->where('entity_id', $this->priya->id)->get();
     Livewire::test(ListAuditEvents::class)->assertCanSeeTableRecords($priyaEvents)->assertCanNotSeeTableRecords($rahulEvents);
     $this->get(ChangeIntelligencePage::getUrl(['employee' => $this->priya->id]))->assertOk()->assertSee('Change intelligence');
+
+    // Opened for one employee, the Employee filter says who (2026-12-02: it said "Select an option" while filtering), and
+    // clearing it shows the other changes again.
+    $page = Livewire::withQueryParams(['employee' => $this->priya->id])->test(ChangeIntelligencePage::class);
+    expect((int) $page->get('tableFilters.scope.employee_id'))->toBe($this->priya->id);
+    $page->assertCanSeeTableRecords($priyaEvents)
+        ->assertSee($this->priya->employee_code)
+        ->removeTableFilters();
+    expect($page->get('tableFilters.scope.employee_id'))->toBeNull();
 });
 
 it('gates protected dashboard KPIs, fails closed on fields without a user, and suppresses small populations', function () {
@@ -165,7 +174,7 @@ it('gates protected dashboard KPIs, fails closed on fields without a user, and s
 
 it('runs scheduled reports as the owner and never silently truncates', function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $report = Report::create(['name' => 'People list', 'dataset' => 'employees', 'definition' => ['fields' => ['employee_code', 'ctc_annual']], 'is_shared' => false, 'owner_id' => $this->delhiAuditor->id]);
     $schedule = ReportSchedule::create(['report_id' => $report->id, 'frequency' => 'daily', 'time' => '07:00', 'recipient_user_ids' => []]);
 
@@ -185,7 +194,7 @@ it('runs scheduled reports as the owner and never silently truncates', function 
     expect(ReportRun::query()->where('report_schedule_id', $schedule->id)->latest('id')->first())->status->toBe('failed');
 
     // Truncation: the cap applies after the filters, and a capped run says so.
-    config(['peopleos.analytics.max_rows' => 1]);
+    config(['humiq.analytics.max_rows' => 1]);
     $result = app(ReportRunner::class)->execute('employees', ['fields' => ['employee_code']], $this->hr);
     expect($result->truncated)->toBeTrue()->and($result->rows)->toHaveCount(1);
     $filtered = app(ReportRunner::class)->execute('employees', ['fields' => ['employee_code'], 'filters' => [['field' => 'employee_code', 'operator' => 'equals', 'value' => $this->rahul->employee_code]]], $this->hr);

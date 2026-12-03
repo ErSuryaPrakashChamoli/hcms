@@ -24,7 +24,7 @@ use RuntimeException;
  * integration_mappings cannot hold these: its key (system, dimension, external value) maps one external value to one
  * record, while a JV code is commonly shared (many departments post to one ledger) and needs no integration system.
  * A record has one code per dimension for every system, plus optionally one per accounting system (which wins for that
- * system). Records are found by their PeopleOS code across the whole organisation (system context, like integration
+ * system). Records are found by their HumIQ code across the whole organisation (system context, like integration
  * lookups); a branch is a location without a parent and a sub branch one with a parent (departments likewise).
  */
 final class JvCodes
@@ -63,7 +63,7 @@ final class JvCodes
         return self::DIMENSIONS[$dimension][0] ?? $dimension;
     }
 
-    /** The record of a dimension by its PeopleOS code (case-insensitive), or null. */
+    /** The record of a dimension by its HumIQ code (case-insensitive), or null. */
     public function find(string $dimension, string $code): ?Model
     {
         [, $class, $column] = self::DIMENSIONS[$dimension] ?? throw new RuntimeException("Unknown JV dimension '{$dimension}'.");

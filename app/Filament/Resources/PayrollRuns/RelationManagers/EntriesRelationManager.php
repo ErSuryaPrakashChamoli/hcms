@@ -57,7 +57,7 @@ class EntriesRelationManager extends RelationManager
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'ok' => 'success', 'warning' => 'warning', default => 'danger'
                 }),
-                TextColumn::make('exceptions')->label('Issues')->state(fn (PayrollEntry $record) => collect($record->exceptions ?? [])->pluck('type')->map(fn ($t) => config("peopleos.payroll.exception_types.{$t}", $t))->implode(', '))->placeholder('—')->wrap(),
+                TextColumn::make('exceptions')->label('Issues')->state(fn (PayrollEntry $record) => collect($record->exceptions ?? [])->pluck('type')->uniqueStrict()->map(fn ($t) => config("humiq.payroll.exception_types.{$t}", $t))->implode(', '))->placeholder('—')->wrap(),
                 // HROne parity PO-4 (§25.6.4 #12, §25.6.5 #3): how each salary is paid, its hold and the optional reviewer tick.
                 TextColumn::make('pay_mode')->label('Pay mode')->state(fn (PayrollEntry $record) => EmployeePaymentMode::MODES[$this->paymentOf($record)['mode'] ?? 'online_transfer'] ?? null)->toggleable(),
                 TextColumn::make('paying_account')->label('Paying account')->state(fn (PayrollEntry $record) => $this->paymentOf($record)['account'] ?? null)->placeholder('—')->toggleable(isToggledHiddenByDefault: true),

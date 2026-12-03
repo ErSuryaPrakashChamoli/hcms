@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Experience\Services\PeopleVisibility;
 use App\Domain\Experience\Services\RoleLens;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\People\Actions\UpdatePersonAction;
 use App\Domain\People\Models\Person;
 use App\Domain\People\Services\Anniversaries;
@@ -318,7 +319,7 @@ class Birthdays extends Page
         $settings = app(SettingsRepository::class);
         if ($settings->get('experience.welcome.enabled')) {
             $messages[] = ['label' => 'Welcome at first sign-in', 'text' => filled($settings->get('experience.welcome.message'))
-                ? $this->birthdays()->render((string) $settings->get('experience.welcome.message'), (string) $first) : 'Welcome to PeopleOS. Your work comes to you here. (PeopleOS’s own welcome)'];
+                ? $this->birthdays()->render((string) $settings->get('experience.welcome.message'), (string) $first) : 'Welcome to HumIQ. Your work comes to you here. (HumIQ’s own welcome)'];
         }
 
         return $messages;
@@ -402,7 +403,7 @@ class Birthdays extends Page
         return Action::make('settings')->label('Set up')->icon(Heroicon::OutlinedCog6Tooth)->color('gray')
             ->visible(fn () => $this->manages())
             ->modalHeading('Birthday set-up')
-            ->modalDescription('Applies to the whole organisation. Lists and day notices go to everyone who manages birthdays (permission: celebration.manage).')
+            ->modalDescription(('Applies to the whole organisation. Lists and day notices go to everyone who manages birthdays (permission: '.PermissionName::of('celebration.manage').').'))
             ->fillForm(fn () => collect($keys)->mapWithKeys(fn (string $k) => [$k => $this->birthdays()->setting($k)])->all())
             ->schema([
                 Section::make('Colleagues')->columns(2)->schema([

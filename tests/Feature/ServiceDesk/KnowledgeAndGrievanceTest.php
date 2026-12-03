@@ -111,7 +111,7 @@ it('scopes grievance managers by organisation, gives platform admins no blanket 
 
 it('serves grievance attachments through a signed, re-authorised, audited route', function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $raiser = activeEmployee(null, ['grievance.raise']);
     $handler = tenantUser($this->tenant, ['grievance.view', 'grievance.manage']);
     $case = app(Grievances::class)->raise(GrievanceCategory::query()->where('code', 'SAFETY')->first(), $raiser, 'Wiring', 'Exposed cable', 'high', false, $raiser->user);

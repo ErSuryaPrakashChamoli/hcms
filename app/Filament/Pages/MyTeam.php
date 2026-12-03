@@ -100,7 +100,7 @@ class MyTeam extends Page implements HasTable
                     }
                     $status = AttendanceRecord::query()->where('employee_id', $record->id)->whereDate('date', $today)->value('status');
 
-                    return $status ? config("peopleos.attendance.statuses.{$status}", $status) : 'No punch yet';
+                    return $status ? config("humiq.attendance.statuses.{$status}", $status) : 'No punch yet';
                 })->badge()->color(fn ($state) => match (true) {
                     str_contains($state, 'Present'), str_contains($state, 'home') => 'success', $state === 'On leave' => 'info', $state === 'Absent' => 'danger', default => 'gray'
                 }),

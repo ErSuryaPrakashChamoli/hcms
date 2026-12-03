@@ -203,7 +203,7 @@ ADR-0021 is implemented for immutability and pinning, and stays Proposed for pla
 
 **SaaS.4 COMPLETE.**
 
-**PeopleOS is not production-ready.** SaaS.4 adds a commercial plan foundation in shadow mode; it is not a commercial SaaS launch. Overall production readiness remains governed by the established roadmap and its separate gates, which SaaS.4 does not change:
+**HumIQ is not production-ready.** SaaS.4 adds a commercial plan foundation in shadow mode; it is not a commercial SaaS launch. Overall production readiness remains governed by the established roadmap and its separate gates, which SaaS.4 does not change:
 - statutory rule verification (0 / 24 verified);
 - DR verification, staging validation, operator sign-off and production network and load;
 - the leaked-credential rotation;

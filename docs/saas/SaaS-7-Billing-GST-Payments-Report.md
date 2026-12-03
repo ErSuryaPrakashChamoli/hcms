@@ -11,7 +11,7 @@ Supporting documents:
 | [Security invariants](../architecture/security-invariants.md) | 53–58 |
 | [Architecture note](../architecture/saas-7-billing.md) | The developer's map: shape, rules for code, locks, adding a jurisdiction, test gotchas |
 | [Browser evidence](evidence/SaaS-7-browser-validation.json) | Browser checks and axe results |
-| [Operations runbook](../operations/queue-and-scheduler.md) | `peopleos:billing:provider-events`, `ApplyProviderEvent` |
+| [Operations runbook](../operations/queue-and-scheduler.md) | `humiq:billing:provider-events`, `ApplyProviderEvent` |
 
 ## 1. Executive summary
 
@@ -122,7 +122,7 @@ The dependencies run Payments → Billing → Tax → Support/Money, and Billing
   - the operator pins the version on sale, for the subscription's plan version in force and in the tenant's billing market;
   - rows are painted like plan assignments; nothing re-prices a subscriber automatically;
   - a later plan change without a re-pin is reported as inconsistent, never silently re-priced (`BillingTerms::applicableOn`).
-- **Future pricing page:** `BillingCatalog::catalogue(market, day)` answers "what does PeopleOS cost in my market?" without touching the plan catalogue (no page is built).
+- **Future pricing page:** `BillingCatalog::catalogue(market, day)` answers "what does HumIQ cost in my market?" without touching the plan catalogue (no page is built).
 - **Price never reaches entitlements:** decisions are identical with and without prices and terms (test, ADR-0037 kept).
 
 ## 7. Billing-period architecture
@@ -248,8 +248,8 @@ Building a table without a lawful writer would create dead data, and inventing a
    - `amount_mismatch` (partial or over payment, e.g. customer withholding, decision B-11);
    - `invoice_already_paid` (a duplicate payment);
    - `invoice_not_payable`.
-4. **Exceptions:** operators resolve them with a note (e.g. "refunded by bank outside PeopleOS"). There are no credit notes or refunds yet (B-12).
-5. **The sweep** (`peopleos:billing:provider-events`, every 5 minutes):
+4. **Exceptions:** operators resolve them with a note (e.g. "refunded by bank outside HumIQ"). There are no credit notes or refunds yet (B-12).
+5. **The sweep** (`humiq:billing:provider-events`, every 5 minutes):
    - re-routes events that arrived before their payment's reference was stored (within 2 days);
    - resets expired leases;
    - re-dispatches failed events below 5 attempts.
@@ -335,7 +335,7 @@ Corrections after issue need credit or debit notes (B-12); none can be made by e
 | Item | Behaviour |
 |---|---|
 | `ApplyProviderEvent` | Tenant-aware, unique per event, 1 try, leased claim, idempotent reconciler; runs for suspended tenants (money already moved) |
-| `peopleos:billing:provider-events` | Every 5 minutes, `withoutOverlapping()->onOneServer()`. Platform-level: iterates events, not tenants. Idempotent and safe if delayed or repeated (tested twice in a row). Listed in the runbook |
+| `humiq:billing:provider-events` | Every 5 minutes, `withoutOverlapping()->onOneServer()`. Platform-level: iterates events, not tenants. Idempotent and safe if delayed or repeated (tested twice in a row). Listed in the runbook |
 | No billing-run scheduler | Blocked with the billing calculation (§7) |
 
 ## 21. Legacy tenant strategy
@@ -418,7 +418,7 @@ The required proofs map to tests as follows:
 | Server | MySQL 8.4.11 |
 | Migration chain | Throwaway database: full migrate (114 migrations); rollback 4 steps (SaaS.7, 6, 4, 3) removed all 13 SaaS.7 tables; reapply clean; `mysqldump --no-data` identical before and after; dropped |
 | SaaS.7 races (`tests/MySql/BillingConcurrencyTest.php`) | 6/6: 1. two drafts issued at once → consecutive numbers 1 and 2. 2. one draft issued twice at once → one number, one tax set, one audit. 3. a duplicate webhook delivered twice at once → one event, one success. 4. a provider confirmation racing a recorded bank transfer → paid once, the other `invoice_already_paid`. 5. two drafts of one price at once → one draft. 6. two profile versions at once → distinct versions. After every race: gap-free unique sequences matching the series, totals = subtotal + tax lines, exactly one matched payment per paid invoice, both audit chains valid |
-| Full MySQL suite (`PEOPLEOS_MYSQL_CONCURRENCY_DB=hcm_saas6_concurrency php artisan test tests/MySql`) | **95 / 95 pass**, 471 assertions: every earlier race (tenancy, audit chain, payroll, entitlements, plans, subscriptions) plus the 6 billing races |
+| Full MySQL suite (`HUMIQ_MYSQL_CONCURRENCY_DB=hcm_saas6_concurrency php artisan test tests/MySql`) | **95 / 95 pass**, 471 assertions: every earlier race (tenancy, audit chain, payroll, entitlements, plans, subscriptions) plus the 6 billing races |
 
 ## 27. Mutation testing
 
@@ -539,7 +539,7 @@ There is no N+1 and no cross-tenant financial data beyond bounded headers.
 
 ## 32. Production-readiness impact
 
-- **PeopleOS remains NOT production-ready.** Statutory rules are 0/24 verified, the leaked credential is still active, and the earlier production gates still apply. SaaS.7 does not change them.
+- **HumIQ remains NOT production-ready.** Statutory rules are 0/24 verified, the leaked credential is still active, and the earlier production gates still apply. SaaS.7 does not change them.
 - **Deploying SaaS.7 would be low-risk.** The migration is additive and writes no data, nothing restricts anyone, and the sandbox is off and impossible in production.
 - **Taking money needs, at minimum:**
   - B-1 to B-4 and B-7 decided;
@@ -569,7 +569,7 @@ There is no N+1 and no cross-tenant financial data beyond bounded headers.
   - `app/Support/Tenancy/Jobs/BindTenantContext.php`;
   - `app/Providers/AppServiceProvider.php` (rate limiter);
   - `bootstrap/app.php` (route);
-  - `config/peopleos.php` (`billing`);
+  - `config/humiq.php` (`billing`);
   - `routes/console.php`;
   - `tests/Feature/Architecture/ArchitectureTest.php`.
 - **Tests:** `tests/Feature/Billing/*` (10 files), `tests/MySql/BillingConcurrencyTest.php`.

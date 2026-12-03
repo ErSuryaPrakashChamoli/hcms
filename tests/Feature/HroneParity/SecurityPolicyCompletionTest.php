@@ -124,7 +124,7 @@ it('changes the expired password: current password proved, policy applied, diffe
 });
 
 it('reminds people once before their password expires, only while expiry is on', function () {
-    $this->artisan('peopleos:lifecycle:reminders', ['--tenant' => $this->tenant->slug, '--force' => true])->assertSuccessful();
+    $this->artisan('humiq:lifecycle:reminders', ['--tenant' => $this->tenant->slug, '--force' => true])->assertSuccessful();
     expect(NotificationDelivery::query()->withoutGlobalScopes()->where('event', 'security.password_expiring')->count())->toBe(0);
 
     secPolicySet($this->tenant, 'security.password_expiry_days', 30);
@@ -133,8 +133,8 @@ it('reminds people once before their password expires, only while expiry is on',
     $later = tenantUser($this->tenant, [], ['password' => 'Some-Password-1']);
     secPolicyAgePassword($later, 10); // expires in 20 days: not yet
 
-    $this->artisan('peopleos:lifecycle:reminders', ['--tenant' => $this->tenant->slug, '--force' => true])->assertSuccessful();
-    $this->artisan('peopleos:lifecycle:reminders', ['--tenant' => $this->tenant->slug, '--force' => true])->assertSuccessful();
+    $this->artisan('humiq:lifecycle:reminders', ['--tenant' => $this->tenant->slug, '--force' => true])->assertSuccessful();
+    $this->artisan('humiq:lifecycle:reminders', ['--tenant' => $this->tenant->slug, '--force' => true])->assertSuccessful();
 
     $sent = NotificationDelivery::query()->withoutGlobalScopes()->where('event', 'security.password_expiring')->get();
     expect($sent->pluck('user_id')->unique()->all())->toBe([$this->user->id])
@@ -211,8 +211,8 @@ it('offers the new rules in the Setup centre and on the security policy page', f
 });
 
 it('removed the two security defaults nothing read', function () {
-    expect(array_key_exists('security.password.min_length', config('peopleos.settings')))->toBeFalse()
-        ->and(array_key_exists('security.session.lifetime_minutes', config('peopleos.settings')))->toBeFalse();
+    expect(array_key_exists('security.password.min_length', config('humiq.settings')))->toBeFalse()
+        ->and(array_key_exists('security.session.lifetime_minutes', config('humiq.settings')))->toBeFalse();
 });
 
 /* ---------- Disable login by lifecycle state ---------- */
@@ -267,11 +267,11 @@ it('never reactivates an account someone else suspended, and catches up daily on
     $onLeave = forceLifecycle(Employee::factory()->create(['user_id' => $other->id]), LifecycleState::OnLeave);
     secPolicySet($this->tenant, 'security.disable_login_states', ['on_leave']);
     actAsTenant(null);
-    $this->artisan('peopleos:security:login-status', ['--tenant' => $this->tenant->slug])->assertSuccessful();
+    $this->artisan('humiq:security:login-status', ['--tenant' => $this->tenant->slug])->assertSuccessful();
     expect($other->fresh()->status)->toBe(UserStatus::Suspended)->and($other->fresh()->disabled_by_rule)->toBeTrue();
 
     secPolicySet($this->tenant, 'security.disable_login_states', []);
-    $this->artisan('peopleos:security:login-status', ['--tenant' => $this->tenant->slug])->assertSuccessful();
+    $this->artisan('humiq:security:login-status', ['--tenant' => $this->tenant->slug])->assertSuccessful();
     expect($other->fresh()->status)->toBe(UserStatus::Active)
         ->and($onLeave->fresh()->lifecycle_state)->toBe(LifecycleState::OnLeave);
 });

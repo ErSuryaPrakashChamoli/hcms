@@ -30,7 +30,7 @@ final class LetterTaskSource implements ExperienceTaskSource
         return Letter::query()->with('employee.person')->where('status', 'approved')->orderBy('approved_at')->orderBy('id')->limit(self::LIMIT)->get()
             ->map(fn (Letter $letter) => new ExperienceTask(
                 'letters', 'issue',
-                'Issue the '.mb_strtolower((string) config("peopleos.letters.types.{$letter->type}", $letter->type)).' letter of '.($letter->employee?->person?->full_name ?? $letter->employee?->employee_code ?? 'an employee'),
+                'Issue the '.mb_strtolower((string) config("humiq.letters.types.{$letter->type}", $letter->type)).' letter of '.($letter->employee?->person?->full_name ?? $letter->employee?->employee_code ?? 'an employee'),
                 $letter->number,
                 null,
                 LetterResource::getUrl('view', ['record' => $letter]),

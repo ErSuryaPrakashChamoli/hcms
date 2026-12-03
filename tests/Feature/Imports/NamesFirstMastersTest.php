@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Storage;
 beforeEach(function () {
     $this->travelTo('2026-11-26 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->admin = tenantUser($this->tenant, ['*']);

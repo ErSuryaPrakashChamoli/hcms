@@ -1,9 +1,9 @@
 # Engagement, Surveys & Communication (Phase 13)
 
-For: engineers extending PeopleOS engagement surveys, feedback and employee communication.
+For: engineers extending HumIQ engagement surveys, feedback and employee communication.
 
 **Status:**
-- Phase 13 is implemented and validated (see `docs/PeopleOS-Phase-13-Report.md`), awaiting
+- Phase 13 is implemented and validated (see `docs/HumIQ-Phase-13-Report.md`), awaiting
   architectural review.
 - Discovery found no §69 stop condition.
 
@@ -52,7 +52,7 @@ Employee / People Core (identity, organisation, employment) ── read ──�
 
 ### Response modes (pinned on the survey version)
 
-| Mode | What PeopleOS stores | Who can ever see identity |
+| Mode | What HumIQ stores | Who can ever see identity |
 |---|---|---|
 | **Identified** | `survey_responses.employee_id` set | HR with `engagement.responses`, in scope. Never managers through analytics |
 | **Confidential** | No employee on the response. The mapping lives in `engagement_identities` (subject response ↔ employee) | Only `engagement.confidential_identity` holders, one response at a time, with a mandatory reason, audited (`CONFIDENTIAL_RESPONSE_IDENTIFIED`). Never in analytics |
@@ -177,7 +177,7 @@ Draft → In review → Approved → Scheduled → Open → Closed → Archived
 
 ## 5. Privacy model for results (engagement analytics)
 
-**Threshold.** `k = peopleos.engagement.analytics_min_group` (default 5, the PeopleOS small-group
+**Threshold.** `k = humiq.engagement.analytics_min_group` (default 5, the HumIQ small-group
 principle). The free-text threshold is `text_min_group` (default 10).
 
 **Visibility rules:**
@@ -341,7 +341,7 @@ town hall, policy awareness). Communication **reuses the notification infrastruc
   default.
 
 **Delivery** (`CommunicationDelivery`, queued `DeliverCommunication`, retried by
-`peopleos:communication:process`). Each recipient is claimed under a row lock in its own transaction;
+`humiq:communication:process`). Each recipient is claimed under a row lock in its own transaction;
 the employee's preference is read under a shared lock in the same transaction. Outcomes:
 - **sent:** at least one channel accepted it. In-app means the inbox entry was written; email means
   the mailer accepted it.
@@ -358,7 +358,7 @@ Communications"), never the body, so delivery logs hold no message content.
 - **Scope:** per employee and optional category (announcement, circular, newsletter, survey
   invitations and reminders), with in-app and email.
 - **Mandatory types are never switched off:** policy publications and instructions
-  (`peopleos.communication.mandatory_types`).
+  (`humiq.communication.mandatory_types`).
 - **Who changes them:** the employee only, under a row lock, audited
   (`COMMUNICATION_PREFERENCE_CHANGED`).
 - **Concurrency:** a change that commits before a delivery claims the recipient is always honoured
@@ -525,8 +525,8 @@ formula change.
 
 | Command | Frequency | Does |
 |---|---|---|
-| `peopleos:engagement:process` | every 15 minutes | Opens and closes versions on their dates, sends missing invitations and due reminders, launches and completes campaigns |
-| `peopleos:communication:process` | every 5 minutes | Releases scheduled announcements, delivers due recipients, retries failures |
+| `humiq:engagement:process` | every 15 minutes | Opens and closes versions on their dates, sends missing invitations and due reminders, launches and completes campaigns |
+| `humiq:communication:process` | every 5 minutes | Releases scheduled announcements, delivers due recipients, retries failures |
 
 ## 16. Concurrency and lock order
 

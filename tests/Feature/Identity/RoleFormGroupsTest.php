@@ -21,7 +21,7 @@ beforeEach(function () {
 });
 
 it('files every permission in the catalogue under an area and a named module', function () {
-    $keys = collect(config('peopleos.permissions'))->flatMap(fn (array $group) => array_keys($group));
+    $keys = collect(config('humiq.permissions'))->flatMap(fn (array $group) => array_keys($group));
     $modules = $keys->map(fn (string $key) => PermissionAreas::moduleOf($key))->unique();
     $inAreas = collect(PermissionAreas::AREAS)->flatMap(fn (array $area) => $area['modules']);
 
@@ -39,7 +39,7 @@ it('keeps a module\'s permissions in catalogue order and names each action plain
     $leave = collect(PermissionAreas::groups($ids))->firstWhere('key', 'time')['sections'][0];
 
     expect($leave['label'])->toBe('Leave')
-        ->and(array_map(fn ($id) => $ids[$id], $leave['options']))->toBe(array_keys(config('peopleos.permissions.leave')))
+        ->and(array_map(fn ($id) => $ids[$id], $leave['options']))->toBe(array_keys(config('humiq.permissions.leave')))
         ->and(PermissionAreas::actionLabel('leave.carry_forward'))->toBe('Carry forward')
         ->and(PermissionAreas::actionLabel('compliance.returns.file'))->toBe('Returns file');
 });

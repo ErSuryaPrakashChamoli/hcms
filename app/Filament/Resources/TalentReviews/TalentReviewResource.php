@@ -80,7 +80,7 @@ class TalentReviewResource extends Resource
                 Action::make('items')->label('Population')->icon(Heroicon::OutlinedListBullet)->color('gray')->modalSubmitAction(false)
                     ->schema(fn (TalentReviewSession $record) => $record->items()->with('employee.person')->get()->map(fn (TalentReviewItem $i) => TextEntry::make("i{$i->id}")
                         ->label(($i->employee?->employee_code ?? '').' · '.($i->employee?->person?->full_name ?? ''))
-                        ->state($i->decision ? config("peopleos.talent.review_decisions.{$i->decision}", $i->decision) : 'Pending')->helperText($i->reason))->all() ?: [TextEntry::make('none')->hiddenLabel()->state('No employees yet.')]),
+                        ->state($i->decision ? config("humiq.talent.review_decisions.{$i->decision}", $i->decision) : 'Pending')->helperText($i->reason))->all() ?: [TextEntry::make('none')->hiddenLabel()->state('No employees yet.')]),
                 Action::make('addEmployees')->label('Add employees')->icon(Heroicon::OutlinedUserPlus)
                     ->visible(fn (TalentReviewSession $record) => in_array($record->status, ['draft', 'in_progress'], true) && auth()->user()->can('talent.manage'))
                     ->schema([Select::make('employee_ids')->label('Employees')->multiple()->options(fn () => TalentActions::scopedPeopleOptions())->searchable()->required()])
@@ -93,7 +93,7 @@ class TalentReviewResource extends Resource
                     ->schema(fn (TalentReviewSession $record) => [
                         Select::make('item_id')->label('Employee')->required()->options($record->items()->with('employee.person')->where('status', '!=', 'decided')->get()
                             ->reject(fn ($i) => $i->employee_id === TalentActions::me()?->id)->mapWithKeys(fn ($i) => [$i->id => "{$i->employee?->employee_code} · {$i->employee?->person?->full_name}"])->all()),
-                        Select::make('decision')->options(config('peopleos.talent.review_decisions'))->required()->helperText('Recorded only — any follow-up (pool, successor, development) is a separate action by a person.'),
+                        Select::make('decision')->options(config('humiq.talent.review_decisions'))->required()->helperText('Recorded only — any follow-up (pool, successor, development) is a separate action by a person.'),
                         Textarea::make('reason')->required()->maxLength(1000),
                     ])
                     ->action(fn (TalentReviewSession $record, array $data) => TalentActions::run(fn () => app(TalentReviews::class)->recordDecision($record->items()->findOrFail($data['item_id']), $data['decision'], $data['reason'], auth()->user()), 'Decision recorded')),

@@ -23,10 +23,12 @@ use App\Domain\Feedback\Services\FeedbackTemplates;
 use App\Domain\Identity\Enums\UserStatus;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Knowledge\Models\Article;
 use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Letters\Models\LetterTemplate;
 use App\Domain\Organisation\Enums\ActiveStatus;
+use App\Domain\Organisation\Models\Company;
 use App\Domain\Performance\Models\Competency;
 use App\Domain\Performance\Services\GoalTemplates;
 use App\Domain\Platform\Services\SettingsRepository;
@@ -40,7 +42,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * The Setup catalogue (config peopleos_setup, HROne parity): per module, the typed tenant settings it reads, its
+ * The Setup catalogue (config humiq_setup, HROne parity): per module, the typed tenant settings it reads, its
  * policy types and its configuration screens. Settings are validated against their declared type and saved
  * through SettingsRepository (each change audited with the reason given); screens are offered only when the
  * viewer can open them.
@@ -52,7 +54,7 @@ final class SetupCatalogue
     /** @return array<string, array<string, mixed>> */
     public function modules(): array
     {
-        return (array) config('peopleos_setup.modules', []);
+        return (array) config('humiq_setup.modules', []);
     }
 
     /** @return array<string, mixed> */
@@ -76,7 +78,7 @@ final class SetupCatalogue
      */
     public function settingsFor(string $module): array
     {
-        $defaults = (array) config('peopleos.settings', []);
+        $defaults = (array) config('humiq.settings', []);
 
         return array_map(fn (array $s) => $s + [
             'default' => $defaults[$s['key']] ?? null,
@@ -113,7 +115,7 @@ final class SetupCatalogue
         return match ($setting['options_from'] ?? ($setting['type'] === 'roles' ? 'roles' : null)) {
             'leave_types' => LeaveType::query()->orderBy('name')->pluck('name', 'code')->all(),
             'roles' => Role::query()->orderBy('name')->pluck('name', 'slug')->all(),
-            'loan_types' => (array) config('peopleos.loans.types', []),
+            'loan_types' => (array) config('humiq.loans.types', []),
             'ticket_categories' => TicketCategory::query()->orderBy('name')->pluck('name', 'id')->all(),
             'service_definitions' => ServiceDefinition::query()->orderBy('name')->pluck('name', 'id')->all(),
             'login_disable_states' => SecurityPolicy::loginDisableOptions(),
@@ -122,27 +124,29 @@ final class SetupCatalogue
             'expense_categories' => ExpenseCategory::query()->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all(),
             'expense_groups' => ExpenseGroup::query()->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all(),
             'expense_location_groups' => ExpenseLocationGroup::query()->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all(),
-            'expense_periods' => (array) config('peopleos.expense.periods', []),
+            'expense_periods' => (array) config('humiq.expense.periods', []),
             // HROne setup parity AS-B: the asset masters (the same sources as the asset policy).
             'asset_categories' => AssetCategory::query()->orderBy('name')->pluck('name', 'id')->all(),
             'asset_subtypes' => AssetSubtype::query()->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all(),
             'asset_models' => AssetModel::query()->orderBy('name')->pluck('name', 'id')->all(),
             // Owner decision 2026-10-29 (AS-B): exit types (exceptions to the return requests raised at exit).
-            'exit_types' => (array) config('peopleos.exit.types', []),
+            'exit_types' => (array) config('humiq.exit.types', []),
             // HROne setup parity CA-1: published HR articles (e.g. the privacy policy), skill scales (profile proficiency),
             // dashboards (shared views) and the industry vocabulary.
             'articles' => self::articleOptions(),
             'skill_scales' => self::skillScaleOptions(),
             'dashboards' => Dashboard::query()->where('status', 'active')->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all(),
-            'industries' => (array) config('peopleos.organisation.industries', []),
+            'industries' => (array) config('humiq.organisation.industries', []),
+            // Workspace brand: the active companies (all of them, whatever the viewer's own access scope).
+            'companies' => AccessScope::withoutScoping(fn () => Company::query()->where('status', ActiveStatus::Active->value)->currentlyEffective()->orderBy('name')->pluck('name', 'id')->all()),
             // HROne setup parity CA-6: the sections a directory card may show.
-            'directory_sections' => (array) config('peopleos.directory.sections', []),
+            'directory_sections' => (array) config('humiq.directory.sections', []),
             // HROne parity MS-1: the My space items (registry keys), for the items an organisation leaves out of My space.
             'myspace_items' => app(MySpace::class)->options(),
             // HROne parity CA-9 (Access rights): Home cards (widget access), calendar events (calendar access) and the
             // audiences of the geo dashboard (geo access).
             'home_blocks' => HomeComposer::blockOptions(),
-            'calendar_events' => (array) config('peopleos.calendar.events', []),
+            'calendar_events' => (array) config('humiq.calendar.events', []),
             'geo_audiences' => GeoDashboard::AUDIENCES,
             // HROne setup parity HP-9c: letter templates a badge certificate may use (by code).
             'certificate_templates' => self::certificateTemplateOptions(),
@@ -195,7 +199,7 @@ final class SetupCatalogue
         return Article::query()->where('status', 'published')->orderBy('title')->pluck('title', 'id')->all();
     }
 
-    /** @return array<int, string> 0 = PeopleOS's built-in proficiency list, then the active skill scales */
+    /** @return array<int, string> 0 = HumIQ's built-in proficiency list, then the active skill scales */
     public static function skillScaleOptions(): array
     {
         return [0 => 'Built-in (Beginner, Intermediate, Advanced, Expert)'] + SkillScale::query()->where('status', 'active')->whereNotNull('current_version_id')->orderBy('name')->pluck('name', 'id')->all();
@@ -273,7 +277,7 @@ final class SetupCatalogue
      */
     public function policyTypes(string $module): array
     {
-        $types = (array) config('peopleos.policies.types', []);
+        $types = (array) config('humiq.policies.types', []);
         $counts = Policy::query()->whereIn('type', (array) ($this->module($module)['policy_types'] ?? []))->selectRaw('type, count(*) as n')->groupBy('type')->pluck('n', 'type');
 
         return array_values(array_map(fn (string $type) => [
@@ -393,10 +397,10 @@ final class SetupCatalogue
 
             return app(SettingFiles::class)->assertValid($setting, $path);
         }
-        if (($setting['nullable'] ?? false) && ($value === null || $value === '') && in_array($type, ['select', 'roles'], true)) {
+        if (($setting['nullable'] ?? false) && ($value === null || $value === '') && in_array($type, ['select', 'roles', 'radio'], true)) {
             return null;
         }
-        if ($type === 'select' || $type === 'roles') {
+        if ($type === 'select' || $type === 'roles' || $type === 'radio') {
             $options = $this->optionsFor($setting);
             if ($options !== [] && ! array_key_exists($value, $options)) {
                 throw new RuntimeException("Choose a value for {$setting['label']}.");

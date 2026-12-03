@@ -1,10 +1,10 @@
-# PEOPLEOS — SaaS.10 FINAL REPORT: self-service signup and tenant provisioning
+# HUMIQ — SaaS.10 FINAL REPORT: self-service signup and tenant provisioning
 
 Date: 9 October 2026. Branch `feature/oct_1_phase_1`. Not pushed, merged or deployed. SaaS.11 was not started.
 
 > **SaaS.10 STATUS: COMPLETE** for its scope: every acceptance criterion passes (§19).
 >
-> **Public registration: DISABLED.** `PEOPLEOS_PUBLIC_SIGNUP_ENABLED` defaults to false and is unset in every
+> **Public registration: DISABLED.** `HUMIQ_PUBLIC_SIGNUP_ENABLED` defaults to false and is unset in every
 > environment here. It was switched on only for the disposable browser-fixture server process.
 >
 > **Production readiness: NOT ESTABLISHED.** A technically complete SaaS.10 does not establish production readiness.
@@ -40,7 +40,7 @@ Commits of this phase, in order:
   - the 8090 showcase `hcm_ux_showcase`;
   - development `hcm`.
 
-  Both also received `peopleos:sync-permissions` (the unassigned `account-owner` system role).
+  Both also received `humiq:sync-permissions` (the unassigned `account-owner` system role).
 - **Disposable databases:**
   - `hcm_saas10_ui_showcase` (browser fixture);
   - `hcm_saas10_mut_concurrency` and `hcm_saas10_perf_concurrency`;
@@ -70,7 +70,7 @@ The phase changed 59 files, plus the documentation commit.
   - `app/Filament/Pages/PlatformSignupsPage.php`;
   - `app/Filament/Pages/GettingStarted.php`;
   - their views.
-- **Console:** `app/Console/Commands/SignupTick.php` (`peopleos:signups:tick`).
+- **Console:** `app/Console/Commands/SignupTick.php` (`humiq:signups:tick`).
 - **Identity:** `app/Domain/Identity/Services/RoleGrants.php`.
 
 **Changed code:**
@@ -91,7 +91,7 @@ The phase changed 59 files, plus the documentation commit.
 | `AdminPanelProvider` | Three guest routes |
 | `routes/console.php` | The tick |
 | `home.blade.php` | Banner for signup tenants only |
-| `config/peopleos.php` | `account-owner` role, `signup` section, first-administrator roles, `signup.review` default |
+| `config/humiq.php` | `account-owner` role, `signup` section, first-administrator roles, `signup.review` default |
 | `docs/operations/queue-and-scheduler.md` | The tick |
 
 ## 4. Services: new and reused
@@ -189,7 +189,7 @@ The threat model (`docs/saas/SaaS-10-Threat-Model.md`) covers 25 threats with th
 | Suite | Result |
 |---|---|
 | **SQLite** (`php artisan test --parallel --processes=2`, final code `fd012f6`) | **1,447 passed, 0 failed**; 1,582 tests, 19,862 assertions, 20 min. The **135 skipped are exactly the MySQL-gated tests** (not counted as passed here: the next row) |
-| **MySQL** (`PEOPLEOS_MYSQL_CONCURRENCY_DB=hcm_saas6_concurrency php artisan test tests/MySql`, at `9b91f13`; later commits change a visual baseline and documents only) | **135/135 passed**, 821 assertions, 35.5 min |
+| **MySQL** (`HUMIQ_MYSQL_CONCURRENCY_DB=hcm_saas6_concurrency php artisan test tests/MySql`, at `9b91f13`; later commits change a visual baseline and documents only) | **135/135 passed**, 821 assertions, 35.5 min |
 | Migration | Applied to MySQL development, showcase and every disposable database; the down migration drops the one table |
 
 **New tests this phase:**

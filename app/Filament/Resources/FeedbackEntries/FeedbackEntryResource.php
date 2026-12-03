@@ -68,7 +68,7 @@ class FeedbackEntryResource extends Resource
             ->schema([
                 Select::make('employee_id')->label('About')->required()->searchable()->options(fn () => self::peopleOptions())->live(),
                 Select::make('type')->options(['praise' => 'Praise', 'constructive' => 'Constructive'])->default('praise')->required(),
-                Select::make('visibility')->options(config('peopleos.performance.feedback_visibility'))->default('manager')->required(),
+                Select::make('visibility')->options(config('humiq.performance.feedback_visibility'))->default('manager')->required(),
                 Select::make('goal_id')->label('Related goal')->placeholder('—')->options(fn (Get $get) => Goal::query()->where('employee_id', $get('employee_id'))->whereIn('status', ['active', 'completed'])->pluck('title', 'id')->all()),
                 Select::make('competency_id')->label('Competency')->placeholder('—')->options(fn () => Competency::query()->where('status', 'active')->pluck('name', 'id')->all()),
                 Textarea::make('message')->required()->maxLength(2000)->rows(4),
@@ -98,7 +98,7 @@ class FeedbackEntryResource extends Resource
                 TextColumn::make('created_at')->label('When')->since()->sortable(),
                 TextColumn::make('type')->badge()->color(fn (string $state) => match ($state) {
                     'praise' => 'success', 'constructive' => 'warning', default => 'gray'
-                })->formatStateUsing(fn (string $state) => config("peopleos.performance.feedback_types.{$state}", $state)),
+                })->formatStateUsing(fn (string $state) => config("humiq.performance.feedback_types.{$state}", $state)),
                 TextColumn::make('employee.person.full_name')->label('About'),
                 TextColumn::make('from')->label('From')->state(fn (FeedbackEntry $record) => $record->authorLabel()),
                 TextColumn::make('requestedFrom.person.full_name')->label('Asked')->placeholder('—')->toggleable(),
@@ -108,13 +108,13 @@ class FeedbackEntryResource extends Resource
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'requested' ? 'warning' : 'gray'),
             ])
             ->defaultSort('id', 'desc')
-            ->filters([SelectFilter::make('type')->options(config('peopleos.performance.feedback_types'))])
+            ->filters([SelectFilter::make('type')->options(config('humiq.performance.feedback_types'))])
             ->recordActions([
                 Action::make('answer')->label('Answer')->icon('heroicon-m-arrow-uturn-left')->color('primary')
                     ->visible(fn (FeedbackEntry $record) => $record->status === 'requested' && $record->requested_from_id === PerformanceActions::me()?->id)
                     ->schema([
                         Select::make('type')->options(['praise' => 'Praise', 'constructive' => 'Constructive'])->default('constructive')->required(),
-                        Select::make('visibility')->options(config('peopleos.performance.feedback_visibility'))->default('manager')->required(),
+                        Select::make('visibility')->options(config('humiq.performance.feedback_visibility'))->default('manager')->required(),
                         Textarea::make('message')->required()->maxLength(2000)->rows(4),
                     ])
                     ->action(fn (FeedbackEntry $record, array $data) => PerformanceActions::run(fn () => app(Feedback::class)->give($record->employee, PerformanceActions::me(), $data['type'], $data['message'], $data['visibility'], $record->goal_id, null, $record), 'Feedback shared')),

@@ -1,14 +1,14 @@
-# PeopleOS Organisation Administrator: training validation report
+# HumIQ Organisation Administrator: training validation report
 
-**Generated:** 2026-11-18 by `tools/build/registers.js`.
-**For:** the people who maintain and review the PeopleOS Organisation Administrator training. What was checked, how, and what remains open.
+**Generated:** 2026-12-02 by `tools/build/registers.js`.
+**For:** the people who maintain and review the HumIQ Organisation Administrator training. What was checked, how, and what remains open.
 
 ## Deliverable
 
-- `PeopleOS-Organisation-Administrator-Complete-Training.pptx`: 1650 slides, 26 modules in 9 learning groups.
-- Internal links: 8677 checked, 0 failures (`tools/nav-map/nav-check-OA.json`).
-- `PeopleOS-Organisation-Administrator-Complete-Training.pdf`: one page per slide, rendered in chunks by tools/build/pdf.py, every internal link of the deck re-added as a PDF link and checked against the deck's link map.
-- Build warnings (text fit, layout): 3; each warned slide was rendered and checked by eye.
+- `HumIQ-Organisation-Administrator-Complete-Training.pptx`: 1662 slides, 26 modules in 9 learning groups.
+- Internal links: 8743 checked, 0 failures (`tools/nav-map/nav-check-OA.json`).
+- `HumIQ-Organisation-Administrator-Complete-Training.pdf`: one page per slide, rendered in chunks by tools/build/pdf.py, every internal link of the deck re-added as a PDF link and checked against the deck's link map.
+- Build warnings (text fit, layout): 8; each warned slide was rendered and checked by eye.
 
 ## Coverage
 
@@ -16,8 +16,8 @@
 |---|---:|---:|---:|---|
 | M01 Sign in, Home and navigation | 1 | 1 | 1 | Documented |
 | M02 My work and approvals | 7 | 7 | 7 | Documented |
-| M03 Organisation structure | 36 | 36 | 36 | Documented |
-| M04 Masters and configuration | 43 | 43 | 43 | Documented |
+| M03 Organisation structure | 39 | 36 | 39 | Partly documented |
+| M04 Masters and configuration | 45 | 43 | 45 | Partly documented |
 | M05 Users, access and integrations | 25 | 25 | 25 | Documented |
 | M06 Workflows and policies | 7 | 7 | 7 | Documented |
 | M07 Employees and the employee profile | 11 | 11 | 11 | Documented |
@@ -26,26 +26,26 @@
 | M10 Attendance and time office | 34 | 34 | 34 | Documented |
 | M11 Leave | 9 | 9 | 9 | Documented |
 | M12 Compensation and salary structures | 17 | 17 | 17 | Documented |
-| M13 Payroll | 20 | 20 | 20 | Documented |
-| M14 Statutory compliance and tax | 22 | 22 | 22 | Documented |
+| M13 Payroll | 21 | 20 | 21 | Partly documented |
+| M14 Statutory compliance and tax | 23 | 22 | 23 | Partly documented |
 | M15 Expense and travel | 19 | 19 | 19 | Documented |
 | M16 Performance | 34 | 34 | 34 | Documented |
-| M17 Learning, skills and talent | 35 | 35 | 35 | Documented |
+| M17 Learning, skills and talent | 36 | 35 | 36 | Partly documented |
 | M18 Assets | 9 | 9 | 9 | Documented |
 | M19 Workforce planning | 15 | 15 | 15 | Documented |
 | M20 Helpdesk, grievances and knowledge | 19 | 19 | 19 | Documented |
 | M21 Communication and engagement | 25 | 25 | 25 | Documented |
 | M22 Reports and analytics | 12 | 12 | 12 | Documented |
-| M23 Audit, change history and data import | 6 | 6 | 6 | Documented |
+| M23 Audit, change history and data import | 7 | 6 | 7 | Partly documented |
 | M24 Daily, monthly and annual routines | 0 | 0 | 0 | Process guidance |
 | M25 Troubleshooting | 0 | 0 | 0 | Process guidance |
 | M26 Signing out and staying secure | 0 | 0 | 0 | Process guidance |
 
 ## Totals
 
-- Rail sections: 9. Navigation modules: 316. Screens inventoried: 431. Forms (new/edit): 101.
-- Actions seen on screens (header, toolbar, row): 1297. Workflows/procedures documented: 237.
-- Screenshots: 548. Slides: 1650.
+- Rail sections: 9. Navigation modules: 322. Screens inventoried: 440. Forms (new/edit): 104.
+- Actions seen on screens (header, toolbar, row): 1354. Workflows/procedures documented: 237.
+- Screenshots: 551. Slides: 1662.
 - Screens that did not open for the administrator: communication/announcements--edit, services/articles--edit.
 
 ## Method

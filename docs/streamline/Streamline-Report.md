@@ -1,4 +1,4 @@
-# PeopleOS streamline programme — report
+# HumIQ streamline programme — report
 
 Request (owner, 2026-11-05): run the full suite; review the whole product as a user and correct it; remove duplication;
 put everything under the right module; make every form a wizard; give pages clear, distinctive headers and sub-headers;
@@ -125,7 +125,7 @@ close; re-issued payslips carry a revision number (`…-R1`).
 ## 8. Before you use it locally
 
 - Run `php artisan migrate` (one new migration: publish / reopen columns, `payroll_prerun_checks`, `payroll_reopenings`)
-  and `php artisan peopleos:sync-permissions` (`payroll.publish`, `payroll.reopen_closed`; payroll admins get both).
+  and `php artisan humiq:sync-permissions` (`payroll.publish`, `payroll.reopen_closed`; payroll admins get both).
 - Your local Filament component cache (`bootstrap/cache/filament`) was from 2 Nov and hid every page added since; it was
   refreshed (the old file is kept in the session scratchpad). Production rebuilds it in `deploy.sh`.
 

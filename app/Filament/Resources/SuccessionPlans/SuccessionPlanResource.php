@@ -61,7 +61,7 @@ class SuccessionPlanResource extends Resource
                         ...$record->successors()->with('employee.person')->withCurrentReadiness()->orderBy('status')->get()->filter(fn (Successor $s) => auth()->user()->can('view', $s))->map(fn (Successor $s) => TextEntry::make("s{$s->id}")
                             ->label(($s->employee?->employee_code ?? '').' · '.($s->employee?->person?->full_name ?? '').' — '.$s->status)
                             ->state(trim(($s->strengths ? "Strengths: {$s->strengths}. " : '').($s->development_gaps ? "Gaps: {$s->development_gaps}." : '')) ?: '—')
-                            ->helperText('Readiness: '.config("peopleos.talent.readiness_levels.{$s->current_readiness}", 'not assessed')))->all(),
+                            ->helperText('Readiness: '.config("humiq.talent.readiness_levels.{$s->current_readiness}", 'not assessed')))->all(),
                         TextEntry::make('notes')->label('Confidential notes')->state(fn () => TalentActions::confidential($record, 'confidential_notes'))->visible(fn () => auth()->user()->can('talent.confidential')),
                     ]),
                 Action::make('addSuccessor')->label('Add successor')->icon(Heroicon::OutlinedUserPlus)->color('primary')

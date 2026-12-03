@@ -73,7 +73,7 @@ final class CancelClearanceOperation extends BaseBulkOperation
     public function refusal(Model $record, User $actor): ?string
     {
         /** @var ExitClearance $record */
-        return $record->isOpen() ? null : 'Only a stage still open can be cancelled (this one is '.config('peopleos.exit.clearance_statuses.'.$record->status, $record->status).').';
+        return $record->isOpen() ? null : 'Only a stage still open can be cancelled (this one is '.config('humiq.exit.clearance_statuses.'.$record->status, $record->status).').';
     }
 
     public function handle(Model $record, array $input, User $actor): string

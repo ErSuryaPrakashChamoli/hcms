@@ -5,6 +5,7 @@ namespace App\Domain\Integration\Services;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Contracts\InboundEventHandler;
 use App\Domain\Integration\Exceptions\IntegrationRejected;
 use App\Domain\Integration\Jobs\ProcessInboundEvent;
@@ -79,7 +80,7 @@ final class InboundEvents
             throw new IntegrationRejected('This API key may not post events for this integration.', 'forbidden', 403);
         }
         if ($system->require_signature || $forceSignature) {
-            $check = Signature::check((string) $system->inbound_secret, $headers['x-peopleos-timestamp'] ?? null, $rawBody, $headers['x-peopleos-signature'] ?? null, (int) $system->signature_tolerance_seconds);
+            $check = Signature::check((string) $system->inbound_secret, $headers['x-humiq-timestamp'] ?? null, $rawBody, $headers['x-humiq-signature'] ?? null, (int) $system->signature_tolerance_seconds);
             if ($check !== 'valid') {
                 $this->audit->record(AuditAction::IntegrationSignatureRejected, 'integration', $system, [], null, metadata: ['reason' => $check, 'api_key_id' => $key->id]);
                 throw new IntegrationRejected($check === 'stale_timestamp' ? 'The request timestamp is outside the allowed window.' : 'The request signature is not valid.', $check, 401);
@@ -95,7 +96,7 @@ final class InboundEvents
      */
     public function record(IntegrationSystem $system, string $type, string $eventId, string $idempotencyKey, array $data, string $rawBody, mixed $correlation = null): array
     {
-        if (! $system->accepts($type) || ! array_key_exists($type, config('peopleos.integration.handlers', []))) {
+        if (! $system->accepts($type) || ! array_key_exists($type, config('humiq.integration.handlers', []))) {
             throw new IntegrationRejected("This integration does not accept [{$type}] events.", 'unsupported_event_type');
         }
         $idempotencyKey = trim($idempotencyKey);
@@ -164,7 +165,7 @@ final class InboundEvents
             return $this->finish($event, 'failed', $e->getMessage(), AuditAction::IntegrationEventFailed, result: ['rejected' => $e->reason, 'http_status' => $e->status]);
         } catch (Throwable $e) {
             report($e);
-            $max = (int) config('peopleos.integration.max_attempts', 5);
+            $max = (int) config('humiq.integration.max_attempts', 5);
             if ($event->attempts >= $max) {
                 return $this->finish($event, 'dead_letter', $e->getMessage(), AuditAction::IntegrationEventDeadLettered);
             }
@@ -179,7 +180,7 @@ final class InboundEvents
     public function reprocess(InboundEvent $event, User $actor, string $reason): InboundEvent
     {
         if (! $actor->hasPermission('integration.manage')) {
-            throw new IntegrationRejected('This needs integration.manage.', 'forbidden', 403);
+            throw new IntegrationRejected(('This needs '.PermissionName::phrase('integration.manage').'.'), 'forbidden', 403);
         }
         if (trim($reason) === '') {
             throw new IntegrationRejected('Reprocessing needs a reason.');
@@ -220,7 +221,7 @@ final class InboundEvents
     /** Purge payload bodies of finished events older than the retention window (metadata stays). */
     public function purgePayloads(?int $days = null): int
     {
-        $days ??= (int) config('peopleos.integration.payload_retention_days', 7);
+        $days ??= (int) config('humiq.integration.payload_retention_days', 7);
 
         return InboundEvent::query()->whereIn('status', ['succeeded', 'failed', 'dead_letter'])->whereNull('payload_purged_at')
             ->where('updated_at', '<', now()->subDays($days))->update(['payload' => null, 'payload_purged_at' => now()]);
@@ -254,7 +255,7 @@ final class InboundEvents
     private function handler(string $type): InboundEventHandler
     {
         // Event types contain dots: read the handler map as an array, never with config dot-notation.
-        $class = config('peopleos.integration.handlers', [])[$type] ?? null;
+        $class = config('humiq.integration.handlers', [])[$type] ?? null;
         if ($class === null || ! is_subclass_of($class, InboundEventHandler::class)) {
             throw new IntegrationRejected("No handler for [{$type}] events.", 'unsupported_event_type');
         }

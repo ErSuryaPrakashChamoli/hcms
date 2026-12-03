@@ -210,7 +210,7 @@ final class FundraiserActions
     /** @return list<Step> */
     private static function steps(): array
     {
-        $disk = config('peopleos.documents.disk', 'local');
+        $disk = config('humiq.documents.disk', 'local');
 
         return [
             Step::make('Cause')->description('Campaign name, purpose and who it helps')->schema([
@@ -218,7 +218,7 @@ final class FundraiserActions
                 Textarea::make('purpose')->label('Purpose')->required()->rows(4)->maxLength(Fundraisers::PURPOSE_MAX),
                 TextInput::make('beneficiary')->label('Beneficiary (optional)')->maxLength(200)->helperText('The person, family or organisation the money goes to.'),
                 FileUpload::make('document_path')->label('Upload document')->disk($disk)->directory(fn () => Fundraisers::directory())->visibility('private')
-                    ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('peopleos.documents.max_kb', 10240))->storeFileNamesIn('document_name')
+                    ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('humiq.documents.max_kb', 10240))->storeFileNamesIn('document_name')
                     ->helperText('Optional: an appeal letter, a poster or a receipt from the beneficiary. Employees who see the fundraiser may open it.'),
             ]),
             Step::make('Target and dates')->description('How much, and when pledges are taken')->columns(2)->schema([

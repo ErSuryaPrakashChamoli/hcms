@@ -95,13 +95,13 @@ final class SignupEligibility
         }
         $this->assertWithinLimit($offer, (int) $application->intended_employees);
         if ($application->email === null || self::accountExists($application->email)) {
-            throw new SignupRefused(self::EMAIL_IN_USE, 'The applicant\'s e-mail address now belongs to a PeopleOS account (one login per address).');
+            throw new SignupRefused(self::EMAIL_IN_USE, 'The applicant\'s e-mail address now belongs to a HumIQ account (one login per address).');
         }
 
         return $offer;
     }
 
-    /** Whether the address already signs in to PeopleOS (any tenant, or an operator). */
+    /** Whether the address already signs in to HumIQ (any tenant, or an operator). */
     public static function accountExists(string $email): bool
     {
         $email = trim($email);

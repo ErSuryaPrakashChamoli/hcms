@@ -74,7 +74,7 @@ function ppCycle(array $stages = ['manager_review', 'final'], array $competencie
     $cycle = $test->appraisals->launch(draftCycle($overrides + [
         'code' => 'C'.strtoupper(substr(uniqid(), -8)),
         'competency_ids' => $competencies,
-        'stages' => array_map(fn (string $key) => ['key' => $key, 'name' => config("peopleos.performance.stages.{$key}"), 'starts_on' => '2026-09-01', 'ends_on' => '2026-12-31'], $stages),
+        'stages' => array_map(fn (string $key) => ['key' => $key, 'name' => config("humiq.performance.stages.{$key}"), 'starts_on' => '2026-09-01', 'ends_on' => '2026-12-31'], $stages),
     ]));
     $made = array_map(fn (array $g) => app(Goals::class)->create(['employee_id' => $test->employee->id, 'performance_cycle_id' => $cycle->id, 'title' => $g[0], 'weight' => $g[1], 'target_value' => 100]), $goals);
 

@@ -4,7 +4,7 @@ namespace App\Domain\Integration\Support;
 
 /**
  * Phase 14: the one HMAC scheme for signed webhooks, inbound and outbound:
- * `X-PeopleOS-Timestamp: <unix seconds>`, `X-PeopleOS-Signature: sha256=<hex HMAC-SHA256(secret, "timestamp.body")>`.
+ * `X-HumIQ-Timestamp: <unix seconds>`, `X-HumIQ-Signature: sha256=<hex HMAC-SHA256(secret, "timestamp.body")>`.
  * Verification is constant-time and refuses timestamps outside the tolerance window (replay window).
  */
 final class Signature

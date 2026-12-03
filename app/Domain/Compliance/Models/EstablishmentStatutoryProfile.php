@@ -49,7 +49,7 @@ class EstablishmentStatutoryProfile extends Model
                 ?? throw new RuntimeException('The establishment is not reachable in this tenant.');
             $profile->company_id = $establishment->company_id;
 
-            $allowed = config("peopleos.compliance.profile_settings.{$profile->statute}", []);
+            $allowed = config("humiq.compliance.profile_settings.{$profile->statute}", []);
             foreach ((array) $profile->settings as $key => $value) {
                 if (! array_key_exists($key, $allowed)) {
                     throw new RuntimeException("[{$key}] is not a {$profile->statute} profile setting. Profiles never carry rates; rates come from verified rule versions.");
@@ -212,7 +212,7 @@ class EstablishmentStatutoryProfile extends Model
 
     public function setting(string $key): bool
     {
-        return (bool) ($this->settings[$key] ?? config("peopleos.compliance.profile_settings.{$this->statute}.{$key}.default", false));
+        return (bool) ($this->settings[$key] ?? config("humiq.compliance.profile_settings.{$this->statute}.{$key}.default", false));
     }
 
     public function auditModule(): string

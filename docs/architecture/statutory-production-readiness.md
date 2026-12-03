@@ -1,6 +1,6 @@
 # Statutory Production Readiness (Phase 6)
 
-For: platform administrators, compliance reviewers and engineers who move PeopleOS statutory
+For: platform administrators, compliance reviewers and engineers who move HumIQ statutory
 payroll from "implemented" to "production eligible".
 
 ```
@@ -8,7 +8,7 @@ SOFTWARE READY  ≠  STATUTORY RULES VERIFIED  ≠  PRODUCTION PAYROLL READY  �
 ```
 
 Only verified evidence and controlled operational reconciliation move the system between those
-states. Tests prove software behaviour; they never establish legal correctness. Nothing in PeopleOS
+states. Tests prove software behaviour; they never establish legal correctness. Nothing in HumIQ
 marks a rule, layout, establishment or registration verified automatically, fabricates evidence or
 references, or records a filing.
 
@@ -34,7 +34,7 @@ Evidence can be resubmitted while in REVIEW; verified evidence can never change.
 
 ## 2. Evidence requirements
 
-- **Allowed sources:** the authority's own site or the gazette (`peopleos.compliance.authoritative_domains`).
+- **Allowed sources:** the authority's own site or the gazette (`humiq.compliance.authoritative_domains`).
   Blogs, payroll vendors, news, legal portals, search snippets and AI summaries are refused.
 - **Recorded:** authority, source title, URL, publication date when stated, retrieval date, stored
   document (SHA-256), quoted requirement, parameter coverage, notes, submitter, verifier, time.
@@ -79,7 +79,7 @@ by hashing its specification as written could never reproduce its checksum there
 MySQL. `checksum_algorithm` (migration `2026_11_09_100004`) records how each layout was sealed:
 - New layouts are sealed `canonical-v2`, with keys sorted at every level and list order kept.
 - Layouts sealed before keep NULL and their checksum unchanged, and are verified exactly as before.
-- On MySQL such a layout's checksum no longer reproduces. `php artisan peopleos:compliance:layout-checksums`
+- On MySQL such a layout's checksum no longer reproduces. `php artisan humiq:compliance:layout-checksums`
   (read-only) reports it as `intact_against_pack` when the layout pack proves it, or `mismatch` (exit code 1) when
   content or checksum changed or no pack definition proves it.
 - To prove it, the stored checksum must be the original algorithm's checksum of the pack definition of the same code
@@ -123,20 +123,20 @@ company's principal establishment or at return time fail the `employees_assigned
 | export_locally_validated | The exported file passed its layout (after export) |
 
 Under enforcement an export must pass every check except the file check that export performs.
-Enforcement is **always on in production**; `PEOPLEOS_ENFORCE_VERIFIED_RULES=false` only works in
+Enforcement is **always on in production**; `HUMIQ_ENFORCE_VERIFIED_RULES=false` only works in
 development and tests and is never a readiness mechanism.
 
 ## 8. Parallel reconciliation
 
 One complete payroll month per production-like population:
 
-1. Finalize the month in PeopleOS.
+1. Finalize the month in HumIQ.
 2. Import the business's reference values (Compliance → Parallel payroll) as CSV
    `level,employee_code,scope,component,amount`: `employee` rows for every employee × component
    (GROSS, NET, BASIC, PF_EE, ESI_EE, PT, TDS…), `return` rows for statutory totals with scope
    `TYPE:ESTABLISHMENT_CODE` (e.g. `EPF:MAIN,ee_share`).
 3. Compare. Every key on either side becomes a line: matched, difference, missing reference,
-   missing in PeopleOS, or (return totals not supplied) not compared.
+   missing in HumIQ, or (return totals not supplied) not compared.
 4. A reviewer who did not import the file records each difference's reason and resolution. Never
    change a rule to make totals match; understand the difference first.
 5. Sign off (someone other than the importer). Allowed only when every open line is resolved and at
@@ -153,7 +153,7 @@ file generated → file locally validated → file accepted by portal → return
 - **Portal validation** records the authority's validation result and reference (human-entered).
 - **Submission** needs the portal reference and a filer who is neither generator nor approver
   (`compliance.returns.file`); **acknowledgement** records the authority's reference.
-- PeopleOS never fabricates a reference and never marks anything filed automatically.
+- HumIQ never fabricates a reference and never marks anything filed automatically.
 
 ## 10. Troubleshooting
 
@@ -176,4 +176,4 @@ file generated → file locally validated → file accepted by portal → return
 5. Every export layout in use VERIFIED against the authority's current specification.
 6. One parallel month reconciled end to end.
 7. Enforcement on (production), audit chains verified.
-8. Filing performed by a person on the portal; references recorded in PeopleOS.
+8. Filing performed by a person on the portal; references recorded in HumIQ.

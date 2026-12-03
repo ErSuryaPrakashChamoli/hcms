@@ -20,7 +20,7 @@ use Throwable;
  */
 class AlertSilentDevices extends Command
 {
-    protected $signature = 'peopleos:attendance:device-alerts {--tenant=}';
+    protected $signature = 'humiq:attendance:device-alerts {--tenant=}';
 
     protected $description = 'E-mail when an attendance device or sync server stops sending punches';
 

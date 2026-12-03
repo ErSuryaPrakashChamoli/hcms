@@ -48,8 +48,8 @@ class AttendanceArrearResource extends Resource
                 // HROne parity TX-1: the WO-2 employee search (code, names, work e-mail, designation).
                 TextColumn::make('employee.person.display_name')->label('Employee')->searchable(query: EmployeeFilters::search('employee'))->description(fn (AttendanceArrear $r) => $r->employee?->employee_code),
                 TextColumn::make('date')->date('D, d M Y')->sortable(),
-                TextColumn::make('status_before')->label('Paid as')->formatStateUsing(fn (string $state) => config("peopleos.attendance.statuses.{$state}", $state)),
-                TextColumn::make('status_after')->label('Now')->formatStateUsing(fn (string $state) => config("peopleos.attendance.statuses.{$state}", $state)),
+                TextColumn::make('status_before')->label('Paid as')->formatStateUsing(fn (string $state) => config("humiq.attendance.statuses.{$state}", $state)),
+                TextColumn::make('status_after')->label('Now')->formatStateUsing(fn (string $state) => config("humiq.attendance.statuses.{$state}", $state)),
                 TextColumn::make('delta_days')->label('Paid days')->numeric(2)->color(fn (AttendanceArrear $r) => (float) $r->delta_days >= 0 ? 'success' : 'danger')
                     ->formatStateUsing(fn ($state) => sprintf('%+.2f', (float) $state)),
                 TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => AttendanceArrear::STATUSES[$state] ?? $state)

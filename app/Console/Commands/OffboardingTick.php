@@ -19,7 +19,7 @@ use Throwable;
  */
 class OffboardingTick extends Command
 {
-    protected $signature = 'peopleos:offboarding:tick';
+    protected $signature = 'humiq:offboarding:tick';
 
     protected $description = 'Resume or fail stalled exports, expire export packages, dispatch due tenant deletions';
 

@@ -13,6 +13,7 @@ use App\Domain\Identity\Models\RoleMembershipRule;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Lifecycle\Enums\LifecycleState;
+use App\Support\Database\RunMemo;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -58,7 +59,7 @@ final class RoleMembershipSync
     /** Whether the tenant has any rule (cheap: listeners skip tenants without rules). */
     public function hasRules(): bool
     {
-        return $this->tenants->id() !== null && RoleMembershipRule::query()->exists();
+        return $this->tenants->id() !== null && RunMemo::remember('roles.membership_rules', fn () => RoleMembershipRule::query()->exists());
     }
 
     /**

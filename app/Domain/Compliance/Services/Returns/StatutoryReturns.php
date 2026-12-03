@@ -13,6 +13,7 @@ use App\Domain\Compliance\Services\ComplianceReadiness;
 use App\Domain\Compliance\Services\ComplianceRules;
 use App\Domain\Compliance\Services\ExportLayouts;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
@@ -163,7 +164,7 @@ final class StatutoryReturns
         }
 
         $path = "statutory-exports/{$return->tenant_id}/{$return->getKey()}/{$file['filename']}";
-        Storage::disk(config('peopleos.storage.compliance_disk', 'local'))->put($path, $file['content']);
+        Storage::disk(config('humiq.storage.compliance_disk', 'local'))->put($path, $file['content']);
         $checksum = hash('sha256', $file['content']);
 
         if ($return->export_checksum !== null && $return->export_checksum !== $checksum) {
@@ -185,13 +186,13 @@ final class StatutoryReturns
     {
         $this->requirePermission($actor, 'compliance.returns.export');
 
-        if ($return->export_path === null || ! Storage::disk(config('peopleos.storage.compliance_disk', 'local'))->exists($return->export_path)) {
+        if ($return->export_path === null || ! Storage::disk(config('humiq.storage.compliance_disk', 'local'))->exists($return->export_path)) {
             throw new RuntimeException('Export the return first.');
         }
 
         $this->recordAccess($return, $actor, $source, 'export_download');
 
-        return (string) Storage::disk(config('peopleos.storage.compliance_disk', 'local'))->get($return->export_path);
+        return (string) Storage::disk(config('humiq.storage.compliance_disk', 'local'))->get($return->export_path);
     }
 
     /**
@@ -372,7 +373,7 @@ final class StatutoryReturns
     private function requirePermission(User $actor, string $permission): void
     {
         if (! $actor->hasPermission($permission)) {
-            throw new RuntimeException("You do not have the {$permission} permission.");
+            throw new RuntimeException('You do not have '.PermissionName::phrase($permission).'.');
         }
     }
 

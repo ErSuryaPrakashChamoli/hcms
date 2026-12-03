@@ -119,13 +119,13 @@ class VersionsRelationManager extends RelationManager
         return [
             Section::make('Service')->columns(2)->schema([
                 DatePicker::make('effective_from')->native(false)->required(),
-                Select::make('default_priority')->options(config('peopleos.servicedesk.priorities'))->required(),
+                Select::make('default_priority')->options(config('humiq.servicedesk.priorities'))->required(),
                 Textarea::make('description')->rows(2)->columnSpanFull(),
                 Select::make('form_version_id')->label('Request form (published Configuration Form version)')->placeholder('None')
                     ->options(fn () => FormVersion::query()->with('form')->where('status', VersionStatus::Published)->get()->mapWithKeys(fn (FormVersion $v) => [$v->id => $v->auditLabel()])->all()),
                 Select::make('domain_action')->label('Hands off to (domain action)')->placeholder('None — a case HR resolves')->options(fn () => app(DomainActions::class)->options()),
-                Select::make('attachment_rule')->options(config('peopleos.servicedesk.attachment_rules'))->required(),
-                Select::make('confidentiality')->options(config('peopleos.servicedesk.confidentiality'))->required()->helperText('Restricted: only people assigned or explicitly granted see the case.'),
+                Select::make('attachment_rule')->options(config('humiq.servicedesk.attachment_rules'))->required(),
+                Select::make('confidentiality')->options(config('humiq.servicedesk.confidentiality'))->required()->helperText('Restricted: only people assigned or explicitly granted see the case.'),
             ]),
             Section::make('Who may use it')->columns(2)->schema([
                 CheckboxList::make('audiences')->label('Available to')->options(['employee' => 'Employees, for themselves', 'manager' => 'Managers, for their team', 'hr' => 'HR, on someone\'s behalf'])->required(),
@@ -146,7 +146,7 @@ class VersionsRelationManager extends RelationManager
             Section::make('Field classification')->schema([
                 Repeater::make('field_rules')->label('')->schema([
                     TextInput::make('key')->label('Field key')->required(),
-                    Select::make('class')->options(config('peopleos.servicedesk.field_classes'))->default('standard')->required(),
+                    Select::make('class')->options(config('humiq.servicedesk.field_classes'))->default('standard')->required(),
                     Toggle::make('employee_visible')->label('Employee sees it')->default(true),
                 ])->columns(3)->defaultItems(0)->helperText('Sensitive values are masked unless the reader holds the domain permission; restricted values need explicit case access.'),
             ]),

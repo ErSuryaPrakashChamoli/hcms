@@ -40,7 +40,7 @@ use Livewire\Livewire;
 beforeEach(function () {
     $this->travelTo('2026-11-25 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->admin = tenantUser($this->tenant, ['*']);
@@ -88,7 +88,7 @@ it('keeps a cancel that lands after the last batch, ends nothing, and never take
     $policy = rrPolicy(['required_on_hire' => ['grade_id']]);
     app(ConfigurationOverrides::class)->set($policy, $this->fe->id, 'required_on_hire', [], '2026-11-25', $this->admin, 'Own');
     app(EmploymentRequirementsPreflight::class)->switchToBlock($policy, ['required'], $this->admin, 'Block', acceptCurrentGaps: true);
-    config(['peopleos.employment_requirements.preflight_queue_threshold' => 0]);   // from here on, checks are queued
+    config(['humiq.employment_requirements.preflight_queue_threshold' => 0]);   // from here on, checks are queued
     Queue::fake();
     $pending = $this->preflight->endCompanyValues($policy, $this->fe->id, ['required_on_hire'], $this->admin, 'Shared rules', acceptCurrentGaps: true);
     expect($pending['outcome'])->toBe('pending');
@@ -117,7 +117,7 @@ it('ends a company\'s values from today when its queued check finishes after the
     $policy = rrPolicy(['required_on_hire' => ['grade_id']]);
     app(ConfigurationOverrides::class)->set($policy, $this->fe->id, 'required_on_hire', [], '2026-11-25', $this->admin, 'Own');
     app(EmploymentRequirementsPreflight::class)->switchToBlock($policy, ['required'], $this->admin, 'Block');
-    config(['peopleos.employment_requirements.preflight_queue_threshold' => 0]);   // from here on, checks are queued
+    config(['humiq.employment_requirements.preflight_queue_threshold' => 0]);   // from here on, checks are queued
     Queue::fake();
     $run = $this->preflight->endCompanyValues($policy, $this->fe->id, ['required_on_hire'], $this->admin, 'Shared rules', '2026-11-25')['run'];
 
@@ -128,7 +128,7 @@ it('ends a company\'s values from today when its queued check finishes after the
 });
 
 it('shows a queued run\'s examples only for people the viewer may see', function () {
-    config(['peopleos.employment_requirements.preflight_queue_threshold' => 0]);
+    config(['humiq.employment_requirements.preflight_queue_threshold' => 0]);
     $mine = rrHire($this->mk);
     $theirs = rrHire($this->fe);
     $policy = rrPolicy(['required_on_hire' => ['grade_id'], 'required_on_change' => ['grade_id']]);

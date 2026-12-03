@@ -42,7 +42,7 @@ require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 
 beforeEach(function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->travelTo('2026-10-05 10:00:00');
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
@@ -58,7 +58,7 @@ beforeEach(function () {
 
 function ca6Matrix(array $cells): void
 {
-    $matrix = config('peopleos.settings')['profile.section_visibility'];
+    $matrix = config('humiq.settings')['profile.section_visibility'];
     foreach ($cells as $section => $columns) {
         $matrix[$section] = array_merge($matrix[$section], $columns);
     }
@@ -73,15 +73,15 @@ function ca6Can(string $manager, $user, Employee $employee): bool
 }
 
 it('keeps today\'s behaviour by default: every box ticked, no directory sections, nothing hideable', function () {
-    $defaults = config('peopleos.settings');
-    expect(array_keys($defaults['profile.section_visibility']))->toBe(array_keys(config('peopleos.profile.sections')))
+    $defaults = config('humiq.settings');
+    expect(array_keys($defaults['profile.section_visibility']))->toBe(array_keys(config('humiq.profile.sections')))
         ->and(collect($defaults['profile.section_visibility'])->flatten()->unique()->all())->toBe([true])
         ->and($defaults['directory.sections_visible'])->toBe([])
         ->and($defaults['directory.sections_employee_may_hide'])->toBe([]);
 
     $matrix = app(ProfileSectionVisibility::class);
     foreach (ProfileSectionVisibility::AUDIENCES as $audience) {
-        expect($matrix->visibleTo($audience))->toBe(array_keys(config('peopleos.profile.sections')));
+        expect($matrix->visibleTo($audience))->toBe(array_keys(config('humiq.profile.sections')));
     }
     // The 360 tabs each audience saw before are still there (permissions decide, as before).
     expect(ca6Can(FamilyMembersRelationManager::class, $this->employee->user, $this->employee))->toBeTrue()
@@ -101,13 +101,13 @@ it('keeps today\'s behaviour by default: every box ticked, no directory sections
 });
 
 it('lists the three settings in Setup → Core HR and validates the matrix', function () {
-    $settings = collect(config('peopleos_setup.modules.core.settings'))->keyBy('key');
+    $settings = collect(config('humiq_setup.modules.core.settings'))->keyBy('key');
     expect($settings->get('profile.section_visibility')['type'])->toBe('matrix')
         ->and($settings->get('directory.sections_visible')['options_from'])->toBe('directory_sections')
-        ->and(app(SetupCatalogue::class)->optionsFor($settings->get('directory.sections_employee_may_hide')))->toBe(config('peopleos.directory.sections'));
+        ->and(app(SetupCatalogue::class)->optionsFor($settings->get('directory.sections_employee_may_hide')))->toBe(config('humiq.directory.sections'));
 
     $field = fn (string $key) => SetupCatalogue::field($key);
-    $form = SetupCatalogue::matrixToForm($settings->get('profile.section_visibility'), config('peopleos.settings')['profile.section_visibility']);
+    $form = SetupCatalogue::matrixToForm($settings->get('profile.section_visibility'), config('humiq.settings')['profile.section_visibility']);
     $form['family'] = ['manager'];
     expect(app(SetupCatalogue::class)->save('core', [$field('profile.section_visibility') => $form, $field('directory.sections_visible') => ['experience']], 'Profile access', $this->hr))
         ->toBe(['profile.section_visibility', 'directory.sections_visible']);

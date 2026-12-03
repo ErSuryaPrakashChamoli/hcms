@@ -34,20 +34,20 @@ class DocumentType extends Model
         static::updated(function (DocumentType $type): void {
             $old = $type->getRawOriginal('sample_path');
             if ($type->wasChanged('sample_path') && filled($old) && str_starts_with((string) $old, self::sampleDirectory().'/')) {
-                Storage::disk(config('peopleos.documents.disk', 'local'))->delete((string) $old);
+                Storage::disk(config('humiq.documents.disk', 'local'))->delete((string) $old);
             }
         });
     }
 
     /**
      * The profile fields a document type can support (CA-4): the statutory identifiers, bank account and address
-     * (peopleos.documents.linked_fields), and every kind of government ID on the person (PersonIdentityDocument::kinds()).
+     * (humiq.documents.linked_fields), and every kind of government ID on the person (PersonIdentityDocument::kinds()).
      *
      * @return array<string, string>
      */
     public static function linkedFields(): array
     {
-        return (array) config('peopleos.documents.linked_fields', []) + PersonIdentityDocument::kinds();
+        return (array) config('humiq.documents.linked_fields', []) + PersonIdentityDocument::kinds();
     }
 
     /**
@@ -69,7 +69,7 @@ class DocumentType extends Model
      */
     public static function grouped(iterable $types): array
     {
-        $categories = (array) config('peopleos.documents.categories', []);
+        $categories = (array) config('humiq.documents.categories', []);
         $groups = [];
         foreach ($types as $type) {
             $groups[(string) ($categories[$type->category] ?? ucfirst((string) ($type->category ?: 'other')))][(int) $type->id] = (string) $type->name;
@@ -115,6 +115,6 @@ class DocumentType extends Model
 
     public function isSensitive(): bool
     {
-        return in_array($this->category, config('peopleos.documents.sensitive_categories', []), true);
+        return in_array($this->category, config('humiq.documents.sensitive_categories', []), true);
     }
 }

@@ -58,7 +58,7 @@ class CareerProfileResource extends Resource
             ->recordActions([
                 Action::make('history')->label('Aspirations')->icon(Heroicon::OutlinedClock)->color('gray')->modalSubmitAction(false)
                     ->schema(fn (CareerProfile $record) => CareerAspirationEntry::query()->with('targetDesignation')->where('employee_id', $record->employee_id)->orderByDesc('effective_from')->orderByDesc('id')->get()
-                        ->map(fn (CareerAspirationEntry $a) => TextEntry::make("a{$a->id}")->label(config("peopleos.career.aspiration_terms.{$a->term}", $a->term).' · '.$a->effective_from?->toDateString().($a->status === 'superseded' ? ' (superseded)' : ''))
+                        ->map(fn (CareerAspirationEntry $a) => TextEntry::make("a{$a->id}")->label(config("humiq.career.aspiration_terms.{$a->term}", $a->term).' · '.$a->effective_from?->toDateString().($a->status === 'superseded' ? ' (superseded)' : ''))
                             ->state(trim(($a->targetDesignation?->name ? $a->targetDesignation->name.' — ' : '').(string) $a->aspiration) ?: '—'))->all() ?: [TextEntry::make('none')->hiddenLabel()->state('No aspirations recorded.')]),
             ])
             ->emptyStateHeading('No career profiles yet')->emptyStateDescription('Employees create their profile on My Career.');

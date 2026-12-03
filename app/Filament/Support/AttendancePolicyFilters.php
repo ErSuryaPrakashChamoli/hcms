@@ -64,7 +64,7 @@ final class AttendancePolicyFilters
             return null;
         };
 
-        return $find((array) config('peopleos.policies.types.attendance.fields', [])) ?? ['double' => 'Double (in and out)'];
+        return $find((array) config('humiq.policies.types.attendance.fields', [])) ?? ['double' => 'Double (in and out)'];
     }
 
     /** @param  list<int>  $ids */

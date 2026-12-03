@@ -24,7 +24,7 @@ The "Can work continue?" column says whether independent engineering can proceed
 
 | Task | Status | Exact blocker | Required action | Responsible | Current evidence | Evidence required (acceptance) | Dependency | Can work continue? | Next action |
 |---|---|---|---|---|---|---|---|---|---|
-| Local credential reuse | VERIFIED | — | — | Engineering | SaaS.13 yes/no: 0 of 19 PeopleOS databases, 0 MySQL accounts, 0 `.env` values accept the value | — | — | Yes | Re-check after any restore or new database |
+| Local credential reuse | VERIFIED | — | — | Engineering | SaaS.13 yes/no: 0 of 19 HumIQ databases, 0 MySQL accounts, 0 `.env` values accept the value | — | — | Yes | Re-check after any restore or new database |
 | External credential reuse and rotation | BLOCKED — OWNER DECISION | Engineering has no authorised access to GitHub, e-mail, hosting or other applications | Rotate everywhere it was used; end sessions; revoke tokens; check security logs since 28 Sep | Owner | — | Written confirmation per system | O-1 | Yes | Owner follows `SaaS-13-Owner-Action-Pack.md` §1 |
 | Public branch still holds the value | BLOCKED — OWNER DECISION | `feature/sep_28_phase_1` tip `9bf682f` holds it in 2 files (SaaS.13 scan) | Authorise option A, B or C | Owner | Remote unchanged since 8 Oct | 0 occurrences on every public ref | O-2, O-3 | Yes | Engineering runs only the authorised option, then re-scans |
 | Repository visibility | BLOCKED — OWNER DECISION | Public (API, 10 Oct) | Decide | Owner | — | Setting matches the decision | O-2 | Yes | — |

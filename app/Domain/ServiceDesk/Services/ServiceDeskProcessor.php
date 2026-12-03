@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
 use Throwable;
 
 /**
- * Phase 12: the scheduled service-desk run for one tenant (`peopleos:service-desk:process`, hourly,
+ * Phase 12: the scheduled service-desk run for one tenant (`humiq:service-desk:process`, hourly,
  * withoutOverlapping, onOneServer).
  *
  * **What it does:**
@@ -94,8 +94,8 @@ final class ServiceDeskProcessor
             });
 
         // Waiting too long for the employee: every N days, at most M reminders.
-        $days = max(1, (int) config('peopleos.servicedesk.waiting_employee_reminder_days', 3));
-        $maxReminders = max(1, (int) config('peopleos.servicedesk.waiting_employee_max_reminders', 3));
+        $days = max(1, (int) config('humiq.servicedesk.waiting_employee_reminder_days', 3));
+        $maxReminders = max(1, (int) config('humiq.servicedesk.waiting_employee_max_reminders', 3));
         Ticket::query()->withoutGlobalScope(AccessScope::class)->where('status', 'waiting_employee')->where('status_changed_at', '<=', $now->copy()->subDays($days))
             ->chunkById(200, function ($tickets) use (&$result, $days, $maxReminders, $now) {
                 foreach ($tickets as $ticket) {
@@ -108,7 +108,7 @@ final class ServiceDeskProcessor
             });
 
         // Waiting too long for HR: once per interval.
-        $hours = max(1, (int) config('peopleos.servicedesk.waiting_hr_reminder_hours', 24));
+        $hours = max(1, (int) config('humiq.servicedesk.waiting_hr_reminder_hours', 24));
         Ticket::query()->withoutGlobalScope(AccessScope::class)->where('status', 'waiting_hr')->where('status_changed_at', '<=', $now->copy()->subHours($hours))
             ->chunkById(200, function ($tickets) use (&$result, $hours, $now) {
                 foreach ($tickets as $ticket) {
@@ -121,7 +121,7 @@ final class ServiceDeskProcessor
             });
 
         // Resolved and not reopened: closed automatically.
-        Ticket::query()->withoutGlobalScope(AccessScope::class)->where('status', 'resolved')->where('resolved_at', '<', $now->copy()->subDays((int) config('peopleos.servicedesk.auto_close_days', 5)))
+        Ticket::query()->withoutGlobalScope(AccessScope::class)->where('status', 'resolved')->where('resolved_at', '<', $now->copy()->subDays((int) config('humiq.servicedesk.auto_close_days', 5)))
             ->chunkById(200, function ($tickets) use (&$result) {
                 foreach ($tickets as $ticket) {
                     try {

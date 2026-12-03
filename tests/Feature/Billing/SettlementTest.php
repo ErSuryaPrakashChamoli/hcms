@@ -115,7 +115,7 @@ it('never turns missing or pending tax configuration into 0 % tax: issue is refu
         ->and(app(TaxEngine::class)->status('IN'))->toBe(JurisdictionStatus::PendingTaxReview);
 
     // Unsupported or not yet advised: a foreign customer of the Indian entity (export of services, B-8 pending) and a
-    // country PeopleOS has no tax module for. Both refused; nothing is ever "supported" by default.
+    // country HumIQ has no tax module for. Both refused; nothing is ever "supported" by default.
     verifiedIndiaRule($this->op, $this->setup['verifier']);
     foreach (['US' => ['US-CA', 'export of services'], 'AU' => [null, 'export of services']] as $country => [$subdivision, $message]) {
         $tenant = provisionTenant("Customer {$country}");
@@ -137,7 +137,7 @@ it('records the INR settlement of a foreign-currency payment beside it, never ch
     useTestRegimes();
     $this->invoices = app(Invoices::class);
     $rules = app(TaxRules::class);
-    $rule = $rules->draft(TaxRegime::UsSalesTax, 'US', 'US-TX', 'peopleos.subscription', '2027-04-01', ['state' => [['type' => 'STATE', 'rate' => '6.25']]], 'half_up', null, 'Test-only rule', $this->op);
+    $rule = $rules->draft(TaxRegime::UsSalesTax, 'US', 'US-TX', 'humiq.subscription', '2027-04-01', ['state' => [['type' => 'STATE', 'rate' => '6.25']]], 'half_up', null, 'Test-only rule', $this->op);
     $rules->submit($rule, 'Review please', $this->op);
     $rules->verify($rule, 'TEST-ONLY', null, $this->checker);
     supplierVersion('MARKEDGE-US-TEST', ['legal_name' => 'Markedge US Test Ltd', 'address_line1' => '1 Test Way', 'city' => 'Testville', 'country' => 'US',

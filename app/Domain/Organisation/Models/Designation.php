@@ -37,7 +37,7 @@ class Designation extends Model
                 throw new \RuntimeException('The experience range runs from a minimum to a higher maximum, in years.');
             }
             $category = $attributes['wage_skill_category'] ?? null;
-            if ($category !== null && ! array_key_exists($category, (array) config('peopleos.compliance.wage_skill_categories', []))) {
+            if ($category !== null && ! array_key_exists($category, (array) config('humiq.compliance.wage_skill_categories', []))) {
                 throw new \RuntimeException('Unknown wage skill category.');
             }
             // Remediation I.6: the level and grade agree, shared and for every company that follows the shared values

@@ -17,7 +17,7 @@ final class CustomFields
     /** @return array<string, array{label: string, model: class-string<Model>}> */
     public function entities(): array
     {
-        return config('peopleos.custom_fields.entities', []);
+        return config('humiq.custom_fields.entities', []);
     }
 
     public function entityKeyFor(Model|string $model): string

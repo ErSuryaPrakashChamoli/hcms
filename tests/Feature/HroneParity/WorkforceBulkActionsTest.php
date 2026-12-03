@@ -125,7 +125,7 @@ it('asks for the typed number of records above 25 and refuses runs without the p
     // 25 records need no typed count.
     expect($runs->start($this->hr, 'employees', 'employees.initiate_exit', array_slice($ids, 0, 25), ['type' => 'resignation'])->total)->toBe(25);
 
-    config(['peopleos.bulk.max_records' => 10]);
+    config(['humiq.bulk.max_records' => 10]);
     expect(fn () => $runs->start($this->hr, 'employees', 'employees.initiate_exit', array_slice($ids, 0, 11), ['type' => 'resignation']))->toThrow(RuntimeException::class, 'at most 10 records');
 
     $noBulk = tenantUser($this->tenant, ['employee.view', 'exit.manage']);
@@ -150,7 +150,7 @@ it('runs the selected rows from the register and asks for the count in the form 
         ->and(OnboardingPlan::query()->whereIn('employee_id', [$asha->id, $ravi->id])->where('status', 'in_progress')->count())->toBe(2);
 
     // Over the threshold the typed count is required and must match.
-    config(['peopleos.bulk.confirm_over' => 1]);
+    config(['humiq.bulk.confirm_over' => 1]);
     Livewire::test(ListEmployees::class)
         ->callTableBulkAction('bulk_employees_initiate_exit', [$asha, $ravi], ['type' => 'resignation', 'resignation_date' => '2026-10-20', 'confirm_count' => '3'])
         ->assertHasTableBulkActionErrors(['confirm_count']);
@@ -324,7 +324,7 @@ it('keeps saved views per person and per tenant, applies them and opens a regist
     actAsTenant($this->tenant);
 
     // Saving under the same name replaces; the cap is per register.
-    config(['peopleos.bulk.saved_views_per_register' => 2]);
+    config(['humiq.bulk.saved_views_per_register' => 2]);
     $views()->save($this->hr, 'employees', 'everyone', ['search' => 'a']);
     expect($views()->for($this->hr, 'employees'))->toHaveCount(2)
         ->and(fn () => $views()->save($this->hr, 'employees', 'Third', []))->toThrow(RuntimeException::class, 'at most 2 views');

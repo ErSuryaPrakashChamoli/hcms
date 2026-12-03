@@ -1,9 +1,9 @@
 # Public website
 
 The marketing website at `/` (home, product, solutions, platform, pricing, about and contact pages, with mega-menu
-navigation) and the PeopleOS copy on the sign-in page. Platform operators control all of it from **Platform → Public
+navigation) and the HumIQ copy on the sign-in page. Platform operators control all of it from **Platform → Public
 website**. Introduced on 2026-11-16 at the owner's request: a site with the same kind of structure as leading HR software
-sites (mega menus, module pages, pricing and a split sign-in page), in the PeopleOS brand rather than a copy of any
+sites (mega menus, module pages, pricing and a split sign-in page), in the HumIQ brand rather than a copy of any
 other site.
 
 ## How it works
@@ -46,8 +46,8 @@ was removed so the route can answer.
 ## Sign-in page
 
 `resources/views/filament/auth/login.blade.php` (the branded split sign-in, built in a parallel session) reads
-`Website::signIn()`. This never throws and falls back to the defaults. On the PeopleOS (unbranded) page, the copy comes
-from the website: the headline, a highlighted line in gold italic, and the lead. Both the PeopleOS page and an
+`Website::signIn()`. This never throws and falls back to the defaults. On the HumIQ (unbranded) page, the copy comes
+from the website: the headline, a highlighted line in gold italic, and the lead. Both the HumIQ page and an
 organisation-branded page can show:
 - a notice above the form (information or warning, e.g. maintenance);
 - a help link (a site path, http(s) or mailto);
@@ -83,10 +83,10 @@ and `.verify`):
   token is used once. `website_enquiries.phone_verified_at` records the verification, and Enquiries shows Verified /
   Not verified.
 
-SMS goes through `App\Support\Sms\SmsGateway`, chosen by `PEOPLEOS_SMS_DRIVER` (keys in `.env.example`):
+SMS goes through `App\Support\Sms\SmsGateway`, chosen by `HUMIQ_SMS_DRIVER` (keys in `.env.example`):
 - `log` (the default): the message is only written to the log, and a local or testing server also shows the code on
   screen. No other environment ever shows it.
-- `msg91`: India; needs a DLT-approved Flow template whose OTP variable is `PEOPLEOS_SMS_MSG91_OTP_VAR`.
+- `msg91`: India; needs a DLT-approved Flow template whose OTP variable is `HUMIQ_SMS_MSG91_OTP_VAR`.
 - `twilio`.
 
 The production config check advises when the driver is still `log`. Tests: `tests/Feature/Website/PhoneVerificationTest.php`.
@@ -146,7 +146,7 @@ make changes", then "statutory bonus calculator as well, as per latest complianc
     (`WebsiteForms::fillPage` / `storePage` convert); `CalculatorRules::forBlock()` lays it over the rule's figures.
     Going back to the rules keeps the stored figures for later. Payroll never reads them.
   - **PF**: the interest rate the calculator starts with (8.25%, the rate declared for 2024-25 and 2025-26).
-  - **Bonus — Minimum wages by state**: the PeopleOS table (`MinimumWages`: one general monthly rate per state, UT and
+  - **Bonus — Minimum wages by state**: the HumIQ table (`MinimumWages`: one general monthly rate per state, UT and
     the Central sphere, by skill, with date, employment/zone and source; a figure not confirmed is left blank for the
     visitor to type) or a table set on the page (repeater; cleaned by `MinimumWages::forBlock`).
   - **Note**: as seeded it is rewritten from the figures the block uses (recognised by its opening sentence), so it
@@ -161,7 +161,7 @@ make changes", then "statutory bonus calculator as well, as per latest complianc
 
 ## Default content and what the owner must supply
 
-The first draft describes only features that exist in PeopleOS (16 module pages, 4 platform pages, 9 solution pages,
+The first draft describes only features that exist in HumIQ (16 module pages, 4 platform pages, 9 solution pages,
 pricing, about and contact). It deliberately leaves out:
 - customer names, testimonials and certifications;
 - prices (plans show "Ask us" until real figures are entered);
@@ -220,9 +220,9 @@ them without an organisation and sends them back to the studio's sign-in, and th
   suspend / let back in, remove). Removing keeps the account for the audit trail but clears the role, scrambles the
   password and suspends it.
 - **Sign-in**: the invitation e-mail (`WebsiteTeamInvitation`, sent directly, never queued) links to the studio's
-  password page (broker `website_team`, 72 hours, `PEOPLEOS_WEBSITE_INVITE_MINUTES`). The platform password rules apply,
+  password page (broker `website_team`, 72 hours, `HUMIQ_WEBSITE_INVITE_MINUTES`). The platform password rules apply,
   other sessions end, and the account becomes active with the address verified. An authenticator app is then required
-  (`PEOPLEOS_WEBSITE_TEAM_MFA_REQUIRED`, default true). "Forgot password" on the studio answers the same whatever the
+  (`HUMIQ_WEBSITE_TEAM_MFA_REQUIRED`, default true). "Forgot password" on the studio answers the same whatever the
   address and only mails members.
 - Every change by anyone is on the platform audit chain (module `website`) with the person as actor; studio requests
   carry the audit source `website_studio`.

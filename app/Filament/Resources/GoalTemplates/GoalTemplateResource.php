@@ -55,7 +55,7 @@ class GoalTemplateResource extends Resource
         $kra = PerformanceLabels::get('kra');
         $kpi = PerformanceLabels::get('kpi');
         $units = fn () => PerformanceUnit::query()->where('status', 'active')->where('is_admin', true)->orderBy('name')->pluck('name', 'id')->all();
-        $measure = Select::make('measure_type')->label('Measure')->options(config('peopleos.performance.measure_types'))->default('percentage')->required()->native(false);
+        $measure = Select::make('measure_type')->label('Measure')->options(config('humiq.performance.measure_types'))->default('percentage')->required()->native(false);
 
         return $schema->components([
             Section::make('Settings')->columns(3)->schema([
@@ -91,11 +91,11 @@ class GoalTemplateResource extends Resource
                             ->options(fn () => KpiRatingFormula::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all()),
                         Toggle::make('is_reverse')->label('Lower is better')->inline(false),
                         Textarea::make('description')->rows(2)->maxLength(1000)->columnSpanFull(),
-                        Repeater::make('kpis')->relationship()->label($kpi.'s')->columns(4)->reorderable()->orderColumn('sort_order')->defaultItems(0)->columnSpanFull()
+                        Repeater::make('kpis')->relationship()->label($kpi.'s')->addActionLabel('Add '.$kpi)->columns(4)->reorderable()->orderColumn('sort_order')->defaultItems(0)->columnSpanFull()
                             ->schema([
                                 TextInput::make('title')->label($kpi)->required()->maxLength(255)->columnSpan(2),
                                 TextInput::make('weight')->label('Weightage')->numeric()->minValue(0)->maxValue(100)->default(0)->suffix('%'),
-                                Select::make('measure_type')->label('Measure')->options(config('peopleos.performance.measure_types'))->default('percentage')->required()->native(false),
+                                Select::make('measure_type')->label('Measure')->options(config('humiq.performance.measure_types'))->default('percentage')->required()->native(false),
                                 Select::make('unit_id')->label(PerformanceLabels::get('uom'))->placeholder('None')->native(false)->options($units),
                                 TextInput::make('start_value')->numeric()->default(0),
                                 TextInput::make('target_value')->label(PerformanceLabels::get('target'))->numeric(),

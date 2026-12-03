@@ -56,7 +56,7 @@ const FLOWS = {
         const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5, locale: 'en-GB' });
         const page = await ctx.newPage();
         await page.goto(BASE + '/admin/login', { waitUntil: 'networkidle' });
-        await snapAny(page, 'signin/01-sign-in', { module: 'M01', screen: 'Sign in to PeopleOS', path: 'Sign-in page' }, ['Email address*', 'Password*', 'Forgot password?', 'Remember me', 'Sign in']);
+        await snapAny(page, 'signin/01-sign-in', { module: 'M01', screen: 'Sign in to HumIQ', path: 'Sign-in page' }, ['Email address*', 'Password*', 'Forgot password?', 'Remember me', 'Sign in']);
         await page.click('text=Forgot password?');
         await page.waitForLoadState('networkidle');
         await snapAny(page, 'signin/02-forgot-password', { module: 'M01', screen: 'Reset your password', path: 'Sign-in › Forgot password?' }, ['Email address*', 'Send email', 'back to login']);
@@ -70,7 +70,7 @@ const FLOWS = {
     async shell(b, ctx) {
         const page = await ctx.newPage();
         await page.goto(BASE + '/admin', { waitUntil: 'networkidle' });
-        await snapAny(page, 'shell/01-home', { module: 'M01', screen: 'Home', path: 'Home' }, ['Home', 'My work', 'People', 'Admin', 'Search people, requests, actions…', 'Actions', 'New', 'Ask PeopleOS']);
+        await snapAny(page, 'shell/01-home', { module: 'M01', screen: 'Home', path: 'Home' }, ['Home', 'My work', 'People', 'Admin', 'Search people, requests, actions…', 'Actions', 'New', 'Ask HumIQ']);
         await page.keyboard.press('Control+k');
         await page.waitForTimeout(800);
         await page.keyboard.type('payroll', { delay: 40 });
@@ -113,26 +113,29 @@ const FLOWS = {
         await page.goto(BASE + `/admin/employees/${id}`, { waitUntil: 'networkidle' });
         await page.waitForTimeout(1000);
         await snap(page, 'employee360/00-whole-page', { module: 'M07', screen: 'Employee 360 (whole page)', path: 'People › Directory › an employee' }, { fullPage: true });
-        // The 360's views are tabs (Now, Journey, Work, Growth, Rewards, Documents, Records); Records has its own tabs.
-        const tabs = ['Now', 'Journey', 'Work', 'Growth', 'Rewards', 'Documents', 'Records'];
-        let k = 1;
-        for (const t of tabs) {
-            const tab = page.locator('main').getByRole('tab', { name: t, exact: true }).first();
-            const link = page.locator('main a, main button').filter({ hasText: new RegExp(`^\\s*${t}\\s*$`) }).first();
-            const el = (await tab.count()) ? tab : link;
-            if (!(await el.count())) { console.log(`  - no tab ${t}`); continue; }
+        // The 360's views (2026-11-27: Records was replaced by Profile, which lists every detail by area).
+        const views = [['Now', '01-now'], ['Journey', '02-journey'], ['Work', '03-work'], ['Growth', '04-growth'], ['Rewards', '05-rewards'], ['Documents', '06-documents'], ['Profile', '07-profile'], ['Time', '08-time']];
+        for (const [t, name] of views) {
+            const el = page.locator('main a, main button, main [role=tab]').filter({ hasText: new RegExp(`^\\s*${t}\\s*$`) }).filter({ visible: true }).first();
+            if (!(await el.count())) { console.log(`  - no view ${t}`); continue; }
             await el.click();
             await page.waitForLoadState('networkidle');
             await page.waitForTimeout(900);
-            await snap(page, `employee360/${String(k++).padStart(2, '0')}-${t.toLowerCase()}`, { module: 'M07', screen: `Employee 360: ${t}`, path: `People › Directory › an employee › ${t}` }, { fullPage: true, elements: tabs });
-            if (t === 'Records') {
-                const subs = await page.locator('main [role=tab]').allInnerTexts();
-                const recTabs = [...new Set(subs.map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x && !tabs.includes(x) && !/completed|not reached|current stage/i.test(x)))];
-                for (const r of recTabs.slice(0, 16)) {
-                    await page.locator('main [role=tab]').filter({ hasText: r }).first().click().catch(() => {});
+            await page.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0); });   // no focus ring on Skip to content; fixed chrome at the top
+            await page.waitForTimeout(300);
+            await snap(page, `employee360/${name}`, { module: 'M07', screen: `Employee 360: ${t}`, path: `People › Directory › an employee › ${t}` }, { fullPage: true, elements: views.map(([v]) => v) });
+            if (t === 'Profile') {
+                // One picture per area of the Profile (the first, Personal, is open already).
+                const areas = [['Contact & addresses', '09-profile-contact'], ['Employment', '10-profile-employment'], ['Family & nominees', '11-profile-family'], ['Education & experience', '12-profile-education'], ['Other details', '13-profile-other']];
+                for (const [a, an] of areas) {
+                    const btn = page.locator('main button').filter({ hasText: new RegExp(`^\\s*${a.replace('&', '\\&')}`) }).filter({ visible: true }).first();
+                    if (!(await btn.count())) { console.log(`  - no area ${a}`); continue; }
+                    await btn.click();
                     await page.waitForLoadState('networkidle');
-                    await page.waitForTimeout(900);
-                    await snap(page, `employee360/${String(k++).padStart(2, '0')}-records-${r.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30)}`, { module: 'M07', screen: `Employee 360: Records › ${r}`, path: `People › Directory › an employee › Records › ${r}` }, { fullPage: true, elements: [r] });
+                    await page.waitForTimeout(800);
+                await page.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0); });   // no focus ring on Skip to content; fixed chrome at the top
+                await page.waitForTimeout(300);
+                    await snap(page, `employee360/${an}`, { module: 'M07', screen: `Employee 360: Profile › ${a}`, path: `People › Directory › an employee › Profile › ${a}` }, { fullPage: true, elements: [a] });
                 }
             }
         }

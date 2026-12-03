@@ -1,0 +1,2260 @@
+[
+  {
+    "name": "employee/30-self-01-sign-in",
+    "file": "screenshots/employee/30-self-01-sign-in.png",
+    "captured_at": "2026-11-30T23:16:15.608Z",
+    "url": "/admin/login",
+    "http_status": 200,
+    "persona": "guest",
+    "user": "Signed out",
+    "role": "Visitor",
+    "deck": [
+      1,
+      2,
+      7
+    ],
+    "workflow": "Sign in",
+    "screen": "Sign in (/admin/login)",
+    "action": "Open the HumIQ address and sign in with your work e-mail and password",
+    "expected": "E-mail, Password, Remember me, Forgot password?, Sign in",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Work e-mail",
+        "x": 1352,
+        "y": 588,
+        "w": 612,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Password",
+        "x": 1352,
+        "y": 723,
+        "w": 545,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Forgot password?",
+        "x": 1758,
+        "y": 678,
+        "w": 188,
+        "h": 45
+      },
+      {
+        "n": "4",
+        "label": "Sign in",
+        "x": 1352,
+        "y": 879,
+        "w": 612,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-02-sign-in-failed",
+    "file": "screenshots/employee/30-self-02-sign-in-failed.png",
+    "captured_at": "2026-11-30T23:16:18.602Z",
+    "url": "/admin/login",
+    "http_status": 200,
+    "persona": "guest",
+    "user": "Signed out",
+    "role": "Visitor",
+    "deck": [
+      1,
+      7
+    ],
+    "workflow": "Sign in",
+    "screen": "Sign in (failed attempt)",
+    "action": "Sign in with a wrong password",
+    "expected": "A generic message under the e-mail field; the same message is used for unknown, suspended or wrong credentials",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Failure message",
+        "x": 1352,
+        "y": 633,
+        "w": 612,
+        "h": 42
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-03-first-home-welcome",
+    "file": "screenshots/employee/30-self-03-first-home-welcome.png",
+    "captured_at": "2026-11-30T23:16:30.617Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee2",
+    "user": "Rahul Sharma",
+    "role": "Employee",
+    "deck": [
+      1,
+      9
+    ],
+    "workflow": "Sign in and Home",
+    "screen": "Home (first visit)",
+    "action": "First sign-in: Home explains how HumIQ brings work to you",
+    "expected": "Welcome note with Shortcuts and Got it; Request leave and Start something",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Welcome note",
+        "x": 522,
+        "y": 627,
+        "w": 1316,
+        "h": 44
+      },
+      {
+        "n": "2",
+        "label": "Got it",
+        "x": 1989,
+        "y": 647,
+        "w": 99,
+        "h": 60
+      },
+      {
+        "n": "3",
+        "label": "Search (Ctrl K)",
+        "x": 743,
+        "y": 13,
+        "w": 792,
+        "h": 69
+      },
+      {
+        "n": "4",
+        "label": "Request leave",
+        "x": 486,
+        "y": 441,
+        "w": 197,
+        "h": 72
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-04-home",
+    "file": "screenshots/employee/30-self-04-home.png",
+    "captured_at": "2026-11-30T23:16:42.034Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      9
+    ],
+    "workflow": "Sign in and Home",
+    "screen": "Home",
+    "action": "Read Home from top to bottom",
+    "expected": "For you, Need attention, Your day and HumIQ Intelligence; each item says why it is there",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "For you",
+        "x": 426,
+        "y": 600,
+        "w": 139,
+        "h": 48
+      },
+      {
+        "n": "2",
+        "label": "Need attention",
+        "x": 426,
+        "y": 912,
+        "w": 223,
+        "h": 48
+      },
+      {
+        "n": "3",
+        "label": "HumIQ Intelligence",
+        "x": 1644,
+        "y": 629,
+        "w": 188,
+        "h": 39
+      },
+      {
+        "n": "4",
+        "label": "Start something",
+        "x": 928,
+        "y": 441,
+        "w": 258,
+        "h": 72
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-05-home-full",
+    "file": "screenshots/employee/30-self-05-home-full.png",
+    "captured_at": "2026-11-30T23:16:44.103Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Sign in and Home",
+    "screen": "Home (whole page)",
+    "action": "Scroll Home",
+    "expected": "Your day (check in/out), My requests, What changed, Your people, Your momentum, Start something",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Your day",
+        "x": 426,
+        "y": 1295,
+        "w": 108,
+        "h": 48
+      },
+      {
+        "n": "2",
+        "label": "My requests",
+        "x": 426,
+        "y": 1805,
+        "w": 193,
+        "h": 48
+      },
+      {
+        "n": "3",
+        "label": "Your momentum",
+        "x": 1578,
+        "y": 1319,
+        "w": 200,
+        "h": 48
+      },
+      {
+        "n": "4",
+        "label": "Start something",
+        "x": 928,
+        "y": 441,
+        "w": 258,
+        "h": 72
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-06-navigation",
+    "file": "screenshots/employee/30-self-06-navigation.png",
+    "captured_at": "2026-11-30T23:16:50.194Z",
+    "url": "/admin/goals",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Navigation",
+    "screen": "People › Growth › Goals (navigation shell)",
+    "action": "Use the sidebar section, its sub-menu and the area bar",
+    "expected": "Sidebar sections; sub-menu of the open section; area bar with the pages of the area and All in …",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Sidebar section",
+        "x": 90,
+        "y": 294,
+        "w": 219,
+        "h": 39
+      },
+      {
+        "n": "2",
+        "label": "Area",
+        "x": 90,
+        "y": 417,
+        "w": 270,
+        "h": 42
+      },
+      {
+        "n": "3",
+        "label": "Area bar",
+        "x": 435,
+        "y": 120,
+        "w": 185,
+        "h": 44
+      },
+      {
+        "n": "4",
+        "label": "All in Growth",
+        "x": 1861,
+        "y": 112,
+        "w": 248,
+        "h": 60
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-07-search-person",
+    "file": "screenshots/employee/30-self-07-search-person.png",
+    "captured_at": "2026-11-30T23:17:00.509Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      2
+    ],
+    "workflow": "Search and quick launch",
+    "screen": "Command center (Ctrl K)",
+    "action": "Press Ctrl K (or click Search) and type a name",
+    "expected": "People results with Preview and In org map; scopes Everything / Actions / People",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Person result",
+        "x": 1668,
+        "y": 1211,
+        "w": 129,
+        "h": 44
+      },
+      {
+        "n": "2",
+        "label": "Scopes",
+        "x": 563,
+        "y": 290,
+        "w": 154,
+        "h": 54
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-08-search-payslip",
+    "file": "screenshots/employee/30-self-08-search-payslip.png",
+    "captured_at": "2026-11-30T23:17:03.608Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Search and quick launch",
+    "screen": "Command center (Ctrl K)",
+    "action": "Type what you are looking for, e.g. \"payslip\"",
+    "expected": "Navigation and action results you are allowed to open",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Matching page",
+        "x": 633,
+        "y": 419,
+        "w": 910,
+        "h": 44
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-09-quick-launch",
+    "file": "screenshots/employee/30-self-09-quick-launch.png",
+    "captured_at": "2026-11-30T23:17:11.490Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Search and quick launch",
+    "screen": "+ New (Start something)",
+    "action": "Click + New (or press N)",
+    "expected": "The command center opens in Actions mode with what you can start",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Actions you can start",
+        "x": 486,
+        "y": 441,
+        "w": 197,
+        "h": 72
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-10-my-day",
+    "file": "screenshots/employee/30-self-10-my-day.png",
+    "captured_at": "2026-11-30T23:17:16.226Z",
+    "url": "/admin/my-day",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "My day",
+    "screen": "My day (avatar menu › My day)",
+    "action": "Open My day",
+    "expected": "Apply leave, Regularise attendance, Ask HR, Resign; attendance today, leave balance, needs attention",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Apply leave",
+        "x": 1279,
+        "y": 224,
+        "w": 201,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Regularise attendance",
+        "x": 1485,
+        "y": 224,
+        "w": 310,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Ask HR",
+        "x": 1801,
+        "y": 224,
+        "w": 157,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-11-my-work",
+    "file": "screenshots/employee/30-self-11-my-work.png",
+    "captured_at": "2026-11-30T23:17:26.489Z",
+    "url": "/admin/my-work",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      2
+    ],
+    "workflow": "My work and notifications",
+    "screen": "My work › Inbox",
+    "action": "Open My work",
+    "expected": "Everything, Decisions, Tasks, Follow-ups, Waiting on others, Done; Do this next",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Filters",
+        "x": 554,
+        "y": 627,
+        "w": 148,
+        "h": 57
+      }
+    ],
+    "missing_callouts": [
+      "2:Waiting on others"
+    ],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-12-notifications",
+    "file": "screenshots/employee/30-self-12-notifications.png",
+    "captured_at": "2026-11-30T23:17:30.937Z",
+    "url": "/admin/notifications",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "My work and notifications",
+    "screen": "My work › Notifications",
+    "action": "Open Notifications",
+    "expected": "Grouped notifications with Open, Mark read and Snooze; Preferences link",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Groups",
+        "x": 491,
+        "y": 605,
+        "w": 115,
+        "h": 56
+      },
+      {
+        "n": "2",
+        "label": "Mark all read",
+        "x": 1741,
+        "y": 573,
+        "w": 165,
+        "h": 60
+      },
+      {
+        "n": "3",
+        "label": "Snooze",
+        "x": 2028,
+        "y": 815,
+        "w": 63,
+        "h": 63
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-13-bell-panel",
+    "file": "screenshots/employee/30-self-13-bell-panel.png",
+    "captured_at": "2026-11-30T23:17:33.162Z",
+    "url": "/admin/notifications",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "My work and notifications",
+    "screen": "Notification bell (top bar)",
+    "action": "Click the bell",
+    "expected": "Unread notifications in a side panel",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Bell",
+        "x": 1867,
+        "y": 14,
+        "w": 66,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-14-my-record-now",
+    "file": "screenshots/employee/30-self-14-my-record-now.png",
+    "captured_at": "2026-11-30T23:17:37.886Z",
+    "url": "/admin/employees/4",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      9
+    ],
+    "workflow": "My profile (own record)",
+    "screen": "Your record (own Employee 360) › Now",
+    "action": "Avatar menu › My profile (or My HR › Your record)",
+    "expected": "Read-only record: status, what is next, recent changes; no action menus",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Your record",
+        "x": 1578,
+        "y": 524,
+        "w": 154,
+        "h": 36
+      },
+      {
+        "n": "2",
+        "label": "Views",
+        "x": 618,
+        "y": 408,
+        "w": 126,
+        "h": 80
+      },
+      {
+        "n": "3",
+        "label": "Reports to",
+        "x": 1264,
+        "y": 303,
+        "w": 105,
+        "h": 39
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-15-my-record-work",
+    "file": "screenshots/employee/30-self-15-my-record-work.png",
+    "captured_at": "2026-11-30T23:17:40.135Z",
+    "url": "/admin/employees/4#work",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "My profile (own record)",
+    "screen": "Your record › Work",
+    "action": "Open the Work view",
+    "expected": "Position, organisation and working relationships",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Work view",
+        "x": 738,
+        "y": 408,
+        "w": 102,
+        "h": 80
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-16-my-profile",
+    "file": "screenshots/employee/30-self-16-my-profile.png",
+    "captured_at": "2026-11-30T23:17:46.348Z",
+    "url": "/admin/employees/4#profile",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "My profile (own record)",
+    "screen": "Your record › Profile",
+    "action": "Open the Profile view",
+    "expected": "Every detail of your record by area (Personal, Contact & addresses, Employment, …), read only; details not recorded yet are listed",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Profile view",
+        "x": 512,
+        "y": 408,
+        "w": 113,
+        "h": 80
+      },
+      {
+        "n": "2",
+        "label": "Not recorded yet",
+        "x": 498,
+        "y": 620,
+        "w": 346,
+        "h": 39
+      },
+      {
+        "n": "3",
+        "label": "Areas",
+        "x": 498,
+        "y": 662,
+        "w": 166,
+        "h": 54
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-17-my-profile-employment",
+    "file": "screenshots/employee/30-self-17-my-profile-employment.png",
+    "captured_at": "2026-11-30T23:17:48.521Z",
+    "url": "/admin/employees/4#profile",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "My profile (own record)",
+    "screen": "Your record › Profile › Employment",
+    "action": "Choose another area",
+    "expected": "That area's details; changes are requested from HR (employees do not edit their own record)",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Employment area",
+        "x": 940,
+        "y": 662,
+        "w": 204,
+        "h": 54
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-18-my-documents",
+    "file": "screenshots/employee/30-self-18-my-documents.png",
+    "captured_at": "2026-11-30T23:17:54.014Z",
+    "url": "/admin/employees/4#documents",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Documents and letters",
+    "screen": "Your record › Documents",
+    "action": "Open the Documents view",
+    "expected": "Your documents with status and expiry (employees cannot upload their own documents; HR does)",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Documents view",
+        "x": 1166,
+        "y": 408,
+        "w": 163,
+        "h": 80
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-19-my-letters",
+    "file": "screenshots/employee/30-self-19-my-letters.png",
+    "captured_at": "2026-11-30T23:18:02.152Z",
+    "url": "/admin/letters",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Documents and letters",
+    "screen": "You › My letters",
+    "action": "Open My letters",
+    "expected": "Letters HR has issued to you, with status and issue date; open one to read or download it",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "My letters",
+        "x": 633,
+        "y": 111,
+        "w": 129,
+        "h": 62
+      }
+    ],
+    "missing_callouts": [
+      "2:Issued letter"
+    ],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-20-payslips-none",
+    "file": "screenshots/employee/30-self-20-payslips-none.png",
+    "captured_at": "2026-11-30T23:18:05.551Z",
+    "url": "/admin/payslips",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Payslips and tax",
+    "screen": "People › Pay › Payslips",
+    "action": "Open Payslips",
+    "expected": "\"No payslips yet\": payslips are generated only when a payroll run is finalised, and finalisation is blocked until the statutory rules are verified",
+    "prereq": "A finalised and published payroll run (blocked while statutory rules are unverified)",
+    "status": "AVAILABLE ONLY AFTER CONFIGURATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Empty state",
+        "x": 1172,
+        "y": 540,
+        "w": 201,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-21-tax-declaration-form",
+    "file": "screenshots/employee/30-self-21-tax-declaration-form.png",
+    "captured_at": "2026-11-30T23:18:09.670Z",
+    "url": "/admin/declare-investments",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Payslips and tax",
+    "screen": "People › Pay › Declare investments",
+    "action": "Open Declare investments: choose the financial year, then go through the steps (regime first)",
+    "expected": "One step per kind of saving; save as a draft and come back later",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Financial year",
+        "x": 462,
+        "y": 404,
+        "w": 524,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Tax regime",
+        "x": 858,
+        "y": 917,
+        "w": 348,
+        "h": 42
+      },
+      {
+        "n": "3",
+        "label": "Save and finish later",
+        "x": 1835,
+        "y": 224,
+        "w": 283,
+        "h": 66
+      },
+      {
+        "n": "4",
+        "label": "Next",
+        "x": 1984,
+        "y": 1391,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-22-tax-declaration-saved",
+    "file": "screenshots/employee/30-self-22-tax-declaration-saved.png",
+    "captured_at": "2026-11-30T23:18:14.363Z",
+    "url": "/admin/tax-declarations",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Payslips and tax",
+    "screen": "Tax declarations (own)",
+    "action": "Save and finish later",
+    "expected": "The declaration is listed as a draft until you submit it from the Review step",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Draft declaration",
+        "x": 426,
+        "y": 364,
+        "w": 1692,
+        "h": 103
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-23-my-compensation",
+    "file": "screenshots/employee/30-self-23-my-compensation.png",
+    "captured_at": "2026-11-30T23:18:17.344Z",
+    "url": "/admin/my-compensation",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "My compensation",
+    "screen": "You › My compensation",
+    "action": "Avatar menu › My compensation",
+    "expected": "Pay in force today and the history of approved changes (fictional figures); viewing is audited",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "In force today",
+        "x": 462,
+        "y": 248,
+        "w": 1620,
+        "h": 36
+      },
+      {
+        "n": "2",
+        "label": "History",
+        "x": 462,
+        "y": 561,
+        "w": 1620,
+        "h": 36
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-27-appraisal",
+    "file": "screenshots/employee/30-self-27-appraisal.png",
+    "captured_at": "2026-11-30T23:18:33.512Z",
+    "url": "/admin/appraisals/4",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Goals and performance",
+    "screen": "People › Growth › Appraisals › View",
+    "action": "Open your appraisal for FY 2026-27",
+    "expected": "Cycle stage Self review; reviews pending; Self review button",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Cycle stage",
+        "x": 462,
+        "y": 531,
+        "w": 126,
+        "h": 42
+      },
+      {
+        "n": "2",
+        "label": "Self review",
+        "x": 1924,
+        "y": 200,
+        "w": 194,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-28-self-review-form",
+    "file": "screenshots/employee/30-self-28-self-review-form.png",
+    "captured_at": "2026-11-30T23:18:36.429Z",
+    "url": "/admin/appraisals/4",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Goals and performance",
+    "screen": "Appraisal › Self review (wizard)",
+    "action": "Rate each goal (then each competency, an overall rating, strengths and improvements on the next steps)",
+    "expected": "Submit on the Review step sends the self review; the manager review follows",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Goal rating",
+        "x": 66,
+        "y": 416,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Next",
+        "x": 1180,
+        "y": 692,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-29-self-review-submitted",
+    "file": "screenshots/employee/30-self-29-self-review-submitted.png",
+    "captured_at": "2026-11-30T23:18:53.110Z",
+    "url": "/admin/appraisals/4",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      2
+    ],
+    "workflow": "Goals and performance",
+    "screen": "Appraisal (after the self review)",
+    "action": "Submit the self review (confirmation \"Review submitted\"), then open the appraisal again",
+    "expected": "Reviews: Self — submitted, overall 4.00, with the submission time. The employee sees only their own review row (the manager review is not listed for the employee)",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Self review submitted",
+        "x": 426,
+        "y": 826,
+        "w": 1692,
+        "h": 97
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-30-career-passport",
+    "file": "screenshots/employee/30-self-30-career-passport.png",
+    "captured_at": "2026-11-30T23:18:57.189Z",
+    "url": "/admin/career-passport-page",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Career",
+    "screen": "People › Growth › Career passport",
+    "action": "Open Career passport",
+    "expected": "Skills, certifications, performance history, experience, aspirations and next step",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Skills",
+        "x": 450,
+        "y": 642,
+        "w": 792,
+        "h": 36
+      },
+      {
+        "n": "2",
+        "label": "Career path",
+        "x": 1302,
+        "y": 957,
+        "w": 792,
+        "h": 36
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-31-my-career",
+    "file": "screenshots/employee/30-self-31-my-career.png",
+    "captured_at": "2026-11-30T23:19:00.484Z",
+    "url": "/admin/my-career",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Career",
+    "screen": "You › My career",
+    "action": "Avatar menu › My career",
+    "expected": "Career profile and sharing, aspirations, career goals, mobility interest",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Profile & sharing",
+        "x": 1054,
+        "y": 224,
+        "w": 293,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Record aspiration",
+        "x": 1352,
+        "y": 224,
+        "w": 260,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-32-my-learning",
+    "file": "screenshots/employee/30-self-32-my-learning.png",
+    "captured_at": "2026-11-30T23:19:04.680Z",
+    "url": "/admin/my-learning",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Learning",
+    "screen": "You › My learning",
+    "action": "Avatar menu › My learning",
+    "expected": "Assigned learning, certificates, skills, assessments and development plans; Request learning",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Assigned course",
+        "x": 480,
+        "y": 535,
+        "w": 176,
+        "h": 39
+      },
+      {
+        "n": "2",
+        "label": "Request learning",
+        "x": 1864,
+        "y": 224,
+        "w": 254,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-33-enrolment",
+    "file": "screenshots/employee/30-self-33-enrolment.png",
+    "captured_at": "2026-11-30T23:19:08.654Z",
+    "url": "/admin/learning-enrolments/4",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Learning",
+    "screen": "My learning › enrolment",
+    "action": "Open the assigned course",
+    "expected": "Status Assigned, due date, modules; Start",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Start",
+        "x": 1258,
+        "y": 265,
+        "w": 137,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Modules",
+        "x": 1320,
+        "y": 432,
+        "w": 762,
+        "h": 36
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-34-enrolment-started",
+    "file": "screenshots/employee/30-self-34-enrolment-started.png",
+    "captured_at": "2026-11-30T23:19:10.773Z",
+    "url": "/admin/learning-enrolments/4",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Learning",
+    "screen": "My learning › enrolment (started)",
+    "action": "Start",
+    "expected": "Status In progress; Mark module complete and Update progress",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Confirmation",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 93
+      },
+      {
+        "n": "2",
+        "label": "Mark module complete",
+        "x": 1139,
+        "y": 265,
+        "w": 315,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-35-my-hr",
+    "file": "screenshots/employee/30-self-35-my-hr.png",
+    "captured_at": "2026-11-30T23:19:15.437Z",
+    "url": "/admin/my-hr",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      9
+    ],
+    "workflow": "HR requests and knowledge",
+    "screen": "Services › My HR",
+    "action": "Open Services (My HR)",
+    "expected": "Ask HR, Give feedback, Your record; tabs Requests, Tasks, Documents, Policies, Services, Surveys…; Needs you",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Ask HR",
+        "x": 1519,
+        "y": 170,
+        "w": 157,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Tabs",
+        "x": 426,
+        "y": 293,
+        "w": 141,
+        "h": 80
+      },
+      {
+        "n": "3",
+        "label": "Needs you",
+        "x": 1578,
+        "y": 408,
+        "w": 166,
+        "h": 39
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-36-ask-hr-form",
+    "file": "screenshots/employee/30-self-36-ask-hr-form.png",
+    "captured_at": "2026-11-30T23:19:18.718Z",
+    "url": "/admin/my-hr",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "HR requests and knowledge",
+    "screen": "My HR › Ask HR (dialog)",
+    "action": "Choose what it is about, write a subject and description, set the priority",
+    "expected": "Next, then Submit on the Review step raises a numbered request with an SLA",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Category",
+        "x": 684,
+        "y": 440,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Subject",
+        "x": 66,
+        "y": 572,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Description",
+        "x": 684,
+        "y": 572,
+        "w": 594,
+        "h": 210
+      },
+      {
+        "n": "4",
+        "label": "Priority",
+        "x": 66,
+        "y": 848,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "5",
+        "label": "Next",
+        "x": 1180,
+        "y": 992,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-37-ask-hr-submitted",
+    "file": "screenshots/employee/30-self-37-ask-hr-submitted.png",
+    "captured_at": "2026-11-30T23:19:24.291Z",
+    "url": "/admin/my-hr",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "HR requests and knowledge",
+    "screen": "My HR (after submitting)",
+    "action": "Submit",
+    "expected": "Confirmation with the request number",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Confirmation",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 189
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-38-my-requests",
+    "file": "screenshots/employee/30-self-38-my-requests.png",
+    "captured_at": "2026-11-30T23:19:29.109Z",
+    "url": "/admin/tickets",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "HR requests and knowledge",
+    "screen": "You › My requests",
+    "action": "Open My requests",
+    "expected": "The request with its number, service, priority, status Submitted and SLA due date",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Your request",
+        "x": 426,
+        "y": 419,
+        "w": 1692,
+        "h": 97
+      },
+      {
+        "n": "2",
+        "label": "Status",
+        "x": 1276,
+        "y": 448,
+        "w": 117,
+        "h": 42
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-39-request-detail",
+    "file": "screenshots/employee/30-self-39-request-detail.png",
+    "captured_at": "2026-11-30T23:19:32.566Z",
+    "url": "/admin/tickets/2",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "HR requests and knowledge",
+    "screen": "My requests › request",
+    "action": "Open the request",
+    "expected": "Status, SLA and the conversation with HR",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Request",
+        "x": 462,
+        "y": 432,
+        "w": 762,
+        "h": 60
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "employee/30-self-40-knowledge-base",
+    "file": "screenshots/employee/30-self-40-knowledge-base.png",
+    "captured_at": "2026-11-30T23:19:37.283Z",
+    "url": "/admin/articles",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "HR requests and knowledge",
+    "screen": "You › Knowledge base",
+    "action": "Open the Knowledge base",
+    "expected": "Published HR articles; those that need acknowledgement are marked",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Article",
+        "x": 426,
+        "y": 607,
+        "w": 1692,
+        "h": 133
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "employee/30-self-41-policy-acknowledge",
+    "file": "screenshots/employee/30-self-41-policy-acknowledge.png",
+    "captured_at": "2026-11-30T23:19:41.707Z",
+    "url": "/admin/articles/1",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Policies and announcements",
+    "screen": "Knowledge base › Leave policy",
+    "action": "Read the policy",
+    "expected": "\"I have read and understood\" records your acknowledgement of this version",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Acknowledge",
+        "x": 1765,
+        "y": 265,
+        "w": 353,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "employee/30-self-42-policy-acknowledged",
+    "file": "screenshots/employee/30-self-42-policy-acknowledged.png",
+    "captured_at": "2026-11-30T23:19:45.593Z",
+    "url": "/admin/articles/1",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Policies and announcements",
+    "screen": "Knowledge base › Leave policy (acknowledged)",
+    "action": "I have read and understood",
+    "expected": "Confirmation; the policy leaves \"Policies to acknowledge\"",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Confirmation",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 93
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "employee/30-self-43-surveys",
+    "file": "screenshots/employee/30-self-43-surveys.png",
+    "captured_at": "2026-11-30T23:19:50.962Z",
+    "url": "/admin/my-hr?tab=surveys",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Surveys and feedback",
+    "screen": "My HR › Surveys",
+    "action": "Open the Surveys tab",
+    "expected": "Surveys open to you (none open in the demonstration)",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Surveys tab",
+        "x": 1327,
+        "y": 252,
+        "w": 126,
+        "h": 80
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "employee/30-self-44-give-feedback-form",
+    "file": "screenshots/employee/30-self-44-give-feedback-form.png",
+    "captured_at": "2026-11-30T23:19:57.415Z",
+    "url": "/admin/my-hr",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      7
+    ],
+    "workflow": "Surveys and feedback",
+    "screen": "My HR › Give feedback (dialog)",
+    "action": "Choose identified, confidential or anonymous; pick a category; write the feedback",
+    "expected": "Submit sends it to the HR feedback inbox",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Mode",
+        "x": 30,
+        "y": 78,
+        "w": 1284,
+        "h": 72
+      },
+      {
+        "n": "2",
+        "label": "Category",
+        "x": 30,
+        "y": 450,
+        "w": 1284,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Feedback",
+        "x": 30,
+        "y": 582,
+        "w": 1284,
+        "h": 210
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "employee/30-self-45-give-feedback-error",
+    "file": "screenshots/employee/30-self-45-give-feedback-error.png",
+    "captured_at": "2026-11-30T23:20:00.019Z",
+    "url": "/admin/my-hr",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      7,
+      11
+    ],
+    "workflow": "Surveys and feedback",
+    "screen": "My HR › Give feedback (after Submit)",
+    "action": "Submit",
+    "expected": "Confirmation \"Thank you — your feedback was sent.\"",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Recaptured 1 Dec 2026: the confirmation \"Thank you — your feedback was sent.\" is shown (finding F17 not seen again).",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Message shown",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 93
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "employee/30-self-46-announcements",
+    "file": "screenshots/employee/30-self-46-announcements.png",
+    "captured_at": "2026-11-30T23:20:04.312Z",
+    "url": "/admin/announcements-feed",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      9
+    ],
+    "workflow": "Policies and announcements",
+    "screen": "Communication › Announcements",
+    "action": "Open Communication",
+    "expected": "Announcements; some ask you to acknowledge",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "I acknowledge",
+        "x": 629,
+        "y": 494,
+        "w": 184,
+        "h": 60
+      },
+      {
+        "n": "2",
+        "label": "Mark as read",
+        "x": 462,
+        "y": 494,
+        "w": 167,
+        "h": 60
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "employee/30-self-47-announcement-acknowledged",
+    "file": "screenshots/employee/30-self-47-announcement-acknowledged.png",
+    "captured_at": "2026-11-30T23:20:06.459Z",
+    "url": "/admin/announcements-feed",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Policies and announcements",
+    "screen": "Communication › Announcements (acknowledged)",
+    "action": "I acknowledge",
+    "expected": "Confirmation; the announcement shows it is acknowledged",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Confirmation",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 93
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "employee/30-self-48-account-security",
+    "file": "screenshots/employee/30-self-48-account-security.png",
+    "captured_at": "2026-11-30T23:20:09.920Z",
+    "url": "/admin/profile",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      8
+    ],
+    "workflow": "Account security and preferences",
+    "screen": "Avatar menu › Account security",
+    "action": "Open Account security",
+    "expected": "Change password; Two-factor authentication (authenticator app) with Set up; name and e-mail are managed by HR",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "New password",
+        "x": 994,
+        "y": 249,
+        "w": 1057,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Set up 2FA",
+        "x": 450,
+        "y": 549,
+        "w": 114,
+        "h": 42
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "employee/30-self-49-preferences",
+    "file": "screenshots/employee/30-self-49-preferences.png",
+    "captured_at": "2026-11-30T23:20:13.547Z",
+    "url": "/admin/preferences",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Account security and preferences",
+    "screen": "Avatar menu › Preferences",
+    "action": "Open Preferences",
+    "expected": "Density, pinned people, Home and history, notification preferences",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Density",
+        "x": 611,
+        "y": 412,
+        "w": 128,
+        "h": 57
+      },
+      {
+        "n": "2",
+        "label": "Notification preferences",
+        "x": 456,
+        "y": 657,
+        "w": 270,
+        "h": 60
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "employee/30-self-50-phone-home",
+    "file": "screenshots/employee/30-self-50-phone-home.png",
+    "captured_at": "2026-11-30T23:20:18.219Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      9
+    ],
+    "workflow": "Phone layout",
+    "screen": "Home on a phone (390 × 844)",
+    "action": "Open HumIQ in a phone browser",
+    "expected": "The same Home, with a bottom bar: Home, Work, Actions, Services, People",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Bottom bar",
+        "x": 254,
+        "y": 1214,
+        "w": 77,
+        "h": 44
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-51-dark-home",
+    "file": "screenshots/employee/30-self-51-dark-home.png",
+    "captured_at": "2026-11-30T23:20:22.114Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Phone layout",
+    "screen": "Home (dark theme)",
+    "action": "Avatar menu › theme: dark",
+    "expected": "The same screens in the dark theme",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-52-restricted-page",
+    "file": "screenshots/employee/30-self-52-restricted-page.png",
+    "captured_at": "2026-11-30T23:20:24.760Z",
+    "url": "/admin/employees",
+    "http_status": 403,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      7,
+      8
+    ],
+    "workflow": "Restricted access",
+    "screen": "People › Lifecycle › Employees (HR register) as an employee",
+    "action": "Open an HR-only address directly",
+    "expected": "HTTP 403: \"This page is not available to you\", with Go to Home and Go back",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Not available",
+        "x": 702,
+        "y": 439,
+        "w": 756,
+        "h": 67
+      },
+      {
+        "n": "2",
+        "label": "Go to Home",
+        "x": 702,
+        "y": 901,
+        "w": 192,
+        "h": 69
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "employee/30-self-53-my-exit",
+    "file": "screenshots/employee/30-self-53-my-exit.png",
+    "captured_at": "2026-11-30T23:20:28.288Z",
+    "url": "/admin/exit-cases",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Resignation (My exit)",
+    "screen": "You › My exit",
+    "action": "Open My exit",
+    "expected": "Your exit case (none) and the Resign button",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Resign",
+        "x": 1844,
+        "y": 218,
+        "w": 154,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "employee/30-self-54-resign-form",
+    "file": "screenshots/employee/30-self-54-resign-form.png",
+    "captured_at": "2026-11-30T23:20:34.801Z",
+    "url": "/admin/exit-cases",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Resignation (My exit)",
+    "screen": "My exit › Resign (dialog)",
+    "action": "Write the reason and, optionally, the last day you request; Confirm submits the resignation",
+    "expected": "Form shown; in this walkthrough it is cancelled (Priya does not resign)",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Reason",
+        "x": 348,
+        "y": 656,
+        "w": 258,
+        "h": 174
+      },
+      {
+        "n": "2",
+        "label": "Requested last day",
+        "x": 66,
+        "y": 926,
+        "w": 258,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [
+      "3:Confirm"
+    ],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "employee/30-self-24-goals",
+    "file": "screenshots/employee/30-self-24-goals.png",
+    "captured_at": "2026-11-30T23:21:14.732Z",
+    "url": "/admin/goals",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1,
+      2
+    ],
+    "workflow": "Goals and performance",
+    "screen": "People › Growth › Goals",
+    "action": "Open Goals",
+    "expected": "Your goals with weight, progress and the parent goal they support; Check in on each goal",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Goal linked to a team goal",
+        "x": 426,
+        "y": 553,
+        "w": 2118,
+        "h": 302
+      },
+      {
+        "n": "2",
+        "label": "Check in",
+        "x": 1851,
+        "y": 680,
+        "w": 127,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-25-goal-check-in",
+    "file": "screenshots/employee/30-self-25-goal-check-in.png",
+    "captured_at": "2026-11-30T23:21:18.988Z",
+    "url": "/admin/goals",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Goals and performance",
+    "screen": "Goals › Check in (wizard)",
+    "action": "Choose the key result, enter its current value, your confidence and the goal status",
+    "expected": "Next, then Submit on the Review step records the check-in and recalculates progress from the key result",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Key result",
+        "x": 66,
+        "y": 416,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Current value",
+        "x": 684,
+        "y": 416,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Confidence",
+        "x": 66,
+        "y": 548,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "4",
+        "label": "Goal status",
+        "x": 684,
+        "y": 548,
+        "w": 594,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "employee/30-self-26-goal-updated",
+    "file": "screenshots/employee/30-self-26-goal-updated.png",
+    "captured_at": "2026-11-30T23:21:25.202Z",
+    "url": "/admin/goals",
+    "http_status": 200,
+    "persona": "employee",
+    "user": "Priya Nair",
+    "role": "Employee",
+    "deck": [
+      1
+    ],
+    "workflow": "Goals and performance",
+    "screen": "People › Growth › Goals (after check-in)",
+    "action": "Submit",
+    "expected": "Confirmation; the goal shows the new progress",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Confirmation",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 93
+      },
+      {
+        "n": "2",
+        "label": "Updated progress",
+        "x": 426,
+        "y": 553,
+        "w": 2118,
+        "h": 302
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  }
+]

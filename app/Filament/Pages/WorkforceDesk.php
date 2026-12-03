@@ -187,8 +187,8 @@ class WorkforceDesk extends OperationsDeskPage
                 ['label' => 'Bulk runs', 'target' => BulkRunResource::class, 'description' => 'Each bulk action you ran and every record\'s outcome'],
             ]],
             // HROne parity AC-3: HROne's "Product enhancement request" (a Workforce action) — an idea to Markedge, and the ideas sent.
-            ['label' => 'Ideas for PeopleOS', 'items' => [
-                ['label' => 'Suggest an improvement', 'target' => ProductIdeaResource::class, 'params' => ['action' => 'create'], 'description' => 'Tell Markedge what PeopleOS should do better',
+            ['label' => 'Ideas for HumIQ', 'items' => [
+                ['label' => 'Suggest an improvement', 'target' => ProductIdeaResource::class, 'params' => ['action' => 'create'], 'description' => 'Tell Markedge what HumIQ should do better',
                     'visible' => fn () => ProductIdeaResource::canCreate()],
                 ['label' => 'Product ideas', 'target' => ProductIdeaResource::class, 'description' => 'Ideas your organisation sent, their status and Markedge\'s responses'],
             ]],

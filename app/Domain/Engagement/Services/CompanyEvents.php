@@ -212,7 +212,7 @@ final class CompanyEvents
             throw new EngagementRuleViolation('A repeating event needs an end date on or after its start date.');
         }
         $until = CarbonImmutable::parse(substr($until, 0, 10), $zone);
-        $max = max(1, (int) config('peopleos.engagement.event_max_sessions', 60));
+        $max = max(1, (int) config('humiq.engagement.event_max_sessions', 60));
         $days = [];
         if ($repeat === 'daily') {
             for ($day = $first; $day->lte($until) && count($days) <= $max; $day = $day->addDays($every)) {
@@ -770,7 +770,7 @@ final class CompanyEvents
             throw new EngagementRuleViolation('An event has at most '.self::ATTACHMENTS_MAX.' attachments.');
         }
         $kept = (array) ($current?->attachments ?? []);
-        $disk = Storage::disk(config('peopleos.documents.disk', 'local'));
+        $disk = Storage::disk(config('humiq.documents.disk', 'local'));
         foreach ($paths as $path) {
             if (! in_array($path, $kept, true) && (! str_starts_with($path, self::directory().'/') || str_contains($path, '..') || ! $disk->exists($path))) {
                 throw new EngagementRuleViolation('Attach the file again: it could not be found.');

@@ -22,7 +22,7 @@ generated passphrase were removed afterwards.
 | Object storage (S3-compatible), versioning | none: documents on the local private disk |
 | Backup system, schedules, retention, off-site copies | none |
 | Secret store | none: `.env` on the workstation |
-| Scheduler and workers for PeopleOS | none running (the crontab entry and supervisor workers belong to another project) |
+| Scheduler and workers for HumIQ | none running (the crontab entry and supervisor workers belong to another project) |
 | Monitoring and alerting | none wired |
 
 So the §7 items "integrity, consistency, encryption and access, RPO and RTO, queues and scheduler, isolation, audit
@@ -41,12 +41,12 @@ Script `rehearsal.py` (session scratch; the steps below are the procedure to rep
 | 3 | Integrity: checksums of the encrypted artefacts, then of the decrypted contents | match |
 | 4 | Access control: decryption with a wrong passphrase | refused |
 | 5 | Restore into a new, empty, isolated schema; files into an isolated directory | 16.1 s |
-| 6 | Application steps: `migrate` (nothing to run), `peopleos:sync-permissions` | as expected |
+| 6 | Application steps: `migrate` (nothing to run), `humiq:sync-permissions` | as expected |
 | 7 | Verify the restored copy with the same checks as step 1 | identical |
 | 8 | Compare | identical: tables; schema (columns, indexes, foreign keys); row counts; content of 13 key tables; encrypted values (by hash); queued jobs; signup states; deletions |
 | 9 | Files: restored files against the manifest | 3 of 3 match |
-| 10 | `peopleos:audit:verify` on the restored copy | platform chain: 68 events verified |
-| 11 | `peopleos:readiness` on the restored copy | 0 configuration failures; statutory BLOCKED; production readiness false |
+| 10 | `humiq:audit:verify` on the restored copy | platform chain: 68 events verified |
+| 11 | `humiq:readiness` on the restored copy | 0 configuration failures; statutory BLOCKED; production readiness false |
 | 12 | Queues and scheduler: heartbeat recorded **and read back** (2 s old); `signups:tick` and `offboarding:tick` idempotent; restored jobs drained by a worker | 0 jobs left, 0 failed |
 | 13 | Encryption key dependency | encrypted values readable with the backup's `APP_KEY` (2 of 2), with another key 0 of 2 |
 | 14 | Migration rollback and re-apply on the restored copy (the SaaS.10 migration down, then up) | both succeeded |
@@ -91,10 +91,10 @@ These numbers **say nothing about production RTO or RPO.**
 2. **Restore the database** into the isolated target. Record the start time.
 3. **Restore objects:** the document bucket at the same point (versioning), and the warehouse and export disks.
 4. **Configure:** the production `APP_KEY` from the secret store, with integrations, mail, webhooks and payment
-   providers off. Then run `peopleos:config:validate --as-production`.
-5. **Application:** run `migrate --force` (expect nothing to run) and `peopleos:sync-permissions`.
+   providers off. Then run `humiq:config:validate --as-production`.
+5. **Application:** run `migrate --force` (expect nothing to run) and `humiq:sync-permissions`.
 6. **Verify** with the read-only checks used here: schema and counts against the source's backup-time figures;
-   `peopleos:audit:verify` (every chain); `peopleos:readiness`; tenant isolation sample; decryption sample; document
+   `humiq:audit:verify` (every chain); `humiq:readiness`; tenant isolation sample; decryption sample; document
    checksums for a sample of at least 50 files across tenants.
 7. **Queues and scheduler:** start one worker and the scheduler. Confirm the heartbeat, then that the restored jobs
    drain without external side effects.

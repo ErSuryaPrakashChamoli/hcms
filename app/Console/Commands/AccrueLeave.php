@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
 
 class AccrueLeave extends Command
 {
-    protected $signature = 'peopleos:leave:accrue {--date= : Accrue as of this date (default today)} {--close-year= : Close this leave year (carry forward + lapse)} {--tenant=}';
+    protected $signature = 'humiq:leave:accrue {--date= : Accrue as of this date (default today)} {--close-year= : Close this leave year (carry forward + lapse)} {--tenant=}';
 
     protected $description = 'Post leave accruals due for every employed employee; optionally close a leave year';
 

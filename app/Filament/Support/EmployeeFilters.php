@@ -32,7 +32,7 @@ use Illuminate\Support\Carbon;
  *
  * - search(): employee code, first / last / preferred name, work e-mail and current designation.
  * - codes(): a pasted list of employee codes to keep, and one to leave out (comma, space or new line; at most
- *   `peopleos.bulk.pasted_codes_max` each — the rest is ignored and said so on the filter chip).
+ *   `humiq.bulk.pasted_codes_max` each — the rest is ignored and said so on the filter chip).
  * - organisation(): company, business unit, division, department (with its sub-departments), designation, grade, level,
  *   location — each a multi-select on the employee's current position.
  * - dateRange(): from / until on a date column of the register (or of the employee).
@@ -84,7 +84,7 @@ final class EmployeeFilters
 
     public static function codesMax(): int
     {
-        return max(1, (int) config('peopleos.bulk.pasted_codes_max', 1000));
+        return max(1, (int) config('humiq.bulk.pasted_codes_max', 1000));
     }
 
     public static function codes(?string $relation = null): Filter

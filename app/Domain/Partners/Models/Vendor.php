@@ -52,7 +52,7 @@ class Vendor extends Model
 
     public function auditSensitiveAttributes(): array
     {
-        return [...config('peopleos.audit.sensitive_attributes', []), 'pan'];
+        return [...config('humiq.audit.sensitive_attributes', []), 'pan'];
     }
 
     public function businessPartners(): HasMany

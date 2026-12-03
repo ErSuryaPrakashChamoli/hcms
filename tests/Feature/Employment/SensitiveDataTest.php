@@ -32,11 +32,11 @@ it('encrypts identifiers at rest and masks them in the audit trail', function ()
         ->and($account->toArray())->not->toHaveKey('account_number');
 
     $changes = $detail->auditEvents()->first()->fieldChanges->pluck('after', 'field');
-    expect($changes['pan'])->toBe(config('peopleos.audit.mask'))
-        ->and($changes['uan'])->toBe(config('peopleos.audit.mask'));
+    expect($changes['pan'])->toBe(config('humiq.audit.mask'))
+        ->and($changes['uan'])->toBe(config('humiq.audit.mask'));
 
     $bankChanges = $account->auditEvents()->first()->fieldChanges;
-    expect($bankChanges->firstWhere('field', 'account_number')->after)->toBe(config('peopleos.audit.mask'))
+    expect($bankChanges->firstWhere('field', 'account_number')->after)->toBe(config('humiq.audit.mask'))
         ->and($bankChanges->firstWhere('field', 'account_number')->is_sensitive)->toBeTrue()
         ->and($bankChanges->pluck('field')->all())->not->toContain('account_number_last4');
 });

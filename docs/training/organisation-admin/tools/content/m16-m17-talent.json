@@ -407,7 +407,7 @@
         "permission": "performance.view to see; performance.manage to change.",
         "depends": null,
         "limits": null,
-        "source": "app/Filament/Resources/PerformanceLookups/PerformanceLookupResource.php; config/peopleos.php (performance.defaults.lookups)"
+        "source": "app/Filament/Resources/PerformanceLookups/PerformanceLookupResource.php; config/humiq.php (performance.defaults.lookups)"
       },
       "people/kra-library": {
         "purpose": "A library of Key Result Areas with suggested KPIs, default weight and perspective. People pick a KRA when creating a goal or a goal template instead of typing it.",
@@ -1593,7 +1593,7 @@
         "after": "The session opens with you as facilitator; adjustments are recorded and cannot be removed.",
         "permission": "performance.calibrate.",
         "depends": "An active cycle at its calibration stage for adjustments.",
-        "limits": "Sessions do not invite participants or record meeting minutes; agree the meeting outside PeopleOS.",
+        "limits": "Sessions do not invite participants or record meeting minutes; agree the meeting outside HumIQ.",
         "source": "app/Filament/Resources/CalibrationSessions/CalibrationSessionResource.php; app/Domain/Performance/Services/Calibrations.php"
       },
       "people/9-box": {
@@ -1634,7 +1634,7 @@
         "permission": "performance.view or performance.calibrate (names); performance.team (own team); performance.analytics (counts only); Bands need performance.manage.",
         "depends": "Appraisals with ratings; competency ratings for potential.",
         "limits": "Box names are fixed and cannot be renamed. Ratings are provisional until final.",
-        "source": "app/Filament/Pages/NineBoxGrid.php; app/Domain/Performance/Services/NineBox.php; config/peopleos.php (performance.nine_box)"
+        "source": "app/Filament/Pages/NineBoxGrid.php; app/Domain/Performance/Services/NineBox.php; config/humiq.php (performance.nine_box)"
       },
       "people/team-distribution": {
         "purpose": "For a manager: how the ratings of the people they manage are spread across the scale in a cycle, system-calculated against the rating that stands, compared with the targets.",
@@ -2152,7 +2152,7 @@
           "people/kra-library",
           "people/review-templates"
         ],
-        "source": "config/peopleos_setup.php; app/Filament/Resources/PerformanceTemplates/PerformanceTemplateResource.php"
+        "source": "config/humiq_setup.php; app/Filament/Resources/PerformanceTemplates/PerformanceTemplateResource.php"
       },
       {
         "sub": "16.2",
@@ -3836,7 +3836,7 @@
         "after": "The certificate is listed. A daily job moves certificates to Expiring and Expired; recurring assignments then enrol the person again.",
         "permission": "learning.view to see; learning.certificates to record, verify and revoke.",
         "depends": "Courses with 'Certificate valid for' set.",
-        "limits": "Certificate documents PeopleOS generates are web (HTML) pages, not PDFs. A holder can never verify their own certificate.",
+        "limits": "Certificate documents HumIQ generates are web (HTML) pages, not PDFs. A holder can never verify their own certificate.",
         "source": "app/Filament/Resources/LearningCertificates/LearningCertificateResource.php; app/Domain/Learning/Services/Certificates.php"
       },
       "people/learning-overview": {
@@ -4630,7 +4630,7 @@
         "after": "The new assessment becomes current and supersedes the previous one for the same target.",
         "permission": "succession.view to see; succession.assess to record.",
         "depends": "Critical positions or designations.",
-        "limits": "Readiness is a recorded judgement; PeopleOS never calculates it.",
+        "limits": "Readiness is a recorded judgement; HumIQ never calculates it.",
         "source": "app/Filament/Resources/ReadinessAssessments/ReadinessAssessmentResource.php; app/Domain/Succession/Services/Readiness.php"
       },
       "people/development-actions": {
@@ -5372,7 +5372,7 @@
       "Modal forms (Publish version for paths, programs and career paths, Assign learning, Record external certificate, New assessment, New plan, Designate critical position, Add successor, New talent review) are described from source, not from the crawl.",
       "The items under 'More' on the enrolment view and the Attendees list on the session edit page were taken from source and the screenshot; the crawl did not list them.",
       "Self-service screens employees use (My learning, My career, Register me) are not visible to the administrator sign-in, which is not linked to an employee.",
-      "Whether a succession plan or talent review is approved by a workflow depends on a set-up made by PeopleOS; without it, activating a plan and completing a review take effect at once."
+      "Whether a succession plan or talent review is approved by a workflow depends on a set-up made by HumIQ; without it, activating a plan and completing a review take effect at once."
     ]
   }
 }

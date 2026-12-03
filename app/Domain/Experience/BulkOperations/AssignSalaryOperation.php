@@ -73,12 +73,12 @@ final class AssignSalaryOperation extends BaseBulkOperation
         $modes = $many
             ? ['percent' => 'Revise by % of each one\'s CTC in force', 'amount' => 'The same annual CTC for each', 'keep' => 'Keep each one\'s CTC (structure change only)']
             : ($current !== null ? SalaryAssignments::CTC_MODES : ['amount' => SalaryAssignments::CTC_MODES['amount']]);
-        $currencies = (array) config('peopleos.compensation.currencies', []);
+        $currencies = (array) config('humiq.compensation.currencies', []);
         $base = app(CurrencyRates::class)->baseCurrency();
 
         return [
             Grid::make(['default' => 1, 'md' => 2])->schema([
-                Select::make('change_type')->label('Change type')->options((array) config('peopleos.compensation.change_types'))->required()
+                Select::make('change_type')->label('Change type')->options((array) config('humiq.compensation.change_types'))->required()
                     ->default($existing ? 'revision' : 'hire'),
                 DatePicker::make('effective_from')->label('Salary effective from')->native(false)->required()
                     ->default(now()->startOfMonth()->addMonth()->toDateString()),
@@ -145,7 +145,7 @@ final class AssignSalaryOperation extends BaseBulkOperation
     public function prepare(array $data, User $actor): array
     {
         $type = (string) ($data['change_type'] ?? '');
-        if (! array_key_exists($type, (array) config('peopleos.compensation.change_types', []))) {
+        if (! array_key_exists($type, (array) config('humiq.compensation.change_types', []))) {
             throw new RuntimeException('Choose the change type.');
         }
         try {
@@ -202,7 +202,7 @@ final class AssignSalaryOperation extends BaseBulkOperation
         $change = app(SalaryAssignments::class)->propose($record, $input, $actor, (bool) ($input['submit'] ?? true));
 
         // No amounts: run results are read by whoever may see the run, not only by compensation readers.
-        return $change->reference.': '.config('peopleos.compensation.change_types.'.$change->change_type, $change->change_type).' from '.$change->effective_from->format('j M Y')
+        return $change->reference.': '.config('humiq.compensation.change_types.'.$change->change_type, $change->change_type).' from '.$change->effective_from->format('j M Y')
             .' — '.($change->status === 'submitted' ? 'submitted for review' : 'saved as a draft');
     }
 }

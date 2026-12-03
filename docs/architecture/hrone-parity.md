@@ -6,18 +6,18 @@ Rules every phase follows:
 
 - **Additive.** Existing screens, flows and behaviour stay as they were; new behaviour is either new data (a new request type, an override) or a setting/policy whose default reproduces today's behaviour.
 - **Configurable per client.** Options live in the Policy Engine (per employee group, versioned) or in typed tenant settings listed in the Setup centre; nothing client-specific is hard-coded.
-- **Platform invariants.** New models are tenant-scoped, audited, access-scoped when employee-linked, classified in `DataInventory`, guarded by a policy, and shown on PeopleOS base pages (architecture tests enforce each).
+- **Platform invariants.** New models are tenant-scoped, audited, access-scoped when employee-linked, classified in `DataInventory`, guarded by a policy, and shown on HumIQ base pages (architecture tests enforce each).
 - **Wiring in one place.** `App\Providers\ParityServiceProvider` registers this programme's policies, listeners and Approval Center sources.
 
 ## Setup centre (CF-01)
 
-Configuration → **Setup** (`App\Filament\Pages\SetupCentre`, catalogue `config/peopleos_setup.php`, service `App\Domain\Configuration\Services\SetupCatalogue`). For each of 14 modules: typed settings (boolean, number, text, select, multiselect, roles; min/max and options validated server-side; only changed values written through `SettingsRepository::set` with the reason, so each is audited), the module's policy types with policy counts and a link to the filtered policy list, and the module's configuration screens (only those the viewer can open). A setting is listed only when code reads it; `SetupCentreTest` checks every declared key has a default, every policy type exists and every link resolves. Access: `settings.view` or `policy.view`; saving needs `settings.update`.
+Configuration → **Setup** (`App\Filament\Pages\SetupCentre`, catalogue `config/humiq_setup.php`, service `App\Domain\Configuration\Services\SetupCatalogue`). For each of 14 modules: typed settings (boolean, number, text, select, multiselect, roles; min/max and options validated server-side; only changed values written through `SettingsRepository::set` with the reason, so each is audited), the module's policy types with policy counts and a link to the filtered policy list, and the module's configuration screens (only those the viewer can open). A setting is listed only when code reads it; `SetupCentreTest` checks every declared key has a default, every policy type exists and every link resolves. Access: `settings.view` or `policy.view`; saving needs `settings.update`.
 
-When a phase adds a setting or policy type, it adds it to the module's entry in `config/peopleos_setup.php`.
+When a phase adds a setting or policy type, it adds it to the module's entry in `config/humiq_setup.php`.
 
 ## Approval Center extension point
 
-`App\Domain\Experience\Contracts\ApprovalSource` — sources tagged `peopleos.approval_sources` add items to the Approval Center and receive the decisions on them (`ApprovalCenter::sources()`, `ApprovalDecisions::extension()`). Items already running a workflow are left to the workflow task. Later phases (loans, claims, expenses, timesheets, transfers …) add a source instead of editing the center.
+`App\Domain\Experience\Contracts\ApprovalSource` — sources tagged `humiq.approval_sources` add items to the Approval Center and receive the decisions on them (`ApprovalCenter::sources()`, `ApprovalDecisions::extension()`). Items already running a workflow are left to the workflow task. Later phases (loans, claims, expenses, timesheets, transfers …) add a source instead of editing the center.
 
 ## HP-1 Time Office
 
@@ -45,13 +45,13 @@ When a phase adds a setting or policy type, it adds it to the module's entry in 
 
 ### Services
 
-`TimeOfficeRequests` (request / approve / reject / cancel / approveCancellation / rejectCancellation; per-type checks against the `short_leave` and `time_office` policies; employee row lock against concurrent requests; one live request of a kind per day except short leave; no self-decisions), `ShiftRoster`, `AttendanceOverrides`, `LatePenalties`, `GeoLocations` (location requests, device review), `CheckInGuard`. Leave: `CompOffCredits` (credit keyed `comp-off-{claim}`, reversal refused once used, FIFO expiry by `peopleos:leave:expire-comp-off`), `LeaveDonations`, `LeaveAdjustments::cancelEncashment`. The leave domain hears `attendance.timeoffice_approved` / `_cancelled` (`CompOffClaimBridge`); workflows on any of these subjects decide them through `TimeOfficeWorkflowBridge` and `LeaveExtrasWorkflowBridge` in the name of the person who completed the last task.
+`TimeOfficeRequests` (request / approve / reject / cancel / approveCancellation / rejectCancellation; per-type checks against the `short_leave` and `time_office` policies; employee row lock against concurrent requests; one live request of a kind per day except short leave; no self-decisions), `ShiftRoster`, `AttendanceOverrides`, `LatePenalties`, `GeoLocations` (location requests, device review), `CheckInGuard`. Leave: `CompOffCredits` (credit keyed `comp-off-{claim}`, reversal refused once used, FIFO expiry by `humiq:leave:expire-comp-off`), `LeaveDonations`, `LeaveAdjustments::cancelEncashment`. The leave domain hears `attendance.timeoffice_approved` / `_cancelled` (`CompOffClaimBridge`); workflows on any of these subjects decide them through `TimeOfficeWorkflowBridge` and `LeaveExtrasWorkflowBridge` in the name of the person who completed the last task.
 
 Locked days: requests, overrides, roster changes, regularisations and leave on payroll-locked days are refused as before unless `attendance.allow_corrections_after_lock` is on; then they are accepted and the locked day yields an arrear.
 
 ### Configuration
 
-Policy types `short_leave`, `time_office`, `checkin` (config `peopleos.policies.types`); settings `attendance.allow_corrections_after_lock`, `leave.donation.allowed_types`, `leave.donation.max_days_per_year`; holiday calendar fields for restricted holidays. All appear in the Setup centre (Time office, Leave).
+Policy types `short_leave`, `time_office`, `checkin` (config `humiq.policies.types`); settings `attendance.allow_corrections_after_lock`, `leave.donation.allowed_types`, `leave.donation.max_days_per_year`; holiday calendar fields for restricted holidays. All appear in the Setup centre (Time office, Leave).
 
 ### Screens
 
@@ -79,8 +79,8 @@ Deferred: auto shift by punch time and weekly-off swap requests (shift-rotation 
 
 ### Extension points
 
-- **Payroll inputs** (`App\Domain\Payroll\Contracts\PayrollInputSource`, tag `peopleos.payroll_inputs`, `App\Domain\Payroll\Inputs\PayrollInputs`). `PayrollCalculator::inputSources()` runs after approved adjustments and before statutory, so taxable lines are taxed and reimbursement lines are not. Each line's basis carries `source: {key, ids}`; `PayrollInputs::onFinalized` (on `payroll.finalized`) hands each source exactly the ids its lines carried, so a record is settled only when the run that paid it is final (finalized payroll is never reopened). With no such records no line is added and the engine version stays `payroll-2.5`. `PayrollInputs::dailyRate()` is the shared day rate (basic / basic+DA / gross full-month amounts over the run's divisor or a fixed number of days).
-- **Settlement sources** (`App\Domain\Exit\Contracts\SettlementSource`, tag `peopleos.settlement_sources`). Full and final settlement adds their lines when it calculates and calls `settled()` when the settlement is paid.
+- **Payroll inputs** (`App\Domain\Payroll\Contracts\PayrollInputSource`, tag `humiq.payroll_inputs`, `App\Domain\Payroll\Inputs\PayrollInputs`). `PayrollCalculator::inputSources()` runs after approved adjustments and before statutory, so taxable lines are taxed and reimbursement lines are not. Each line's basis carries `source: {key, ids}`; `PayrollInputs::onFinalized` (on `payroll.finalized`) hands each source exactly the ids its lines carried, so a record is settled only when the run that paid it is final (finalized payroll is never reopened). With no such records no line is added and the engine version stays `payroll-2.5`. `PayrollInputs::dailyRate()` is the shared day rate (basic / basic+DA / gross full-month amounts over the run's divisor or a fixed number of days).
+- **Settlement sources** (`App\Domain\Exit\Contracts\SettlementSource`, tag `humiq.settlement_sources`). Full and final settlement adds their lines when it calculates and calls `settled()` when the settlement is paid.
 
 ### Sources and features
 
@@ -147,7 +147,7 @@ the policy approves locations for a period). The punch API takes `photos[]` (fil
 employee's policy turns continuous tracking on (`attendance_location_pings`).
 
 Web check-in (Home, My day) now sends a browser device id and, when the policy needs it, the browser's location
-(Permissions-Policy allows geolocation for PeopleOS's own origin; camera and microphone stay off), with the request
+(Permissions-Policy allows geolocation for HumIQ's own origin; camera and microphone stay off), with the request
 IP; a refused punch is reported as not accepted with the reason, and rejected punches no longer show the employee
 as checked in.
 
@@ -169,7 +169,7 @@ its policy or record sets it, so earlier policies behave as before (attendance e
 - **TO-4 attendance policy** (`AttendanceProcessor`): `punch_mode` single (one punch = the shift) / auto / none
   (present by default), `timing` flexi (no late / early marks), `count_within_shift`, `weekly_off_paid` = unpaid
   (exception `unpaid_off`; `AttendanceDay` counts it unpaid), weekly off / holiday entitlement by days present in the
-  week (re-decided when a weekday changes), `absence_alert_days` (`peopleos:attendance:absence-alerts` →
+  week (re-decided when a weekday changes), `absence_alert_days` (`humiq:attendance:absence-alerts` →
   `attendance.absence_alert`), `request_lock` days of the month (attendance requests and leave for last month);
   time-office `comp_off_auto` / `comp_off_auto_approve` (`CompOffGenerator`).
 - **TO-5 shift master**: colour, first-half length, early check-in window (the day's punch window), absence criteria
@@ -186,7 +186,7 @@ its policy or record sets it, so earlier policies behave as before (attendance e
   cannot be clubbed with, carry forward all / none / up to the limit, credits rounded and capped, encashment per
   request and balance kept.
 - **TO-8 devices**: a device is either pushed to or read by a sync agent (server type, name, table, connection
-  reference — credentials stay with the agent —, frequency, column mapping); `peopleos:attendance:device-alerts`
+  reference — credentials stay with the agent —, frequency, column mapping); `humiq:attendance:device-alerts`
   (hourly) e-mails once per silence (`ATTENDANCE_DEVICE_ALERTED`).
 
 Policy forms read like HROne's: yes / no and option radios with follow-up questions, sections per step.
@@ -197,12 +197,12 @@ Matrix: `docs/hrone-parity/setup/08-workforce-payroll.md` (section 08).
 
 - **Separation (exit) policy, now read** (`Exits::noticeDays`): notice for confirmed employees and during probation,
   the employee's backdating window on self-service resignation, HR's backdating limit, retirement age
-  (`peopleos:lifecycle:retirement-due` raises `employee.retirement_due` once, 60 days ahead), a mapped clearance
+  (`humiq:lifecycle:retirement-due` raises `employee.retirement_due` once, 60 days ahead), a mapped clearance
   checklist (`clearance_checklists` items replace a stage's default items), letters drafted when the exit starts and
   completes. Without a policy the `exit.notice_days` setting applies as before.
 - **Confirmation policy and reviews**: probation months at hire (else the organisation default), review lead days,
   extension (longest, how many) and termination switches, letters on confirm / extend. `confirmation_reviews` are
-  opened daily (`peopleos:lifecycle:confirmation-reviews`) and decided on People → Confirmation reviews by someone
+  opened daily (`humiq:lifecycle:confirmation-reviews`) and decided on People → Confirmation reviews by someone
   with `employee.lifecycle` (never about themselves): confirm (lifecycle Confirmed from the probation end), extend
   (probation end moves; the next review opens later) or terminate (an exit of type termination).
 - **Transfer policy and requests**: what a transfer may change (position dimensions, manager), notice and backdating
@@ -214,7 +214,7 @@ Matrix: `docs/hrone-parity/setup/08-workforce-payroll.md` (section 08).
 ### Policy wizard (every policy type)
 
 HROne drafts each policy as a numbered, step-by-step screen (Policy → its sections → Applicability → Advance
-applicability → Review, with NEXT). PeopleOS now does the same for **every** policy type, from the type's own
+applicability → Review, with NEXT). HumIQ now does the same for **every** policy type, from the type's own
 questions, so a new policy type gets the wizard without screen code.
 
 - **Page** `App\Filament\Pages\PolicyWizard` (`/policy-wizard?type=…` for a new policy, `?policy=<id>` to change one):
@@ -274,10 +274,10 @@ setting, a category flag, a rule, a policy or a sub type says otherwise; no new 
 - **HD-A switches and categories.** Settings (Setup → Helpdesk) `servicedesk.show_sla_to_employee` (requester sees a
   "Service level" block: resolution due, on track / overdue / paused, never who works it) and
   `servicedesk.feedback_required` (a requester closing a resolved request must rate it; HR closing and the automatic
-  close are exempt). `ticket_categories.purpose` (`peopleos.servicedesk.category_purposes`: general, travel booking,
+  close are exempt). `ticket_categories.purpose` (`humiq.servicedesk.category_purposes`: general, travel booking,
   accommodation booking, asset requests), `rca_required` (`ServiceDesk::resolve` refuses without the root cause, under
   the request lock) and `feedback_enabled` (off: no rating asked for or kept); `tickets.root_cause` (masked in audit)
-  and `root_cause_code` (`peopleos.servicedesk.root_causes`, dataset field `root_cause`). The category list shows its
+  and `root_cause_code` (`humiq.servicedesk.root_causes`, dataset field `root_cause`). The category list shows its
   services (HROne sub-categories) and filters by category and status.
 - **HD-B resolver rules** (`service_resolver_rules`, Service Desk → Resolver rules, with a review page).
   `ResolverRules::match` runs at submission (`ServiceRequests`): active rules in force whose categories, services,
@@ -296,12 +296,12 @@ setting, a category flag, a rule, a policy or a sub type says otherwise; no new 
   = no stops that manager raising for the team. HR on someone's behalf is not limited; no policy = as before.
 - **AS-A asset taxonomy.** `asset_subtypes` (Assets → Sub types: `allow_duplicate_serial`, `acknowledgement_required`);
   `asset_models` gained sub type, description, `life_months`, `deployment_type` / `licence_basis`
-  (`peopleos.assets.deployment_types`, `licence_bases`) and `documents` (private `tenants/{id}/assets/models`, signed and
+  (`humiq.assets.deployment_types`, `licence_bases`) and `documents` (private `tenants/{id}/assets/models`, signed and
   audited download through `ParityFileController` type `asset-model`); `assets.asset_subtype_id` (taken from the product
   when blank, must belong to the asset type); a sub type without duplicate serials refuses a serial another of its
   assets carries (model hook, so receive, form and edit). Asset types gained `owner_role_id` (told when a leaving
   employee still holds one) and `fulfilment_days` (for AS-B requests). Acknowledgement: `AssetAcknowledgementTaskSource`
-  (My tasks) and `peopleos:assets:acknowledgement-reminders` (daily 08:30, every `asset.acknowledgement.reminder_days`,
+  (My tasks) and `humiq:assets:acknowledgement-reminders` (daily 08:30, every `asset.acknowledgement.reminder_days`,
   stamped on `asset_assignments.acknowledgement_reminded_at`, event `asset.acknowledgement_due`). Exit:
   `asset.exit.recovery_required` (on = as before) — off lets the asset clearance clear with a waiver reason (audit
   metadata `asset_recovery_waived`); `asset.exit.recovery_basis` = `book_value` pre-fills the amount with
@@ -325,7 +325,7 @@ reproduces the earlier behaviour.
   current password, applies the tenant's rules, refuses the current password, audits `PASSWORD_CHANGED` (`method:
   expired`), keeps the session (other sessions end through the session password check). Platform operators are not
   affected.
-- **Reminders**: `peopleos:lifecycle:reminders` notifies (in-app + e-mail, event `security.password_expiring`) each
+- **Reminders**: `humiq:lifecycle:reminders` notifies (in-app + e-mail, event `security.password_expiring`) each
   active user whose password expires within `security.password_expiry_warning_days` (default 7; 0 = none), once per user
   and expiry date (`scheduler_claims` `password_expiring:{user}`). Nothing is sent while passwords never expire.
 - **Strict password**: `security.password_require_symbol` (a symbol on top of length, mixed case and a digit) and
@@ -341,7 +341,7 @@ reproduces the earlier behaviour.
   (listener on `EmployeeLifecycleChanged`, ParityServiceProvider) suspends the employee's active account on entering a
   listed state (audited "Login disabled by status …", `users.disabled_by_rule = true`) and reactivates it on leaving
   only when the rule suspended it; any other change of status clears the mark (`User` saving hook), so an
-  administrator's, SCIM's or an exit's suspension is never undone. `peopleos:security:login-status` (daily 00:40)
+  administrator's, SCIM's or an exit's suspension is never undone. `humiq:security:login-status` (daily 00:40)
   applies the rule to everyone, for states listed after employees entered them. Exits keep their own behaviour.
 - **Dead defaults removed**: `security.password.min_length` and `security.session.lifetime_minutes` (finding 2; nothing
   read them beyond listing all settings).
@@ -351,7 +351,7 @@ reproduces the earlier behaviour.
 
 - `number_series` (model `App\Domain\Configuration\Models\CodeSeries`, audited, `PeopleSetupPolicy`): code type `key`,
   `company_id` (null = organisation), `prefix` (≤24) / `suffix` (≤16) with `{YYYY} {YY} {MM} {FY}` (financial year from
-  April, `2026-27`), `digits`, `start_number`, `status`. Code types (`config peopleos.numbering.types`): `loan`,
+  April, `2026-27`), `digits`, `start_number`, `status`. Code types (`config humiq.numbering.types`): `loan`,
   `letter` (+ `letter.<type>` per letter type, falling back to `letter`), `exit_case`, `alumni_request`, `ticket`
   (organisation only for alumni requests and tickets). Their built-in formats are exactly the earlier ones
   (`LN-`, `{letters.number_prefix}-`, `EXIT-`, `ALR-`, `TKT-` + `{YYYY}-` + 5 digits).
@@ -389,7 +389,7 @@ reproduces the earlier behaviour.
 **Data, permissions, commands.** Migrations `2026_11_17_200001_password_history_and_login_rules`,
 `2026_11_17_200002_create_number_series`, `2026_11_17_200003_add_role_status_and_relievers`. `DataInventory`:
 `password_histories` (identity), `number_series` (configuration). No new permission keys (number series use
-`people_setup.*`, members `user.assign_roles`). New command `peopleos:security:login-status` (scheduled daily 00:40).
+`people_setup.*`, members `user.assign_roles`). New command `humiq:security:login-status` (scheduled daily 00:40).
 
 **Tests.** `tests/Feature/HroneParity/SecurityPolicyCompletionTest.php`, `NumberSeriesTest.php`, `RolesPolishTest.php`.
 
@@ -415,7 +415,7 @@ Nothing is claimed, paid or recovered yet; no existing behaviour changes.
     group, code (fixed, `MasterCode`), description; mileage rate per km, odometer, location input (none / text / map —
     map waits for a maps provider); limit basis (none / amount / percentage of CTC / km) with limit rows per value of one
     employee dimension (`limit_dimension`: grade, designation, level … — `EmployeePosition::DIMENSIONS`) and location group
-    (null = every other), each with amount, percent or km and a period (`peopleos.expense.periods`; one row per
+    (null = every other), each with amount, percent or km and a period (`humiq.expense.periods`; one row per
     combination, `match_key`); the CTC component a percentage is taken of; out-of-limit as exceptional; hourly bands for
     daily allowances (no overlap) and auto-filled hours; description, receipt (above an amount), reimbursable, claim
     frequency and count; tax applicable and GST type; travel link (none / reference / plan), travel or accommodation
@@ -424,17 +424,17 @@ Nothing is claimed, paid or recovered yet; no existing behaviour changes.
     the server and clears what does not apply to the type and choices; limit rows are diffed (unchanged rows untouched,
     each change audited with the reason);
   - `expense_location_groups` + `expense_location_group_places` (Location groups): whole states or cities of a state
-    (IN states from `peopleos.compliance.states`, typed elsewhere); a place belongs to one group;
+    (IN states from `humiq.compliance.states`, typed elsewhere); a place belongs to one group;
     `ExpenseLocationGroups::resolve()` matches the city first, then the state, active groups only;
   - `expense_tax_types` (Tax): names, an optional usual rate (never shipped). `ExpenseDefaults` seeds starter groups for
-    every new tenant and the country's tax heads (config `peopleos.expense.defaults.tax_types`, IN: the four GST heads,
+    every new tenant and the country's tax heads (config `humiq.expense.defaults.tax_types`, IN: the four GST heads,
     names only); "Add the standard tax types" adds missing ones for older tenants.
 - **Forms.** Page Expense & travel → Expense and travel forms (`ExpenseFormSetup`, `expense.manage`; `expense.view` reads):
   the expense form matrix (purpose, location, participants, merchant, invoice number and the custom fields of the new
   entity `expense_receipt` — visible and mandatory on amount, mileage, accommodation and travel details, renamed labels)
   and the travel form (currency, estimated cost, international travel, visa, passport, attachment and the custom fields of
   `travel_request` — visible, mandatory, label). Settings `expense.form.fields` / `expense.travel_form.fields` (audited
-  through `SettingsRepository`; defaults `peopleos.expense.form_fields` / `travel_form_fields`); `ExpenseForms::missing()`
+  through `SettingsRepository`; defaults `humiq.expense.form_fields` / `travel_form_fields`); `ExpenseForms::missing()`
   and `travelMissing()` are the server-side checks EX-C and EX-F call. The project field waits for projects (HP-5).
 - **Currency.** Exchange rates gained "Add several rates" (one effective date, many currencies into the base currency).
 - **Setup centre.** Module `expense`: settings `expense.year_start_month` (default 4: yearly, half-yearly and quarterly
@@ -442,7 +442,7 @@ Nothing is claimed, paid or recovered yet; no existing behaviour changes.
   `expense_advance`, links to every master, the forms page, exchange rates and custom fields. Settings may now carry a
   `group` (HROne's headings): a module with grouped settings shows one block per group. The policy-type "Open" link now
   uses the policy list's `filters` query parameter, so it really lists only that type.
-- **Policy types** (`peopleos.policies.types`, wizard steps from their sections):
+- **Policy types** (`humiq.policies.types`, wizard steps from their sections):
   - `expense` — step "Expense categories" (repeater named "name · type · group" via `item_label` => `options`: category,
     exceptional-only, and overrides of the category's limit amount, km, period, location-wise amounts, receipt threshold,
     frequency count, out-of-limit handling) and "Limit across all categories" (yes / no, amount, frequency). The policy list
@@ -479,7 +479,7 @@ earlier behaviour.
 
 **HP-8a Performance masters and terminology.**
 
-- `performance_lookups` (`PerformanceLookup`, kinds in `peopleos.performance.lookup_kinds`): perspectives, initiative
+- `performance_lookups` (`PerformanceLookup`, kinds in `humiq.performance.lookup_kinds`): perspectives, initiative
   types and PIP reasons. `PerformanceDefaults::seedMasters()` (at provisioning; "Add standard entries" for existing
   tenants, idempotent) adds HROne's standard rows as system rows (Customer, External Process, Financial, Internal process,
   Learning and growth; BUDDY, INDUCTION, INITIATIVE, PIP, TNI; Absenteeism, Inappropriate attitude, Insubordination,
@@ -501,7 +501,7 @@ earlier behaviour.
   KRA's perspective, and choosing one of its suggested KPIs fills the title, target, unit, reverse flag and formula.
   Datasets: goals (perspective, unit, lower is better), improvement plans (PIP reasons).
 - Terminology: settings `performance.labels.kra|kpi|competency|perspective|uom|target|feedback|achievement|kpi_due_date`
-  (blank = PeopleOS's wording) read through `App\Domain\Performance\Support\PerformanceLabels` (`get`, `plural`,
+  (blank = HumIQ's wording) read through `App\Domain\Performance\Support\PerformanceLabels` (`get`, `plural`,
   `goalTypes`): KRA library and goal types, KPI rating formulas, competencies (navigation, cycle form, review form),
   perspectives, units, target / achievement / KPI due date on goals and key results, feedback (one-on-one feedback card).
   Where a screen used other wording ("Key results", "Target value", "Current value"), that stays the fallback.
@@ -546,7 +546,7 @@ earlier behaviour.
   `.day` (weekly 1 = Monday … 7 = Sunday; monthly 1–28), `performance.checkin.send_at` (hour, tenant clock).
   `PerformanceReminders::checkInPrompts()` prompts creators of open company / business goals, of department / team
   goals, and employees with active goals (`performance.reminder.goal_check_in`, once per person, scope and day in the
-  reminder log); command `peopleos:performance:check-in-prompts` (hourly, each tenant once a day from its hour,
+  reminder log); command `humiq:performance:check-in-prompts` (hourly, each tenant once a day from its hour,
   `scheduler_claims`). Creators who are not employees are not prompted.
 
 **HP-8c Rating scales and KPI rating formulas.**
@@ -577,7 +577,7 @@ earlier behaviour.
 (goals). Policies: masters, units and formulas follow `PerformanceConfigPolicy` (`performance.manage` to change),
 one-on-one feedback `EmployeeOwnedPolicy` (and `ScopedByEmployee`); one-on-ones now `OneOnOnePolicy` (employee-owned
 rules, plus the employee who scheduled and hosts a meeting may open and update it) (ParityServiceProvider). No new permission keys. New command
-`peopleos:performance:check-in-prompts` (hourly). Setup → Performance links: KPI rating formulas, masters, units.
+`humiq:performance:check-in-prompts` (hourly). Setup → Performance links: KPI rating formulas, masters, units.
 
 **Tests.** `tests/Feature/HroneParity/PerformanceMastersTest.php`, `PerformanceSettingsTest.php`,
 `RatingScalesAndKpiFormulasTest.php`.
@@ -772,10 +772,10 @@ nobody has an initiative until one is created.
   — `competencies` (default: the appraisal's competency rating on the cycle's competency scale, HROne's KRA × competency
   9-box) or `talent` (the "potential" of the employee's latest final talent assessment on the default talent model,
   read only for people `TalentAccess::mayViewTalent` allows — talent.view in scope, never about oneself, never a manager
-  by the reporting line alone; others see "Potential not shown"). No manager-entered potential was added: PeopleOS
+  by the reporting line alone; others see "Potential not shown"). No manager-entered potential was added: HumIQ
   already holds both. Bands: the cycle's, else the default (when its thresholds fit the axis's scale), else thirds of the
   scale (rounded to 2 decimals: 1–5 → low below 2.33, high from 3.67). `saveBands(?cycle, axis, moderateFrom, highFrom)`
-  (performance.manage, validated, audited) and `resetBands`. Box names in `peopleos.performance.nine_box.boxes`
+  (performance.manage, validated, audited) and `resetBands`. Box names in `humiq.performance.nine_box.boxes`
   (potential_performance: Future leader, Growth employee, Enigma, High-impact performer, Core employee, Dilemma, Trusted
   professional, Effective employee, Under-performer).
 - Who sees whom (`NineBox::viewMode`): `performance.view` / `performance.calibrate` everyone of the cycle in their access
@@ -821,15 +821,15 @@ nobody has an initiative until one is created.
 (`initiatives`, `initiative_feedback`). `DataInventory` (performance): all four tables. Policies (`ParityServiceProvider`):
 targets and bands `PerformanceConfigPolicy`, initiatives `InitiativePolicy` (as `Initiatives` decides; never deleted). New
 permission keys `performance.initiatives` (Employee, Manager templates) and `performance.initiatives_manage` (Tenant HR
-Admin through `performance.*`) — run `php artisan peopleos:sync-permissions`. New settings
+Admin through `performance.*`) — run `php artisan humiq:sync-permissions`. New settings
 `performance.distribution.check` (off), `performance.distribution.tolerance_pct` (5),
-`performance.nine_box.potential_source` (competencies). New config `peopleos.performance.distribution_checks`,
+`performance.nine_box.potential_source` (competencies). New config `humiq.performance.distribution_checks`,
 `nine_box` (potential sources, bands, box names), `initiative_statuses`, `initiative_feedback_statuses`; notification
 events `performance.initiative.assigned|created|feedback_requested|feedback_given|completed`; task source
 `InitiativeFeedbackTaskSource`. Setup → Performance: the three settings and links Bell curve (calibration board), 9-box,
 Initiatives.
 
-**Open.** HROne's 9-box dashboard lets HR rename boxes and pick their colours: PeopleOS names them in config. The
+**Open.** HROne's 9-box dashboard lets HR rename boxes and pick their colours: HumIQ names them in config. The
 optional "record as talent assessment" from a 9-box box is not built (talent assessments stay with talent.assess). HROne
 also offers bell curves of periodic review ratings ("Review bell curve"): they wait for periodic reviews (HP-8i).
 Initiative comments and the activity log are the audit trail (no comment thread).
@@ -853,13 +853,13 @@ Performance.
 **HP-8h 360 feedback policy** (policy type `feedback_360`, validator and reader `App\Domain\Performance\Services\
 Feedback360Rules`). HROne's single "Policy" step keeps its sections, so the wizard shows them as steps: Frequency &
 duration (`frequency` yearly / half-yearly / quarterly / monthly, `window_start_day` "day of the cycle", `window_days`
-"window to complete 360 feedback", PeopleOS's `auto_launch`), Manager feedback (`manager_feedback`,
+"window to complete 360 feedback", HumIQ's `auto_launch`), Manager feedback (`manager_feedback`,
 `functional_manager_feedback`, one `manager_anonymous`, one `manager_template_id` — as HROne's form), Peer feedback and
 Subordinate feedback (`*_feedback`, `*_match` = up to three of company, location, business unit, division, department,
 team, designation, level, grade, `*_max`, `*_anonymous`, `*_template_id`), Client feedback (`client_feedback`,
 `client_max`, `client_anonymous`, `client_template_id`), Nomination settings (`nominator` employee / reporting manager /
 role + `nominator_role`, `nomination_scope` organisation / direct reportees, `min_nominations`, `nomination_approval`
-none / manager / HR) and PeopleOS's Results and privacy (`employee_sees`, `manager_sees`, `min_responses`,
+none / manager / HR) and HumIQ's Results and privacy (`employee_sees`, `manager_sees`, `min_responses`,
 `include_in_appraisal` + `appraisal_weight`). Templates are P13 feedback templates of the new process `feedback_360`
 (module performance). Flat keys with follow-ups replace the earlier plan of a `relations` repeater because HROne's form
 is a set of toggles per source. Blank answers: yearly, window from day 1 for 14 days, no automatic launch; peers and
@@ -877,7 +877,7 @@ without a role, a minimum above the maximums, a blend without its weight.
   changes a running round. An optional performance cycle links the round to appraisals (blend, below). `extend` (a later
   date, reason required, audited; clients' links follow), `close` (answers stop; clients' links die; linked appraisals are
   scored again; employees who may now read their results are told), `cancel` (reason; pending nominations cancelled).
-  Schedule `peopleos:performance:feedback-rounds` (daily 06:40): closes rounds whose window has passed and launches the
+  Schedule `humiq:performance:feedback-rounds` (daily 06:40): closes rounds whose window has passed and launches the
   current period's round of policies with `auto_launch`, once per policy and period, when its window opens.
 - Nominations (`feedback_participants` = an assessed employee's nomination set, the approval unit, HROne's "360
   nomination"; `feedback_nominations` = who is asked; `App\Domain\Performance\Services\FeedbackNominations`). The manager
@@ -939,7 +939,7 @@ Goal, Goal review, Visibility, Advance, Competency review, Appraisal. Applied:
 - Periodic reviews (PF-7; `performance_period_reviews`, `PerformancePeriodReview`, `App\Domain\Performance\Services\
   PeriodicReviews`): a `review_cycle` shorter than the appraisal cycle cuts its period into reviews, planned for every
   appraisal at launch (rated by the appraisal's manager), each with a window from the period's end (before / after by
-  `review_window_offset_days`, for `review_window_days`, 15 by default). Schedule `peopleos:performance:periodic-reviews`
+  `review_window_offset_days`, for `review_window_days`, 15 by default). Schedule `humiq:performance:periodic-reviews`
   (daily 06:45) opens reviews whose window has started and marks unrated reviews whose window has passed as missed;
   `review_manual_start` + `review_start_roles` leave the opening to performance administrators or holders of those roles
   ("Initiate periodic review" on the cycle; a passed window restarts from today). The reviewer (or a performance
@@ -988,12 +988,12 @@ and e-mail only); `token_hash` is a secret column. Policies (`ParityServiceProvi
 `Feedback360Policy` (rounds HR's; sets by nominator, decider, HR in scope and whoever reads the results; nominations by
 their reviewer and HR in scope; nothing updated or deleted outside the services, never deleted), periodic reviews
 `EmployeeOwnedPolicy`; `PerformancePolicyRules` scoped; approval source tagged. New permission key
-`performance.feedback_360` (Tenant HR Admin through `performance.*`) — run `php artisan peopleos:sync-permissions`. No new
+`performance.feedback_360` (Tenant HR Admin through `performance.*`) — run `php artisan humiq:sync-permissions`. No new
 organisation setting. New config: feedback processes `feedback_360`, `performance_review`;
-`peopleos.performance.feedback_360` (relations, statuses, match dimensions, frequencies, default window 14 days, minimum
+`humiq.performance.feedback_360` (relations, statuses, match dimensions, frequencies, default window 14 days, minimum
 3 answers), `period_review_statuses`; notification events above and `performance.period_review.opened`; task source
-`Feedback360TaskSource`. Commands `peopleos:performance:feedback-rounds` (daily 06:40) and
-`peopleos:performance:periodic-reviews` (daily 06:45), both in `docs/operations/queue-and-scheduler.md`. Setup →
+`Feedback360TaskSource`. Commands `humiq:performance:feedback-rounds` (daily 06:40) and
+`humiq:performance:periodic-reviews` (daily 06:45), both in `docs/operations/queue-and-scheduler.md`. Setup →
 Performance: policy types `feedback_360`, `performance`; link "360 feedback rounds".
 
 **Open.** Owner decision on peer visibility: settled as the policy option `employee_sees` (default: aggregated, after the
@@ -1016,7 +1016,7 @@ access and tenant isolation, the screens).
 ### Expense receipts and reports (EX-C) and expense advances (EX-D)
 
 Matrix: `docs/hrone-parity/setup/11-expense-asset-helpdesk.md` (11.1, 11.2, 11.4, 11.7, 11.8, 11.10). Expenses can now be
-filed, reported, decided and their outside payment recorded; advances requested, dispensed and settled. PeopleOS pays
+filed, reported, decided and their outside payment recorded; advances requested, dispensed and settled. HumIQ pays
 nothing: "Pay expenses" and "Dispense advances" record the payment's reference and date. Payroll and exit money flows
 (EX-E), travel (EX-F) and report datasets (EX-G) come later; projects (HP-5) and a maps provider (EXT) are not here.
 
@@ -1068,7 +1068,7 @@ nothing: "Pay expenses" and "Dispense advances" record the payment's reference a
 - **Workflows and approvals.** Trigger events `expense.report_submitted`, `expense.exceptional_submitted`,
   `expense.advance_requested`, `expense.advance_cancel_requested` (subject types "Expense report (part)" and "Expense
   advance"); `ExpenseWorkflowBridge` (on `WorkflowCompleted`) decides the part (as claimed) or the advance in the name of
-  the last approver. `ExpenseApprovalSource` (tag `peopleos.approval_sources`) lists parts (exceptional ones as
+  the last approver. `ExpenseApprovalSource` (tag `humiq.approval_sources`) lists parts (exceptional ones as
   "Exceptional expense", flagged duplicates as high risk; approve / reject / return to employee), advances and advance
   cancellations that no workflow is running for.
 - **Notifications.** Events `expense.report_*` and `expense.advance_*` (`ExpenseEvent`) reach notification rules; with
@@ -1091,7 +1091,7 @@ nothing: "Pay expenses" and "Dispense advances" record the payment's reference a
   `same_invoice_number`, `expense.mileage.distance_editable` / `distance_source` / `map_edit_allowed` /
   `map_edit_tolerance_percent`, `expense.payment.show_to_employee`, `expense.report.cover_letter`. No new permission
   keys (the `expense` group of EX-A).
-- **Command.** `peopleos:expense:expire` (daily 01:25): unreported expenses past the expiry period, worked out with the
+- **Command.** `humiq:expense:expire` (daily 01:25): unreported expenses past the expiry period, worked out with the
   tenant's current settings, become expired.
 - **Seams for EX-E.** An approved report with `net_payable` > 0 and no `paid_on` is what a payroll input will pay;
   advance adjustments are final ledger entries; advances approved for payroll payout wait on Dispense advances; dispensed
@@ -1106,7 +1106,7 @@ the earlier behaviour; nothing is renamed or removed.
 
 **CA-1 Setup plumbing.**
 
-- Two new Setup setting types (`SetupCatalogue`, `SetupCentre`, documented at the top of `config/peopleos_setup.php`):
+- Two new Setup setting types (`SetupCatalogue`, `SetupCentre`, documented at the top of `config/humiq_setup.php`):
   `matrix` (rows × boolean columns: `rows` or `rows_from` a config list, `columns`; the form shows one row of tick boxes
   per row; stored as `{row: {column: bool}}` for every declared row and column; unknown rows or columns refused) and
   `file` (`accept` image|document, `max_kb`, `public`). A file is uploaded to the private documents disk under
@@ -1127,17 +1127,17 @@ the earlier behaviour; nothing is renamed or removed.
 
 - Companies: `industry` (defaults to `organisation.industry`; a new establishment takes its company's industry, else the
   organisation's — model hooks, so every creation path follows), `phone`, `fax`, `contact_employee_id` (employee
-  picker), `social_links` (LinkedIn, Facebook, X, Instagram, YouTube URLs; `peopleos.organisation.social_networks`),
+  picker), `social_links` (LinkedIn, Facebook, X, Instagram, YouTube URLs; `humiq.organisation.social_networks`),
   `logo_path` (PNG / JPEG ≤ 5 MB under `tenants/{id}/organisation/logos`; replaced logos removed; shown on the company
   card through `ParityFileController` type `company-logo`, `company.view`). Form section "Contact and brand"; card
   section of the same name; list columns industry and phone (hidden by default).
 - GSTIN: registration type `gstin` (authority GST, establishment level, state required) in
-  `peopleos.compliance.registration_types`. Its format is data on the type (`pattern` + `format_hint`, `check`
+  `humiq.compliance.registration_types`. Its format is data on the type (`pattern` + `format_hint`, `check`
   luhn_mod36, `state_prefixes` per state: the GST state code list, an identifier list, not a statutory rate), checked by
   the generic `App\Domain\Compliance\Support\RegistrationNumberFormat` when a registration is saved: GST-specific code
   stays in the Tax domain (SaaS.7 architecture rule), and HCM code does not import it. No payroll statute reads it.
 - Designations: `min_experience_years` / `max_experience_years` (decimal, min ≤ max), `job_description` (rich text),
-  `is_hazardous`, `wage_skill_category` (vocabulary `peopleos.compliance.wage_skill_categories`: unskilled,
+  `is_hazardous`, `wage_skill_category` (vocabulary `humiq.compliance.wage_skill_categories`: unskilled,
   semi-skilled, skilled, highly skilled — a classification only; minimum-wage amounts come from the state rule
   versions). Form section "Role profile"; list columns. Role requirements: one optional **primary skill** per version
   (`skills[].primary`, more than one refused in `CareerArchitecture::publishRequirements`; stored only when true).
@@ -1149,11 +1149,24 @@ the earlier behaviour; nothing is renamed or removed.
   `department_parent` (one query per run).
 - Enterprise settings (Setup → Core HR, groups Enterprise / Employee): `branding.website` (letter variable
   `{{ organisation.website }}`), `organisation.industry`, `branding.logo_path` (file, public: shown in place of the
-  PeopleOS monogram in the workspace brand), `branding.theme_colour` (hex; the workspace primary colour, registered
-  lazily at panel boot by `TenantBranding` so it is read once the tenant is known; blank = the PeopleOS iris) and
+  HumIQ monogram in the workspace brand), `branding.theme_colour` (hex; the workspace primary colour, registered
+  lazily at panel boot by `TenantBranding` so it is read once the tenant is known; blank = the HumIQ iris) and
   `branding.employee_may_change_theme` (default on; off hides the light/dark switcher for people without
   `settings.update` and drops a stored choice so the device setting applies). `branding.primary_colour` stays untouched:
   provisioning stored its unused default for every tenant, so wiring it would have changed every workspace.
+- Workspace brand (2026-11-30; Setup → Core HR, group Workspace brand): the top of the menu shows an entity, chosen by
+  the organisation's own administrator (`settings.update`; operators only through tenant access).
+  `branding.workspace_identity` (Setup type `radio`): `auto` (default: one active company → that company, several →
+  the organisation), `organisation` (`branding.display_name` or the tenant name, with `branding.logo_path`), `company`
+  (`branding.workspace_company_id`, for everyone; a closed company falls back to `auto`), `own_company` (multi-entity:
+  the company of the person's current position, else the organisation) and `humiq` (the look before: the HumIQ word,
+  the organisation's logo in place of the mark). `WorkspaceIdentity` resolves it once per request, looking companies up
+  without access scoping (only the name and logo are shown). A company without a logo shows the organisation's, then
+  its initials; the title shows the legal name, or the organisation's companies. The logo is served by
+  `GET /workspace/brand-logo` (`WorkspaceBrandLogoController`): the person's brand is resolved again there, the link
+  names no company (`v` = a fingerprint of the file), paths outside the organisation's own folders are refused, and
+  fetches are not audited (every page shows it). The Setup catalogue gained `radio` (with `descriptions`) and
+  `visible_when` (shown, required and saved only while another setting of the module holds one of the values).
 - Letter variables: `company.phone`, `company.fax`, `company.industry`, `company.contact_name`, `organisation.name`,
   `organisation.website`.
 - Organisation contacts: `organisation_contacts` (`OrganisationContact`, company or all companies, type HR / decision
@@ -1194,7 +1207,7 @@ the earlier behaviour; nothing is renamed or removed.
   anyone who may see document types, including employees with `document.own`), `employee_can_view` (default on; off keeps
   documents of the type from the employee), `employee_can_upload` (My HR → Documents "Upload a document": own record
   only, status pending, never verified by the uploader), `mandatory_for_employee`, `expiry_alert_days` (else
-  `documents.expiry.reminder_days`; `Documents::expiringWithin`), `linked_field` (`peopleos.documents.linked_fields`:
+  `documents.expiry.reminder_days`; `Documents::expiringWithin`), `linked_field` (`humiq.documents.linked_fields`:
   PAN, Aadhaar, UAN, bank account, address) + `required_with_field`: `ProfileChangeGuard::requireLinkedDocument` refuses
   entering or changing that field (statutory identity, bank account add / account number change, address add / update)
   while the employee has no current (pending or verified) document of the type.
@@ -1235,7 +1248,7 @@ settlement, and expenses are reported in the report library and an expense dashb
   `payment_scheduled_at`). Off: a report with a net payable is scheduled for payroll when it is decided. HROne's default
   for this question is not known; the matrix proposed off, but off would send every approved report to payroll, so the
   default keeps the payment step.
-- **Payroll inputs** (tag `peopleos.payroll_inputs`; in `app/Domain/Payroll/Inputs` like the HP-2 inputs, because the
+- **Payroll inputs** (tag `humiq.payroll_inputs`; in `app/Domain/Payroll/Inputs` like the HP-2 inputs, because the
   expense domain may not name payroll runs or computations — `ExpenseInvariantsTest`):
   - `ExpenseReportInput` (key `expense_report`): reports approved / partly approved, channel `payroll`, unpaid, net
     payable > 0, scheduled on or before the period's end → one line `EXPENSE` "Expense reimbursement", type
@@ -1257,7 +1270,7 @@ settlement, and expenses are reported in the report library and an expense dashb
     payroll) under a policy with `recovery = payroll`; `exit_only` / `none` leave it empty. Advances dispensed before
     EX-E have no recovery date and are never recovered by payroll (they stay as they were; the final settlement still
     recovers them at exit unless their policy says `none`).
-- **Exit** (`App\Domain\Expense\Settlement\ExpenseSettlementSource`, tag `peopleos.settlement_sources`): earning
+- **Exit** (`App\Domain\Expense\Settlement\ExpenseSettlementSource`, tag `humiq.settlement_sources`): earning
   `EXPENSE_PAYABLE` (approved unpaid reports, basis `reports: [{id, number, amount}]`) and deduction
   `EXP_ADVANCE_BALANCE` (outstanding of dispensed advances, not those whose policy says `none`, basis `advances`). Shown
   gross, one line each (the settlement nets them). Records the final salary's own `SAL_…` lines already carry (the
@@ -1326,7 +1339,7 @@ followed (section "Engage → reward points, social wall and happiness index" be
   `celebration.manage` always sees it) on Edit profile, the hire wizard (`EmployeeForm::weddingAnniversaryFields`),
   "My wedding anniversary" on the Celebrations page and the Employee 360. Same people and clock as birthdays (working
   here now, tenant date, 29 February on 28 February).
-- The hourly `peopleos:birthdays:send` also sends each celebrated kind's day notices (claimed per day as
+- The hourly `humiq:birthdays:send` also sends each celebrated kind's day notices (claimed per day as
   `anniversaries.day`, separate from birthdays): the greeting to the employee (`celebration.{kind}.greeting`), the nudge
   to the people around them (`celebration.{kind}.today`), the day's list to the holders of `notify_roles`, and
   `employee.work_anniversary` / `employee.wedding_anniversary` (new workflow triggers and notification events, so a
@@ -1343,17 +1356,17 @@ followed (section "Engage → reward points, social wall and happiness index" be
   switched on it is the Birthdays page as before. Home's birthday card lists anniversaries too ("Celebrations today",
   wish in one click). "Preview messages" (celebration managers) shows each switched-on greeting and the welcome filled
   in for the viewer (`Birthdays::previewMessages()`; `Birthdays::render()` fills {name} / {organisation}).
-- First-login welcome: `experience.welcome.enabled` (default on) and `experience.welcome.message` (blank = PeopleOS's
+- First-login welcome: `experience.welcome.enabled` (default on) and `experience.welcome.message` (blank = HumIQ's
   own text; {name}, {organisation}) on Home (`Home::showWelcome`, `welcomeMessage`). WhatsApp delivery of these
   messages waits for a WhatsApp provider (IP-07).
 - HR handbook: `kb.acknowledgement.due_days` (0 = no due date: reminders after
-  `peopleos.servicedesk.policy_acknowledgement_reminder_days` as before). When set, the My tasks item carries the due
+  `humiq.servicedesk.policy_acknowledgement_reminder_days` as before). When set, the My tasks item carries the due
   date (published + N days, `KnowledgeBase::acknowledgementDueOn`) and the weekly reminders start from it
   (`KnowledgeBase::reminderDays`, read by `ServiceDeskProcessor`). "Who acknowledged" (writers: every audience member
   with read and acknowledgement times of the current version, `KnowledgeBase::acknowledgementList`) and its CSV.
   Created and published date filters on the article list. `kb.download_allowed` (default off): "Download" on an article
   gives the published version as a printable page (Markdown rendered with HTML escaped; never a working copy; only for
-  writers and readers in the audience; audited `DOWNLOAD`). PeopleOS has no PDF renderer, so the page is printed or
+  writers and readers in the audience; audited `DOWNLOAD`). HumIQ has no PDF renderer, so the page is printed or
   saved as PDF by the browser (as letters are).
 
 **HP-9b Mission statement and core values.** `mission_statements` (`App\Domain\Engagement\Models\MissionStatement`):
@@ -1397,7 +1410,7 @@ the core value they stand for (`badges.core_value`).
   filters, attachments, "Certificate" for the receiver once issued, "Share on LinkedIn", "Withdraw" for HR). Home: "Wall
   of fame" side card (EN-03: who received the most public badges this calendar month, with their latest badge).
 - `engage.badges.linkedin_share` (default off): the receiver of a public badge gets LinkedIn's own "Add to profile"
-  certification link (badge, organisation, month, reference) — no LinkedIn key and no public page from PeopleOS.
+  certification link (badge, organisation, month, reference) — no LinkedIn key and no public page from HumIQ.
 - Report: dataset `badges_ledger` (`recognition.manage`; private and withdrawn badges included) and library templates
   "Badges ledger (this month)" and "Badges received per employee (this financial year)".
 
@@ -1407,9 +1420,9 @@ the core value they stand for (`badges.core_value`).
 columns are personal data of the existing people category. New permission keys `recognition.view`, `recognition.give`
 (Employee, Manager, HR Executive, HR Manager templates), `recognition.manage` (HR Manager; Tenant HR Admin through
 `recognition.*`), entitlement module Engagement (`Capability::permissionPrefixes`) — run
-`php artisan peopleos:sync-permissions`. New letter type `badge_certificate` (code series `letter.badge_certificate`).
+`php artisan humiq:sync-permissions`. New letter type `badge_certificate` (code series `letter.badge_certificate`).
 New Setup options source `certificate_templates` (`SetupCatalogue::optionsFor`, `PolicySettingsSchema::options`). No
-new command: `peopleos:birthdays:send` carries the anniversaries.
+new command: `humiq:birthdays:send` carries the anniversaries.
 
 **Tests.** `tests/Feature/HroneParity/CelebrationsAndHandbookTest.php`, `MissionStatementsTest.php`,
 `RecognitionBadgesTest.php`.
@@ -1511,7 +1524,7 @@ onboarding and payroll behave as before (engine version `payroll-2.5`).
 first. They collect a free-form submission, optionally approved, with no person it is asked of, no due date, no
 employee it is about, no access scope and the submitted data audited in clear; their field types have no rating or
 agreement scale. Feedback needs all of those, so it is a small domain of its own (`app/Domain/Feedback`) that reuses what
-fits: the survey question types and agreement scale (`peopleos.engagement.question_types`, `likert_options`), the
+fits: the survey question types and agreement scale (`humiq.engagement.question_types`, `likert_options`), the
 "published copy" idea of form versions (a feedback keeps a copy of the questions it was asked with), configuration packs
 and blueprints for the starter library, and the onboarding `form` item type stays as it was.
 
@@ -1522,7 +1535,7 @@ and blueprints for the starter library, and the onboarding `form` item type stay
   `questionTitle`, `questionType`, `options` / `optionTitle`, `rating`, `questBankIsMandatory`. Screen Admin → Question
   banks (`QuestionBankResource`; questions edited in the drawer and saved with the bank by `FeedbackTemplates::saveBank`).
 - `feedback_templates` (code, "Feedback name", module, `process`, description, `questions` JSON, status), bound to a
-  process from `peopleos.feedback.processes`: `exit_interview` (by the employee), `exit_interview_manager`,
+  process from `humiq.feedback.processes`: `exit_interview` (by the employee), `exit_interview_manager`,
   `exit_interview_hr`, `confirmation` (the manager's feedback), `probation` (the employee's self-review), `induction`.
   Each process names the permission that reads its answers (`exit.interview`, `employee.lifecycle`,
   `onboarding.manage`). Questions are written in the template or picked from a bank ("From the question bank" fills the
@@ -1546,7 +1559,7 @@ by the person or role asked, never about oneself (except the employee's own inte
 themselves); for confirmation and probation, the manager's own manager when the policy copies feedback to the next
 level. The employee never reads what others said about them, and the manager never reads the employee's own interview.
 HR who read a process may cancel a pending feedback with a reason. Pending feedback is a "My tasks" item
-(`FeedbackTaskSource`, in `peopleos.experience.task_sources`) and is answered on Me → Feedback
+(`FeedbackTaskSource`, in `humiq.experience.task_sources`) and is answered on Me → Feedback
 (`FeedbackRequestResource`: Give feedback, Answers, Cancel — the list shows only `visibleTo`).
 
 **Exit interviews (08.3 #10–#12).** Separation policy section "Exit interviews": `interview_employee_template_id`
@@ -1571,7 +1584,7 @@ still pending. Confirmation reviews show a Feedback column (statuses).
   onboarding checklist; `Onboarding::templateFor($employee, $kind)`, `start()` refuses a second plan of the same kind in
   progress; `AutoStartOnboarding` starts each kind once; `Employee::onboardingPlan()` is the onboarding-kind plan (as all
   plans were before). A template that starts N days before joining waits until then (`startsNow`) and its preboarding
-  items without their own offset fall due N days before joining; `peopleos:onboarding:start-due` (daily 06:25) starts it.
+  items without their own offset fall due N days before joining; `humiq:onboarding:start-due` (daily 06:25) starts it.
   Only an onboarding plan's completion completes onboarding (timeline, notification, `OnboardingCompleted`); an induction
   records "Induction completed"; issued items just close.
 - New item types `profile_section` (`profile_section`: personal, address, family, emergency contact, bank, statutory
@@ -1592,7 +1605,7 @@ is the label — HROne's "Fields / Label on fields" without fixed slots); Payrol
 amount}]`, validated by `TransferRequests::request`: an active component marked as a transfer allowance, once, a positive
 amount), `allowances_payroll_run_id`, `allowances_paid_at`; "Request a transfer" has the allowances; the request's summary
 and the Transfer requests list show them (and "Due with payroll" / "Paid in payroll on …").
-`App\Domain\Payroll\Inputs\TransferAllowanceInput` (key `transfer_allowance`, tag `peopleos.payroll_inputs`): approved
+`App\Domain\Payroll\Inputs\TransferAllowanceInput` (key `transfer_allowance`, tag `humiq.payroll_inputs`): approved
 requests with allowances not yet paid whose transfer takes effect by the period's end → one line per allowance with the
 component's code, type, tax, PF, ESI and gross treatment, basis `{transfer_request, effective_date, source: {key, ids}}`.
 Requests another run not yet finalized carries are left to it (`PendingPayrollInputs`); finalizing the run records the run
@@ -1602,11 +1615,11 @@ and time on the request (`settle`), so a later run never pays it again. Without 
 `2026_11_26_200002_add_induction_and_task_settings_to_onboarding`, `2026_11_26_200003_add_transfer_allowances`.
 `DataInventory`: `question_banks`, `question_bank_questions`, `feedback_templates` (configuration), `feedback_requests`
 (employment). New permission keys `feedback.view` (HR Manager, Auditor) and `feedback.manage` (Tenant HR Admin through
-`feedback.*`), entitlement module Core (`Capability::permissionPrefixes`) — run `php artisan peopleos:sync-permissions`.
+`feedback.*`), entitlement module Core (`Capability::permissionPrefixes`) — run `php artisan humiq:sync-permissions`.
 No new organisation setting. Policy types extended: `exit` (section Exit interviews), `confirmation`
-(`letter_on_terminate`, section Feedback). Config: `peopleos.feedback` (modules, processes, respondents),
-`peopleos.onboarding.item_types` (+ `profile_section`, `feedback`), `kinds`, `plan_kinds`, `profile_sections`. New command
-`peopleos:onboarding:start-due` (daily 06:25). Setup → Workforce links Feedback templates, Question banks and Transfer
+(`letter_on_terminate`, section Feedback). Config: `humiq.feedback` (modules, processes, respondents),
+`humiq.onboarding.item_types` (+ `profile_section`, `feedback`), `kinds`, `plan_kinds`, `profile_sections`. New command
+`humiq:onboarding:start-due` (daily 06:25). Setup → Workforce links Feedback templates, Question banks and Transfer
 allowances.
 
 **Open.** Performance and Engage feedback tabs (360°, one-on-one) wait for their packages (only the Workforce processes are
@@ -1630,7 +1643,7 @@ calculation changed (input components and components-mode structures are new dat
 
 **BP-2 CTC formula tags and CTC handling.**
 
-- New calculation method `input` (`peopleos.payroll.calculation_methods`, "Employee input used by formulas, never
+- New calculation method `input` (`humiq.payroll.calculation_methods`, "Employee input used by formulas, never
   paid"; `SalaryComponent::isInput()`): the value is captured on the compensation like a fixed amount
   (`component_values[CODE]`, salary uploads get a column per input) and formulas read it by its lowercase code wherever
   the input sits in the structure (`PayrollCalculator` and `StructureFormulas::preview` resolve it before the other
@@ -1672,13 +1685,13 @@ calculation changed (input components and components-mode structures are new dat
   one of the same reimbursement is pending or approved and unpaid) and `payroll.claims.not_above_bills` (default off:
   bills must be listed and the claim is at most their total; off keeps "bills must add up when listed").
   `payroll.claims.reminder_task` (off / monthly / quarter_end / year_end — the last month of each financial-year
-  quarter or of the year): `peopleos:payroll:claim-reminders` raises `payroll.claim_reminder` once per tenant and
+  quarter or of the year): `humiq:payroll:claim-reminders` raises `payroll.claim_reminder` once per tenant and
   reminder month for every employed person with a pay-on-claim balance left this financial year (ledger less claims
   waiting), with an in-app note when no rule is set up.
 - Variable pay plans: `variable_pay_plans` (`VariablePayPlan`: employee, earning component — a variable one once any
   is marked —, name, schedule `[{month, target}]`, active / closed) kept by payroll (`VariablePayPlans`, never for
   oneself); `variable_pay_requests.variable_pay_plan_id` + `plan_month`. On `payroll.variable.task_day` (0 = never, the
-  default) `peopleos:payroll:variable-pay-tasks` asks the employee's manager for each due month's payout
+  default) `humiq:payroll:variable-pay-tasks` asks the employee's manager for each due month's payout
   (`payroll.variable_pay_due`, once per plan and month through scheduler claims, in-app fallback). The manager or
   payroll enters it (`enterPayout`, never for oneself, once per plan month) and it becomes an ordinary pending variable
   pay request, decided and paid as before (`VariablePayInput`). `compensation.self_service.show_variable_plan` (default
@@ -1733,7 +1746,7 @@ keys (payroll.manage, payroll.request, payroll.view). Settings (Setup → Payrol
 `compensation.self_service.show_variable_plan`, `payroll.pay_modes`, `payroll.bank.show_ifsc_branch`; links Variable
 pay plans, Payment banks, Bank file layouts, Payment modes, Bank account number rules. Notification events
 `payroll.claim_reminder`, `payroll.variable_pay_due`, `payroll.loan_guarantor_requested`. Commands
-`peopleos:payroll:claim-reminders` (daily 08:40) and `peopleos:payroll:variable-pay-tasks` (daily 08:45).
+`humiq:payroll:claim-reminders` (daily 08:40) and `humiq:payroll:variable-pay-tasks` (daily 08:45).
 
 **Tests.** `tests/Feature/HroneParity/PayrollCompletionDefaultsTest.php`, `InputComponentsTest.php`,
 `LoanClaimVariableCompletionTest.php`, `BankPayModesTest.php`.
@@ -1755,7 +1768,7 @@ from those exit returns, without trips, asset policies or the new switches nothi
 
 - **Data** (migration `2026_11_28_200001_create_travel_requests`): `travel_requests` (number from the new code series
   type `travel_request`, TRV-{YYYY}-; purpose, dates, international, currency, estimated cost and its base amount, visa
-  and passport numbers — `encrypted` casts, masked in audit, listed in `peopleos.data_classification.highly_sensitive` —,
+  and passport numbers — `encrypted` casts, masked in audit, listed in `humiq.data_classification.highly_sensitive` —,
   attachments under `tenants/{id}/expense/travel`, backdated reason, advance amount and `expense_advance_id`, workflow
   group, status `submitted` / `approved` / `booking` / `booked` / `rejected` / `cancel_requested` / `cancelled`),
   `travel_request_legs` (journeys and stays: category, mode, from / to city and state, travel date or check-in, return or
@@ -1766,7 +1779,7 @@ from those exit returns, without trips, asset policies or the new switches nothi
   category `expense`. Custom fields of the existing entity `travel_request` are saved on the trip (`HasCustomFields`).
 - **Rules** (`TravelRequests::submit`, under a lock on the employee): purpose and dates; legs in travel-linked categories
   (travel link not none, a travel or accommodation form) of the employee's expense policy, inside the trip (journeys:
-  mode `peopleos.expense.travel_modes`, from, to; stays: city, check-in and check-out); `expense.travel.multi_leg` off =
+  mode `humiq.expense.travel_modes`, from, to; stays: city, check-in and check-out); `expense.travel.multi_leg` off =
   one journey (with its return) and one stay; `expense.travel.workflow.split_by` / `split_scope` /
   `exclusive_categories` / `exclusive_groups` give each leg a workflow group (`ExpenseSettings::travelWorkflowGroup`) —
   `expense.travel.mixed_categories` off refuses legs of several groups; a trip with one group carries it, a mixed one is
@@ -1876,7 +1889,7 @@ from those exit returns, without trips, asset policies or the new switches nothi
   custody, due `asset.exit.due_days` (default 0) before the last working day (never before today); `exit.withdrawn`
   cancels them. Owner decision 2026-10-29: `asset.exit.return_requests` defaults to **on** (it was off); nothing is
   raised when the employee holds no company asset; exceptions in Setup → Asset: `asset.exit.return_excluded_exit_types`
-  (multiselect, new options source `exit_types` = `peopleos.exit.types`, in both `SetupCatalogue::optionsFor` and
+  (multiselect, new options source `exit_types` = `humiq.exit.types`, in both `SetupCatalogue::optionsFor` and
   `PolicySettingsSchema::options`) and `asset.exit.return_excluded_categories` (asset types), both empty by default.
   Switching `return_requests` off stops them altogether.
 - **Events and notifications.** `AssetEvent` gained recipients: `asset.requested`, `asset.return_requested`,
@@ -1887,7 +1900,7 @@ from those exit returns, without trips, asset policies or the new switches nothi
   decline, fulfil (asset picker filtered to the request), cancel. Setup → Asset lists the eight settings (six, plus the two
   exceptions of the owner decision), the policy type and the Asset requests link.
 
-**Permissions, commands, tests.** New permission key `asset.request` (run `php artisan peopleos:sync-permissions`; the
+**Permissions, commands, tests.** New permission key `asset.request` (run `php artisan humiq:sync-permissions`; the
 employee and manager templates hold it). No scheduled commands. Tests: `tests/Feature/HroneParity/TravelRequestsTest.php`
 (defaults, travel form and encryption, backdating, overlap, legs and workflow groups, Approval Center and workflow
 decisions, helpdesk bookings and the travel desk, the advance in the trip, cancellation, expense links and per-trip
@@ -1939,11 +1952,11 @@ and payroll results are unchanged.
   is shown read-only and `save()` refuses to change it. Number settings may now be `nullable`.
   `engage.points.redeem_modes` (none / payroll; vendor vouchers need a provider), `engage.points.self_redeem`.
 - Badges (custom badge "Reward applicability"): `badges.reward_points` (0 = not linked) and `show_points_on_wall`.
-- Payroll: `RewardPointsInput` (tag `peopleos.payroll_inputs`): unpaid, unreversed redemptions up to the period end are
+- Payroll: `RewardPointsInput` (tag `humiq.payroll_inputs`): unpaid, unreversed redemptions up to the period end are
   paid as one taxable earning `REWARD` (outside gross, no PF/ESI), carrying the ledger ids; finalizing the run records
   the run on them; a redemption another unfinalized run carries is left to it. With no redemption nothing is added (the
   engine version stays `payroll-2.5`).
-- Credit run `peopleos:engage:credit-points` (daily 01:30, `TenantRunner`, idempotent; documented in
+- Credit run `humiq:engage:credit-points` (daily 01:30, `TenantRunner`, idempotent; documented in
   `docs/operations/queue-and-scheduler.md`).
 - Screen Reward points (`RewardPointEntryResource`, Engagement for HR, Me for employees once points are on): balances
   in the header (points to give, points received, the budget for HR), Give points, Redeem my points, Deposit points,
@@ -2005,8 +2018,8 @@ and payroll results are unchanged.
 Manager; Tenant HR Admin through `recognition.*`), `wall.view` (Employee, Manager, HR Executive, HR Manager),
 `wall.post` and `wall.moderate` (HR Manager; Tenant HR Admin through `wall.*`), `engagement.mood` (Employee, Manager,
 HR Executive, HR Manager; Tenant HR Admin through `engagement.*`); entitlement module Engagement gained the prefix
-`wall` — run `php artisan peopleos:sync-permissions`. New audit action `MOOD_CHECKIN_SUBMITTED`. Command
-`peopleos:engage:credit-points`.
+`wall` — run `php artisan humiq:sync-permissions`. New audit action `MOOD_CHECKIN_SUBMITTED`. Command
+`humiq:engage:credit-points`.
 
 **Tests.** `tests/Feature/HroneParity/RewardPointsTest.php`, `SocialWallTest.php`, `HappinessIndexTest.php`.
 
@@ -2051,7 +2064,7 @@ workflows start and decide exactly as before.
   `count`, the task inbox) — the request stays pending, its SLA and escalation run on; restoring brings it back.
 - `inbox.archive.types`: per-item "Archive" on the approval card (Approvals page) and on task inbox rows.
   `inbox.archive.enabled` + `.mode` + `.after_days` + `.excluded_types`: manual mode offers "Archive them" (items waiting
-  longer than N days) on Approvals; auto mode archives them nightly with `peopleos:inbox:archive` (daily 01:30, each
+  longer than N days) on Approvals; auto mode archives them nightly with `humiq:inbox:archive` (daily 01:30, each
   active person's queue as they see it; an item the person restored is never archived again). Approvals lists
   "Archived" with Restore; the task inbox has an "Archived" tab. With archiving switched off entirely, archived items
   show again.
@@ -2123,7 +2136,7 @@ New option sources `employees` (the saver's access scope, "Name (code)", searcha
 (`task_delegations`, `inbox_archives`, `workflow_tasks.delegate_id`), `2026_11_29_200002_add_workflow_priority_and_resignation_acceptance`
 (`workflows.priority`, `exit_cases.resignation_accepted_at/by`). `DataInventory`: `task_delegations`, `inbox_archives`
 (workflows). New permission keys `task.delegate` (every role template holding `task.act`) and `task.delegate_any`
-(templates with `task.*`) — run `php artisan peopleos:sync-permissions`. New command `peopleos:inbox:archive` (daily
+(templates with `task.*`) — run `php artisan humiq:sync-permissions`. New command `humiq:inbox:archive` (daily
 01:30). Settings (Setup → Automation): `inbox.delegation.types`, `inbox.archive.types`, `inbox.archive.enabled`, `.mode`,
 `.after_days`, `.excluded_types`, `inbox.ess_lock.*` (nine keys), `workflow.first_match_only`; link "Out of office".
 
@@ -2147,12 +2160,12 @@ behaviour.
 
 **CA-6 Profile access (`profile.section_visibility`).**
 
-- Sections `peopleos.profile.sections`: personal, family, professional, skills, bank, documents, previous_employer,
+- Sections `humiq.profile.sections`: personal, family, professional, skills, bank, documents, previous_employer,
   other_details, history (health insurance joins with MS-5; candidate profile is RMS). Audiences
-  `peopleos.profile.audiences`: employee (the person themself), manager (someone who manages them, the configured
+  `humiq.profile.audiences`: employee (the person themself), manager (someone who manages them, the configured
   manager relationship types as `Employee360` uses), others (anyone else who may open the profile).
 - Setting `profile.section_visibility` (Setup → Core HR, group "Profile access", the CA-1 `matrix` type, rows from
-  `peopleos.profile.sections`); default every box ticked = as before. `App\Domain\Experience\Services\ProfileSectionVisibility`
+  `humiq.profile.sections`); default every box ticked = as before. `App\Domain\Experience\Services\ProfileSectionVisibility`
   (request-scoped, in `EXPERIENCE_SCOPED`): `audience()`, `allows(viewer, employee, section)`, `allowsAudience()`. It is an
   extra AND and never grants: callers keep their own rule and add it. People who maintain employee records
   (`employee.update` or `employee.sensitive.update`) are not an audience — HR always sees the full record. Unknown sections
@@ -2166,7 +2179,7 @@ behaviour.
 **CA-6 Social profile access (directory card).**
 
 - Settings (Setup → Core HR, group "Social profile access", `options_from` `directory_sections` =
-  `peopleos.directory.sections`): `directory.sections_visible` (experience, education, skills, goals, planned_leaves,
+  `humiq.directory.sections`): `directory.sections_visible` (experience, education, skills, goals, planned_leaves,
   last_checkin, off_days; default none = the card as before) and `directory.sections_employee_may_hide` (default none).
 - `App\Domain\Experience\Services\DirectorySections::for(viewer, employee)`: only for people the viewer may already find
   (`PeopleVisibility::canSee`), each section through its owner — experience / education (People), skills
@@ -2192,7 +2205,7 @@ behaviour.
   `document.own`). Snapshot adds the stored-but-hidden facts: blood group, nationality, employment type, team, grade /
   level, functional manager, position, skill type (the designation's wage skill category), retirement date (new
   `App\Domain\Exit\Services\RetirementDates`, the exit policy's retirement age / "retire on"; the
-  `peopleos:lifecycle:retirement-due` command now uses it, same result) and, while a non-cancelled exit case exists,
+  `humiq:lifecycle:retirement-due` command now uses it, same result) and, while a non-cancelled exit case exists,
   resignation date, last working day and settlement status (never reasons or rehire status: PRV-3 / D-MS5 stays hidden).
   Personal: personal e-mail / phone, current addresses, emergency contacts; Family: marital status, members (dependent,
   nominee share); Professional: experience with months and total, education; Skills (`SkillProfiles`); Other details
@@ -2220,7 +2233,7 @@ behaviour.
 
 **Data, permissions, commands.** Migration `2026_12_05_200001_add_directory_hidden_to_people` (a column on `people`, already
 in `DataInventory`). New permission `employee.self_sensitive` (in no role template except through `employee.*` /
-`*`) — run `php artisan peopleos:sync-permissions`. Settings `profile.section_visibility`, `directory.sections_visible`,
+`*`) — run `php artisan humiq:sync-permissions`. Settings `profile.section_visibility`, `directory.sections_visible`,
 `directory.sections_employee_may_hide`. Route `me.documents.zip`. No new commands or tables.
 
 **Tests.** `tests/Feature/HroneParity/ProfileVisibilityTest.php` (defaults; Setup centre save and validation; the matrix per
@@ -2243,7 +2256,7 @@ default view or followed a desk link with `?view=`.
 
 **Bulk-action framework (WO-1).**
 
-- Contract `App\Domain\Experience\Contracts\BulkOperation` (tag `peopleos.bulk_operations`, registry
+- Contract `App\Domain\Experience\Contracts\BulkOperation` (tag `humiq.bulk_operations`, registry
   `Experience\Services\BulkOperations`; defaults in `Experience\BulkOperations\BaseBulkOperation`). An operation names its
   key (`{register}.{action}`), label, model, the permission it needs, the inputs asked once for the whole run
   (`schema()`, normalised by `prepare()`), an optional per-record `refusal()`, and `handle()` — which acts through the
@@ -2255,7 +2268,7 @@ default view or followed a desk link with `?view=`.
   refused unless the exit is serving notice, because the service silently ignores other statuses) and
   `exit_cases.complete` (`Exits::complete`, optionally without settlement).
 - `Experience\Services\BulkRuns::start()` checks the run (`bulk.run` + the operation's permission, at least one and at most
-  `peopleos.bulk.max_records` = 5000 records, and — over `peopleos.bulk.confirm_over` = 25 records — the typed count,
+  `humiq.bulk.max_records` = 5000 records, and — over `humiq.bulk.confirm_over` = 25 records — the typed count,
   enforced on the server too), records a `bulk_runs` row and queues `Experience\Jobs\RunBulkOperation` (tries 3, timeout
   1800 s, backoff 60 / 300 s, tenant id + `BindTenantContext`; `failed()` marks the run failed).
 - `BulkRuns::execute()` runs as the person who started the run (`ScreenAccess::as`: their access scope narrows every
@@ -2287,7 +2300,7 @@ default view or followed a desk link with `?view=`.
   scoped query. `?view=<preset key>` opens a register on a preset (the desk links use it); otherwise the person's default
   view applies when they open the register afresh (no filters kept from earlier in the session).
 - Storage: `Experience\Services\SavedViews` in the person's `ExperiencePreferences` (new key `saved_views`: register key →
-  views; per person inside their tenant; at most `peopleos.bulk.saved_views_per_register` = 20 per register, 50 registers,
+  views; per person inside their tenant; at most `humiq.bulk.saved_views_per_register` = 20 per register, 50 registers,
   16 KB per view; saving under an existing name replaces it; one default per register). Presentation only, like the
   other preferences (not audited).
 - Presets: Employees (new hires, on probation, serving notice, without a background check, exited and alumni),
@@ -2325,7 +2338,7 @@ the register's relation to its employee; the employee access scope applies insid
   Letters; the other searchable columns of each register still search as before — results are a superset of the earlier
   name-only search).
 - `codes()` — a pasted list of codes to keep and one to leave out (comma, semicolon, space or new line; at most
-  `peopleos.bulk.pasted_codes_max` = 1000 each, the chip says when more were pasted).
+  `humiq.bulk.pasted_codes_max` = 1000 each, the chip says when more were pasted).
 - `organisation()` — company, business unit, division, department (with every sub-department), designation, grade,
   level, location (multi-selects on the current position); on Employees as "more organisation" (business unit, division,
   department with sub-departments, level) next to the existing filters.
@@ -2357,11 +2370,11 @@ the register's relation to its employee; the employee access scope applies insid
 - "Activity" tab (`ActivityRelationManager`, `audit.view`): every audit event about the employee across modules
   (`ChangeIntelligence::query(…, ['employee_id' => …])` — the viewer's access scope, classified values masked without
   `employee.sensitive.view`), filter by module, link to Change Intelligence. Notification deliveries stay on the delivery
-  log (the e-mails sent from PeopleOS appear here as their EMPLOYEE_EMAILED events).
+  log (the e-mails sent from HumIQ appear here as their EMPLOYEE_EMAILED events).
 
 **How a register opts in** (time office TX-1, payroll PO-1, expense / asset XO-1 and performance GO-1 desks reuse this):
 1. Bulk actions: write one `BulkOperation` per action (extend `BaseBulkOperation`; `handle()` calls the owning service and
-   returns one line; throw a RuntimeException with a message to refuse), tag it `peopleos.bulk_operations` in a service
+   returns one line; throw a RuntimeException with a message to refuse), tag it `humiq.bulk_operations` in a service
    provider, and add `BulkRecordActions::selected('<register>', [keys])` to the table's `toolbarActions()`.
 2. On the list page (a `PeopleListRecords`): `use HasRegisterTools;`, return the register key from `registerKey()`,
    optionally `presetViews()`, `registerReports()` (report-library template keys) and `registerBulkOperations()` (the
@@ -2381,7 +2394,7 @@ outcome per record, unique per run). `DataInventory`: both under `workflows`. `B
 automatic auditing (derived rows; the records' own changes are audited under the run's operation id). New permission
 keys `bulk.run`, `bulk.view_all` (new prefix `bulk` in the Core capability) and `employee.message`; role templates:
 Tenant HR Admin `bulk.*` (and `employee.*` already covers `employee.message`), HR Manager `bulk.run` + `employee.message`,
-Auditor `bulk.view_all` — run `php artisan peopleos:sync-permissions`. Settings `peopleos.bulk.*` (config, not Setup centre:
+Auditor `bulk.view_all` — run `php artisan humiq:sync-permissions`. Settings `humiq.bulk.*` (config, not Setup centre:
 technical limits). New audit action `EMPLOYEE_EMAILED`.
 
 **Tests.** `tests/Feature/HroneParity/WorkforceBulkActionsTest.php` (exits for selected employees under one audit
@@ -2483,13 +2496,13 @@ the year close is still the `--close-year` command). Policy abilities on records
 `process` (AttendanceRecordPolicy), `punch` (AttendanceConfigPolicy), `adjust` (LeaveRequestPolicy). Everything else
 (configuration, regularise for others, raise on behalf, encash, apply on behalf, cancel any leave, approvals, the
 punch payload column) keeps `attendance.manage` / `leave.manage`.
-- No one loses or gains access: `config('peopleos.permission_splits')` maps each narrower key to the broad key it was
+- No one loses or gains access: `config('humiq.permission_splits')` maps each narrower key to the broad key it was
   split from, and `User::hasPermission()` accepts the broad key for a narrower one — so custom roles and roles holding
   only `attendance.manage` / `leave.manage` keep every action. Role templates get the keys through their wildcards
   (Tenant HR Admin and Attendance Admin `attendance.*`; Tenant HR Admin and HR Manager `leave.*`); on a deploy
   `ProvisionTenantAction::seedSystemRoles()` gives a split key to an existing system role only when the role holds (or
   is given at the same time) its broad key, so a role the tenant took `attendance.manage` from gains nothing. Run
-  `php artisan peopleos:sync-permissions`.
+  `php artisan humiq:sync-permissions`.
 
 **Tests.** `tests/Feature/HroneParity/TimeOfficeDeskTest.php` (desk for operators only and its preset links and counts;
 preset views for HROne's request / cancellation registers; search and filters on time-office requests; every register's
@@ -2515,7 +2528,7 @@ rotation a webhook carries one signature; "Send test" sends the same ping.
 **API keys (CA-11).**
 
 - Columns on `api_keys`: `description` (255), `allowed_ips` (json; null / empty = any address), `rate_limit_per_minute`
-  (null = `peopleos.api.rate_limit_per_minute`), `regenerated_from_id` (self FK, null on delete). `ApiKeys::issue()` takes
+  (null = `humiq.api.rate_limit_per_minute`), `regenerated_from_id` (self FK, null on delete). `ApiKeys::issue()` takes
   them as `$options`; `ApiKeys::limits()` validates them (every entry an IPv4 / IPv6 address or CIDR block, at most 100;
   rate 1 … `ApiKeys::MAX_RATE_LIMIT` = 10 000) and refuses the save otherwise. `issue()` now sets `status` explicitly, so the
   returned model knows it is active.
@@ -2546,7 +2559,7 @@ rotation a webhook carries one signature; "Send test" sends the same ping.
   (`SecurityEventsRelationManager`: the key's audit events — issued, changed, regenerated, revoked, call log exported —
   with the user and reason; masked values stay masked).
 - `Filament\Pages\ApiReference` (Integrations → API reference; `api_key.view` or `api_key.manage`): the OpenAPI
-  description built from the route table by `OpenApiGenerator` (what `peopleos:openapi` writes), grouped by area with
+  description built from the route table by `OpenApiGenerator` (what `humiq:openapi` writes), grouped by area with
   method, path, summary, scope, sensitivity and parameters; search; "Download OpenAPI (JSON)". It is a panel page (session
   sign-in, the panel's security chain), not `/api/docs` as the matrix suggested: the `api` group has no session. The
   generator's description now names per-key limits, `ip_not_allowed` and the previous-secret header
@@ -2562,7 +2575,7 @@ rotation a webhook carries one signature; "Send test" sends the same ping.
   secret to `previous_secret` (encrypted cast, hidden, excluded from audit values, in `DataInventory::SECRET_COLUMNS` so it
   is never exported) with `previous_secret_expires_at`, stamps `secret_rotated_at`, and returns the new secret (shown once).
   One SIGNING_SECRET_ROTATED event with the reason (secret masked). While `previousSecretInGrace()` is set, every request
-  also carries `X-PeopleOS-Signature-Previous` (same scheme, old secret); after the expiry it never signs and
+  also carries `X-HumIQ-Signature-Previous` (same scheme, old secret); after the expiry it never signs and
   `expirePreviousSecrets()` (each `deliverDue()` run and the retention purge) clears it. Editing the secret on the form is an
   immediate replacement: the model clears any previous secret (no grace). The edit page reloads after a rotation, so a later
   save cannot put the old secret back.
@@ -2600,9 +2613,9 @@ audited). Rows and files are purged with `retention.report_runs_days` ("Report r
 column and the `tenants/{id}/integrations` prefix); `previous_secret` is a secret column. `ApiRequestLog`,
 `WebhookDeliveryAttempt` and `IntegrationLogExport` are documented exceptions to automatic auditing (append-only logs;
 exports audited explicitly). New permission `api_key.view` (Tenant HR Admin gets it through `api_key.*`; nobody else) →
-run `php artisan peopleos:sync-permissions`. New audit actions API_KEY_REGENERATED and WEBHOOK_ACKNOWLEDGED. Setting
-`retention.api_request_logs_days`. No scheduler command was added (the existing `peopleos:webhooks:deliver` and
-`peopleos:retention:purge` do the clean-up).
+run `php artisan humiq:sync-permissions`. New audit actions API_KEY_REGENERATED and WEBHOOK_ACKNOWLEDGED. Setting
+`retention.api_request_logs_days`. No scheduler command was added (the existing `humiq:webhooks:deliver` and
+`humiq:retention:purge` do the clean-up).
 
 **Tests.** `tests/Feature/HroneParity/ApiKeyHardeningTest.php` (defaults unchanged; allowlist validation and fail-closed
 matching; 403 outside the list; per-key limit and the refused-address bucket; call log contents with no secret, query or
@@ -2671,7 +2684,7 @@ them (`GoalSheetRules::competenciesFor`) with their weightage as scoring uses it
 former private weight lookup made public: pinned template version, else the competency's own) and the competency share
 (goal sheet policy, else performance policy, else cycle weights), and every plan in order (versions). Screen
 `GoalSheetResource` (Performance → Goal sheets, `/admin/goal-sheets`): a second, read-only resource on `Appraisal` (as
-`EmployeeImport` already has several; PeopleOS never resolves a resource from a model — `Filament::getModelResource` is
+`EmployeeImport` already has several; HumIQ never resolves a resource from a model — `Filament::getModelResource` is
 unused — and every appraisal link names `AppraisalResource`) — employee (WO-2 search), goal
 period, sheet status, goals, weightage, version, latest request (link to it), approval; filters goal period, sheet status,
 WO-2 codes / organisation / pending-resignation; "View sheet" (slide-over), "Goals" (the Goals list filtered to the
@@ -2732,8 +2745,8 @@ the workforce views are unchanged.
 
 **Data, permissions, settings.** No migration. No new permission key (registers: performance.view / calibrate; remind and
 reopen: performance.manage; bulk: bulk.run as WO-1). New setting `performance.review.hr_reopen` (false) in
-`config/peopleos.php` and Setup → Performance. New notification event `performance.review.reopened` (in-app title in
-`NotificationEventBridge`; not a webhook event). Bulk operations tagged `peopleos.bulk_operations` in
+`config/humiq.php` and Setup → Performance. New notification event `performance.review.reopened` (in-app title in
+`NotificationEventBridge`; not a webhook event). Bulk operations tagged `humiq.bulk_operations` in
 `ParityServiceProvider`. `ExperienceNavigation::MODULE_AREA`: Performance desk, Engage desk.
 
 **Tests.** `tests/Feature/HroneParity/PerformanceDeskTest.php` (defaults: reopen off and refused, employee's / manager's
@@ -2869,7 +2882,7 @@ form, action, approval or navigation entry changed meaning; the two pages and th
 creates, changes, cancels or deletes a request — the registry only reads and links. No migration, no new permission,
 no setting, no queued job.
 
-**Contract and registry.** `App\Domain\Experience\Contracts\RequestType` (tag `peopleos.request_types`, registry
+**Contract and registry.** `App\Domain\Experience\Contracts\RequestType` (tag `humiq.request_types`, registry
 `Experience\Services\RequestRegistry`, defaults `Experience\RequestTypes\BaseRequestType`, status enum
 `Experience\Enums\RequestStatus` Pending / Approved / Rejected / Withdrawn / Draft). A type names its key, label,
 description, module group, icon, keywords, the module permission, `availableTo($user, $employee)`, `formUrl()` (the
@@ -3121,7 +3134,7 @@ and templates are additions (the registry and the library), and `FeedbackRoundRe
 **How each dataset reads.** Every dataset is gated by the right of the screen it reports on and runs in the reader's
 access scope (the `AccessScope` global scope of its model, or — for rows that are not scoped themselves — `whereHas` on
 the scoped parent: instalments on their loan, check-ins on their goal, reviews and ratings on their appraisal, checkpoints
-on their plan). None is on `peopleos.analytics.unattended_datasets`, so a run without a signed-in user (the read API) is
+on their plan). None is on `humiq.analytics.unattended_datasets`, so a run without a signed-in user (the read API) is
 refused before a row is read; scheduled runs run as their owner, as before.
 
 - AN-26 (category "Payroll & compensation"; `payroll.manage` — the Loans & advances, Reimbursement claims and Variable
@@ -3217,7 +3230,7 @@ item is hidden until the organisation hides one. New: the My space page, its ent
 the top of the avatar menu, and My space rows among the Command Center's navigation results. No migration, no new
 permission, no queued job.
 
-**Contract and registry.** `App\Domain\Experience\Contracts\MySpaceItem` (tag `peopleos.myspace_items`, registry
+**Contract and registry.** `App\Domain\Experience\Contracts\MySpaceItem` (tag `humiq.myspace_items`, registry
 `Experience\Services\MySpace`, request-scoped in `ParityServiceProvider` and forgotten on `RequestHandled`, like RQ-1's
 `RequestRegistry`). An item names its key (`[a-z0-9_.]`), label, description, group (`MySpace::GROUPS`: profile, time,
 pay, performance, engage, requests), icon, keywords, `available($user)` and `url($user)`. The default adapter
@@ -3250,7 +3263,7 @@ and drops an item that throws (reported). Other packages add their own items by 
   instructors, skill levels) are not self pages either; Compensation changes is not one (nobody sees their own there). Several resources are both the person's own list and, for
   people who run the module, the HR register (loans, letters, assets, exits …); the item opens the same list the "Me"
   navigation opened, under the same rule.
-- HROne items with no PeopleOS page yet are not listed; their owning packages add them: Attendance ytd and Shift (MS-11),
+- HROne items with no HumIQ page yet are not listed; their owning packages add them: Attendance ytd and Shift (MS-11),
   Holiday calendar as its own page (MS-12), Salary ytd (MS-10), Fbp approval history (BP-7), Polls, Team announcement and
   Reward store (MS-15; vendor VEN-3), Social profile (MS-6), Clearance tasks, own Confirmation and Trips (MS-16), QR Code
   (MS-17). Job requisition and Position assigned are recruitment (N-A).
@@ -3431,14 +3444,14 @@ and purged when it is decided (`purged_at`), as `DomainActionExecutor::purge` do
 and why: the request is its own record (`profile_change_requests`), not a ticket — a section edit has no service, SLA, team
 or third-person executor, and "apply at once" cannot be a ticket; the workflow bridge lives in `app/Domain/People/Listeners`
 like the other P5 bridges (there is no `Workflow/Bridges` folder); the reimbursement account (22.2.7 #6) is not built —
-`PaymentModes::set` holds pay modes and the company's paying accounts, and PeopleOS has no separate employee reimbursement
+`PaymentModes::set` holds pay modes and the company's paying accounts, and HumIQ has no separate employee reimbursement
 account to pay claims into (that needs a payroll/bank-file package first).
 
 **Data.** Migration `2026_12_14_200001_create_profile_change_requests`: `profile_change_requests` (`ProfileChangeRequest`,
 People; tenant-scoped, access-scoped by employee, audited — `payload`, `fields`, `open_key` excluded from the audit, the
 reason and decision note masked there): employee, requested_by, section, route (`direct` / `approval` / `workflow`), status
 (pending / approved / rejected / withdrawn — never deleted), comment (≤ 500), `payload` (encrypted:array, hidden: the
-operations with the new values; highly sensitive in `peopleos.data_classification`), `fields` (label + masked earlier / new,
+operations with the new values; highly sensitive in `humiq.data_classification`), `fields` (label + masked earlier / new,
 written at submit, kept), `approver_permissions` (the rights the operations' actions ask), `document_ids`, `open_key`
 ("employee:section" while pending; unique per tenant → one open request per section), `operation_id` (audit operation),
 decided_by / at, decision_note, applied_at, `applied_records` (morph type + id of what changed), purged_at. Also
@@ -3447,7 +3460,7 @@ decided_by / at, decision_note, applied_at, `applied_records` (morph type + id o
 profile → Documents and as a toggleable column on the 360 Documents tab). `DataInventory`: `profile_change_requests` in
 `people`.
 
-**Sections** (`App\Domain\People\Support\ProfileEditSections`, rows `peopleos.profile.self_edit_sections`): blood group;
+**Sections** (`App\Domain\People\Support\ProfileEditSections`, rows `humiq.profile.self_edit_sections`): blood group;
 legal name and date of birth (`legal_identity`, not a matrix row: `profile.self_edit.legal_identity`); personal e-mail and
 phone; addresses (current / permanent, "Same as present"); emergency contacts; PAN / Aadhaar reference / UAN (the reference
 only, as today); marital status and family members; education; work experience; profile skills (`person_skills`); other
@@ -3500,7 +3513,7 @@ reject through `ProfileChanges`. A workflow's approval card gets the same earlie
 `App\Domain\People\Listeners\ProfileChangeWorkflowBridge` (P5): approved / rejected in the name of the last completer
 (`viaWorkflow`); a last approver without the actions' rights (a line manager) leaves it pending for the Approval Center.
 Subject type "Profile change" and trigger "Profile change requested by the employee (My profile)" in
-`peopleos.workflows`. Policy `ProfileChangeRequestPolicy` (view: own, or `employee.update` in scope; nothing else).
+`humiq.workflows`. Policy `ProfileChangeRequestPolicy` (view: own, or `employee.update` in scope; nothing else).
 
 **Request registry (RQ-1 / RQ-2).** `ProfileChangeRequestType` (`profile_change`, module "Profile"): offered while at
 least one section is editable for the person and no lock holds it; form = My profile; history = their requests (My
@@ -3520,7 +3533,7 @@ resolve only within the person's own record.
 
 **Settings (Setup → Core HR, group "Profile changes").** `profile.self_edit.sections` (matrix rows ×
 "Employee may change it" / "Needs approval"; default each row unticked / ticked), `profile.self_edit.legal_identity`
-(off), `profile.self_edit.lock_during_bgv` (off). No new permission (no `peopleos:sync-permissions` needed), no queued job,
+(off), `profile.self_edit.lock_during_bgv` (off). No new permission (no `humiq:sync-permissions` needed), no queued job,
 no command.
 
 **Tests.** `tests/Feature/HroneParity/ProfileSelfEditTest.php` (defaults: nothing editable, no request type, no Edit;
@@ -3547,14 +3560,14 @@ list on a role and the default settings leave every user, role assignment, query
 (tests compare a snapshot taken before configuring). Everything new only narrows: nothing here can show a person a record,
 a page or a card they could not reach before.
 
-**Data-access groups (CA-9, §5.2).** `access_scope_groups` (name, `module` = a key of `peopleos.access.modules`, `basis`
+**Data-access groups (CA-9, §5.2).** `access_scope_groups` (name, `module` = a key of `humiq.access.modules`, `basis`
 organisation | employees, `reportees` none | direct | all, `include_sub_departments`, status), `access_scope_group_users`,
 `access_scope_group_rules` (dimension = `UserAccessScope::DIMENSIONS` or `employee`, scope id); models
 `App\Domain\Identity\Models\AccessScopeGroup*` (tenant-scoped, audited). Read by `AccessScopes` as extra layers:
 - A member of active groups of a module sees, for that module, only themselves and the people their groups reach
   (several groups of a module add up), AND whatever their own scope rows already limit — so a group can never reach past
   the member's own scope, and no group = exactly the Phase 0.2 behaviour (`employeeKeys` keeps the old sub-select).
-- Modules (`peopleos.access.modules`, by domain namespace): `workforce` (Employment, People, Organisation, Documents, Exit,
+- Modules (`humiq.access.modules`, by domain namespace): `workforce` (Employment, People, Organisation, Documents, Exit,
   Onboarding, Lifecycle, Workforce, Letters, Alumni, Bgv), `time_office`, `payroll`, `performance`, `engage`, `expense`,
   `asset`. A Workforce group narrows everything about people (the `Employee` model and every employee-linked record of
   every module, so no module shows a record whose employee is hidden); another module's group narrows only the
@@ -3580,10 +3593,10 @@ organisation | employees, `reportees` none | direct | all, `include_sub_departme
 **Wider scopes (SV-7, AR-3 / AR-4).** `UserAccessScope::DIMENSIONS` adds `designation`, `grade`, `level` (region waits for
 CA-7); the user form offers them and now also divisions and teams (saving the form used to drop rows of those two). Groups
 may reach the member's reportees (`direct` = reporting to them today, any type; `all` = every level, at most
-`peopleos.access.max_depth`) and a department's sub-departments (`parent_department_id`, same depth).
+`humiq.access.max_depth`) and a department's sub-departments (`parent_department_id`, same depth).
 
 **Rule-based role membership (SV-7, AU-1).** `role_membership_rules` (role, name, `conditions` in the policy rule format —
-`peopleos.rules.fields`: company, department, parent department, designation, grade, level, location, employment type,
+`humiq.rules.fields`: company, department, parent department, designation, grade, level, location, employment type,
 employee … — `match` all | any, status, created / updated by, `last_synced_at`) on the Role page (**Membership rules**
 relation manager: Rule → Who → Review wizard with the number of people it matches today, switch on / off, delete).
 - `RoleMembershipSync` is the only writer of `role_user` rows tagged `source = rule` (new column, default `manual` for
@@ -3596,8 +3609,8 @@ relation manager: Rule → Who → Review wizard with the number of people it ma
 - Triggers: `QueueRoleMembershipSync` on `EmployeeLifecycleChanged` and the employment events created / transferred /
   promoted / department / designation / location / company changed / rehired queues `SyncRoleMemberships` (tries 3,
   timeout 600, backoff 30/120, tenant-bound) for that employee after the change commits — only for tenants with a rule;
-  `peopleos:access:role-rules` (daily 00:45) catches up everyone. A rule save, switch or delete applies to its role at once.
-- Ceiling (`RoleGrants::canAssignByRule`): never a locked role (`peopleos.access.rule_locked_roles`: Tenant Super Admin,
+  `humiq:access:role-rules` (daily 00:45) catches up everyone. A rule save, switch or delete applies to its role at once.
+- Ceiling (`RoleGrants::canAssignByRule`): never a locked role (`humiq.access.rule_locked_roles`: Tenant Super Admin,
   Account Owner) nor a role carrying a platform permission (`tenant.*`), whoever writes the rule — and checked again at
   every run; below the unrestricted (platform operator, Tenant Super Admin, console) only a role whose every permission
   the author holds (stricter than a hand grant: no system-role exception). Checked when a rule is written, edited or
@@ -3631,7 +3644,7 @@ first (never adds one). A stored hidden list that is not a list switches every c
 
 **Calendar access (§5.4).** `App\Filament\Pages\TeamCalendar` (Me → Team calendar, people section / "My team" area;
 `Experience\Services\TeamCalendar`): audiences "My team" (a manager's direct reports today) and "Organisation" (the HR lens:
-their access scope); one month at a time, chips per event kind. Kinds (`peopleos.calendar.events`): birthdays, work and
+their access scope); one month at a time, chips per event kind. Kinds (`humiq.calendar.events`): birthdays, work and
 marriage anniversaries (through `Birthdays` / `Anniversaries`, their visibility and sharing rules), confirmation due,
 joiners, last working day, document expiry (passport, visa …), leave (type, never the reason), overtime, comp-off,
 one-on-ones, improvement plan ends, initiative due dates, travel plans, expense claims (mileage, never amounts), badges
@@ -3659,8 +3672,8 @@ other module; saving needs `settings.update`); its screens still need their own 
 `role_membership_rules`, `role_user.source` + `membership_rule_id`, `roles.myspace_hidden_items`; long index / FK names set
 explicitly). `DataInventory` identity: `access_scope_groups`, `access_scope_group_users`, `access_scope_group_rules`,
 `role_membership_rules`. No new permission key (groups and rules use `user.view` / `user.assign_roles` / `role.view`, My
-space pages `role.update`); a new role template `external` (seeded by provisioning and by `peopleos:sync-permissions` on
-deploy, held by nobody). New command `peopleos:access:role-rules` (daily 00:45), job `SyncRoleMemberships`.
+space pages `role.update`); a new role template `external` (seeded by provisioning and by `humiq:sync-permissions` on
+deploy, held by nobody). New command `humiq:access:role-rules` (daily 00:45), job `SyncRoleMemberships`.
 
 **Tests.** `tests/Feature/HroneParity/AccessRightsTest.php` (a snapshot before configuring equals the snapshot after
 configuring for other people; module groups narrow only their module and never past the member's scope; Workforce groups
@@ -3754,7 +3767,7 @@ Setup → Access rights → CXO access `analytics.views.email` is on, default on
 analytics, metadata `channel = view_notice`, recipients, skipped, e-mail, scheduled). Cadence = the report-schedule rule
 (`ReportSchedule::nextOccurrence()`, extracted from `computeNextRun()` unchanged) on `email_next_run_at`, recomputed when the
 cadence, recipients or status change (inactive = none); `runDue()` claims each slot with a conditional update (overlapping
-runs never send twice) and runs from `peopleos:reports:run-due` (hourly) after the report schedules; "Send now" on the list
+runs never send twice) and runs from `humiq:reports:run-due` (hourly) after the report schedules; "Send now" on the list
 (`analytics.manage`).
 
 **Presets (`AnalyticsDefaults::PRESETS`, `addPreset()`, `presetWidgets()`).** `movement`, `hr_ops` (whole organisation),
@@ -3763,13 +3776,13 @@ organisation; over HP-9f's suppressed `happiness_index`), `expense` (EX-G's figu
 automation-ROI data); recruitment is N-A. A preset view starts shared with its author only (named viewer; owner decision
 ANA-9); its reports are added once from the report library as shared reports. New metrics `approvals_on_time` and
 `approval_turnaround_days` (workflow tasks decided in the last 30 days; `workflow.view`; whole organisation only). New
-widget types (`peopleos.analytics.widget_types`): `payroll`; `nine_box` (counts per box of the latest active or closed cycle
+widget types (`humiq.analytics.widget_types`): `payroll`; `nine_box` (counts per box of the latest active or closed cycle
 from `NineBox::grid` for the viewer — never names, whatever their view mode; boxes below `performance.analytics_min_group`
 hidden with complementary suppression, nothing below it in all); `survey` (`survey_kind` survey | pulse: the latest closed
 version the viewer reads as HR through `EngagementAnalytics::access` / `results` — respondents, response rate and
 per-question averages, nothing below its threshold, no comments; a slice never filters anonymous results, so a survey whose
 population reaches outside the slice ∩ the viewer's scope is not shown). Report widgets may carry `suppress`
-(`Dashboards::suppressSmallGroups`: grouped counts below `peopleos.analytics.min_group` folded into one row without figures,
+(`Dashboards::suppressSmallGroups`: grouped counts below `humiq.analytics.min_group` folded into one row without figures,
 complementary suppression, nothing below it in all) — the performance preset's rating distribution does.
 
 **Screens.** Dashboard builder (`DashboardResource`): steps Dashboard → Shared view (preset, "Applicable on" dimension and
@@ -3896,7 +3909,7 @@ starter lazily threw and the source was skipped. Production behaviour is unchang
 **Data, permissions.** Migration `2026_12_15_200001_create_inbox_decisions` (`inbox_decisions`, `DataInventory` workflows;
 `InboxDecision` is a documented exception to automatic auditing: a derived row of decisions the owning services audit). New
 permission `task.ignore` in the `task` prefix — reaches Tenant HR Admin and HR Manager through their existing `task.*` (both
-already hold `task.act`; no other template changed) → run `php artisan peopleos:sync-permissions`. New audit actions
+already hold `task.act`; no other template changed) → run `php artisan humiq:sync-permissions`. New audit actions
 `TASK_NOT_RELEVANT`, `TASK_RESTORED`. New preference key `inbox_read`. No setting, no queued job, no command.
 
 **Tests.** `tests/Feature/HroneParity/UnifiedInboxTest.php` (exactly the Approval Center's items and one's own tasks, page
@@ -3934,7 +3947,7 @@ Leave balances and the calendar's note for employees.
 `ParityServiceProvider` as before) reads the employee's payroll entries whose run is finalized or paid (`PaidPay::FINAL`)
 and whose payroll month (the month a run is named for: `payroll_periods.year / month`) falls in the financial year — never
 an open run, never a recomputation. It returns the twelve months in the financial year's order
-(`peopleos.compliance.financial_year_start_month`), the months processed, rows per line type and code (earnings,
+(`humiq.compliance.financial_year_start_month`), the months processed, rows per line type and code (earnings,
 deductions, employer contributions; reimbursements apart) with monthly amounts and totals, gross / deductions / net /
 reimbursement totals per month (the entry totals = the payslip's), arrear lines (classification `arrear`, an arrear
 adjustment, an attendance arrear: counted in their row's month and listed with their note), per row the component's set-up
@@ -3992,7 +4005,7 @@ authenticated, throttled; the login password through Filament's current-password
 which records `session()->passwordConfirmed()` and returns to the page asked for. A confirmation lasts
 `PayPasswordGate::TIMEOUT_SECONDS` (15 minutes). The trait `ConfirmsPayPassword` covers the pages' later Livewire requests
 (nothing is rendered; the browser goes to the confirmation page). While a confirmation is due My day shows its latest
-payslip without the net figure. People who sign in only with single sign-on have no PeopleOS password (setting help says
+payslip without the net figure. People who sign in only with single sign-on have no HumIQ password (setting help says
 so).
 
 **My holidays (`Filament\Pages\MyHolidays`, slug `my-holidays`, MS-12).** Opens for a person with their own employee record
@@ -4040,11 +4053,11 @@ the own ledger only).
 
 Not built here (seams): payslip PDF, its password protection and language, and the Download button (BP-14;
 `MyPayslips::downloadUrl()`); employer NPS and PRAN on My compensation (BP-11); pay group (BP-12); an arrear-from date per
-revision (22.5 #9 — PeopleOS keeps none: a revision is never dated into finalized payroll and differences are paid as
+revision (22.5 #9 — HumIQ keeps none: a revision is never dated into finalized payroll and differences are paid as
 arrear adjustments, which My salary YTD lists); claimed amounts, bills and taxable totals of reimbursements (RQ-5 claim
 totals); statutory bonus detail beyond the verified rule's rates (bonus rule verification); the year's statutory form
 ("Form 124": identity to be verified — My tax certificates is linked); the "taken N of M" helper inside the time-office form
-(RQ-7a; My holidays shows the quota); PF / ESI arrear rows (PeopleOS has no per-scheme arrear computation: arrear earnings
+(RQ-7a; My holidays shows the quota); PF / ESI arrear rows (HumIQ has no per-scheme arrear computation: arrear earnings
 enter that month's wages).
 
 ## TX-3 Run attendance: attendance month desk, close and reopen
@@ -4117,7 +4130,7 @@ the run id. The job (tries 3, timeout 600 s, backoff 60 / 300 s, tenant id + `Bi
 given) ticks the run when done; `failed()` binds the run's tenant itself (it runs outside the middleware) and ticks it
 failed. The tick that reaches the total completes the run once (conditional status update), audits it and sends the
 starter an in-app and e-mail notice through `Notifier` (event `attendance.month_processed`, listed in
-`peopleos.notifications.events`). The people come from `AttendanceMonthPopulation` (a position with the company on any day
+`humiq.notifications.events`). The people come from `AttendanceMonthPopulation` (a position with the company on any day
 of the month, joined by its end, not gone before its start, past pre-boarding) narrowed by departments, locations,
 designations, employee types, pasted codes / codes left out, the attendance policy (or none) and its punch type.
 
@@ -4188,7 +4201,7 @@ the new policy fields or switches.
   `letter_signatory_2_id` … `_4_id`), the `process` that drafted the letter, the letter it supersedes and the schedule. The
   variables `{{ signatory_2.name }}`, `.designation`, `.signature` … `signatory_4.*` are always in the context (blank when
   the position is not named) and in the variables guide; `DocxLetter` embeds each distinct signature image as its own
-  picture (the first keeps `rIdPeopleOSSignature` / `media/peopleos-signature.png`).
+  picture (the first keeps `rIdHumIQSignature` / `media/humiq-signature.png`).
 - `Letters::revoke($letter, $actor, $reason)` (letter.issue, reason ≤ 500, issued letters only): status `revoked`,
   `revoked_at` / `revoked_by` / `revoke_reason`, the issued document set to `archived` (with the reason) so My HR, My profile
   and "Download all" no longer list it, and `EmployeeDocumentPolicy::isOwn` refuses an archived document of a revoked letter
@@ -4208,7 +4221,7 @@ letter; `draft()` now records it as the letter's `process` (confirmation `letter
 exit `letter_on_exit` / `letter_on_completion`). New hooks, blank by default: exit `letter_on_acceptance`
 (`Exits::acceptResignation`, templates of type resignation acceptance / relieving / custom), transfer
 `letter_on_request_approval` (intimation, on `TransferRequests::approve`) and `letter_on_effect` (on approval when the
-effective date has come, else by `peopleos:letters:tick` on the effective date, once per transfer, looking back a week);
+effective date has come, else by `humiq:letters:tick` on the effective date, once per transfer, looking back a week);
 transfer letters also get `{{ transfer.effective_date }}`, `{{ transfer.changes }}`, `{{ transfer.reason }}`.
 `PolicyLetters::label()` is the register's "Process": the hook, schedule / bulk, else the source's module (letters from
 before WO-13), else Manual. `template($hook, $employee)` reads a hook's template from the employee's policy (bulk "as per
@@ -4230,18 +4243,18 @@ once when no approval is needed; process `bulk` or the hook. `letters.publish` (
 issues approved letters; with "change the template" each is superseded by a letter from the chosen template (issued when it
 needs no approval); letters waiting for approval are refused.
 
-**Bulk download.** `LetterDownloads::request()` (letter.view / issue / manage; ≤ `peopleos.letters.bulk_download_max` = 500)
+**Bulk download.** `LetterDownloads::request()` (letter.view / issue / manage; ≤ `humiq.letters.bulk_download_max` = 500)
 records a `letter_downloads` row and queues `BuildLetterDownload` (3 tries, 900 s, backoff 60 / 300, tenant id +
 `BindTenantContext`; claimed queued → running; `failed()` marks it failed). The job runs as the person (`ScreenAccess::as`):
 only letters still issued, in their scope and passing the letter's `view` policy go in (the rest counted as skipped), each
 audited DOWNLOAD (`purpose` bulk_download); the zip is kept on the documents disk under the tenant's letters folder for
-`peopleos.letters.download_hours` = 24, the person is notified with a signed link (`letters.downloads.zip`, the protected
+`humiq.letters.download_hours` = 24, the person is notified with a signed link (`letters.downloads.zip`, the protected
 web chain, `LetterDownloadController`) that only they can use (audited); the tick removes expired zips (the row stays).
 
 **E-mail the letter.** Off unless `letters.email.enabled` (Setup → Workforce). `LetterEmails::send()` (letter.issue, the
 employee's and the letter's `view`, issued letters only): to the work e-mail and/or the personal e-mail (personal only with
 employee.sensitive.view), from the person record; CC / BCC only active sign-ins of the tenant or typed addresses checked as
-e-mail (≤ `peopleos.letters.email_max_copies` = 10 together). One notification delivery (event `letter.emailed`, the tenant's
+e-mail (≤ `humiq.letters.email_max_copies` = 10 together). One notification delivery (event `letter.emailed`, the tenant's
 mail transport, `DeliverNotification` after commit, resendable) whose source is a `letter_emails` row: the new
 `Notifications\Contracts\MailEnvelope` lets a delivery's source add recipients, copies and attachments, and `EmailChannel`
 asks only sources whose class implements it (every other e-mail is sent exactly as before; `NotificationMail` takes optional
@@ -4256,20 +4269,20 @@ otherwise the check says "No verified rule" and does not run. Read-only, never b
 
 **Letter schedules.** `letter_schedules` (+ `letter_schedule_items`, unique per schedule, employee and occurrence):
 `LetterSchedules::save()` (letter.issue) — template, up to four signatories, extra values, trigger one time (publish now /
-at a date and time) or event based (`peopleos.letters.schedule_events`: joining, birthday, confirmation, resignation,
+at a date and time) or event based (`humiq.letters.schedule_events`: joining, birthday, confirmation, resignation,
 leaving, retirement (exit policy retirement age), work anniversary, absconding) N days before or after; audience named
 employees, organisation-wise (`AudienceCriteriaSchema` / `AudienceQuery`, inside the owner's scope) or upcoming joiners
 (pre-employee / pre-boarding); issue at once when no approval is needed; e-mail on issue (only with e-mailing on); "save for
 later use" (status saved; Start / Pause / Cancel / Use again). `RunLetterSchedule` (3 tries, 1800 s, backoff 60 / 300, tenant
 id + `BindTenantContext`; one cache lock per schedule) runs as the owner: a schedule whose owner can no longer issue letters
-or whose template is inactive is paused with the reason; at most `peopleos.letters.schedule_max_employees` = 2000 employees a
-run; each employee on its own (refusals kept per employee). `peopleos:letters:tick` (daily 06:50; listed in
+or whose template is inactive is paused with the reason; at most `humiq.letters.schedule_max_employees` = 2000 employees a
+run; each employee on its own (refusals kept per employee). `humiq:letters:tick` (daily 06:50; listed in
 `docs/operations/queue-and-scheduler.md`) queues event schedules and the one-time schedules due that day (delayed to their
 publish time), drafts transfer letters on the effective date and expires bulk downloads. Screens: Letters → Letter schedules
 (`LetterScheduleResource`: list with template, event frequency, occurrence, scheduled date, status, created on; wizard form;
 view with each employee's outcome).
 
-**Letter tasks (§23.11).** `Letters\Support\LetterTaskSource` (in `peopleos.experience.task_sources`): approved letters not
+**Letter tasks (§23.11).** `Letters\Support\LetterTaskSource` (in `humiq.experience.task_sources`): approved letters not
 yet issued, as My tasks of people who issue letters, only with `letters.tasks.issue_queue` on (letters waiting for approval
 are Approval Center items already).
 
@@ -4281,7 +4294,7 @@ and store the signed file as a new version, never overwriting.
 process, supersedes, schedule, revoked_*; letter_templates: signatory 2–4; new letter_schedules, letter_schedule_items,
 letter_downloads, letter_emails; long names explicit). `DataInventory`: the four tables under `documents`, the zip as a file
 of `letter_downloads`. No new permission (letter.issue / letter.view / letter.manage, bulk.run). Settings
-`letters.email.enabled`, `letters.tasks.issue_queue` (false; Setup → Workforce); technical limits `peopleos.letters.*`.
+`letters.email.enabled`, `letters.tasks.issue_queue` (false; Setup → Workforce); technical limits `humiq.letters.*`.
 Audit actions LETTER_REVOKED, LETTER_SUPERSEDED, LETTER_EMAILED. Policy fields exit `letter_on_acceptance`, transfer
 `letter_on_request_approval` / `letter_on_effect`. `LetterSchedulePolicy` (schedules and their items).
 
@@ -4369,7 +4382,7 @@ rescoring. In bulk: operation `appraisals.withdraw` (WO-1, model Appraisal, one 
 **Screens (GO-2).** `Filament\Support\PerformanceCycleActions`: a population picker built from the WO-2 filter group
 (`EmployeeFilters`: named employees with the shared search, an organisation unit — company, business unit, division,
 department with its sub-departments, designation, grade, level, location — or pasted codes; "Everyone in the cycle" where it
-applies; the number chosen shown live and typed to confirm above `peopleos.bulk.confirm_over`), always inside the viewer's
+applies; the number chosen shown live and typed to confirm above `humiq.bulk.confirm_over`), always inside the viewer's
 access scope (§27.1 #6). Cycles (row and edit page, running cycles): "Add employees" and "Withdraw from cycle" (bulk runs —
 `bulk.run` and performance.manage, queued `RunBulkOperation` with tries / timeout / backoff and the tenant bound, one result
 per person on People → Bulk runs), "Extend window" (stage, who, new end date, reason); the cycle page's "Window extensions"
@@ -4380,7 +4393,7 @@ facts on the page (HR and managers). The 360 round's "Extend window" asks whom (
 participants). The "Performance actions" menu links to the running cycles.
 
 **Performance task kinds (GO-9; §27.11 #5–8, 10, 14, 16; §27.2.1 #21).** Five `ExperienceTaskSource`s in
-`app/Domain/Performance/Support`, registered in `config('peopleos.experience.task_sources')` as the earlier ones, so My HR →
+`app/Domain/Performance/Support`, registered in `config('humiq.experience.task_sources')` as the earlier ones, so My HR →
 Tasks, My work and the unified inbox (RQ-8, facets "Performance review", "Create goal", "Goal check-in", "Goal check-in:
 company", "Goal check-in: team", "Acknowledge overall rating", "PIP evaluation"; its due labels apply) pick them up with no
 change of their own. Each shows a task only to the person who must act, carries the employee in `meta` (the inbox's filters)
@@ -4416,7 +4429,7 @@ its own `applyAccessScope` (a row for one employee follows that employee's scope
 visible); `PerformanceWindows` reads the rows unscoped, so a due date never depends on who looks. Config: appraisal status `withdrawn`, goal plan status
 `cancelled`, periodic review status `withdrawn`; notification events `performance.appraisal.added`,
 `performance.appraisal.withdrawn` (in-app titles in `NotificationEventBridge`; not webhook events); the five task sources.
-Bulk operations `employees.add_to_cycle`, `appraisals.withdraw` tagged `peopleos.bulk_operations` (ParityServiceProvider).
+Bulk operations `employees.add_to_cycle`, `appraisals.withdraw` tagged `humiq.bulk_operations` (ParityServiceProvider).
 No new permission key (performance.manage, performance.feedback_360 and WO-1's bulk.run), no new setting, no command; queued
 work is WO-1's `RunBulkOperation`.
 
@@ -4492,7 +4505,7 @@ filter, action or navigation entry. The one deliberate change: withdrawing an ex
   `notice_recovery_divisor` fixed / days of the LWD month, `notice_recovery_days`): blank keeps the built-in line of
   `FinalSettlements` (organisation setting `exit.notice_recovery`, gross ÷ 30 — now less relaxation days, which are 0 unless HR
   grants some); `none` recovers nothing; `policy` skips the built-in line and `Exit\Settlement\NoticeRecoverySettlementSource`
-  (tagged `peopleos.settlement_sources`) adds `NOTICE_RECOVERY` = shortfall × (monthly basis ÷ divisor), the monthly basis read
+  (tagged `humiq.settlement_sources`) adds `NOTICE_RECOVERY` = shortfall × (monthly basis ÷ divisor), the monthly basis read
   only through `CompensationOutput` (the approved compensation on the last working day) and the structure's own formulas
   (`StructureFormulas::preview`, as WO-13's letter checks). No rate is hard-coded. The settlement's inputs record the rule (when
   set) and the settlement month (when chosen).
@@ -4526,7 +4539,7 @@ filter, action or navigation entry. The one deliberate change: withdrawing an ex
   history in My requests; route: raised event `exit.withdrawal_requested`, approver right `exit.manage`, kind `exit_withdrawal`.
   `ResignationRequestType` counts an unaccepted open resignation as Pending ("Waiting for acceptance") while acceptance is
   switched on (before: only while a workflow ran).
-- `Exit\Support\ClearanceTaskSource` (in `peopleos.experience.task_sources`, only with `exit.clearance.my_tasks`): open stages
+- `Exit\Support\ClearanceTaskSource` (in `humiq.experience.task_sources`, only with `exit.clearance.my_tasks`): open stages
   of exits in clearance for their owners (`exit.clear` / `exit.manage`; delegates included), due on the stage's due date (else
   the last working day); exits ready to complete (every stage cleared or n.a.) for `exit.manage`.
 
@@ -4562,7 +4575,7 @@ filter, action or navigation entry. The one deliberate change: withdrawing an ex
 **Events, permissions.** `exit.withdrawal_requested`, `exit.withdrawal_approved`, `exit.withdrawal_rejected`,
 `exit.last_working_day_changed` (in `notifications.events`; in-app titles in `NotificationEventBridge`). No new permission:
 `exit.manage` (decisions, hand-over with `user.assign_roles` / `employee.position`), `exit.clear` (own stages), `exit.settle`
-(settlement month), `exit.resign` (the request type) — no `peopleos:sync-permissions` needed. No queued job, no command.
+(settlement month), `exit.resign` (the request type) — no `humiq:sync-permissions` needed. No queued job, no command.
 
 **Tests.** `tests/Feature/HroneParity/SeparationDeskTest.php` (defaults unchanged; acceptance with the approver's reason, a new
 day and relaxation, refusals; not accepted → withdrawn from the Approval Center; withdrawal requests approved / rejected, one per
@@ -4641,7 +4654,7 @@ page holding `InteractsWithTable`, so the table is built before `HasRegisterTool
 custom page, as `ListRecords` does for resource lists; Attendance → Paid days, also on the Time office desk and the
 Setup centre's Time office links; `attendance.view`, the viewer's access scope): company, attendance month (from
 `AttendanceMonthDesk::months`) and "the month" / "the financial year up to the month"
-(`peopleos.compliance.financial_year_start_month`). Rows are the month's people (`AttendanceMonthPopulation`), figures from
+(`humiq.compliance.financial_year_start_month`). Rows are the month's people (`AttendanceMonthPopulation`), figures from
 `Attendance\Services\PaidDaysRegister::figures()` for the page's employees in a few queries: present, paid leave, unpaid
 leave, holidays, weekly offs, absent, penalty days, arrear days, adjustments and paid days (= paid days after adjustment less
 penalty days, as the attendance calendar shows), with hidden half days, paid days as processed, days processed and hours by
@@ -4651,7 +4664,7 @@ status / type / joining, pending resignation) plus "Paid days adjusted", "With l
 WO-1 saved views (register key `paid_days`, presets `adjusted`, `penalties`, `arrears`), "Report" (the two new templates)
 and "Download CSV" (formula-safe, audited `EXPORT` with `export = paid_days`). "Breakdown" opens one employee: the months, the
 month's paid days, hours by kind of day, late-mark penalties (date, late marks, action, days, status), arrears (date, before →
-after, days, status) and adjustments with reversed ones ("Reverse" with a reason). Penalties never take leave in PeopleOS, so
+after, days, status) and adjustments with reversed ones ("Reverse" with a reason). Penalties never take leave in HumIQ, so
 HROne's leave code column has nothing to show.
 
 **Adjusting from the page.** With the setting on and `attendance.override`: "Adjust paid days" on a row (wizard: adjustment,
@@ -4705,7 +4718,7 @@ scope narrows it): `team` — the people reporting to one manager today through 
 ("Functional team"), leavers left out; `filters` — the WO-2 dimensions on the current position (company, business unit,
 division, department with its sub-departments, designation, grade, level, location, employment type), status (lifecycle
 state), joining date and "added on" ranges, and the sign-in state (none / invited / active / suspended); at least one filter or
-"Everyone in my access" ticked on purpose; `codes` — a pasted list (`peopleos.bulk.pasted_codes_max`). The Employees register's
+"Everyone in my access" ticked on purpose; `codes` — a pasted list (`humiq.bulk.pasted_codes_max`). The Employees register's
 wizards also offer "the employees this register shows now" once the register is narrowed (as WO-1's "Act on all matching").
 
 **Bulk change manager (§23.9 #4–5).** `Employment\Services\BulkManagerChanges` behind the bulk operation
@@ -4768,7 +4781,7 @@ desk's People section ("Change manager", "Invite to sign in", "Send password res
 `?action=`), listed only for people who may run them (`OperationsDeskPage` items accept a `visible` closure).
 
 **Data, permissions.** No table, no migration, no `DataInventory` change. No new permission: `employee.position` (+ `task.reassign`
-to move approvals), `user.create`, `user.update`, `user.assign_roles` (roles), all with `bulk.run` — no `peopleos:sync-permissions`
+to move approvals), `user.create`, `user.update`, `user.assign_roles` (roles), all with `bulk.run` — no `humiq:sync-permissions`
 needed. Runs use WO-1's `RunBulkOperation` (queued, tenant-bound); no job, command or setting was added.
 
 **Tests.** `tests/Feature/HroneParity/BulkManagerInvitesTest.php` (defaults unchanged; a team moved from a date with the earlier
@@ -4861,7 +4874,7 @@ proposal once — keep each one's structure or choose one; revise each one's CTC
 or keep each CTC — over four steps (statutory: changed one employee at a time, with the count of selected employees without
 statutory details; salary details; a per-employee preview of the first 25: structure and CTC before → after, or the refusal;
 review with WO-1's typed count above 25) and starts a WO-1 bulk run of the new operation
-`Experience\BulkOperations\AssignSalaryOperation` (`salary_structures.assign`, tagged `peopleos.bulk_operations`): one proposal
+`Experience\BulkOperations\AssignSalaryOperation` (`salary_structures.assign`, tagged `humiq.bulk_operations`): one proposal
 per employee through `SalaryAssignments::propose()`, fixed amounts carried from the compensation in force for the chosen
 structure's components, each refusal listed on the run (outside the scope, a pending change, own record, no structure, no CTC).
 Run results carry no amounts.
@@ -4929,7 +4942,7 @@ settlement source.
   with `expense.payment.show_to_employee`), independent of the cover-letter switch; the browser prints / saves as PDF.
 - Lines (`LinesRelationManager`): number / date / type / distance sortable, Type and Distance (km) columns, an "Expense type"
   filter (HROne's Amount / Mileage tabs), "Open" (the XO-2 receipt page), "Columns" (HR side): up to
-  `peopleos.expense.review_columns_max` = 5 more receipt fields — purpose, invoice, from / to, where, participants, description,
+  `humiq.expense.review_columns_max` = 5 more receipt fields — purpose, invoice, from / to, where, participants, description,
   supplier GSTIN, receipt-currency amount, limit, over the limit, repaid to the employee, exceptional reason, trip, filed on and
   every custom field of `expense_receipt` (`cf:<key>`) — kept per person in `ExperiencePreferences` (new key
   `expense_review_columns`, normalised and capped there too; presentation only, not audited); "Limit exceeded" over five.
@@ -4948,15 +4961,15 @@ as suspected". "Report" carries the payment status and period to the expense rep
 header "Download documents" (every report matching the register's filters or search; refused un-narrowed), each asking which
 documents: receipt files and / or cover letters (only while `expense.report.cover_letter` is on).
 `Expense\Services\ExpenseDocumentDownloads::request()` (`expense.view` / `approve` / `pay`; at most
-`peopleos.expense.documents.bulk_max` = 200 reports) records an `expense_document_downloads` row and queues
+`humiq.expense.documents.bulk_max` = 200 reports) records an `expense_document_downloads` row and queues
 `Expense\Jobs\BuildExpenseDocumentDownload` (3 tries, 900 s, backoff 60 / 300, tenant id + `BindTenantContext`; claimed queued →
 running; `failed()` marks it failed). The job runs as the person (`ScreenAccess::as`): only reports and receipts their scoped query
 returns and `view` allows, and only files kept under the tenant's own folder on the documents disk, go in (one folder per report);
 each receipt file is audited ATTACHMENT_DOWNLOADED (purpose `bulk_download`), each cover letter DOWNLOAD by
 `ExpenseCoverLetters`; reports with nothing to include are counted as skipped. The zip lives at
-`tenants/{id}/expense/downloads` for `peopleos.expense.documents.download_hours` = 24, the person is notified with a signed link
+`tenants/{id}/expense/downloads` for `humiq.expense.documents.download_hours` = 24, the person is notified with a signed link
 (`expense.documents.zip`, `ExpenseDocumentDownloadController`, the protected chain) only they can use (audited DOWNLOAD);
-`peopleos:expense:expire` (daily) removes expired zips, the row stays.
+`humiq:expense:expire` (daily) removes expired zips, the row stays.
 
 **Suspected (owner decision D-XO7 / EXP-13).** Setup → Expense `expense.review.suspect_button` (default false). When on, the
 approve dialog offers "Suspected" per line (its note required); `ExpenseReports::approvePart` takes `[suspected => true, note]`:
@@ -4980,7 +4993,7 @@ switch is off) in the receipt register's status filter.
 explicitly; new `expense_document_downloads`). `DataInventory`: `expense_document_downloads` under `expense`, its zip as a file
 (`file_path` / `file_disk`). Model `Expense\Models\ExpenseDocumentDownload` (tenant-scoped, audited; status moves written without
 automatic auditing). No new permission key. Setting `expense.review.suspect_button` (false; Setup → Expense); technical limits
-`peopleos.expense.documents.{bulk_max, download_hours}`, `peopleos.expense.review_columns_max`. Routes `expense.documents.zip`,
+`humiq.expense.documents.{bulk_max, download_hours}`, `humiq.expense.review_columns_max`. Routes `expense.documents.zip`,
 `expense.reports.print`. Job listed in `docs/operations/queue-and-scheduler.md`.
 
 **Tests.** `tests/Feature/HroneParity/ExpenseReportReviewTest.php` (defaults: no Suspected on the screen or in the service, the
@@ -5029,9 +5042,9 @@ Screens: `Filament\Support\NormaliseActions::ratings()` — the board's header a
 (HROne's "Search team member"), an organisation unit (company … location, departments with their sub-departments) or
 pasted codes — among the board's population in the viewer's access scope, §27.1 #6); **Ratings** (a table repeater: Employee
 name, Employee code, System calculated rating, Normalised rating, New normalised rating; at most
-`peopleos.performance.normalise_grid_max` = 500 rows — narrow the people otherwise); **Reason** (one reason, the number of
+`humiq.performance.normalise_grid_max` = 500 rows — narrow the people otherwise); **Reason** (one reason, the number of
 changes). Only rows whose rating changes are sent, and the action re-derives the allowed appraisals from the choice on the
-server (the grid is never trusted). Up to `peopleos.bulk.confirm_over` (25) changes are applied at once (notifications: the
+server (the grid is never trusted). Up to `humiq.bulk.confirm_over` (25) changes are applied at once (notifications: the
 count, each refusal with the person, the distribution warning); more run as a WO-1 bulk run — operation
 `appraisals.normalise` (`Experience\BulkOperations\NormaliseRatingsOperation`, `performance.calibrate` + `bulk.run`, the typed
 count, the ratings and seen ratings as the run's input — kept out of the audit trail —, one result per appraisal on People →
@@ -5060,7 +5073,7 @@ $viewer)`: the manager's own team (`PerformanceRelationships::teamOf`, `performa
 appraisals left out; two curves per level against the targets — the system-calculated rating and the rating that stands
 (final, else normalised, else system); only appraisals whose ratings the performance policy lets the manager see are counted
 (so a rating kept from the manager cannot be worked out), the others counted as "not counted"; each curve suppressed below
-`peopleos.performance.analytics_min_group` (counts and shares hidden, as analytics); names only of the people counted,
+`humiq.performance.analytics_min_group` (counts and shares hidden, as analytics); names only of the people counted,
 alphabetically and never with a rating or a level (no rankings or named top / bottom lists — owner decision ANA-1).
 Page `Filament\Pages\TeamRatingDistribution` (Performance → Team distribution, `/admin/team-distribution`,
 `performance.team`): cycle picker (cycles with the team's appraisals, latest first), the two curves as cards and a grouped
@@ -5077,9 +5090,9 @@ normalised by" on the board, the calibration note, the appraisal's audit history
 
 **Data, permissions, settings.** Migration `2026_12_26_200001_add_normalisation_to_performance_period_reviews` (columns
 only; `DataInventory` notes them under performance, none secret). No new permission key (`performance.calibrate`,
-`performance.team`, `bulk.run`). New setting `performance.normalise.by_managers` (false) in `config/peopleos.php` and Setup →
-Performance; new config `peopleos.performance.normalise_grid_max` (500). Bulk operations `appraisals.normalise`,
-`period_reviews.normalise` tagged `peopleos.bulk_operations` (`ParityServiceProvider`). No queued job of its own (WO-1's
+`performance.team`, `bulk.run`). New setting `performance.normalise.by_managers` (false) in `config/humiq.php` and Setup →
+Performance; new config `humiq.performance.normalise_grid_max` (500). Bulk operations `appraisals.normalise`,
+`period_reviews.normalise` tagged `humiq.bulk_operations` (`ParityServiceProvider`). No queued job of its own (WO-1's
 `RunBulkOperation`), no command, no notification event.
 
 **Tests.** `tests/Feature/HroneParity/PerformanceNormalisationTest.php` (defaults: setting off, managers refused, the team page
@@ -5112,7 +5125,7 @@ date records exactly what it recorded before (mode, account, cheque and note sta
 **The page (`Filament\Pages\PayExpenses`, `expense.pay`).** Now a `RegisterTablePage` with WO-1 `HasRegisterTools` (register key
 `pay_expenses`): saved views (a view keeps its tab, stored as the view's `lens`), presets (waiting, scheduled for payroll,
 exceptional reports, by employee, paid; `?view=`), "Report" (`expense_payment_register`) and "Download CSV" (the tab with its
-filters and search, at most `peopleos.bulk.max_records` rows, formula-injection safe, audited EXPORT in module `expense` with the
+filters and search, at most `humiq.bulk.max_records` rows, formula-injection safe, audited EXPORT in module `expense` with the
 tab, row count and filters used). Tabs (`?tab=`), the filters staying when switching:
 - "To pay" (default; as before, one row per report): new columns Employee code, Reimbursable (`reimbursable_approved`) and
   Non-reimbursable (approved − reimbursable: information only, never paid to the employee); the payment column says "since …" for
@@ -5251,7 +5264,7 @@ cell's tooltip says all of it; the row action "Calendar" opens the employee's at
 - "Edit day" (a cell, `attendance.roster`): work a shift (with or without automatic correction), a weekly off, or back to the
   work schedule — through `assignPattern` / `removePattern` for that one day; the result shows above the board.
 - "Assign shift" / "Remove rostered days" on the selected employees (`attendance.roster`): a wizard (the days, the shift, the
-  weekly-off weekdays and the correction choice; then a review with the reason). Up to `peopleos.bulk.confirm_over` (25)
+  weekly-off weekdays and the correction choice; then a review with the reason). Up to `humiq.bulk.confirm_over` (25)
   employees run at once through `ShiftRoster` and the page shows each employee done or refused with the reason; larger
   selections start a WO-1 bulk run (`bulk.run` too, typed count): operations `roster_board.assign_shift`
   (`Experience\BulkOperations\AssignShiftOperation`) and `roster_board.remove_shift` (`RemoveShiftOperation`), each employee
@@ -5320,7 +5333,7 @@ highest qualification, nothing new editable on My profile, and the tax computed 
   a code the number (typed nationally, with spaces / dashes / brackets / trunk 0, or as "+code…" / "00code…") must make
   `+<code><number>` of 7–15 digits and is stored so by the models' `saving` hooks (every write path: forms, hire wizard,
   imports, actions, self-service); without a code it is kept exactly as typed. The country-code select lists
-  `peopleos.people.phone_country_codes` (ITU calling codes; any 1–3 digit code is accepted from imports).
+  `humiq.people.phone_country_codes` (ITU calling codes; any 1–3 digit code is accepted from imports).
 - `person_family_members.in_school`, `in_hostel` (default false) and `remarks` (≤ 255) — read by no claim rule (no amount coded).
 - `person_qualifications.is_highest` (one per person: marking one clears the others, each change audited; `Person::highestQualification()`),
   `mode` (option list `qualification_modes`), `year_started` (not after the year of passing).
@@ -5329,7 +5342,7 @@ highest qualification, nothing new editable on My profile, and the tax computed 
 Aadhaar, PAN, passport, and for other countries give the option to fill in; upload these docs as well; choose the type of
 doc … not limited to what I mentioned").** What existed: PAN, Aadhaar reference, UAN, PF and ESIC (encrypted, statutory
 details, More → Statutory details), passport and driving licence (below), and 10 default document types. Added:
-- `peopleos.people.identity_documents` replaces `identity_document_kinds`: 40 kinds with country, expiry, and a number
+- `humiq.people.identity_documents` replaces `identity_document_kinds`: 40 kinds with country, expiry, and a number
   pattern only where the format is fixed — India (voter ID / EPIC, ration card, OCI card; Aadhaar and PAN stay in the
   statutory details payroll reads), any country (passport, driving licence, national ID, residence permit, work permit,
   visa, other government ID) and each country's own (SSN, Green card, National Insurance number, BRP, SIN, TFN, IRD, NRIC /
@@ -5343,11 +5356,11 @@ details, More → Statutory details), passport and driving licence (below), and 
   (`App\Filament\Support\DocumentCopies`: stored first, one transaction, file removed when refused); the PAN, Aadhaar and UAN
   on file are shown masked above the list with where to change them. "Edit statutory details" takes PAN card, Aadhaar and
   UAN card copies the same way. My profile's section and self-service form follow the catalogue.
-- `peopleos.documents.defaults`: 84 types in identity, education (10th and 12th marksheets and passing certificates, ITI,
+- `humiq.documents.defaults`: 84 types in identity, education (10th and 12th marksheets and passing certificates, ITI,
   diploma, graduation and post-graduation marksheets and degrees, provisional degree, PhD, migration, transfer, equivalence,
   professional certification and licence), previous employment, tax, statutory forms (EPF 11 / 2 / 13, ESIC, gratuity Form
   F), company letters, training, medical, exit and personal (new category, sensitive). `DocumentDefaults::seed()` is used by
-  provisioning and by `php artisan peopleos:documents:seed-types` (adds only missing codes, never changes a type).
+  provisioning and by `php artisan humiq:documents:seed-types` (adds only missing codes, never changes a type).
   Upload pickers group the types by category (`DocumentType::grouped()`).
 - Employee 360 → Documents has "Upload or open documents" and "Government IDs", opening the Edit page's tab and scrolling to
   the list (`ViewEmployee::recordsTabUrl()`; the Records view for people who may only view).
@@ -5357,16 +5370,16 @@ details, More → Statutory details), passport and driving licence (below), and 
 Tests: `tests/Feature/Documents/GovernmentIdsTest.php`, `HireWizardDepthTest` (government IDs at hire).
 
 **Passport and driving licence (`person_identity_documents`, migration `2026_12_29_200002`).** `PersonIdentityDocument` (People;
-tenant-scoped, audited): kind (`peopleos.people.identity_document_kinds`: passport, driving licence; one per kind and person,
+tenant-scoped, audited): kind (`humiq.people.identity_document_kinds`: passport, driving licence; one per kind and person,
 unique `person_identity_documents_person_kind_unique`), `number` (encrypted cast, hidden, masked in the audit trail; `number_last4`
 kept apart and excluded from the audit), issued / expiry dates, issuing country, place of issue. Highly sensitive in
-`peopleos.data_classification`. Written only by `App\Domain\People\Actions\ChangeIdentityDocumentAction` (add / update / remove;
+`humiq.data_classification`. Written only by `App\Domain\People\Actions\ChangeIdentityDocumentAction` (add / update / remove;
 `employee.sensitive.update` within organisation scope whatever the caller; a blank number on update keeps it; the expiry may not
 precede the issue; timeline category `statutory`; event `employee.identity_document_changed` without the number). CA-4: linked
-fields `passport` and `driving_licence` in `peopleos.documents.linked_fields` — a document type "required with" the kind must be
+fields `passport` and `driving_licence` in `humiq.documents.linked_fields` — a document type "required with" the kind must be
 on file before a number is entered or changed. Employee 360: "Passport & licence" tab (`IdentityDocumentsRelationManager`) like
 Bank — `viewSensitive` and the CA-6 personal section, the opening audited, numbers masked, "Reveal" with a purpose (audited).
-Expiry reminders: the daily `peopleos:lifecycle:reminders` sweep emits `EmployeeReminderDue('employee.identity_document_expiring')`
+Expiry reminders: the daily `humiq:lifecycle:reminders` sweep emits `EmployeeReminderDue('employee.identity_document_expiring')`
 (document id, kind, label, expiry date, days left — never the number) for documents expiring within `documents.expiry.reminder_days`
 of employees not exited / alumni, and prints "identity documents expiring N" only when N > 0 (the earlier line is unchanged); the
 event is a workflow trigger and a notification event, so tenants route it as they do the other reminders.
@@ -5377,7 +5390,7 @@ gratuity, group insurance, ESI, superannuation, other), share (decimal 5,2), nom
 `ChangeNominationsAction::replace($employee, $benefit, $rows, …)` saves a benefit's set at once (`employee.update` in scope;
 event `employee.nomination_changed`, timeline `personal`), after `check()`: the nominees are the person's own family members, once
 per benefit; each share > 0, ≤ 100, two decimals; the shares total exactly 100 ("The shares for Provident fund total 60%: they must
-total 100%."); a minor (younger than `peopleos.people.nominee_majority_age` = 18 on the family member's date of birth) needs the
+total 100%."); a minor (younger than `humiq.people.nominee_majority_age` = 18 on the family member's date of birth) needs the
 guardian's name and relation; an empty set removes the benefit's nominations. A family member named on a nomination cannot be
 removed ("… is a nominee: change the nominations first."). The family member flags `is_nominee` / `nominee_share` stay as they
 were. Employee 360: "Nominations" tab (`NominationsRelationManager`, CA-6 family section) with "Set nominees" / "Change" per
@@ -5407,7 +5420,7 @@ only — PRV-1 default unchanged: hidden); family notes and nominations; highest
 
 **Self-service (MS-3).** New `ProfileEditSections`: `identity_documents` (Personal tab; always with approval whatever the matrix
 says — SSE-4; CA-4 linked document; high risk in the Approval Center) and `nominations` (Family tab; as the tenant's matrix says).
-Rows added to `peopleos.profile.self_edit_sections` and the default of `profile.self_edit.sections` (unticked = as before).
+Rows added to `humiq.profile.self_edit_sections` and the default of `profile.self_edit.sections` (unticked = as before).
 `ProfileChangeOperations` builds `identity_document` operations (a blank number keeps the one on file; one per kind; number masked
 in the diff and the kept summary) and `nominations` operations (checked with `ChangeNominationsAction::check`), and applies them
 through the two actions — at once only under the request's `SelfServiceGrant`, otherwise in the approver's name; rights asked:
@@ -5415,7 +5428,7 @@ through the two actions — at once only under the request's `SelfServiceGrant`,
 
 **Data, permissions.** Migrations `2026_12_29_200001` … `200003`. `DataInventory`: `person_identity_documents`,
 `person_nominations` under `people` (sensitive); the new columns follow their tables. No new permission key (no
-`peopleos:sync-permissions` needed), no Setup setting, no queued job, no command. Config: `peopleos.people.salutations`,
+`humiq:sync-permissions` needed), no Setup setting, no queued job, no command. Config: `humiq.people.salutations`,
 `nomination_benefits`, `qualification_modes`, `identity_documents` (was `identity_document_kinds`), `nominee_majority_age`, `phone_country_codes`;
 `OptionLists::LISTS` (three lists); `EmploymentEvent::NAMES` (two events); workflow / notification event
 `employee.identity_document_expiring`.
@@ -5488,7 +5501,7 @@ under Attendance, in the Setup centre's Time office links, and linked from Atten
 `attendance.override`): employees who have joined and are employed, or left within the last year, inside the viewer's
 access scope, with WO-2's pasted codes, organisation group, status / type / joining and pending-resignation filters; row
 action "Calendar". "Change attendance status" on the selected employees is a step wizard (Days and status: From, To, the
-whole day or each half, the status(es); Review: what happens, the reason, the typed count above `peopleos.bulk.confirm_over`).
+whole day or each half, the status(es); Review: what happens, the reason, the typed count above `humiq.bulk.confirm_over`).
 Up to 25 employees run at once through `setRange` and the page shows each employee changed and each refusal with its days;
 larger selections start a WO-1 bulk run (`bulk.run` too): operation `attendance_status.change`
 (`Experience\BulkOperations\ChangeAttendanceStatusOperation`, model Employee, `attendance.override`; own attendance refused
@@ -5551,7 +5564,7 @@ daily sweep, no new permission.
   applies), `family_member_id` (null = the employee), `member_key` ("self" / "family:{id}", unique per policy:
   `insured_members_policy_member_unique`), `name` and `relation` (from the person or the family member), `date_of_birth` and
   `gender` (given here, else from the profile), `member_id` (the insurer's member id: `encrypted` cast, hidden, masked in the audit
-  trail; `member_id_last4` kept apart and excluded from the audit; highly sensitive in `peopleos.data_classification`),
+  trail; `member_id_last4` kept apart and excluded from the audit; highly sensitive in `humiq.data_classification`),
   `is_parents_cover` (the member is under the parents' cover — matrix 22.2.3 #3; family members only).
 - Foreign keys named explicitly (`emp_insurance_policies_employee_foreign`, `insured_members_policy_foreign`,
   `insured_members_employee_foreign`, `insured_members_family_member_foreign`). A family member a policy covers cannot be removed
@@ -5577,7 +5590,7 @@ the employee's own record → `ATTACHMENT_DOWNLOADED` audit). `DataInventory::FI
 
 **Access.** `App\Domain\People\Policies\InsurancePolicyPolicy` (registered for both models in `ParityServiceProvider`): view =
 `employee.sensitive.view` in scope, or the employee's own record while the CA-6 matrix shows them the section; create / update /
-delete = `employee.sensitive.update` (in scope). CA-6: new profile section `health_insurance` in `peopleos.profile.sections`
+delete = `employee.sensitive.update` (in scope). CA-6: new profile section `health_insurance` in `humiq.profile.sections`
 (after Professional) and in the default of `profile.section_visibility` (every audience ticked).
 
 **Employee 360 — "Health insurance" tab (`InsuranceRelationManager`, group "Bank & personal").** Shown with `viewSensitive` and
@@ -5611,7 +5624,7 @@ by default), masked, "Show" = `MyProfile::reveal('insured:{id}')` — own record
 change the section, or has a change of it waiting (so nobody sees a new empty tab by default).
 
 **Self-service (MS-3).** New `ProfileEditSections` row `health_insurance` (own tab and CA-6 section; not always-approval; no CA-4
-document) in `peopleos.profile.self_edit_sections` and the default of `profile.self_edit.sections` (unticked). The form
+document) in `humiq.profile.self_edit_sections` and the default of `profile.self_edit.sections` (unticked). The form
 (`ProfileEditForms`): pick one of one's policies or "Add a new policy", the policy fields, and the people covered (self or own
 family members; member id blank keeps it; entries added or changed, never removed — HR removes). `InsuranceRecords::operations()`
 builds one `insurance` operation (changed policy fields + "Insured members" summarised with masked ids only), validated with the
@@ -5619,7 +5632,7 @@ same rules; `ProfileChangeOperations` applies it through `InsuranceRecords::appl
 in the approver's name, or at once under the request's `SelfServiceGrant` when the tenant unticks "Needs approval". The request's
 payload is encrypted until decided and purged after, as for every section.
 
-**Expiry reminders.** The daily `peopleos:lifecycle:reminders` sweep emits `EmployeeReminderDue('employee.insurance_expiring')`
+**Expiry reminders.** The daily `humiq:lifecycle:reminders` sweep emits `EmployeeReminderDue('employee.insurance_expiring')`
 (policy id, insurer, valid until, days left — never a member id or policy number) for policies whose cover ends within
 `documents.expiry.reminder_days` of employees not exited / alumni, and prints "insurance policies expiring N" only when N > 0 (the
 earlier lines are unchanged). The event is a workflow trigger ("Health insurance policy expiring") and a notification event.
@@ -5633,8 +5646,8 @@ so a reader-less feed (the warehouse export) leaves them out; not on `unattended
 
 **Data, permissions, settings.** Migration `2026_12_31_200001`. `DataInventory`: `employee_insurance_policies`,
 `insured_members` under `people` (sensitive; label updated), file `employee_insurance_policies.ecard_path`. No new permission key
-(no `peopleos:sync-permissions` needed), no new Setup setting (new rows only: `profile.section_visibility` and
-`profile.self_edit.sections` gain `health_insurance`), no queued job, no command. Config: `peopleos.profile.sections`,
+(no `humiq:sync-permissions` needed), no new Setup setting (new rows only: `profile.section_visibility` and
+`profile.self_edit.sections` gain `health_insurance`), no queued job, no command. Config: `humiq.profile.sections`,
 `profile.self_edit_sections`, `workflows.trigger_events` / `notifications.events` (`employee.insurance_expiring`),
 `data_classification.highly_sensitive` (`InsuredMember::member_id`).
 
@@ -5732,7 +5745,7 @@ The work e-mail (present, valid, not used by another user) and the roles (`BulkI
 hire; a refusal after the commit keeps the hire and shows "Sign-in not created: …" on the completion panel.
 
 **Completion panel (#22).** The page redirects to itself with `?hired=<id>`; the summary (created, skipped, invitation outcome —
-no values) waits in the session under `peopleos.hire_completion.<id>` and is pulled once by the person who hired, after the
+no values) waits in the session under `humiq.hire_completion.<id>` and is pulled once by the person who hired, after the
 employee's `view` check (a forged id or a second visit shows the wizard). View `filament.employees.hire-completion`: created,
 "Left for later", next steps — Open the Employee 360, Add another employee, Start onboarding (`onboarding.manage`, no plan in
 progress; the 360's `?action=startOnboarding`), Complete employee details (edit, `update` policy), Personal details and
@@ -5925,10 +5938,10 @@ amount" (as asked, in the trip currency, and "approved <base> …" once decided)
 **Data, permissions, settings.** Migration `2027_01_04_200001_add_advance_desk_columns_to_expense_advances` (`filed_on_behalf`,
 `dispensed_amount`, `disbursement_note`, `remainder_lapsed_at`; index `exp_advances_disbursed_on_idx`; the table is already
 classified under `expense` in `DataInventory`, comment added). No new permission key (`expense.approve` files on behalf,
-`expense.pay` dispenses — no `peopleos:sync-permissions` needed), no job. Setting `expense.advance.partial_dispense` (false; Setup →
+`expense.pay` dispenses — no `humiq:sync-permissions` needed), no job. Setting `expense.advance.partial_dispense` (false; Setup →
 Expense). Shared files touched: `ExpenseAdvances`, `ExpenseReports::create` (audit reason), `ExpenseReport` (`creator()`),
 `ExpenseAdvanceResource`, `ExpenseReportResource` (one entry), `TravelRequestResource` (three entries), `ListExpenseAdvances`,
-`ListExpenseReports`, `DispenseAdvances` (+ view), `config/peopleos.php`, `config/peopleos_setup.php`.
+`ListExpenseReports`, `DispenseAdvances` (+ view), `config/humiq.php`, `config/humiq_setup.php`.
 
 **Tests.** `tests/Feature/HroneParity/AdvanceDeskTest.php` (defaults: the switch off, in full only — an amount refused in the
 service and ignored on the screen —, ledger entry / note / audit as before, no second payout, one's own request and report unmarked,
@@ -6082,7 +6095,7 @@ views as the view's `lens`):
   no report submitted on or after today − N, or never), "Recovery" (scheduled through payroll, month finalized without it, automatic
   only, nothing scheduled), "Settle-by date passed". Presets (`?view=`): scheduled, missed, unscheduled, overdue, no report for 60
   days, recovered. "Report" (`outstanding_expense_advances`, `expense_advance_recovery_register`), "Download CSV" (the tab with its
-  filters and search, ≤ `peopleos.bulk.max_records` rows, formula-injection safe, audited EXPORT `advance_recovery`).
+  filters and search, ≤ `humiq.bulk.max_records` rows, formula-injection safe, audited EXPORT `advance_recovery`).
 - Row actions (Unrecovered): "Ledger", "Recover through payroll", "Record recovery outside payroll" (both step wizards, only where the
   viewer may recover the employee's advances: `ExpensePolicy::pay` in scope, never one's own); toolbar bulk (WO-1) for both. The
   Expense desk lists the page under Advances (with the count of the Unrecovered tab); Setup → Expense links it.
@@ -6161,11 +6174,11 @@ notification; every audit event of a run carries its operation id.
 `exp_adv_rec_sched_advance_fk`, `…_employee_fk`, `…_by_fk`, `…_cancel_by_fk` and indexes `exp_adv_rec_sched_emp_status_idx`,
 `…_adv_status_idx`, `…_month_idx`; the run and settlement ids are plain columns, as on the ledger entries; `expense_advance_entries` gains
 `refund_mode`, `bank_name`, `cheque_number`, `cheque_date`). `DataInventory`: the new table under `expense`. No new permission key
-(`expense.pay`, `bulk.run` exist — no `peopleos:sync-permissions`), no setting, no job. Shared files touched: `ExpenseAdvances`
+(`expense.pay`, `bulk.run` exist — no `humiq:sync-permissions`), no setting, no job. Shared files touched: `ExpenseAdvances`
 (refund details, `recovered()` schedules, closing schedules), `ExpenseAdvanceRecoveryInput`, `ExpenseSettlementSource`,
 `ExpenseAdvanceEntry`, `ExpenseAdvanceResource` (refund steps, two entries, `scheduledRecovery()`), `EntriesRelationManager`,
 `DispenseAdvances` (two column links), `ExpenseDesk` (one entry), `ParityServiceProvider` (two bulk operations),
-`config/peopleos_setup.php` (one link), `DataInventory`.
+`config/humiq_setup.php` (one link), `DataInventory`.
 
 **Tests.** `tests/Feature/HroneParity/AdvanceRecoveryDeskTest.php` (defaults: no schedule = the automatic recovery's exact line and
 basis, recovered once, a plain refund as before; the desk — one row per employee with outstanding, advances, oldest settle-by,
@@ -6203,7 +6216,7 @@ person sees the goal (also when private) and may check in on it (`GoalPolicy::ch
 goals stay `performance.manage`'s).
 
 **Goal status (health) and the check-in period (§27.2.1 #12, §27.2.3 #4, §27.7 #4, #10).** `goals.health` (null = not started;
-`peopleos.performance.goal_health`: not started, on track, behind, at risk; a closed goal reads "Closed") and on
+`humiq.performance.goal_health`: not started, on track, behind, at risk; a closed goal reads "Closed") and on
 `goal_check_ins`: `health`, `period_start`, `period_end`. `Goals::checkIn(..., health:, periodStart:, periodEnd:)` validates them
 (unknown status, a period ending before it starts) and the status becomes the goal's; without them nothing changes. The
 "Check in" dialog (`PerformanceActions::goalCheckIn`, shared with the linked-goals table) gained "Goal status" (placeholder
@@ -6274,7 +6287,7 @@ system value below when overridden) and "Actual achievement entered" filter, bot
 `goal_alignments` with named FKs / indexes; backfill of open alignments). `DataInventory`: `goal_viewers`, `goal_alignments`
 under goals (the new columns noted there; exported and deleted with their rows). No new permission key
 (`performance.manage`, `performance.view`, `performance.team`, `performance.goals`). New setting
-`performance.goals.achievement_override` (false); new config lists `peopleos.performance.goal_health`, `goal_visibility`.
+`performance.goals.achievement_override` (false); new config lists `humiq.performance.goal_health`, `goal_visibility`.
 Report library template "Company goals and OKRs" (`company_goals`, goals dataset, organisation levels). No job, command or
 notification event.
 
@@ -6338,13 +6351,13 @@ number of items moved) and on the timeline ("Expected joining date changed", old
 start N days before joining follows by itself (it is computed from the date).
 
 **Not joining (§23.3.1 #14, #16; D-WO1).** `LifecycleState::NotJoined` (`not_joined`, label "Not Joined", grey; fits the existing
-`lifecycle_state` / transition columns, no migration): `peopleos.lifecycle.transitions` lets `pre_employee` and `preboarding` reach it
+`lifecycle_state` / transition columns, no migration): `humiq.lifecycle.transitions` lets `pre_employee` and `preboarding` reach it
 and gives it no way out (`'not_joined' => []`). `isEmployed()` and `isPayrollEligible()` are false, new `isPreJoining()`.
 `LifecycleEngine::transition()` refuses `not_joined` unless the call carries a `not_joining_reason` (only
 `UpcomingJoiners::markNotJoining` does), so the API's lifecycle endpoint and the 360's "Change lifecycle state" (which no longer offers
 it) cannot reach it bare; the timeline title is "Did not join". `markNotJoining($employee, $reasonCode, $note, $actor, $on = today)`:
 same rights as above, a reason from the option list `not_joining_reasons` (`OptionLists::LISTS`; built-in
-`peopleos.lifecycle.not_joining_reasons`: accepted another offer, counter-offer, compensation, relocation, personal, health, higher
+`humiq.lifecycle.not_joining_reasons`: accepted another offer, counter-offer, compensation, relocation, personal, health, higher
 studies, background check outcome, offer withdrawn, did not report, other — "other" needs the note), never a future date. One
 transaction: every in-progress onboarding plan is cancelled through `Onboarding::cancel` (pending items closed as skipped, their
 feedback requests cancelled — nothing deleted); the planned position rows and reporting lines still open end the day before (a row
@@ -6365,7 +6378,7 @@ insurance reminders, the exit hand-over's reportees, bulk change manager (a not-
 invitations (refused), `ReturningEmployees::currently_employed`, the journey map (pre-boarding stage), the 360 header tone and the
 "disable login" states offered (Setup → Security; nothing listed by default).
 
-**Joining-day task (§23.11 #18).** `App\Domain\Employment\Support\JoiningDayTaskSource` (tagged in `peopleos.experience.task_sources`):
+**Joining-day task (§23.11 #18).** `App\Domain\Employment\Support\JoiningDayTaskSource` (tagged in `humiq.experience.task_sources`):
 "X joins today" (and "X was expected to join on …" while still not marked as joined), due on the expected date, linking to the
 Employee 360 (Mark as joined / Change joining date / Mark as not joining), for people with `employee.view` and `employee.lifecycle` or
 `onboarding.manage`, inside their access scope (constrained explicitly for the user asked about), at most 50. Off unless Setup →
@@ -6379,21 +6392,21 @@ Workforce `employee.joining.day_task` is on.
 gained an optional purpose and audit metadata — default `download_all` as before), each document put in the zip is audited as a
 DOWNLOAD (purpose `joiner_download_all`); a refusal of the whole set (nothing they may open, too large together) fails the download
 with the reason. The zip is kept on the documents disk under `tenants/{id}/employees/downloads` for
-`peopleos.lifecycle.joiners.download_hours` = 24; the person is notified with a signed link (`employees.documents.zip`,
-`EmployeeDocumentDownloadController`, the protected chain) only they can use (audited DOWNLOAD); `peopleos:onboarding:start-due` (daily)
+`humiq.lifecycle.joiners.download_hours` = 24; the person is notified with a signed link (`employees.documents.zip`,
+`EmployeeDocumentDownloadController`, the protected chain) only they can use (audited DOWNLOAD); `humiq:onboarding:start-due` (daily)
 removes expired zips, the row stays.
 
 **Profile-completion mail (§23.3.1 #8).** `App\Domain\Employment\Services\ProfileCompletionMails::send()` — off unless Setup → Workforce
 `employee.joining.profile_completion_mail` is on, and only by hand ("Send profile-completion mail", a two-step wizard: what is missing —
-the profile sections of `peopleos.lifecycle.joiners.profile_sections` not filled (`ProfileSections::filled`) and the document types
+the profile sections of `humiq.lifecycle.joiners.profile_sections` not filled (`ProfileSections::filled`) and the document types
 mandatory for onboarding not on file, prefilled — then the message: personal e-mail (default) and / or work e-mail, colleagues copied
 at their work e-mail (inside the sender's access), a copy to the sender, a note). Needs `employee.message` and the joiner's `view`;
 only for a pre-joiner. Subject and body from the notification template with key `employee_profile_completion_requested` when the
-organisation has an active one (Notification templates), otherwise the built-in text (`peopleos.lifecycle.joiners.profile_completion`);
+organisation has an active one (Notification templates), otherwise the built-in text (`humiq.lifecycle.joiners.profile_completion`);
 variables employee.*, tenant.name, initiator.name, joiner.expected_joining_date, joiner.missing (one line per item), joiner.note. It
 carries NO sign-in link (WRK-7 / D-WO11 open): `app.url` is not among the variables, a rendered mail naming the application's host is
 refused, and it is delivered as plain text without the mail layout (whose header links to the application) —
-`NotificationMail` gained `plainText` and `EmailChannel` uses it for the events in `peopleos.notifications.plain_text_events`
+`NotificationMail` gained `plainText` and `EmailChannel` uses it for the events in `humiq.notifications.plain_text_events`
 (`employee.profile_completion_requested` only). One delivery per address on the notification delivery log (event
 `employee.profile_completion_requested`, after commit; not a rule event, nothing fires it automatically); audited on the employee as
 EMPLOYEE_EMAILED (purpose `profile_completion`, the sections and document types asked for, the kinds of address, copies, delivery ids —
@@ -6404,9 +6417,9 @@ never the body or an address).
 `…_tenant_status_idx`). `DataInventory`: the table under `documents`, its zip as a file. Model
 `App\Domain\Documents\Models\EmployeeDocumentDownload` (tenant-scoped, access-scoped through its employee, audited; status moves without automatic auditing). No new
 permission key (`employee.lifecycle`, `employee.view`, `document.view`, `employee.message`, `onboarding.*` exist — no
-`peopleos:sync-permissions`), no new audit action (UPDATE, DOWNLOAD, EXPORT, EMPLOYEE_EMAILED reused). Settings (Setup → Workforce,
-both false): `employee.joining.day_task`, `employee.joining.profile_completion_mail`. Config: `peopleos.lifecycle.not_joining_reasons`,
-`peopleos.lifecycle.joiners.{download_hours, profile_sections, profile_completion}`, `peopleos.notifications.plain_text_events`. Option
+`humiq:sync-permissions`), no new audit action (UPDATE, DOWNLOAD, EXPORT, EMPLOYEE_EMAILED reused). Settings (Setup → Workforce,
+both false): `employee.joining.day_task`, `employee.joining.profile_completion_mail`. Config: `humiq.lifecycle.not_joining_reasons`,
+`humiq.lifecycle.joiners.{download_hours, profile_sections, profile_completion}`, `humiq.notifications.plain_text_events`. Option
 list `not_joining_reasons`. Route `employees.documents.zip`. Job listed in `docs/operations/queue-and-scheduler.md`.
 
 **Tests.** `tests/Feature/HroneParity/UpcomingJoinersTest.php` (defaults: a future hire as before, no task, no mail, not a rule event,
@@ -6510,7 +6523,7 @@ calculated" (the run was approved / finalized meanwhile) or, from `failed()` (wh
 calculation failed".
 
 **Automatic calculation (§25.6.1 #6, §25.6.10 #1, §25.6.11 #12).** Setting `payroll.auto_calculate_day` (Setup → Payroll,
-0–31; 0 = never, the default; a day past the month's end runs on its last day). Command `peopleos:payroll:auto-calculate`
+0–31; 0 = never, the default; a day past the month's end runs on its last day). Command `humiq:payroll:auto-calculate`
 (`{--date=} {--tenant=}`, daily 05:15, `withoutOverlapping()->onOneServer()`, through `TenantRunner`, once per tenant and month
 via `scheduler_claims` key `payroll.auto_calculate`) → `PayrollRunCockpit::autoCalculate()`: every run still open (`draft`,
 `calculated`, `validated` — `PayrollRun::EDITABLE`) is audited `SCHEDULED` (`calculation = automatic`, the day) and queued as
@@ -6541,10 +6554,10 @@ is shown once.
 
 **Data, permissions, settings, wiring.** Migration above (columns on an existing table already classified under payroll in
 `DataInventory`). No new permission key (`payroll.view`, `payroll.calculate`, `payroll.approve`; the setting under
-`settings.update`). New setting `payroll.auto_calculate_day` (0). New command `peopleos:payroll:auto-calculate` (scheduled).
+`settings.update`). New setting `payroll.auto_calculate_day` (0). New command `humiq:payroll:auto-calculate` (scheduled).
 No new notification event (`payroll.calculated` reused), no new audit action (`SCHEDULED`, `REVIEWED`, `EXPORT` exist). Shared
 files touched: `CalculatePayrollRun` (optional `notify`, `failed()`), `PayrollEntry` (cast, `reviewer()`), `PayrollActions`
-(one action), `ViewPayrollRun` (header widget), `EntriesRelationManager`, `config/peopleos.php`, `config/peopleos_setup.php`,
+(one action), `ViewPayrollRun` (header widget), `EntriesRelationManager`, `config/humiq.php`, `config/humiq_setup.php`,
 `routes/console.php`, `docs/operations/queue-and-scheduler.md`.
 
 **Tests.** `tests/Feature/HroneParity/PayrollRunCockpitTest.php` (defaults: day 0 does nothing, the job without `notify` sends
@@ -6567,11 +6580,11 @@ a notice to someone when the automatic calculation finishes (open point); remind
 ## AC-1 Actions panel (2026-10-31)
 
 HROne's HR Desk **Actions** (68 global actions: search, "Recent actions", pinned actions, every action the role may run by
-module) as PeopleOS's **Actions** panel. Recruitment and Candidate engagement are out of scope (owner, 2026-10-31), so the
+module) as HumIQ's **Actions** panel. Recruitment and Candidate engagement are out of scope (owner, 2026-10-31), so the
 panel has eight sections: Workforce, Time office, Payroll, Expense & travel, Performance, Engage, Assets, Helpdesk.
 
 **Where.** `App\Domain\Experience\Services\ActionCatalogue` (request-scoped, `ParityServiceProvider`) is the list: one row per
-action — key, section, PeopleOS label, hint, the HROne name (searchable, so HROne words find the PeopleOS action), keywords and
+action — key, section, HumIQ label, hint, the HROne name (searchable, so HROne words find the HumIQ action), keywords and
 a URL resolver. A resolver returns the module's own screen or form (`?action=` mounts the existing Filament action) only when
 that destination's own `canAccess()` / `canCreate()` / permission / action visibility lets the signed-in person in; otherwise
 the action is not offered. Every "… for an employee" action comes from `RequestRegistry::onBehalf()` (each request type's
@@ -6585,7 +6598,7 @@ longer run is not shown). **Run** records the recent action server-side (re-reso
 opens a new tab normally. The Command Center finds every catalogue action (QuickActions keys `hr_action.*` and
 `all_actions`, after all other actions, never featured on Home — `QuickActions::isPanelAction`). Styles: theme.css §L.
 
-**Mapping (HROne → PeopleOS).** Workforce: Add employee → hire wizard; Add new hire (upcoming join) → hire wizard with
+**Mapping (HROne → HumIQ).** Workforce: Add employee → hire wizard; Add new hire (upcoming join) → hire wizard with
 `?upcoming=1` (joining date starts blank, must be in the future; title "Add new hire (joining later)"); Change manager → bulk
 change manager (WO-16); Generate letter → Letters `generate`; Invite to HROne → "Invite to sign in" (WO-16); Resignation request
 → on-behalf form of the resignation request type; Transfer request → Transfer requests `request`. Time office: regularisation,
@@ -6604,7 +6617,7 @@ product improvement (AC-3, HROne "Product enhancement request"), Share letters a
 the request registry), Process bonus (PO-22), Generate challan → the challan register (PO-13; Compliance reports for people
 who only open that), Increment calculator → the calculator wizard (PO-17; compensation cycles as fallback), Add event
 (GO-15), Start a fundraiser (GO-18); reimbursement, investment declaration and proofs for an employee come from AC-2's
-on-behalf forms. All 60 HROne actions outside recruitment (Workforce 10, Time office 12, Payroll 11, Expense 5, Performance 14, Engage 5, Asset 2, Helpdesk 1) now have a PeopleOS action.
+on-behalf forms. All 60 HROne actions outside recruitment (Workforce 10, Time office 12, Payroll 11, Expense 5, Performance 14, Engage 5, Asset 2, Helpdesk 1) now have a HumIQ action.
 
 **Data, permissions.** No migration, no new permission, no new setting. Preference keys `pinned_actions`, `recent_actions`.
 
@@ -6688,7 +6701,7 @@ employees", the WO-2 organisation dimensions incl. location, status, type, "Ever
 first names; employed people or leavers within the limits, inside the access scope, only the team for a manager) → Holiday
 (the back-dating note; "Is this a restricted holiday?"; typed name and date, or a pick from a holiday calendar or from the
 holiday library — published lists of the organisation's countries, national and the regions its locations are in) →
-Review (what happens, reason, the typed count above `peopleos.bulk.confirm_over`). Up to 25 employees change at once and the
+Review (what happens, reason, the typed count above `humiq.bulk.confirm_over`). Up to 25 employees change at once and the
 page lists each one changed or refused; larger selections start a WO-1 bulk run (`bulk.run` too): operation
 `attendance.holiday_change` (`Experience\BulkOperations\ChangeHolidayOperation`, model Employee, own holidays refused up
 front, each employee through `apply`). `canAccess()`: `attendance.view` and `EmployeeHolidayChanges::mayUse()` (the right, or
@@ -6704,9 +6717,9 @@ count towards the calendar's restricted-holiday quota (open point below).
 
 **Settings, permissions, wiring.** Settings `attendance.holiday_change_backdate_months` (2) and `team.holiday_assign` (false),
 both in Setup centre → Time office. New permission `attendance.holiday_change` (attendance module) split out of
-`attendance.manage` (`peopleos.permission_splits`: `attendance.manage` still grants it; Tenant HR Admin and Attendance Admin
+`attendance.manage` (`humiq.permission_splits`: `attendance.manage` still grants it; Tenant HR Admin and Attendance Admin
 get it through `attendance.*`; a role the tenant took `attendance.manage` from gains nothing on deploy) → run
-`php artisan peopleos:sync-permissions`; added to `TimeOfficeDesk::OPERATOR_PERMISSIONS`. `ParityServiceProvider` tags the bulk
+`php artisan humiq:sync-permissions`; added to `TimeOfficeDesk::OPERATOR_PERMISSIONS`. `ParityServiceProvider` tags the bulk
 operation. The TX-2 test listing the split keys now includes the new key.
 
 **Tests.** `tests/Feature/HroneParity/EmployeeHolidayChangesTest.php` (defaults: no rows, same resolver answers and basis;
@@ -6727,10 +6740,10 @@ setting).
 
 Programme: HR Desk **Actions** panel (2026-10-31), group "Request on behalf". Matrices: `docs/hrone-parity/modules/25-payroll-operations.md`
 §25.3.1 #3, §25.3.2 #3, §25.3.3 #3 and `docs/hrone-parity/modules/20-requests-inbox-team.md` §20.1.0 #15 and R.2.7 #1 (rows marked
-"→ built (AC-2 …)"). Every HROne "Request on behalf" action now has a PeopleOS form for HR. Leave, regularisation, the time-office
+"→ built (AC-2 …)"). Every HROne "Request on behalf" action now has a HumIQ form for HR. Leave, regularisation, the time-office
 kinds, loan, variable pay, helpdesk ticket, asset, travel and expense were there already; leave encashment on behalf belongs to
 PO-8 (`LeaveEncashmentRequestType` is untouched here). Defaults keep today's behaviour: the employee's own claim, declaration and
-proof forms, their fields, rules and audit trail are unchanged. No migration, no new permission (no `peopleos:sync-permissions`),
+proof forms, their fields, rules and audit trail are unchanged. No migration, no new permission (no `humiq:sync-permissions`),
 no new setting.
 
 **Picker (`Filament\Support\OnBehalfPicker`).** This is the generic form of XO-5's `ExpenseOnBehalf`, keyed by the module's on-behalf
@@ -6832,8 +6845,8 @@ left out of the employee form's "Login user").
 
 **Vendor master (§1.33).** `App\Domain\Partners\Models\Vendor` (table `vendors`; `BelongsToTenant`, `Auditable`, module
 `partners`): code (unique per tenant, compared without case), name, kind (option list `vendor_kinds`: agency, supplier,
-consultant, other — `peopleos.partners.vendor_kinds`, extended on Setup → Option lists), GST registration number, PAN (encrypted
-at rest, hidden, masked in the audit trail, its last four in `pan_last4`; `peopleos.data_classification.highly_sensitive`), a
+consultant, other — `humiq.partners.vendor_kinds`, extended on Setup → Option lists), GST registration number, PAN (encrypted
+at rest, hidden, masked in the audit trail, its last four in `pan_last4`; `humiq.data_classification.highly_sensitive`), a
 contact (name, e-mail, phone), address lines, city, state / region code, postal code, ISO country (IN by default), status active /
 inactive (never deleted). Written only by `App\Domain\Partners\Services\Vendors::create(array $data, User $by)` /
 `update(Vendor $vendor, array $data, User $by)`: `partner.manage` (PartnerPolicy) for the actor's own organisation; validation in
@@ -6848,13 +6861,13 @@ unknown keys are ignored; `audit_reason` becomes the trail's reason. Screen: `Ap
 
 **Business partners (§23.8 #1–6).** `App\Domain\Partners\Models\BusinessPartner` (table `business_partners`; `BelongsToTenant`,
 `Auditable`, module `partners`): code, salutation (option list `salutations`), first / middle / last name, date of birth, gender
-(`peopleos.people.genders`), nationality, partner type (option list `partner_types`: customer, background verification, vendor,
-system consultant, other — `peopleos.partners.types`; HROne's "Recruiter" is not offered: recruitment is RMS), ISD code and
+(`humiq.people.genders`), nationality, partner type (option list `partner_types`: customer, background verification, vendor,
+system consultant, other — `humiq.partners.types`; HROne's "Recruiter" is not offered: recruitment is RMS), ISD code and
 mobile (E.164 through `PhoneNumbers`, as employees' phones), personal and official e-mail, vendor (`vendor_id`), sign-in
 (`user_id`, unique: one sign-in per partner) and status active / inactive. Written only by
 `App\Domain\Partners\Services\BusinessPartners::create(array, User)` / `update(BusinessPartner, array, User)`: the same rights and
 service-side validation; the code is typed (HROne's "Only a-z, A-Z, 0-9 and _", at most 32, unique per tenant without case) or,
-left blank, the next number of the code type `business_partner` (`peopleos.numbering.types`; BP00001 by default; Setup → Number
+left blank, the next number of the code type `business_partner` (`humiq.numbering.types`; BP00001 by default; Setup → Number
 series — a series for it may not use `-` or `/`: `NumberSeries::problemWith` honours the type's new `characters` rule, every
 other type unchanged); a vendor must be of the organisation and active (a link made earlier survives the vendor's inactivation);
 `user_id` is never taken from input; making a partner inactive disables their login in the same step.
@@ -6890,7 +6903,7 @@ operator permissions (still with `employee.view`). Setup → Workforce links the
 **Report (§23.8 #10, matrix 21 Workforce #3).** Dataset `partners` (`PartnersDataset`, category Administration; `partner.view` or
 `partner.manage`): code, name, type (and code), vendor and vendor code, e-mails, mobile, gender, nationality, date of birth
 (sensitive: `partner.manage`), sign-in (and code), roles, last sign-in, status (and code), added on. Library template
-`business_partners`. Not on `peopleos.analytics.unattended_datasets`.
+`business_partners`. Not on `humiq.analytics.unattended_datasets`.
 
 **Data, permissions.** Migrations `2027_01_21_200001_create_vendors_and_business_partners` (unique `vendors_tenant_code_unique`,
 `business_partners_tenant_code_unique`, `business_partners_user_unique`; foreign keys `business_partners_vendor_fk`,
@@ -6901,7 +6914,7 @@ exception — partners are people outside the workforce, never employees, never 
 employment data; a partner later hired becomes a Person through the hire like anyone else (an owner point under D-WO2).
 `DataInventory`: `business_partners` under identity
 (personal; the label names them), `vendors` under organisation (like organisation contacts). New permission keys `partner.view`,
-`partner.manage` (group `partner`; Tenant HR Admin template `partner.*`) → run `php artisan peopleos:sync-permissions` (existing
+`partner.manage` (group `partner`; Tenant HR Admin template `partner.*`) → run `php artisan humiq:sync-permissions` (existing
 tenants' HR Admin role receives them on the next role seeding, as every new template key). Policy
 `App\Domain\Partners\Policies\PartnerPolicy` for both models (no delete). Option lists `partner_types`, `vendor_kinds`. Code type
 `business_partner`. No setting, job, command or notification event; audit actions reused (CREATE, UPDATE, TEMPORARY_PASSWORD_ISSUED,
@@ -6934,7 +6947,7 @@ unchanged (an ordinary upload is still pending verification, supersedes earlier 
 
 **Sharing (domain).** `Documents\Services\DocumentShares`:
 - `start($actor, $data, $files, $confirmed)` (document.share): an active document type employees may see (CA-4 "Employee can
-  view"), a title (≤ 255), an optional message (≤ `peopleos.documents.share.message_max` = 1000), and the files — mode `sheet`
+  view"), a title (≤ 255), an optional message (≤ `humiq.documents.share.message_max` = 1000), and the files — mode `sheet`
   (a .zip plus a .csv sheet with the columns "Employee code" and "File name"; the template is `DocumentShares::template()`;
   header spellings such as `employee_code` / `file name` accepted) or `common` (one file for everyone chosen with the WO-2 /
   WO-16 selection `EmployeeSelection`: filters that must narrow, or "everyone" ticked, or pasted codes). Checked before anything
@@ -6986,7 +6999,7 @@ unchanged (an ordinary upload is still pending verification, supersedes earlier 
 on, published by, shared, failed, unpublished, status; filters document type, status, published by, unpublished, published-on
 range); header "Share documents" (`DocumentShareActions::share`, a step wizard: Document → Files → Who → Notify → Review; the Who
 step is the WO-16 "Who" fields for a common file, a note for a sheet; the review shows the count and the first ten employees),
-"Share letters" (letters made in PeopleOS: the Letters register's "Ready to issue" view, where "Generate & publish" publishes them
+"Share letters" (letters made in HumIQ: the Letters register's "Ready to issue" view, where "Generate & publish" publishes them
 — letter.issue), "Sheet template" (CSV) and "Published documents". The share's page: the details (type, files, outcome, who
 was told, message, unused files, why it stopped, unpublished), "Download errors", "Unpublish" (the whole share) and its rows
 (`ItemsRelationManager`: row, employee code, name, file, status, reason / unpublished by and why; "View", "Unpublish", bulk
@@ -7010,8 +7023,8 @@ documents (this month)".
 **Data, permissions, settings.** Migration `2027_01_20_200001_create_document_share_batches` (`document_share_batches`,
 `document_share_items`; long names explicit). `DataInventory`: both tables under `documents`, the batch's `source_path` /
 `sheet_path` as files and the prefix `tenants/{id}/document-shares`. New permission `document.share` (Documents; in the HR Manager
-template; Tenant HR Admin holds `document.*`) → `php artisan peopleos:sync-permissions`. No setting; technical limits
-`peopleos.documents.share.*`. Audit actions DOCUMENTS_SHARED, DOCUMENT_UNPUBLISHED. Policy `DocumentSharePolicy` (batches and
+template; Tenant HR Admin holds `document.*`) → `php artisan humiq:sync-permissions`. No setting; technical limits
+`humiq.documents.share.*`. Audit actions DOCUMENTS_SHARED, DOCUMENT_UNPUBLISHED. Policy `DocumentSharePolicy` (batches and
 items; nothing edited or deleted). `DocumentShareItem` is access-scoped by its employee (`ScopedByEmployee`; rows without an
 employee — codes nobody has — are seen with their share). `WorkforceBulkWizards::whoFields()` / `state()` made public for reuse.
 
@@ -7042,7 +7055,7 @@ existing changes behaviour; nobody holds the new right except the account owner 
 module, process (free text), kind (`ProductIdeaKind`: new feature = HROne's "We don't have this feature" / improvement),
 title, challenge, current workaround, ideal solution, impact (people affected, priority low / medium / high), attachments
 (paths on the documents disk), status (`ProductIdeaStatus`: submitted → under review → planned → in progress → released, or
-declined), Markedge's response, status changed at, submitted by / at. Modules are PeopleOS's own module list — the navigation
+declined), Markedge's response, status changed at, submitted by / at. Modules are HumIQ's own module list — the navigation
 groups of `ModuleCatalogue::SPACES`, grouped by space in `SPACE_ORDER`, plus "Something else / not sure" — so a new module
 appears in the list as soon as it has a navigation group.
 
@@ -7070,7 +7083,7 @@ ideas (reference, title, module, kind, status, Markedge's response, sent by / on
 the idea page (what was sent, status, response, files through `ParityFileController` type `product-idea` — signed, policy,
 audited), and "Suggest an improvement" (`CreateAction` → `PeopleCreateAction` wizard from the form's sections: What it is
 about → The challenge → The ideal solution → Impact and files → Review; the files' helper text says Markedge sees them and to
-leave out employees' personal data). Lifecycle desk (`WorkforceDesk`) section "Ideas for PeopleOS": Suggest an improvement
+leave out employees' personal data). Lifecycle desk (`WorkforceDesk`) section "Ideas for HumIQ": Suggest an improvement
 (only when the viewer may send ideas) and Product ideas.
 
 **Launcher.** `App\Filament\Resources\ProductIdeas\ProductIdeaResource` index with `?action=create`
@@ -7088,7 +7101,7 @@ pre-filled) → `ProductIdeas::changeStatus`.
 `service_desk` (exported and deleted with the organisation's data; files swept under the prefix `tenants/{id}/product-ideas`;
 like the other JSON attachment lists, the files themselves are not copied into the export package). Permission
 `product.feedback` (new group `product`) in the `account-owner` and `tenant-hr-admin` templates (→ `php artisan
-peopleos:sync-permissions`, which also tops up every tenant's Account Owner and Tenant HR Admin system roles with it). Notification event
+humiq:sync-permissions`, which also tops up every tenant's Account Owner and Tenant HR Admin system roles with it). Notification event
 `product.idea_status_changed` listed. No setting, no new audit action (`SUBMITTED`, `STATUS_CHANGE`, `ATTACHMENT_DOWNLOADED`).
 
 **Tests.** `tests/Feature/HroneParity/ProductIdeasTest.php`.
@@ -7100,7 +7113,7 @@ comments back and forth on an idea; the organisation withdrawing or editing an i
 ## TX-8a Carry forward leaves
 
 Matrix: `docs/hrone-parity/modules/24-time-office-operations.md` (package TX-8, carry-forward part: §24.6.6 #1–5, §24.1 #22,
-§24.8 #11), rows marked "→ built (TX-8a)". Every default reproduces the earlier behaviour: `peopleos:leave:accrue
+§24.8 #11), rows marked "→ built (TX-8a)". Every default reproduces the earlier behaviour: `humiq:leave:accrue
 --close-year` and the daily run's close of the previous year post the same entries with the same keys, notes, dates, audit
 events and leave events in the same order; the desk shows no reminder (`leave.carry_forward_alert_days` = 0); no migration, no
 new permission key, no new table. The bulk balance change, HR "Donate on behalf" and the encashment parts of TX-8 are other
@@ -7139,7 +7152,7 @@ or every type a policy carries); the "Pending actions" count linking the pending
 carried forward), WO-2 pasted codes, organisation (incl. location), status / type / joining, and "Leave policy"; search by code,
 name, e-mail, designation. Columns: employee code, employee name, policy name, leave type, no. of total leave, no. of leaves to
 be lapsed, no. of leaves to be carried forward, status (one line per type). "Carry forward" on the selected rows (disabled with a
-tooltip until the year has ended): a review with the typed count above `peopleos.bulk.confirm_over`; up to 25 employees post at
+tooltip until the year has ended): a review with the typed count above `humiq.bulk.confirm_over`; up to 25 employees post at
 once with a result above the table ("Leave carried forward successfully."), larger selections start the bulk run
 `leave_carry_forward.post` (`Experience\BulkOperations\CarryForwardLeaveOperation`, `bulk.run` too; each employee through
 `LeaveYearEnd::postFor`). "Download" gives the filtered preview as CSV. Opens for `leave.view` with `leave.carry_forward` (TX-2;
@@ -7181,7 +7194,7 @@ year, `VerifiedThresholds::rule('BONUS', null, month end)` — the version `Comp
 VERIFIED, checksum-intact and free of an open regulatory notice. A month without one names why (proposed and awaiting
 verification · active but draft / review · checksum changed · open notice · no version). Unless every month has one, the
 year shows **"Awaiting verification of the BONUS rule"** and `prepare`, the line changes, `submit` and `approve` all refuse —
-whatever `peopleos.payroll.enforce_verified_rules` says (a proposed version is never used for money). Today both shipped
+whatever `humiq.payroll.enforce_verified_rules` says (a proposed version is never used for money). Today both shipped
 BONUS versions are `proposed` (Payment of Bonus Act v1 to 20 Nov 2025, Code on Wages v2 from 21 Nov 2025), so every year
 waits; the rule data was not changed. Unprocessing (taking an approved bonus back out of its payroll month) stays open.
 
@@ -7212,7 +7225,7 @@ pay, ex gratia, included, status, pay month, who edited / sent / approved, paid 
   typed to two decimals that rounds to the rule's own rate stands for it (8.33 = 8⅓%, stored 0.083333 and read back as the
   rule's exact rate).
 - Pay-rate override (HROne "Pay rate", Edit): only where the rule's `calculation_ceiling_rule` is `max_with_minimum_wage` (the
-  ceiling is the applicable minimum wage when higher, which PeopleOS does not hold), never below the ceiling, with a reason
+  ceiling is the applicable minimum wage when higher, which HumIQ does not hold), never below the ceiling, with a reason
   (audited); a fixed ceiling refuses ("pay anything above the statutory bonus as ex gratia"). Null clears it.
 - Ex gratia: an amount HR enters with a reason, for any employee in the run, paid as its own earning classified `ex_gratia`
   (new classification label) and never counted as statutory bonus paid.
@@ -7228,7 +7241,7 @@ reason on every line's audit row. `unprocess` (payroll.calculate, reason): proce
 refused while an approved payroll carries the line; allowed while a draft / calculated / validated payroll carries it (the
 notice says to recalculate that payroll; if it is finalized first, it paid the bonus and the line is settled as paid).
 
-**Payroll input.** `Domain\Payroll\Inputs\BonusInput` (key `bonus`, tagged `peopleos.payroll_inputs` in
+**Payroll input.** `Domain\Payroll\Inputs\BonusInput` (key `bonus`, tagged `humiq.payroll_inputs` in
 `ParityServiceProvider`): processed lines of the employee whose pay month is the period's month or earlier, not carried by
 another open run (`PendingPayrollInputs`) → "Statutory bonus FY …" with the BONUS pay component's code and tax / PF / ESI /
 gross treatment (classification `bonus`) and "Ex gratia FY …" (`EXGRATIA`, classification `ex_gratia`). On
@@ -7257,8 +7270,8 @@ service checks again).
 **Data, permissions, settings, wiring.** Migration `2027_01_28_200001_create_bonus_runs` (`bonus_runs`, `bonus_run_lines`,
 classified under payroll in `DataInventory`). No new permission key. New setting `payroll.bonus.percent` (null). New
 classification label `ex_gratia`. Contract addition `PaidPayReader::finalEntries()`. Shared files touched: `BonusRegister`
-(uses `BonusBasis`), `PaidPay`, `PayrollDesk`, `ParityServiceProvider`, `DataInventory`, `config/peopleos.php`,
-`config/peopleos_setup.php`.
+(uses `BonusBasis`), `PaidPay`, `PayrollDesk`, `ParityServiceProvider`, `DataInventory`, `config/humiq.php`,
+`config/humiq_setup.php`.
 
 **Tests.** `tests/Feature/HroneParity/BonusProcessingTest.php` (refused while only a proposed version applies — the whole year,
 and FY 2025-26 month by month across both proposed versions — and with an active version under review although enforcement
@@ -7373,10 +7386,10 @@ classified under `engagement` in `DataInventory`, with the events folder among i
   date, status, mode, host, mandatory, the employee fields, answer, how invited, nominated by, answered on, sessions, sessions
   attended, attended; library templates "Event details" and "Event attendance (this financial year)".
 
-**Configuration.** Permission `engagement.events` (`config/peopleos.php`; HR Manager template; Tenant HR Admin through
-`engagement.*`) — run `php artisan peopleos:sync-permissions`. Option lists `event_types` and `event_sub_types`
-(`OptionLists::LISTS`, built-ins in `peopleos.engagement.event_types` / `event_sub_types`; organisations add, rename or hide
-them on Option lists). `peopleos.engagement.event_modes`, `event_max_sessions`. Feedback module `engage` and processes
+**Configuration.** Permission `engagement.events` (`config/humiq.php`; HR Manager template; Tenant HR Admin through
+`engagement.*`) — run `php artisan humiq:sync-permissions`. Option lists `event_types` and `event_sub_types`
+(`OptionLists::LISTS`, built-ins in `humiq.engagement.event_types` / `event_sub_types`; organisations add, rename or hide
+them on Option lists). `humiq.engagement.event_modes`, `event_max_sessions`. Feedback module `engage` and processes
 `event_pre` / `event_post` (read by engagement.events) — create templates of those processes on Feedback templates.
 Notification titles `event.published`, `event.nominated`, `event.cancelled` (in-app, built-in; not tenant notification-rule
 events, not webhooks). Policies `CompanyEventPolicy` (view: runs events, host, or invited once published) and
@@ -7434,7 +7447,7 @@ injection neutralised, `EXPORT` audited), `documentUrl` (30-minute signed `parit
 default false). The engagement domain reads payroll only through its contract `Engagement\Contracts\PledgePayroll` (open months
 per donor, the tenant's upcoming months, pledges a run being prepared carries), bound in `ParityServiceProvider` to
 `Payroll\Inputs\FundraiserPayrollMonths` (it reuses `ExpensePayrollMonths` and `PendingPayrollInputs`). The tagged input
-`Payroll\Inputs\FundraiserDeductionInput` (key `fundraiser_pledge`, tag `peopleos.payroll_inputs`): while the setting is on,
+`Payroll\Inputs\FundraiserDeductionInput` (key `fundraiser_pledge`, tag `humiq.payroll_inputs`): while the setting is on,
 each consented pledge of the employee for the period's month still pledged becomes its own deduction line `FUNDRAISER`
 ("Fundraiser: <name>", outside gross, no tax effect) at exactly the amount pledged; one another unfinalized run carries is left
 to it. `payroll.finalized` settles: the carried pledges (locked) become deducted with the run and time; if one was cancelled
@@ -7492,7 +7505,7 @@ a payment register over the existing returns.
   recorded — regular before supplementary, never a cancelled or revised one), state (PT / LWF), financial year, period month
   (for income tax the month the salaries were paid, as the TDS ledger counts it), alias, challan no. / TRRN / CRN / challan
   serial, acknowledgement no. / CRN / CIN, BSR code and nature of payment (income tax; the nature defaults to
-  `peopleos.compliance.formats.TDS_FORM_138.section_code`), paid on, payment mode (`peopleos.compliance.challan_payment_modes`),
+  `humiq.compliance.formats.TDS_FORM_138.section_code`), paid on, payment mode (`humiq.compliance.challan_payment_modes`),
   bank, branch, amount, interest, penalty, receipt (documents disk, `tenants/{id}/statutory-challans/`), notes, status
   `recorded` / `verified` / `cancelled`, recorded / verified / cancelled by and at, cancel reason. `active_key`
   (statute | legal entity | normalised number, null once cancelled; unique per tenant) stops the same challan being recorded
@@ -7556,7 +7569,7 @@ Launcher: `StatutoryChallansPage` `?action=recordPayment` (optional `actionArgum
 
 **Permissions and wiring.** No new key: `compliance.returns.view` (page, register), `compliance.returns.file` (record, verify,
 cancel, receipt; label updated), `compliance.returns.generate`, `compliance.returns.export`, `compliance.reports.generate`. Run
-`php artisan peopleos:sync-permissions` for the updated label. Policy: `StatutoryReturnPolicy` for both models
+`php artisan humiq:sync-permissions` for the updated label. Policy: `StatutoryReturnPolicy` for both models
 (`ParityServiceProvider`). `ParityFileController` type `statutory-challan`. Architecture test: the allocation model is listed
 with the tables audited on their parent.
 
@@ -7651,7 +7664,7 @@ $note, $payMonth = null)`; blank keeps what was asked); `requestEncashment()` ga
   becomes `unprocessed` once none of its encashments is approved or paid.
 - Leave stays free of payroll words: the payroll-facing parts (the input, the open-run reader) are in the Payroll domain.
 
-**Approval Center.** `Experience\Sources\LeaveEncashmentBatchApprovalSource` (tagged `peopleos.approval_sources`, kind
+**Approval Center.** `Experience\Sources\LeaveEncashmentBatchApprovalSource` (tagged `humiq.approval_sources`, kind
 `leave_encashment_batch` "Leave encashment batch" in Setup → Inbox actions): pending batches for leave.manage holders the
 service would let approve ("Encash Earned leave for 12 employee(s) · As per policy", impact, leave year, skipped count, link to
 the batch); approve / reject go to the service.
@@ -7682,14 +7695,14 @@ the batch); approve / reject go to the service.
   "Encash leaves" (`posPayEncashLeaves`). No `ExperienceNavigation::MODULE_AREA` entry: the resource's Payroll group puts it in
   the Pay area, whose landing is the Payroll desk (an area entry would add a rail area of its own).
 
-**Permissions, settings, wiring.** No new permission key (no `peopleos:sync-permissions` needed): batches and the on-behalf
+**Permissions, settings, wiring.** No new permission key (no `humiq:sync-permissions` needed): batches and the on-behalf
 request need `leave.manage` ("encash, apply on behalf"); the screen opens with `leave.view`; approving takes leave.manage plus
 the separation and scope checks above. Policy `Leave\Policies\LeaveEncashmentBatchPolicy` (view = leave.view, create / update
 = leave.manage, never delete). Setting `payroll.encashment.batch_approval` (true; Setup → Payroll). New job above; no new audit
 action or notification event. Shared files touched: `LeaveEncashment` (fillable, `requester()`, `batch()`), `LeaveAdjustments`
 (pay month on request and approval), `LeaveEncashmentInput`, `LeaveEncashmentResource`, `ListLeaveEncashments`,
 `LeaveEncashmentRequestType`, `PayrollDesk`, `PayrollRegisters::actionsMenu`, `ParityServiceProvider` (source tag, contract
-binding, policy), `DataInventory`, `config/peopleos.php`, `config/peopleos_setup.php`.
+binding, policy), `DataInventory`, `config/humiq.php`, `config/humiq_setup.php`.
 
 **Tests.** `tests/Feature/HroneParity/LeaveEncashmentBatchTest.php` (as per policy vs specified capped by the rule, pending
 requests kept back, refusals; one's own and leavers skipped, a line capped again at processing, the batch's pay month on the
@@ -7712,7 +7725,7 @@ run carries the encashment (open point — the batch unprocess already does).
 
 Matrix: `docs/hrone-parity/modules/25-payroll-operations.md` (package PO-17; §25.9.2 #1, #2, #5–#10; §25.14 #5; the Actions
 row §25.9 #10), rows marked "→ built (PO-17 …)". HROne's increment calculator (`incrementcalculator_655`,
-`app-increment-calculator` → `app-increment-step-one…four`, `app-increment-view-flyer`, `app-clone-flyer`) is PeopleOS's
+`app-increment-calculator` → `app-increment-step-one…four`, `app-increment-view-flyer`, `app-clone-flyer`) is HumIQ's
 compensation cycle, extended. Every default reproduces the earlier behaviour: a cycle created as before (the "New cycle"
 drawer, salary uploads, the API) has basis `ctc_percent`, no proration, no population filter, and its rating-label matrix is
 read exactly as before (same formula `round(CTC × (1 + % / 100), 2)`, same line reason, same snapshot checksum, same
@@ -7814,7 +7827,7 @@ access scope). Both `Auditable`, classified (`DataInventory` compensation; data 
 setting, no queued job. Notification titles for `compensation.cycle.shared` / `compensation.cycle.proposal`
 (`NotificationEventBridge`); not webhook events. Shared files touched: `CompensationCycles`, `CompensationCycle`,
 `CompensationChange`, `EmployeeSelection` (one helper public), `ExperienceNavigation`, `NotificationEventBridge`,
-`DataInventory`, `config/peopleos.php` (classification), `PayrollDesk`, `PayrollRegisters`, `CompensationCycleResource`,
+`DataInventory`, `config/humiq.php` (classification), `PayrollDesk`, `PayrollRegisters`, `CompensationCycleResource`,
 `LinesRelationManager`.
 
 **Tests.** `tests/Feature/HroneParity/IncrementCalculatorTest.php` (the grid by band and rating with its skips and HROne's

@@ -7,7 +7,7 @@ use App\Domain\Identity\Models\User;
 
 /**
  * A system of record that adds decisions to the Approval Center (HROne parity). Sources are tagged
- * `peopleos.approval_sources` in the container; the center lists their items next to its own, and
+ * `humiq.approval_sources` in the container; the center lists their items next to its own, and
  * ApprovalDecisions sends each decision back to the source whose `types()` include the item's type.
  * A source lists only what the user may decide and its domain services check again when deciding.
  */

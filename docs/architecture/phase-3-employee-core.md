@@ -38,7 +38,7 @@ Domains: `App\Domain\People`, `App\Domain\Employment`, `App\Domain\Lifecycle`.
 
 ## Lifecycle engine (§19–§20)
 
-`LifecycleState` enum; the allowed graph is `config('peopleos.lifecycle.transitions')` (platform
+`LifecycleState` enum; the allowed graph is `config('humiq.lifecycle.transitions')` (platform
 logic, not tenant configuration). `LifecycleEngine::transition()` validates the hop, stamps
 joining / confirmation / exit dates, appends `employee_lifecycle_transitions`, records the
 matching audit action (JOINED, CONFIRMED, EXIT_INITIATED, EXIT_COMPLETED, ALUMNI_CREATED),

@@ -63,7 +63,7 @@ beforeEach(function () {
     $this->hr = tenantUser($this->tenant, ['*']);
     $this->actingAs($this->hr);
     Filament::getPanel('admin')->boot();
-    Storage::fake((string) config('peopleos.documents.disk'));
+    Storage::fake((string) config('humiq.documents.disk'));
     $this->company = Company::factory()->create();
     $this->manager = wo4Hire('Mohan', 'Lal', '2025-01-01');
 });
@@ -118,7 +118,7 @@ it('keeps every default: no new task, no mail, the engine and the generic state 
         ->and($joiner->joining_date->toDateString())->toBe('2026-10-25')
         ->and($joiner->expected_joining_date)->toBeNull()
         ->and(NotificationDelivery::query()->where('event', ProfileCompletionMails::EVENT)->exists())->toBeFalse()
-        ->and(config('peopleos.notifications.events'))->not->toContain(ProfileCompletionMails::EVENT)
+        ->and(config('humiq.notifications.events'))->not->toContain(ProfileCompletionMails::EVENT)
         ->and(app(SettingsRepository::class)->get('employee.joining.day_task'))->toBeFalse()
         ->and(app(SettingsRepository::class)->get('employee.joining.profile_completion_mail'))->toBeFalse();
     $this->travelTo('2026-10-25 09:00:00');
@@ -354,7 +354,7 @@ it('downloads all documents of a joiner as a zip for the person who asked — on
     $this->travel(25)->hours();
     $this->actingAs($reader);
     $this->get(EmployeeDocumentDownloads::url($download))->assertForbidden();
-    Artisan::call('peopleos:onboarding:start-due', ['--tenant' => $this->tenant->id]);
+    Artisan::call('humiq:onboarding:start-due', ['--tenant' => $this->tenant->id]);
     expect($download->refresh()->status)->toBe('expired')->and($download->file_path)->toBeNull()->and(EmployeeDocumentDownload::query()->count())->toBe(1);
 });
 
@@ -389,7 +389,7 @@ it('sends the profile-completion mail by hand only: what is missing, to the pers
     app(Notifier::class)->deliver($delivery->refresh());
     Mail::assertSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->hasTo('asha.rao@example.test') && $mail->plainText && $mail->content()->markdown === null && $mail->content()->text === 'mail.notification-text');
 
-    // The organisation's template is used; it cannot carry a link to PeopleOS ({{ app.url }} renders nothing; a typed one is refused).
+    // The organisation's template is used; it cannot carry a link to HumIQ ({{ app.url }} renders nothing; a typed one is refused).
     NotificationTemplate::create(['key' => ProfileCompletionMails::TEMPLATE_KEY, 'name' => 'Profile completion', 'subject' => 'Hello {{ employee.first_name }}', 'body' => "Missing:\n{{ joiner.missing }}\nSign in: {{ app.url }}", 'status' => 'active']);
     $count = app(ProfileCompletionMails::class)->send($asha, $this->hr, ['address'], [], ['personal', 'work']);
     $latest = NotificationDelivery::query()->where('event', ProfileCompletionMails::EVENT)->latest('id')->first();

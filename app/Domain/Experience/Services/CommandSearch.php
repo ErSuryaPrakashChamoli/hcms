@@ -301,7 +301,7 @@ final class CommandSearch
             }
         } elseif (($me = $this->lenses->employee($user)) !== null && MyHr::canAccess()) {
             foreach (app(KnowledgeBase::class)->visibleTo($me, $q)->take(4) as $a) {
-                $rows[] = ['id' => 'article:'.$a->id, 'type' => 'knowledge', 'title' => $a->title, 'subtitle' => 'Policy · '.config('peopleos.kb.categories.'.$a->category, 'Knowledge'), 'icon' => 'heroicon-m-book-open',
+                $rows[] = ['id' => 'article:'.$a->id, 'type' => 'knowledge', 'title' => $a->title, 'subtitle' => 'Policy · '.config('humiq.kb.categories.'.$a->category, 'Knowledge'), 'icon' => 'heroicon-m-book-open',
                     'url' => MyHr::getUrl(['tab' => 'policies'])];
             }
         }

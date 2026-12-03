@@ -44,7 +44,7 @@ final class ExpenseRegisters
         'refused' => 'Cancellation refused (kept)',
     ];
 
-    /** Receipt checks the "Checks" filter offers (config peopleos.expense.receipt_flags labels them). */
+    /** Receipt checks the "Checks" filter offers (config humiq.expense.receipt_flags labels them). */
     public const CHECKS = ['over_limit', 'suspected_duplicate', 'same_invoice_number', 'distance_edited'];
 
     /** The report's payment status, as ExpenseReport::paymentStatus() words it. */
@@ -196,7 +196,7 @@ final class ExpenseRegisters
 
     public static function checkLabel(string $flag): string
     {
-        return (string) config("peopleos.expense.receipt_flags.{$flag}", $flag);
+        return (string) config("humiq.expense.receipt_flags.{$flag}", $flag);
     }
 
     /** "Checks": receipts carrying any of the chosen flags (over the limit, suspected duplicate, invoice claimed, distance edited). */

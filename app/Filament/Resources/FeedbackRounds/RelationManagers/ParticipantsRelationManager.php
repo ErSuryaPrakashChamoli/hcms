@@ -31,10 +31,10 @@ class ParticipantsRelationManager extends RelationManager
                 TextColumn::make('employee.employee_code')->label('Code'),
                 TextColumn::make('employee.person.full_name')->label('Employee'),
                 TextColumn::make('nominator')->label('Nominated by')->state(fn (FeedbackParticipant $record) => $record->nominatorUser?->name ?? ($record->nominatorRole ? 'Role: '.$record->nominatorRole->name : '—')),
-                TextColumn::make('nomination_status')->label('Nominations')->badge()->formatStateUsing(fn (string $state) => config("peopleos.performance.feedback_360.participant_statuses.{$state}", $state)),
+                TextColumn::make('nomination_status')->label('Nominations')->badge()->formatStateUsing(fn (string $state) => config("humiq.performance.feedback_360.participant_statuses.{$state}", $state)),
                 TextColumn::make('answered')->label('Answered / asked')->state(fn (FeedbackParticipant $record) => Feedback360Actions::statusText($record))->wrap(),
             ])
-            ->filters([SelectFilter::make('nomination_status')->label('Nominations')->options(config('peopleos.performance.feedback_360.participant_statuses'))])
+            ->filters([SelectFilter::make('nomination_status')->label('Nominations')->options(config('humiq.performance.feedback_360.participant_statuses'))])
             ->recordActions(Feedback360Actions::forParticipant());
     }
 }

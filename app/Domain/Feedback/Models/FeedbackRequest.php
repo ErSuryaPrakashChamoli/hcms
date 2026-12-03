@@ -91,6 +91,6 @@ class FeedbackRequest extends Model
 
     public function processLabel(): string
     {
-        return (string) config("peopleos.feedback.processes.{$this->process}.label", $this->process);
+        return (string) config("humiq.feedback.processes.{$this->process}.label", $this->process);
     }
 }

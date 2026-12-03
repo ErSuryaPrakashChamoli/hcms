@@ -50,7 +50,7 @@ require_once __DIR__.'/../Attendance/AttendanceTestHelpers.php';
 beforeEach(function () {
     $this->travelTo('2026-10-14 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['*']);
@@ -346,7 +346,7 @@ it('changes the selected employees\' days from the page and shows each result', 
 });
 
 it('runs large selections as a WO-1 bulk run with the typed count, each employee done or refused on their own', function () {
-    config(['peopleos.bulk.confirm_over' => 1]);
+    config(['humiq.bulk.confirm_over' => 1]);
     AttendanceRecord::create(['employee_id' => $this->asha->id, 'date' => '2026-10-12', 'status' => 'present', 'is_locked' => true, 'processed_at' => now()]);
 
     Livewire::test(AttendanceStatusChange::class)
@@ -372,7 +372,7 @@ it('runs large selections as a WO-1 bulk run with the typed count, each employee
         ->callTableBulkAction('changeStatus', [$this->asha, $this->ravi], data: ['from' => '2026-10-09', 'to' => '2026-10-09', 'mode' => 'whole', 'status' => 'present', 'reason' => 'Try', 'confirm_count' => '2'])
         ->assertNotified('Not started');
     expect(tx6Override($this->ravi, '2026-10-09'))->toBeNull();
-    config(['peopleos.bulk.confirm_over' => 25]);
+    config(['humiq.bulk.confirm_over' => 25]);
     Livewire::test(AttendanceStatusChange::class)
         ->callTableBulkAction('changeStatus', [$this->asha, $this->ravi], data: ['from' => '2026-10-09', 'to' => '2026-10-09', 'mode' => 'whole', 'status' => 'present', 'reason' => 'Present'])
         ->assertHasNoTableBulkActionErrors();
@@ -475,9 +475,9 @@ it('keeps a day set by half through reprocessing and new punches, and recalculat
 it('lists the page on the time office desk, the registers and the setup centre, with no new permission', function () {
     $labels = collect((new TimeOfficeDesk)->deskSections())->flatMap(fn (array $s) => array_column($s['items'], 'label'));
     expect($labels)->toContain('Change attendance status')
-        ->and(collect(config('peopleos_setup.modules.time_office.links') ?? [])->pluck('target')->all())->toContain(AttendanceStatusChange::class)
+        ->and(collect(config('humiq_setup.modules.time_office.links') ?? [])->pluck('target')->all())->toContain(AttendanceStatusChange::class)
         ->and(app(BulkOperations::class)->get(ChangeAttendanceStatusOperation::KEY)->permission())->toBe('attendance.override')
-        ->and(config('peopleos.permission_splits')['attendance.override'] ?? null)->toBe('attendance.manage');
+        ->and(config('humiq.permission_splits')['attendance.override'] ?? null)->toBe('attendance.manage');
     Livewire::test(ListAttendanceRecords::class)->assertActionVisible('changeStatus');
 });
 

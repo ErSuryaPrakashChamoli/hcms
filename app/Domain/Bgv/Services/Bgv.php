@@ -36,7 +36,7 @@ final class Bgv
             throw new RuntimeException('A verification case is already open for this employee.');
         }
 
-        $checkTypes = $checkTypes ?: config('peopleos.bgv.default_checks');
+        $checkTypes = $checkTypes ?: config('humiq.bgv.default_checks');
 
         return DB::transaction(function () use ($employee, $checkTypes, $provider, $consentDocument, $notes) {
             $case = new BgvCase([
@@ -61,7 +61,7 @@ final class Bgv
                 $case->update(['external_reference' => $reference, 'status' => 'in_progress']);
             }
 
-            $this->timeline->record($employee, 'bgv', 'Background verification initiated', now(), implode(', ', array_map(fn ($t) => config("peopleos.bgv.check_types.{$t}", $t), $checkTypes)), $case);
+            $this->timeline->record($employee, 'bgv', 'Background verification initiated', now(), implode(', ', array_map(fn ($t) => config("humiq.bgv.check_types.{$t}", $t), $checkTypes)), $case);
             $this->notifications->fire('bgv.initiated', $this->context->build($employee, ['bgv' => ['case' => $case->id, 'provider' => $provider]]), $case);
 
             return $case->refresh();
@@ -128,7 +128,7 @@ final class Bgv
 
     private function provider(string $key): BgvProvider
     {
-        $driver = config("peopleos.bgv.providers.{$key}.driver") ?? throw new RuntimeException("Unknown BGV provider [{$key}].");
+        $driver = config("humiq.bgv.providers.{$key}.driver") ?? throw new RuntimeException("Unknown BGV provider [{$key}].");
 
         return app($driver);
     }

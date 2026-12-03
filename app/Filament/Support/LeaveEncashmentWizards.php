@@ -132,8 +132,8 @@ final class LeaveEncashmentWizards
                         ->helperText('Blank: paid by the next payroll run after it is approved.'),
                     Textarea::make('reason')->label('Comments')->maxLength(255),
                     FileUpload::make('attachments')->label('Supporting file')->multiple()->maxFiles(LeaveAdjustments::MAX_FILES)
-                        ->disk(config('peopleos.documents.disk', 'local'))->directory(rtrim(LeaveAdjustments::UPLOAD_AREA, '/'))->visibility('private')
-                        ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('peopleos.documents.max_kb', 10240))
+                        ->disk(config('humiq.documents.disk', 'local'))->directory(rtrim(LeaveAdjustments::UPLOAD_AREA, '/'))->visibility('private')
+                        ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('humiq.documents.max_kb', 10240))
                         ->storeFileNamesIn('attachment_names')
                         ->required(fn (Get $get) => self::needsFile($employee($get), $get('leave_type_id')))
                         ->helperText(fn (Get $get) => self::needsFile($employee($get), $get('leave_type_id')) ? 'Required for this leave type.' : 'Optional.'),

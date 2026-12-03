@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 
 class PurgeRetention extends Command
 {
-    protected $signature = 'peopleos:retention:purge {--tenant=}';
+    protected $signature = 'humiq:retention:purge {--tenant=}';
 
     protected $description = 'Purge operational logs beyond each tenant\'s retention window (audit events are never purged)';
 

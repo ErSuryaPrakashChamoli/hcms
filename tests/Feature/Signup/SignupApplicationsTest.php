@@ -38,7 +38,7 @@ beforeEach(function () {
 });
 
 it('is off by default: nothing is accepted and nothing is stored', function () {
-    expect(config('peopleos.signup.enabled'))->toBeFalse();
+    expect(config('humiq.signup.enabled'))->toBeFalse();
 
     expect(fn () => signupStart())->toThrow(SignupRefused::class, 'Self-service registration is not open');
     expect(SignupApplication::query()->count())->toBe(0);
@@ -46,7 +46,7 @@ it('is off by default: nothing is accepted and nothing is stored', function () {
 });
 
 it('refuses safely, with an actionable message, while offers, prices or terms are not configured', function () {
-    config(['peopleos.signup.enabled' => true]);
+    config(['humiq.signup.enabled' => true]);
     expect(fn () => signupStart())->toThrow(SignupRefused::class, 'not offered');
 
     $setup = signupCatalogue(['offers' => 'core:30:AE']);
@@ -173,7 +173,7 @@ it('refuses details that break the plan limit, a changed terms version, a time z
 
 it('limits starts per network and per address without revealing the address limit', function () {
     signupCatalogue();
-    config(['peopleos.signup.limits.start_per_ip' => 2, 'peopleos.signup.limits.start_per_address' => 1]);
+    config(['humiq.signup.limits.start_per_ip' => 2, 'humiq.signup.limits.start_per_address' => 1]);
 
     signupStart(['email' => 'one@acme-signup.test'], '198.51.100.9');
     signupStart(['email' => 'one@acme-signup.test'], '198.51.100.10'); // address limit: silent, no second e-mail

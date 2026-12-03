@@ -13,7 +13,7 @@ use Illuminate\Routing\Router;
 use Throwable;
 
 /**
- * UX.19: may the signed-in person open this PeopleOS screen? Decided by the screen's own checks, the ones it runs when
+ * UX.19: may the signed-in person open this HumIQ screen? Decided by the screen's own checks, the ones it runs when
  * it is opened:
  * - a page's canAccess();
  * - for a resource page, the resource's access and, on a record page, the record check (view or edit) on the record

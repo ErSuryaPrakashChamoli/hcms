@@ -11,7 +11,7 @@ use UnitEnum;
 /**
  * Phase 14: production readiness for platform administrators. It covers configuration, runtime
  * health, audit chains, the statutory production gate and the evidence only operators can supply.
- * It never declares PeopleOS production-ready on its own.
+ * It never declares HumIQ production-ready on its own.
  */
 class PlatformReadinessPage extends Page
 {

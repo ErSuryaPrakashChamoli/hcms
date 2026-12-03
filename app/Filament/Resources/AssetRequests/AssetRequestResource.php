@@ -156,7 +156,7 @@ class AssetRequestResource extends Resource
                                 ->when($record->asset_subtype_id, fn ($q) => $q->where('asset_subtype_id', $record->asset_subtype_id))
                                 ->when($record->asset_model_id, fn ($q) => $q->where('asset_model_id', $record->asset_model_id))
                                 ->orderBy('asset_tag')->limit(200)->get()->mapWithKeys(fn (Asset $a) => [$a->id => $a->asset_tag.' · '.$a->name.($a->serial_number ? ' · '.$a->serial_number : '')])->all()),
-                        Select::make('condition')->label('Condition of the asset taken back')->options(config('peopleos.assets.conditions'))->default('good')->visible($record->kind !== 'new'),
+                        Select::make('condition')->label('Condition of the asset taken back')->options(config('humiq.assets.conditions'))->default('good')->visible($record->kind !== 'new'),
                         Textarea::make('note')->maxLength(255),
                     ])
                     ->action(fn (AssetRequest $record, array $data) => $run(fn () => $requests()->fulfil($record, filled($data['asset_id'] ?? null) ? Asset::query()->find($data['asset_id']) : null,

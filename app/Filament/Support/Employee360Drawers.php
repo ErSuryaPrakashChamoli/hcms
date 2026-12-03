@@ -112,7 +112,7 @@ final class Employee360Drawers
                     ->afterStateUpdated(fn (Set $set, ?string $state) => $set('category', ($chosen = $type($state)) ? $folders()->categoryOf($chosen) : null)),
                 DocumentUploadHint::make()->columnSpanFull(),
                 FileUpload::make('file')->required()->disk(StagedUpload::disk())->directory('tmp-uploads')->columnSpanFull()
-                    ->maxSize(config('peopleos.documents.max_kb'))->acceptedFileTypes(self::FILE_TYPES)->storeFileNamesIn('file_name'),
+                    ->maxSize(config('humiq.documents.max_kb'))->acceptedFileTypes(self::FILE_TYPES)->storeFileNamesIn('file_name'),
                 Hidden::make('file_name'),
                 TextInput::make('title')->maxLength(255)->placeholder('The document type name')->columnSpanFull()->visible($hr),
                 DatePicker::make('issued_on')->label('Issued on')->native(false),
@@ -151,7 +151,7 @@ final class Employee360Drawers
 
         return Action::make('letters360')->label('Letters')->icon(Heroicon::OutlinedEnvelopeOpen)
             ->modalHeading(fn () => 'Letters · '.$employee()->person?->display_name)
-            ->modalDescription('Every letter type. Generate one from a template, or upload a letter made outside PeopleOS against its type.')
+            ->modalDescription('Every letter type. Generate one from a template, or upload a letter made outside HumIQ against its type.')
             ->slideOver()->modalWidth(Width::TwoExtraLarge)
             ->modalSubmitAction(false)->modalCancelActionLabel('Close')
             ->visible(fn () => $folders()->maySeeLetters(auth()->user(), $employee()))
@@ -217,14 +217,14 @@ final class Employee360Drawers
             });
     }
 
-    /** Upload a letter made outside PeopleOS against its letter type (kept with the type's issued letters, Letters::documentType). */
+    /** Upload a letter made outside HumIQ against its letter type (kept with the type's issued letters, Letters::documentType). */
     public static function uploadLetter(Closure $employee): Action
     {
         $folders = fn (): Employee360Folders => app(Employee360Folders::class);
 
         return Action::make('upload360Letter')->label('Upload a letter')->icon(Heroicon::OutlinedArrowUpTray)
             ->modalHeading(fn (array $arguments) => filled($arguments['type'] ?? null) && ($label = $folders()->letterTypes()[$arguments['type']] ?? null) ? "Upload {$label}" : 'Upload a letter')
-            ->modalDescription('For a letter made outside PeopleOS, such as a signed copy. It is filed with the person\'s documents under the letter type, pending verification.')
+            ->modalDescription('For a letter made outside HumIQ, such as a signed copy. It is filed with the person\'s documents under the letter type, pending verification.')
             ->modalSubmitActionLabel('Upload')->modalWidth(Width::TwoExtraLarge)
             ->visible(fn () => $folders()->uploadsLetters(auth()->user(), $employee()))
             ->fillForm(fn (array $arguments) => ['type' => array_key_exists($arguments['type'] ?? '', $folders()->letterTypes()) ? $arguments['type'] : null])
@@ -232,7 +232,7 @@ final class Employee360Drawers
                 Select::make('type')->label('Letter type')->required()->searchable()->options(fn () => $folders()->letterTypes()),
                 TextInput::make('title')->maxLength(255)->placeholder('The letter type, e.g. Offer letter'),
                 FileUpload::make('file')->required()->disk(StagedUpload::disk())->directory('tmp-uploads')->columnSpanFull()
-                    ->maxSize(config('peopleos.documents.max_kb'))->acceptedFileTypes(self::FILE_TYPES)->storeFileNamesIn('file_name'),
+                    ->maxSize(config('humiq.documents.max_kb'))->acceptedFileTypes(self::FILE_TYPES)->storeFileNamesIn('file_name'),
                 Hidden::make('file_name'),
                 DatePicker::make('issued_on')->label('Letter date')->native(false)->maxDate(now()),
                 AuditReasonField::make(),

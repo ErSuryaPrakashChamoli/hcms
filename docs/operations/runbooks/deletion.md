@@ -2,7 +2,7 @@
 
 Audience: two platform operators (a maker and a checker). Page: **Platform → Offboarding → Deletion**.
 
-> Deletion is **off** in every environment (`PEOPLEOS_TENANT_DELETION_ENABLED=false`). Turning it on for production is
+> Deletion is **off** in every environment (`HUMIQ_TENANT_DELETION_ENABLED=false`). Turning it on for production is
 > an owner decision, taken only after the SaaS.9 validation gate. Never turn it on for the showcase or a development copy.
 
 ## Preconditions (the page lists any that fail)
@@ -37,7 +37,7 @@ Any two **different** platform operators: one plans, the other approves.
 - **A tenant user** can never plan, approve, cancel, reject or retry, or record an external copy. **No API route**
   reaches any of these.
 - **One operator alone** cannot shorten the cooling-off: it is set by the environment
-  (`PEOPLEOS_DELETION_COOLING_OFF_DAYS`, default 14), not on the page.
+  (`HUMIQ_DELETION_COOLING_OFF_DAYS`, default 14), not on the page.
 - **A hold** can only be released by two operators.
 
 A dedicated "deletion approver" role is a D-15 option for later (the SaaS.10 control plane). It is not configured, and
@@ -55,14 +55,14 @@ the existing two-operator rule applies.
 - At the end the certificate is issued. **Certificate** downloads the signed JSON.
 - **Export packages:** any package files still stored for the tenant are removed, because they copy the deleted data.
   The export records, checksums and manifests stay.
-- **The certificate's claims:** it states its scope (PeopleOS's database and file storage), lists
+- **The certificate's claims:** it states its scope (HumIQ's database and file storage), lists
   `external_copies_outstanding`, and says `complete_including_external_copies`. That is true only when every external
   copy is `CONFIRMED`. Never describe a tenant as completely deleted while it is false.
-- **Final:** no customer data remains in PeopleOS. The tenant becomes `deleted` and the case `completed`.
+- **Final:** no customer data remains in HumIQ. The tenant becomes `deleted` and the case `completed`.
 - **Partial:** some categories are still retained. The tenant stays `closed`. Plan again when retention ends.
 
 ## 4. External dependencies (after the run)
-For each listed dependency, choose **Record** on its step and enter what was done outside PeopleOS. The dependencies
+For each listed dependency, choose **Record** on its step and enter what was done outside HumIQ. The dependencies
 are:
 - database backups;
 - file storage backups and replicas;

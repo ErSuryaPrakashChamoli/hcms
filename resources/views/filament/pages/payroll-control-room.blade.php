@@ -4,7 +4,11 @@
          as one line each — opened in place for its people and CSV — and what is clear or cannot be checked as chips). --}}
     @php
         $readiness = $this->getReadiness();
+        $statutory = $this->statutoryNotice();
     @endphp
+    @if ($statutory)
+        <x-pos.step-banner :tone="$statutory['tone']" :title="$statutory['title']" :sub="$statutory['sub']" data-statutory-notice />
+    @endif
     <div class="pos-step">
         <dl class="pos-step-stats">
             <div class="pos-step-stat" data-tone="{{ $readiness['no_salary'] > 0 ? 'warning' : 'clear' }}"><dt>Employees without a salary</dt><dd>{{ $readiness['no_salary'] }}</dd></div>
@@ -16,7 +20,7 @@
         <div class="pos-step-company-grid">
             @foreach ($this->getCompanies() as $row)
                 @php
-                    $statusLabel = $row['status'] === 'not_started' ? 'Not started' : config('peopleos.payroll.run_statuses.'.$row['status'], $row['status']);
+                    $statusLabel = $row['status'] === 'not_started' ? 'Not started' : config('humiq.payroll.run_statuses.'.$row['status'], $row['status']);
                     $statusTone = match ($row['status']) { 'not_started' => 'na', 'draft' => 'idle', 'finalized', 'paid' => 'clear', default => 'pending' };
                 @endphp
                 <x-filament::section :heading="$row['company']->name" :description="'Payroll for ' . $row['period_label'] . ' · ' . $row['period_dates']">

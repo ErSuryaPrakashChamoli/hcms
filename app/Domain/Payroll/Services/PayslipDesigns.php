@@ -258,7 +258,7 @@ final class PayslipDesigns
     {
         $settings ??= $this->settings();
         $custom = $settings['custom'] ?? throw new RuntimeException('No Word payslip layout is uploaded.');
-        $disk = Storage::disk($custom['disk'] ?? config('peopleos.documents.disk'));
+        $disk = Storage::disk($custom['disk'] ?? config('humiq.documents.disk'));
         if (! $disk->exists((string) $custom['path'])) {
             throw new RuntimeException('The Word payslip layout is missing. Upload it again on Payroll → Payslip designs.');
         }
@@ -288,7 +288,7 @@ final class PayslipDesigns
         if ($unknown !== []) {
             throw new RuntimeException('The Word file uses variables a payslip does not have: '.implode(', ', array_map(fn ($v) => '{{ '.$v.' }}', $unknown)).'. See the list of payslip variables.');
         }
-        $disk = config('peopleos.documents.disk');
+        $disk = config('humiq.documents.disk');
         $path = 'tenants/'.app(TenantContext::class)->id().'/payroll/payslip-layouts/'.Str::ulid().'.docx';
         Storage::disk($disk)->put($path, (string) file_get_contents($localPath));
 
@@ -451,7 +451,7 @@ final class PayslipDesigns
         if ($company === null || blank($company->logo_path)) {
             return null;
         }
-        $disk = Storage::disk(config('peopleos.documents.disk'));
+        $disk = Storage::disk(config('humiq.documents.disk'));
         try {
             if (! $disk->exists($company->logo_path) || $disk->size($company->logo_path) > 600 * 1024) {
                 return null;

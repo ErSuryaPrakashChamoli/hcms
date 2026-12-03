@@ -40,7 +40,7 @@ use ZipArchive;
  *
  * - Needs `document.bulk_upload`. A zip or folder is named "employee code_First Last name" (or "code_First name"): the
  *   code, matched exactly, finds the employee within the person's access, and the name must be that employee's name in
- *   PeopleOS (owner, 2026-11-27: both must match), or none of its files is uploaded.
+ *   HumIQ (owner, 2026-11-27: both must match), or none of its files is uploaded.
  * - check() reads the zips' directories (nothing is extracted to a path taken from a zip), writes one item per file —
  *   ready, waiting for a type, skipped (already on file, or the same file twice) or blocked with the reason — and keeps
  *   the zips on the documents disk under the tenant's document-uploads folder. Nothing reaches an employee yet.
@@ -98,7 +98,7 @@ final class DocumentBulkUploads
 
     public static function limit(string $key, int $default): int
     {
-        return max(1, (int) config("peopleos.documents.bulk_upload.{$key}", $default));
+        return max(1, (int) config("humiq.documents.bulk_upload.{$key}", $default));
     }
 
     public static function directory(int $batchId): string
@@ -134,7 +134,7 @@ final class DocumentBulkUploads
         $this->discardStale();
 
         $items = ScreenAccess::as($actor, fn () => $this->scan($zips, $options));
-        $disk = (string) config('peopleos.documents.disk');
+        $disk = (string) config('humiq.documents.disk');
         $stored = [];
         try {
             return DB::transaction(function () use ($actor, $zips, $options, $items, $disk, &$stored) {
@@ -390,7 +390,7 @@ final class DocumentBulkUploads
     /** The organisation's active document types and the file names each is recognised by (the naming guide). */
     public function namesGuideCsv(): string
     {
-        $categories = (array) config('peopleos.documents.categories', []);
+        $categories = (array) config('humiq.documents.categories', []);
         $rows = [['Document type', 'Code', 'Category', 'Has an expiry date', 'File names it is recognised by (any case, spaces, - or _)']];
         foreach (DocumentType::query()->where('status', 'active')->orderBy('category')->orderBy('name')->get() as $type) {
             $names = array_values(array_unique([...array_keys(DocumentNameMatcher::ownPhrases($type)), ...array_map(fn (string $a) => implode(' ', DocumentNameMatcher::tokens($a)), DocumentNameMatcher::aliasesOf($type))]));
@@ -414,12 +414,12 @@ final class DocumentBulkUploads
             'EMP001_Asha Rao' => ['Aadhaar card.pdf', 'PAN card.pdf', '10th marksheet.pdf', '12th marksheet.pdf', 'Graduation degree.pdf', 'Passport valid till 2031-03-31.pdf'],
             'EMP002_Ravi Kumar' => ['Aadhar front.pdf', 'Aadhar back.pdf', 'Pan.pdf', 'Experience letter.pdf', 'Relieving letter.pdf', 'Cancelled cheque.pdf', 'Photo.pdf'],
         ];
-        $outer = (string) tempnam(sys_get_temp_dir(), 'peopleos-doc-sample-');
+        $outer = (string) tempnam(sys_get_temp_dir(), 'humiq-doc-sample-');
         $zip = new ZipArchive;
         $zip->open($outer, ZipArchive::CREATE | ZipArchive::OVERWRITE);
         $inners = [];
         foreach ($employees as $folder => $files) {
-            $inners[] = $inner = (string) tempnam(sys_get_temp_dir(), 'peopleos-doc-sample-');
+            $inners[] = $inner = (string) tempnam(sys_get_temp_dir(), 'humiq-doc-sample-');
             $employeeZip = new ZipArchive;
             $employeeZip->open($inner, ZipArchive::CREATE | ZipArchive::OVERWRITE);
             foreach ($files as $file) {
@@ -601,11 +601,11 @@ final class DocumentBulkUploads
         /** @var Employee|null $employee */
         $employee = $person['employee'];
         $extension = strtolower(pathinfo($entry['name'], PATHINFO_EXTENSION));
-        $allowed = (array) config('peopleos.documents.mimes', []);
-        $max = 1024 * (int) config('peopleos.documents.max_kb', 10240);
+        $allowed = (array) config('humiq.documents.mimes', []);
+        $max = 1024 * (int) config('humiq.documents.max_kb', 10240);
         $fileProblem = match (true) {
             $entry['nested'] => 'A zip inside an employee\'s zip is not opened: put its files in the employee\'s zip itself.',
-            ! in_array($extension, $allowed, true) => 'PeopleOS keeps '.implode(', ', $allowed).' files; this one is not one of them.',
+            ! in_array($extension, $allowed, true) => 'HumIQ keeps '.implode(', ', $allowed).' files; this one is not one of them.',
             $entry['size'] <= 0 => 'The file is empty.',
             $entry['size'] > $max => 'The file is larger than '.self::mb($max).'.',
             default => null,
@@ -763,7 +763,7 @@ final class DocumentBulkUploads
                 ! $found => "No employee with the code “{$best}” in your access.",
                 $employee->lifecycle_state === LifecycleState::NotJoined => "{$employee->employee_code} never joined: documents are not added to them.",
                 ! self::hasName($name) => "“{$label}” has the code but not the name. Name it {$expected}.",
-                ! self::nameMatches($name, $employee) => "“{$name}” is not the name of {$employee->employee_code}, who is ".self::fullName($employee)." in PeopleOS. The code and the name must both match: name it {$expected}.",
+                ! self::nameMatches($name, $employee) => "“{$name}” is not the name of {$employee->employee_code}, who is ".self::fullName($employee)." in HumIQ. The code and the name must both match: name it {$expected}.",
                 default => null,
             };
             $out[$label] = ['employee' => $reason === null ? $employee : null, 'found' => $found, 'code' => (string) $employee->employee_code, 'name' => $name !== '' ? $name : null, 'flag' => null, 'reason' => $reason];
@@ -804,7 +804,7 @@ final class DocumentBulkUploads
     }
 
     /**
-     * Whether the name after the code is the employee's name in PeopleOS (owner, 2026-11-27: "must match the emp id and
+     * Whether the name after the code is the employee's name in HumIQ (owner, 2026-11-27: "must match the emp id and
      * name"; "if there is no last name pick the first name only … match it with emp code strictly"): the first name alone,
      * or first and last name, with the middle name or without it, or the preferred name alone or with the last name. The
      * code before it is matched exactly, so the first name only is enough. Case, accents, spaces, underscores, hyphens
@@ -849,7 +849,7 @@ final class DocumentBulkUploads
         return $last !== '' ? "{$code}_{$first}_{$last} or {$code}_{$first}" : "{$code}_{$first}";
     }
 
-    /** The employee's first, middle and last name as PeopleOS has them. */
+    /** The employee's first, middle and last name as HumIQ has them. */
     private static function fullName(Employee $employee): string
     {
         $person = $employee->person;
@@ -930,7 +930,7 @@ final class DocumentBulkUploads
      */
     private function withZip(DocumentUploadBatch $batch, ?array $source, ?int $container, callable $work): void
     {
-        $diskName = (string) ($batch->source_disk ?: config('peopleos.documents.disk'));
+        $diskName = (string) ($batch->source_disk ?: config('humiq.documents.disk'));
         $path = $source['path'] ?? null;
         if (! is_string($path) || $path === '' || ! Storage::disk($diskName)->exists($path)) {
             $work(null, 'The zip is no longer available.');
@@ -988,7 +988,7 @@ final class DocumentBulkUploads
         if ($type === null) {
             return $fail('The document type is no longer active.');
         }
-        $max = 1024 * (int) config('peopleos.documents.max_kb', 10240);
+        $max = 1024 * (int) config('humiq.documents.max_kb', 10240);
         $tmp = $this->extract($zip, (int) $item->entry_index, $max);
         if ($tmp === null) {
             return $fail('The file could not be read from the zip, or is larger than '.self::mb($max).'.');
@@ -1090,7 +1090,7 @@ final class DocumentBulkUploads
 
     private function removeSources(DocumentUploadBatch $batch): void
     {
-        $disk = Storage::disk($batch->source_disk ?: (string) config('peopleos.documents.disk'));
+        $disk = Storage::disk($batch->source_disk ?: (string) config('humiq.documents.disk'));
         $sources = (array) ($batch->sources ?? []);
         foreach ($sources as $i => $source) {
             if (filled($source['path'] ?? null)) {
@@ -1109,7 +1109,7 @@ final class DocumentBulkUploads
         if (is_string($local) && is_file($local)) {
             return [$local, false];
         }
-        $tmp = (string) tempnam(sys_get_temp_dir(), 'peopleos-doc-upload-');
+        $tmp = (string) tempnam(sys_get_temp_dir(), 'humiq-doc-upload-');
         $in = $disk->readStream($path) ?: throw new RuntimeException('The zip is no longer available.');
         $out = fopen($tmp, 'wb');
         stream_copy_to_stream($in, $out);
@@ -1129,7 +1129,7 @@ final class DocumentBulkUploads
         if (! is_resource($in)) {
             return null;
         }
-        $tmp = (string) tempnam(sys_get_temp_dir(), 'peopleos-doc-upload-');
+        $tmp = (string) tempnam(sys_get_temp_dir(), 'humiq-doc-upload-');
         $out = fopen($tmp, 'wb');
         $copied = stream_copy_to_stream($in, $out, $maxBytes + 1);
         fclose($out);

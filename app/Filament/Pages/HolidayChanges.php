@@ -14,6 +14,7 @@ use App\Domain\Experience\BulkOperations\ChangeHolidayOperation;
 use App\Domain\Experience\Services\BulkOperations;
 use App\Domain\Experience\Services\BulkRuns;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\EmploymentType;
@@ -55,7 +56,7 @@ use UnitEnum;
  * wizard in HROne's order: Preference (assign, remove or replace holiday, and the holiday to remove or replace) →
  * Employees (pasted codes, search, organisation, status, type) → Holiday (restricted or not, name and date — typed, or
  * picked from a holiday calendar or the holiday library; the back-dating note) → Review (reason, typed count). Up to
- * `peopleos.bulk.confirm_over` employees change at once through EmployeeHolidayChanges::apply and the page lists each one
+ * `humiq.bulk.confirm_over` employees change at once through EmployeeHolidayChanges::apply and the page lists each one
  * done or refused; larger selections run as a WO-1 bulk run (bulk.run). `?action=changeHoliday` opens the wizard.
  * attendance.view with attendance.holiday_change (attendance.manage also grants it) — or, with the team option on, a
  * manager for the people who report to them.
@@ -460,7 +461,7 @@ class HolidayChanges extends RegisterTablePage
 
         return app(BulkOperations::class)->allows(auth()->user(), ChangeHolidayOperation::KEY)
             ? 'More than '.BulkRuns::confirmOver().' employees: it runs as a bulk run in the background (People → Bulk runs lists each employee).'
-            : 'More than '.BulkRuns::confirmOver().' employees need the bulk run right (bulk.run): choose fewer employees.';
+            : 'More than '.BulkRuns::confirmOver().(' employees need the bulk run right ('.PermissionName::phrase('bulk.run').'): choose fewer employees.');
     }
 
     /**
@@ -539,7 +540,7 @@ class HolidayChanges extends RegisterTablePage
             ->orderBy('date')->orderBy('id')->limit(1000)->get()
             ->groupBy(fn (Holiday $h) => (string) $h->calendar?->name)
             ->map(fn ($holidays) => $holidays->mapWithKeys(fn (Holiday $h) => [$h->id => $h->date->format('D, d M Y').' · '.$h->name
-                .' ('.config("peopleos.attendance.holiday_types.{$h->type}", ucfirst((string) $h->type)).')'])->all())
+                .' ('.config("humiq.attendance.holiday_types.{$h->type}", ucfirst((string) $h->type)).')'])->all())
             ->all();
     }
 

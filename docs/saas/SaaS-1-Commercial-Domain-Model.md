@@ -12,7 +12,7 @@ This is the target data model for the commercial layer. For each entity it recor
 
 It also records which entities from the starting hypothesis are **not** needed, and why.
 
-## 1. Modelling rules (inherited from PeopleOS, not new)
+## 1. Modelling rules (inherited from HumIQ, not new)
 
 | Rule | Source | Commercial consequence |
 |---|---|---|
@@ -80,7 +80,7 @@ The **entitlement snapshot** is read on hot paths. It is cached by tenant and ve
 | Columns | `capability` (catalogue key, Entitlement doc §3), `type` (module, feature, limit), `value_bool`, `value_int` (null = unlimited for limits), `limit_mode` (hard, soft), `trial_value_int` / `trial_value_bool` (nullable: the trial override) |
 | Immutable | Always |
 
-**Not required: `products`.** PeopleOS is a single product. A products table would have one row. If Markedge sells a second product, add it then; plans gain a nullable `product_id`. Recorded in Gap Analysis §8.
+**Not required: `products`.** HumIQ is a single product. A products table would have one row. If Markedge sells a second product, add it then; plans gain a nullable `product_id`. Recorded in Gap Analysis §8.
 
 ## 4. Billing account and tax identity (platform-owned, tenant-keyed)
 

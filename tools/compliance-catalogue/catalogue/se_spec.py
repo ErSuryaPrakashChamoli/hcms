@@ -76,10 +76,10 @@ st('WB', 'West Bengal', 'West Bengal Shops and Establishments Act, 1963 and Rule
     ('se_overtime', 'OT', 'Register of overtime', 'Form U', 'r.40', 'secondary')],
    note='No annual return found under the Act.', summary_registers='Forms W employees, I hours, M pay, J leave, U overtime, X appointment letter', summary_returns='None found')
 st('KL', 'Kerala', 'Kerala Shops and Commercial Establishments Act, 1960 and Rules, 1961',
-   checklist=[('se_registers', 'Registers of employment, wages, attendance, leave and overtime', 'Form letters not confirmed (Form F combined register and Form G leave register reported)', 'Act s.30', 'register', None, None, 'kept current; the particulars are in the PeopleOS employee register, muster roll and wage register', 'unverified')],
+   checklist=[('se_registers', 'Registers of employment, wages, attendance, leave and overtime', 'Form letters not confirmed (Form F combined register and Form G leave register reported)', 'Act s.30', 'register', None, None, 'kept current; the particulars are in the HumIQ employee register, muster roll and wage register', 'unverified')],
    note='The return under r.12A was omitted in 2022; registration renews automatically on fee payment (LCAS).', summary_registers='Employment, wages, attendance, leave, overtime (forms not confirmed)', summary_returns='None (r.12A omitted 2022)')
 st('RJ', 'Rajasthan', 'Rajasthan Shops and Commercial Establishments Act, 1958 and Rules, 1959',
-   checklist=[('se_registers', 'Register of employment, hours of work and overtime', 'Forms 11, 12 and 14 (reported)', 'Rajasthan S&CE Rules, 1959 r.22', 'register', None, None, 'kept current; the particulars are in the PeopleOS employee register and muster roll', 'unverified')],
+   checklist=[('se_registers', 'Register of employment, hours of work and overtime', 'Forms 11, 12 and 14 (reported)', 'Rajasthan S&CE Rules, 1959 r.22', 'register', None, None, 'kept current; the particulars are in the HumIQ employee register and muster roll', 'unverified')],
    note='Establishments with up to 10 workers are exempt from registration (19 Aug 2025). No annual return found.', summary_registers='Forms 11, 12, 14 (not confirmed)', summary_returns='None found')
 st('MP', 'Madhya Pradesh', 'Madhya Pradesh Shops and Establishments Act, 1958 and Rules, 1959',
    [('se_register', 'CMW', 'Register of employees (attendance, wages, overtime, fines and deductions)', 'Form N', 'r.20(1)', 'official'),
@@ -99,7 +99,7 @@ st('BR', 'Bihar', 'No shops and establishments Act in force (repealed by Bihar A
 st('CG', 'Chhattisgarh', 'Chhattisgarh Shops and Establishments (Regulation of Employment and Conditions of Service) Act, 2017 and Rules, 2021',
    [],
    [('se_annual_return', 'Annual return (shops and establishments)', 'Form-14', 'Chhattisgarh S&E Rules, 2021', {'months_after': 2, 'day': 14}, 'online within 45 days of the calendar year (14 February)', 'secondary')],
-   [('se_registers', 'Registers under the Chhattisgarh Shops and Establishments Rules', 'Form numbers not confirmed', 'Chhattisgarh S&E Rules, 2021', 'register', None, None, 'the particulars are in the PeopleOS employee register, muster roll and wage register', 'unverified')],
+   [('se_registers', 'Registers under the Chhattisgarh Shops and Establishments Rules', 'Form numbers not confirmed', 'Chhattisgarh S&E Rules, 2021', 'register', None, None, 'the particulars are in the HumIQ employee register, muster roll and wage register', 'unverified')],
    min_emp=20, note='From 8 Jul 2026 the Act applies to establishments with 20 or more workers.', summary_registers='As prescribed (forms not confirmed)', summary_returns='Form-14 annual return by 14 February')
 st('GA', 'Goa', 'Goa Shops and Establishments Act, 1973 and Goa, Daman and Diu Rules, 1975',
    [('se_employment', 'MR', 'Register of employment', 'Form XX (Form XXI where hours are uniform)', 'r.31', 'official'),
@@ -164,7 +164,7 @@ st('TR', 'Tripura', 'Tripura Shops and Establishments Act, 1970 and Rules, 1970'
     ('se_employees', 'ER', 'Register of employees', 'Form U', 'r.44', 'secondary')],
    min_emp=20, note='From 6 Nov 2025 (Tripura Act 11 of 2025) the Act applies to establishments with 20 or more persons; registration under s.16 was deleted from 24 May 2021. No return found.', summary_registers='Forms I hours, J leave, K pay, S overtime, U employees, V appointment letter', summary_returns='None found')
 st('UK', 'Uttarakhand', 'Uttarakhand Shops and Establishments (Regulation of Employment and Conditions of Service) Act, 2017',
-   checklist=[('se_registers', 'Registers and annual return under the Uttarakhand Shops and Establishments Act', 'Not yet prescribed (no rules found)', 'Act s.18–19', 'register', None, None, 'records may be kept electronically; the particulars are in the PeopleOS registers', 'unverified')],
+   checklist=[('se_registers', 'Registers and annual return under the Uttarakhand Shops and Establishments Act', 'Not yet prescribed (no rules found)', 'Act s.18–19', 'register', None, None, 'records may be kept electronically; the particulars are in the HumIQ registers', 'unverified')],
    min_emp=20, note='From 17 Apr 2026 the Act applies to establishments with 20 or more workers.', summary_registers='As prescribed (rules not found)', summary_returns='Annual return (form not prescribed)')
 st('AR', 'Arunachal Pradesh', 'No shops and establishments Act found', note='Use the OSH Code registers (Arunachal Pradesh OSH Rules, 2022). Confirm with the state labour department.', summary_registers='None found', summary_returns='None found')
 st('PY', 'Puducherry', 'Puducherry Shops and Establishments Act, 1964 and Rules, 1964',

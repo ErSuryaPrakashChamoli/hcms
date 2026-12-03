@@ -27,7 +27,7 @@ require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 
 beforeEach(function () {
     Storage::fake('local');
-    config(['peopleos.offboarding.deletion_enabled' => true]);
+    config(['humiq.offboarding.deletion_enabled' => true]);
     [$this->maker, $this->checker] = exitOperators();
     $this->deletions = app(TenantDeletions::class);
     $this->tenant = provisionTenant('Guarded Co');

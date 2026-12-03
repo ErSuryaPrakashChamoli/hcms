@@ -49,13 +49,13 @@ final class SignupCatalogue
     /** D10-1: whether public registration is switched on in this environment. */
     public function enabled(): bool
     {
-        return (bool) config('peopleos.signup.enabled', false);
+        return (bool) config('humiq.signup.enabled', false);
     }
 
     public function assertEnabled(): void
     {
         if (! $this->enabled()) {
-            throw new SignupRefused(self::DISABLED, 'Self-service registration is not open. Contact Markedge to set up PeopleOS for your organisation.');
+            throw new SignupRefused(self::DISABLED, 'Self-service registration is not open. Contact Markedge to set up HumIQ for your organisation.');
         }
     }
 
@@ -141,7 +141,7 @@ final class SignupCatalogue
         $terms = $this->terms($day);
         $privacy = $this->privacyNotice($day);
         if ($terms === null || $privacy === null) {
-            throw new SignupRefused(self::TERMS_NOT_CONFIGURED, 'Registration cannot be completed at the moment. Contact Markedge to set up PeopleOS for your organisation.');
+            throw new SignupRefused(self::TERMS_NOT_CONFIGURED, 'Registration cannot be completed at the moment. Contact Markedge to set up HumIQ for your organisation.');
         }
 
         return ['terms' => $terms, 'privacy' => $privacy];
@@ -156,7 +156,7 @@ final class SignupCatalogue
     {
         $day ??= $this->today();
         $offers = $this->offers($day);
-        $rows = [['item' => 'Public registration switch', 'state' => $this->enabled() ? 'on' : 'off', 'detail' => $this->enabled() ? 'PEOPLEOS_PUBLIC_SIGNUP_ENABLED is on in this environment' : 'Off (D10-1): the signup pages show a notice and refuse every action']];
+        $rows = [['item' => 'Public registration switch', 'state' => $this->enabled() ? 'on' : 'off', 'detail' => $this->enabled() ? 'HUMIQ_PUBLIC_SIGNUP_ENABLED is on in this environment' : 'Off (D10-1): the signup pages show a notice and refuse every action']];
         $rows[] = ['item' => 'Offers (signup.offers)', 'state' => $offers === [] ? 'missing' : 'configured', 'detail' => ConfigurationKey::SignupOffers->describe($offers)];
         foreach ($offers as $offer) {
             foreach ($offer['countries'] as $country) {
@@ -195,7 +195,7 @@ final class SignupCatalogue
         $markets = BillingMarket::query()->where('status', 'active')->orderBy('id')->get()
             ->filter(fn (BillingMarket $m) => in_array($country, array_map('strtoupper', (array) $m->countries), true))->values();
         if ($markets->isEmpty()) {
-            throw new SignupRefused(self::MARKET_NOT_CONFIGURED, 'PeopleOS is not yet sold in your country. Contact Markedge.');
+            throw new SignupRefused(self::MARKET_NOT_CONFIGURED, 'HumIQ is not yet sold in your country. Contact Markedge.');
         }
         $priced = $markets->map(fn (BillingMarket $m) => ['market' => $m, 'prices' => $this->prices($version, $m, $day)])->filter(fn (array $row) => $row['prices'] !== [])->values();
         if ($priced->isEmpty()) {

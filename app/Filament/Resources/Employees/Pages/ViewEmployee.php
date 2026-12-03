@@ -73,6 +73,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\View\View;
 use InvalidArgumentException;
@@ -128,7 +129,7 @@ class ViewEmployee extends PeopleViewRecord
         return view('filament.employees.header', ['employee' => $record, 'actions' => $this->getCachedHeaderActions(), 'workspace' => $this->workspace, 'views' => $this->views()]);
     }
 
-    /** UX.15: PeopleOS Intelligence for this person (contextual, sourced, gated by the AI policy). */
+    /** UX.15: HumIQ Intelligence for this person (contextual, sourced, gated by the AI policy). */
     #[Computed]
     public function intelligence(): ?array
     {
@@ -355,7 +356,7 @@ class ViewEmployee extends PeopleViewRecord
                 SignInActions::invite(fn () => $this->getRecord()),
                 ...SignInActions::forUser(fn () => $this->getRecord()->user),
                 SignInActions::openUser(fn () => $this->getRecord()->user),
-            ])->label('Sign-in')->icon(Heroicon::OutlinedKey)->button()->color('gray'),
+            ])->label('Sign-in')->icon(Heroicon::OutlinedKey)->button()->color('gray')->dropdownWidth(Width::ExtraSmall),
             ActionGroup::make([
                 EditAction::make()->label('Edit profile'),
                 // Phase 14: every audited change to this employee's records (employee, person and linked rows), in Change Intelligence.
@@ -430,7 +431,7 @@ class ViewEmployee extends PeopleViewRecord
     {
         return Action::make('sendEmail')->label('Send e-mail')->icon(Heroicon::OutlinedEnvelope)
             ->visible(fn () => auth()->user()?->hasPermission('employee.message') ?? false)
-            ->modalDescription('Sent from PeopleOS to the employee\'s e-mail and listed on the delivery log. The audit trail keeps the subject, not the message.')
+            ->modalDescription('Sent from HumIQ to the employee\'s e-mail and listed on the delivery log. The audit trail keeps the subject, not the message.')
             ->fillForm(['to' => ['work']])
             ->schema([
                 TextInput::make('subject')->required()->maxLength(200),
@@ -604,10 +605,10 @@ class ViewEmployee extends PeopleViewRecord
             ->icon(Heroicon::OutlinedShieldCheck)
             ->authorize(fn () => auth()->user()->can('bgv.manage'))
             ->visible(fn (Employee $record) => $record->bgvCases()->whereIn('status', ['initiated', 'in_progress'])->doesntExist())
-            ->fillForm(['checks' => config('peopleos.bgv.default_checks'), 'provider' => 'manual'])
+            ->fillForm(['checks' => config('humiq.bgv.default_checks'), 'provider' => 'manual'])
             ->schema([
-                Select::make('provider')->options(collect(config('peopleos.bgv.providers'))->map(fn ($p) => $p['label'])->all())->required(),
-                CheckboxList::make('checks')->options(config('peopleos.bgv.check_types'))->columns(2)->required(),
+                Select::make('provider')->options(collect(config('humiq.bgv.providers'))->map(fn ($p) => $p['label'])->all())->required(),
+                CheckboxList::make('checks')->options(config('humiq.bgv.check_types'))->columns(2)->required(),
                 Toggle::make('consent')->label('The employee has given written consent')->required()->accepted(),
                 Select::make('consent_document_id')->label('Consent document')->options(fn (Employee $record) => $record->documents()->pluck('title', 'id')->all())->placeholder('Optional'),
                 Textarea::make('notes')->maxLength(1000),

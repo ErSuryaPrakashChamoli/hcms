@@ -87,11 +87,11 @@ it('keeps every date range forwards, thresholds without overlaps, and nothing ve
 
 it('resolves every builder and state, and holds no rule data', function () {
     $data = require database_path('data/compliance/reports/in.php');
-    expect(array_keys($data['states']))->toEqualCanonicalizing(array_keys(config('peopleos.compliance.states')));
+    expect(array_keys($data['states']))->toEqualCanonicalizing(array_keys(config('humiq.compliance.states')));
 
     foreach (catalogueRows() as $key => $row) {
         if (isset($row['builder'])) {
-            expect(is_subclass_of((string) config("peopleos.compliance.report_builders.{$row['builder']}"), ReportBuilder::class))->toBeTrue("{$key}: builder {$row['builder']}");
+            expect(is_subclass_of((string) config("humiq.compliance.report_builders.{$row['builder']}"), ReportBuilder::class))->toBeTrue("{$key}: builder {$row['builder']}");
         }
         // Rates, ceilings and rule status belong to versioned compliance rules, activated only by RuleVerifications.
         expect(array_intersect(array_keys($row), ['parameters', 'rate', 'rates', 'ceiling', 'slabs', 'status']))->toBe([], $key);

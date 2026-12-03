@@ -193,6 +193,6 @@ class CompensationChange extends Model
 
     public function typeLabel(): string
     {
-        return config("peopleos.compensation.change_types.{$this->change_type}", ucfirst(str_replace('_', ' ', (string) $this->change_type)));
+        return config("humiq.compensation.change_types.{$this->change_type}", ucfirst(str_replace('_', ' ', (string) $this->change_type)));
     }
 }

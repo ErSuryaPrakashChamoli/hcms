@@ -31,7 +31,7 @@ Phase 14 record.
 
 - Versioning on the bucket. A deleted or overwritten object stays recoverable for the retention window.
 - Object lock (governance mode) on `tenants/*/grievances/*`, letters, certificates and `compliance-evidence/*`.
-- PeopleOS stores SHA-256 fingerprints for documents, certificates, announcement attachments and grievance evidence. After a restore, a file that does not match is refused on download (409). A partial or tampered restore is therefore visible, never silent.
+- HumIQ stores SHA-256 fingerprints for documents, certificates, announcement attachments and grievance evidence. After a restore, a file that does not match is refused on download (409). A partial or tampered restore is therefore visible, never silent.
 
 ## 4. Encryption keys
 
@@ -46,15 +46,15 @@ Phase 14 record.
 3. Verify the dump's SHA-256, restore it, then replay binary logs to the chosen point in time.
 4. Restore object storage to the same point (bucket versions or snapshot).
 5. Restore secrets: the `APP_KEY` of that period, database, mail, storage and AI credentials.
-6. Deploy the application release that matches the schema. Run `php artisan migrate --force` (additive migrations only) and `php artisan peopleos:sync-permissions`.
+6. Deploy the application release that matches the schema. Run `php artisan migrate --force` (additive migrations only) and `php artisan humiq:sync-permissions`.
 7. `php artisan config:cache route:cache view:cache event:cache`.
 8. Verify (§9). Then start workers and cron, and `php artisan up`.
 
 ## 6. Application restoration
 
-- **Boot check:** `php artisan migrate:status` shows every migration ran; `php artisan peopleos:config:validate` shows 0 errors.
+- **Boot check:** `php artisan migrate:status` shows every migration ran; `php artisan humiq:config:validate` shows 0 errors.
 - **Readiness:** `/health/ready` returns 200 with database, cache, storage, configuration and locks `ok`.
-- **Audit:** `php artisan peopleos:audit:verify` passes for every chain.
+- **Audit:** `php artisan humiq:audit:verify` passes for every chain.
 
 ## 7. Redis, queue and scheduler
 
@@ -67,7 +67,7 @@ Phase 14 record.
 
 ## 8. Webhooks, integrations and audit
 
-- **Outbound webhooks:** deliveries created after the restore point are lost. Consumers dedupe on `X-PeopleOS-Delivery`. Dead letters can be replayed (audited) from the Integration Hub.
+- **Outbound webhooks:** deliveries created after the restore point are lost. Consumers dedupe on `X-HumIQ-Delivery`. Dead letters can be replayed (audited) from the Integration Hub.
 - **Inbound events (including signed BGV callbacks):** events received after the restore point are lost. Ask each source system to resend from that time. Idempotency keys make resending safe (same key ⇒ once; same key with a different body ⇒ 409).
 - **Audit preservation:** audit rows are append-only and hash-chained. A restore keeps the chain intact up to the restore point (verified in §10). **Never** "repair" a chain by editing rows; record the incident and the restore point as a new audited event.
 
@@ -79,13 +79,13 @@ Phase 14 record.
 | 2 | Schema | Compare `information_schema` tables / columns / indexes / FKs / checks with the source | identical |
 | 3 | Row counts | Per-table counts against the last known report | consistent with the restore point |
 | 4 | Migrations | `php artisan migrate:status` | all ran |
-| 5 | Configuration | `php artisan peopleos:config:validate` | 0 errors |
-| 6 | Audit chains | `php artisan peopleos:audit:verify` | every chain verified |
+| 5 | Configuration | `php artisan humiq:config:validate` | 0 errors |
+| 6 | Audit chains | `php artisan humiq:audit:verify` | every chain verified |
 | 7 | Tenants | Tenant / user / employee counts per tenant | consistent |
 | 8 | Employee 360 smoke | An HR user opens one employee's 360 | every permitted section renders |
 | 9 | Storage references | Every `employee_documents.path` exists on its disk; sample fingerprints match | 0 missing |
 | 10 | Cache / queue / locks | `/health/ready` | `ok` |
-| 11 | Statutory gate | `php artisan peopleos:readiness` | unchanged (BLOCKED until verified) |
+| 11 | Statutory gate | `php artisan humiq:readiness` | unchanged (BLOCKED until verified) |
 | 12 | Smoke test | `docs/production/smoke-test-checklist.md` | pass |
 
 ## 10. Local rehearsal (executed 3 October 2026; NOT target DR)

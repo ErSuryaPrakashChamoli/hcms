@@ -64,7 +64,7 @@ it('accepts vendor results through the signed callback API', function () {
         $ts = (string) now()->getTimestamp();
 
         return $this->call('POST', '/api/v1/bgv/cases/VENDOR-9/checks', [], [], [], ['HTTP_X_API_KEY' => $key['plaintext'], 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json',
-            'HTTP_X_PEOPLEOS_TIMESTAMP' => $ts, 'HTTP_X_PEOPLEOS_SIGNATURE' => Signature::sign($secret, $ts, $body)], $body);
+            'HTTP_X_HUMIQ_TIMESTAMP' => $ts, 'HTTP_X_HUMIQ_SIGNATURE' => Signature::sign($secret, $ts, $body)], $body);
     };
 
     $post(['checks' => [['type' => 'identity', 'status' => 'clear'], ['type' => 'address', 'status' => 'failed', 'notes' => 'Not found']]])

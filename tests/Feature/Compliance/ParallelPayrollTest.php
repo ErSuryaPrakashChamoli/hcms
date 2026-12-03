@@ -3,6 +3,7 @@
 use App\Domain\Compliance\Models\ParallelPayrollLine;
 use App\Domain\Compliance\Services\ParallelPayroll;
 use App\Domain\Compliance\Services\Returns\EpfReturns;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Services\PayrollRuns;
 use Illuminate\Support\Facades\Storage;
@@ -28,7 +29,7 @@ beforeEach(function () {
     $this->reviewer = tenantUser($this->tenant, ['compliance.parallel.manage']);
     $this->parallel = app(ParallelPayroll::class);
 
-    // Reference values equal to PeopleOS unless adjusted.
+    // Reference values equal to HumIQ unless adjusted.
     $this->reference = function (array $adjust = [], array $drop = [], bool $withReturn = true) {
         $rows = ['level,employee_code,scope,component,amount'];
         foreach (PayrollEntry::query()->with(['lines', 'employee'])->where('payroll_run_id', $this->run->id)->get() as $entry) {
@@ -51,7 +52,7 @@ beforeEach(function () {
 it('imports reference values only for a finalized run, with the expected file shape', function () {
     $draft = app(PayrollRuns::class)->open($this->company, 2026, 10, tenantUser($this->tenant, ['payroll.*']));
     expect(fn () => $this->parallel->import($draft, $this->importer, ($this->reference)(), 'Legacy payroll'))->toThrow(RuntimeException::class, 'finalized');
-    expect(fn () => $this->parallel->import($this->run, tenantUser($this->tenant, ['payroll.*']), ($this->reference)(), 'Legacy payroll'))->toThrow(RuntimeException::class, 'compliance.parallel.manage');
+    expect(fn () => $this->parallel->import($this->run, tenantUser($this->tenant, ['payroll.*']), ($this->reference)(), 'Legacy payroll'))->toThrow(RuntimeException::class, PermissionName::of('compliance.parallel.manage'));
     expect(fn () => $this->parallel->import($this->run, $this->importer, "a,b\n1,2\n", 'Legacy payroll'))->toThrow(RuntimeException::class, 'header');
 
     $first = $this->parallel->import($this->run, $this->importer, ($this->reference)(), 'Legacy payroll', 'September reference');
@@ -62,7 +63,7 @@ it('imports reference values only for a finalized run, with the expected file sh
 it('reconciles when every employee, component and return total matches', function () {
     $parallel = $this->parallel->compare($this->parallel->import($this->run, $this->importer, ($this->reference)(), 'Legacy payroll'), $this->importer);
 
-    expect($parallel->summary['difference'] + $parallel->summary['missing_reference'] + $parallel->summary['missing_peopleos'])->toBe(0)
+    expect($parallel->summary['difference'] + $parallel->summary['missing_reference'] + $parallel->summary['missing_humiq'])->toBe(0)
         ->and($parallel->summary['employees'])->toBe(2)
         ->and($parallel->summary['return_totals'])->toBe(1);
     expect(fn () => $this->parallel->reconcile($parallel, $this->importer))->toThrow(RuntimeException::class, 'imported the reference');
@@ -86,7 +87,7 @@ it('does not accept matching totals when individual employees differ', function 
     expect(fn () => $this->parallel->review($differences->first(), $this->importer, 'x', 'y'))->toThrow(RuntimeException::class, 'imported the reference');
     expect(fn () => $this->parallel->review($differences->first(), $this->reviewer, 'Reference includes arrears', ''))->toThrow(RuntimeException::class, 'reason and its resolution');
     foreach ($differences as $line) {
-        $this->parallel->review($line, $this->reviewer, 'Legacy system moved 100 between employees in error', 'Legacy corrected; PeopleOS value confirmed');
+        $this->parallel->review($line, $this->reviewer, 'Legacy system moved 100 between employees in error', 'Legacy corrected; HumIQ value confirmed');
     }
     expect($this->parallel->reconcile($parallel->fresh(), $this->reviewer)->status)->toBe('reconciled');
 });
@@ -97,7 +98,7 @@ it('reports values missing on either side and requires a statutory return total'
     $parallel = $this->parallel->compare($this->parallel->import($this->run, $this->importer, $csv, 'Legacy payroll'), $this->importer);
 
     expect(ParallelPayrollLine::query()->where('parallel_payroll_run_id', $parallel->id)->where('status', 'missing_reference')->pluck('component')->all())->toContain('TDS')
-        ->and(ParallelPayrollLine::query()->where('parallel_payroll_run_id', $parallel->id)->where('status', 'missing_peopleos')->value('component'))->toBe('BONUS');
+        ->and(ParallelPayrollLine::query()->where('parallel_payroll_run_id', $parallel->id)->where('status', 'missing_humiq')->value('component'))->toBe('BONUS');
 
     ParallelPayrollLine::query()->where('parallel_payroll_run_id', $parallel->id)->whereIn('status', ParallelPayrollLine::OPEN)->get()
         ->each(fn ($line) => $this->parallel->review($line, $this->reviewer, 'Explained', 'Resolved'));

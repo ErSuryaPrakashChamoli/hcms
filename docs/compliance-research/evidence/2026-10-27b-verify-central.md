@@ -503,7 +503,7 @@ the signed byte ranges matches. That is the same test the register applied.
   - No separate employer filing is needed. The half-yearly return is system-generated from monthly contribution
     filings made within 15 days of the following month. Late monthly payment past the 42-day window affects its
     generation.
-  - PeopleOS should produce a half-yearly contribution summary as an internal report, not as a filing obligation.
+  - HumIQ should produce a half-yearly contribution summary as an internal report, not as a filing obligation.
   - New side finding: ESIC lists an "annual return in Form 01-A by 31st January". Whether it is still required
     under the Code is NOT CONFIRMED.
 - **Unresolved:**

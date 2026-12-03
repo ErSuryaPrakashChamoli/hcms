@@ -18,7 +18,7 @@ Roles:
   - queue workers and the scheduler running there only.
 - [ ] **Neutralised outbound traffic.** Mail goes to a sink (`MAIL_MAILER=log` or a capture service). Webhooks,
   integrations and payment providers point to blackholes. Razorpay stays in test mode, never live.
-- [ ] **Deletion enabled in that environment only.** Set `PEOPLEOS_TENANT_DELETION_ENABLED=true`, and record the
+- [ ] **Deletion enabled in that environment only.** Set `HUMIQ_TENANT_DELETION_ENABLED=true`, and record the
   environment's hostname in the evidence. Production keeps it `false`.
 - [ ] **A clearly identifiable test tenant.** Choose one tenant to rehearse on (or a copy of one, renamed
   "REHEARSAL – …"). Record its id and slug.
@@ -33,11 +33,11 @@ Roles:
    - the backup timestamp;
    - the restore start and end (measured RTO);
    - the data-loss window (RPO).
-3. Run `php artisan peopleos:audit:verify` and `php artisan peopleos:readiness --json`, and keep both outputs.
+3. Run `php artisan humiq:audit:verify` and `php artisan humiq:readiness --json`, and keep both outputs.
 4. **SaaS.12:**
-   - Point `PEOPLEOS_DELETION_REGISTER_DISK` at a **rehearsal** register, never the production one: a production register
+   - Point `HUMIQ_DELETION_REGISTER_DISK` at a **rehearsal** register, never the production one: a production register
      on a copy that shares its `APP_KEY` would contain the copy's tenants.
-   - Run `php artisan peopleos:deletions:reconcile` and keep the output.
+   - Run `php artisan humiq:deletions:reconcile` and keep the output.
 
 ## 2. Credentials and secrets
 
@@ -84,7 +84,7 @@ These are compared in step 17.
 1. The maker plans. Keep the plan JSON and its fingerprint.
 2. Show that the maker cannot approve. The checker approves.
 3. Show that nothing runs before the cooling-off ends: run the tick and the worker, and the deletion stays approved. For
-   the rehearsal you may set `PEOPLEOS_DELETION_COOLING_OFF_DAYS=0` **only in that environment**, and record that you
+   the rehearsal you may set `HUMIQ_DELETION_COOLING_OFF_DAYS=0` **only in that environment**, and record that you
    did.
 4. Show that a hold placed after the approval stops the run at its next batch (optional repeat of the MySQL race 4
    scenario).
@@ -116,7 +116,7 @@ If it fails, retry, and record the resumption.
    (`deletion-register/<reference>.json`, the same SHA-256).
 2. **Restore drill (SaaS.12):**
    - restore the step 1 backup again into a second isolated schema;
-   - run `peopleos:deletions:reconcile --contain`;
+   - run `humiq:deletions:reconcile --contain`;
    - confirm that the rehearsed tenant is reported as restored past its deletion and is suspended, and that nothing was deleted;
    - re-apply it through the ordinary workflow and confirm RE-APPLIED.
 3. Check that the certificate lists:

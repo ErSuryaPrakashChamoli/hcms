@@ -67,7 +67,7 @@ class EmployeeController extends Controller
         $data = $request->validate([
             'person.id' => ['nullable', 'integer'],
             'person.first_name' => ['required_without:person.id', 'string', 'max:255'], 'person.middle_name' => ['nullable', 'string', 'max:255'], 'person.last_name' => ['nullable', 'string', 'max:255'],
-            'person.preferred_name' => ['nullable', 'string', 'max:255'], 'person.date_of_birth' => ['nullable', 'date'], 'person.gender' => ['nullable', Rule::in(array_keys(config('peopleos.people.genders', [])))],
+            'person.preferred_name' => ['nullable', 'string', 'max:255'], 'person.date_of_birth' => ['nullable', 'date'], 'person.gender' => ['nullable', Rule::in(array_keys(config('humiq.people.genders', [])))],
             'person.nationality' => ['nullable', 'string', 'max:64'], 'person.personal_email' => ['nullable', 'email', 'max:255'], 'person.personal_phone' => ['nullable', 'string', 'max:32'],
             'person.allow_duplicate' => ['nullable', 'boolean'],
             'employee.joining_date' => ['required', 'date'], 'employee.probation_end_date' => ['nullable', 'date'], 'employee.employee_code' => ['nullable', 'string', 'max:32', 'alpha_dash'],

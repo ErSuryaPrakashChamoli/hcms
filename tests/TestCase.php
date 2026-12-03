@@ -67,6 +67,6 @@ abstract class TestCase extends BaseTestCase
         }
         Storage::forgetDisk($isolated);
         // The working folders of jobs and downloads (App\Support\Storage\ScratchSpace) too.
-        $this->app['config']->set('peopleos.storage.scratch_path', self::$diskRoot.'/scratch');
+        $this->app['config']->set('humiq.storage.scratch_path', self::$diskRoot.'/scratch');
     }
 }

@@ -38,7 +38,7 @@ function signupCatalogue(array $options = []): array
     if (array_key_exists('review', $options) ? $options['review'] !== null : true) {
         signupPolicy(ConfigurationKey::SignupReview, $options['review'] ?? 'flagged', $operator, $checker);
     }
-    config(['peopleos.signup.enabled' => $options['enabled'] ?? true]);
+    config(['humiq.signup.enabled' => $options['enabled'] ?? true]);
 
     return ['operator' => $operator, 'checker' => $checker, 'version' => $version, 'market' => $market];
 }

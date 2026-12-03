@@ -51,7 +51,7 @@ final class ReportContext
     {
         $code = ReportCatalogue::canonicalState($code ?? $this->state ?? $this->establishment?->state);
 
-        return $code === null ? '' : (string) (app(ReportCatalogue::class)->states()[$code] ?? config("peopleos.compliance.states.{$code}") ?? $code);
+        return $code === null ? '' : (string) (app(ReportCatalogue::class)->states()[$code] ?? config("humiq.compliance.states.{$code}") ?? $code);
     }
 
     /**
@@ -76,7 +76,7 @@ final class ReportContext
         }
 
         if ($registrationType !== null && ($number = $this->data->registrationNumber($this, $registrationType)) !== null) {
-            $rows[] = [(string) config("peopleos.compliance.registration_types.{$registrationType}.label", $registrationType), $this->identifier($number)];
+            $rows[] = [(string) config("humiq.compliance.registration_types.{$registrationType}.label", $registrationType), $this->identifier($number)];
         }
 
         $rows[] = ['Period', $this->period->label()];
@@ -89,7 +89,7 @@ final class ReportContext
         if ($this->resolved->configurationRequired !== null) {
             $rows[] = ['Configuration required', $this->resolved->configurationRequired];
         }
-        $rows[] = ['Generated', now()->format('d-m-Y H:i').' by PeopleOS'.($this->user ? ' for '.$this->user->name : '')];
+        $rows[] = ['Generated', now()->format('d-m-Y H:i').' by HumIQ'.($this->user ? ' for '.$this->user->name : '')];
 
         return $rows;
     }

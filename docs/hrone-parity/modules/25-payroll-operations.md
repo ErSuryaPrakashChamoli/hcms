@@ -1,4 +1,4 @@
-# HROne vs PeopleOS — 25 Payroll operations (HR Desk → Payroll), field by field
+# HROne vs HumIQ — 25 Payroll operations (HR Desk → Payroll), field by field
 
 Prepared 2026-10-29, analysis only (no code, no tests, no HROne access). Recruitment is out of scope (separate RMS):
 such rows are N-A. Package prefix: **PO-**. No personal data is copied: employee names, codes, amounts and counts
@@ -59,7 +59,7 @@ seen on screenshots or in API bodies are left out (counters are described, not q
   `app-letter-generation-detail`; actions `app-increment-calculator`, `app-increment-step-one…four`,
   `app-increment-view-flyer`, `app-process-bonus*`, `app-non-processed-bonus`, `app-processed-bonus`, `app-bonus-*`.
 - Page text and screenshots under the session scratchpad `hrone/deep/<id>/` for the ids above (structure only).
-- PeopleOS, checked in code: domains `Payroll` (`PayrollRuns`, `PayrollCalculator`, `PayrollComputation`,
+- HumIQ, checked in code: domains `Payroll` (`PayrollRuns`, `PayrollCalculator`, `PayrollComputation`,
   `PayrollReconciliation`, `Payslips`, `BankFile`, `BankFileLayouts`, `PaymentModes`, `SalaryHolds`, `VariablePay`,
   `VariablePayPlans`, `PayCycle`, `PaidPay`, `StructureFormulas`, `FormulaEngine`; inputs `AttendanceArrearInput`,
   `LeaveEncashmentInput`, `LoanDisbursementInput`, `LoanRecoveryInput`, `VariablePayInput`, `ReimbursementClaimInput`,
@@ -81,9 +81,9 @@ seen on screenshots or in API bodies are left out (counters are described, not q
   `TdsInvestments`, `TaxIncomeEntries`, `StatutoryOverrides`, `PfOptions`, `EpfReturns`, `EsiReturns`,
   `ProfessionalTaxReturns`, `LwfReturns`, `TdsReturns`, `TdsCertificates`, `EmployeePaymentModes`,
   `CompanyBankAccounts`, `BankFileLayouts`, `ExitCases` (+ `SettlementRelationManager`), `Letters`, `LetterTemplates`;
-  `Employees/RelationManagers/{CompensationRelationManager, CompensationChangesRelationManager}`; `config/peopleos.php`
+  `Employees/RelationManagers/{CompensationRelationManager, CompensationChangesRelationManager}`; `config/humiq.php`
   (payroll permissions `payroll.view / manage / calculate / approve / finalize / payslip / request / override`,
-  compensation and compliance permissions, payroll settings), `config/peopleos_setup.php`; docs
+  compensation and compliance permissions, payroll settings), `config/humiq_setup.php`; docs
   `docs/architecture/hrone-parity.md` (HP-2, HP-3, PS-1 … PS-3, BP-2, BP-9, BP-13 / CA-5, EX-E),
   `docs/hrone-parity/setup/00-build-status.md`, `HROne-Gap-Register.md` (PY-01 … PY-33).
 
@@ -139,13 +139,13 @@ run). Every proposal is additive with defaults reproducing today's behaviour.
 
 ---
 
-## 0. PeopleOS building blocks this matrix relies on
+## 0. HumIQ building blocks this matrix relies on
 
 | Building block | Where | Relevance |
 |---|---|---|
 | Payroll run pipeline: one run per company and pay period (`payroll_periods`, pay cycle from `PayCycle`); draft → calculated → validated → approved (by someone other than the preparer) → finalized (attendance locked, period closed, payslips generated) → paid; an approved run may return to draft (reason); finalized runs are never reopened; recalculation replaces the run's entries (audited with what they were); the engine version and every statutory rule version used are recorded and must be VERIFIED at finalize; compensation fingerprints must still match | `PayrollRuns`, `PayrollRunResource`, `PayrollActions::forRun` (Calculate / Recalculate, Validate, Approve, Finalize & generate payslips, Bank file, Mark as paid, Set payment date, Reopen) | HROne Run payroll (salary dashboard) |
 | Payroll control room: per company the current pay month (cycle-aware), run status, headcount, employees without salary, statutory profile present; readiness counts (no salary, no primary bank, no PAN, active rules); runs table; links to Pay cycle and Compliance control room; unverified-rule banner | `Pages/PayrollControlRoom` | HROne salary dashboard header and warnings |
-| Calculation: eligibility window (joining / exit) → salary segments (every approved compensation in force in the period, so a mid-month revision is prorated) → attendance LOP / proration → earnings per segment → approved adjustments → payroll inputs (tag `peopleos.payroll_inputs`) → statutory (compliance rules) → net → exceptions (`no_salary`, `no_structure`, `formula_error`, `invalid_component`, `overtime_unpaid`, `negative_net`, `no_bank`, `attendance_missing`, `attendance_incomplete`, `no_pan`, `statutory_*`, `unverified_statutory_rule`, `statutory_override`, `encashment_no_rate`); blocking exceptions stop validation | `PayrollCalculator`, `StatutoryEngine` | HROne process salary |
+| Calculation: eligibility window (joining / exit) → salary segments (every approved compensation in force in the period, so a mid-month revision is prorated) → attendance LOP / proration → earnings per segment → approved adjustments → payroll inputs (tag `humiq.payroll_inputs`) → statutory (compliance rules) → net → exceptions (`no_salary`, `no_structure`, `formula_error`, `invalid_component`, `overtime_unpaid`, `negative_net`, `no_bank`, `attendance_missing`, `attendance_incomplete`, `no_pan`, `statutory_*`, `unverified_statutory_rule`, `statutory_override`, `encashment_no_rate`); blocking exceptions stop validation | `PayrollCalculator`, `StatutoryEngine` | HROne process salary |
 | Payroll inputs: attendance arrears (days of earlier months), leave encashment, loan payout and EMI, variable pay, pay-on-claim reimbursements, shift and transfer allowances, reward points, expense reports and advances; each line carries its source ids, settled only when the run that paid it is finalized | `Payroll/Inputs/*`, `PayrollInputs` | HROne steps 1–6 inputs |
 | Payroll adjustments (earning, deduction, LOP days, reimbursement, arrear, recovery, correction; per employee and open period; approve; edit / delete while the period is open) | `PayrollAdjustmentResource` | HROne "Add variable", manual arrear |
 | Statutory overrides (PF / ESI / PT / LWF / TDS amount per employee and pay month, reason, never on one's own pay, never once finalized; upload) | `StatutoryOverrides`, `StatutoryOverrideResource`, `StatutoryOverrideImports`, permission `payroll.override` | HROne Override TDS / ESI / PF imports, "edit TDS" |
@@ -205,7 +205,7 @@ The Payroll panel uses the same shell as Workforce (matrix 23 §23.1: Records / 
 chips, IMPORTS, split action button, cards with SHOW MORE, bulk notes, Create View). Only what differs on the payroll
 pages is rated here.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Rail "Payroll" panel: top items Salary structures, Salary structure requests; groups Salary structure, Tax & benefit, Variable pay, Loan, Payroll processing, Full and final settlement, Payroll letters; Reports; Payroll Setup; panel search | One home for every payroll operation, grouped by money flow | Navigation group "Payroll" (Control room, Auditor, runs, adjustments, holds, loans, claims, variable pay, payslips, uploads, structures, components …) plus Compliance and Compensation groups; ordered by object, not by HROne's journey | PARTIAL → built (PO-1: Payroll desk (Payroll → Payroll desk, own rail area) in HROne's order — Salary structure · Tax & benefit · Variable pay · Loan · Payroll processing · Full and final settlement · Payroll letters · Reports · Payroll setup — each entry the existing register or page with a preset view (`?view=`), counts from its scoped query, a "Payroll actions" header menu; nothing moved or renamed) | PO-1: a "Payroll desk" cluster ordering the existing entries as Salary structure · Tax & benefit · Variable pay · Loan · Processing · Full and final · Letters · Reports · Setup, each linking the existing resource with its preset filter; no new screens where a resource exists |
 | 2 | Shared chrome rows (Records / Reports tabs, search by name / code / designation / e-mail, Filters flyer, organisation and location filters, "Add bulk employees", status / type / other status filters, saved filters, card grid, bulk selection, typed-count confirmation, bulk progress popup, "Looking for something else") | Same as the Workforce pages | As rated in matrix 23 §23.1 #2–#17 | PARTIAL → built (PO-1 applied WO-1 / WO-2 to the payroll registers: saved views, presets, "Report", employee search, pasted codes, organisation group, employee status / type / joining, pending-resignation toggle — payroll side only; no bulk payroll operation) | Pointer: WO-1 / WO-2 build these once for every HR-desk register; PO-1 applies them to the payroll registers |
@@ -225,10 +225,10 @@ pages is rated here.
 ### 25.2.1 Salary structures — Records (`/app/processes/search/salarystructure/search`, `salarystructure_113`; `app-salary-structure-search` → `app-salary-structure-search-home`, `app-salary-structure-card`, `app-salary-structure`)
 
 An employee-centric list: every employee with the state of their salary structure, and the entry point for assigning
-one. PeopleOS keeps salary as effective-dated compensation assignments reached per employee (Employee 360 →
+one. HumIQ keeps salary as effective-dated compensation assignments reached per employee (Employee 360 →
 Compensation) or through the compensation-change list; there is no "employees and their salary structure" register.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Card per employee with chip Assigned / Not Assigned / Pending / Approved / Rejected | Salary-structure state of each employee | Employee 360 → Compensation (assignments: from, to, in force, type, structure, annual CTC, monthly, variable target, fixed components, range position, reason, approver); Compensation changes list (status); Control room counts employees without salary | PARTIAL → built (PO-2: Compensation → Employee salary structures (`SalaryStructureRegister`) — one row per employee who may hold compensation, in the access scope: structure and annual CTC in force through `CompensationOutput::inForceOn`, state Assigned / Not assigned / Pending / Approved / Rejected from the latest compensation change not cancelled, latest request, link to Employee 360; state cards with counts) | PO-2: "Salary structures" register — one row per employed person: structure and annual CTC in force (through `CompensationOutput`, never reading compensation tables from payroll), effective from, state (assigned / not assigned / change pending / rejected last), link to the 360 tab |
 | 2 | Filters: Status, Source, Tax regime, Request date (`app-salary-structure-search-home`) | Slice by state, origin (UI / import / task), regime, request date | Compensation changes: filters change type, status; `source` column; no regime or date filter | PARTIAL → built (PO-2: filters state, salary in force, pay group, source of the latest request (person / cycle / position / plan / upload), tax regime of this year's declaration (or none), request date range, plus WO-2 codes / organisation / status / pending resignation) | PO-2 filters on the register: state, source (screen / upload / cycle / position), tax regime (from the current declaration), proposed-on range |
@@ -240,7 +240,7 @@ Compensation) or through the compensation-change list; there is no "employees an
 
 ### 25.2.2 Assign salary structure (`app-update-salary-structure` → "Employee Statutory" `app-gol-statutory-details` + "Salary Structure" `app-update-salary-structure-step2` / `app-gol-salary-details`; `app-perquisites-details`; `app-define-salary-structure`; `app-salary-insights`; new-join task `app-assign-salary-structure`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Two steps "Step 1 Employee statutory · Step 2 Salary details", Previous / Next / Completed | Statutory set-up and salary together | Statutory details on Employee 360 (view / edit, applicability action) and the compensation proposal are separate actions | PARTIAL → built (PO-2: "Assign salary" wizard Employee statutory → Salary details → Preview → Review; the statutory step shows applicability (identifiers as on file / missing) and changes it through `ChangeStatutoryApplicabilityAction` with a reason (employee.sensitive.update, audited)) | PO-2: "Assign salary" wizard (statutory step reusing `ChangeStatutoryApplicabilityAction`, then the existing proposal form) — forms as wizards (owner preference) |
 | 2 | "View PAN detail" / "PAN detail missing" | Show PAN or warn | Statutory details (PAN masked; reveal audited); readiness count `no_pan` | HAVE | — |
@@ -255,7 +255,7 @@ Compensation) or through the compensation-change list; there is no "employees an
 | 11 | Employer contribution to NPS: Amount / Percentage, prorate, minimum, PRAN (step 2) | Employer NPS (80CCD(2)) | `nps_employer` classification; "Employer NPS" action on Tax declarations (payroll-owned amount) | PARTIAL | BP-11 (same input-component route); 80CCD(2) limit from the TDS rule |
 | 12 | "Salary payment mode" | Bank / cash / cheque for this employee | Payroll → Payment modes (`employee_payment_modes`, effective-dated, BP-13) | HAVE → built (PO-2: payment mode in force on the effective date shown read-only in the preview, with a link to Payroll → Payment modes) | PO-2 shows it read-only in the wizard with a link |
 | 13 | CTC (`costToCompany`) | Annual CTC | Annual CTC on the proposal (optional for components-mode structures) | HAVE | — |
-| 14 | Salary effective date (`salaryEffectiveDate`) ("Salary revision month") | When the new salary applies | `effective_from` (any day; part months are prorated by segments) | HAVE | HROne starts revisions on the 1st or joining day; PeopleOS is a superset |
+| 14 | Salary effective date (`salaryEffectiveDate`) ("Salary revision month") | When the new salary applies | `effective_from` (any day; part months are prorated by segments) | HAVE | HROne starts revisions on the 1st or joining day; HumIQ is a superset |
 | 15 | Arrear effective date (`arrearEffectiveDate`) ("Arrear with effect from", ≤ revision month) | Back-dated revision paid as arrear for months already processed | Proposals into closed pay months are refused (finalized payroll is never reopened); no arrear date | MISSING | PO-20 (= BP-10 `RevisionArrearInput`): `compensation_changes.arrear_from` (≤ effective month); the difference for finalized months is paid in the next open run; closed months untouched |
 | 16 | Pay group (`payGroup`) | Which pay group (structure) | Structure select (active structures; applicability checked) | HAVE | — |
 | 17 | Currency (`currencyCode`) | Pay currency | Currency select | HAVE | — |
@@ -267,7 +267,7 @@ Compensation) or through the compensation-change list; there is no "employees an
 | 23 | Salary insights: "Compliant as per the New Code of Wages", "Wages are greater than exclusions", "Exclusions are greater than wages. You may want to review the salary structure break up", "Wages are less than defined minimum wage or minimum wages slab doesn't exist"; columns Wages / Exclusions / Not part of Wages/Exclusions | Code-on-Wages and minimum-wage check on the assignment | Wage-share guardrail (advisory) in the structure preview and My compensation wage split; no minimum wage check | PARTIAL → built (PO-2: advisory wage-share guardrail of the structure preview (wages vs exclusions); Code on Wages share and minimum wage only from verified WAGES / MIN_WAGE rules, else "No verified rule" (today)) | PO-2 shows the guardrail for the proposal; minimum wage after BP-15 `MIN_WAGE` rule versions (verified data) |
 | 24 | Perquisites details (`app-perquisites-details`): Type A rows (`isSelected`, from month / year, to month / year, perquisite value, recovered amount, effective perquisite value), rent-free accommodation rows (`PerquisitesTypeRFA`, "by employer"), "City slab" | Perquisites tied to the salary structure, valued per month | Perquisite entries per financial year (`tax_income_entries` kind perquisite: type, value, recovered, taxable; upload) | PARTIAL | PO-18: monthly perquisite schedule (from / to month) as entries per month; RFA valuation by city slab only from TDS rule parameters (owner-verified), else entered value |
 | 25 | Rights "Update employee perquisites" / "View employee perquisites" | Separate access to perquisites | `payroll.manage` / `payroll.view` | PARTIAL | Kept coarse unless the owner asks (D-PO12) |
-| 26 | "Do you never intend to process payroll of this employee in HRone?" (new-join task) | Mark employees paid outside the system | — (they raise `no_salary` every month) | MISSING | PO-5: effective-dated "not paid through PeopleOS" marker (reason) that removes the employee from the run population and readiness counts; default none |
+| 26 | "Do you never intend to process payroll of this employee in HRone?" (new-join task) | Mark employees paid outside the system | — (they raise `no_salary` every month) | MISSING | PO-5: effective-dated "not paid through HumIQ" marker (reason) that removes the employee from the run population and readiness counts; default none |
 | 27 | "New join CTC", "Offer letter" (CTC from the offer) | Use the offer's CTC for the joiner | — (offers live in the RMS) | N-A | Recruitment (RMS boundary); CTC can arrive through the salary upload |
 | 28 | "ASSIGN / REVIEW SALARY STRUCTURE", "Please review salary structure", workflow, IGNORED | Maker-checker on assignment | Propose → review → approve → execute, never for oneself; Approval Center kind `compensation_change`; workflows | HAVE | — |
 | 29 | "Assigned Allowances": Allowance / Amount / Variable | Fixed allowances and variable target | Fixed component values and inputs; variable target | HAVE | — |
@@ -275,7 +275,7 @@ Compensation) or through the compensation-change list; there is no "employees an
 
 ### 25.2.3 Salary structure requests (`/app/processes/search/salarystructurehistory/history`, `salarystructurehistory_152`) and their Reports tab
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Request cards (Approved / Pending / Rejected), same filters as §25.2.1 #2 | History of assignments and revisions | Compensation changes list: reference, employee, change type, effective from, annual CTC, previous CTC, increase, status, proposer, approver, source; filters change type, status | HAVE → built (PO-2: request cards as tabs All / Pending / Approved / Rejected with counts, "Request status" filter and presets, source, tax regime and request date filters, request date and tax regime columns, "Print breakup") | Date and regime filters with PO-2 |
 | 2 | Reports tab columns Employee code, Full name, Employment status, Company, Business unit, Department, Designation, Branch, Sub branch, PAN, Aadhaar no, Date of birth, confirmation, leaving, resignation, Father's name, Gender, Marital status, Skill type | Employee block of the salary-history report | `salary_revisions` and employee datasets (PAN / Aadhaar masked; father's name and skill type not in payroll datasets) | PARTIAL | Matrix 21 §21.2.2 Payroll #6 (skill type after BP-15 `wage_skill_categories`) |
@@ -289,7 +289,7 @@ Compensation) or through the compensation-change list; there is no "employees an
 
 ### 25.3.1 Reimbursement requests (`/app/processes/search/reimbursementhistory/history`, `reimbursementhistory_170`) and Reimbursement cancellations (`/app/processes/search/cancelreimburshment/search`, `reimbursement_cancel`) — `app-reimbursement-process-search`, `-card`, `-view-form` → `app-reimbursement-task`, `-workflow`, `app-reimbursement-detail`, `app-reimbursement-table`
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Request cards with status (Pending / Undo / Rejected / Approved), SHOW MORE | Every reimbursement claim in scope | Reimbursement claims list: employee, component, claim date, amount, approved amount, bills, status, description; HR sees all (`payroll.manage`) | HAVE | — |
 | 2 | Filters Status, Component type, Request date, Approved date | Slice claims | Status filter only | PARTIAL | PO-9: component, claim-date and decided-date ranges, salary structure (PO-1) |
@@ -304,7 +304,7 @@ Compensation) or through the compensation-change list; there is no "employees an
 
 ### 25.3.2 Proposed investments (`/app/processes/search/proinvestment/search`, `purposedinvestmentdeclaration_114`) and Proposed investments requests (`/proinvestment/history`, `purposedinvestmenthistory_201`) — `app-investment-declaration-search`, `app-investment-dec-review`, `app-initiate-invest-dec-form`, `app-invest-tax-computation`, `app-invest-dec-exemption`
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Cards per declaration ("From :", status, "Last updated :") | Every proposed declaration | Tax declarations list: code, employee, financial year, regime, declared total, status; Open / View, Verify, Employer NPS | HAVE | — |
 | 2 | Filters Status, Financial year, Tax regime, Request Date, Approved Date | Slice declarations | Status filter | PARTIAL | PO-11: FY, regime, submitted-on and verified-on ranges |
@@ -322,7 +322,7 @@ Compensation) or through the compensation-change list; there is no "employees an
 
 ### 25.3.3 Confirmed investments (`/app/processes/search/coninvestment/search`, `confirmedinvestmentdeclaration_181`) and Confirmed investments requests (`/coninvestment/history`, `confirmedinvestmenthistory_202`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Cards per proof submission (status, FY) | Proofs to verify | TDS investments list: employee, FY, section, description, declared, proof claimed, proof amount, files, proof status; filter proof status | HAVE | — |
 | 2 | Filters Status, FY, Tax regime, Request / Approved date | Slice | Proof-status filter | PARTIAL | PO-11 (as §25.3.2 #2) |
@@ -334,7 +334,7 @@ Compensation) or through the compensation-change list; there is no "employees an
 
 ### 25.3.4 Flexible benefit Requests (`/app/processes/search/fbphistory/search`, `fbprequest_684`; `app-fbp-history-search`, `app-fbp-salary-structure`, `app-fbp-salary-details`, `app-initiated-fbp-approval`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Cards "Salary Structure", filters Status, Request date, Approved date; workflow flyer; rights View, View | Employees' flexible-benefit choices and their approval | — (FBP not built, PY-03) | MISSING | PO-21 (= setup BP-7 FBP part): `fbp_declarations` (employee, FY, component, amount, status) within the structure's FBP components (min / max from component fields), approval source, paid through the compensation values |
 | 2 | "Declare FBP" / "Please declare FBP structure" (employee task), "Please approve FBP" (approver task), "View Details", IGNORED | Declare and approve the split | — | MISSING | PO-21 (inbox kinds "Declare FBP", "FBP approval" with PO-14) |
@@ -345,7 +345,7 @@ Compensation) or through the compensation-change list; there is no "employees an
 
 ## 25.4 Variable pay — Variable pay requests (`/app/processes/search/variable/search`, `variable_739`) and Variable pay cancellations (`/variable-cancel/search`, `variablecancel_2383`) — `app-variable-search` → `app-variable-cards`, `app-variable-request-flyer`, `app-variable-approval-details`, `app-variable-payment-details`, `app-variable-activity-log`
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Cards "Requested by :", "Requested on :", "Pay month :", status | Every variable pay request | Variable pay requests list: employee, component, amount, pay month, reason, requested by, status | HAVE | — |
 | 2 | Filters Status, "Requested by" (employee search) | Slice | Status filter | PARTIAL | PO-6: requested-by, pay month, component filters |
@@ -363,7 +363,7 @@ Compensation) or through the compensation-change list; there is no "employees an
 
 ## 25.5 Loan — Loans (`/app/processes/search/loan/search`, `loan_112`; Search node "Dispense loan": View, Adjust) and Loan requests (`/loanhistory/history`, `loan_235`; "Loan history") — `app-loan-process-search`, `-card`, `-workflow`, `app-loan-detail`, `app-view-loan-detail`, `app-loan-activity-log`
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Loan cards; Loan requests = the request history | Loans and requests in scope | Loans & advances list (number, employee, type, amount, EMI, instalments, outstanding, status) with the instalment schedule; requests and loans are one record | HAVE | — |
 | 2 | Filters Loan request date, Loan approved date, Dispense date, Loan type, Status | Slice | Filters loan type, status | PARTIAL | PO-10 date ranges (= matrix 20 RQ-1 #17) |
@@ -394,18 +394,18 @@ Compensation) or through the compensation-change list; there is no "employees an
 
 HROne processes payroll **per employee** through eleven steps on one dashboard (arrears and overtime, salary, verify,
 release, publish, reimbursement release and publish), each with counters and a side table; employees can be processed,
-unprocessed, held, released and published separately, and steps can be unlocked later. PeopleOS processes **one run
+unprocessed, held, released and published separately, and steps can be unlocked later. HumIQ processes **one run
 per company and pay period** (calculate → validate → approve → finalize → paid) with payroll inputs inside one
 calculation; finalized runs are never reopened.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Month selector "<month> · Change" (`MonthYear/-1`: per month `payrollProcessed`, `timeOfficeProcessed`) | Pick the pay month; see what is processed | Control room: per company the current pay month (cycle-aware, "25th–24th" cycles), run status, headcount, without salary; runs table; "Open payroll run" (company, year, month) | HAVE | — |
 | 2 | Stepper of 11 steps with "(Mandatory)" / "(Non mandatory)", check marks and per-step counters | Where the month stands | Run status badge; totals and exception count on the run | PARTIAL → built (PO-4: the run page's cockpit shows the run as steps (inputs → calculate → verify (optional) → approve → finalize and publish → pay), each done / now / next, with counters read from the run, its entries' input sources, holds and payslips) | PO-4: run cockpit — the run view as steps (inputs → calculate → verify → approve → finalize / publish → pay) with counters read from the run, its inputs and holds; read model only |
 | 3 | "Run payroll" → "Run payroll now" / "Process payroll in background for current month" (`schedulerType`); "Successful! Your request to process in background has been submitted … notified through email and push notification" | Run now or as a background job | "Calculate" runs synchronously from the screen; `CalculatePayrollRun` (queued, unique per run, tenant-bound) exists but the screen does not use it | PARTIAL → built (PO-4: "Calculate in background" queues CalculatePayrollRun (unique per run, refused while one waits, on approved / finalized runs) and tells the person in the app and by e-mail when it is done, not done or failed) | PO-4: "Calculate in background" dispatching `CalculatePayrollRun` with a notification on completion (event `payroll.calculated` already exists) |
 | 4 | "Select the payroll processes to include in this payroll run" | Choose which steps run | One calculation always includes every input (arrears, OT, variable, claims, loans, encashment, holds …) | HAVE | Nothing to choose: inputs not wanted this month are held, cancelled or deferred at their source |
 | 5 | Applicability: "Process payroll as per your data access rights" / "for specific employees" (Add bulk employees) / "for employees organization wise" (Organization, Location) | Process a subset | Run population = every payroll-eligible employee of the company in the period | MISSING | PO-5: "Recalculate selected employees" inside an open run (only their entries replaced; totals and reconciliation refreshed); PO-19 for separate runs per population |
-| 6 | "Schedule payroll for … on" (`scheduleDay`, "All-day of the month"), "Policy name" (`schedulerName`), "Process payroll of the Current month" (`monthType`) | Recurring scheduled processing | — | MISSING → built (PO-4: setting `payroll.auto_calculate_day` (0 = never, default) and `peopleos:payroll:auto-calculate` recalculating open runs (draft / calculated / validated) on that day, once a month; never validates, approves, finalizes or opens a run) | PO-4: setting `payroll.auto_calculate_day` (0 = never, default) recalculating open runs on that day; never validates, approves or finalizes |
+| 6 | "Schedule payroll for … on" (`scheduleDay`, "All-day of the month"), "Policy name" (`schedulerName`), "Process payroll of the Current month" (`monthType`) | Recurring scheduled processing | — | MISSING → built (PO-4: setting `payroll.auto_calculate_day` (0 = never, default) and `humiq:payroll:auto-calculate` recalculating open runs (draft / calculated / validated) on that day, once a month; never validates, approves, finalizes or opens a run) | PO-4: setting `payroll.auto_calculate_day` (0 = never, default) recalculating open runs on that day; never validates, approves or finalizes |
 | 7 | "Download" | Export the dashboard data *(inferred)* | Report library salary register; no export on the run | PARTIAL → built (PO-4: each step table and the entries table download as CSV (selected or filtered rows), audited EXPORT, payroll.view) | PO-4: export of the step tables (CSV, audited) |
 | 8 | "Payroll Setup Required — The salary cannot be processed. Please configure the payroll settings first. Configure"; statutory review status of 12 set-ups (`SalaryDashboard/StatutoryDetails`) | Gate processing on reviewed settings | Banner when statutory rules are not VERIFIED; finalize refuses unverified rules; `ComplianceReadiness` | PARTIAL → built (PO-3 display: the readiness panel's "Statutory rules for the month" lists the rules the establishments need that are not VERIFIED (RequiredRules), with the enforcement note; the year-scoped statutory review itself stays setup PY-1) | Setup matrix 13 PY-1 (year-scoped statutory review); PO-3 shows its result on the cockpit |
 | 9 | "IMPORTS" menu on the dashboard | Upload payroll inputs | Payroll uploads screen | PARTIAL | §25.10 |
@@ -414,7 +414,7 @@ calculation; finalized runs are never reopened.
 
 ### 25.6.2 Warning card and pre-run checks (`app-warning-card`; `SalaryDashboard/Counter`, `AttendanceCounter`, `SalaryCounter`, `Reminder`, `Salary/Invalid/CTC/Employee/Details`; `app-bulk-edit-pay-components`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "There are some employees whose salaries cannot be processed. However, you can process the salary for the rest of the employees." | Blocked employees do not stop the others | Any blocking exception stops validation of the whole run | PARTIAL | PO-5: "Exclude from this run" (reason) for blocked employees; their pay follows in a later run (PO-19) or as an arrear |
 | 2 | "Active employees only" (`activeEmployeesOnly`) | Count only active employees | Readiness counts employed people | MISSING → built (PO-3: "Active employees only" (default on: payroll-eligible and still employed) or everyone in the pay month's run population) | PO-3 toggle (lifecycle employed vs. everyone in the period population) |
@@ -438,7 +438,7 @@ calculation; finalized runs are never reopened.
 
 ### 25.6.3 Steps 1–5: arrears and overtime (`Arrear/Counter/{A,I,O}`, `Overtime/Counter`; side tables in `app-salary-process-steps-sidebar`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Step 1 "Calculate attendance correction arrear" (Non mandatory) | Pay or recover days corrected after their month closed | `attendance_arrears` (pending) paid / recovered by `AttendanceArrearInput` at the gross day rate in the next calculation; settled at finalize | HAVE | — |
 | 2 | Step 1 counters "Calculation completed", "Ready to calculate", "Ignored", "Manual arrear import" | Progress of arrears | Attendance arrears list (status pending / settled / void) | PARTIAL → built (PO-4 counters: arrears pending, held, in this run, settled in the period, void since the previous finalized payroll) | PO-4 counters |
@@ -453,7 +453,7 @@ calculation; finalized runs are never reopened.
 
 ### 25.6.4 Step 6 "Process salary" (Mandatory) with "Add variable", "Import variable", "Calculate mid month increment" (`app-add-variable`, `app-mid-month-increment`, `app-payroll-table`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Process salary; counters "Processed", "Ready to process" | Calculate salaries | Calculate / Recalculate (`payroll.calculate`); totals and exceptions on the run | HAVE → built (PO-4 counters: calculated, not calculated yet, blocking exceptions, warnings) | Counters with PO-4 |
 | 2 | Add variable — form: employee (search), component (`payCode`), specific amount (`variableAmount` / `payAmount`), Comments (`remarks`), "One time variable" | Enter a one-off amount for this month | Payroll adjustment (earning / deduction with a component, open period, approve) or variable pay "For an employee" | HAVE | — |
@@ -467,11 +467,11 @@ calculation; finalized runs are never reopened.
 | 10 | "Unprocess salary" per employee; "Please select the reason for your action" (reasons: Inconsistent attendance, Inconsistent salary structure, Missing variable inputs, Inconsistent Investment inputs, Inconsistent TDS, Inconsistent settings, Others); Response table (Employee code, name, Response) | Undo one employee's processed salary | Whole-run recalculation while open; an approved run may return to draft (reason); finalized runs never reopen | PARTIAL | PO-5 inside an open run: "Recalculate" / "Exclude from this run" per employee with a reason from option list `payroll.exclusion_reasons` (seeded with HROne's seven); after finalize N-A (correct by arrear / recovery, D-PO1) |
 | 11 | "TDS amount — You can edit the latest TDS amount from here" (`newTDSAmount`) | Change this month's TDS | Statutory override (TDS) for the employee and month, reason, never one's own, never once finalized (`payroll.override`) | HAVE | — |
 | 12 | Step table chrome: "Employee(s) selected", "Show" (`rowsToShowInTable`), "Filters Applied", View, Bank Name, Pay Mode, Status, Action, "Salary month", "Reimbursement month" | Per-employee table of the step | Run entries: code, employee, paid days, LOP, gross, deductions, net, status, issues, Breakdown | PARTIAL → built (PO-4: entries table with pay mode, paying account, hold and checked columns and filters, selection (check, clear, CSV) for PO-5 actions) | PO-4: entries table with pay mode, paying account, hold, status filters, selection for PO-5 actions |
-| 13 | Captcha before bulk processing (`app-hrone-captcha`) | Guard against mistakes | Confirmation dialogs, reasons, separation of duties | N-A | PeopleOS protects with reasons and maker-checker, not captchas |
+| 13 | Captcha before bulk processing (`app-hrone-captcha`) | Guard against mistakes | Confirmation dialogs, reasons, separation of duties | N-A | HumIQ protects with reasons and maker-checker, not captchas |
 
 ### 25.6.5 Step 7 "Verify salary" (Non mandatory) (`app-verify-salary-sidebar`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Verify salary step ("Ready to verify") | Someone checks the calculated salaries | Validate (no blocking exceptions) and Approve by someone other than the preparer; AI Payroll Auditor findings; `SalaryVariance` builder | HAVE | — |
 | 2 | Verify filters: Search Employees, Pay Group, Organization, Status, Type | Narrow the check | Entries table has no filters | PARTIAL → built (PO-4: pay mode, paying account, hold and checked filters next to PO-1's pay group, codes, organisation and pending-resignation filters) | PO-4 (with PO-1 filters) |
@@ -479,7 +479,7 @@ calculation; finalized runs are never reopened.
 
 ### 25.6.6 Step 8 "Release salary" (Mandatory): holds, release, payment (`app-hold-salary-dialog`, `app-payment-on-hold-sidebar`, `Hold/Dashboard`, `Payments/Salary/Dashboard`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Release salary (rights "Release salary", "Transfer salary") | Release the month's pay for transfer | Finalize & generate payslips; Bank file (per paying account, layout version, held employees left out); Mark as paid (`payroll.finalize`) | HAVE | — |
 | 2 | Hold dialog: "Salary for N employees will be placed on hold. Please provide a reason for audit and record purposes", "Reason for hold" (pick list with add / delete: "Are you sure you want to delete this salary hold reason?"), "Save & hold" | Hold many salaries with a listed reason | Hold one employee per pay month with a free-text reason | PARTIAL | PO-7: bulk hold from the entries table; reason from option list `payroll.hold_reasons` (Option lists; free text still allowed) |
@@ -494,7 +494,7 @@ calculation; finalized runs are never reopened.
 
 ### 25.6.7 Steps 9–11: publish salary, release and publish reimbursement; payslip distribution (`app-process-salary` dialogs, `app-bulk-payslip-layout`, `app-bulk-email-slip`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Step 9 "Publish salary" (Published / Ready to publish): "Are you sure you want to publish salary slip? On publishing the salary, password protected salary slip would be published to employee. Employee can access it on web and mobile." | Release payslips to employees as a separate step | Payslips are generated and visible at finalize | PARTIAL | PO-7: setting `payroll.payslip.publish` (`on_finalize` default = today / `manual`) with "Publish payslips" (all or selected) recording `published_at`; D-PO2 |
 | 2 | "Unpublish salary" (scheduler job) | Withdraw published payslips | Issued payslips stay | N-A | Finalized payroll and issued payslips are immutable (D-PO1) |
@@ -504,14 +504,14 @@ calculation; finalized runs are never reopened.
 | 6 | "Do you want to download? Individual file for each employee / Single file for all employees" (`separateFiles`), "File name" (`fileName`), "Last downloads" (File name, Slip type, Status, Created date, download) | Batch output and its log | — | MISSING | PO-7: queued zip / merged PDF with a downloads log (Data export pattern, audited) |
 | 7 | Applicability "as per your data access rights / specific employees / organization wise / specific paygroup" (Organization, Location, Add bulk employees, Paygroup) | Who is included | — | MISSING | PO-7 (scope rules applied server-side) |
 | 8 | Template (`template`), template language (`templateLanguageId`: English, Hindi, Odia, Marathi, Kannada, Malayalam …), financial year (`financialYearId`) | Payslip layout and language | One payslip layout | MISSING | BP-14 (payslip glossary and language) |
-| 9 | "Choose password type: System generated password / User defined password" (new / confirm password, criteria: 6–40 characters, upper, lower, digit, special); note "password … last 4 digits of employee's PAN and month year … of date of joining" | Protect PDFs | — | MISSING | BP-14 / D-PO9; the PAN-and-joining-date pattern is guessable — PeopleOS should prefer a per-employee secret or signed links |
+| 9 | "Choose password type: System generated password / User defined password" (new / confirm password, criteria: 6–40 characters, upper, lower, digit, special); note "password … last 4 digits of employee's PAN and month year … of date of joining" | Protect PDFs | — | MISSING | BP-14 / D-PO9; the PAN-and-joining-date pattern is guessable — HumIQ should prefer a per-employee secret or signed links |
 | 10 | "Tax slip" | TDS worksheet slip | TDS ledger and projection; no slip | MISSING | PO-7 after matrix 21 AN-24 `tds_worksheets` |
 | 11 | Email payslip (`app-bulk-email-slip`): Slip type, Applicability (incl. specific paygroup), "Share on Personal email / Official email", "Email payslip" | Send slips by e-mail | Notification event `payroll.finalized` (rule-driven, run-level); no per-employee payslip mail | MISSING | PO-7: notification event `payroll.payslip_published` (in-app + mail with a sign-in link; attachments only if D-PO9 allows) |
 | 12 | Rights "Publish salary", "Publish reimbursement", "Release reimbursement", "Bulk generation", "Email slip" | Access to each | `payroll.finalize` covers finalize and payment | PARTIAL | PO-7: new key `payroll.publish` (publish, bulk download, e-mail; sync) |
 
 ### 25.6.8 Reminders card (`app-reminders-card`; `SalaryDashboard/Reminder`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Pending proposed investment declaration" (count, opens the list) | Declarations awaiting payroll | Tax declarations (status filter); no count on the payroll screen | PARTIAL → built (PO-4 reminders panel on the run: submitted declarations, count in the viewer's scope, opening the register's "submitted" view) | PO-4 reminders panel (counts in the viewer's scope, each opening the filtered list) |
 | 2 | "Pending confirmed investment declaration" | Proofs awaiting verification | TDS investments (proof-status filter) | PARTIAL → built (PO-4 reminders: proofs to verify ("pending" view)) | PO-4 |
@@ -525,7 +525,7 @@ calculation; finalized runs are never reopened.
 
 ### 25.6.9 Reminder flyers (`app-unclaimed-reimbursement-flyer`, reimbursement credit / delete note, `app-reimbursement-delete-flyer`, `app-referral-bonus`, `app-leave-encashment-flyer`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Unclaimed reimbursement: filters Search, Pay group, Pay component, Organization, Location, Status, Type, "Apply Filter"; table Employee name, Employee code, Pay component; Select; "Process" | Act on balances never claimed (pay out or lapse) *(inferred)* | Ledger balance per component and FY; kind `lapse` defined but never posted; reminders to claim (BP-9) | MISSING | PO-9: year-end treatment setting `payroll.claims.year_end` (`keep` default = today / `lapse` / `pay_taxable`) applied by a reviewed batch; pay-out through a taxable payroll input; D-PO3 |
 | 2 | "Credit / delete reimbursement" note — "If you click Credit: All claim-based reimbursement components will be credited for the selected month for all employees whose claim has not yet been created" | Credit the month's entitlement | The month's pay-on-claim amount is posted to the ledger automatically when the run is finalized | HAVE | — |
@@ -536,7 +536,7 @@ calculation; finalized runs are never reopened.
 
 ### 25.6.10 Payroll scheduler (`app-schedular-card`; `scheduler/SchedulerType`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Scheduler cards: Now / Recurring, Policy name, Applicability (data access / specific employees / organisation wise), "Next scheduled date", Edit, SHOW MORE, "NO SCHEDULAR CARD" | Recurring background processing | — | MISSING → built (PO-4: `payroll.auto_calculate_day` (Setup → Payroll) and the scheduled recalculation of open runs) | PO-4 (`payroll.auto_calculate_day`, §25.6.1 #6) |
 | 2 | "View scheduled jobs" | Job history | Queue and audit (`PayrollCalculated` with replaced results); no screen | PARTIAL → built (PO-4: run activity panel from the audit trail (calculations — who, when, employees, exceptions, results replaced —, background / automatic queueing, checks, validation, approval, finalize, downloads, payment)) | PO-4: run activity panel (calculations, by, when, employees, exceptions) from audit events |
@@ -545,7 +545,7 @@ calculation; finalized runs are never reopened.
 
 ### 25.6.11 Rights of HR Desk → Action → Payroll → Salary dashboard (14)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Salary dashboard | Open the dashboard | `payroll.view` (Control room, runs) | HAVE | — |
 | 2 | Calculate attendance correction / increment arrear | Steps 1–2 | Attendance arrears are part of Calculate (`payroll.calculate`); increment arrears missing | PARTIAL | PO-20 |
@@ -564,13 +564,13 @@ calculation; finalized runs are never reopened.
 
 ### 25.6.12 Generate challan (`/app/processes/search/generatechallan/action`, `challan_124`; global action "Generate challan"; rights Challan dashboard, Generate pf / esi / pt / lwf / tax challan; `app-generate-challan` → `app-generate-challan-group-card`, `app-esi-challan-group-card`, `app-pt-group-card`, `app-lwf-group-card`, `app-tax-challan-group-card`, `app-return-challan-group-card` and their sidebars)
 
-PeopleOS builds statutory outputs from finalized payroll in the Compliance domain: monthly EPF ECR, ESI, PT and LWF
+HumIQ builds statutory outputs from finalized payroll in the Compliance domain: monthly EPF ECR, ESI, PT and LWF
 returns and the quarterly TDS statement, each generate → validate & reconcile → approve (never the generator) →
 export (versioned layout) → record submission → record acknowledgement → reconcile filing; and compliance report packs
 (PF / ESI challan working sheets, registers). What is missing is the **challan as a payment record** (setup matrix 08
 §10.1 #17, PY-21, BP-15).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Tabs Provident fund / Employee state insurance / Labour welfare fund / Professional tax / Income tax; "Financial year" select; month buttons April … March; "No provident fund challan" | One FY × month grid per statute | Separate return lists per statute (EPF, ESI, PT, LWF, TDS) with period; Compliance reports by month / quarter / half / year | PARTIAL → built (PO-13: Challans page — tabs PF / ESI / PT / LWF / Income tax, financial-year select, month cells not due / not generated / generated / approved / paid / filed) | PO-13: "Challans" page — FY grid per statute (month cells: not generated / generated / paid / filed) over the existing returns plus the new challan register |
 | 2 | "Generate" per month and group | Build the month's challan from processed payroll | "Generate" return from finalized payroll (`compliance.returns.generate`) | HAVE | — |
@@ -596,7 +596,7 @@ export (versioned layout) → record submission → record acknowledgement → r
 
 ### 25.6.13 Salary YTD — HR view (`/app/processes/search/salaryytd/search`, `salaryytd_178`; `app-salary-ytd-process-search`, `-card`, `-detail`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Employee cards, "Financial Year" filter, Apply, CLEAR ALL, SHOW MORE | Pick an employee and FY | Report template "Year-to-date salary summary" (`ytd_salary_summary`: gross, deductions, net, TDS per employee) | PARTIAL | PO-15: HR "Salary YTD" page = the MS-10 page with an employee picker (`payroll.view`, scope), through `PaidPayReader::yearToDate` (finalized / paid runs only) |
 | 2 | Detail tabs per component and statute (Salary YTD, Provident Fund, VPF, ESI, PT, LWF, Overtime, Bonus; reimbursement totals; "SALARY NOT PROCESSED" / "REIMBURSEMENT NOT PROCESSED") | Year-to-date with configuration and calculation per component | — | MISSING | Rated field by field in matrix 22 §22.7.1 #3–#12 (MS-10); PO-15 reuses them |
@@ -606,7 +606,7 @@ export (versioned layout) → record submission → record acknowledgement → r
 
 ### 25.6.14 Leave encashment — HR bulk encashment (`/app/processes/search/leaveencashment/search`, `leaveencashment_115`; global action "Encash leaves", right "Encash leave dashboard"; `app-leave-encashment-process-search`, `app-leave-encashment-card`, `app-leave-encashment` → `-step1`, `-step2`, `-review`, `app-leave-encashment-view`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Batch cards: Leave type, Leave encashment month, No of employees, "Leave encash by", "Leave encashment date", Pay month; SHOW MORE | Encashment batches HR has run | Encashments come only from employee requests (`LeaveAdjustments::requestEncashment`), one by one | MISSING → built (PO-8: `leave_encashment_batches` register — leave type, leave encash, pay month, employees, days, by, encashment date, status) | PO-8: `leave_encashment_batches` (leave type, pay month, mode, days, applicability, by, at) |
 | 2 | Filters Encashment date, Encashed by, Pay month | Slice batches | — | MISSING → built (PO-8: the three filters plus status and leave type, preset views) | PO-8 |
@@ -622,7 +622,7 @@ export (versioned layout) → record submission → record acknowledgement → r
 
 ## 25.7 Full and final settlement
 
-PeopleOS settles on the exit case (Exit cases → Settlement tab): Start settlement, Calculate (final month salary
+HumIQ settles on the exit case (Exit cases → Settlement tab): Start settlement, Calculate (final month salary
 through the payroll calculator as `SAL_*` lines, leave encashment, gratuity from the GRATUITY rule, notice shortfall
 recovery, asset recovery from clearances, settlement sources for loans and expenses), Add / remove manual lines,
 Breakdown (lines with basis, gratuity determination, inputs), Approve (freezes lines, posts the encashment to the leave
@@ -631,7 +631,7 @@ no slip and no acceptance.
 
 ### 25.7.1 Settlement register (`/app/processes/search/settlement/search`, `settlement_117`; rights View, Relieving details, Attendance review, Salary review, Edit settlement; `app-settlement-search`, `app-settlement-filter`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Cards per separating employee: "Settlement type :" (Primary), status (Not initiated / initiated / completed …) | Every settlement to do or done | Settlement on each exit case; report templates `fnf_pending`, `fnf_register` | PARTIAL | PO-12: "Settlements" register over `final_settlements` and open exit cases without one (status, net, LWD, paid) — no new data |
 | 2 | Filters Status, Date of relieving, Settlement type, Payment status, Settlement month, Request date, Approved date | Slice | — | MISSING | PO-12 |
@@ -644,7 +644,7 @@ no slip and no acceptance.
 
 ### 25.7.2 Initiate settlement (`app-settlement-card-flyer` → `app-settlement-card`: steps 1 Review relieving details, 2 Review employee's attendance, 3 Review employee's salary; `app-review-emp-salary` stepper; `app-res-*`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Header: View Profile, Date of joining, Date of resignation, Expected last working day, Date of relieving, Resignation reason by employee / by approver, Employee other status (+ remarks), "Settlement separation reason"; desktop-only notice | Facts of the exit | Exit case: type, resignation date, notice, last working day, reason, status; "other status" not modelled | HAVE | Other status = WF-08 (matrix 23) |
 | 2 | "Write Notes": Internal Notes / External Notes ("Max 500 characters…") | Notes on the settlement | Settlement `notes` (approval note) | PARTIAL | PO-12: internal and external remarks (external printed on the slip) |
@@ -667,7 +667,7 @@ no slip and no acceptance.
 
 ### 25.7.3 Settlement summary, slips and payment (`app-settlement-summary-view`, `-flyer`, `app-send-settlement-slip`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Settlement details table: Primary / NA, Type, Settlement month, Amount, "Settltment inititated on", "Settlement accepted on", Action, View | Settlement history of the employee | One settlement: status, earnings, deductions, net, calculated at, approved by, paid at, reference | PARTIAL | PO-12 (type, settlement month, accepted on) |
 | 2 | "Edit settlement" before completion; edit grid (`employeeVariableSalary`: Pay component, amount, remarks) | Change components | Recalculate, add / remove manual lines while not approved | HAVE | — |
@@ -681,7 +681,7 @@ no slip and no acceptance.
 
 ### 25.7.4 Settlement requests (`/app/processes/search/settlement/history`, `settlementhistory_276`; Search node "Settlement history")
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Settlement request cards with workflow (Inbox insights "Initiate settlement", "Settlement") | Settlements awaiting approval | Approve on the exit case (`exit.settle`); not in the Approval Center; approver may be the calculator | PARTIAL | PO-12: Approval Center source `final_settlement`; setting `exit.settlement.independent_approval` (default off = today; D-PO13) |
 | 2 | Same filters, bulk-pay note and imports as §25.7.1 | — | As §25.7.1 | PARTIAL | PO-12 |
@@ -691,7 +691,7 @@ no slip and no acceptance.
 
 ## 25.8 Payroll letters — Appointment letters (`/app/processes/search/appointmentletter/search`, `appointmentletter_272`; rights View letter, Generate letter, Unpublish) and Salary revision letters (`/salaryrevisionletter/search`, `salaryrevisionletter_709`; right View letter) — `app-salary-revision-letter`, `app-letter-generation-detail`
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register mechanics: filters Status, Letter Template ("Choose Letter Template"), search; cards "Generated by :", "Generated on :"; bulk download note "In order to download letter in bulk, apply a status filter as published"; generation detail (template, signatories 1–4, Publish, Revoke, Re-generate & Publish, download, e-mail with CC / BCC, acknowledgement details, digital signature, approvers) | Letter register | Letters (type filter; generate; approve / reject / issue / download) | PARTIAL | Rated in matrix 23 §23.7.1 #1–#18 (WO-13) |
 | 2 | Appointment letter produced after the salary structure is assigned (setting `isGenerateAppointmentLetter`; Inbox insight "Appointment letter") | Letter queued on assignment | Letter type `appointment`; generated by hand with the salary annexure | PARTIAL | PO-16 (= setup BP-16: `letters.auto.appointment_employment_types` on the first approved compensation) |
@@ -724,11 +724,11 @@ no slip and no acceptance.
 
 ### 25.9.2 Increment calculator (`/app/payroll/incrementcalculator`, `incrementcalculator_655`; `app-increment-calculator` → `app-increment-step-one…four`, `app-increment-view-flyer`, `app-clone-flyer`; API `IncrementCalculator/Policy/Search`)
 
-PeopleOS plans increments in compensation cycles (name, company, type annual increment / promotion / market
+HumIQ plans increments in compensation cycles (name, company, type annual increment / promotion / market
 adjustment, effective from, budget, performance cycle with a rating → % matrix; populate, adjust lines, submit →
 review → approve → execute into compensation changes; budgets refuse overspend at approval).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | List: "Create new", "Search by name", Filter (multiple), SEARCH; cards with "Increments", "Average increment :", "Total Budget", "Total Increment", "groups", Show more | Saved increment plans | Compensation cycles list (code, name, company, type, effective from, employees, status) | PARTIAL → built (PO-17: Compensation → Increment calculator lists the plans (cycles except salary uploads) with increments, average increment, total increment, total budget and shared with; status / type filters, search; "Create new") | PO-17: average %, total increase and budget on the list |
 | 2 | Step 1 Details: Policy name (`incrementCalculatorPolicyName`); employees by Search, Organization, Location, Status, Type, "Add bulk employees"; "Note: Increment planning can be done for 500 employees" | Who is in the plan | Cycle for a company; populate adds its employees | PARTIAL → built (PO-17: wizard step Population — plan code and name, type, company, effective date; organisation filters on the position on the effective date (business unit, division, department with sub-departments, designation, grade, level, location, employment type) and pasted codes to keep / leave out (`compensation_cycles.population`); codes that match no eligible employee go to the error file) | PO-17: population by organisation filters and pasted codes |
@@ -746,11 +746,11 @@ review → approve → execute into compensation changes; budgets refuse overspe
 
 ### 25.9.3 Process bonus (`/app/payroll/bonusprocess`, `bonusprocess_198`; rights Bonus dashboard, Process bonus; `app-process-bonus-sidebar` → `app-non-processed-bonus`, `app-processed-bonus`; settings `app-bonus-sidebar`; slabs `app-bonus-view`, `app-bonus-create`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Tabs "Non Processed Bonus" / "Processed Bonus", "Process Bonus" | Bonus dashboard | — | MISSING → built (PO-22: `BonusProcessing` page per company and accounting year with tabs Non processed bonus / Processed bonus (`?tab=`), "Prepare bonus" and "Process bonus"; the year shows "Awaiting verification of the BONUS rule" and nothing is calculated until a verified version applies to every month — today both versions are proposed, D-PO5) | PO-22 (= BP-15 PY-19; blocked until the BONUS rule is verified, D-PO5) |
 | 2 | Non processed: Month, Employee code, Employee name, Pay group, Bonus days, Pay rate (`payRate`, Edit), selection, "Hang on!", Done | Eligible employees and their bonus basis | Compliance `BonusRegister` computes a provisional statutory bonus per employee for a FY (rule awaiting the owner) | PARTIAL → built (PO-22: `bonus_run_lines` from finalized payroll through the register's calculation, now shared as `BonusBasis`: months, pay group, bonus days, eligibility with reason (eligible / to decide when the ceiling was crossed / not eligible on wages or minimum days), wages, pay rate with "Pay rate" override + reason (only for the rule's minimum-wage limb, never below the ceiling, audited), wages for bonus, statutory bonus at `payroll.bonus.percent` within the rule's range, paid with salary, include / leave out with a reason; selection + "Process selected" with the payroll month) | PO-22: bonus run (FY, eligible list from the register, pay-rate override with reason) |
-| 3 | Processed: "Employees whose bonus was processed in …", From month, To month, Pay rate, Pay group, Bonus days, Bonus Amount, Ex gratia Amount, Paid month, Paid with salary | Bonus paid and how | — (nothing paid) | MISSING → built (PO-22: Processed tab with from / to month, pay rate, pay group, bonus days, bonus amount, ex gratia amount, pay month and the payroll that paid it; approval by a second person (payroll.approve, never the sender, editor or the employee); `BonusInput` (tag `peopleos.payroll_inputs`, key `bonus`) pays statutory bonus (classification bonus) and ex gratia (classification `ex_gratia`) with the chosen month's payroll, settles on payroll.finalized with the paid amounts, never twice; Unprocess for lines not yet paid; a separate bonus run waits for PO-19) | PO-22: `BonusInput` (tag `peopleos.payroll_inputs`) paying statutory bonus and ex gratia in the chosen month, or a supplementary run (PO-19) |
+| 3 | Processed: "Employees whose bonus was processed in …", From month, To month, Pay rate, Pay group, Bonus days, Bonus Amount, Ex gratia Amount, Paid month, Paid with salary | Bonus paid and how | — (nothing paid) | MISSING → built (PO-22: Processed tab with from / to month, pay rate, pay group, bonus days, bonus amount, ex gratia amount, pay month and the payroll that paid it; approval by a second person (payroll.approve, never the sender, editor or the employee); `BonusInput` (tag `humiq.payroll_inputs`, key `bonus`) pays statutory bonus (classification bonus) and ex gratia (classification `ex_gratia`) with the chosen month's payroll, settles on payroll.finalized with the paid amounts, never twice; Unprocess for lines not yet paid; a separate bonus run waits for PO-19) | PO-22: `BonusInput` (tag `humiq.payroll_inputs`) paying statutory bonus and ex gratia in the chosen month, or a supplementary run (PO-19) |
 | 4 | Detail: Bonus Percentage, Tax Configuration (Taxable), Bonus Pay Days, Bonus pay month, Total Paid, Minimum wages, Branch Name, Nature of Industry, Skill Type, Total | How a bonus was computed | Register basis per employee | PARTIAL → built (PO-22: "Detail" on each line — percentage, tax treatment of the Bonus component, months, bonus pay days, wages, pay rate and override reason, minimum wages (not held: no verified MIN_WAGE), wages for bonus, minimum / maximum bonus, statutory bonus, already paid, ex gratia, total, pay month, status, total paid; branch, industry and skill type belong to the N-A minimum-wage slabs) | PO-22 |
 | 5 | Settings (`app-bonus-sidebar`): "Is bonus applicable?", "Bonus percentage", "Minimum attendance (in days)", "On what do you want to process bonus? Lesser of bonus wages and minimum wages / More of … / On minimum wages", ceiling rows (from / to / amount), "Bonus compliance" | Statutory bonus parameters typed by HR | — | N-A | Statutory: percentages, wage and eligibility ceilings and minimum days come only from the BONUS rule version; the employer's chosen percentage within the rule's range is setup BP-15 `payroll.bonus.percent` |
 | 6 | Bonus (minimum wages) slabs (`app-bonus-view`, `app-bonus-create`): State, Branch, Skill type, Industry type, Effective month, Minimum wages, add / delete, INACTIVATE, "NO SLAB CREATED" | Minimum wages used for bonus | — | N-A | Statutory minimum wages only from verified `MIN_WAGE` rule versions (BP-15); the upload "Bonus slabs" is refused for the same reason (§25.10 row 20) |
@@ -761,13 +761,13 @@ review → approve → execute into compensation changes; budgets refuse overspe
 ## 25.10 Imports → Payroll [25] (+ the variable-cancel import 179 and Team → Imports → Payroll [1])
 
 The import wizard, logs and import approval are shared with every module and rated in matrix 23 §23.10.0 (row 28
-here). PeopleOS payroll uploads today: Salary upload (new / update / both: employee code, structure code, annual CTC,
+here). HumIQ payroll uploads today: Salary upload (new / update / both: employee code, structure code, annual CTC,
 effective from, currency, variable target, change type, reason, one column per fixed / input component) and the row
 uploads on Payroll → Payroll uploads (perquisites, income outside payroll, statutory overrides with `payroll.override`,
 PF options / VPF), all on the staged pipeline with P2 approval. Template columns of HROne's imports were not captured;
 each row is rated from the import's name and its instructions (`ImportList.noteDetail`).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | CTC (employee CTC auto) — "Employee ctc (auto)": "CTC is assigned as per the pay group imported"; Salary revision month; "Arrear with effect from" (≤ revision month); revision month cannot be a processed month; FBP min / max self-validated; flags "assign task to declare FBP" / "generate salary revision letter" | Assign or revise CTC; breakup from the pay group | Salary upload (structure code, annual CTC, effective from; refused for closed months) | HAVE | Arrear month with PO-20; FBP with PO-21; letter flag with PO-16 |
 | 2 | Salary structure (employee CTC manual) — "Salary structure ctc break-up": amounts per component; "If you specify any specific amount or 0 then same would be assigned for that component"; special allowance auto-computed; pay group only for reference | Assign with a per-component breakup | Salary upload columns for fixed and input components only; formula components follow the structure | PARTIAL | PO-18: allowed per-employee amounts are those the structure marks fixed / input (BP-2); a formula component cannot be overridden per employee (structure integrity) — the upload explains the refusal |
@@ -776,7 +776,7 @@ each row is rated from the import's name and its instructions (`ImportList.noteD
 | 5 | Change pay group — new pay group with revision month and arrear month; formula components may take amounts; FBP / letter flags | Move employees to another structure | Salary upload with another structure code (a revision) | PARTIAL | Arrear month PO-20; flags PO-16 / PO-21 |
 | 6 | HRA declaration — "Hra declaration" | Upload rent and landlord details | — | MISSING | PO-11: rows per employee, FY and landlord (rent per month, period, metro, landlord name, landlord PAN when the rule needs it) into the declaration; same validations as the screen |
 | 7 | 12BAA declaration (max 500 rows) | Employees' declarations of tax deducted / collected on other income for salary TDS *(inferred)* | — (other income can be declared; TDS / TCS on it is not) | MISSING | PO-11 after owner verification of the form and heads under the Income-tax Act 2025 (D-PO11); TDS credit counted by `TaxComputer` only from verified rule data |
-| 8 | Investments — "Investment import": request type propose / confirmed, FY; "Some … less frequent … not available in import"; "validations … not enforced for admin … Landlord PAN validation is not enforced"; 80D / 80DDB / 80U maximum eligibility "admin's discretion" | Upload declarations or proofs | — | MISSING | PO-11: proposed or verified amounts per item and FY; PeopleOS keeps every validation of the screen (landlord PAN rule, section limits from the TDS rule) — no admin bypass |
+| 8 | Investments — "Investment import": request type propose / confirmed, FY; "Some … less frequent … not available in import"; "validations … not enforced for admin … Landlord PAN validation is not enforced"; 80D / 80DDB / 80U maximum eligibility "admin's discretion" | Upload declarations or proofs | — | MISSING | PO-11: proposed or verified amounts per item and FY; HumIQ keeps every validation of the screen (landlord PAN rule, section limits from the TDS rule) — no admin bypass |
 | 9 | Income outside system — "Incentive paid outside payroll": added to taxable income for the FY; TDS deducted outside adjusted | Income paid outside payroll | Income outside payroll upload (`OutsideIncomeImports`): amount, taxable part, TDS / PF / PT deducted outside | HAVE | — |
 | 10 | Perquisites (manual) — "Perquisites import": one row per perquisite type mapped in the pay group; sub type tag; value taxed u/s 17(2); recovered amount reduces it; before salary processing | Perquisite values | Perquisite upload (`PerquisiteImports`: type, value, recovered, taxable) | HAVE | — |
 | 11 | Settlement — "Settlement Import" (setting "submit and approve settlement import request") | Upload settlements | — | MISSING | PO-18 (= BP-10 settlement upload, `exit.settlement_import_auto_approve` default off): manual lines onto calculated settlements, approval by someone else |
@@ -786,7 +786,7 @@ each row is rated from the import's name and its instructions (`ImportList.noteD
 | 15 | Reimbursement bills (pay by default): "confirm bills for pay by default reimbursement components", "Value imported … added for all the months … to exclude income from taxation, subject to … non taxable limit", before salary processing | Bills that make monthly reimbursements tax-free | Monthly reimbursement components are non-taxable by component flag; no bills behind them | MISSING | PO-9 after BP-8: bills per component and FY; TDS treats the component as taxable beyond the bills (exemption limits from the component / rule, never typed) |
 | 16 | Reimbursement claims (pay on claim): three columns per type (Balance — information only, Claim amount, Bill amount); paid in the pay month | Claims in bulk | — | MISSING | PO-9: claims upload (each row a claim checked against the balance, approved by someone else) |
 | 17 | Reimbursement opening balance (pay on claim): "only … at implementation" | Opening balances | `ReimbursementClaims::opening()` exists (ledger kind `opening`); no screen or upload | MISSING | PO-9 upload calling `opening()` (once per employee, component and FY) |
-| 18 | Override TDS: imported value posted to challans and reports; "can only be done after salary is processed"; lost on unprocess | Set TDS by hand | Statutory override upload (TDS), before finalize, never one's own | HAVE | PeopleOS applies overrides before finalize (finalized runs are not changed) |
+| 18 | Override TDS: imported value posted to challans and reports; "can only be done after salary is processed"; lost on unprocess | Set TDS by hand | Statutory override upload (TDS), before finalize, never one's own | HAVE | HumIQ applies overrides before finalize (finalized runs are not changed) |
 | 19 | ESI (override ESI): employer and employee values posted to challans; after processing | Set ESI by hand | Statutory override upload (ESI) | HAVE | As row 18 |
 | 20 | Bonus slabs — "Update Bonus Slab" | Minimum-wage slabs for bonus | — | N-A | Statutory values only from verified `MIN_WAGE` / BONUS rule versions (BP-15) |
 | 21 | Loans — "Loan Import" (max 1000): imported dispense cards auto-approved; searchable in loan history; approver-edit and interest-edit settings do not apply | Bulk loans (go-live or offline loans) | — | MISSING | PO-10: loans upload (type, principal, instalments, interest, first month, already recovered count) creating disbursed loans and schedules; P2 approval instead of auto-approval |
@@ -803,11 +803,11 @@ each row is rated from the import's name and its instructions (`ImportList.noteD
 ## 25.11 Inbox Insights → Payroll [21]
 
 The Inbox Insights page itself (organisation-wide open-task counts, overdue, relieved owners, reminders, bulk archive)
-is rated in matrix 21 §21.3 (AN-30, MISSING). Each row here rates whether PeopleOS has the **task kind** AN-30 would
+is rated in matrix 21 §21.3 (AN-30, MISSING). Each row here rates whether HumIQ has the **task kind** AN-30 would
 count: HAVE = the kind exists and is listed for its owners (Approval Center or My tasks); PARTIAL = it exists only on
 its own screen or in part; MISSING = no such work item.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | New join salary structure | Assign a joiner's salary | Control room count "without salary"; no task | PARTIAL | PO-14 (= matrix 20 RQ-10 #23): HR task per joiner without a compensation in force on joining |
 | 2 | Assign salary structure (rights View, Update / View employee perquisites) | Approve an assignment | Approval Center kind `compensation_change` | HAVE | — |
@@ -835,7 +835,7 @@ its own screen or in part; MISSING = no such work item.
 
 ## 25.12 Analytics → Payroll [6] and Analytics → Dashboards → Payroll
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Proposed investment not submitted | Employees without a declaration this FY | — (no metric; report gap in matrix 21 #26) | MISSING | PO-15: metric `declarations_missing` (`WorkforceMetrics`, restricted to `payroll.view`) |
 | 2 | Confirmed investment not submitted | Employees without proofs in the proof window | — | MISSING | PO-15: metric `proofs_missing` |
@@ -849,7 +849,7 @@ its own screen or in part; MISSING = no such work item.
 
 ## 25.13 Reports — HR Desk → Reports → Payroll [65], the Payroll panel "Reports" page, each page's Reports tab and Team → Reports → Payroll [2]
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | HR Desk → Reports → Payroll: 64 reports (Hold salary release details … Reimbursement audit) | The payroll report catalogue | Rated one by one in matrix 21 §21.2.2 "Payroll (64)": 25 HAVE / 32 PARTIAL / 7 MISSING. Name differences: tree "ESI(employee state insurance)" = 21 #12; "Perquisites report" = #46 "Perquisite"; "Current CTC(salary structure)" = #8 | PARTIAL | Matrix 21 AN-24 / AN-25 / AN-26; nothing repeated here |
 | 2 | "Bonus register becil" (the 65th node; not in matrix 21) | A customer-specific variant of the bonus register | Compliance `BonusRegister` (BONUS rule awaiting the owner) | PARTIAL | As matrix 21 #5 (PY-19 / PO-22); customer layouts are report-library templates, not code |
@@ -864,7 +864,7 @@ its own screen or in part; MISSING = no such work item.
 Team actions per member are rated in matrix 20 §20.3.1–20.3.2; the payroll ones are listed here because they reach
 payroll processes.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Action "Reimbursement" | Manager claims for a team member | Claims only by the employee | MISSING | PO-9: claim on behalf for managers when the reimbursement rules allow (`payroll.claims.manager_may_claim`, default off) |
 | 2 | Action "Loan request" | Manager requests a loan for a team member | "Raise on behalf" needs `payroll.manage` | PARTIAL | PO-10: loan policy `manager_may_request` (default off) |
@@ -908,7 +908,7 @@ The 64 payroll reports are counted in matrix 21 (25 HAVE / 32 PARTIAL / 7 MISSIN
 
 1. **Per-employee processing inside a run (PO-5, PO-19).** HROne processes, holds, unprocesses, verifies, releases and
    publishes employee by employee, and "you can process the salary for the rest of the employees" when some are
-   blocked. PeopleOS runs the whole company and period at once: one blocking exception stops validation for everyone,
+   blocked. HumIQ runs the whole company and period at once: one blocking exception stops validation for everyone,
    there is no "recalculate these employees", no exclusion with a reason and no second run in the period (§25.6.1 #5,
    §25.6.2 #1, §25.6.4 #10).
 2. **Pre-run readiness (PO-3).** Eight of HROne's 16 warning-card checks are missing (salary unprocessed last month,
@@ -940,14 +940,14 @@ Also notable: loan restructuring, partial EMI and "recover complete loan" (§25.
 CTC-band grid, tenure proration, amount basis and sharing (§25.9.2); employee-centric salary-structure register and
 assignment wizard with a per-employee breakup (§25.2).
 
-**Where HROne behaviour would break PeopleOS rules (rated N-A, safe equivalent named).** Unprocess / unlock /
+**Where HROne behaviour would break HumIQ rules (rated N-A, safe equivalent named).** Unprocess / unlock /
 unpublish after release, "Edit settlement" after payment and "Edit Income Tax" at challan time would change finalized
-payroll — PeopleOS corrects by arrear or recovery in the next open month, a TDS override in an open month, a
+payroll — HumIQ corrects by arrear or recovery in the next open month, a TDS override in an open month, a
 supplementary run or a supplementary settlement. HR-typed bonus percentages, ceilings, minimum-wage slabs and 80D
-limits would put statutory values outside verified rule data — PeopleOS reads them from rule versions only. Deleting
-credited reimbursement balances or claims would erase audit records — PeopleOS cancels or posts a reversing adjustment.
+limits would put statutory values outside verified rule data — HumIQ reads them from rule versions only. Deleting
+credited reimbursement balances or claims would erase audit records — HumIQ cancels or posts a reversing adjustment.
 The investment import's admin bypass of validations (e.g. landlord PAN) is not copied. HROne's payslip password (last
-four PAN characters plus joining month-year) is guessable; PeopleOS should use a per-employee secret or signed links.
+four PAN characters plus joining month-year) is guessable; HumIQ should use a per-employee secret or signed links.
 
 ## Owner decisions needed
 
@@ -971,29 +971,29 @@ four PAN characters plus joining month-year) is guessable; PeopleOS should use a
 ## Build packages (ordered)
 
 Each package is additive; every new setting defaults to today's behaviour; statutory values only from verified rule
-versions; finalized payroll never reopened; new money paths are `peopleos.payroll_inputs` sources or
-`peopleos.settlement_sources`; new decisions are Approval Center sources (`peopleos.approval_sources`); organisation
-switches go to `config/peopleos_setup.php` (Setup → Payroll); per-group options go to policy types. Tests are Pest
+versions; finalized payroll never reopened; new money paths are `humiq.payroll_inputs` sources or
+`humiq.settlement_sources`; new decisions are Approval Center sources (`humiq.approval_sources`); organisation
+switches go to `config/humiq_setup.php` (Setup → Payroll); per-group options go to policy types. Tests are Pest
 feature tests in `tests/Feature/HroneParity/`, each package ending with an entry in `docs/architecture/hrone-parity.md`
 and a default-unchanged check like `PayrollCompletionDefaultsTest` where calculation paths are touched.
 
 | # | Package | Scope (rows it closes) | Files likely touched | Depends on | Size (S/M/L) |
 |---|---|---|---|---|---|
 | 1 | **PO-3 Pre-run readiness panel** (**built 2026-10-30**; row 11 waits for BP-8) — read-only checks with counts, drill lists and CSV: salary not processed last month, attendance not processed, statutory details missing, structure missing, PAN / Aadhaar / UAN / ESI IP missing, PAN–Aadhaar not linked (after BP-8), wage-share below the guardrail, below minimum wage (only with a verified `MIN_WAGE` rule), above the ESI ceiling (ceiling read from the rule), unbalanced CTC, special lifecycle states; "active employees only" | §25.6.2 #2–#5, #7, #8, #11–#18; §25.6.1 #8 (display) | `Pages/PayrollControlRoom` (+ view), new `Payroll/Services/PayrollReadiness` (reads `CompensationOutput`, statutory details, attendance, last finalized run), `StructureFormulas`, `ComplianceRules`; analytics-style CSV export (audited) | BP-8 (row 11), BP-15 (row 8) | M |
-| 2 | **PO-4 Run cockpit** (**built 2026-10-31**) — the run view as steps (inputs → calculate → verify → approve → finalize / publish → pay) with counters (arrears pending / settled / void, OT, variable, claims, loans, encashments, holds, released, paid); reminders panel (pending declarations, proofs, loans, dispense, claims, holds, encashments); entries table with pay mode, account, hold, status filters and selection; "Calculate in background" (`CalculatePayrollRun` + notification); `payroll.auto_calculate_day` (0 default; recalculates open runs only); step-table export; optional reviewer tick per entry; run activity from audit events | §25.6.1 #2, #3, #6, #7; §25.6.3 #2, #4, #9; §25.6.4 #1, #12; §25.6.5 #2, #3; §25.6.6 #3, #7; §25.6.8 #1–#5, #7, #8; §25.6.10 #1, #2; §25.6.11 #12 | `PayrollRunResource`, `EntriesRelationManager`, `PayrollActions`, `Pages/PayrollControlRoom`, `Jobs/CalculatePayrollRun`, new console command (scheduled), `config/peopleos.php` + `peopleos_setup.php` (setting), migration `payroll_entries.reviewed_by/_at` | PO-3 | M |
-| 3 | **PO-5 Per-employee processing in an open run** — "Recalculate selected employees" (only their entries replaced; totals, reconciliation and audit refreshed); "Exclude from this run" with a reason from option list `payroll.exclusion_reasons` (seeded with HROne's seven) and re-include; effective-dated "not paid through PeopleOS" marker removing an employee from the population and readiness; never after finalize | §25.6.1 #5; §25.6.2 #1; §25.6.4 #10; §25.2.2 #26 | `PayrollRuns` (population, `recalculateEmployees`, exclusions), new table `payroll_run_exclusions`, new `employee_payroll_exemptions`, `PayrollActions`, `OptionLists` seed, `DataInventory`, policies | PO-4; D-PO1 | M |
+| 2 | **PO-4 Run cockpit** (**built 2026-10-31**) — the run view as steps (inputs → calculate → verify → approve → finalize / publish → pay) with counters (arrears pending / settled / void, OT, variable, claims, loans, encashments, holds, released, paid); reminders panel (pending declarations, proofs, loans, dispense, claims, holds, encashments); entries table with pay mode, account, hold, status filters and selection; "Calculate in background" (`CalculatePayrollRun` + notification); `payroll.auto_calculate_day` (0 default; recalculates open runs only); step-table export; optional reviewer tick per entry; run activity from audit events | §25.6.1 #2, #3, #6, #7; §25.6.3 #2, #4, #9; §25.6.4 #1, #12; §25.6.5 #2, #3; §25.6.6 #3, #7; §25.6.8 #1–#5, #7, #8; §25.6.10 #1, #2; §25.6.11 #12 | `PayrollRunResource`, `EntriesRelationManager`, `PayrollActions`, `Pages/PayrollControlRoom`, `Jobs/CalculatePayrollRun`, new console command (scheduled), `config/humiq.php` + `humiq_setup.php` (setting), migration `payroll_entries.reviewed_by/_at` | PO-3 | M |
+| 3 | **PO-5 Per-employee processing in an open run** — "Recalculate selected employees" (only their entries replaced; totals, reconciliation and audit refreshed); "Exclude from this run" with a reason from option list `payroll.exclusion_reasons` (seeded with HROne's seven) and re-include; effective-dated "not paid through HumIQ" marker removing an employee from the population and readiness; never after finalize | §25.6.1 #5; §25.6.2 #1; §25.6.4 #10; §25.2.2 #26 | `PayrollRuns` (population, `recalculateEmployees`, exclusions), new table `payroll_run_exclusions`, new `employee_payroll_exemptions`, `PayrollActions`, `OptionLists` seed, `DataInventory`, policies | PO-4; D-PO1 | M |
 | 4 | **PO-1 Payroll desk navigation and register filters** (**built 2026-10-30**) — "Payroll desk" cluster ordered like HROne's panel, each entry linking the existing resource with presets; salary-structure (pay group) filter on entries, claims, variable pay, loans, holds; pending-resignation exclusion; payroll filters (arrear month, revision month, arrear-day bands); each register linked to its upload types and its report template | §25.1 #1, #3–#7; §25.13 #4 | Filament navigation (`AdminPanelProvider` / cluster), resources' table filters, shared filter group from WO-2 | WO-1, WO-2 (matrix 23) | S |
 | 5 | **PO-2 Salary structure register and assignment wizard** (**built 2026-10-30**) — employee-centric register (structure and CTC in force, state, source, regime, dates; "Not assigned" preset; export); "Assign salary" wizard (statutory step, proposal, revise by %, per-employee breakup preview with read-only deduction estimate, wage-share guardrail, print breakup through the salary annexure) for one or many employees | §25.2.1 #1–#5; §25.2.2 #1, #18, #21–#23, #30 (on screen); §25.2.3 #1 | new `Filament/Pages/SalaryStructureRegister` (or resource over employees), `CompensationRelationManager` / `CompensationActions`, `CompensationChanges` (percent), `StructureFormulas::preview`, `StatutoryEngine` (estimate, no writes), `Letters/Support/SalaryAnnexure` | PO-1 | M |
 | 6 | **PO-6 Payroll inputs desk** — bulk "Add variable" grid (employees × component, amount or "as per structure"), each row an adjustment / request approved by someone else; variable upload (+ manager scope for Team → Imports); variable cancellation approval setting `payroll.variable.cancel_requires_approval` + register preset + upload; manual arrear upload; "Ignore" attendance arrear (void with reason); approver FY eligibility / paid totals; plan `auto_pay`; activity panel; cancellations refused while an unfinalized run carries the record | §25.4 #2, #4–#6, #8, #9; §25.6.3 #3; §25.6.4 #3, #4; §25.7.2 #7 (as structure); §25.10 #12–#14, #27; §25.11 #3 | `PayrollAdjustmentResource`, `VariablePay`, `VariablePayPlans`, `VariablePayRequestResource`, `AttendanceArrearResource`, new `RowImports` subclasses registered in `RowImportTypes`, `PendingPayrollInputs`, `PayrollRequestsApprovalSource`, migration (`variable_pay_plans.auto_pay`) | PO-1; matrix 20 RQ-5 | M |
-| 7 | **PO-7 Release, publish and payslip distribution** — `payroll.payslip.publish` (`on_finalize` default / `manual`) with "Publish payslips" and `published_at`; bulk hold with reason option list `payroll.hold_reasons`; `salary_holds.release_month`; "released holds" bank file; per-entry payment status (+ optional bank response import); reimbursement-only file and statement; bulk payslip download (zip / merged PDF, downloads log) and e-mail (`payroll.payslip_published`); new permission `payroll.publish` (sync); OTP on finalize / bank file reusing SV-21 | §25.6.6 #2, #4, #5, #8, #10; §25.6.7 #1, #3–#7, #10–#12; §25.6.10 #3; §25.6.11 #9–#11, #13, #14 | `Payslips`, `PayslipResource`, `SalaryHolds`, `SalaryHoldResource`, `BankFile`, `PayrollActions`, `config/peopleos.php` (permission, settings, notification event), migrations (`payslips.published_at`, `salary_holds.release_month`, `payroll_entries.payment_status`), `composer.json` after D-PO9 | BP-14 (PDF, password, language), SV-21 (OTP); D-PO2, D-PO9 | L |
-| 8 | **PO-8 Bulk leave encashment** (**built 2026-10-31**; pay month as 'YYYY-MM', not `pay_period_id`) — `leave_encashment_batches` (leave type, pay month, as per policy / N days, applicability, by, at); stepper Leave type → Applicability → Review → Process creating approved encashments (second-person approval when `payroll.encashment.batch_approval`, default on); batch list and filters; cancel unpaid encashments of a batch | §25.6.14 #1–#6 | new model / service / page in `Leave` (batch) using `LeaveAdjustments`, `LeaveEncashmentInput` unchanged, `LeaveEncashmentResource`, `DataInventory`, `config/peopleos_setup.php` | TO-7 encashment rules | M |
+| 7 | **PO-7 Release, publish and payslip distribution** — `payroll.payslip.publish` (`on_finalize` default / `manual`) with "Publish payslips" and `published_at`; bulk hold with reason option list `payroll.hold_reasons`; `salary_holds.release_month`; "released holds" bank file; per-entry payment status (+ optional bank response import); reimbursement-only file and statement; bulk payslip download (zip / merged PDF, downloads log) and e-mail (`payroll.payslip_published`); new permission `payroll.publish` (sync); OTP on finalize / bank file reusing SV-21 | §25.6.6 #2, #4, #5, #8, #10; §25.6.7 #1, #3–#7, #10–#12; §25.6.10 #3; §25.6.11 #9–#11, #13, #14 | `Payslips`, `PayslipResource`, `SalaryHolds`, `SalaryHoldResource`, `BankFile`, `PayrollActions`, `config/humiq.php` (permission, settings, notification event), migrations (`payslips.published_at`, `salary_holds.release_month`, `payroll_entries.payment_status`), `composer.json` after D-PO9 | BP-14 (PDF, password, language), SV-21 (OTP); D-PO2, D-PO9 | L |
+| 8 | **PO-8 Bulk leave encashment** (**built 2026-10-31**; pay month as 'YYYY-MM', not `pay_period_id`) — `leave_encashment_batches` (leave type, pay month, as per policy / N days, applicability, by, at); stepper Leave type → Applicability → Review → Process creating approved encashments (second-person approval when `payroll.encashment.batch_approval`, default on); batch list and filters; cancel unpaid encashments of a batch | §25.6.14 #1–#6 | new model / service / page in `Leave` (batch) using `LeaveAdjustments`, `LeaveEncashmentInput` unchanged, `LeaveEncashmentResource`, `DataInventory`, `config/humiq_setup.php` | TO-7 encashment rules | M |
 | 9 | **PO-9 Reimbursement operations** — claim for an employee (HR; managers when `payroll.claims.manager_may_claim`); bulk cancel; `payroll.claims.cancel_requires_approval` (default off) as an Approval Center kind; FY totals per employee and component; year-end treatment `payroll.claims.year_end` (`keep` default / `lapse` / `pay_taxable`) by a reviewed batch; reversing adjustments instead of deletes; uploads for claims, opening balances (`ReimbursementClaims::opening`) and pay-by-default bills (after BP-8) | §25.3.1 #2–#4, #6–#8; §25.6.9 #1, #3, #4; §25.10 #15–#17; §25.11 #9; §25.14 #1 | `ReimbursementClaims`, `ReimbursementClaimResource`, `ReimbursementLedgerEntry`, new `Payroll/Inputs/UnclaimedReimbursementInput`, `PayrollRequestsApprovalSource`, `RowImportTypes` + new imports, settings | BP-8 (bills); D-PO3, D-PO8 | M |
-| 10 | **PO-10 Loan operations** — date filters; interest method (reducing default / flat) on the loan policy; settle any amount outside payroll; "recover complete loan" next month; restructure (new schedule version for the outstanding, approved by someone else); partial EMI deferral; activity panel; loans upload (P2 approval, disbursed loans with schedules); `manager_may_request` policy option | §25.5 #2, #5, #12, #14, #15, #17, #18; §25.10 #21; §25.14 #2 | `Loans`, `LoanResource`, `LoanInstallment`, `LoanRecoveryInput` (unchanged contract), `config/peopleos.php` `policies.types.loan`, new loan import | matrix 20 RQ-5 | M |
+| 10 | **PO-10 Loan operations** — date filters; interest method (reducing default / flat) on the loan policy; settle any amount outside payroll; "recover complete loan" next month; restructure (new schedule version for the outstanding, approved by someone else); partial EMI deferral; activity panel; loans upload (P2 approval, disbursed loans with schedules); `manager_may_request` policy option | §25.5 #2, #5, #12, #14, #15, #17, #18; §25.10 #21; §25.14 #2 | `Loans`, `LoanResource`, `LoanInstallment`, `LoanRecoveryInput` (unchanged contract), `config/humiq.php` `policies.types.loan`, new loan import | matrix 20 RQ-5 | M |
 | 11 | **PO-11 Investment desk** — FY / regime / date filters; activity panel; submission snapshots (`tax_declaration_submissions`); proof submission for an employee (verifier ≠ submitter); bulk proof zip (= RQ-7b); investments, HRA and (after D-PO11) 12BAA uploads with the screen's validations | §25.3.2 #2, #4–#7, #11; §25.3.3 #2, #3, #5, #6; §25.10 #6–#8 | `InvestmentDeclarations`, `InvestmentProofs`, `TaxDeclarationResource`, `TdsInvestmentResource`, `DeclareInvestments`, `ParityFileController`, new imports in `RowImportTypes`, migration | matrix 20 RQ-7b; D-PO11 | M |
 | 12 | **PO-12 Settlement desk** — settlements register and filters; supplementary settlements; open-request gate (`exit.settlement.block_on_pending`, default off); attendance step; inline leave adjustment; notice-days override and notice pay line; clearance recovery override with attachment; reimbursement balance at exit; internal / external remarks; payment mode, paying account, cheque details, bulk pay and a settlement bank file; Approval Center source `final_settlement` with `exit.settlement.independent_approval` (default off); settlement slip as letter type `settlement_slip`, e-mail, employee acceptance; tax-input warning; s.10(10AA) exemption once its rule version is verified | §25.7.1 #1–#5, #8; §25.7.2 #2, #4, #5, #10, #12, #13, #15, #16, #18; §25.7.3 #1, #4–#9; §25.7.4 #1, #2; §25.6.6 #6; §25.11 #17 | `FinalSettlements`, `FinalSettlement` / lines (+ `type`, `parent_id`, `payment_mode`, remarks), `SettlementRelationManager`, new settlements page, `BankFile` (settlement source), new `Experience/Sources/SettlementApprovalSource`, `Letters` (type, variables), `TaxComputer` (exemption from rule params), settings | BP-10 (rule + upload), PO-7 (PDF), WO-11, WF-01 acknowledgement; D-PO6, D-PO13 | L |
 | 13 | **PO-13 Statutory challan register** (**built 2026-10-31**) — `statutory_challans` (statute, establishment / registration / entity, period, challan no. / TRRN / CRN / BSR, paid on, mode, bank, branch, amount, interest, penalty, receipt, recorded by — never the approver); FY × month grid per statute over returns and challans; TDS challan with employee allocation read from finalized payroll; the quarterly statement picks challans from the register; coverage alert on the grid | §25.6.12 #1, #4 (display), #8, #10–#13, #15–#17 | new model / service / resource in `Compliance`, `TdsQuarterlyReturns`, `StatutoryReturnActions`, `ComplianceControlRoom`, policy (`compliance.returns.file`), `DataInventory` | BP-15 PY-21 (register part needs no rule data); D-PO7 | M |
-| 14 | **PO-14 Payroll inbox task kinds** — joiner without salary, proofs awaiting verification, approved loans not paid out, exit at last day without settlement, "revise salary" after a transfer / promotion / confirmation policy event — as task sources counted by AN-30 | §25.11 #1, #5, #12, #18, #21 | `Experience` task sources (`peopleos.experience.task_sources`), `ApprovalCenter`, listeners in `ParityServiceProvider` | matrix 20 RQ-10, matrix 21 AN-30 | S |
-| 15 | **PO-15 Payroll analytics tiles and HR salary YTD** — metrics `declarations_missing`, `proofs_missing`, `net_paid_last_month`, `ctc_in_force_monthly` (through `CompensationOutput`, suppression), `loans_outstanding`; HR "Salary YTD" page = MS-10 page with an employee picker | §25.12 #1, #2, #4–#6; §25.6.13 #1, #2 | `WorkforceMetrics`, `config/peopleos.php` `analytics.metrics`, `AnalyticsDefaults` (payroll board), MS-10 page + `PaidPayReader::yearToDate` | matrix 22 MS-10, matrix 21 AN-12 | S |
+| 14 | **PO-14 Payroll inbox task kinds** — joiner without salary, proofs awaiting verification, approved loans not paid out, exit at last day without settlement, "revise salary" after a transfer / promotion / confirmation policy event — as task sources counted by AN-30 | §25.11 #1, #5, #12, #18, #21 | `Experience` task sources (`humiq.experience.task_sources`), `ApprovalCenter`, listeners in `ParityServiceProvider` | matrix 20 RQ-10, matrix 21 AN-30 | S |
+| 15 | **PO-15 Payroll analytics tiles and HR salary YTD** — metrics `declarations_missing`, `proofs_missing`, `net_paid_last_month`, `ctc_in_force_monthly` (through `CompensationOutput`, suppression), `loans_outstanding`; HR "Salary YTD" page = MS-10 page with an employee picker | §25.12 #1, #2, #4–#6; §25.6.13 #1, #2 | `WorkforceMetrics`, `config/humiq.php` `analytics.metrics`, `AnalyticsDefaults` (payroll board), MS-10 page + `PaidPayReader::yearToDate` | matrix 22 MS-10, matrix 21 AN-12 | S |
 | 16 | **PO-16 Payroll letters automation** — appointment letter on the first approved compensation, revision letter on an approved revision (`letters.auto.*`), letter `source` = compensation change with its date, register presets; upload flags "generate revision letter" | §25.8 #2–#4; §25.11 #7, #20; §25.10 #1, #5 (flags) | `Letters`, `PolicyLetters`, listeners on compensation events, `LetterResource`, `SalaryImports` | setup BP-16 (PY-28), WO-13 | S |
 | 17 | **PO-17 Increment calculator** — population by organisation filters and codes; tenure proration; amount basis; CTC band × rating grid (old rating-only shape still read); summary and error file; share with managers (their teams only) and manager proposals; clone | §25.9.2 #1, #2, #5–#10; §25.14 #5 | `CompensationCycles`, `CompensationCycle` (matrix shape), `CompensationCycleResource`, `CompensationAccess`, migration | — | M |
 | 18 | **PO-18 Payroll uploads completion** — statutory details and pay-mode upload (masked results); structure upload explains formula-component refusals; perquisite schedules and rule-based valuation where verified; PF wage-basis override kind; settlement upload (BP-10) | §25.10 #2–#4, #11, #22; §25.2.2 #24 | `RowImportTypes`, new imports, `ChangeStatutoryIdentityAction`, `ChangeStatutoryApplicabilityAction`, `PaymentModes`, `StatutoryOverrides`, `TaxIncomeEntries`, `SalaryImports` | BP-10, BP-11, SV-2 | M |

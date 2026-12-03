@@ -138,7 +138,7 @@ it('keeps each invoice in its currency, with generic tax lines for VAT and sales
     $rules = app(TaxRules::class);
     foreach ([[TaxRegime::GbVat, 'GB', null, ['domestic' => [['type' => 'VAT', 'rate' => '20']], 'reverse_charge' => []]],
         [TaxRegime::UsSalesTax, 'US', 'US-TX', ['state' => [['type' => 'STATE', 'rate' => '6.25']]]]] as [$regime, $country, $sub, $outcomes]) {
-        $rule = $rules->draft($regime, $country, $sub, 'peopleos.subscription', '2027-04-01', $outcomes, 'half_up', null, 'Test-only rule', $operator);
+        $rule = $rules->draft($regime, $country, $sub, 'humiq.subscription', '2027-04-01', $outcomes, 'half_up', null, 'Test-only rule', $operator);
         $rules->submit($rule, 'Review please', $operator);
         $rules->verify($rule, 'TEST-ONLY', null, $verifier);
     }

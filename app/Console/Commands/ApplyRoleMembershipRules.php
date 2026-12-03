@@ -14,7 +14,7 @@ use Illuminate\Console\Command;
  */
 class ApplyRoleMembershipRules extends Command
 {
-    protected $signature = 'peopleos:access:role-rules {--tenant=}';
+    protected $signature = 'humiq:access:role-rules {--tenant=}';
 
     protected $description = 'Grant and remove roles by each tenant\'s role membership rules (only the grants the rules made themselves)';
 

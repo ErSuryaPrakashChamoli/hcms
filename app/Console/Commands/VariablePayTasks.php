@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
  */
 class VariablePayTasks extends Command
 {
-    protected $signature = 'peopleos:payroll:variable-pay-tasks {--date=} {--tenant=}';
+    protected $signature = 'humiq:payroll:variable-pay-tasks {--date=} {--tenant=}';
 
     protected $description = 'Ask managers for planned variable pay on the configured day of the month';
 

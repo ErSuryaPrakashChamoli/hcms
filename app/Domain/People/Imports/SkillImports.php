@@ -55,7 +55,7 @@ final class SkillImports extends MasterImports
         return array_filter([
             'name' => $this->text($r['name'] ?? null, 255, 'Name', $errors),
             'category' => $this->text($r['category'] ?? null, 64, 'Category', $errors),
-            'skill_type' => $this->choice($r['skill_type'] ?? null, (array) config('peopleos.skills.types', []), 'Type', $errors),
+            'skill_type' => $this->choice($r['skill_type'] ?? null, (array) config('humiq.skills.types', []), 'Type', $errors),
             'skill_scale_id' => $this->lookup($context, SkillScale::class, $r['scale_code'] ?? null, 'Proficiency scale', $errors),
             'description' => $this->text($r['description'] ?? null, 2000, 'Description', $errors),
             'status' => $this->status($r['status'] ?? null, $errors),
@@ -69,7 +69,7 @@ final class SkillImports extends MasterImports
                 ['Code', 'No', 'Optional. Blank: the skill is found by its name, and a new one gets a code made from the name. Give the code to rename a skill or to choose its code (up to 64 letters, digits, - and _).', ''],
                 ['Name', 'Yes', 'The skill name.', 'Python'],
                 ['Category', 'No', 'Your grouping, e.g. technical, behavioural, domain (up to 64 characters).', 'technical'],
-                ['Type', 'No', 'One of: '.implode(', ', array_keys((array) config('peopleos.skills.types', []))).'.', 'technical'],
+                ['Type', 'No', 'One of: '.implode(', ', array_keys((array) config('humiq.skills.types', []))).'.', 'technical'],
                 ['Proficiency scale', 'No', ReferenceGuide::name('proficiency scale', 'Learning → Skill scales', 'Blank: the default scale.'), ''],
                 ['Description', 'No', 'What the skill covers.', 'Python programming and its standard library'],
                 ['Status', 'No', 'active or inactive. Blank for a new skill is active.', 'active'],

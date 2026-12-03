@@ -83,7 +83,7 @@ final class ApprovalCenter
     /** @return list<ApprovalSource> the tagged extension sources (HROne parity) */
     public static function sources(): array
     {
-        return array_values(iterator_to_array(app()->tagged('peopleos.approval_sources'), false));
+        return array_values(iterator_to_array(app()->tagged('humiq.approval_sources'), false));
     }
 
     /**
@@ -431,7 +431,7 @@ final class ApprovalCenter
                 id: 'regularisation:'.$r->id,
                 type: 'regularisation',
                 typeLabel: 'Attendance',
-                title: config("peopleos.attendance.regularisation_types.{$r->type}", ucfirst((string) $r->type)).' · '.$r->date?->format('D, d M'),
+                title: config("humiq.attendance.regularisation_types.{$r->type}", ucfirst((string) $r->type)).' · '.$r->date?->format('D, d M'),
                 subject: $r->employee?->display_name,
                 subjectEmployeeId: $r->employee_id,
                 reason: $r->reason,
@@ -534,7 +534,7 @@ final class ApprovalCenter
                 id: 'letter:'.$letter->id,
                 type: 'letter',
                 typeLabel: 'Letter',
-                title: ($letter->subject ?: config("peopleos.letters.types.{$letter->type}", 'Letter')).' · '.$letter->number,
+                title: ($letter->subject ?: config("humiq.letters.types.{$letter->type}", 'Letter')).' · '.$letter->number,
                 subject: $letter->employee?->display_name,
                 subjectEmployeeId: $letter->employee_id,
                 reason: null,
@@ -702,6 +702,6 @@ final class ApprovalCenter
 
     private function countKey(User $user): string
     {
-        return 'peopleos:approvals:count:'.$this->tenants->id().':'.$user->id;
+        return 'humiq:approvals:count:'.$this->tenants->id().':'.$user->id;
     }
 }

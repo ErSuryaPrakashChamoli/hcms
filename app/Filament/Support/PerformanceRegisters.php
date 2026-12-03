@@ -211,7 +211,7 @@ final class PerformanceRegisters
         $lines = [];
         foreach ($goals ?? [] as $goal) {
             /** @var Goal $goal */
-            $lines[] = $goal->title.' · weight '.self::number($goal->weight).'% · progress '.self::number($goal->progress).'% · '.config("peopleos.performance.goal_statuses.{$goal->status}", $goal->status);
+            $lines[] = $goal->title.' · weight '.self::number($goal->weight).'% · progress '.self::number($goal->progress).'% · '.config("humiq.performance.goal_statuses.{$goal->status}", $goal->status);
             foreach ($goal->keyResults as $kr) {
                 $lines[] = '↳ '.$kr->title.($kr->weight !== null ? ' · weight '.self::number($kr->weight).'%' : '').($kr->target_value !== null ? ' · target '.self::number($kr->target_value) : '');
             }
@@ -228,7 +228,7 @@ final class PerformanceRegisters
             /** @var Initiative $initiative */
             $lines[] = $initiative->title.($initiative->type?->name ? ' ('.$initiative->type->name.')' : '')
                 .($initiative->due_date ? ' · due '.$initiative->due_date->toDateString() : '').' · '.(int) $initiative->progress.'% · '
-                .config("peopleos.performance.initiative_statuses.{$initiative->status}", $initiative->status)
+                .config("humiq.performance.initiative_statuses.{$initiative->status}", $initiative->status)
                 .($initiative->goal?->title ? ' · goal: '.$initiative->goal->title : '');
         }
 

@@ -82,9 +82,9 @@ function wo13Signatory(string $name, int $width): LetterSignatory
     ob_start();
     imagepng($image);
     $path = Letters::directory('signatures').'/'.Str::slug($name).'.png';
-    Storage::disk(config('peopleos.documents.disk'))->put($path, (string) ob_get_clean());
+    Storage::disk(config('humiq.documents.disk'))->put($path, (string) ob_get_clean());
 
-    return LetterSignatory::create(['name' => $name, 'designation' => $name.' role', 'signature_disk' => config('peopleos.documents.disk'), 'signature_path' => $path]);
+    return LetterSignatory::create(['name' => $name, 'designation' => $name.' role', 'signature_disk' => config('humiq.documents.disk'), 'signature_path' => $path]);
 }
 
 function wo13Template(array $attributes = []): LetterTemplate
@@ -162,8 +162,8 @@ function wo13Zip(string $bytes): array
 }
 
 it('keeps today\'s behaviour by default: switches off, no new letters drafted, the register views and columns as before', function () {
-    expect(config('peopleos.letters.types'))->toHaveKeys(['confirmation', 'transfer', 'relieving', 'probation_extension', 'termination', 'contract', 'transfer_intimation', 'resignation_acceptance', 'custom'])
-        ->and(config('peopleos.letters.statuses'))->toHaveKey('revoked')
+    expect(config('humiq.letters.types'))->toHaveKeys(['confirmation', 'transfer', 'relieving', 'probation_extension', 'termination', 'contract', 'transfer_intimation', 'resignation_acceptance', 'custom'])
+        ->and(config('humiq.letters.statuses'))->toHaveKey('revoked')
         ->and(app(SettingsRepository::class)->get('letters.email.enabled'))->toBeFalse()
         ->and(app(SettingsRepository::class)->get('letters.tasks.issue_queue'))->toBeFalse()
         ->and(app(LetterEmails::class)->enabled())->toBeFalse()
@@ -214,12 +214,12 @@ it('prints up to four signatories, in written and Word letters', function () {
 
     // A Word letter embeds each distinct signature as its own picture.
     $path = Letters::directory('templates').'/wo13.docx';
-    Storage::disk(config('peopleos.documents.disk'))->put($path, wo13Docx(['{{ signatory.signature }}', '{{ signatory_2.signature }}', '{{ signatory_4.name }}']));
-    $word = wo13Template(['format' => LetterTemplate::DOCX, 'file_disk' => config('peopleos.documents.disk'), 'file_path' => $path, 'body' => '',
+    Storage::disk(config('humiq.documents.disk'))->put($path, wo13Docx(['{{ signatory.signature }}', '{{ signatory_2.signature }}', '{{ signatory_4.name }}']));
+    $word = wo13Template(['format' => LetterTemplate::DOCX, 'file_disk' => config('humiq.documents.disk'), 'file_path' => $path, 'body' => '',
         'letter_signatory_id' => $a->id, 'letter_signatory_2_id' => $b->id, 'letter_signatory_4_id' => $d->id]);
     $parts = wo13Zip($this->letters->file($this->letters->generate($word, $this->employee, [], $this->issuer))['content']);
-    expect($parts)->toHaveKeys(['word/media/peopleos-signature.png', 'word/media/peopleos-signature-2.png'])
-        ->and($parts['word/_rels/document.xml.rels'])->toContain('Id="rIdPeopleOSSignature"')->toContain('Id="rIdPeopleOSSignature2"')
+    expect($parts)->toHaveKeys(['word/media/humiq-signature.png', 'word/media/humiq-signature-2.png'])
+        ->and($parts['word/_rels/document.xml.rels'])->toContain('Id="rIdHumIQSignature"')->toContain('Id="rIdHumIQSignature2"')
         ->and($parts['word/document.xml'])->toContain('Rahul Verma');
 });
 
@@ -299,8 +299,8 @@ it('drafts letters on the new policy hooks and shows what drafted each letter', 
 
     expect(app(LetterSchedules::class)->transferEffects(now()))->toBe(0);
     $this->travelTo('2026-10-25 07:00:00');
-    Artisan::call('peopleos:letters:tick', ['--tenant' => $this->tenant->id]);
-    Artisan::call('peopleos:letters:tick', ['--tenant' => $this->tenant->id]);
+    Artisan::call('humiq:letters:tick', ['--tenant' => $this->tenant->id]);
+    Artisan::call('humiq:letters:tick', ['--tenant' => $this->tenant->id]);
     $effect = Letter::query()->where('employee_id', $colleague->id)->where('process', 'transfer.letter_on_effect')->sole();
     expect($effect->type)->toBe('transfer')->and(PolicyLetters::label($effect))->toBe('Transfer in effect');
 
@@ -372,7 +372,7 @@ it('downloads issued letters as one zip — only those the person may open, each
 
     // Expired zips are removed by the daily tick; the row stays.
     $this->travel(25)->hours();
-    Artisan::call('peopleos:letters:tick', ['--tenant' => $this->tenant->id]);
+    Artisan::call('humiq:letters:tick', ['--tenant' => $this->tenant->id]);
     expect($download->refresh()->status)->toBe('expired')->and($download->file_path)->toBeNull()
         ->and(LetterDownload::query()->count())->toBe(1);
 });
@@ -468,8 +468,8 @@ it('runs letter schedules once or around employee dates, once per employee and o
     $ravi->update(['joining_date' => '2024-10-24']);
 
     $this->travelTo('2026-10-21 09:30:00');
-    Artisan::call('peopleos:letters:tick', ['--tenant' => $this->tenant->id]);
-    Artisan::call('peopleos:letters:tick', ['--tenant' => $this->tenant->id]);
+    Artisan::call('humiq:letters:tick', ['--tenant' => $this->tenant->id]);
+    Artisan::call('humiq:letters:tick', ['--tenant' => $this->tenant->id]);
     expect($later->refresh()->status)->toBe('completed')->and(Letter::query()->where('letter_schedule_id', $later->id)->count())->toBe(1)
         ->and(Letter::query()->where('letter_schedule_id', $birthday->id)->pluck('employee_id')->all())->toBe([$this->employee->id])
         ->and(LetterScheduleItem::query()->where('letter_schedule_id', $birthday->id)->value('occurrence')->toDateString())->toBe('2026-10-21')
@@ -482,7 +482,7 @@ it('runs letter schedules once or around employee dates, once per employee and o
     $owner->roles()->detach();
     $owner->flushPermissionCache();
     $this->travelTo('2027-10-21 09:30:00');
-    Artisan::call('peopleos:letters:tick', ['--tenant' => $this->tenant->id]);
+    Artisan::call('humiq:letters:tick', ['--tenant' => $this->tenant->id]);
     expect($orphan->refresh()->status)->toBe('paused')->and($orphan->last_error)->toContain('can no longer issue letters')
         ->and(Letter::query()->where('letter_schedule_id', $orphan->id)->count())->toBe(0);
 });

@@ -1,4 +1,4 @@
-# PeopleOS Production Readiness Closure Report
+# HumIQ Production Readiness Closure Report
 
 For: the architecture reviewer, operations and the authorised go-live approver. Date: 3 October 2026.
 Branch `feature/oct_1_phase_1`. Nothing was pushed, merged or deployed.
@@ -19,7 +19,7 @@ redesigning domains.
 | 1. BGV callback | Now signed, replay-safe and idempotent. It runs through the Integration Hub's existing secure boundary |
 | 2. Outbound SSRF | Webhooks, workflow webhook nodes and SSO endpoints now pass a DNS-checked guard with pinned connections and no redirects |
 | 5. S3 | The official S3 adapter is installed; every storage role is configurable; no code pins the local disk; server-side file safety added |
-| 6. Production configuration | `peopleos:config:validate` added, wired into readiness (503 in production on errors); trusted proxies; debug can never be on in production |
+| 6. Production configuration | `humiq:config:validate` added, wired into readiness (503 in production on errors); trusted proxies; debug can never be on in production |
 | 7. Redis / shared cache | Detected and validated (client, extension, credentials, lock-capable store, lock probe); not verified against a live Redis |
 
 **Not closed** (outside code; requires people or infrastructure):
@@ -31,7 +31,7 @@ redesigning domains.
 
 Final regression on the final code tree: **959 tests, 899 passed, 60 skipped (MySQL-only, run separately), 0 failed, 11,543 assertions**. MySQL: 60 / 60 passed on the dedicated `hcm_p14_concurrency` database (47 earlier-phase races, 10 Phase 14 races, 1 scale test, 2 closure races).
 
-**This report does not declare PeopleOS production-ready.**
+**This report does not declare HumIQ production-ready.**
 
 ## 2. Baseline
 
@@ -62,7 +62,7 @@ Final regression on the final code tree: **959 tests, 899 passed, 60 skipped (My
 After authentication:
 
 - The payload is validated (422; nothing recorded).
-- The event is stored once as `bgv.results` (encrypted payload, received / processed audit events) under `Idempotency-Key`, else `X-PeopleOS-Event-Id`, else `sha256(timestamp.body)`.
+- The event is stored once as `bgv.results` (encrypted payload, received / processed audit events) under `Idempotency-Key`, else `X-HumIQ-Event-Id`, else `sha256(timestamp.body)`.
 - It is applied in the hub's processing transaction.
 
 | Situation | Result |
@@ -79,7 +79,7 @@ only. The generic `Idempotency-Key` middleware was removed from this route, so i
 response before the signature check.
 
 **Provider-specific signature schemes: PENDING.** No provider contract is available, so none was
-invented; providers sign with the documented PeopleOS scheme.
+invented; providers sign with the documented HumIQ scheme.
 
 Tests:
 - `BgvCallbackSecurityTest`: valid, invalid, missing, modified body, stale, replay, duplicate, cross-tenant, invalid integration, malformed, no payload / secret / signature in logs;
@@ -108,7 +108,7 @@ Enforcement points:
 | Blocked webhook | Recorded on the delivery and audited (`OUTBOUND_DESTINATION_BLOCKED`, reason and redacted destination only) |
 | Blocked workflow node | `webhook.blocked`, never retried |
 | Blocked SSO endpoint | The login fails |
-| Exemptions | Operators only, by exact host (`PEOPLEOS_OUTBOUND_ALLOWED_HOSTS`) |
+| Exemptions | Operators only, by exact host (`HUMIQ_OUTBOUND_ALLOWED_HOSTS`) |
 
 Secret safety:
 - `SendWebhook` is `ShouldBeEncrypted`, so headers, URL and body are encrypted in the queue tables;
@@ -151,7 +151,7 @@ Redis is optional (database cache and queue are valid shared backends).
 
 ## 8. Configuration
 
-`ProductionConfigValidator` / `peopleos:config:validate [--as-production] [--json]` covers:
+`ProductionConfigValidator` / `humiq:config:validate [--as-production] [--json]` covers:
 
 - APP_ENV / DEBUG / KEY / cipher / URL;
 - the database (MySQL, dedicated user, strong password);
@@ -172,7 +172,7 @@ Behaviour:
 - **Findings:** key / category (missing, insecure, invalid, incompatible, advisory) / rule, **never values** (tested with planted secrets).
 - **Exit and readiness:** the command exits non-zero on errors; readiness includes the result; `/health/ready` returns 503 in production while an error remains.
 - **Debug:** in production `APP_DEBUG=true` is forced off at boot and logged critical.
-- **Proxies:** `PEOPLEOS_TRUSTED_PROXIES` sets which proxies' `X-Forwarded-*` headers are trusted (tested both ways).
+- **Proxies:** `HUMIQ_TRUSTED_PROXIES` sets which proxies' `X-Forwarded-*` headers are trusted (tested both ways).
 
 On development: 10 errors / 2 advisories against production rules, all expected for a development
 workstation. **Production configuration: NOT VERIFIED.**
@@ -205,7 +205,7 @@ workstation. **Production configuration: NOT VERIFIED.**
 - **`/health/ready`:**
   - critical: database, cache, storage, configuration (in production), Redis when used;
   - warnings: queue backlog, failed jobs, scheduler heartbeat, dead letters, locks.
-- **Disclosure:** no tenant data or credentials. Details require `X-Health-Token` (`PEOPLEOS_HEALTH_TOKEN`, ≥ 24 characters).
+- **Disclosure:** no tenant data or credentials. Details require `X-Health-Token` (`HUMIQ_HEALTH_TOKEN`, ≥ 24 characters).
 - **Monitoring access:** the probe runner sends the token header. Without it, only statuses are returned.
 
 ## 12. Backup
@@ -321,7 +321,7 @@ Section T is reserved for the authorised human and was not filled in.
 
 1. Statutory production gate BLOCKED (24 / 0 / 5): requires the two-person verification with authoritative evidence.
 2. Target backup / restore / DR not verified (DR doc §12).
-3. Production configuration not set or verified (`peopleos:config:validate` must show 0 errors in production).
+3. Production configuration not set or verified (`humiq:config:validate` must show 0 errors in production).
 4. Production infrastructure not verified: S3 bucket, Redis (if chosen), supervised workers, cron, TLS / proxies, egress filtering, monitoring and alerts.
 5. Operator sign-off pending.
 
@@ -434,4 +434,4 @@ VERIFIED.
 
 **Operator Approval:** PENDING.
 
-PeopleOS is **not** declared production-ready.
+HumIQ is **not** declared production-ready.

@@ -32,7 +32,7 @@ use RuntimeException;
  * ledger, split by the segment the organisation posts by (Setup → Payroll: department by default, or branch, business
  * unit, its own dimension …); each deduction is credited to its component's ledger; each employer contribution is
  * credited to its component's payable ledger; net pay is credited to the net pay account. Ledgers and segments are the
- * JV codes (Integrations → JV codes; an accounting system's own codes win), else the PeopleOS codes. Amounts are summed
+ * JV codes (Integrations → JV codes; an accounting system's own codes win), else the HumIQ codes. Amounts are summed
  * in paise per account, segment and side, so debits always equal credits. Reads the payroll the user may see; the
  * download is audited like the bank file.
  */
@@ -164,7 +164,7 @@ final class JournalVoucher
 
     /**
      * The segment code of each employee on the day the period ends: the JV code of their position's record in the
-     * chosen dimension (a sub branch / sub department under its own JV dimension), else its PeopleOS code.
+     * chosen dimension (a sub branch / sub department under its own JV dimension), else its HumIQ code.
      *
      * @param  Collection<int, int>  $employeeIds
      * @return array<int, string> employee id => segment

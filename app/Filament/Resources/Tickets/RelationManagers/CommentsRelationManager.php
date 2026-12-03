@@ -31,7 +31,7 @@ class CommentsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('created_at')->label('When')->since(),
                 TextColumn::make('author.name')->label('From')->placeholder('System')
-                    ->description(fn (TicketComment $record) => $record->visibility === 'employee' ? null : config("peopleos.servicedesk.comment_visibilities.{$record->visibility}")),
+                    ->description(fn (TicketComment $record) => $record->visibility === 'employee' ? null : config("humiq.servicedesk.comment_visibilities.{$record->visibility}")),
                 TextColumn::make('body')->wrap(),
                 TextColumn::make('attachment_name')->label('Attachment')->placeholder('—')->url(fn (TicketComment $record) => app(ServiceDesk::class)->attachmentUrl($record))->openUrlInNewTab(),
             ])

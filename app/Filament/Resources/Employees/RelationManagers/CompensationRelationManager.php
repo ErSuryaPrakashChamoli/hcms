@@ -73,7 +73,7 @@ class CompensationRelationManager extends RelationManager
                     ->color(fn (string $state) => match ($state) {
                         'Current' => 'success', 'Scheduled' => 'info', 'Past' => 'gray', default => 'danger'
                     }),
-                TextColumn::make('change_type')->label('Type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.compensation.change_types.{$state}", EmployeeSalaryAssignment::CHANGE_TYPES[$state] ?? $state)),
+                TextColumn::make('change_type')->label('Type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.compensation.change_types.{$state}", EmployeeSalaryAssignment::CHANGE_TYPES[$state] ?? $state)),
                 TextColumn::make('structure.name')->label('Structure'),
                 TextColumn::make('ctc_annual')->label('Annual CTC')->numeric(2)->description(fn (EmployeeSalaryAssignment $record) => $record->currency),
                 // Owner, 2026-11-27: how much each salary moved against the one before it (approved history only).

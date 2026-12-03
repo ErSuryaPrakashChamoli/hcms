@@ -97,7 +97,7 @@ final class ExpenseLimits
                 $limit = (float) ($basis === 'km' ? $best->km_limit : $best->amount);
             }
         }
-        $period = filled($row['limit_period'] ?? null) && array_key_exists($row['limit_period'], (array) config('peopleos.expense.periods')) ? (string) $row['limit_period'] : ($rowPeriod ?? 'per_claim');
+        $period = filled($row['limit_period'] ?? null) && array_key_exists($row['limit_period'], (array) config('humiq.expense.periods')) ? (string) $row['limit_period'] : ($rowPeriod ?? 'per_claim');
 
         // Hourly bands of a daily allowance.
         $hourly = null;
@@ -199,7 +199,7 @@ final class ExpenseLimits
         if (! Answers::yes($settings['overall_limit_enabled'] ?? null) || $amount === null) {
             return null;
         }
-        $period = filled($settings['overall_limit_period'] ?? null) && array_key_exists($settings['overall_limit_period'], (array) config('peopleos.expense.periods')) ? (string) $settings['overall_limit_period'] : 'per_claim';
+        $period = filled($settings['overall_limit_period'] ?? null) && array_key_exists($settings['overall_limit_period'], (array) config('humiq.expense.periods')) ? (string) $settings['overall_limit_period'] : 'per_claim';
         $window = ExpensePeriods::window($period, $date, $yearStart, $trip);
         $used = $window !== null ? (float) ($this->used($employee, null, $period, $window, $except, $tripId)['amount'] ?? 0) : 0.0;
 

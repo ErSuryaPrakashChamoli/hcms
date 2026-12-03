@@ -42,11 +42,11 @@ class AttendanceDeviceResource extends Resource
         return $schema->columns(2)->components([
             TextInput::make('name')->required()->maxLength(255),
             TextInput::make('code')->required()->maxLength(32)->alphaDash()->helperText('Used in the push URL.'),
-            Select::make('adapter')->options(collect(config('peopleos.attendance.adapters'))->map(fn ($a) => $a['label'])->all())->default('generic')->required(),
+            Select::make('adapter')->options(collect(config('humiq.attendance.adapters'))->map(fn ($a) => $a['label'])->all())->default('generic')->required(),
             Select::make('location_id')->label('Location')->options(fn () => Location::query()->orderBy('name')->pluck('name', 'id')->all())->searchable(),
             Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
             // HROne setup parity (TO-8): HROne's biometric server — a sync agent on the client's server reads the attendance
-            // database and pushes punches here. Its credentials stay with the agent; PeopleOS keeps what to read and how often.
+            // database and pushes punches here. Its credentials stay with the agent; HumIQ keeps what to read and how often.
             Section::make('Sync server')->columns(2)->columnSpanFull()->collapsible()->schema([
                 Radio::make('settings.sync_mode')->label('How punches arrive')->options(['push' => 'The device pushes them', 'server' => 'A sync agent reads the attendance server'])->default('push')->inline()->live()->columnSpanFull(),
                 Select::make('settings.server_type')->label('Server type')->options(['mssql' => 'Microsoft SQL Server', 'mysql' => 'MySQL', 'postgres' => 'PostgreSQL', 'oracle' => 'Oracle', 'access' => 'MS Access', 'csv' => 'File export'])
@@ -55,7 +55,7 @@ class AttendanceDeviceResource extends Resource
                 TextInput::make('settings.table_name')->label('Attendance table or view')->maxLength(120)->visible(fn (Get $get) => $get('settings.sync_mode') === 'server'),
                 TextInput::make('settings.connection_reference')->label('Connection reference (the name the agent knows; no passwords)')->maxLength(120)->visible(fn (Get $get) => $get('settings.sync_mode') === 'server'),
                 TextInput::make('settings.frequency_hours')->label('Sync every (hours)')->numeric()->minValue(1)->maxValue(24)->visible(fn (Get $get) => $get('settings.sync_mode') === 'server'),
-                KeyValue::make('settings.column_map')->label('Column mapping (the server column → PeopleOS field)')->keyLabel('Server column')->valueLabel('employee_code, punched_at, direction or device_id')
+                KeyValue::make('settings.column_map')->label('Column mapping (the server column → HumIQ field)')->keyLabel('Server column')->valueLabel('employee_code, punched_at, direction or device_id')
                     ->columnSpanFull()->visible(fn (Get $get) => $get('settings.sync_mode') === 'server'),
             ]),
             Section::make('Alert when nothing arrives')->columns(2)->columnSpanFull()->collapsible()->schema([
@@ -73,7 +73,7 @@ class AttendanceDeviceResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('code')->searchable(),
-                TextColumn::make('adapter')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.attendance.adapters.{$state}.label", $state)),
+                TextColumn::make('adapter')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.attendance.adapters.{$state}.label", $state)),
                 TextColumn::make('location.name')->label('Location')->placeholder('—'),
                 TextColumn::make('last_seen_at')->dateTime()->placeholder('Never')->since(),
                 TextColumn::make('status')->badge(),

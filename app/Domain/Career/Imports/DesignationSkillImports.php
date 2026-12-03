@@ -240,12 +240,12 @@ final class DesignationSkillImports extends RowImports
     private function levelsOf(int $skillId): array
     {
         $scaleId = Skill::query()->whereKey($skillId)->value('skill_scale_id');
-        $scale = $scaleId !== null ? SkillScale::query()->find($scaleId) : SkillScale::query()->where('code', config('peopleos.skills.default_scale.code'))->first();
+        $scale = $scaleId !== null ? SkillScale::query()->find($scaleId) : SkillScale::query()->where('code', config('humiq.skills.default_scale.code'))->first();
         if ($scale?->current_version_id !== null) {
             return array_values(SkillScaleVersion::query()->find($scale->current_version_id)?->levels ?? []);
         }
 
-        return $scaleId === null ? array_values((array) config('peopleos.skills.default_scale.levels', [])) : [];
+        return $scaleId === null ? array_values((array) config('humiq.skills.default_scale.levels', [])) : [];
     }
 
     public function format(): array

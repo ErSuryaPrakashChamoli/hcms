@@ -37,7 +37,7 @@ it('emits joining, probation-ending and probation-overdue events that rules and 
     $fine = employeeWithUser($this->manager);
     forceLifecycle($fine, LifecycleState::Probation, ['probation_end_date' => now()->addMonths(3)]);
 
-    $this->artisan('peopleos:lifecycle:reminders')->assertSuccessful();
+    $this->artisan('humiq:lifecycle:reminders')->assertSuccessful();
 
     expect(NotificationDelivery::query()->where('event', 'employee.joining_due')->count())->toBe(2)
         ->and(NotificationDelivery::query()->where('event', 'employee.probation_ending')->where('user_id', $this->hr->id)->value('subject'))->toBe($ending->person->display_name.': 5 days')

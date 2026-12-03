@@ -40,13 +40,13 @@ Nothing that authorises, no HCM module, the entitlement engine and the subscript
 | A payment succeeds only through `PaymentReconciler::apply()`, from a verified provider event, a server-side `fetch()`, or `Payments::recordBankTransfer()` | No browser or return URL ever confirms a payment |
 | Provider SDK fields stay in the provider adapter and the encrypted event payload; never a provider column on `payments` or `invoices` | Provider replaceable without touching invoices, tax, subscriptions or entitlements |
 | Billing never feeds entitlements, authorisation, subscriptions or HCM | ADR-0048; payment failure never denies anything |
-| No business value in code: read Markedge policy with `CommercialConfiguration::required()` (refuses when not configured), statutory parameters with `value()` (null = none), rates from verified `TaxRule` versions, prices from pinned versions. A new policy is a `ConfigurationKey` case with a shipped default in `config('peopleos.commercial.policy_defaults')` | ADR-0061, invariant 66 |
+| No business value in code: read Markedge policy with `CommercialConfiguration::required()` (refuses when not configured), statutory parameters with `value()` (null = none), rates from verified `TaxRule` versions, prices from pinned versions. A new policy is a `ConfigurationKey` case with a shipped default in `config('humiq.commercial.policy_defaults')` | ADR-0061, invariant 66 |
 | Statutory values come from the dataset (`database/data/statutory`) or an operator's rule version, with authority, reference, `https://` URL and date; never a constant | ADR-0059 |
 | Price lookup goes through precedence: `BillingTerms::priceFor()` (agreed > standard > NO_PRICE_CONFIGURED); pin with `BillingTerms::set()` (a standard or a negotiated version) | ADR-0062 |
 | A tax outcome's conditions use only the engine's named conditions (`TaxEngine::CONDITIONS`); a new condition is code, its parameters are data | ADR-0058; an unknown key refuses |
 | A selling entity changes only through `SupplierProfiles::propose()` + the approval desk; read the version in force with `inForce()` / `latestApproved()` (approved only) | ADR-0066 |
 | Local tax jurisdictions are rule scopes (`locality`) and a billing-profile field (`tax_locality`): never derive a locality from an address, never use a state rule as a local one | ADR-0065 |
-| Never write a tax rate, amount, GSTIN, PAN or SAC in commercial code, and never read `peopleos.commercial.policy_defaults` outside `CommercialConfiguration` | ADR-0069, architecture test |
+| Never write a tax rate, amount, GSTIN, PAN or SAC in commercial code, and never read `humiq.commercial.policy_defaults` outside `CommercialConfiguration` | ADR-0069, architecture test |
 | A financial operation that needs dual control (price publication, credit note, refund, write-off, exception resolution) has a `request…()` method for the maker and an `execute…()` method that starts with `FinancialApprovals::claim()`. Only `ApprovalDesk::approve()` calls executors | ADR-0052; the model refuses self-approval and second executions |
 | A billed quantity is never recalculated: read it from the `billing_periods` row or the invoice line's `quantity_evidence` | ADR-0049/0050; a correction is a credit note |
 | Under the invoice (or payment) lock, read sums of credit notes, TDS claims and refunds with `sharedLock()` | MySQL repeatable read: a plain read can return the snapshot from before the lock wait (found by race 11) |
@@ -92,7 +92,7 @@ Nothing that authorises, no HCM module, the entitlement engine and the subscript
 | A Markedge policy or statutory parameter | Commercial policies: Propose change from a date; another operator approves on Approvals |
 | A selling entity, its GSTIN, LUT or a registration abroad | Tax & invoicing: Propose selling entity version; another operator approves on Approvals |
 | A US local rate | Tax & invoicing: Draft tax rule (US sales tax, state, local tax jurisdiction code), submit, verify; record the code on the customer's billing profile |
-| A new law across jurisdictions | Ship `peopleos-statutory-{YYYY.MM}.json`; one operator loads it, another verifies it |
+| A new law across jurisdictions | Ship `humiq-statutory-{YYYY.MM}.json`; one operator loads it, another verifies it |
 
 ## Tests
 

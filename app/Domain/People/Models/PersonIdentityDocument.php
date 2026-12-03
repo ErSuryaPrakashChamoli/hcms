@@ -42,7 +42,7 @@ class PersonIdentityDocument extends Model
         ];
     }
 
-    /** @return array<string, string> kind => label, in catalogue order (peopleos.people.identity_documents) */
+    /** @return array<string, string> kind => label, in catalogue order (humiq.people.identity_documents) */
     public static function kinds(): array
     {
         return array_map(fn (array $d) => (string) $d['label'], self::catalogue());
@@ -50,13 +50,13 @@ class PersonIdentityDocument extends Model
 
     /**
      * The government IDs a person may have on file (owner, 2026-11-27): India's, those any country issues, and each
-     * country's own; see peopleos.people.identity_documents.
+     * country's own; see humiq.people.identity_documents.
      *
      * @return array<string, array{label: string, country?: ?string, expires?: bool, pattern?: string, country_patterns?: array<string, string>, hint?: string}>
      */
     public static function catalogue(): array
     {
-        return (array) config('peopleos.people.identity_documents', []);
+        return (array) config('humiq.people.identity_documents', []);
     }
 
     /**
@@ -141,7 +141,7 @@ class PersonIdentityDocument extends Model
     /** @return list<string> */
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'number_last4'];
+        return [...config('humiq.audit.ignored_attributes', []), 'number_last4'];
     }
 
     public function person(): BelongsTo

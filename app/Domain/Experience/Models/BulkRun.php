@@ -44,7 +44,7 @@ class BulkRun extends Model
     /** @return list<string> */
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'record_ids', 'input'];
+        return [...config('humiq.audit.ignored_attributes', []), 'record_ids', 'input'];
     }
 
     public function user(): BelongsTo

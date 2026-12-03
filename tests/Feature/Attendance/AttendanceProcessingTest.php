@@ -191,7 +191,7 @@ it('processes every employed employee for a date through the command', function 
     punch($other, "{$this->wednesday} 09:00:00");
     punch($other, "{$this->wednesday} 18:00:00");
 
-    $this->artisan('peopleos:attendance:process', ['--date' => $this->wednesday])->assertSuccessful();
+    $this->artisan('humiq:attendance:process', ['--date' => $this->wednesday])->assertSuccessful();
 
     expect(AttendanceRecord::query()->whereDate('date', $this->wednesday)->count())->toBe(2)
         ->and(AttendanceRecord::query()->where('employee_id', $other->id)->value('status'))->toBe('present')

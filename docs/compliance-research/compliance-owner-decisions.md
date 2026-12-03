@@ -43,7 +43,7 @@ Each paper answers ten points:
 9. the implementation impact;
 10. the approval required.
 
-**Engineering correctness** means PeopleOS does what the stored or proposed version says, and tests show it.
+**Engineering correctness** means HumIQ does what the stored or proposed version says, and tests show it.
 **Legal correctness** means the version is right in law. The two are separate: a version can be engineered
 correctly and be legally wrong, and the reverse.
 
@@ -88,7 +88,7 @@ recorded, not bypassed.
      ignores it.
    - Engineering: correct. The annual flat-amount deduction is supported and tested, and v2's data is complete.
    - Legal: v1's amounts are wrong from 10 Jan 2025, and its start date is wrong (6 Apr 2017).
-   - PeopleOS does not test the coverage threshold (C11).
+   - HumIQ does not test the coverage threshold (C11).
 4. **Verified legal evidence.** OFFICIAL_PRIMARY_SOURCE_VERIFIED.
    - Karnataka Act 05 of 2025 (gazette 10-01-2025, in force at once), on klwb.karnataka.gov.in.
    - The law department's consolidation (dpal.karnataka.gov.in) gives the rate history:
@@ -105,7 +105,7 @@ recorded, not bypassed.
    - (c) Wait.
 7. **Recommendation.** (b). The 2018 start of v1 only matters for recalculating 2017.
 8. **Risks.**
-   - Business: the December 2026 deduction at ₹20 / ₹40 underpays the fund by ₹30 / ₹60 per employee. If PeopleOS
+   - Business: the December 2026 deduction at ₹20 / ₹40 underpays the fund by ₹30 / ₹60 per employee. If HumIQ
      ran December 2025 payroll, calendar year 2025 was underpaid the same way and arrears may be due.
    - Compliance: short contributions. Establishments with ten to fifty persons, covered from 7 Jan 2026, are not
      flagged.
@@ -152,7 +152,7 @@ recorded, not bypassed.
 8. **Risks.**
    - Business: under v1, employees earning below ₹15,500 a month pay more than 0.2% of their wages. In 2026,
      employees above ₹17,500 pay ₹4 a month less than the ₹35 cap, and the employer ₹8 less.
-   - Compliance: contributions computed on the wrong formula since 2020 in any PeopleOS payroll. The 2026
+   - Compliance: contributions computed on the wrong formula since 2020 in any HumIQ payroll. The 2026
      contribution is due before 31 Dec 2026, with 12% a year interest if it is unpaid a month later (s.9A(2) and
      (4), department's consolidated text).
 9. **Implementation impact.**
@@ -412,7 +412,7 @@ recorded, not bypassed.
    - Prepare a proposed, inactive version of the 2000 Act's rates, so it can be verified at once if needed.
    - Activate nothing until counsel answers.
 8. **Risks.**
-   - If the Ordinance lapses without an Act, PT revives from the lapse: employers must deduct again, and PeopleOS
+   - If the Ordinance lapses without an Act, PT revives from the lapse: employers must deduct again, and HumIQ
      would not.
    - Deducting while the repeal stands would be unlawful.
 9. **Implementation impact.**
@@ -503,7 +503,7 @@ recorded, not bypassed.
    - (c) None.
 7. **Recommendation.** (a). Mizoram is annual, so its version needs the annual deduction model before payroll can use
    it.
-8. **Risks.** Employers in these states get no PT deduction from PeopleOS: employees are under-deducted, and the
+8. **Risks.** Employers in these states get no PT deduction from HumIQ: employees are under-deducted, and the
    employer is liable.
 9. **Implementation impact.**
    - Data for AS and TR.
@@ -542,7 +542,7 @@ recorded, not bypassed.
      normalised through JSON, object keys sorted at every level and list order kept.
    - Original-algorithm rows keep their checksum byte-for-byte and are verified exactly as before. On SQLite they
      pass. On MySQL they fail, because MySQL's `json` type re-sorts keys on storage.
-   - `ExportLayouts::integrity()` and `php artisan peopleos:compliance:layout-checksums` (read-only) tell the two
+   - `ExportLayouts::integrity()` and `php artisan humiq:compliance:layout-checksums` (read-only) tell the two
      apart:
      - "broken only by key order", where the stored checksum is the original algorithm over the layout pack's
        definition and the content is identical once key order is ignored;
@@ -644,7 +644,7 @@ recorded, not bypassed.
   checksum, or an unknown algorithm.
 - `StatutoryExportLayout::sealHolds()` combines the direct check with the pack proof. `verify()`, `isVerified()`, and
   therefore the export prefix and the production gate, use it.
-- The read-only command `peopleos:compliance:layout-checksums` reports the new state. It still fails on a mismatch.
+- The read-only command `humiq:compliance:layout-checksums` reports the new state. It still fails on a mismatch.
 - Tests in `ExportLayoutChecksumTest`:
   - a key-order-only row is proven and passes maker-checker verification, with its checksum, algorithm and content
     unchanged;
@@ -682,7 +682,7 @@ recorded, not bypassed.
 
 Migration and test plan for any environment:
 1. Run `php artisan migrate` (adds the empty column).
-2. Run `php artisan peopleos:compliance:layout-checksums` and record the counts. It exits non-zero on a real
+2. Run `php artisan humiq:compliance:layout-checksums` and record the counts. It exits non-zero on a real
    mismatch, which must be investigated before anything else.
 3. Rehearse the chosen option on a disposable copy of the schema.
 4. Apply it.
@@ -702,7 +702,7 @@ Migration and test plan for any environment:
    | Close | `EstablishmentStatutoryProfileResource` action `close` → `update(['effective_to' => …])`, reason required | Since Phase 5 |
    | Reopen | action `reopen` → `update(['effective_to' => null])` | Other session |
    | Delete | action `delete` → `delete()`. The model refuses an open profile, and one that `usedByLockedPayroll()` (a run past review whose period ends inside the profile's own window) | Other session. Until then profiles were never deleted |
-   | Create | the page's create action; the ADR-0001 backfill `StatutoryRegistrations::backfillFromLegacyProfile()` (`peopleos:legal-entities:backfill`), which creates an establishment's five first profiles one at a time | Since Phase 5 |
+   | Create | the page's create action; the ADR-0001 backfill `StatutoryRegistrations::backfillFromLegacyProfile()` (`humiq:legal-entities:backfill`), which creates an establishment's five first profiles one at a time | Since Phase 5 |
    | Model rules | `EstablishmentStatutoryProfile::booted()`: statute, establishment, settings, registration, no overlap. `ProfessionalTaxProfile` is the same table and model (statute PT) | — |
    | Applicability in payroll | `StatutoryEngine::apply()` → `StatutoryContexts::for()`. The establishment comes from `EstablishmentAssignments::resolve()` on the period end; `StatutoryContext::applies()` uses its profiles when it has any, otherwise the company statutory settings (`CompanyStatutoryProfile`, defaults when none is saved: EPF, ESI, PT and TDS on, LWF off) | Payroll periods are calendar months, so the period end is the month end |
    | Recorded at calculation | `payroll_entries.establishment_id` and `legal_entity_id`; `inputs.statutory_context` (establishment, its source, `profile_source`, `profile_ids`, PT and LWF state); each line's `basis` (rule id, version, checksum, status at calculation); `payroll_runs.rule_versions` | The applicable flag itself is not stored; the profile ids are |
@@ -921,7 +921,7 @@ approved.
   - tenant and establishment isolation, and an exact-match bypass.
 - **Mutation check:** with the guard told that any correction covers any change, 11 of the 21 C12 and C12-W tests
   fail.
-- The permission must be synced in each environment (`php artisan peopleos:sync-permissions`, D2). It was not run on
+- The permission must be synced in each environment (`php artisan humiq:sync-permissions`, D2). It was not run on
   the development database.
 - **Two MySQL-only defects, found by the MySQL run and fixed:**
   - the migration's generated index name exceeded MySQL's 64 characters, so it now has an explicit name;
@@ -973,7 +973,7 @@ How is the difference settled, and how do payroll, the statutory returns and the
 
 | Option | What happens | Consequences |
 |---|---|---|
-| **A. Keep blocked** (today) | `payroll_impact` corrections stay approved but unapplied. Settlement happens outside PeopleOS | Payroll, profiles and packs stay consistent. The settlement has no record in PeopleOS, and the pack for that month keeps the original applicability |
+| **A. Keep blocked** (today) | `payroll_impact` corrections stay approved but unapplied. Settlement happens outside HumIQ | Payroll, profiles and packs stay consistent. The settlement has no record in HumIQ, and the pack for that month keeps the original applicability |
 | **B. Settle forward** | Apply the profile correction (the pack discloses it), and post a `recovery` or `arrear` adjustment in the next open month, linked to the correction. Amended returns are filed as each statute allows (EPF revised ECR where permitted) | The original run stays untouched. The pack for the past month shows the corrected applicability next to the original figures, so the disclosure is essential. Needs a link from correction to adjustment, and per-statute rules for refunds |
 | **C. Supplementary or reversal run** | A new run for the past period that reverses and re-posts the statutory lines; returns regenerated as revisions | Cleanest audit trail; the original run is kept. A large engine change (new run type, period rules, payslips, returns) |
 | **D. Reopen and recalculate** (unpaid runs only; removed 2026-10-28) | Reopen the run, change the profile, recalculate, finalise | Simple, but the original results are **not preserved** (bulk delete, no line audit), and it bypasses C12-W approval. Acceptable only with a snapshot of the original results on reopen, and a block once packs, returns or payslips have been issued |
@@ -1112,12 +1112,12 @@ How is the difference settled, and how do payroll, the statutory returns and the
 | B1 | Do the central bonus notifications (S.O. 4710 and 4711(E)) bind establishments where the State is the appropriate government? No State notification under Code on Wages s.26 was found (re-checked 2026-10-27) | The bonus register says so and marks results legally unverified |
 | B2 | Which minimum wage sets the bonus calculation ceiling ("₹7,000 or the minimum wage fixed by the Central Government, whichever is higher"): which category, which area, and the daily-to-monthly conversion? The 2026 central rates are now official and far above ₹7,000 a month, so this decides most amounts | Computed at ₹7,000 and marked pending determination |
 | B3 | Which law governs bonus for FY 2025-26, which straddles the Payment of Bonus Act (to 20 Nov 2025) and the Code (from 21 Nov 2025)? | Each month is measured under the version then in force, and the sheet asks for review |
-| B4 | For each state, whether its final Code rules are notified, and so which register forms apply to state-sphere establishments | State registers use a PeopleOS layout with the central particulars, under legal review (state matrix) |
+| B4 | For each state, whether its final Code rules are notified, and so which register forms apply to state-sphere establishments | State registers use a HumIQ layout with the central particulars, under legal review (state matrix) |
 | B5 | Does the Employment Information Return (Form XXVI) reach private establishments now? r.56(6) is unconditional; r.56(1)(b) and (5)(b) depend on notification | Pending verification |
 | B6 | Is the ESIC half-yearly return still a filing? ESIC's guide says it is generated online from the monthly contributions. Also: do the ESI regulations continue under the Code (s.164(2)(b) is not in force)? | Kept as an internal check, not a filing |
 | B7 | Which Kerala welfare fund applies: the LWF Act, 1975, or the Shops and Commercial Establishments Workers Welfare Fund? | Kerala LWF shown as legal review required |
 | B8 | Haryana LWF: does the ten-employee threshold apply only to shops? | A note |
-| B9 | The SS Code multi-state limb (s.2(3)(a)): does a company with branches in several states make every establishment Central for social security? | The customer sets `ss_appropriate_government`; PeopleOS does not infer it |
+| B9 | The SS Code multi-state limb (s.2(3)(a)): does a company with branches in several states make every establishment Central for social security? | The customer sets `ss_appropriate_government`; HumIQ does not infer it |
 | B10 | **Gratuity: does four years and 240 days count as five years?** High Courts (Madras, Kerala, Delhi) have held so; there is no Supreme Court ruling squarely on it | The calculator applies a strict five years and makes such a case "pending determination" with the reason |
 | B11 | **Gratuity under the Code: does the s.2(88) 50% add-back apply to gratuity wages, and which allowances count?** The text is primary; its application to gratuity rests on MoLE FAQs | Shown as a review with the alternative amount, never applied (with C6) |
 | B12 | Do the state national and festival holidays Acts (KA 1963, TN 1958, KL 1958, AP 1974) survive the OSH Code? Which forms do they prescribe? | The holiday list is unverified |
@@ -1136,7 +1136,7 @@ How is the difference settled, and how do payroll, the statutory returns and the
 | C7 | Who holds **`compliance.reports.review`** | Tenant HR Admin through `compliance.*`; Payroll Admin does not |
 | C8 | Catalogue maintenance | See the decision paper in §3 |
 | C9 | Scheduled pack generation and reminders before due dates | Not built: packs are generated on request |
-| C10 | **Gratuity coverage counts the employees PeopleOS holds.** Should a customer be able to declare an establishment covered (contract labour, history before PeopleOS) or exempt (s.5 exemption, a better scheme)? | No override: coverage is computed, with the caveat in the reason |
+| C10 | **Gratuity coverage counts the employees HumIQ holds.** Should a customer be able to declare an establishment covered (contract labour, history before HumIQ) or exempt (s.5 exemption, a better scheme)? | No override: coverage is computed, with the caveat in the reason |
 | C11 | **Karnataka LWF coverage** (ten or more persons from 7 Jan 2026) and other LWF thresholds: test them in payroll? | Not tested; noted on the statement |
 | C12 | **Changing an establishment statutory profile after payroll** (reopen and delete were added by another session on 2026-10-27, uncommitted) | Decision paper in §2. Both cases were reproduced in tests, and a guard was implemented and tested. Still **open**: review, plus residuals R1–R5 |
 
@@ -1145,8 +1145,8 @@ How is the difference settled, and how do payroll, the statutory returns and the
 | # | Action | Status |
 |---|---|---|
 | D1 | Authorise a **commit**. Nothing was committed. Note: the working tree was staged by something outside this session at 10:24 on 2026-10-27; this work did not change the index, and its later edits are unstaged | Uncommitted |
-| D2 | Run `php artisan migrate` (`2026_11_09_100001` to `_100004`) and `php artisan peopleos:sync-permissions` in each environment; then run `php artisan peopleos:compliance:layout-checksums` | `100001`–`100003` applied on the local development database. `100004` is not applied there: the code reads layouts without the column, as original-algorithm rows, so nothing breaks. Apply it before any new layout is created. The read-only report on that database now shows 5 `intact_against_pack`, exit 0 (D7, decision B; it showed `original_algorithm_unreproducible` before decision B) |
-| D3 | Run the MySQL suite in CI against a disposable database (`PEOPLEOS_MYSQL_CONCURRENCY_DB`), and the compliance feature folder with `DB_CONNECTION=mysql` | Run locally; see the test matrix |
+| D2 | Run `php artisan migrate` (`2026_11_09_100001` to `_100004`) and `php artisan humiq:sync-permissions` in each environment; then run `php artisan humiq:compliance:layout-checksums` | `100001`–`100003` applied on the local development database. `100004` is not applied there: the code reads layouts without the column, as original-algorithm rows, so nothing breaks. Apply it before any new layout is created. The read-only report on that database now shows 5 `intact_against_pack`, exit 0 (D7, decision B; it showed `original_algorithm_unreproducible` before decision B) |
+| D3 | Run the MySQL suite in CI against a disposable database (`HUMIQ_MYSQL_CONCURRENCY_DB`), and the compliance feature folder with `DB_CONNECTION=mysql` | Run locally; see the test matrix |
 | D4 | Accept the **Livewire 4.4.6 → 4.4.8** update (GHSA-mhf7-xp6r-6qrc, affected ≥ 4.3.0 < 4.4.8) | In `composer.lock`; `composer audit` clean |
 | D5 | Tell customers that compliance reports are working papers, not filings, and that many state facts rest on partly verified or secondary sources | Stated in the product |
 | D6 | A labour-law professional's review of the catalogue (central forms and the 36-state matrix) and of B1–B13 | Not done. Required before claiming legal accuracy |

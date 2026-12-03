@@ -1,10 +1,10 @@
 /*
- * PeopleOS design system (docs/ux/PeopleOS-Design-System.md, governed in UX.15.4).
+ * HumIQ design system (docs/ux/HumIQ-Design-System.md, governed in UX.15.4).
  *
  * Governance rules (UX.15):
  * - Every colour, font size, radius, shadow, duration and z-index comes from a token below. Component rules
  *   never use literal values except 0, 1px hairlines and layout dimensions (widths, heights, grid tracks).
- * - Colour carries meaning. Neutral = normal information; indigo = PeopleOS identity (primary action,
+ * - Colour carries meaning. Neutral = normal information; indigo = HumIQ identity (primary action,
  *   selection, focus, links); gold = high-value moments (milestones, recognition, the lifetime record);
  *   green = positive / completed; amber = attention; red = critical / destructive; blue = informational.
  * - Type uses one 10-step scale (8 steps, plus glance and tile figures added 2026-11-11) and never goes below 12 px.
@@ -12,8 +12,8 @@
  * Layers:
  * 1. Filament's theme (forms, tables, actions, authorisation-aware UI), imported unchanged.
  * 2. Tokens: light, then a separately designed dark set; density; motion; elevation; states.
- * 3. Presentation overrides that make Filament's chrome read as PeopleOS.
- * 4. The PeopleOS component layer (.pos-*), used by resources/views/components/pos/*.
+ * 3. Presentation overrides that make Filament's chrome read as HumIQ.
+ * 4. The HumIQ component layer (.pos-*), used by resources/views/components/pos/*.
  */
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 
@@ -83,7 +83,7 @@
     --pos-text-inverse: #ffffff;
     --pos-on-fill: #ffffff;
 
-    /* Identity: the PeopleOS iris. Used for primary action, selection, focus and links only. */
+    /* Identity: the HumIQ iris. Used for primary action, selection, focus and links only. */
     --pos-primary: #574bc4;
     --pos-primary-strong: #463ba6;
     --pos-primary-soft: #efeefb;
@@ -284,6 +284,7 @@
     --pos-z-drawer: 61;
     --pos-z-command: 62;
     --pos-z-peek: 70;
+    --pos-z-select: 80;
 
     /* Data visualisation (ordered, distinguishable, redefined for dark); identity first */
     --pos-chart-1: #574bc4;
@@ -464,7 +465,7 @@ html {
     font-variant-numeric: tabular-nums;
 }
 
-/* ------------------------------------------------------------------ 3. Filament presentation overrides (the PeopleOS shell) */
+/* ------------------------------------------------------------------ 3. Filament presentation overrides (the HumIQ shell) */
 
 /* Context rail: deep navy, light labels, a bright active pill (both themes) */
 .fi-sidebar {
@@ -477,6 +478,13 @@ html {
     box-shadow: none !important;
     border: 0 !important;
 }
+/* The brand at the head of the rail (the phone menu) takes the rail's light colours, as it does on the desktop bar */
+.fi-sidebar .pos-brand-word, .fi-sidebar .pos-brand-entity { color: var(--pos-rail-strong); }
+.fi-sidebar .pos-brand-word span, .fi-sidebar .pos-brand-sign-word span { color: var(--pos-rail-gold); }
+.fi-sidebar .pos-brand-tag, .fi-sidebar .pos-brand-sign-by { color: var(--pos-rail-muted); }
+.fi-sidebar .pos-brand-sign-by::before { background: linear-gradient(90deg, transparent, var(--pos-rail-gold)); }
+.fi-sidebar .pos-brand-sign-word { color: color-mix(in srgb, var(--pos-rail-strong) 88%, transparent); }
+.fi-sidebar .pos-brand-tile { box-shadow: none; }
 
 .fi-sidebar-nav {
     padding-inline: 12px;
@@ -516,7 +524,7 @@ html {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--pos-rail-tone, var(--pos-rail-indicator)) 26%, transparent);
 }
 /* Every section's areas are in the page, folded; a section of several areas is a button that opens them under it
-   (rail sections in resources/js/peopleos.js). The current section's start open; a folded rail shows none until it
+   (rail sections in resources/js/humiq.js). The current section's start open; a folded rail shows none until it
    opens. */
 .fi-sidebar .fi-sidebar-sub-group-items[data-pos-rail-closed] { display: none; }
 .fi-sidebar .fi-sidebar-item[data-pos-rail-open] { display: flex; flex-direction: column; gap: 4px; }
@@ -677,6 +685,13 @@ html {
     .fi-body-has-navigation .fi-topbar .pos-brand-word { color: var(--pos-rail-strong); }
     .fi-body-has-navigation .fi-topbar .pos-brand-word span { color: var(--pos-rail-gold); }
     .fi-body-has-navigation .fi-topbar .pos-brand-tag { color: var(--pos-rail-muted); }
+    .fi-body-has-navigation .fi-topbar .pos-brand-entity { color: var(--pos-rail-strong); }
+    .fi-body-has-navigation .fi-topbar .pos-brand-tile { box-shadow: none; }
+    .fi-body-has-navigation .fi-topbar .pos-brand.is-entity { gap: 11px; }
+    .fi-body-has-navigation .fi-topbar .pos-brand-sign-by { color: var(--pos-rail-muted); }
+    .fi-body-has-navigation .fi-topbar .pos-brand-sign-by::before { background: linear-gradient(90deg, transparent, var(--pos-rail-gold)); }
+    .fi-body-has-navigation .fi-topbar .pos-brand-sign-word { color: color-mix(in srgb, var(--pos-rail-strong) 88%, transparent); }
+    .fi-body-has-navigation .fi-topbar .pos-brand-sign-word span { color: var(--pos-rail-gold); }
     /* The brand block keeps its place and width whether the rail is open or folded; only the menu below folds. The
        handle on its edge (.pos-rail-toggle) replaces Filament's arrow beside the logo. */
     .fi-body-has-navigation .fi-topbar .fi-topbar-collapse-sidebar-btn-ctn { display: none; }
@@ -777,7 +792,7 @@ html {
  * and read as one panel. Once content runs beneath the panel, its lower edge gains a hairline, a soft shadow and a
  * reading-progress line, and the header folds to one row (heading and actions) whose fold height is given back as
  * margin, so the page never moves. Tables pin their column headings under the panel, and the browser keeps focused
- * fields and scrolled-to errors clear of it (scroll-padding). Heights come from peopleos.js. Below the rail (z-20), so
+ * fields and scrolled-to errors clear of it (scroll-padding). Heights come from humiq.js. Below the rail (z-20), so
  * a peek opens over it.
  */
 .fi-body {
@@ -834,6 +849,9 @@ html[data-pos-scrolled]:not([data-pos-header-stuck]) .pos-spacebar-wrap {
     from { transform: scaleX(0); }
     to { transform: scaleX(1); }
 }
+/* 2026-12-02: folded, the header is solid. Frosted, the form beneath it showed through (the policy edit page read as
+   if the page title overlapped the "Name" label under it). */
+html[data-pos-header-stuck] .fi-page-header-main-ctn > .fi-header::before { background: var(--pos-canvas); }
 
 html[data-pos-header-stuck] .fi-page-header-main-ctn > .fi-header {
     margin-bottom: calc(var(--pos-header-fold, 0px) - 12px);
@@ -905,7 +923,7 @@ body:has(.pos-form-review:not([style*='display: none'])) .pos-to-top { display: 
     z-index: 2;
 }
 
-/* Column headings stay in sight (peopleos.js): a table that fits drops the sideways scroller so its headings stick
+/* Column headings stay in sight (humiq.js): a table that fits drops the sideways scroller so its headings stick
    under the page header; a wider one keeps scrolling sideways and its heading row is moved down with the page. The
    clip keeps the rounded corners without making the card a scroller of its own. */
 .fi-ta-ctn:not(.fi-ta-ctn-with-header) { overflow: clip; }
@@ -913,7 +931,7 @@ body:has(.pos-form-review:not([style*='display: none'])) .pos-to-top { display: 
 .fi-ta-content-ctn[data-pos-fit] .fi-ta-table thead { top: var(--pos-sticky-top); }
 
 /*
- * List pages: only the records scroll (html[data-pos-list]; peopleos.js turns it on, on screens 768 px and wider, when
+ * List pages: only the records scroll (html[data-pos-list]; humiq.js turns it on, on screens 768 px and wider, when
  * the page holds one table that can fill the rest of the screen, and sizes it). The area bar, the header (one row:
  * title, its note, actions), the search and filters, the column headings and the pagination stay put; the box that
  * holds the rows becomes the scroller, sideways too, with its headings pinned at its top. Its headings lift once rows
@@ -1003,7 +1021,7 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
     box-shadow: var(--pos-shadow-3) !important;
 }
 
-/* ------------------------------------------------------------------ 4. PeopleOS component layer */
+/* ------------------------------------------------------------------ 4. HumIQ component layer */
 @layer components {
     .pos-surface {
         background: var(--pos-surface);
@@ -1163,7 +1181,7 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
     .pos-avatar[data-tone='3'] { color: var(--pos-avatar-3-fg); background: var(--pos-avatar-3-bg); }
     .pos-avatar[data-tone='4'] { color: var(--pos-avatar-4-fg); background: var(--pos-avatar-4-bg); }
 
-    /* Buttons (for PeopleOS surfaces outside Filament actions) */
+    /* Buttons (for HumIQ surfaces outside Filament actions) */
     .pos-btn {
         display: inline-flex;
         align-items: center;
@@ -1538,6 +1556,73 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
     .pos-brand-word { font-family: var(--font-display); font-size: var(--pos-fs-metric); line-height: 1; letter-spacing: -0.01em; color: var(--pos-text); }
     .pos-brand-word span { color: var(--pos-primary); }
     .pos-brand-tag { display: none; }
+    /* Workspace brand (WorkspaceIdentity): an organisation's or a company's logo on a light tile, so a dark logo still
+       reads on the navy rail, or its initials in the workspace colour; then its name in the display serif (two smaller
+       lines for a long name). */
+    .pos-brand.is-entity { min-width: 0; }
+    .pos-brand-tile {
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        width: 32px;
+        height: 32px;
+        overflow: hidden;
+        border-radius: var(--pos-radius-md);
+        background: var(--pos-white);
+        box-shadow: inset 0 0 0 1px var(--pos-border);
+    }
+    .pos-brand-tile img { width: 100%; height: 100%; padding: 3px; object-fit: contain; }
+    .pos-brand-tile.is-initials {
+        background: var(--primary-600);
+        box-shadow: none;
+        color: var(--pos-white);
+        font-size: var(--pos-fs-caption);
+        font-weight: var(--pos-fw-semibold);
+        letter-spacing: 0.04em;
+    }
+    .pos-brand-entity {
+        display: block;
+        max-width: calc(var(--sidebar-width, 16rem) - 6.75rem);
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-family: var(--font-display);
+        font-size: var(--pos-fs-glance);
+        line-height: 1.1;
+        letter-spacing: -0.01em;
+        color: var(--pos-text);
+    }
+    .pos-brand-entity.is-long {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        white-space: normal;
+        font-size: var(--pos-fs-lead);
+        line-height: 1.05;
+        overflow-wrap: anywhere;
+    }
+    /* Under the name, a quiet signature: a short champagne rule and "workspace by" in small tracked capitals, then the HumIQ
+       wordmark (iris IQ, champagne on the rail). A long name keeps its two lines, so its signature runs on one line. */
+    .pos-brand.is-entity { gap: 11px; }
+    .pos-brand.is-entity .pos-brand-tile { width: 40px; height: 40px; border-radius: var(--pos-radius-lg); }
+    .pos-brand.is-entity .pos-brand-tile.is-initials { font-size: var(--pos-fs-meta); }
+    .pos-brand-stack { display: flex; flex-direction: column; min-width: 0; }
+    .pos-brand-sign { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin-top: 4px; line-height: 1; }
+    .pos-brand-sign-by {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        /* The smallest text size the design system allows (2026-12-02: was 9 px, below the 12 px floor). */
+        font-size: var(--pos-fs-caption);
+        font-weight: var(--pos-fw-medium);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--pos-text-muted);
+    }
+    .pos-brand-sign-by::before { content: ''; width: 12px; height: 1px; border-radius: 1px; background: linear-gradient(90deg, transparent, var(--pos-gold)); }
+    .pos-brand-sign-word { font-family: var(--font-display); font-size: var(--pos-fs-lead); letter-spacing: -0.005em; color: var(--pos-text-secondary); }
+    .pos-brand-sign-word span { color: var(--pos-primary); }
+    .pos-brand.is-long .pos-brand-sign { flex-direction: row; align-items: center; gap: 6px; margin-top: 4px; }
 
     /* Top bar: command trigger and quick launch */
     .pos-command-trigger { margin-inline: auto; cursor: text; border-radius: var(--pos-radius-lg); }
@@ -1551,7 +1636,7 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
         .pos-quick-launch svg { flex-shrink: 0; }
     }
 
-    /* Rail footer: a compact "Ask PeopleOS" entry (the assistant explains; it never decides) */
+    /* Rail footer: a compact "Ask HumIQ" entry (the assistant explains; it never decides) */
     .pos-rail-ai { display: flex; align-items: center; gap: var(--pos-space-3); width: calc(100% - var(--pos-space-2)); margin: var(--pos-space-2) var(--pos-space-1) var(--pos-space-1); padding: var(--pos-space-2) var(--pos-space-3); border-radius: var(--pos-radius-md); box-shadow: inset 0 0 0 1px var(--pos-rail-line); text-align: start; }
     .pos-rail-ai:hover { background: var(--pos-rail-hover); }
     .pos-rail-ai-orb { display: block; width: 20px; height: 20px; flex: none; border-radius: var(--pos-radius-pill); background: conic-gradient(from 200deg, var(--pos-rail-gold), var(--pos-rail-indicator), var(--pos-rail-gold)); -webkit-mask: radial-gradient(circle, transparent 46%, #000 48%); mask: radial-gradient(circle, transparent 46%, #000 48%); }
@@ -2006,7 +2091,7 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
 }
 
 /* ------------------------------------------------------------------ 4c. UX.15 foundation components
- * The building blocks every UX.15 workspace uses. Each maps to a PeopleOS component name in the design
+ * The building blocks every UX.15 workspace uses. Each maps to a HumIQ component name in the design
  * system (PeopleSection, PeopleStream, PeopleTimeline, PeopleMetric, PeopleInsight / PeopleAI, PeopleState,
  * PeoplePerson + PeoplePeek, PeopleChange, PeopleWorkspace header).
  */
@@ -2207,7 +2292,7 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
     /* Gold moments: milestones and the lifetime record */
     .pos-moment { display: inline-flex; align-items: center; gap: var(--pos-space-1); height: 24px; padding: 0 var(--pos-space-2); border-radius: var(--pos-radius-pill); font-size: var(--pos-fs-caption); font-weight: var(--pos-fw-semibold); color: var(--pos-accent); background: var(--pos-accent-soft); }
 
-    /* Filament notifications (toasts) on the PeopleOS scale */
+    /* Filament notifications (toasts) on the HumIQ scale */
     .fi-no-notification { border-radius: var(--pos-radius-lg) !important; box-shadow: var(--pos-shadow-2) !important; }
 }
 
@@ -2355,7 +2440,7 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
     outline: none;
 }
 
-/* ------------------------------------------------------------------ D. UX.15 closure: the PeopleOS module experience
+/* ------------------------------------------------------------------ D. UX.15 closure: the HumIQ module experience
    Every resource page now composes the same language as the workspaces: context first (the subheading says what you
    can see), what matters as a lens, search before tools, people as chips, records opening in drawers, forms ending in
    a review. These rules style that layer and quiet the Filament chrome around it. */
@@ -2402,8 +2487,17 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
     .fi-ta-content-ctn .fi-ta-row > td:last-child:has(> .fi-ta-actions :is(.fi-dropdown-trigger [aria-expanded='true'], .fi-dropdown-panel[style*='display: block'])) { z-index: 3; }
 }
 
+/* 2026-12-02: a table wider than its box (data-pos-wide, humiq.js: measured with the names shown) keeps its pinned row
+   actions narrow, so the pinned cell covers little of the columns scrolling beneath it. An action with an icon shows the
+   icon only; its name stays its accessible name and is its tooltip (title, humiq.js). One without an icon keeps its name. */
+@media (min-width: 641px) {
+    .fi-ta-content-ctn[data-pos-wide] .fi-ta-row > td:last-child > .fi-ta-actions { gap: var(--pos-space-1); }
+    .fi-ta-content-ctn[data-pos-wide] .fi-ta-row > td:last-child > .fi-ta-actions > .fi-link:has(> svg.fi-icon) { font-size: 0; gap: 0; padding: var(--pos-space-1); border-radius: var(--pos-radius-sm); }
+    .fi-ta-content-ctn[data-pos-wide] .fi-ta-row > td:last-child > .fi-ta-actions > .fi-link:has(> svg.fi-icon):is(:hover, :focus-visible) { background: var(--pos-state-hover); }
+}
 
-/* Records open beside the list: Filament slide-overs become PeopleOS drawers */
+
+/* Records open beside the list: Filament slide-overs become HumIQ drawers */
 .fi-modal-slide-over .fi-modal-window { border-radius: 0 !important; box-shadow: var(--pos-shadow-3) !important; border-inline-start: 1px solid var(--pos-border); background: var(--pos-surface-elevated) !important; }
 .fi-modal-slide-over .fi-modal-heading { font-family: var(--font-display); font-size: var(--pos-fs-title) !important; font-weight: 400 !important; letter-spacing: -0.01em; }
 
@@ -2443,7 +2537,7 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
 .fi-section .fi-section-header-heading { font-size: var(--pos-fs-caption) !important; line-height: var(--pos-lh-caption) !important; letter-spacing: var(--pos-tracking-label); text-transform: uppercase; font-weight: var(--pos-fw-semibold) !important; color: var(--pos-text-muted) !important; }
 .fi-section .fi-section-header-description { color: var(--pos-text-secondary); }
 
-/* Accessibility (UX.15 closure audit): the Filament chrome now inside the PeopleOS layer meets WCAG AA.
+/* Accessibility (UX.15 closure audit): the Filament chrome now inside the HumIQ layer meets WCAG AA.
    Empty-value placeholders use the muted text token (Filament's grey 400/500 reached 2.5:1 and 3.2:1). */
 .fi-ta-cell .fi-ta-placeholder, .fi-in-entry .fi-in-placeholder { color: var(--pos-text-muted); }
 /* A 24px target for the clear-selection control; the glyph stays 16px */
@@ -2451,7 +2545,7 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
 /* Dark filled success/warning/danger buttons carry white text, so they sit one shade deeper (600 gave 3.5–4.3:1) */
 .dark .fi-btn:not(.fi-outlined).fi-color:is(.fi-color-success, .fi-color-warning, .fi-color-danger).dark\:fi-bg-color-600 { --dark-bg: var(--color-700); }
 .dark .fi-btn:not(.fi-outlined).fi-color:is(.fi-color-success, .fi-color-warning, .fi-color-danger).dark\:hover\:fi-bg-color-700 { --dark-hover-bg: var(--color-800); }
-/* Earlier custom pages use light-only grey utilities; in dark they take the PeopleOS text tokens (an explicit dark: wins) */
+/* Earlier custom pages use light-only grey utilities; in dark they take the HumIQ text tokens (an explicit dark: wins) */
 .dark :is(.text-gray-400, .text-gray-500):not([class*='dark:text-']) { color: var(--pos-text-muted); }
 .dark .text-gray-600:not([class*='dark:text-']) { color: var(--pos-text-secondary); }
 
@@ -2488,7 +2582,7 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
 .pos-stream-row-compact { padding-block: var(--pos-space-2); }
 
 /* ------------------------------------------------------------------ F. UX.17: mobile and responsive
-   One PeopleOS, laid out for the way each role works on a phone. The breakpoints are the existing ones: 640 (cards),
+   One HumIQ, laid out for the way each role works on a phone. The breakpoints are the existing ones: 640 (cards),
    768 (phone), 1024 (the rail replaces the bar), 1280 (two columns). Nothing here changes what anyone may open. */
 
 /* Device wording: keyboard and hover hints with a mouse, tap wording on touch screens */
@@ -2638,7 +2732,7 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
    Fixes from the UX.18 audit (docs/ux/UX-18-Accessibility-Audit.md); each names the WCAG criterion it meets. */
 
 /* 1.4.3 Contrast: earlier custom pages colour small text with Filament's 600 status shades (warning-600 is 4.2:1 on
-   white and 4.3:1 on the dark surface). They take the PeopleOS status tokens, designed for text in both themes; an
+   white and 4.3:1 on the dark surface). They take the HumIQ status tokens, designed for text in both themes; an
    explicit dark: utility still wins. */
 .text-warning-600:not([class*='dark:text-']) { color: var(--pos-warning); }
 .text-danger-600:not([class*='dark:text-']) { color: var(--pos-danger); }
@@ -2974,7 +3068,7 @@ a.pos-home-tile:focus-visible { outline: 2px solid var(--pos-focus); outline-off
    keyboard, focus and validation behaviour (a step with an error opens) stay as they are.
    In the step kit's language (Run payroll): steps joined by a line, done ones green with a tick, the open one solid
    indigo and the only one that shows its description; the open step headed "Step 2 of 5" over a progress bar (every
-   step is stamped with data-pos-step / data-pos-steps / data-pos-label / --pos-step-pct, PeopleOsUi::stepStamp); on
+   step is stamped with data-pos-step / data-pos-steps / data-pos-label / --pos-step-pct, HumIqUi::stepStamp); on
    record pages the open step is one card, and a step that is a single section takes that section's heading as its title. */
 
 /* The step list, every layout */
@@ -3447,7 +3541,7 @@ a.pos-home-tile:focus-visible { outline: 2px solid var(--pos-focus); outline-off
     .pos-cal-day .pos-cal-shift.is-unassigned { width: 6px; height: 6px; padding: 0; font-size: 0; line-height: 0; border-radius: 50%; background: var(--pos-warning); }
 }
 
-/* Fit (a wide screen with room; html[data-pos-cal-fit] and --pos-cal-h from peopleos.js): the month and its totals
+/* Fit (a wide screen with room; html[data-pos-cal-fit] and --pos-cal-h from humiq.js): the month and its totals
    share the room below the employee bar, so the whole month and every total show without scrolling. The weeks and the
    totals share that height evenly. A day shows only the notes that fit in whole lines; a short day lets its notes go
    (they stay in its title and the day panel). Its shift sits in the top row and always shows. */
@@ -4166,7 +4260,7 @@ a.pos-home-tile:focus-visible { outline: 2px solid var(--pos-focus); outline-off
 .pos-step > .pos-step-pill { justify-self: start; }
 
 /* Plain fields in custom views: a native select or input still carrying the old `border-gray-300` utility (17 views:
-   analytics filters, desks, setup pages) drew no border at all; it now looks like a PeopleOS field in both themes. */
+   analytics filters, desks, setup pages) drew no border at all; it now looks like a HumIQ field in both themes. */
 :is(select, input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range'])).border-gray-300 {
     min-height: 2.5rem; padding: 0.45rem 0.75rem; border: 1px solid var(--pos-border-strong); border-radius: var(--pos-radius-md);
     background-color: var(--pos-surface); color: var(--pos-text); font-size: var(--pos-fs-body); line-height: var(--pos-lh-body);
@@ -4542,7 +4636,7 @@ a.pos-adm-stat:focus-visible { outline: 2px solid var(--pos-hero-text); outline-
 .pos-mw-next-count { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 22px; margin-inline-end: 4px; padding-inline: 6px; vertical-align: 1px;
     border-radius: var(--pos-radius-pill); font-size: var(--pos-fs-meta); font-variant-numeric: tabular-nums; color: var(--pos-mw-tone); background: var(--pos-mw-tone-soft); }
 
-/* Earlier custom pages: their plain tables (w-full text-sm under a grey header row) read as PeopleOS data tables, with
+/* Earlier custom pages: their plain tables (w-full text-sm under a grey header row) read as HumIQ data tables, with
    the same header band as Filament's tables, hairline rows and a hover; alignment stays with each cell's own classes */
 .fi-main :is(table.w-full, table.min-w-full):not([class*='pos-'], .fi-ta-table) { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
 .fi-main :is(table.w-full, table.min-w-full):not([class*='pos-'], .fi-ta-table) > thead > tr > th {
@@ -4641,7 +4735,7 @@ a.pos-adm-stat:focus-visible { outline: 2px solid var(--pos-hero-text); outline-
 /* ------------------------------------------------------------------ Q. Sign-in page (branded sign-in, HROne-style)
    App\Filament\Auth\Login + resources/views/filament/auth/login.blade.php. A split page: the art on the left (laptops and
    up), the form on the right. A browser that remembers an organisation shows its sign-in picture there (without one, the
-   hero in the organisation's colour with its mark and name); any other shows the PeopleOS hero. Filament's centred card becomes the full window (Login::getMaxContentWidth → .pos-signin-main). */
+   hero in the organisation's colour with its mark and name); any other shows the HumIQ hero. Filament's centred card becomes the full window (Login::getMaxContentWidth → .pos-signin-main). */
 .fi-simple-main.pos-signin-main {
     max-width: none;
     margin: 0;
@@ -4672,10 +4766,10 @@ a.pos-adm-stat:focus-visible { outline: 2px solid var(--pos-hero-text); outline-
 }
 .pos-signin-form > :is(.fi-simple-page, .pos-signin-org, .pos-signin-foot) { width: 100%; max-width: 400px; }
 
-/* The PeopleOS sign-in's watermark: the wordmark in the display serif, set vertically (reading upwards) along the form
+/* The HumIQ sign-in's watermark: the wordmark in the display serif, set vertically (reading upwards) along the form
    panel's outer edge and bleeding off it, a whisper of iris that fades towards the top. Behind the form, never clickable;
    hidden on phones, where the form fills the width. */
-.pos-signin.is-peopleos .pos-signin-form { position: relative; isolation: isolate; overflow: hidden; }
+.pos-signin.is-humiq .pos-signin-form { position: relative; isolation: isolate; overflow: hidden; }
 .pos-signin-watermark { display: none; }
 @media (min-width: 768px) {
     .pos-signin-watermark {
@@ -4774,14 +4868,14 @@ a.pos-adm-stat:focus-visible { outline: 2px solid var(--pos-hero-text); outline-
 @media (min-width: 1024px) {
     .pos-signin { grid-template-columns: minmax(0, 1.15fr) minmax(460px, 1fr); }
     .pos-signin-art { position: relative; isolation: isolate; overflow: hidden; display: flex; }
-    /* The art already names PeopleOS (or the organisation): the form drops its own mark */
-    .pos-signin.is-peopleos .fi-simple-header .fi-logo,
+    /* The art already names HumIQ (or the organisation): the form drops its own mark */
+    .pos-signin.is-humiq .fi-simple-header .fi-logo,
     .pos-signin:has(> .pos-signin-art.is-org) .pos-signin-org { display: none; }
 }
 
-/* The PeopleOS hero: the Home hero's ink-to-iris field, its orbit art and the promise in the display serif. An organisation
+/* The HumIQ hero: the Home hero's ink-to-iris field, its orbit art and the promise in the display serif. An organisation
    without a sign-in picture gets the same hero (.is-org), retinted below with its workspace colour (Filament's primary). */
-.pos-signin-art:is(.is-peopleos, .is-org) {
+.pos-signin-art:is(.is-humiq, .is-org) {
     flex-direction: column;
     justify-content: space-between;
     gap: var(--pos-space-10);
@@ -4792,7 +4886,7 @@ a.pos-adm-stat:focus-visible { outline: 2px solid var(--pos-hero-text); outline-
         radial-gradient(50% 60% at 0% 100%, var(--pos-hero-warm), transparent 70%),
         linear-gradient(150deg, var(--pos-hero-ink) 0%, var(--pos-hero-mid) 58%, var(--pos-hero-iris) 100%);
 }
-.pos-signin-art:is(.is-peopleos, .is-org)::before {
+.pos-signin-art:is(.is-humiq, .is-org)::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -5147,6 +5241,85 @@ a.pos-adm-stat:focus-visible { outline: 2px solid var(--pos-hero-text); outline-
 .pos-mu { display: grid; gap: var(--pos-space-4); }
 .pos-mu-after { display: block; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); font-weight: var(--pos-fw-regular); color: var(--pos-text-muted); }
 .pos-step-table td.pos-mu-bad { color: var(--pos-danger); font-weight: var(--pos-fw-semibold); }
+/* The check in progress (workbook-check-live): live stage with a Refresh button, a meter (sliding while it waits), the
+   times, the steps, and what to do when no worker has taken it or it stopped part-way */
+.pos-mu-live { --tone: var(--pos-primary); --tone-soft: var(--pos-primary-soft); container-type: inline-size; display: grid; gap: var(--pos-space-4); padding: var(--pos-space-5);
+    border-radius: var(--pos-radius-lg); background: linear-gradient(120deg, var(--tone-soft), color-mix(in srgb, var(--tone-soft) 20%, var(--pos-surface)) 75%);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 18%, transparent); }
+.pos-mu-live[data-state='waiting'] { --tone: var(--pos-warning); --tone-soft: var(--pos-warning-soft); }
+.pos-mu-live[data-state='stopped'] { --tone: var(--pos-danger); --tone-soft: var(--pos-danger-soft); }
+.pos-mu-live-head { display: flex; align-items: flex-start; gap: var(--pos-space-4); }
+.pos-mu-live-icon { display: grid; place-items: center; flex: none; inline-size: 44px; block-size: 44px; border-radius: var(--pos-radius-pill); color: var(--tone); background: var(--pos-surface);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 12%, transparent); }
+.pos-mu-live-svg { width: 24px; height: 24px; }
+.pos-mu-live-svg.is-spinning { animation: pos-spin 1.2s linear infinite; }
+.pos-mu-live-body { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.pos-mu-live-eyebrow { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); font-weight: var(--pos-fw-medium);
+    letter-spacing: var(--pos-tracking-label); text-transform: uppercase; color: var(--tone); }
+.pos-mu-live-dot { width: 8px; height: 8px; border-radius: var(--pos-radius-pill); background: var(--tone); animation: pos-mu-pulse 1.6s ease-in-out infinite; }
+@keyframes pos-mu-pulse { 50% { opacity: 0.3; } }
+.pos-mu-live-title { margin: 0; font-size: var(--pos-fs-section); line-height: var(--pos-lh-section); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-mu-live-sub { margin: 0; max-width: 72ch; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-mu-live-aside { display: grid; flex: none; justify-items: end; gap: 4px; }
+.pos-mu-live-stamp { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-muted); font-variant-numeric: tabular-nums; }
+.pos-mu-live-meter { height: 6px; margin-top: 0; }
+.pos-mu-live-meter[data-indeterminate] > span { width: 30%; animation: pos-mu-slide 1.4s ease-in-out infinite; }
+@keyframes pos-mu-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.pos-mu-live-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--pos-space-2) var(--pos-space-4); margin: 0; }
+.pos-mu-live-facts dt { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-muted); }
+.pos-mu-live-facts dd { margin: 0; font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); font-weight: var(--pos-fw-semibold); color: var(--pos-text); font-variant-numeric: tabular-nums; }
+.pos-mu-live-facts dd span { font-weight: var(--pos-fw-regular); color: var(--pos-text-secondary); white-space: nowrap; }
+.pos-mu-live-steps { display: flex; flex-wrap: wrap; gap: var(--pos-space-2) var(--pos-space-4); margin: 0; padding: 0; list-style: none; }
+.pos-mu-live-steps li { display: inline-flex; align-items: center; gap: 8px; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-muted); }
+.pos-mu-live-mark { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: var(--pos-radius-pill); background: var(--pos-surface);
+    box-shadow: inset 0 0 0 1.5px var(--pos-border-strong); }
+.pos-mu-live-mark svg { width: 14px; height: 14px; }
+.pos-mu-live-steps li[data-state='done'] { color: var(--pos-text); }
+.pos-mu-live-steps li[data-state='done'] .pos-mu-live-mark { color: var(--pos-text-inverse); background: var(--pos-success); box-shadow: none; }
+.pos-mu-live-steps li[data-state='current'] { color: var(--pos-text); font-weight: var(--pos-fw-semibold); }
+.pos-mu-live-steps li[data-state='current'] .pos-mu-live-mark { box-shadow: inset 0 0 0 5px var(--tone); }
+.pos-mu-live-step small { margin-inline-start: 6px; font-size: var(--pos-fs-caption); font-weight: var(--pos-fw-regular); color: var(--pos-text-muted); font-variant-numeric: tabular-nums; }
+.pos-mu-live-help { display: grid; gap: var(--pos-space-2); }
+.pos-mu-live-help code { font-size: var(--pos-fs-caption); }
+.pos-mu-live-help-actions { display: flex; flex-wrap: wrap; gap: var(--pos-space-2); }
+.pos-mu-live-foot { display: flex; gap: var(--pos-space-2); margin: 0; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-mu-live-foot > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--pos-text-muted); }
+@container (max-width: 560px) { .pos-mu-live-head { flex-wrap: wrap; } .pos-mu-live-aside { width: 100%; justify-items: start; } }
+/* Names first (ReferenceReview, 2026-12-02): every name the file uses that is not in HumIQ, once, grouped by what it
+   is, with group buttons (add all as new, use the closest matches), a choice per name, and one Apply that checks the
+   rows again once. Choices are drafts until Apply. */
+.pos-names { container-type: inline-size; display: grid; gap: var(--pos-space-4); }
+.pos-names-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pos-space-3); padding: var(--pos-space-3) var(--pos-space-4);
+    border-radius: var(--pos-radius-lg); background: var(--pos-surface-muted); box-shadow: inset 0 0 0 1px var(--pos-border); }
+.pos-names-bar-text { flex: 1 1 22rem; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-names-bar-text strong { color: var(--pos-text); }
+.pos-names-bar-actions, .pos-names-group-actions, .pos-names-options, .pos-names-foot-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-2); }
+.pos-names-toggle { display: inline-flex; align-items: center; gap: var(--pos-space-2); font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-names-table td { vertical-align: top; }
+.pos-names-table tr.is-decided td { background: color-mix(in srgb, var(--pos-primary-soft) 45%, transparent); }
+.pos-names-table tr.is-failed td { background: color-mix(in srgb, var(--pos-danger-soft) 55%, transparent); }
+.pos-names-group th { padding: var(--pos-space-3) 12px; text-transform: none; letter-spacing: normal; white-space: normal; background: var(--pos-surface); box-shadow: inset 0 1px 0 var(--pos-border), inset 0 -1px 0 var(--pos-border); }
+.pos-names-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-2) var(--pos-space-3); }
+.pos-names-group-title { font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-names-group-meta { flex: 1 1 auto; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); font-weight: var(--pos-fw-regular); color: var(--pos-text-muted); }
+.pos-names-name { display: block; font-weight: var(--pos-fw-semibold); color: var(--pos-text); overflow-wrap: anywhere; }
+.pos-names-sub { display: block; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-muted); }
+.pos-names-sub.is-strong { font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-names-options { margin-top: 6px; }
+.pos-names-picker { max-width: 24rem; margin-top: 6px; }
+.pos-names-choice, .pos-names-done { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: var(--pos-fw-medium); color: var(--pos-text); }
+.pos-names-choice > svg { width: 18px; height: 18px; color: var(--pos-primary); }
+.pos-names-done > svg { width: 18px; height: 18px; color: var(--pos-success); }
+.pos-names-failed { display: flex; gap: 6px; margin-top: 6px; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-danger); }
+.pos-names-failed > svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+.pos-names-foot { position: sticky; bottom: var(--pos-space-2); z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pos-space-3);
+    padding: var(--pos-space-3) var(--pos-space-4); border-radius: var(--pos-radius-lg); background: var(--pos-surface);
+    box-shadow: inset 0 0 0 1px var(--pos-border-strong), var(--pos-shadow-2); }
+.pos-names-foot-text { display: grid; gap: 2px; flex: 1 1 20rem; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-text-secondary); }
+.pos-names-foot-text strong { font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); color: var(--pos-text); }
+/* The rows step: what is wrong, most common first (WorkbookImports::errorKinds) */
+.pos-mu-kinds td:first-child { max-width: 46ch; }
+.pos-mu-kinds .pos-mu-kind-rows { font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-muted); }
 /* How the worksheets ended: completed, partially completed, failed, not run — once in a line, then per worksheet */
 .pos-mu-outcomes { display: flex; flex-wrap: wrap; gap: var(--pos-space-2); margin: 0; padding: 0; list-style: none; }
 .pos-mu-outcomes li, .pos-mu-outcome { --tone: var(--pos-text-muted); --tone-soft: var(--pos-surface-muted); display: inline-flex; align-items: baseline; gap: 4px;
@@ -5174,6 +5347,29 @@ a.pos-adm-stat:focus-visible { outline: 2px solid var(--pos-hero-text); outline-
     color: var(--pos-tone, var(--pos-primary)); background: var(--pos-tone-bg, var(--pos-surface)); }
 .pos-edu-goes::before { content: '→ '; }
 .pos-edu-band-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pos-space-3); }
+
+/* In-page lists for native dropdowns (resources/js/select-list.js): what opens when a <select> is pressed on a mouse or
+   touchpad device, instead of the browser's popup window (which can close on its own under Linux/Wayland). Above
+   modals and drawers; a filter line with a count for long lists; the chosen option ticked, the active one washed. */
+.pos-sel-pop { position: fixed; z-index: var(--pos-z-select); display: grid; min-width: 12rem; max-width: min(36rem, calc(100vw - 16px)); padding: 4px;
+    border-radius: var(--pos-radius-md); background: var(--pos-surface); box-shadow: var(--pos-shadow-3), inset 0 0 0 1px var(--pos-border);
+    font-size: var(--pos-fs-body); line-height: var(--pos-lh-body); color: var(--pos-text); animation: pos-fade-up var(--pos-dur-1) var(--pos-ease) backwards; }
+.pos-sel-filter { display: flex; align-items: baseline; justify-content: space-between; gap: var(--pos-space-3); margin: 0 0 4px; padding: 6px 10px;
+    border-bottom: 1px solid var(--pos-border); font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); color: var(--pos-text-muted); }
+.pos-sel-filter.is-typed > span:first-child { font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-sel-count { flex: none; font-variant-numeric: tabular-nums; }
+.pos-sel-list { max-height: var(--pos-sel-max, 20rem); margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.pos-sel-group { padding: 8px 10px 2px; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); font-weight: var(--pos-fw-semibold);
+    letter-spacing: var(--pos-tracking-label); text-transform: uppercase; color: var(--pos-text-muted); }
+.pos-sel-opt { display: flex; align-items: center; gap: var(--pos-space-2); padding: 7px 10px; border-radius: var(--pos-radius-sm); cursor: pointer; overflow-wrap: anywhere; }
+.pos-sel-opt.is-active { background: var(--pos-primary-soft); color: var(--pos-primary-strong); }
+.pos-sel-opt.is-placeholder { color: var(--pos-text-muted); }
+.pos-sel-opt[aria-selected='true'] { font-weight: var(--pos-fw-semibold); }
+.pos-sel-opt[aria-selected='true']::after { content: ''; flex: none; width: 16px; height: 16px; margin-inline-start: auto; background: var(--pos-primary);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.pos-sel-opt[aria-disabled='true'] { color: var(--pos-text-disabled); cursor: default; }
+.pos-sel-empty { padding: 8px 10px; color: var(--pos-text-muted); }
 
 /* ------------------------------------------------------------------ V. Employee 360: overview cards that open, and the Documents / Letters folders
    (workspace.blade.php cards → ViewEmployee::cardLinks; employees/documents-folder and letters-folder in a drawer) */

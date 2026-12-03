@@ -41,7 +41,7 @@ There is no other write path. Do not write the four tables directly.
 | Need | Use |
 |---|---|
 | The bound tenant's decision (HCM) | `Entitlements::evaluate($capability, $date = today, $usage = null)` |
-| Any tenant (operators, console) | `Entitlements::evaluateFor($tenantId, …)`, `EntitlementDiagnostics::explain/catalog/shadowSummary`, `peopleos:entitlements:explain`, `peopleos:entitlements:shadow-report` |
+| Any tenant (operators, console) | `Entitlements::evaluateFor($tenantId, …)`, `EntitlementDiagnostics::explain/catalog/shadowSummary`, `humiq:entitlements:explain`, `humiq:entitlements:shadow-report` |
 
 ## Bindings and lifetimes
 
@@ -50,7 +50,7 @@ There is no other write path. Do not write the four tables directly.
 | `EntitlementStateStore` | Request-scoped, also in `EXPERIENCE_SCOPED` | Forgotten after every handled request and per queued job. Resolve it at call time, never hold it |
 | `ShadowRecorder` | Request-scoped | Its flush is deferred (`defer`, `always`); tests call `flush()` directly |
 
-## Configuration (`config/peopleos.php` → `entitlements`)
+## Configuration (`config/humiq.php` → `entitlements`)
 
 | Key | Values |
 |---|---|

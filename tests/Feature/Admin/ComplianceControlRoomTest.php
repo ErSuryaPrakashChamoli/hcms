@@ -40,5 +40,5 @@ it('renders the control rooms with the exported-not-filed distinction', function
     $this->get(ComplianceControlRoom::getUrl())->assertOk()
         ->assertSee('Exported, not yet filed')->assertSee('Verified-rule enforcement is OFF')->assertSee('Rules this tenant needs')->assertSee('Open regulatory notices')
         ->assertSee($this->establishment->name)->assertSee('2026-09');
-    $this->get(PayrollControlRoom::getUrl())->assertOk()->assertSee('Compliance control room')->assertSee('not VERIFIED');
+    $this->get(PayrollControlRoom::getUrl())->assertOk()->assertSee('Compliance control room')->assertSee('rules are not verified');
 });

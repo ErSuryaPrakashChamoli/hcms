@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Schema;
  | A structure's composition becomes a series of effective-dated, immutable versions. The existing
  | salary_structure_components rows are reused as the version components (no parallel table): each
  | row gains salary_structure_version_id, and every existing structure gets version 1 holding its
- | current rows, in force since 2000-01-01 ("before PeopleOS"), so payroll calculates exactly as before.
+ | current rows, in force since 2000-01-01 ("before HumIQ"), so payroll calculates exactly as before.
  | Approved versions never change; a correction is a new version from a later date.
  |
  | compensation_ranges: minimum / midpoint / maximum per grade (optionally narrowed to a structure,

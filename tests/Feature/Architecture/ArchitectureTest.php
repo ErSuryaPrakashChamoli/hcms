@@ -355,6 +355,10 @@ it('bypasses tenant scoping only in the documented platform services', function 
         // Phase 14: readiness counts platform-wide dead letters (counts only, no tenant data leaves).
         'app/Support/Observability/HealthChecks.php',
         'app/Support/Observability/PlatformReadiness.php',
+        // 2026-12-02: the demo organisation is found by its address (and a sign-in's tenant read for the shared-account
+        // lock) before or without a bound tenant; its nightly reset runs from the scheduler, every query filtered by the
+        // marked demo tenant (the tenant row and the kept-reference check).
+        'app/Domain/Platform/Support/DemoOrganisation.php', 'app/Domain/Platform/Services/DemoOrganisationReset.php',
     ];
 
     expect(array_values(array_diff(appFilesMatching('/->bypass\(|withoutTenancy\(/'), $allowed)))->toBe([]);
@@ -566,9 +570,11 @@ it('classifies every table of the schema in the data inventory, exactly once (Sa
         ->and(collect(DataInventory::CATEGORIES)->where('owner', 'markedge')->every(fn (array $c) => $c['action'] === DataInventory::RETAIN))->toBeTrue();
 });
 
-it('deletes audit rows only in the deletion executor, and never reaches platform files with a wildcard (SaaS.9)', function () {
+it('deletes audit rows only in the deletion executor and the demo reset, and never reaches platform files with a wildcard (SaaS.9)', function () {
+    // 2026-12-02: the nightly reset of the fictional demo organisation deletes that tenant's chain as a whole, under its
+    // chain lock (DemoOrganisationReset); a real tenant's chain goes only through the approved deletion workflow.
     expect(appFilesMatching("/DB::table\\('audit_events'\\)[^;]*->delete\\(|DB::table\\('audit_event_changes'\\)[^;]*->delete\\(/"))
-        ->toBe(['app/Domain/Offboarding/Services/DeletionExecutor.php'])
+        ->toBe(['app/Domain/Offboarding/Services/DeletionExecutor.php', 'app/Domain/Platform/Services/DemoOrganisationReset.php'])
         ->and(collect(DataInventory::prefixes(new Tenant(['slug' => 'x'])))->flatten(1)->filter(fn (array $p) => str_contains($p['prefix'], '*'))->all())->toBe([]);
 });
 
@@ -619,9 +625,9 @@ it('never acquires a hard RecruitmentEdge / RMS dependency (contract §3)', func
 });
 
 it('masks every highly sensitive attribute in the data classification map (contract §17)', function () {
-    $globallyMasked = config('peopleos.audit.sensitive_attributes', []);
+    $globallyMasked = config('humiq.audit.sensitive_attributes', []);
 
-    foreach (config('peopleos.data_classification.highly_sensitive') as $class => $attributes) {
+    foreach (config('humiq.data_classification.highly_sensitive') as $class => $attributes) {
         expect(class_exists($class))->toBeTrue("{$class} in data classification must exist");
         $model = new $class;
         $modelMasked = method_exists($model, 'auditSensitiveAttributes') ? $model->auditSensitiveAttributes() : [];
@@ -636,7 +642,7 @@ it('masks every highly sensitive attribute in the data classification map (contr
     }
 
     foreach (['financial', 'statutory', 'confidential'] as $level) {
-        foreach (config("peopleos.data_classification.{$level}") as $class) {
+        foreach (config("humiq.data_classification.{$level}") as $class) {
             expect(class_exists($class))->toBeTrue("{$class} in data classification must exist");
         }
     }
@@ -710,10 +716,10 @@ it('makes payroll consume attendance and leave outputs, never their internals, a
 });
 
 /*
- | UX.15 closure: every resource page is composed from the PeopleOS experience layer (context, lens, review,
+ | UX.15 closure: every resource page is composed from the HumIQ experience layer (context, lens, review,
  | record context), never a bare Filament page.
  */
-it('builds every resource page on a PeopleOS base page', function () {
+it('builds every resource page on a HumIQ base page', function () {
     $bases = [
         PeopleListRecords::class, PeopleManageRecords::class,
         PeopleCreateRecord::class, PeopleEditRecord::class,
@@ -739,8 +745,8 @@ it('keeps prices, tax rates, tax identifiers and Markedge policy out of commerci
         ->and($matching('/\b[A-Z]{5}[0-9]{4}[A-Z]\b/'))->toBe([])                               // no PAN
         ->and($matching('/\b99[0-9]{4}\b/'))->toBe([])                                          // no SAC (a rule's classification is data)
         // One source for Markedge policy: only CommercialConfiguration reads the shipped defaults; no setting duplicates them.
-        ->and(appFilesMatching("/config\\(\\s*'peopleos\\.commercial\\.policy_defaults/"))->toBe(['app/Domain/Billing/Services/CommercialConfiguration.php'])
-        ->and(appFilesMatching('/peopleos\.billing\.(b2b_only|payment_terms_days|price_increase_notice_days|proration_rounding)/'))->toBe([]);
+        ->and(appFilesMatching("/config\\(\\s*'humiq\\.commercial\\.policy_defaults/"))->toBe(['app/Domain/Billing/Services/CommercialConfiguration.php'])
+        ->and(appFilesMatching('/humiq\.billing\.(b2b_only|payment_terms_days|price_increase_notice_days|proration_rounding)/'))->toBe([]);
 });
 
 it('keeps self-service signup inside its boundary: one trial entry point, no operator accounts, one status writer (SaaS.10)', function () {
@@ -760,6 +766,6 @@ it('keeps self-service signup inside its boundary: one trial entry point, no ope
     expect($writers)->toBe(['app/Domain/Signup/Services/SignupApplications.php', 'app/Domain/Signup/Support/SignupTransitions.php']);
 
     // The first administrator is the Account Owner, an explicit role: never the `*` template.
-    expect(config('peopleos.roles.account-owner.permissions'))->not->toContain('*')
+    expect(config('humiq.roles.account-owner.permissions'))->not->toContain('*')
         ->and(file_get_contents(app_path('Domain/Signup/Services/SignupProvisioning.php')))->toContain("'account-owner'")->not->toContain('tenant-super-admin');
 });

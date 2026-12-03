@@ -8,6 +8,7 @@ use App\Domain\Employment\Imports\BankAccountImports;
 use App\Domain\Employment\Imports\EmployeeImport;
 use App\Domain\Employment\Imports\EmployeeImports;
 use App\Domain\Employment\Models\EmployeeBankAccount;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Models\EmployeeTimelineEntry;
 use App\Domain\Organisation\Models\Company;
 use App\Filament\Resources\BankAccountImports\BankAccountImportResource;
@@ -23,7 +24,7 @@ use Livewire\Livewire;
 beforeEach(function () {
     $this->travelTo('2026-10-20 09:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['employee.view', 'employee.import', 'employee.sensitive.view', 'employee.sensitive.update']);
@@ -158,7 +159,7 @@ it('keeps each bank file to its uploader and behind employee.import + employee.s
 
     $importer = tenantUser($this->tenant, ['employee.view', 'employee.import']);
     $this->actingAs($importer)->get(BankAccountImportResource::getUrl('index'))->assertForbidden();
-    expect(fn () => stageBankCsv(BANK_HEADER))->toThrow(RuntimeException::class, 'employee.sensitive.update');
+    expect(fn () => stageBankCsv(BANK_HEADER))->toThrow(RuntimeException::class, PermissionName::of('employee.sensitive.update'));
 });
 
 it('maps from the page, shows rows with the last four digits only, and offers the template and format guide', function () {

@@ -28,7 +28,7 @@ final class AddressChange extends PersonRecordChange
     protected function recordFields(): array
     {
         return [
-            'type' => ['label' => 'Address type', 'type' => 'dropdown', 'required' => true, 'options' => config('peopleos.people.address_types', [])],
+            'type' => ['label' => 'Address type', 'type' => 'dropdown', 'required' => true, 'options' => config('humiq.people.address_types', [])],
             'address_line_1' => ['label' => 'Address line 1', 'type' => 'text', 'required' => true],
             'address_line_2' => ['label' => 'Address line 2', 'type' => 'text'],
             'city' => ['label' => 'City', 'type' => 'text'],
@@ -41,6 +41,6 @@ final class AddressChange extends PersonRecordChange
 
     protected function recordLabel(Model $record): string
     {
-        return config('peopleos.people.address_types.'.$record->getAttribute('type'), (string) $record->getAttribute('type')).' address';
+        return config('humiq.people.address_types.'.$record->getAttribute('type'), (string) $record->getAttribute('type')).' address';
     }
 }

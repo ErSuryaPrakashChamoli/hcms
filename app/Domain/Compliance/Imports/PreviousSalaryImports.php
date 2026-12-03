@@ -13,10 +13,10 @@ use App\Domain\Payroll\Imports\PayrollImportCells;
 use Illuminate\Support\Carbon;
 
 /**
- * Data import DI-4 (Payroll → Previous month salary): the months paid before PeopleOS went live this financial year,
+ * Data import DI-4 (Payroll → Previous month salary): the months paid before HumIQ went live this financial year,
  * one employee and month per row, recorded through TaxIncomeEntries (kind previous_salary). Salary TDS counts the
  * taxable pay, the tax, PF and PT already deducted and the basic + DA and HRA (HRA exemption) like income paid outside
- * payroll. A month PeopleOS paid itself is refused; a month already recorded is replaced (update).
+ * payroll. A month HumIQ paid itself is refused; a month already recorded is replaced (update).
  */
 final class PreviousSalaryImports extends RowImports
 {
@@ -91,7 +91,7 @@ final class PreviousSalaryImports extends RowImports
         $employee = Employee::query()->findOrFail($employeeId);
         $first = Carbon::parse($month.'-01');
         if (app(TaxIncomeEntries::class)->paidByPayroll($employee, $first)) {
-            return ['action' => 'error', 'errors' => ['PeopleOS has already paid '.$first->format('F Y').' to this employee; only months before going live are recorded.'], 'employee_id' => $employeeId];
+            return ['action' => 'error', 'errors' => ['HumIQ has already paid '.$first->format('F Y').' to this employee; only months before going live are recorded.'], 'employee_id' => $employeeId];
         }
         if (($duplicate = $this->seenBefore($employeeId.'|'.$month, $context, $row->row_number, 'employee and month')) !== null) {
             return ['action' => 'error', 'errors' => [$duplicate], 'employee_id' => $employeeId];
@@ -130,7 +130,7 @@ final class PreviousSalaryImports extends RowImports
         return [
             'columns' => [
                 ['Employee code', 'Yes', "The employee's code.", $code],
-                ['Salary month', 'Yes', 'The month the salary was for, YYYY-MM. A month PeopleOS has paid is refused.', $month],
+                ['Salary month', 'Yes', 'The month the salary was for, YYYY-MM. A month HumIQ has paid is refused.', $month],
                 ['Gross earnings', 'Yes', 'Everything earned in the month on the previous system.', '85000'],
                 ['Taxable earnings', 'No', 'Blank: all of the gross is taxable.', '82000'],
                 ['Basic + DA', 'No', 'Basic pay and dearness allowance of the month (for the HRA exemption).', '40000'],
@@ -143,7 +143,7 @@ final class PreviousSalaryImports extends RowImports
             ],
             'notes' => [
                 'One row per employee and month. A month already recorded is replaced (choose Update existing records or Insert and update); the same amounts are skipped.',
-                'Salary TDS counts these months from the next calculation, like income paid outside payroll. They are not payslips: payroll registers and My salary YTD show PeopleOS months only.',
+                'Salary TDS counts these months from the next calculation, like income paid outside payroll. They are not payslips: payroll registers and My salary YTD show HumIQ months only.',
                 'Cancel a wrong month on Payroll → Perquisites and other income.',
             ],
         ];

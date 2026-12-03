@@ -65,7 +65,7 @@ class ScimUserController extends Controller
         return $this->scimJson([
             'schemas' => ['urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig'],
             'patch' => ['supported' => true], 'bulk' => ['supported' => false], 'filter' => ['supported' => true, 'maxResults' => 200], 'changePassword' => ['supported' => false], 'sort' => ['supported' => false], 'etag' => ['supported' => false],
-            'authenticationSchemes' => [['type' => 'oauthbearertoken', 'name' => 'API key (Bearer)', 'description' => 'PeopleOS API key with the scim scope']],
+            'authenticationSchemes' => [['type' => 'oauthbearertoken', 'name' => 'API key (Bearer)', 'description' => 'HumIQ API key with the scim scope']],
         ]);
     }
 

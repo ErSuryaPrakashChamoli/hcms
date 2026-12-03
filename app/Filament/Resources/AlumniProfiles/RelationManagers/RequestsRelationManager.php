@@ -58,11 +58,11 @@ class RequestsRelationManager extends RelationManager
             ->modifyQueryUsing(fn ($query) => $query->with('handler'))
             ->columns([
                 TextColumn::make('number'),
-                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.alumni.request_types.{$state}", $state)),
+                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.alumni.request_types.{$state}", $state)),
                 TextColumn::make('details')->limit(60)->placeholder('—')->wrap(),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'delivered' => 'success', 'rejected' => 'danger', 'generated', 'approved' => 'primary', default => 'warning'
-                })->formatStateUsing(fn (string $state) => config("peopleos.alumni.request_statuses.{$state}", $state)),
+                })->formatStateUsing(fn (string $state) => config("humiq.alumni.request_statuses.{$state}", $state)),
                 TextColumn::make('handler.name')->label('Handled by')->placeholder('—'),
                 TextColumn::make('response')->limit(60)->placeholder('—'),
                 TextColumn::make('created_at')->since(),

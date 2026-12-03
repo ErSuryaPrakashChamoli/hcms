@@ -110,7 +110,7 @@ final class HelpdeskTicketRequestType extends BaseRequestType
     {
         $raw = $this->rawStatus($record);
 
-        return (string) (config('peopleos.servicedesk.statuses')[$raw] ?? ucfirst(str_replace('_', ' ', $raw)));
+        return (string) (config('humiq.servicedesk.statuses')[$raw] ?? ucfirst(str_replace('_', ' ', $raw)));
     }
 
     public function dateFilters(): array

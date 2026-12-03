@@ -9,7 +9,7 @@ final class PayrollDefaults
 {
     public function seed(): void
     {
-        foreach (config('peopleos.payroll.defaults', []) as $row) {
+        foreach (config('humiq.payroll.defaults', []) as $row) {
             SalaryComponent::query()->firstOrCreate(['code' => $row['code']], $row + ['status' => 'active', 'is_recurring' => true, 'is_arrear_eligible' => true]);
         }
     }

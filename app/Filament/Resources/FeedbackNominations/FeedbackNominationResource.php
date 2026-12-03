@@ -49,11 +49,11 @@ class FeedbackNominationResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('employee.person.full_name')->label('About'),
-                TextColumn::make('relation')->label('As')->formatStateUsing(fn (string $state) => config("peopleos.performance.feedback_360.relations.{$state}", $state)),
+                TextColumn::make('relation')->label('As')->formatStateUsing(fn (string $state) => config("humiq.performance.feedback_360.relations.{$state}", $state)),
                 IconColumn::make('is_anonymous')->label('Anonymous')->boolean(),
                 TextColumn::make('round.name')->label('Round')->wrap(),
                 TextColumn::make('round.window_closes_on')->label('Due')->date(),
-                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("peopleos.performance.feedback_360.nomination_statuses.{$state}", $state))
+                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("humiq.performance.feedback_360.nomination_statuses.{$state}", $state))
                     ->color(fn (string $state) => match ($state) {
                         'submitted' => 'success', 'requested' => 'warning', default => 'gray'
                     }),

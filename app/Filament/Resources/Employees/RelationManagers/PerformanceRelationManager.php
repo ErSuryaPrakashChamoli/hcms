@@ -48,7 +48,7 @@ class PerformanceRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('cycle.name')->label('Cycle'),
                 TextColumn::make('cycle.period_end')->label('Period end')->date(),
-                TextColumn::make('status')->badge()->color(fn (string $state) => AppraisalResource::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.performance.appraisal_statuses.{$state}", $state)),
+                TextColumn::make('status')->badge()->color(fn (string $state) => AppraisalResource::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.performance.appraisal_statuses.{$state}", $state)),
                 TextColumn::make('manager_rating')->label('Manager')->placeholder('—')->state(AppraisalResource::rating('manager_rating', 'reviewer_ratings')),
                 TextColumn::make('peer_rating')->label('Peer (360)')->placeholder('—')->state(AppraisalResource::rating('peer_rating', 'reviewer_ratings'))->visible($show360),
                 TextColumn::make('final_rating')->label('Final')->placeholder('—')->weight('bold')->state(AppraisalResource::rating('final_rating')),
@@ -77,7 +77,7 @@ class PerformanceRelationManager extends RelationManager
 
         return AppraisalReview::query()->with('reviewer.person')->where('appraisal_id', $appraisal->id)
             ->whereIn('type', ['peer', 'upward', 'skip_level', 'external'])->where('status', 'submitted')->orderBy('id')->get()
-            ->map(fn (AppraisalReview $review) => config("peopleos.performance.review_types.{$review->type}", $review->type).' · '
+            ->map(fn (AppraisalReview $review) => config("humiq.performance.review_types.{$review->type}", $review->type).' · '
                 .($review->is_anonymous && ! $hr ? 'Anonymous' : ($review->reviewer?->person?->full_name ?? '—'))
                 .($review->overall_rating !== null ? ' · rating '.rtrim(rtrim((string) $review->overall_rating, '0'), '.') : '')
                 .collect([$review->strengths, $review->improvements, $review->comments])->filter()->map(fn ($t) => ' — '.$t)->implode(''))
@@ -98,7 +98,7 @@ class PerformanceRelationManager extends RelationManager
         $seesPip = $user->can('performance.view') || $user->can('performance.pip') || app(PerformanceRelationships::class)->manages(EmployeeOwnedPolicy::employeeOf($user), $employee->id);
         if ($seesPip) {
             $plan = ImprovementPlan::query()->where('employee_id', $employee->id)->whereIn('status', ImprovementPlan::UNDECIDED)->first();
-            $parts[] = 'Improvement plan: '.($plan ? config("peopleos.performance.pip_statuses.{$plan->status}").' until '.$plan->end_date->toDateString() : 'none open');
+            $parts[] = 'Improvement plan: '.($plan ? config("humiq.performance.pip_statuses.{$plan->status}").' until '.$plan->end_date->toDateString() : 'none open');
         }
 
         return implode(' · ', $parts);

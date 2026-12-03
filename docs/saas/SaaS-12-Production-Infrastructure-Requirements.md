@@ -4,7 +4,7 @@ Date: 10 October 2026. **For:** the owner and whoever will provide and operate t
 
 **Status: BLOCKED — ENVIRONMENT.**
 - No development, testing, staging or production environment exists beyond this workstation.
-- Nothing below describes an existing system. It states what PeopleOS requires, from the code and its tests, and which
+- Nothing below describes an existing system. It states what HumIQ requires, from the code and its tests, and which
   choice belongs to the owner.
 - No hosting provider, region, size or vendor has been chosen here.
 
@@ -25,7 +25,7 @@ with shared fixture passwords.
 Production data never goes to development, CI or staging. A production-like restore goes only to the isolated target,
 under written authorisation.
 
-## 2. Components PeopleOS requires
+## 2. Components HumIQ requires
 
 | Component | Requirement (from code and tests) | Owner decision |
 |---|---|---|
@@ -35,10 +35,10 @@ under written authorisation.
 | Queue workers | Supervised `queue:work` processes; `retry_after` above 3,600 s; failed jobs recorded | Process manager |
 | Scheduler | `schedule:run` every minute on **one** server (heartbeat under 3 minutes) | — |
 | Private object storage | Documents, exports, warehouse feeds: private, server-side encrypted, versioned. The AWS S3 adapter is installed | Provider and buckets |
-| Deletion register | A separate private disk (`PEOPLEOS_DELETION_REGISTER_DISK`): versioned, ideally object-locked, backed up separately from the database | Bucket and retention |
+| Deletion register | A separate private disk (`HUMIQ_DELETION_REGISTER_DISK`): versioned, ideally object-locked, backed up separately from the database | Bucket and retention |
 | Network and firewall | Database and Redis reachable only from the application tier; egress limited (SSRF guard plus network policy) | — |
 | DNS and TLS | The public host for `APP_URL`; certificates with renewal; HSTS at least one year | Domain |
-| Reverse proxy or load balancer | TLS termination; `PEOPLEOS_TRUSTED_PROXIES` set to its addresses | — |
+| Reverse proxy or load balancer | TLS termination; `HUMIQ_TRUSTED_PROXIES` set to its addresses | — |
 | Mail | A real transport; SPF, DKIM and DMARC; a monitored bounce address | Provider |
 | Secret management | `APP_KEY` (and `APP_PREVIOUS_KEYS` during rotation), database, Redis, mail, storage and health token come from a secret store. `.env`, if any, is mode 640 or 600 | Secret store |
 | Logging | Every channel carries the redaction tap; level `info` or above; retention per D8 | Log destination |
@@ -51,8 +51,8 @@ under written authorisation.
 
 ## 3. What must be true in the target before configuration can pass
 
-1. `php artisan peopleos:config:validate --as-production` exits 0. The output, with no values, is kept as evidence.
-2. `php artisan peopleos:readiness` has no FAIL. The statutory gate stays BLOCKED until verification.
+1. `php artisan humiq:config:validate --as-production` exits 0. The output, with no values, is kept as evidence.
+2. `php artisan humiq:readiness` has no FAIL. The statutory gate stays BLOCKED until verification.
 3. Every platform operator has MFA enrolled.
 4. Release switches are off, or on with their recorded authorisation. The deletion register disk is configured before
    deletion is ever considered.

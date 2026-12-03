@@ -121,7 +121,7 @@ it('treats only configured relationship types as performance managers', function
         ->and(EmployeeOwnedPolicy::isReport($functional->user, $goal))->toBeTrue()
         ->and(EmployeeOwnedPolicy::isReport($mentor->user, $goal))->toBeFalse();
 
-    config(['peopleos.performance.manager_relationship_types' => ['line', 'mentor']]);
+    config(['humiq.performance.manager_relationship_types' => ['line', 'mentor']]);
     expect(EmployeeOwnedPolicy::isReport($mentor->user, $goal))->toBeTrue()
         ->and(Goal::query()->count())->toBe(1);
 });

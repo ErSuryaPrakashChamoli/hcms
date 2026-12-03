@@ -68,7 +68,7 @@ class ReportResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable()->sortable()->description(fn (Report $record) => $record->description),
                 TextColumn::make('dataset')->badge()->color('gray')->formatStateUsing(fn (string $state) => app(DatasetRegistry::class)->get($state)->label()),
-                TextColumn::make('visualization')->label('Shows as')->state(fn (Report $record) => config('peopleos.analytics.visualizations.'.$record->def('visualization.type', 'table'))),
+                TextColumn::make('visualization')->label('Shows as')->state(fn (Report $record) => config('humiq.analytics.visualizations.'.$record->def('visualization.type', 'table'))),
                 IconColumn::make('is_shared')->label('Shared')->boolean(),
                 TextColumn::make('owner.name')->label('Owner')->placeholder('—'),
                 TextColumn::make('schedules_count')->label('Schedules'),

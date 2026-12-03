@@ -49,7 +49,7 @@ class TravelRequestLeg extends Model
 
         return ($attributes['kind'] ?? null) === 'accommodation'
             ? 'Stay · '.($attributes['to_city'] ?? '')
-            : trim((config('peopleos.expense.travel_modes.'.($attributes['mode'] ?? ''), 'Travel')).' · '.($attributes['from_city'] ?? '').' → '.($attributes['to_city'] ?? ''));
+            : trim((config('humiq.expense.travel_modes.'.($attributes['mode'] ?? ''), 'Travel')).' · '.($attributes['from_city'] ?? '').' → '.($attributes['to_city'] ?? ''));
     }
 
     public function trip(): BelongsTo

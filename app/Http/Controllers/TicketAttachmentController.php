@@ -30,7 +30,7 @@ class TicketAttachmentController extends Controller
         $comment = TicketComment::query()->where('ticket_id', $ticket->id)->whereNotNull('attachment_path')->findOrFail($comment);
         abort_unless(in_array($comment->visibility, $access->commentVisibilities($request->user(), $ticket), true), 403);
 
-        $disk = config('peopleos.documents.disk', 'local');
+        $disk = config('humiq.documents.disk', 'local');
         abort_unless(Storage::disk($disk)->exists($comment->attachment_path), 404);
 
         $audit->record(AuditAction::AttachmentDownloaded, 'servicedesk', $ticket, metadata: ['comment_id' => $comment->id, 'file' => $comment->attachment_name, 'visibility' => $comment->visibility], reason: 'attachment download');

@@ -62,7 +62,7 @@ Same shape, different meaning and rules.
 | Never stored | Users, employees, values, salaries, tokens, secrets |
 | Written by | `ShadowRecorder` only, after the response, at most once per key per window. It is an upsert, so concurrent writers never duplicate a row |
 | Audit | None. This is observability, not a business record and not commercial state (allow-listed in the architecture test) |
-| Retention | `retention:purge` deletes rows older than `peopleos.entitlements.shadow.retention_days` (90) |
+| Retention | `retention:purge` deletes rows older than `humiq.entitlements.shadow.retention_days` (90) |
 
 ## 3. Decision states
 
@@ -101,8 +101,8 @@ Every decision also carries:
 
 | Rule | Value |
 |---|---|
-| Granularity | Business **dates** (the PeopleOS `HasEffectiveDates` convention), inclusive at both ends |
-| Clock | Today's date in the application time zone (**UTC**), as every effective-dated record in PeopleOS today. For an India tenant a change dated 1 April takes effect at 05:30 IST. Tenant-local evaluation is a later decision (report §23) |
+| Granularity | Business **dates** (the HumIQ `HasEffectiveDates` convention), inclusive at both ends |
+| Clock | Today's date in the application time zone (**UTC**), as every effective-dated record in HumIQ today. For an India tenant a change dated 1 April takes effect at 05:30 IST. Tenant-local evaluation is a later decision (report §23) |
 | Earliest change | Today. Back-dating is refused; past days keep their answer |
 | Same-day change | Takes effect for the whole of today. Observations already recorded earlier today keep the decision they had |
 | Historical question | `evaluate($capability, '2027-02-15')` reads the rows covering that date. Nothing is recomputed or rewritten |
@@ -112,7 +112,7 @@ Every decision also carries:
 | Layer | Key | Lifetime | Invalidation |
 |---|---|---|---|
 | Request memo | Tenant id, inside the request-scoped `EntitlementStateStore` | One request or one queued job. Laravel forgets scoped instances per job; the store is also forgotten at the end of every handled request. Callers resolve it at call time, so no long-lived object holds it | `forget()` on every change |
-| Cache | `tenant:{id}:entitlements` (default store), separate from every authorisation cache | `peopleos.entitlements.cache_seconds` (600) | Forgotten **after commit** by every configuration change |
+| Cache | `tenant:{id}:entitlements` (default store), separate from every authorisation cache | `humiq.entitlements.cache_seconds` (600) | Forgotten **after commit** by every configuration change |
 | Database | Three indexed tenant-scoped reads | — | — |
 
 The cached value is the whole tenant state (profile plus active rows). Any business date is evaluated in memory from it.

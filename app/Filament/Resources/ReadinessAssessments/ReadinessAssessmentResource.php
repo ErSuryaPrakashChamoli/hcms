@@ -56,7 +56,7 @@ class ReadinessAssessmentResource extends Resource
                     Select::make('employee_id')->label('Employee')->options(fn () => TalentActions::scopedPeopleOptions())->searchable()->required(),
                     Select::make('critical_position_id')->label('Critical position')->options(fn () => CriticalPosition::query()->where('status', 'active')->orderBy('title')->pluck('title', 'id')->all())->searchable(),
                     Select::make('designation_id')->label('…or a role')->options(fn () => TalentActions::designationOptions())->searchable(),
-                    Select::make('level')->label('Readiness')->options(config('peopleos.talent.readiness_levels'))->required(),
+                    Select::make('level')->label('Readiness')->options(config('humiq.talent.readiness_levels'))->required(),
                     Textarea::make('reason')->required()->maxLength(1000),
                     Textarea::make('evidence')->maxLength(2000),
                     DatePicker::make('effective_from')->native(false)->default(now()),
@@ -71,7 +71,7 @@ class ReadinessAssessmentResource extends Resource
             ->columns([
                 TextColumn::make('employee.person.full_name')->label('Employee')->searchable()->description(fn (ReadinessAssessment $record) => $record->employee?->employee_code),
                 TextColumn::make('target')->label('For')->state(fn (ReadinessAssessment $record) => $record->position?->title ?? $record->designation?->name),
-                TextColumn::make('readiness_level')->label('Readiness')->badge()->formatStateUsing(fn (string $state) => config("peopleos.talent.readiness_levels.{$state}", $state))
+                TextColumn::make('readiness_level')->label('Readiness')->badge()->formatStateUsing(fn (string $state) => config("humiq.talent.readiness_levels.{$state}", $state))
                     ->color(fn (string $state) => $state === 'ready_now' ? 'success' : 'gray'),
                 TextColumn::make('assessor.name')->label('Recorded by'),
                 TextColumn::make('effective_from')->date(),

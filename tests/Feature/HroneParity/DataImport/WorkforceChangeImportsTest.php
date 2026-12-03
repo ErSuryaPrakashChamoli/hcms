@@ -13,6 +13,7 @@ use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Employment\Models\ReportingRelationship;
 use App\Domain\Experience\Imports\ShortcutImports;
 use App\Domain\Experience\Services\ExperiencePreferences;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Models\EmployeeTimelineEntry;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Department;
@@ -36,7 +37,7 @@ require_once __DIR__.'/../../Attendance/AttendanceTestHelpers.php';
 beforeEach(function () {
     $this->travelTo('2026-10-15 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['*']);
@@ -115,7 +116,7 @@ it('changes employee codes through the code action: free in the whole tenant, au
     di2Run(di2Stage(EmployeeCodeImports::TYPE, "Employee code,New employee code\nEMP3,emp3\n"));
     expect($this->boss->fresh()->employee_code)->toBe('emp3')
         ->and(fn () => app(ChangeEmployeeCodeAction::class)->handle($this->ravi, 'MKE-001', $this->hr))->toThrow(EmployeeCodeTakenException::class)
-        ->and(fn () => app(ChangeEmployeeCodeAction::class)->handle($this->ravi, 'R-2', tenantUser($this->tenant, ['employee.view'])))->toThrow(ProfileChangeRefused::class, 'This needs employee.update.')
+        ->and(fn () => app(ChangeEmployeeCodeAction::class)->handle($this->ravi, 'R-2', tenantUser($this->tenant, ['employee.view'])))->toThrow(ProfileChangeRefused::class, 'This needs '.PermissionName::phrase('employee.update').'.')
         ->and(ImportTypes::modes(EmployeeCodeImports::TYPE))->toBeNull();
 });
 
@@ -162,7 +163,7 @@ it('sets per-employee settings through the screens\' own write paths, each with 
     $clerk = tenantUser($this->tenant, ['employee.import', 'employee.update', 'employee.view']);
     $this->actingAs($clerk);
     $refused = di2Stage(EmployeeSettingImports::TYPE, "Employee code,Device user id,Salary pay mode,Work schedule\nEMP2,2001,,\nEMP3,,cash,\nEMP3,,,MF\n", 'both', [], $clerk);
-    expect(di2Actions($refused))->toBe(['update', 'error', 'error'])->and(di2Errors($refused, 2))->toContain('This needs payroll.manage')
+    expect(di2Actions($refused))->toBe(['update', 'error', 'error'])->and(di2Errors($refused, 2))->toContain('This needs '.PermissionName::phrase('payroll.manage'))
         ->and(di2Errors($refused, 3))->toContain('This employee is also in row 2');
 });
 

@@ -21,7 +21,7 @@ class ChecksRelationManager extends RelationManager
     {
         return $table
             ->columns([
-                TextColumn::make('type')->formatStateUsing(fn (string $state) => config("peopleos.bgv.check_types.{$state}", $state)),
+                TextColumn::make('type')->formatStateUsing(fn (string $state) => config("humiq.bgv.check_types.{$state}", $state)),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'clear' => 'success', 'discrepancy' => 'warning', 'failed' => 'danger', 'skipped' => 'gray', default => 'info',
                 })->formatStateUsing(fn (string $state) => BgvCheck::STATUSES[$state] ?? $state),

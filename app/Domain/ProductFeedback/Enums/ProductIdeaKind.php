@@ -4,7 +4,7 @@ namespace App\Domain\ProductFeedback\Enums;
 
 use Filament\Support\Contracts\HasLabel;
 
-/** HROne parity AC-3: HROne's "We don't have this feature" vs an improvement of something PeopleOS already does. */
+/** HROne parity AC-3: HROne's "We don't have this feature" vs an improvement of something HumIQ already does. */
 enum ProductIdeaKind: string implements HasLabel
 {
     case NewFeature = 'new_feature';
@@ -22,8 +22,8 @@ enum ProductIdeaKind: string implements HasLabel
     public function question(): string
     {
         return match ($this) {
-            self::NewFeature => 'PeopleOS does not have this feature',
-            self::Improvement => 'Improve something PeopleOS already does',
+            self::NewFeature => 'HumIQ does not have this feature',
+            self::Improvement => 'Improve something HumIQ already does',
         };
     }
 

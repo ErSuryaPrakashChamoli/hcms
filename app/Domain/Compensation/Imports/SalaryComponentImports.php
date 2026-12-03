@@ -68,7 +68,7 @@ final class SalaryComponentImports extends CompensationRowImports
         if (isset($r['change_type'])) {
             $changeType = $this->changeType($r['change_type']);
             if ($changeType === null) {
-                $errors[] = "Change type '{$r['change_type']}' is not one of: ".implode(', ', array_keys((array) config('peopleos.compensation.change_types'))).'.';
+                $errors[] = "Change type '{$r['change_type']}' is not one of: ".implode(', ', array_keys((array) config('humiq.compensation.change_types'))).'.';
             }
         } elseif ($employee !== null && $date !== null) {
             $changeType = app(UploadTimeline::class)->hasEarlier($employee, $date) ? 'revision' : 'hire';
@@ -91,7 +91,7 @@ final class SalaryComponentImports extends CompensationRowImports
             'ctc_annual' => ['Annual cost to company; commas are fine (6,00,000). Not needed for a structure that works out its CTC from the amounts.', '600000'],
             'currency' => ['Three-letter code; blank means the organisation\'s base currency.', ''],
             'variable_target_annual' => ['Annual variable pay at target, if any.', ''],
-            'change_type' => ['One of: '.implode(', ', array_keys((array) config('peopleos.compensation.change_types', []))).'. Blank: hire for a first CTC, revision otherwise; correction replaces a CTC starting on the same date.', ''],
+            'change_type' => ['One of: '.implode(', ', array_keys((array) config('humiq.compensation.change_types', []))).'. Blank: hire for a first CTC, revision otherwise; correction replaces a CTC starting on the same date.', ''],
             'reason' => ['Shown on the change; blank uses the file name.', 'Go-live salaries'],
         ];
         $columns = [];

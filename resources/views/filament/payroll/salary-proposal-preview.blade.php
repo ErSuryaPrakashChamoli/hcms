@@ -54,8 +54,19 @@
                     </div>
                 @endif
                 @if ($est['take_home'] !== null)
-                    <p class="font-medium" data-take-home>Net take home, excluding TDS: <span class="tabular-nums">{{ $money($est['take_home']) }}</span>
+                    <p class="font-medium" data-take-home>{{ \App\Domain\Payroll\Support\RegularTakeHome::LABEL }}, before TDS: <span class="tabular-nums">{{ $money($est['take_home']) }}</span>
                         @unless ($est['complete'])<span class="text-xs font-normal text-warning-600">(before the deductions above that have no verified rule)</span>@endunless</p>
+                    @if ($est['some_months'] !== [])
+                        <div data-some-months>
+                            <p class="font-medium">{{ \App\Domain\Payroll\Support\RegularTakeHome::SOME_MONTHS }}</p>
+                            <ul class="mt-1 space-y-1">
+                                @foreach ($est['some_months'] as $row)
+                                    <li class="text-gray-500 dark:text-gray-400">{{ \App\Domain\Payroll\Support\RegularTakeHome::sentence($row) }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+                    <p class="text-xs text-gray-500">{{ \App\Domain\Payroll\Support\RegularTakeHome::MEANING }}</p>
                 @endif
             </div>
         </x-filament::section>

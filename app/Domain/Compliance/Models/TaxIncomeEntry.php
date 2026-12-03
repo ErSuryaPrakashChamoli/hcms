@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Income the salary TDS projection must include although this payroll does not pay it (HROne parity PY-07, PY-17,
  * PY-18, PY-25): a perquisite's taxable value for the year, or a payment made outside the run (an out-of-salary
  * payment, or months paid on another system before going live) with the tax, PF and PT already deducted on it.
- * Data import DI-4 adds a month paid before PeopleOS went live with its basic + DA and HRA (previous_salary), and tax
+ * Data import DI-4 adds a month paid before HumIQ went live with its basic + DA and HRA (previous_salary), and tax
  * deducted or collected elsewhere that the employee declares on Form 12BAA (tax_credit).
  */
 #[Fillable(['tenant_id', 'employee_id', 'financial_year', 'kind', 'perquisite_type', 'description', 'paid_on', 'amount', 'recovered', 'taxable_amount', 'tds_deducted', 'pf_employee', 'professional_tax', 'reference', 'status', 'created_by', 'cancelled_by', 'cancelled_at', 'cancel_reason',
@@ -27,7 +27,7 @@ class TaxIncomeEntry extends Model
     use Auditable, BelongsToTenant;
     use ScopedByEmployee;
 
-    public const KINDS = ['perquisite' => 'Perquisite', 'outside_payroll' => 'Paid outside payroll', 'previous_salary' => 'Salary before PeopleOS', 'tax_credit' => 'TDS / TCS declared (12BAA)'];
+    public const KINDS = ['perquisite' => 'Perquisite', 'outside_payroll' => 'Paid outside payroll', 'previous_salary' => 'Salary before HumIQ', 'tax_credit' => 'TDS / TCS declared (12BAA)'];
 
     /** Data import DI-4: what a Form 12BAA tax credit was (tax deducted at source, or tax collected at source). */
     public const CREDIT_TYPES = ['tds' => 'Tax deducted at source (TDS)', 'tcs' => 'Tax collected at source (TCS)'];
@@ -62,7 +62,7 @@ class TaxIncomeEntry extends Model
 
     public function typeLabel(): string
     {
-        return $this->kind === 'perquisite' ? (config("peopleos.compliance.perquisite_types.{$this->perquisite_type}") ?? (string) $this->perquisite_type) : (self::KINDS[$this->kind] ?? $this->kind);
+        return $this->kind === 'perquisite' ? (config("humiq.compliance.perquisite_types.{$this->perquisite_type}") ?? (string) $this->perquisite_type) : (self::KINDS[$this->kind] ?? $this->kind);
     }
 
     public function employee(): BelongsTo

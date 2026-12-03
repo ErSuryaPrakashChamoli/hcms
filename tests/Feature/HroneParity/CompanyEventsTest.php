@@ -16,6 +16,7 @@ use App\Domain\Experience\Services\HomeComposer;
 use App\Domain\Feedback\Models\FeedbackRequest;
 use App\Domain\Feedback\Models\FeedbackTemplate;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Notifications\Models\NotificationDelivery;
 use App\Domain\Offboarding\Support\DataInventory;
 use App\Domain\Organisation\Models\Department;
@@ -264,10 +265,10 @@ it('completes an event once its last session has started', function () {
 
 it('gates every HR operation on engagement.events and lets invitees and the host open their own event', function () {
     $clerk = tenantUser($this->tenant, ['engagement.manage', 'communication.manage']);
-    expect(fn () => $this->events->create(['title' => 'X'], $clerk))->toThrow(EngagementRuleViolation::class, 'This needs engagement.events');
+    expect(fn () => $this->events->create(['title' => 'X'], $clerk))->toThrow(EngagementRuleViolation::class, 'This needs '.PermissionName::phrase('engagement.events'));
     $event = go15Event(['host_employee_id' => $this->omar->id]);
-    expect(fn () => $this->events->publish($event, $clerk))->toThrow(EngagementRuleViolation::class, 'engagement.events')
-        ->and(fn () => $this->events->cancel($event, 'No', $clerk))->toThrow(EngagementRuleViolation::class, 'engagement.events');
+    expect(fn () => $this->events->publish($event, $clerk))->toThrow(EngagementRuleViolation::class, PermissionName::of('engagement.events'))
+        ->and(fn () => $this->events->cancel($event, 'No', $clerk))->toThrow(EngagementRuleViolation::class, PermissionName::of('engagement.events'));
 
     // Draft: only HR and the host. Published: invitees too, never anyone else.
     expect(Gate::forUser($this->asha->user)->allows('view', $event))->toBeFalse()
@@ -286,11 +287,11 @@ it('gates every HR operation on engagement.events and lets invitees and the host
     $this->get(CompanyEventResource::getUrl('index'))->assertForbidden();
     $this->get(CompanyEventResource::getUrl('create'))->assertForbidden();
 
-    // The permission is declared and given to the HR roles (sync note: peopleos:sync-permissions).
-    expect(collect(config('peopleos.permissions'))->flatMap(fn ($keys) => array_keys($keys)))->toContain('engagement.events')
-        ->and(config('peopleos.roles.hr-manager.permissions'))->toContain('engagement.events')
-        ->and(config('peopleos.roles.tenant-hr-admin.permissions'))->toContain('engagement.*')
-        ->and(config('peopleos.roles.employee.permissions'))->not->toContain('engagement.events');
+    // The permission is declared and given to the HR roles (sync note: humiq:sync-permissions).
+    expect(collect(config('humiq.permissions'))->flatMap(fn ($keys) => array_keys($keys)))->toContain('engagement.events')
+        ->and(config('humiq.roles.hr-manager.permissions'))->toContain('engagement.events')
+        ->and(config('humiq.roles.tenant-hr-admin.permissions'))->toContain('engagement.*')
+        ->and(config('humiq.roles.employee.permissions'))->not->toContain('engagement.events');
 });
 
 it('keeps events, invitations and attendance inside their tenant', function () {
@@ -322,7 +323,7 @@ it('puts unanswered invitations in My tasks until answered, and raises pre- and 
         ->and($tasks[0]->title)->toBe('Respond to the invitation: Town hall')
         ->and($tasks[0]->dueAt->toDateTimeString())->toBe('2026-11-10 04:30:00')
         ->and($tasks[0]->url)->toBe(MyEvents::getUrl())
-        ->and(config('peopleos.experience.task_sources'))->toContain(EventInvitationTaskSource::class);
+        ->and(config('humiq.experience.task_sources'))->toContain(EventInvitationTaskSource::class);
 
     $this->events->respond(go15Invitation($event, $this->asha), 'accepted', $this->asha->user);
     expect(app(EventInvitationTaskSource::class)->tasksFor($this->asha->user, $this->asha))->toHaveCount(0)
@@ -332,7 +333,7 @@ it('puts unanswered invitations in My tasks until answered, and raises pre- and 
     $this->events->markAttendance($event->sessions()->first(), $this->asha, true, $this->hr);
     $this->events->markAttendance($event->sessions()->first(), $this->asha, true, $this->hr);
     expect(FeedbackRequest::query()->withoutGlobalScopes()->where('process', 'event_post')->where('respondent_user_id', $this->asha->user_id)->count())->toBe(1)
-        ->and(config('peopleos.feedback.processes'))->toHaveKeys(['event_pre', 'event_post']);
+        ->and(config('humiq.feedback.processes'))->toHaveKeys(['event_pre', 'event_post']);
 
     // A cancelled event takes its unanswered feedback with it.
     $other = $this->events->publish(go15Event(['title' => 'Offsite', 'pre_feedback_template_id' => $pre->id]), $this->hr);

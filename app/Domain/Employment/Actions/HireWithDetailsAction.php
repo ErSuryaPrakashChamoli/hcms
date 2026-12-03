@@ -10,6 +10,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Services\ReturningEmployees;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\BulkInvitations;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\People\Actions\ChangeAddressAction;
 use App\Domain\People\Actions\ChangeExperienceAction;
@@ -72,17 +73,17 @@ final class HireWithDetailsAction
             ? (LifecycleState::tryFrom((string) $details['start_state']) ?? throw new ProfileChangeRefused('Unknown starting state.'))
             : null;
         if ($startState !== null && ! $actor->hasPermission('employee.lifecycle')) {
-            throw new ProfileChangeRefused('Choosing the starting state needs employee.lifecycle.');
+            throw new ProfileChangeRefused(('Choosing the starting state needs '.PermissionName::phrase('employee.lifecycle').'.'));
         }
         if (filled($position['position_id'] ?? null) && ! $actor->hasPermission('workforce.view') && ! $actor->hasPermission('workforce.manage')) {
-            throw new ProfileChangeRefused('Seating the hire in a position needs workforce.view.');
+            throw new ProfileChangeRefused(('Seating the hire in a position needs '.PermissionName::phrase('workforce.view').'.'));
         }
         $statutory = array_filter(array_intersect_key($details['statutory'] ?? [], array_flip(['pan', 'aadhaar_reference'])), fn ($v) => filled($v));
         $invite = $details['invite'] ?? null;
         $inviteInput = null;
         if ($invite !== null) {
             if (! $actor->hasPermission('user.create')) {
-                throw new ProfileChangeRefused('Creating a sign-in needs user.create.');
+                throw new ProfileChangeRefused(('Creating a sign-in needs '.PermissionName::phrase('user.create').'.'));
             }
             $inviteInput = $this->invitations->prepare('new', ['roles' => $invite['roles'] ?? []], $actor);
         }
@@ -114,9 +115,9 @@ final class HireWithDetailsAction
 
             foreach (['functional_manager_id' => 'functional', 'hrbp_id' => 'hrbp'] as $key => $type) {
                 if (filled($details[$key] ?? null)) {
-                    $manager = Employee::query()->find((int) $details[$key]) ?? throw new ProfileChangeRefused('That '.config("peopleos.people.reporting_types.{$type}").' is not in your access.');
+                    $manager = Employee::query()->find((int) $details[$key]) ?? throw new ProfileChangeRefused('That '.config("humiq.people.reporting_types.{$type}").' is not in your access.');
                     $this->managers->handle($record, $manager, $type, $joining, $reason);
-                    $created[] = (string) config("peopleos.people.reporting_types.{$type}");
+                    $created[] = (string) config("humiq.people.reporting_types.{$type}");
                 }
             }
 
@@ -128,7 +129,7 @@ final class HireWithDetailsAction
             $this->section(($details['experiences'] ?? []) !== [], 'Previous employment', $created, $skipped, fn () => collect($details['experiences'])->each(fn (array $row) => $this->experiences->add($record, $row, $actor, $reason)), count($details['experiences'] ?? []));
             $this->section(($details['custom_fields'] ?? null) !== null, 'Other details', $created, $skipped, function () use ($record, $actor, $details, $reason) {
                 if (Gate::forUser($actor)->denies('update', $record)) {
-                    throw new ProfileChangeRefused('Other details need employee.update.');
+                    throw new ProfileChangeRefused(('Other details need '.PermissionName::phrase('employee.update').'.'));
                 }
                 try {
                     $this->customFields->store($record, (array) $details['custom_fields'], $reason);

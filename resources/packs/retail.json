@@ -176,5 +176,5 @@
       ]
     }
   ],
-  "format": "peopleos.blueprint/1"
+  "format": "humiq.blueprint/1"
 }

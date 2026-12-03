@@ -47,7 +47,7 @@ class CompensationRangeResource extends Resource
     /** @return list<Field> */
     public static function fields(): array
     {
-        $midpointRequired = config('peopleos.compensation.range_model', 'min_mid_max') === 'min_mid_max';
+        $midpointRequired = config('humiq.compensation.range_model', 'min_mid_max') === 'min_mid_max';
 
         return [
             Select::make('grade_id')->label('Grade')->options(fn () => Grade::query()->orderBy('name')->pluck('name', 'id')->all())->required()->searchable(),
@@ -55,7 +55,7 @@ class CompensationRangeResource extends Resource
             Select::make('company_id')->label('Company (optional)')->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all()),
             Select::make('job_family_id')->label('Job family (optional)')->options(fn () => JobFamily::query()->orderBy('name')->pluck('name', 'id')->all()),
             Select::make('designation_id')->label('Designation (optional)')->options(fn () => Designation::query()->orderBy('name')->pluck('name', 'id')->all())->searchable(),
-            Select::make('currency')->options(fn () => array_combine(config('peopleos.compensation.currencies'), config('peopleos.compensation.currencies')))->default(fn () => app(CurrencyRates::class)->baseCurrency())->required(),
+            Select::make('currency')->options(fn () => array_combine(config('humiq.compensation.currencies'), config('humiq.compensation.currencies')))->default(fn () => app(CurrencyRates::class)->baseCurrency())->required(),
             Select::make('frequency')->options(['annual' => 'Annual', 'monthly' => 'Monthly'])->default('annual')->required(),
             TextInput::make('minimum')->numeric()->minValue(0)->required(),
             TextInput::make('midpoint')->numeric()->minValue(0)->required($midpointRequired)->helperText($midpointRequired ? null : 'Optional under the min / max range model.'),

@@ -5,6 +5,7 @@ namespace App\Domain\Organisation\Imports\Concerns;
 use App\Domain\Employment\Imports\EmployeeImport;
 use App\Domain\Employment\Imports\EmployeeImportRow;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 
 /**
  * Data import DI-1 (decision D3): an upload may add records with the module's create permission (the upload's own
@@ -24,6 +25,6 @@ trait RequiresUpdatePermission
         }
         $context['may_update'] ??= (bool) User::query()->find($import->uploaded_by)?->hasPermission($this->updatePermission());
 
-        return $context['may_update'] ? $decision : ['action' => 'error', 'errors' => ["This row changes a record on file, which needs the {$this->updatePermission()} permission; you may only add new records."]];
+        return $context['may_update'] ? $decision : ['action' => 'error', 'errors' => ['This row changes a record on file, which needs '.PermissionName::phrase($this->updatePermission()).'; you may only add new records.']];
     }
 }

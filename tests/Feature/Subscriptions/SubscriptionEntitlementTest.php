@@ -117,7 +117,7 @@ it('keeps payroll running to payslips when the subscription has lapsed: a lapse 
     syncComplianceRules();
     $sub = $this->subs->startTrial($this->tenant, $this->starter, '2027-03-01', '2027-03-05', 'Short trial without payroll', $this->operator);
     $this->travelTo('2027-03-22 09:00:00');
-    $this->artisan('peopleos:subscriptions:settle')->assertSuccessful();
+    $this->artisan('humiq:subscriptions:settle')->assertSuccessful();
     actAsTenant($this->tenant);
     $hr = tenantUser($this->tenant, ['payroll.*', 'employee.*']);
     $approver = tenantUser($this->tenant, ['payroll.*', 'employee.*']);

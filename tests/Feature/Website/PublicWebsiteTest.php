@@ -69,6 +69,37 @@ it('serves the published home page with its menus, mega-menu links and footer', 
         ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
 });
 
+it('draws the Tools menu card an illustration, and keeps a card without one together at the top', function () {
+    publishWebsite();
+    $html = $this->get('/')->assertOk()->getContent();
+    expect($html)->toContain('ps-mega-visual is-tools')->toContain('ps-v-tools');
+
+    // The Resources card has no illustration: it is the plain kind (link right under its words).
+    $resources = substr($html, strpos($html, 'The HR glossary') - 400, 400);
+    expect($resources)->toContain('ps-mega-feature is-plain');
+});
+
+it('gives saved copies of the site the Tools illustration only where the card is still the shipped one', function () {
+    $menus = SiteDefaults::content()['header']['menus'];
+    $tools = array_search('Tools', array_column($menus, 'label'), true);
+    $withVisual = function (string $visual, string $eyebrow = 'Free HR tools') use ($menus, $tools) {
+        $menus[$tools]['feature']['visual'] = $visual;
+        $menus[$tools]['feature']['eyebrow'] = $eyebrow;
+
+        return WebsiteRevision::query()->create(['status' => RevisionStatus::Archived, 'content' => ['header' => ['menus' => $menus]]]);
+    };
+    $shipped = $withVisual('none');
+    $reworded = $withVisual('none', 'Our free tools');
+    $chosen = $withVisual('payroll');
+
+    (require database_path('migrations/2027_02_15_100001_give_tools_menu_card_its_illustration.php'))->up();
+
+    $visual = fn (WebsiteRevision $r) => $r->fresh()->content['header']['menus'][$tools]['feature']['visual'];
+    expect($visual($shipped))->toBe('tools')
+        ->and($visual($reworded))->toBe('none')
+        ->and($visual($chosen))->toBe('payroll');
+});
+
 it('shows the footer contact cards only when set and the company social profiles by default, dropping unsafe profile links', function () {
     publishWebsite();
     // Owner, 2026-11-29: the footer starts with Markedge's own profiles (as listed on markedgetechnologies.com).
@@ -92,7 +123,7 @@ it('shows the footer contact cards only when set and the company social profiles
         ->toContain('href="mailto:sales@example.com"')
         ->toContain('href="tel:+919876543210"')
         ->toContain('+91 98765 43210')
-        ->toContain('href="https://www.linkedin.com/company/example" target="_blank" rel="noopener noreferrer" aria-label="PeopleOS on LinkedIn"')
+        ->toContain('href="https://www.linkedin.com/company/example" target="_blank" rel="noopener noreferrer" aria-label="HumIQ on LinkedIn"')
         ->not->toContain('on YouTube')
         ->not->toContain('x.com/MarkedgeTech')
         ->not->toContain('javascript:alert');
@@ -250,6 +281,38 @@ it('records enquiries from the contact form, ignoring bots, and lets operators w
         ->callAction('enquiryStatus', ['status' => 'contacted'], ['enquiry' => $enquiry->id])
         ->assertNotified('Enquiry updated');
     expect($enquiry->fresh()->status)->toBe(EnquiryStatus::Contacted);
+});
+
+it('shows the real text of a list of lines in the page editor, and stores it in the shape the site reads', function () {
+    $this->actingAs($this->operator);
+    $page = Livewire::test(PlatformWebsitePage::class)->mountAction('editPage', ['slug' => 'pricing']);
+    $blocks = $page->instance()->mountedActions[0]['data']['blocks'];
+    $block = collect($blocks)->search(fn (array $b) => $b['type'] === 'pricing');
+    $plan = collect($blocks[$block]['data']['plans'])->keys()->first();
+    $lines = $blocks[$block]['data']['plans'][$plan]['features'];
+    expect(collect($lines)->pluck('text')->all())->toBe(['Core HR and organisation', 'Attendance and leave', 'Employee self-service', 'Holiday library', 'Data import with format guides']);
+
+    // A line added to a shallower list (the proof points), as a person does in the editor. (Livewire lets a browser set
+    // fields at most ten levels deep; a plan's lines are eleven, so they are only shown and kept here.)
+    $hero = collect($blocks)->search(fn (array $b) => $b['type'] === 'hero');
+    $page->set("mountedActions.0.data.blocks.{$hero}.data.chips.added.text", 'Typed in the editor')
+        ->callMountedAction()->assertHasNoActionErrors()->assertNotified('Page saved to the draft');
+
+    $stored = collect($this->website->draft()->page('pricing')['blocks']);
+    expect($stored->firstWhere('type', 'hero')['data']['chips'])->toBe([['text' => 'Typed in the editor']])
+        ->and(collect($stored->firstWhere('type', 'pricing')['data']['plans'])->first()['features'])
+        ->toBe([['text' => 'Core HR and organisation'], ['text' => 'Attendance and leave'], ['text' => 'Employee self-service'], ['text' => 'Holiday library'], ['text' => 'Data import with format guides']]);
+
+    // A line an older version stored as plain text is shown and put right by the next save.
+    $draft = $this->website->draft()->page('pricing');
+    foreach ($draft['blocks'] as $n => $b) {
+        if ($b['type'] === 'pricing') {
+            $draft['blocks'][$n]['data']['plans'][0]['features'] = [['text' => 'Core HR'], 'Plain text'];
+        }
+    }
+    $this->website->savePage('pricing', $draft, $this->operator);
+    Livewire::test(PlatformWebsitePage::class)->callAction('editPage', [], ['slug' => 'pricing'])->assertHasNoActionErrors();
+    expect(collect(collect($this->website->draft()->page('pricing')['blocks'])->firstWhere('type', 'pricing')['data']['plans'])->first()['features'])->toBe([['text' => 'Core HR'], ['text' => 'Plain text']]);
 });
 
 it('is a platform-only editor that saves to the draft, publishes and restores, all audited', function () {

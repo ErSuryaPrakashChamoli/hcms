@@ -110,7 +110,7 @@ function sdSeparationReason(string $name, array $extra = []): WorkforceReason
 
 it('keeps today\'s behaviour by default: no acceptance step, immediate withdrawal, no due dates, no tasks, no new approvals', function () {
     foreach (['exit.resignation.requires_acceptance', 'exit.withdrawal.requires_approval', 'exit.clearance.my_tasks'] as $key) {
-        expect(config('peopleos.settings')[$key])->toBeFalse()->and(app(SettingsRepository::class)->get($key))->toBeFalse();
+        expect(config('humiq.settings')[$key])->toBeFalse()->and(app(SettingsRepository::class)->get($key))->toBeFalse();
     }
 
     $case = $this->exits->resign($this->employee, 'Relocating', null, $this->employee->user);
@@ -226,8 +226,8 @@ it('lets a workflow on exit.withdrawal_requested decide the request, out of the 
     sdSet('exit.withdrawal.requires_approval', true);
     [$nodes, $edges] = linear([['id' => 'approve', 'type' => 'approval', 'name' => 'Approve', 'config' => ['mode' => 'single', 'approver' => ['type' => 'user', 'user_id' => $this->manager->user_id]]]]);
     publishWorkflow($nodes, $edges, ['trigger_event' => 'exit.withdrawal_requested', 'subject_type' => null]);
-    expect(config('peopleos.workflows.trigger_events'))->toHaveKey('exit.withdrawal_requested')
-        ->and(config('peopleos.workflows.subject_types'))->toHaveKey(ExitWithdrawalRequest::class);
+    expect(config('humiq.workflows.trigger_events'))->toHaveKey('exit.withdrawal_requested')
+        ->and(config('humiq.workflows.subject_types'))->toHaveKey(ExitWithdrawalRequest::class);
 
     $case = $this->exits->resign($this->employee, 'Moving on', null, $this->employee->user);
     $request = app(ExitWithdrawals::class)->request($case, $this->employee->user, 'Family reasons');
@@ -266,7 +266,7 @@ it('keeps decisions, the register and evidence within the access scope', functio
 
     // Evidence: stored under the tenant folder, served to whoever may see the exit, not to others.
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->actingAs($this->hr);
     $stage = $case->clearances()->where('stage', 'it')->firstOrFail();
     Storage::disk('local')->put('exit-clearances/upload.pdf', "%PDF-1.4\n%test\n");
@@ -489,7 +489,7 @@ it('lists clearance stages for their owners and exits ready to complete for HR i
     $tasks = $source->tasksFor($this->manager->user, $this->manager);
     expect($tasks)->toHaveCount(1)->and($tasks->first()->title)->toContain('Manager clearance')
         ->and($tasks->first()->dueAt->toDateString())->toBe('2026-09-25')
-        ->and(collect(config('peopleos.experience.task_sources')))->toContain(ClearanceTaskSource::class)
+        ->and(collect(config('humiq.experience.task_sources')))->toContain(ClearanceTaskSource::class)
         ->and($source->tasksFor($this->employee->user, $this->employee))->toHaveCount(0);
 
     foreach ($case->clearances()->get() as $stage) {

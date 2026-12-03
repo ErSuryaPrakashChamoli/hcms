@@ -34,7 +34,7 @@ require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 
 beforeEach(function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->travelTo('2026-10-05 10:00:00');
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
@@ -96,9 +96,9 @@ it('shows the stored-but-hidden facts by section, read from their owning domains
 });
 
 it('keeps own identifiers and bank numbers hidden by default (PRV-1 open: not in the employee template)', function () {
-    expect(config('peopleos.permissions.employee'))->toHaveKey('employee.self_sensitive')
-        ->and(config('peopleos.roles.employee.permissions'))->not->toContain('employee.self_sensitive')
-        ->and(config('peopleos.roles.manager.permissions'))->not->toContain('employee.self_sensitive');
+    expect(config('humiq.permissions.employee'))->toHaveKey('employee.self_sensitive')
+        ->and(config('humiq.roles.employee.permissions'))->not->toContain('employee.self_sensitive')
+        ->and(config('humiq.roles.manager.permissions'))->not->toContain('employee.self_sensitive');
     ms2Statutory($this->employee);
     ms2Bank($this->employee);
 
@@ -141,7 +141,7 @@ it('masks own identifiers with employee.self_sensitive and audits each reveal, o
     expect(fn () => Livewire::test(MyProfile::class)->set('revealed', ['uan']))->toThrow(CannotUpdateLockedPropertyException::class);
 
     // The matrix hides the personal section from employees: no identifiers, no reveal.
-    app(SettingsRepository::class)->set('profile.section_visibility', ['personal' => ['employee' => false, 'manager' => true, 'others' => true]] + config('peopleos.settings')['profile.section_visibility'], 'test');
+    app(SettingsRepository::class)->set('profile.section_visibility', ['personal' => ['employee' => false, 'manager' => true, 'others' => true]] + config('humiq.settings')['profile.section_visibility'], 'test');
     $fresh = Livewire::test(MyProfile::class);
     expect(array_keys($fresh->instance()->sections()))->not->toContain('personal');
     $fresh->call('reveal', 'uan')->assertSet('revealed', []);
@@ -181,7 +181,7 @@ it('lists every document type the employee may see and downloads them all as one
     expect($downloads->pluck('entity_id')->map(fn ($id) => (int) $id)->sort()->values()->all())->toBe(collect([$current->id])->push(EmployeeDocument::query()->where('title', 'Offer letter')->value('id'))->sort()->values()->all());
 
     // The documents row unticked for employees: no section, no ZIP.
-    app(SettingsRepository::class)->set('profile.section_visibility', ['documents' => ['employee' => false, 'manager' => true, 'others' => true]] + config('peopleos.settings')['profile.section_visibility'], 'test');
+    app(SettingsRepository::class)->set('profile.section_visibility', ['documents' => ['employee' => false, 'manager' => true, 'others' => true]] + config('humiq.settings')['profile.section_visibility'], 'test');
     expect(array_keys(Livewire::test(MyProfile::class)->instance()->sections()))->not->toContain('documents');
     $this->get(route('me.documents.zip'))->assertNotFound();
 });

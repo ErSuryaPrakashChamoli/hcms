@@ -37,7 +37,7 @@ class OrganisationNode extends Model
     /** Path and depth are derived from parent_id; auditing parent_id alone tells the story. */
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'path', 'depth'];
+        return [...config('humiq.audit.ignored_attributes', []), 'path', 'depth'];
     }
 
     public function parent(): BelongsTo
@@ -69,7 +69,7 @@ class OrganisationNode extends Model
 
     public function typeLabel(): string
     {
-        return config("peopleos.organisation.node_types.{$this->typeKey()}.label", $this->typeKey());
+        return config("humiq.organisation.node_types.{$this->typeKey()}.label", $this->typeKey());
     }
 
     public function isAncestorOf(self $other): bool

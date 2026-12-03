@@ -241,7 +241,7 @@ class BonusProcessing extends Page implements HasTable
             'Bonus pay days' => number_format((float) $line->bonus_days, 2),
             'Wages earned (basic + DA)' => $money($line->wages),
             'Pay rate' => $line->pay_rate === null ? '—' : $money($line->pay_rate).($line->pay_rate_override !== null ? ' (changed: '.$line->override_reason.')' : ' (calculation ceiling)'),
-            'Minimum wages' => 'Not held by PeopleOS (no verified minimum wage): change the pay rate when it is higher than the calculation ceiling',
+            'Minimum wages' => 'Not held by HumIQ (no verified minimum wage): change the pay rate when it is higher than the calculation ceiling',
             'Wages for bonus' => $money($line->bonus_wages),
             'Minimum bonus' => $money($basis['minimum'] ?? null),
             'Maximum bonus' => $money($basis['maximum'] ?? null),

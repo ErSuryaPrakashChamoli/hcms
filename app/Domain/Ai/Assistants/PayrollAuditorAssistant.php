@@ -40,6 +40,6 @@ final class PayrollAuditorAssistant implements Assistant
         $lines = $filtered->take(12)->map(fn ($f) => strtoupper($f['severity']).' · '.$f['employee'].': '.$f['message'])->all();
         $answer = sprintf("Audit of %s (%s): %d finding(s) — %d high, %d medium, %d low. These are system-generated indicators to review, not conclusions.\n- %s", $run->period->label(), $run->company->name, $filtered->count(), $bySeverity->get('high', collect())->count(), $bySeverity->get('medium', collect())->count(), $bySeverity->get('low', collect())->count(), implode("\n- ", $lines));
 
-        return new AiAnswer($answer, [['label' => 'Payroll run '.$run->period->label(), 'detail' => 'Thresholds from config peopleos.ai.payroll_audit']], [['label' => 'Payroll Auditor', 'url' => url('/admin/payroll-auditor')], ['label' => 'Open run', 'url' => url('/admin/payroll-runs/'.$run->id)]], 'audit', true, ['findings' => $lines]);
+        return new AiAnswer($answer, [['label' => 'Payroll run '.$run->period->label(), 'detail' => 'Thresholds from config humiq.ai.payroll_audit']], [['label' => 'Payroll Auditor', 'url' => url('/admin/payroll-auditor')], ['label' => 'Open run', 'url' => url('/admin/payroll-runs/'.$run->id)]], 'audit', true, ['findings' => $lines]);
     }
 }

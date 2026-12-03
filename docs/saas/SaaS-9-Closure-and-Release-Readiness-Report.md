@@ -1,4 +1,4 @@
-# PEOPLEOS — SaaS.9 CLOSURE & RELEASE READINESS REPORT
+# HUMIQ — SaaS.9 CLOSURE & RELEASE READINESS REPORT
 
 Date: 9 October 2026. Branch `feature/oct_1_phase_1`. Not pushed, merged or deployed. SaaS.10 was not started.
 
@@ -13,7 +13,7 @@ Date: 9 October 2026. Branch `feature/oct_1_phase_1`. Not pushed, merged or depl
 > - D-8 retention values are not configured, so deletion stays impossible;
 > - the public Git history decision is open.
 >
-> **The leaked credential no longer opens any PeopleOS account here** (rotated and verified, §3–§4). It remains in
+> **The leaked credential no longer opens any HumIQ account here** (rotated and verified, §3–§4). It remains in
 > public Git history and must be treated as compromised wherever else it was used.
 
 ## 1. Starting and ending commit
@@ -66,7 +66,7 @@ Yes/no tests in memory. Full evidence: `docs/saas/evidence/SaaS-9-credential-rem
 | same | `platform@markedge.local` | **fixture word accepted** | rejected; rotated |
 | Six databases of another local project (Fynn) | `admin@fynnedge.com` | leaked value **not** accepted | not touched |
 
-**Final sweep of every PeopleOS database:**
+**Final sweep of every HumIQ database:**
 - No database accepts the leaked value.
 - The only platform operators accepting the fixture word are the test-factory accounts in the disposable `*_concurrency`
   databases, which is by design.
@@ -185,7 +185,7 @@ certificate.
   - lists `external_copies_outstanding`;
   - sets `complete_including_external_copies` to true only when every copy is confirmed.
 
-  The page shows "Not complete outside PeopleOS" live.
+  The page shows "Not complete outside HumIQ" live.
 - **Export packages:** a deletion now removes the tenant's package files; records and checksums stay.
 
 Procedure: `docs/operations/runbooks/external-copies.md`.
@@ -198,7 +198,7 @@ Procedure: `docs/operations/runbooks/external-copies.md`.
 
 ## 11. Deletion switch status
 
-`PEOPLEOS_TENANT_DELETION_ENABLED` is **unset, so false**, in `.env` and in the 8090 server's environment. It was never
+`HUMIQ_TENANT_DELETION_ENABLED` is **unset, so false**, in `.env` and in the 8090 server's environment. It was never
 enabled in development, showcase or production. Destructive tests ran only in SQLite test databases, the disposable
 MySQL test databases and the disposable browser fixture.
 
@@ -242,8 +242,8 @@ Validated, each by a test:
 
 | ID | Sev | Finding | Status |
 |---|---|---|---|
-| F1 | P1 | Leaked credential in **public** Git history (two branches) | Rotated in every PeopleOS database (not active here). Owner: rotate wherever else it was used; decide repository visibility and history cleanup |
-| F2 | P1 | Statutory gate BLOCKED: 24 rules, 0 verified, 5 open notices (`peopleos:readiness`) | Open. Needs authoritative evidence per rule and professional sign-off |
+| F1 | P1 | Leaked credential in **public** Git history (two branches) | Rotated in every HumIQ database (not active here). Owner: rotate wherever else it was used; decide repository visibility and history cleanup |
+| F2 | P1 | Statutory gate BLOCKED: 24 rules, 0 verified, 5 open notices (`humiq:readiness`) | Open. Needs authoritative evidence per rule and professional sign-off |
 | F3 | P1 | Backup restore and DR not verified in a target environment; no production infrastructure here | Open. Readiness shows UNVERIFIED |
 | F4 | P1 | Production configuration not validated: the config validator, run as production, finds 10 errors on this local `.env`, as expected for a development machine | Open. Must pass in the target environment |
 | F5 | P1 | Production-copy rehearsal not executed | Plan written |
@@ -254,7 +254,7 @@ Validated, each by a test:
 | F10 | P2 | Showcase demo personas use the fixture word (by design; localhost only) | Keep the showcase local; never expose `:8090` |
 | F11 | P2 | No automated re-application of deletions after a backup restore | Manual rehearsal step; automate before enabling deletion |
 | F12 | P2 | Planning cost grows with the whole database (4.4 s for a small tenant among 134) | Acceptable for an operator action; optimise later |
-| F13 | P3 | `PEOPLEOS_SEED_PASSWORD` is shorter than 16 characters (local only) | Leave unset or lengthen |
+| F13 | P3 | `HUMIQ_SEED_PASSWORD` is shorter than 16 characters (local only) | Leave unset or lengthen |
 | F14 | P3 | Cooling-off can be set to 0 by the environment | Document; consider a production floor |
 | F15 | P3 | Obsolete replay databases (`hcm_p12/13/14_replay`) | Rotated; may be dropped on your instruction |
 | F18 | P3 | Planning looks up contract terms per category: 147 more queries per plan, constant in tenant size (§17) | Load a tenant's terms once per plan; not urgent (planning under 1 s) |
@@ -270,7 +270,7 @@ Final runs on the final application code (`259ca5f`). Later commits add one MySQ
 | Suite | Result |
 |---|---|
 | **SQLite** (`php artisan test --parallel --processes=2`) | **1,391 passed, 0 failed**, 1,518 tests, 19,174 assertions. The **127 skipped are the MySQL-gated tests** (not counted as passed here; they are the next row) |
-| **MySQL** (`PEOPLEOS_MYSQL_CONCURRENCY_DB=hcm_saas6_concurrency php artisan test tests/MySql`) | **127/127 passed**, 751 assertions, 1,415 s (under parallel load) |
+| **MySQL** (`HUMIQ_MYSQL_CONCURRENCY_DB=hcm_saas6_concurrency php artisan test tests/MySql`) | **127/127 passed**, 751 assertions, 1,415 s (under parallel load) |
 | MySQL race 12 (added after the full runs, `ef086aa`) | The whole offboarding race file **12/12**, 107 assertions. The MySQL suite now has 128 tests, which are the 128 skipped in a SQLite run |
 | Migration integrity | `2026_10_31_100001` UP → DOWN → UP on MySQL. `2026_10_31_100002` applied on development, showcase and test databases. The column-length guard test passes |
 | New tests this phase | `RetentionClosureTest` (8); a pages test (1); MySQL `OffboardingLargeRowsTest` column guard (1); MySQL race 12, contract-term decisions (1); the forced idempotency race (rewritten) |
@@ -318,7 +318,7 @@ one at a time, each against the tests that should catch it:
 
 | Suite | Result |
 |---|---|
-| SaaS.9 browser checks (`hcm_saas9_ui_showcase`, deletion off) | **42/42**. New this phase: contract-retention section and `CONTRACT_DELETION_DEADLINE_CONFLICT` on the plan; a verified minimum shown with its reviewer and an unverified one as `LEGAL_MINIMUM_PENDING_VERIFICATION`; financial-year start events; the checker offered approval of a pending contract term; "Not complete outside PeopleOS" with `RETENTION_REQUIRED`; the certificate's `complete_including_external_copies: false`, outstanding copies and scope. Evidence: `docs/saas/evidence/SaaS-9-browser-validation.json` |
+| SaaS.9 browser checks (`hcm_saas9_ui_showcase`, deletion off) | **42/42**. New this phase: contract-retention section and `CONTRACT_DELETION_DEADLINE_CONFLICT` on the plan; a verified minimum shown with its reviewer and an unverified one as `LEGAL_MINIMUM_PENDING_VERIFICATION`; financial-year start events; the checker offered approval of a pending contract term; "Not complete outside HumIQ" with `RETENTION_REQUIRED`; the certificate's `complete_including_external_copies: false`, outstanding copies and scope. Evidence: `docs/saas/evidence/SaaS-9-browser-validation.json` |
 | Accessibility (axe, WCAG 2.0/2.1 A and AA) | **8 states, 0 violations** (offboarding desktop and phone, hold form, deletion and certificate, retention desktop and phone, data export desktop and phone) |
 | Visual regression (UX.18 suite) | **120/120, 0 unexpected**: no existing screen changed (Chromium 112, Firefox 4, WebKit 4) |
 | Existing browser suite | **74/74** (6 skipped by design) |

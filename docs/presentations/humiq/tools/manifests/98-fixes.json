@@ -1,0 +1,719 @@
+[
+  {
+    "name": "analytics/80-ins-08-report-builder-grouping",
+    "file": "screenshots/analytics/80-ins-08-report-builder-grouping.png",
+    "captured_at": "2026-12-02T08:17:14.523Z",
+    "url": "/admin/reports/create",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      12,
+      7
+    ],
+    "workflow": "Report builder",
+    "screen": "Insights › Analytics › Reports › New report › 04 Grouping & aggregation",
+    "action": "Choose the Leave requests dataset and four fields, then on Grouping & aggregation group by Department and add Sum of Days",
+    "expected": "Group by lists the dataset's fields (27 for Leave requests: From, To, Month, Employee code …); each aggregation per group takes a function (Count, Sum, Average, Minimum, Maximum), a field and a label",
+    "prereq": "report.view / report.manage and permission on the report’s dataset",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "F44 fixed: Group by, the filter Field, the chart axis and value and Sort by list the dataset's fields. Opened and filled, not saved. Re-captured on 2 Dec 2026 after the application fixes of that day.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Group by: Department",
+        "x": 858,
+        "y": 665,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Aggregation: Sum of Days",
+        "x": 1482,
+        "y": 665,
+        "w": 600,
+        "h": 224
+      },
+      {
+        "n": "3",
+        "label": "Add another aggregation",
+        "x": 1602,
+        "y": 900,
+        "w": 361,
+        "h": 60
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "security-compliance/50-doc-03-uploader-cannot-verify",
+    "file": "screenshots/security-compliance/50-doc-03-uploader-cannot-verify.png",
+    "captured_at": "2026-12-02T08:20:00.635Z",
+    "url": "/admin/employees/23#documents",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      8,
+      7
+    ],
+    "workflow": "Separation of duties: document verification",
+    "screen": "Employee 360 › Documents (Tanvi Joshi)",
+    "action": "The person who uploaded the document points at Verify",
+    "expected": "Verify and Reject are switched off for the uploader, with the reason \"You uploaded this document, so someone else verifies it.\"; another HR person verifies it (Documents::review enforces the same rule)",
+    "prereq": "document.upload (Tenant HR Admin, HR Manager, HR Executive); document.verify (Tenant HR Admin, HR Manager); the uploader cannot verify",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Fixed on 2 Dec 2026: the click no longer reaches a server error; the actions are switched off for the uploader. The degree certificate was uploaded again the same way for this picture; the application keeps it as version 2, pending (version 1, verified by the second HR person in 50-hr-core, is archived). Re-captured on 2 Dec 2026 after the application fixes of that day.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Verify (switched off)",
+        "x": 1554,
+        "y": 311,
+        "w": 48,
+        "h": 48
+      },
+      {
+        "n": "2",
+        "label": "Reject (switched off)",
+        "x": 1596,
+        "y": 311,
+        "w": 48,
+        "h": 48
+      },
+      {
+        "n": "3",
+        "label": "The reason",
+        "x": 1226,
+        "y": 222,
+        "w": 537,
+        "h": 86
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-87-feature-flags",
+    "file": "screenshots/client-onboarding/90-onb-87-feature-flags.png",
+    "captured_at": "2026-12-02T08:48:03.579Z",
+    "url": "/admin/tenant-features",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Security and tenant settings",
+    "screen": "Admin › Setup › Feature flags",
+    "action": "Review feature flags",
+    "expected": "AI assistants on, external language model (ai.llm) off, configuration approval, sensitive-access audit; Workforce Intelligence = aggregate trends, cost, skills and capacity, never a prediction or risk score about a person",
+    "prereq": "Signed in as the tenant administrator",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Re-captured on 2 Dec 2026 after the application fixes of that day.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "External LLM off",
+        "x": 426,
+        "y": 449,
+        "w": 1692,
+        "h": 134
+      },
+      {
+        "n": "2",
+        "label": "Change approval",
+        "x": 426,
+        "y": 863,
+        "w": 1692,
+        "h": 134
+      },
+      {
+        "n": "3",
+        "label": "Workforce Intelligence: aggregate facts only",
+        "x": 426,
+        "y": 656,
+        "w": 1692,
+        "h": 134
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-62-new-work-schedule",
+    "file": "screenshots/client-onboarding/90-onb-62-new-work-schedule.png",
+    "captured_at": "2026-12-02T08:53:04.810Z",
+    "url": "/admin/work-schedules/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Attendance configuration: shifts and schedules",
+    "screen": "Time & leave › Work schedules › New work schedule › 02 Weekly pattern",
+    "action": "Step 2 of 5 (Weekly pattern): the general shift Monday to Friday, weekly off at the weekend",
+    "expected": "Schedules can rotate over several weeks (Add to weeks); the Applies to step decides who follows the schedule",
+    "prereq": "Signed in as the tenant administrator (attendance.manage)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Form re-opened and filled with the values used when the record was created, then cancelled (the record exists in the training database). Step 1 took the spare code BLR5-X because BLR5 now exists; the weekly pattern does not depend on the code. Re-captured on 2 Dec 2026 after the application fixes of that day.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Monday: General shift",
+        "x": 882,
+        "y": 834,
+        "w": 147,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Saturday: weekly off",
+        "x": 1739,
+        "y": 834,
+        "w": 147,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Add a week (rotation)",
+        "x": 1383,
+        "y": 936,
+        "w": 174,
+        "h": 60
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-65-new-holiday",
+    "file": "screenshots/client-onboarding/90-onb-65-new-holiday.png",
+    "captured_at": "2026-12-02T08:55:20.026Z",
+    "url": "/admin/holiday-calendars/2/edit",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Attendance configuration: holiday calendar",
+    "screen": "Holiday calendar › Holidays › New holiday",
+    "action": "Date, name, type and half day",
+    "expected": "The date counts as a holiday for everyone the calendar applies to",
+    "prereq": "Signed in as the tenant administrator (attendance.manage)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Known limitation F39: the holiday type and the Half day switch are not used by the attendance engine; every date counts as a full holiday. Opened and filled, then cancelled (Christmas is already on the calendar). Re-captured on 2 Dec 2026 after the application fixes of that day.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Date",
+        "x": 68,
+        "y": 399,
+        "w": 593,
+        "h": 108
+      },
+      {
+        "n": "2",
+        "label": "Name",
+        "x": 685,
+        "y": 441,
+        "w": 593,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Type",
+        "x": 68,
+        "y": 531,
+        "w": 593,
+        "h": 108
+      },
+      {
+        "n": "4",
+        "label": "Half day",
+        "x": 685,
+        "y": 531,
+        "w": 593,
+        "h": 42
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-34-new-designation",
+    "file": "screenshots/client-onboarding/90-onb-34-new-designation.png",
+    "captured_at": "2026-12-02T08:56:29.825Z",
+    "url": "/admin/designations/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Job architecture set-up",
+    "screen": "Admin › Setup › Designations › New designation › 01 Details",
+    "action": "Step 1 of 6 (Details): name, code (checked as you type), description, status",
+    "expected": "Then Links (the level), Role profile, Effective dates, Applies to and Review; designations are effective-dated and carry the job attributes used on hire",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Form re-opened and filled with the values used when the record was created, then cancelled (the record exists in the training database). Code check shown: Available. Re-captured on 2 Dec 2026 after the application fixes of that day. Captured on a copy of the showcase database as it stood before the record was created (snapshot decks-after-90c, 1 Dec 2026), running the current application; nothing was saved.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Name",
+        "x": 858,
+        "y": 665,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Code",
+        "x": 1482,
+        "y": 665,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Status",
+        "x": 858,
+        "y": 1007,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "4",
+        "label": "Next",
+        "x": 1984,
+        "y": 1157,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-61-new-shift",
+    "file": "screenshots/client-onboarding/90-onb-61-new-shift.png",
+    "captured_at": "2026-12-02T08:56:36.359Z",
+    "url": "/admin/shifts/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Attendance configuration: shifts and schedules",
+    "screen": "Time & leave › Shifts › New shift › 01 Shift",
+    "action": "Step 1 of 9 (Shift): name, code, type, start and end time, time zone, status",
+    "expected": "Then Hours and thresholds, Absence criteria, Advanced, Breaks, Overtime, Effective dates, Applies to and Review; attendance status, late marks and overtime are computed from these values",
+    "prereq": "Signed in as the tenant administrator (attendance.manage)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Form re-opened and filled with the values used when the record was created, then cancelled (the record exists in the training database). Code check shown: Available. Late-mark actions in the attendance policy are not applied (F40). Re-captured on 2 Dec 2026 after the application fixes of that day. Captured on a copy of the showcase database as it stood before the record was created (snapshot decks-after-90c, 1 Dec 2026), running the current application; nothing was saved.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Name",
+        "x": 858,
+        "y": 665,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Code",
+        "x": 1274,
+        "y": 665,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Type",
+        "x": 858,
+        "y": 797,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "4",
+        "label": "Start time",
+        "x": 1274,
+        "y": 797,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "5",
+        "label": "End time",
+        "x": 1690,
+        "y": 797,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "6",
+        "label": "Next",
+        "x": 1984,
+        "y": 1187,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-64-new-holiday-calendar",
+    "file": "screenshots/client-onboarding/90-onb-64-new-holiday-calendar.png",
+    "captured_at": "2026-12-02T08:56:42.384Z",
+    "url": "/admin/holiday-calendars/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Attendance configuration: holiday calendar",
+    "screen": "Time & leave › Holiday calendars › New holiday calendar › 01 Calendar",
+    "action": "Step 1 of 4 (Calendar): name, code, year, status, a note for employees",
+    "expected": "Then Restricted holidays, Applies to and Review; holidays are added on the saved calendar",
+    "prereq": "Signed in as the tenant administrator (attendance.manage)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Form re-opened and filled with the values used when the record was created, then cancelled (the record exists in the training database). Code check shown: Available. Re-captured on 2 Dec 2026 after the application fixes of that day. Captured on a copy of the showcase database as it stood before the record was created (snapshot decks-after-90c, 1 Dec 2026), running the current application; nothing was saved.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Name",
+        "x": 858,
+        "y": 665,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Code",
+        "x": 1274,
+        "y": 665,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Year",
+        "x": 1690,
+        "y": 665,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "4",
+        "label": "Next",
+        "x": 1984,
+        "y": 1157,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-82-new-workflow",
+    "file": "screenshots/client-onboarding/90-onb-82-new-workflow.png",
+    "captured_at": "2026-12-02T08:56:48.366Z",
+    "url": "/admin/workflows/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Workflow and approval configuration",
+    "screen": "Workflows › Process flows › New workflow › 01 Workflow",
+    "action": "Step 1 of 4 (Workflow): name, key, trigger event, runs on, status, priority",
+    "expected": "Then Start only when, Applies to and Review; the workflow starts automatically on its trigger (here: probation ending soon); steps are added in the builder after saving",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Form re-opened and filled with the values used when the record was created, then cancelled (the record exists in the training database). Key check shown: Available. Re-captured on 2 Dec 2026 after the application fixes of that day. Captured on a copy of the showcase database as it stood before the record was created (snapshot decks-after-90c, 1 Dec 2026), running the current application; nothing was saved.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Name",
+        "x": 858,
+        "y": 665,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Key",
+        "x": 1482,
+        "y": 665,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Trigger event",
+        "x": 858,
+        "y": 797,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "4",
+        "label": "Runs on",
+        "x": 1482,
+        "y": 797,
+        "w": 600,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "internal-operations/96-int-01-provision-internal-tenant",
+    "file": "screenshots/internal-operations/96-int-01-provision-internal-tenant.png",
+    "captured_at": "2026-12-02T08:57:15.335Z",
+    "url": "/admin/tenants/create",
+    "http_status": 200,
+    "persona": "operator",
+    "user": "Markedge Platform Admin",
+    "role": "Platform operator",
+    "deck": [
+      6,
+      4
+    ],
+    "workflow": "Provision Markedge’s internal tenant (operator)",
+    "screen": "Tenants › New tenant › 01 Tenant",
+    "action": "The operator provisions the internal tenant exactly like a customer tenant: step 1 of 4 (Tenant): tier, data region, name, slug, status",
+    "expected": "Then Locale defaults, First administrator (Markedge HR) and Review with the reason. A separate tenant: Markedge employee data never sits in the operator console",
+    "prereq": "Platform operator with MFA",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Form re-opened and filled with the values used when the record was created, then cancelled (the record exists in the training database). Slug check shown: Available. Re-captured on 2 Dec 2026 after the application fixes of that day. Captured on a copy of the showcase database as it stood before the record was created (snapshot decks-after-90c, 1 Dec 2026), running the current application; nothing was saved.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Tier",
+        "x": 858,
+        "y": 665,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Data region",
+        "x": 1482,
+        "y": 665,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Internal tenant name",
+        "x": 858,
+        "y": 797,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "4",
+        "label": "Slug (checked as you type)",
+        "x": 1482,
+        "y": 797,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "5",
+        "label": "Next",
+        "x": 1984,
+        "y": 1079,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-63-work-schedule-saved",
+    "file": "screenshots/client-onboarding/90-onb-63-work-schedule-saved.png",
+    "captured_at": "2026-12-02T09:21:16.938Z",
+    "url": "/admin/work-schedules",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Attendance configuration: shifts and schedules",
+    "screen": "Time & leave › Work schedules (after creating)",
+    "action": "Open Work schedules after creating the schedule",
+    "expected": "Bengaluru five-day week (BLR5): weekly, 5 days a week, people assigned, rules, status and Applies to; Edit and Companies per row",
+    "prereq": "Signed in as the tenant administrator (attendance.manage)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Re-captured on 2 Dec 2026 after the application fixes of that day.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "The saved schedule",
+        "x": 426,
+        "y": 364,
+        "w": 360,
+        "h": 109
+      },
+      {
+        "n": "2",
+        "label": "Applies to",
+        "x": 1630,
+        "y": 399,
+        "w": 115,
+        "h": 42
+      },
+      {
+        "n": "3",
+        "label": "Edit",
+        "x": 1810,
+        "y": 395,
+        "w": 81,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-83-workflow-saved",
+    "file": "screenshots/client-onboarding/90-onb-83-workflow-saved.png",
+    "captured_at": "2026-12-02T09:21:20.214Z",
+    "url": "/admin/workflows",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Workflow and approval configuration",
+    "screen": "Workflows › Process flows (after creating)",
+    "action": "Open Process flows after creating the workflow",
+    "expected": "Probation review listed: trigger employee.probation_ending, runs on Employee, never published, a draft, 0 runs; Edit opens its versions and the step builder",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Re-captured on 2 Dec 2026 after the application fixes of that day.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "The saved workflow",
+        "x": 426,
+        "y": 364,
+        "w": 228,
+        "h": 109
+      },
+      {
+        "n": "2",
+        "label": "Never published",
+        "x": 1273,
+        "y": 395,
+        "w": 122,
+        "h": 48
+      },
+      {
+        "n": "3",
+        "label": "Edit: versions and builder",
+        "x": 1855,
+        "y": 395,
+        "w": 48,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "internal-operations/96-int-02-tenant-created",
+    "file": "screenshots/internal-operations/96-int-02-tenant-created.png",
+    "captured_at": "2026-12-02T09:39:47.601Z",
+    "url": "/admin/tenants",
+    "http_status": 200,
+    "persona": "operator",
+    "user": "Markedge Platform Admin",
+    "role": "Platform operator",
+    "deck": [
+      6,
+      4,
+      5
+    ],
+    "workflow": "Provision Markedge’s internal tenant (operator)",
+    "screen": "Admin › Platform › Tenants (after Create tenant)",
+    "action": "Back on Tenants after Create tenant",
+    "expected": "Markedge Technologies (internal workforce) is listed like any customer tenant, Active, with the same row actions (Enter, Suspend, Import & export, Edit); provisioning added the system roles, default features and settings and invited its first administrator",
+    "prereq": "Platform operator with MFA",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "The \"Created\" notice and the invitation were observed when the tenant was created (96-internal, 1 Dec 2026); Markedge HR’s administrator has since activated the account, so Send invitation is no longer offered. Re-captured on 2 Dec 2026 after the application fixes of that day.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "The internal tenant",
+        "x": 12,
+        "y": 262,
+        "w": 491,
+        "h": 98
+      },
+      {
+        "n": "2",
+        "label": "Active",
+        "x": 965,
+        "y": 291,
+        "w": 81,
+        "h": 42
+      },
+      {
+        "n": "3",
+        "label": "The same actions as any customer",
+        "x": 1476,
+        "y": 262,
+        "w": 228,
+        "h": 98
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  }
+]

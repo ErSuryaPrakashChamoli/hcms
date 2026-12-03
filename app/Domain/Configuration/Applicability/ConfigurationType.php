@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /**
- * One configuration type in config('peopleos.configuration_types'): what it is, which company owns a record (if any),
+ * One configuration type in config('humiq.configuration_types'): what it is, which company owns a record (if any),
  * which permission manages it, and which of the three capabilities it supports (shared across companies, per-company
  * overrides, cloning), with the references and usages the framework validates.
  */
@@ -37,6 +37,7 @@ final class ConfigurationType
         public readonly ?string $codeColumn,
         public readonly array $ownerFrom = [],
         public readonly bool $ownerRequired = false,
+        public readonly ?string $createPermission = null,
     ) {}
 
     /** @param  array<string, mixed>  $spec */
@@ -60,6 +61,7 @@ final class ConfigurationType
             codeColumn: array_key_exists('code', $spec) ? $spec['code'] : 'code',
             ownerFrom: (array) ($spec['owner_from'] ?? []),
             ownerRequired: (bool) ($spec['owner_required'] ?? false),
+            createPermission: isset($spec['create_permission']) ? (string) $spec['create_permission'] : null,
         );
     }
 

@@ -113,7 +113,7 @@ class GoalPlanResource extends Resource
                 TextColumn::make('submitted_at')->label('Requested')->dateTime()->sortable()->description(fn (GoalPlan $record) => $record->submitter?->name),
                 TextColumn::make('approval')->label('Route')->badge()->color('gray')->formatStateUsing(fn (?string $state) => $state === 'workflow' ? 'Workflow' : 'Manager'),
                 TextColumn::make('status')->badge()->color(fn (?string $state) => self::statusColor($state))
-                    ->formatStateUsing(fn (?string $state) => config("peopleos.performance.goal_plan_statuses.{$state}", $state)),
+                    ->formatStateUsing(fn (?string $state) => config("humiq.performance.goal_plan_statuses.{$state}", $state)),
                 TextColumn::make('goals')->label('Goals'),
                 TextColumn::make('total_weight')->label('Weightage')->suffix('%')->formatStateUsing(fn ($state) => PerformanceRegisters::number($state)),
                 TextColumn::make('decided_at')->label('Decided')->dateTime()->placeholder('—')->sortable()->description(fn (GoalPlan $record) => $record->decider?->name),
@@ -126,7 +126,7 @@ class GoalPlanResource extends Resource
             ->filters([
                 SelectFilter::make('performance_cycle_id')->label('Goal period')
                     ->options(fn () => PerformanceCycle::query()->orderByDesc('period_start')->pluck('name', 'id')->all()),
-                SelectFilter::make('status')->multiple()->options(fn () => config('peopleos.performance.goal_plan_statuses')),
+                SelectFilter::make('status')->multiple()->options(fn () => config('humiq.performance.goal_plan_statuses')),
                 SelectFilter::make('approval')->label('Route')->options(['manager' => 'Manager', 'workflow' => 'Workflow']),
                 EmployeeFilters::dateRange('request_dates', 'Requested', 'submitted_at'),
                 EmployeeFilters::dateRange('decision_dates', 'Decided', 'decided_at'),
@@ -148,7 +148,7 @@ class GoalPlanResource extends Resource
                 TextEntry::make('cycle.name')->label('Goal period'),
                 TextEntry::make('request_version')->label('Version')->state(fn (GoalPlan $record) => (int) ($record->getAttributes()['request_version'] ?? 1)),
                 TextEntry::make('status')->badge()->color(fn (?string $state) => self::statusColor($state))
-                    ->formatStateUsing(fn (?string $state) => config("peopleos.performance.goal_plan_statuses.{$state}", $state)),
+                    ->formatStateUsing(fn (?string $state) => config("humiq.performance.goal_plan_statuses.{$state}", $state)),
                 TextEntry::make('approval')->label('Route')->formatStateUsing(fn (?string $state) => $state === 'workflow' ? 'Workflow' : 'Reporting manager or HR'),
                 TextEntry::make('submitted_at')->label('Requested on')->dateTime(),
                 TextEntry::make('submitter.name')->label('Requested by')->placeholder('—'),

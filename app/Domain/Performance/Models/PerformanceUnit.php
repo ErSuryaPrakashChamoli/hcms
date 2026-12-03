@@ -34,7 +34,7 @@ class PerformanceUnit extends Model
             if ($unit->code === '' || trim((string) $unit->name) === '') {
                 throw new RuntimeException('A unit needs a label and a code.');
             }
-            if ($unit->measure_type !== null && $unit->measure_type !== '' && ! array_key_exists($unit->measure_type, (array) config('peopleos.performance.measure_types'))) {
+            if ($unit->measure_type !== null && $unit->measure_type !== '' && ! array_key_exists($unit->measure_type, (array) config('humiq.performance.measure_types'))) {
                 throw new RuntimeException("Unknown way to calculate progress [{$unit->measure_type}].");
             }
             $unit->measure_type = $unit->measure_type ?: null;

@@ -103,7 +103,7 @@ return [
         'website_team' => [
             'provider' => 'users',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
-            'expire' => (int) env('PEOPLEOS_WEBSITE_INVITE_MINUTES', 4320),
+            'expire' => (int) env('HUMIQ_WEBSITE_INVITE_MINUTES', 4320),
             'throttle' => 60,
         ],
     ],

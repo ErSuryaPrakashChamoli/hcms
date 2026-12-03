@@ -26,7 +26,7 @@ final class ResolvedForm
     /**
      * LEGAL_SOURCE_VERIFIED (official primary text read, nothing open), UNVERIFIED (no official source: unverified or
      * secondary sources only) or LEGAL_REVIEW_REQUIRED (official source partly read, conflicting sources, or an open
-     * legal question). A secondary source never counts as verified. An internal control (a PeopleOS check, not a
+     * legal question). A secondary source never counts as verified. An internal control (a HumIQ check, not a
      * statutory report) is NOT_STATUTORY: there is no legal source to verify, and it never reads as legally verified.
      */
     public function legalStatus(): string

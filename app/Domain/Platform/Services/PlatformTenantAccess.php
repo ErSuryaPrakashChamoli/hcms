@@ -59,7 +59,7 @@ final class PlatformTenantAccess
             'reference' => $reference,
             'mode' => self::MODE,
             'entered_at' => $now->toIso8601String(),
-            'expires_at' => $now->copy()->addMinutes(max(1, (int) config('peopleos.platform.tenant_access_minutes', 60)))->toIso8601String(),
+            'expires_at' => $now->copy()->addMinutes(max(1, (int) config('humiq.platform.tenant_access_minutes', 60)))->toIso8601String(),
         ];
         $session->put(self::SESSION_KEY, $grant);
         $session->migrate(true);

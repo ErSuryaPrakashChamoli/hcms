@@ -134,7 +134,7 @@ class LoanResource extends Resource
                     }),
             ])
             ->filters([
-                SelectFilter::make('status')->options(Loan::STATUSES)->multiple(), SelectFilter::make('loan_type')->label('Type')->options(fn () => config('peopleos.loans.types')),
+                SelectFilter::make('status')->options(Loan::STATUSES)->multiple(), SelectFilter::make('loan_type')->label('Type')->options(fn () => config('humiq.loans.types')),
                 // HROne parity PO-1: pay group, requested dates and the WO-2 employee filters (payroll side only).
                 PayrollRegisters::structure('payroll.manage'),
                 ...PayrollRegisters::filters('payroll.manage', ['request_dates' => ['Requested', 'created_at']]),

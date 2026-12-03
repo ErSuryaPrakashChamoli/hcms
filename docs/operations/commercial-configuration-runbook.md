@@ -1,6 +1,6 @@
 # Commercial configuration runbook
 
-How Markedge operators enter and change prices, customer deals, policy and statutory values in PeopleOS. **None of these needs a developer or a deployment.** Every change is made on a platform page by one operator (the maker), takes effect only when **a second operator** (the checker) approves or verifies it, applies **from an effective date** (today or later), and never changes an invoice already issued.
+How Markedge operators enter and change prices, customer deals, policy and statutory values in HumIQ. **None of these needs a developer or a deployment.** Every change is made on a platform page by one operator (the maker), takes effect only when **a second operator** (the checker) approves or verifies it, applies **from an effective date** (today or later), and never changes an invoice already issued.
 
 Pages (platform operators only; tenant users get 403): **Billing catalogue**, **Billing accounts**, **Tax & invoicing**, **Commercial policies**, **Approvals**, **Invoices**, **Payments**.
 
@@ -12,7 +12,7 @@ General rules:
 - Give every change a reason (5 to 500 characters); it is kept in the audit trail with who, when, the value before and after.
 - The maker never approves their own request: another operator opens **Approvals** and chooses **Approve and carry out** (or **Reject**). The maker may **Withdraw my request**.
 - A request approved after its proposed start date is refused: propose it again from today or later.
-- Missing values are never assumed. Until a value is configured, PeopleOS shows **NO PRICE CONFIGURED**, **NOT CONFIGURED** or **PENDING VERIFICATION**, and refuses to bill or to issue rather than use zero, another market's value or a converted one.
+- Missing values are never assumed. Until a value is configured, HumIQ shows **NO PRICE CONFIGURED**, **NOT CONFIGURED** or **PENDING VERIFICATION**, and refuses to bill or to issue rather than use zero, another market's value or a converted one.
 
 ## 1. Selling entity, registrations and the LUT (decision B-7)
 
@@ -95,7 +95,7 @@ Shipped destination rules: UK VAT 20 %, the 27 EU member-state rates (Greece pen
 ## 7. Statutory updates
 
 - **One rule changes** (a new rate, a new treatment): **New rule version** from the law's effective date (pre-filled from the current one), with the source; submit; another operator verifies. Invoices before the date keep the earlier version.
-- **A refreshed dataset** (a new `database/data/statutory/peopleos-statutory-YYYY.MM.json` shipped with a release): **Load statutory dataset** (maker), then **Verify statutory dataset** (checker, with a verification reference). Values the dataset marks pending stay pending until verified one by one.
+- **A refreshed dataset** (a new `database/data/statutory/humiq-statutory-YYYY.MM.json` shipped with a release): **Load statutory dataset** (maker), then **Verify statutory dataset** (checker, with a verification reference). Values the dataset marks pending stay pending until verified one by one.
 - **A statutory parameter** (e.g. the invoice-number length): **Commercial policies → Propose change**, with the authority and legal reference (required).
 
 ## 8. Checking what applies

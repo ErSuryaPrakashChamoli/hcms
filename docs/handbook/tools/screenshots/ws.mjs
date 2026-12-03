@@ -27,7 +27,7 @@ const shots = {
             { loc: p.locator('label:has-text("Remember me")').first(), n: 4 }, { sel: 'button[type=submit]', n: 5 },
         ]);
         await shot(p, 'ws-01-sign-in', { clip: await clipAround(p, p.locator('.fi-simple-main').first(), 40) });
-        record(s, { name: 'ws-01-sign-in', persona: 'guest', path: '/admin/login', caption: 'The PeopleOS sign-in page' });
+        record(s, { name: 'ws-01-sign-in', persona: 'guest', path: '/admin/login', caption: 'The HumIQ sign-in page' });
     },
     async '02'() {
         const p = await open(s, 'guest', '/admin/password-reset/request');
@@ -81,6 +81,8 @@ const shots = {
     },
     async '07'() {
         const p = await open(s, 'hr', '/admin');
+        await p.setViewportSize({ width: 1440, height: 1240 }); // taller, so the items at risk are in the picture
+        await settle(p, 800);
         await mark(p, 'ws-07', [{ sel: '.pos-lens-scroll', n: 1 }, { loc: sec(p, 'People operations'), n: 2 }, { loc: p.getByText('Probation decisions overdue').first(), n: 3 }]);
         await shot(p, 'ws-07-home-hr');
         record(s, { name: 'ws-07-home-hr', persona: 'hr', path: '/admin', caption: 'Home for an HR Manager (People operations view)' });
@@ -115,7 +117,7 @@ const shots = {
         await p.locator('.pos-spacebar-more').click();
         await p.waitForTimeout(800);
         await mark(p, 'ws-11', [
-            { loc: p.locator('.fi-sidebar a:has-text("My work")').first(), n: 1 },
+            { loc: p.locator('.fi-sidebar .fi-sidebar-item-btn:has-text("My work")').first(), n: 1 },
             { loc: p.locator('.fi-sidebar a').filter({ hasText: /^\s*Time & leave\s*$/ }).first(), n: 2 },
             { sel: '.pos-spacebar-title', n: 3 }, { sel: '.pos-spacebar-scroll', n: 4 }, { sel: '.pos-spacebar-more', n: 5 }, { sel: '.pos-spacebar-find', n: 6 },
         ]);
@@ -141,14 +143,15 @@ const shots = {
         const panel = p.locator('.pos-ai-panel');
         console.log('ai panel', (await panel.innerText()).slice(0, 800));
         await mark(p, 'ws-13', [{ loc: panel.locator('[role=tablist]').first(), n: 1 }, { loc: panel.locator('[aria-label="Suggested questions"]').first(), n: 2 }, { loc: panel.locator('textarea, input[type=text]').first(), n: 3 }]);
-        await shot(p, 'ws-13-ask-peopleos');
-        record(s, { name: 'ws-13-ask-peopleos', persona: 'employee', path: '/admin/my-work (Ask PeopleOS)', caption: 'The Ask PeopleOS panel' });
+        await shot(p, 'ws-13-ask-humiq');
+        record(s, { name: 'ws-13-ask-humiq', persona: 'employee', path: '/admin/my-work (Ask HumIQ)', caption: 'The Ask HumIQ panel' });
     },
     async '14'() {
         const p = await open(s, 'employee', '/admin/my-work');
         await mark(p, 'ws-14', [
-            { loc: p.locator('.pos-lens').first(), n: 1 }, { loc: p.getByText('Do this next', { exact: false }).first(), n: 2 },
-            { loc: p.getByRole('button', { name: 'Later' }).first(), n: 3 }, { loc: sec(p, 'About you'), n: 4 }, { loc: sec(p, 'At a glance'), n: 5 },
+            { loc: p.locator('.pos-mw-filters').first(), n: 1 }, { loc: p.locator('.pos-mw-next').first(), n: 2 },
+            { loc: p.getByRole('button', { name: 'Later' }).first(), n: 3 }, { loc: sec(p, 'About you'), n: 4 }, { loc: p.locator('.pos-glance').first(), n: 5 },
+            { loc: sec(p, 'Jump to'), n: 6 },
         ]);
         await shot(p, 'ws-14-my-work');
         record(s, { name: 'ws-14-my-work', persona: 'employee', path: '/admin/my-work', caption: 'My work for an employee' });
@@ -156,8 +159,10 @@ const shots = {
     async '15'() {
         const p = await open(s, 'manager', '/admin/approvals');
         const card = p.locator('.pos-decision-pane .pos-approval-card:visible').first();
+        await p.evaluate(() => window.scrollTo(0, 400)); // past the masthead: the queue and the decision side by side
+        await p.waitForTimeout(600);
         await mark(p, 'ws-15', [
-            { loc: p.locator('.pos-sec-title').filter({ hasText: 'This week' }).first(), n: 1 }, { loc: p.locator('.pos-queue-row').first(), n: 2 },
+            { loc: p.locator('.pos-sec-title').filter({ hasText: 'Urgent' }).first(), n: 1 }, { loc: p.locator('.pos-queue-row').first(), n: 2 },
             { loc: card, n: 3, pad: 2 }, { loc: card.locator('.pos-change, [class*=change]').first(), n: 4 },
             { loc: card.locator('[data-decision="approve"]'), n: 5 }, { loc: card.locator('[data-decision="reject"]'), n: 6 }, { loc: card.getByText('View details'), n: 7 },
         ]);
@@ -168,6 +173,8 @@ const shots = {
         const p = await open(s, 'manager', '/admin/approvals');
         const card = p.locator('.pos-decision-pane .pos-approval-card:visible').first();
         await card.locator('[data-decision="reject"]').click(); // opens the reason box only (client side); nothing is sent
+        await p.waitForTimeout(500);
+        await p.evaluate(() => window.scrollTo(0, 400));
         await p.waitForTimeout(500);
         await mark(p, 'ws-16', [{ loc: card.locator('textarea'), n: 1 }, { loc: card.locator('form button[type=submit]'), n: 2 }, { loc: card.locator('form').getByRole('button', { name: 'Cancel' }), n: 3 }]);
         await shot(p, 'ws-16-approval-reason', { clip: await clipAround(p, card, 30) });
@@ -188,7 +195,7 @@ const shots = {
             { loc: p.getByText('Mark all read').first(), n: 3 }, { loc: p.getByRole('link', { name: 'Preferences' }).first(), n: 4 },
             { loc: p.getByRole('button', { name: 'Open' }).first(), n: 5 }, { loc: p.locator('[aria-label="Mark read"]').first(), n: 6 }, { loc: p.locator('[aria-label="Snooze"]').first(), n: 7, badge: 'tr' },
         ]);
-        await shot(p, 'ws-18-notifications', { clip: { x: 0, y: 0, width: 1440, height: 520 } });
+        await shot(p, 'ws-18-notifications', { clip: { x: 0, y: 0, width: 1440, height: 760 } });
         record(s, { name: 'ws-18-notifications', persona: 'employee', path: '/admin/notifications', caption: 'Notifications page' });
         return;
         await shot(p, 'ws-18-notifications');

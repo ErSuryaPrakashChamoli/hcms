@@ -1,6 +1,6 @@
 # 7. Administrator guide
 
-> **In this chapter:** how to set up and run PeopleOS for your organisation — the order to configure things in, the
+> **In this chapter:** how to set up and run HumIQ for your organisation — the order to configure things in, the
 > settings that matter most, security recommendations, routine checks, and what Markedge handles for you.
 > **Who should read it:** Tenant Super Admins, Account Owners and Tenant HR Admins.
 
@@ -10,7 +10,7 @@ flag** and **security policy** reference tables.
 
 ---
 
-## 7.1 Who administers PeopleOS
+## 7.1 Who administers HumIQ
 
 | Role | Typical holder | What only this role can do |
 |---|---|---|
@@ -38,7 +38,7 @@ The complete table, including how Markedge support access works, is in
 
 ## 7.2 Setting up a new organisation
 
-Configure PeopleOS in this order: each step uses what the previous steps created. Plan several working sessions; the
+Configure HumIQ in this order: each step uses what the previous steps created. Plan several working sessions; the
 time depends on the size of your organisation and the state of your data.
 
 **Flowchart — Setting up a new organisation.** The recommended order for an administrator's first configuration.
@@ -56,7 +56,7 @@ flowchart TD
     G --> H["Workflows, notification rules, custom fields, forms"]
     H --> I["Users for HR and managers, with roles and scopes"]
     I --> J["Employees: hire or import, link user accounts"]
-    J --> K{{"Running payroll in PeopleOS?"}}
+    J --> K{{"Running payroll in HumIQ?"}}
     K -- "Yes" --> L["Salary components and structures, statutory profiles, parallel run"]
     K -- "No" --> M["Invite all employees"]
     L --> M
@@ -66,12 +66,12 @@ flowchart TD
 | Step | What to do | Where | Details |
 |---|---|---|---|
 | 1 | Secure your own account; set the security policy; invite a second Tenant Super Admin | avatar › Account security; **Admin › Platform › Security policy**; **Admin › Setup › Users** | [5.1](modules/01-workspace-and-self-service.md), [5.9](modules/09-administration-and-security.md#security-policy) |
-| 2 | Legal entities, companies and (India) establishments | **Organisation › Organisation** | [5.6](modules/06-organisation-workforce-and-assets.md) |
-| 3 | Locations, business units, divisions, departments, teams, cost and profit centres | **Organisation › Organisation**, or the Organisation Designer | [5.6](modules/06-organisation-workforce-and-assets.md) |
+| 2 | Legal entities, companies and (India) establishments | **Organisation › Structure** | [5.6](modules/06-organisation-workforce-and-assets.md) |
+| 3 | Locations, business units, divisions, departments, teams, cost and profit centres | **Organisation › Structure**, or the Organisation Designer | [5.6](modules/06-organisation-workforce-and-assets.md) |
 | 4 | Levels, grades, designations, job families, employment types, employee categories, work modes, document types | **Admin › Setup › All in Setup** (People Setup) | [5.6](modules/06-organisation-workforce-and-assets.md) |
 | 5 | Holiday calendars, shifts, work schedules, attendance devices | **People › Time & leave** | [5.3](modules/03-time-and-leave.md) |
 | 6 | Leave types and the leave policy (entitlements, accrual, carry-forward, encashment) | **People › Time & leave**; **Workflows › Policies** | [5.3](modules/03-time-and-leave.md), [5.9](modules/09-administration-and-security.md#policies) |
-| 7 | Approval workflows, notification rules and templates, custom fields, forms | **Workflows › Workflows**; **Communication › Communication**; **Admin › Setup** | [5.9](modules/09-administration-and-security.md), [5.7](modules/07-services-and-communication.md) |
+| 7 | Approval workflows, notification rules and templates, custom fields, forms | **Workflows › Process flows**; **Communication › Messaging**; **Admin › Setup** | [5.9](modules/09-administration-and-security.md), [5.7](modules/07-services-and-communication.md) |
 | 8 | HR team and managers: invite users, give roles, set organisation scopes | **Admin › Setup › Users** | [5.9](modules/09-administration-and-security.md#users-and-access) |
 | 9 | Employees: hire one by one or import; link each user account to its employee record | **People › Lifecycle › Employees**; **Employee imports** | [5.2](modules/02-people-and-employee-lifecycle.md) |
 | 10 | Payroll (optional): salary components, structures, statutory registrations and profiles; run in parallel | **People › Pay** | [5.4](modules/04-payroll-compensation-and-compliance.md) |
@@ -79,7 +79,7 @@ flowchart TD
 | 12 | Invite all employees; run a pilot (for example leave for two weeks) | **Admin › Setup › Users** | [Chapter 3](03-getting-started.md) |
 
 > **Shortcuts.** **Admin › Setup › What do you want to configure?** finds any setting or screen by name.
-> **Admin › Setup › Packs & Blueprints** applies a ready-made configuration pack, and lets you export and import
+> **Admin › Setup › All in Setup › Packs & blueprints** applies a ready-made configuration pack, and lets you export and import
 > blueprints — a useful way to copy a tested configuration.
 
 > **Important — bulk import.** A known defect currently stops employee and punch imports at the **Map columns** step.
@@ -89,13 +89,13 @@ flowchart TD
 
 ## 7.3 Settings that matter most
 
-PeopleOS ships with sensible defaults. Review these before go-live. Each row summarises the full reference in
+HumIQ ships with sensible defaults. Review these before go-live. Each row summarises the full reference in
 [5.9 Settings reference](modules/09-administration-and-security.md#settings-reference).
 
 | Setting | What it controls | Why it matters | When you change it | Who is affected | Reversible? | Risk |
 |---|---|---|---|---|---|---|
 | Require authenticator-app MFA (Security policy) | Multi-factor sign-in for everyone | The single most effective protection against stolen passwords | Users without an authenticator must set one up at their next page | Everyone | Yes | Warn users first; plan for lost phones |
-| IP allowlist (Security policy) | Networks allowed to reach PeopleOS | Limits access to office or VPN | Others see "Your network is not allowed to access this tenant." | Everyone, including you | Yes, from an allowed network | You can lock yourself out; remote staff are blocked |
+| IP allowlist (Security policy) | Networks allowed to reach HumIQ | Limits access to office or VPN | Others see "Your network is not allowed to access this tenant." | Everyone, including you | Yes, from an allowed network | You can lock yourself out; remote staff are blocked |
 | Sign out after idle minutes (Security policy) | Automatic sign-out | Shared or unattended computers | Idle users are signed out at their next click, without being told why | Everyone | Yes | Tell users the limit |
 | Minimum password length (Security policy) | Shortest password (8–64, default 10) | Password strength | Applies the next time people choose a password | Everyone | Yes | Existing passwords are not re-checked |
 | `leave.year_start_month` | Month the leave year starts | Balances, accruals and carry-forward follow it | Balances are counted in the new leave year | Everyone who takes leave | Avoid | Change only at a year boundary, with HR |
@@ -103,7 +103,7 @@ PeopleOS ships with sensible defaults. Review these before go-live. Each row sum
 | `payroll.lop_from_attendance`, `payroll.proration_basis` | Loss of pay and proration method | Directly changes pay | New calculations use the new value | Payroll, every paid employee | Yes, before calculation | Mid-cycle changes cause over- or under-payment |
 | `payroll.adjustments.require_approval` | Approval of one-off payroll adjustments | Control over manual pay lines | New adjustments start as pending | Payroll | Yes | — |
 | `exit.*_clearance_role` | Which role receives exit clearance tasks | Clearance must reach the right team | New exits use the new role | Clearance teams | Yes | A misspelt role slug leaves tasks unassigned |
-| `ai.external_data_policy` + flag `ai.llm` | Whether facts may be sent to an external AI provider | Data protection | With the flag on, permitted facts go to the provider configured by Markedge | Everyone using Ask PeopleOS | Yes | "restricted" sends personal data to the provider |
+| `ai.external_data_policy` + flag `ai.llm` | Whether facts may be sent to an external AI provider | Data protection | With the flag on, permitted facts go to the provider configured by Markedge | Everyone using Ask HumIQ | Yes | "restricted" sends personal data to the provider |
 | Flag `audit.sensitive_access` | Audit entries for views of sensitive fields | Auditors and data-protection officers rely on it | Off: views are no longer recorded | Auditors | Yes | Agree with your DPO before switching off |
 | Flag `configuration.approval` | Approval of risky configuration edits in the Change Centre | Four-eyes control on configuration | Some edits wait for approval | Administrators | Yes | Covers only some edits; settings and flags apply immediately |
 
@@ -124,7 +124,7 @@ PeopleOS ships with sensible defaults. Review these before go-live. Each row sum
       Performance Admin if you use it.
 - [ ] Idle sign-out set to a value that suits shared devices.
 - [ ] IP allow-list only if every user works from known networks — test from home first.
-- [ ] API keys issued with the fewest scopes needed and an expiry date; PeopleOS does not limit a key's scopes to its
+- [ ] API keys issued with the fewest scopes needed and an expiry date; HumIQ does not limit a key's scopes to its
       issuer's own permissions, so review keys regularly.
 - [ ] `audit.sensitive_access` left on.
 - [ ] Leavers' accounts: completing an exit suspends sign-in; check **Users** for anyone still Active who has left.
@@ -170,7 +170,7 @@ Details: [5.9 Users and access](modules/09-administration-and-security.md#users-
 Most modules notify the right people automatically (in-app immediately, e-mail shortly after). Notification rules let
 you add messages for chosen events; templates hold the wording. Today you can **edit** the rules and templates your
 organisation has, but no role can create or delete them, and only e-mail and in-app messages are delivered (SMS,
-WhatsApp and push are listed but send nothing). Check deliveries in **Communication › Communication › Delivery log**
+WhatsApp and push are listed but send nothing). Check deliveries in **Communication › Messaging › Delivery log**
 and use **Send again** only when a person confirms they did not receive a message. See
 [5.7](modules/07-services-and-communication.md).
 
@@ -186,10 +186,10 @@ Administrators decide who can build and export reports through roles. See [5.8](
 | Single sign-on (OpenID Connect: Microsoft Entra, Google, Okta presets) | **Admin › Platform › All in Platform › Single sign-on** | SAML is not supported. Share the organisation's sign-in link with users |
 | User provisioning (SCIM) and the REST API | **Admin › Platform › API keys** | Give each key the fewest scopes and an expiry |
 | Webhooks (signed, retried) | **Admin › Platform › All in Platform › Webhooks** | HTTPS endpoints only |
-| Inbound events (other systems → PeopleOS) | **Admin › Platform › Integration hub / Inbound events** | Signed, idempotent events |
+| Inbound events (other systems → HumIQ) | **Admin › Platform › Integration hub / Inbound events** | Signed, idempotent events |
 | Attendance devices | **People › Time & leave › Devices** | Set up with your device vendor |
 
-See [5.9](modules/09-administration-and-security.md#api-keys-scim-and-the-peopleos-api).
+See [5.9](modules/09-administration-and-security.md#api-keys-scim-and-the-humiq-api).
 
 ## 7.10 Data imports and exports
 

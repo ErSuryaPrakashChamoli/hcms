@@ -30,7 +30,7 @@ final class GroupKeys
 
     public function minimum(): int
     {
-        return max(2, (int) config('peopleos.engagement.analytics_min_group', 5));
+        return max(2, (int) config('humiq.engagement.analytics_min_group', 5));
     }
 
     /**
@@ -80,7 +80,7 @@ final class GroupKeys
             foreach (array_chunk($employeeIds, 1000) as $chunk) {
                 $rows = $dimension === 'manager'
                     ? ReportingRelationship::query()->effectiveOn($day)->whereIn('employee_id', $chunk)
-                        ->whereIn('type', config('peopleos.performance.manager_relationship_types', ['line']))
+                        ->whereIn('type', config('humiq.performance.manager_relationship_types', ['line']))
                         ->orderBy('is_primary')->orderBy('id')->get(['employee_id', 'manager_id as value'])
                     : EmployeePosition::query()->effectiveOn($day)->whereIn('employee_id', $chunk)
                         ->orderBy('effective_from')->orderBy('id')->get(['employee_id', self::POSITION_COLUMNS[$dimension].' as value']);

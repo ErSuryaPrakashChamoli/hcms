@@ -9,6 +9,7 @@
     'first' => false,
     'grouped' => false,
     'icon' => null,
+    'label' => null,
     'last' => false,
     'shouldOpenUrlInNewTab' => false,
     'sidebarCollapsible' => true,
@@ -20,11 +21,14 @@
 @php
     use Filament\Support\Enums\IconSize;
     use Filament\Support\View\ComponentAttributeBag;
+    use Illuminate\Contracts\Support\Htmlable;
 
     $sidebarCollapsible = $sidebarCollapsible && filament()->isSidebarCollapsibleOnDesktop();
+    $tooltip = $label ?? $slot;
+    $labelText = ($tooltip instanceof Htmlable) ? trim(html_entity_decode(strip_tags($tooltip->toHtml()), ENT_QUOTES | ENT_HTML5, 'UTF-8')) : $tooltip;
 
-    // PeopleOS: a rail section of several areas (ExperienceNavigation marks it data-pos-section) is a button, not a
-    // link: clicking it opens or folds its list of areas (rail sections in resources/js/peopleos.js). Its areas start
+    // HumIQ: a rail section of several areas (ExperienceNavigation marks it data-pos-section) is a button, not a
+    // link: clicking it opens or folds its list of areas (rail sections in resources/js/humiq.js). Its areas start
     // open only while one of them is the current page.
     $section = filled($childItems) ? $attributes->get('data-pos-section') : null;
     $areasId = filled($section) ? 'pos-rail-areas-'.$section : null;
@@ -55,21 +59,17 @@
         @if ($active)
             aria-current="page"
         @endif
-        x-on:click="window.matchMedia(`(max-width: 1024px)`).matches && $store.sidebar.close()"
+        x-on:click="$store.sidebar.isMobile && $store.sidebar.close()"
     @endif
         @if ($sidebarCollapsible && (! $subNavigation))
-            x-bind:aria-label="$store.sidebar.isOpen ? null : @js(trim(strip_tags($slot->toHtml())))"
-            x-data="{ tooltip: false }"
-            x-effect="
-                tooltip = $store.sidebar.isOpen
-                    ? false
-                    : {
-                          content: @js($slot->toHtml()),
-                          placement: document.dir === 'rtl' ? 'left' : 'right',
-                          theme: $store.theme,
-                      }
+            x-bind:aria-label="$store.sidebar.isOpen ? null : @js($labelText)"
+            x-data="filamentSidebarTooltip"
+            x-tooltip="
+                getTooltip({
+                    content: @js(($tooltip instanceof Htmlable) ? $tooltip->toHtml() : $tooltip),
+                    allowHTML: @js($tooltip instanceof Htmlable),
+                })
             "
-            x-tooltip.html="tooltip"
         @endif
         class="fi-sidebar-item-btn"
     >
@@ -120,9 +120,9 @@
             class="fi-sidebar-item-label"
         >
             @if ($tile)
-                <span class="pos-rail-title">{{ $slot }}</span>
+                <span class="pos-rail-title">{{ $label ?? $slot }}</span>
             @else
-                {{ $slot }}
+                {{ $label ?? $slot }}
             @endif
         </span>
 
@@ -161,9 +161,9 @@
     </a>
     @endif
 
-    {{-- PeopleOS: Filament renders a section's areas only while the section is current. Every section's areas are in the
+    {{-- HumIQ: Filament renders a section's areas only while the section is current. Every section's areas are in the
          page here, folded (data-pos-rail-closed) unless the current page is one of them, so clicking the section opens
-         them. These, the section button above (its tile, title and orb) are the only changes from Filament 5.8's
+         them. These, the section button above (its tile, title and orb) are the only changes from Filament 5.12's
          sidebar/item.blade.php. --}}
     @if ($childItems)
         <ul
@@ -177,7 +177,7 @@
         >
             @foreach ($childItems as $childItem)
                 @php
-                    $isChildItemChildItemsActive = $childItem->isChildItemsActive();
+                    $isChildItemChildItemsActive = $childItem->hasActiveChildItems();
                     $isChildActive = (! $isChildItemChildItemsActive) && $childItem->isActive();
                     $childItemActiveIcon = $childItem->getActiveIcon();
                     $childItemBadge = $childItem->getBadge();
@@ -199,15 +199,14 @@
                     :first="$loop->first"
                     grouped
                     :icon="$childItemIcon"
+                    :label="$childItem->getLabel()"
                     :last="$loop->last"
                     :should-open-url-in-new-tab="$shouldChildItemOpenUrlInNewTab"
                     sub-grouped
                     :sub-navigation="$subNavigation"
                     :url="$childItemUrl"
                     :attributes="\Filament\Support\prepare_inherited_attributes($childItemExtraAttributes)"
-                >
-                    {{ $childItem->getLabel() }}
-                </x-filament-panels::sidebar.item>
+                />
             @endforeach
         </ul>
     @endif

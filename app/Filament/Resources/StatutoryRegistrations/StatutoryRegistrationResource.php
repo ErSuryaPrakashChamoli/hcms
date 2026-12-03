@@ -50,11 +50,11 @@ class StatutoryRegistrationResource extends Resource
                 ->options(fn () => LegalEntity::query()->orderBy('legal_name')->pluck('legal_name', 'id')->all()),
             Select::make('establishment_id')->label('Establishment')->placeholder('Entity level (PAN / TAN)')
                 ->options(fn ($get) => Establishment::query()->where('legal_entity_id', $get('legal_entity_id'))->orderBy('name')->pluck('name', 'id')->all()),
-            Select::make('registration_type')->required()->options(collect(config('peopleos.compliance.registration_types'))->map(fn ($t) => $t['label'])->all()),
+            Select::make('registration_type')->required()->options(collect(config('humiq.compliance.registration_types'))->map(fn ($t) => $t['label'])->all()),
             TextInput::make('registration_number')->required()->maxLength(64)->helperText('Stored encrypted and shown masked.'),
             TextInput::make('registration_name')->maxLength(255),
             TextInput::make('jurisdiction')->label('Jurisdiction / office (e.g. regional office, AO)')->maxLength(128),
-            Select::make('state_code')->label('State')->options(config('peopleos.compliance.states'))->helperText('Defaults to the establishment state.'),
+            Select::make('state_code')->label('State')->options(config('humiq.compliance.states'))->helperText('Defaults to the establishment state.'),
             DatePicker::make('effective_from')->required(),
             Textarea::make('reason')->required()->rows(2)->columnSpanFull(),
         ];
@@ -64,11 +64,11 @@ class StatutoryRegistrationResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('registration_type')->label('Type')->formatStateUsing(fn (string $state) => config("peopleos.compliance.registration_types.{$state}.label", $state))->sortable(),
+                TextColumn::make('registration_type')->label('Type')->formatStateUsing(fn (string $state) => config("humiq.compliance.registration_types.{$state}.label", $state))->sortable(),
                 TextColumn::make('registration_number_last4')->label('Number')->formatStateUsing(fn (?string $state) => '••••'.$state),
                 TextColumn::make('statutory_authority')->label('Authority')->toggleable(),
-                TextColumn::make('legalEntity.legal_name')->label('Legal entity'),
-                TextColumn::make('establishment.name')->label('Establishment')->placeholder('Entity level'),
+                TextColumn::make('legalEntity.legal_name')->label('Legal entity')->wrap(),
+                TextColumn::make('establishment.name')->label('Establishment')->placeholder('Entity level')->wrap(),
                 TextColumn::make('state_code')->label('State')->placeholder('—'),
                 TextColumn::make('effective_from')->date(),
                 TextColumn::make('effective_to')->date()->placeholder('Open'),
@@ -76,8 +76,8 @@ class StatutoryRegistrationResource extends Resource
                 TextColumn::make('verification_status')->label('Verification')->badge()->color(fn (string $state) => $state === 'verified' ? 'success' : 'warning'),
             ])
             ->filters([
-                SelectFilter::make('registration_type')->options(collect(config('peopleos.compliance.registration_types'))->map(fn ($t) => $t['label'])->all()),
-                SelectFilter::make('status')->options(config('peopleos.compliance.registration_statuses')),
+                SelectFilter::make('registration_type')->options(collect(config('humiq.compliance.registration_types'))->map(fn ($t) => $t['label'])->all()),
+                SelectFilter::make('status')->options(config('humiq.compliance.registration_statuses')),
             ])
             ->recordActions([
                 Action::make('verify')->icon(Heroicon::OutlinedCheckBadge)->requiresConfirmation()

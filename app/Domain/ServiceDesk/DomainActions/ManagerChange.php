@@ -36,7 +36,7 @@ final class ManagerChange extends BaseDomainAction
     {
         return [
             'manager_employee_code' => ['label' => 'New manager (employee code)', 'type' => 'text', 'required' => true],
-            'relationship_type' => ['label' => 'Relationship', 'type' => 'dropdown', 'options' => collect(config('peopleos.people.reporting_types', []))->only(['line', 'functional', 'dotted', 'secondary'])->all()],
+            'relationship_type' => ['label' => 'Relationship', 'type' => 'dropdown', 'options' => collect(config('humiq.people.reporting_types', []))->only(['line', 'functional', 'dotted', 'secondary'])->all()],
             'effective_from' => ['label' => 'Effective from', 'type' => 'date', 'required' => true],
         ];
     }

@@ -61,7 +61,7 @@ These keys differ from SaaS.1's proposed meters (`employees.active`, `users.hr`,
 
 Two gaps against the SaaS.5 brief:
 1. **"Not included" cannot be expressed for a limit.** `ai_requests_monthly.max` belongs to `ai`. On a plan without AI, the limit answers as if AI were sold (a number, or "no limit agreed"), unlike a feature, which never outlives its module.
-2. **The UI says the opposite of the engine.** Platform › Plans (editor and matrix), the Entitlements page's "In the plan" column and `peopleos:entitlements:explain` label a limit absent from a plan **"not in plan"**, while the engine answers `UNKNOWN` / `LIMIT_NOT_CONFIGURED` (no agreed limit). "Not included" and "unknown" are collapsed in the presentation.
+2. **The UI says the opposite of the engine.** Platform › Plans (editor and matrix), the Entitlements page's "In the plan" column and `humiq:entitlements:explain` label a limit absent from a plan **"not in plan"**, while the engine answers `UNKNOWN` / `LIMIT_NOT_CONFIGURED` (no agreed limit). "Not included" and "unknown" are collapsed in the presentation.
 
 Validation today:
 - a limit takes a whole number ≥ 0 or unlimited;

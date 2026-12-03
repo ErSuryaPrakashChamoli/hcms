@@ -39,7 +39,7 @@ class LearningRelationManager extends RelationManager
                 TextColumn::make('course.title')->label('Course'),
                 TextColumn::make('courseVersion.version')->label('Version')->prefix('v')->placeholder('—'),
                 TextColumn::make('course.category')->label('Category')->badge()->color('gray'),
-                TextColumn::make('status')->badge()->color(fn (string $state) => LearningEnrolmentResource::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.learning.enrolment_statuses.{$state}", $state)),
+                TextColumn::make('status')->badge()->color(fn (string $state) => LearningEnrolmentResource::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.learning.enrolment_statuses.{$state}", $state)),
                 TextColumn::make('progress')->suffix('%'),
                 TextColumn::make('due_on')->date()->placeholder('—'),
                 TextColumn::make('completed_at')->dateTime()->placeholder('—'),

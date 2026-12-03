@@ -22,7 +22,7 @@ class TalentDevelopmentAction extends Model
     protected static function booted(): void
     {
         static::saving(function (self $a) {
-            if (! array_key_exists($a->action_type, config('peopleos.talent.development_action_types'))) {
+            if (! array_key_exists($a->action_type, config('humiq.talent.development_action_types'))) {
                 throw new \RuntimeException("Unknown development action type '{$a->action_type}'.");
             }
         });

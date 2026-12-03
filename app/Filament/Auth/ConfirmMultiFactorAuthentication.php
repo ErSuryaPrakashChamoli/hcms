@@ -57,8 +57,8 @@ class ConfirmMultiFactorAuthentication extends SimplePage
 
         return $schema
             ->components([
-                ...Arr::wrap($challenge->getProviderPickerSchemaComponent($user)),
-                ...$challenge->getChallengeSchemaComponents($user),
+                ...Arr::wrap($challenge->getProviderPickerFormComponent($user)),
+                ...$challenge->getChallengeFormComponents($user),
             ])
             ->statePath('data');
     }

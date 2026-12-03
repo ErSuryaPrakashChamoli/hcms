@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 
 class ImportBlueprint extends Command
 {
-    protected $signature = 'peopleos:blueprint:import {tenant : Tenant id or slug} {path : Blueprint JSON, or a pack name with --pack}
+    protected $signature = 'humiq:blueprint:import {tenant : Tenant id or slug} {path : Blueprint JSON, or a pack name with --pack}
                             {--pack : Treat path as the name of a bundled configuration pack}';
 
     protected $description = 'Import a configuration blueprint or apply a bundled pack to a tenant';

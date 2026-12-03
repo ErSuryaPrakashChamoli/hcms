@@ -6,6 +6,7 @@ use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Enterprise\Services\SecurityPolicy;
 use App\Domain\Identity\Models\User;
+use App\Domain\Platform\Support\DemoOrganisation;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Contracts\Session\Session;
 use RuntimeException;
@@ -14,7 +15,7 @@ use RuntimeException;
  * SaaS.2: multi-factor authentication, decided on every request rather than once at route registration.
  *
  * - Who must use it: a tenant user when their tenant's `security.mfa_required` is on; a platform
- *   operator when `peopleos.security.platform_mfa_required` is on (default on). An operator inside a
+ *   operator when `humiq.security.platform_mfa_required` is on (default on). An operator inside a
  *   tenant follows the platform rule, never the tenant's.
  * - Whether this session has proved it: a session is verified only after a code (or recovery code) was
  *   accepted in it: at the password login challenge, on the challenge page (remember-me and SSO
@@ -32,12 +33,26 @@ final class MultiFactor
         private readonly SessionSecurity $sessions,
     ) {}
 
+    /**
+     * The issuer an authenticator app shows for an entry set up here. Outside production it names the environment
+     * ("HumIQ (local)"): a local copy and the live service share e-mail addresses, so without it a phone holds two
+     * identical "HumIQ · platform@…" entries and the code read from the wrong one is refused as invalid.
+     * Production keeps the plain name, so entries already set up there keep their label.
+     */
+    public static function authenticatorIssuer(string $brand): string
+    {
+        $environment = (string) app()->environment();
+
+        return $environment === 'production' || $environment === '' ? $brand : $brand.' ('.$environment.')';
+    }
+
     public function requiredFor(User $user): bool
     {
         if ($user->isPlatformAdmin()) {
-            return (bool) config('peopleos.security.platform_mfa_required', true);
+            return (bool) config('humiq.security.platform_mfa_required', true);
         }
-        if ($user->tenant_id === null) {
+        // The demo organisation's shared sign-ins cannot set one up (DemoOrganisation): requiring it would lock them out.
+        if ($user->tenant_id === null || DemoOrganisation::isSharedAccount($user)) {
             return false;
         }
 

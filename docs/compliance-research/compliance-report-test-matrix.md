@@ -38,7 +38,7 @@ One company with five establishments:
 | Establishments in at least three states | Each state's S&E registers only for its own establishments. Delhi (no state) gets no state obligations, never Karnataka's (the head office's) |
 | Establishment type | Gujarat factory: S&E register NOT_APPLICABLE, with the reason |
 | Appropriate government | Bengaluru gets Form IV (central, from 8 May 2026), now APPLICABLE and LEGAL_SOURCE_VERIFIED on the labour.gov.in copy of the Wages Rules. Pune gets the state layout (PENDING_VERIFICATION). Delhi gets MISSING_CONFIGURATION with the reason |
-| Different thresholds | Maharashtra S&E: Sep 2025 APPLIES; Nov 2025 PENDING_VERIFICATION (20-worker threshold not verified), "PeopleOS counts 12" |
+| Different thresholds | Maharashtra S&E: Sep 2025 APPLIES; Nov 2025 PENDING_VERIFICATION (20-worker threshold not verified), "HumIQ counts 12" |
 | Form change partway through a year | CY 2026: Form B in April, Form IV in June. TDS: Form 24Q for FY 2025 Q4, Form No. 138 for FY 2026 Q1–Q3 |
 | Rule change partway through a year | EPF v1 → v2 (17 Sep 2026): August EPF wages ₹15,000, October ₹25,000, each sheet naming its version |
 | Historical report regenerated with its own version | The August sheet, generated in October after v2 began, still uses v1 |
@@ -148,10 +148,10 @@ One company with five establishments:
 Environment: PHP 8.5.4, Laravel 13.33, Pest; SQLite in memory (phpunit.xml) and MySQL 8.4.11 on disposable databases
 created for these runs and dropped afterwards. Shell variables override the phpunit.xml `<env>`.
 
-**Before the fix (reproduction).** Fresh MySQL database `peopleos_scratch_d7_20261027`:
+**Before the fix (reproduction).** Fresh MySQL database `humiq_scratch_d7_20261027`:
 
 ```
-DB_CONNECTION=mysql DB_DATABASE=peopleos_scratch_d7_20261027 php artisan test tests/Feature/Compliance/ExportLayoutTest.php tests/Feature/Compliance/ProductionGateTest.php
+DB_CONNECTION=mysql DB_DATABASE=humiq_scratch_d7_20261027 php artisan test tests/Feature/Compliance/ExportLayoutTest.php tests/Feature/Compliance/ProductionGateTest.php
 ```
 
 Result: 13 tests, 4 passed, **1 failed and 8 errors**. These are the nine reported failures:
@@ -164,9 +164,9 @@ Result: 13 tests, 4 passed, **1 failed and 8 errors**. These are the nine report
 | Run | Database | Result |
 |---|---|---|
 | `ExportLayoutChecksumTest`, `ExportLayoutTest`, `ProductionGateTest` | SQLite | 22 passed |
-| The same three files, `DB_CONNECTION=mysql` | MySQL (`peopleos_scratch_d7_20261027`) | **22 passed** (the nine former failures included) |
-| `tests/MySql/ExportLayoutConcurrencyTest.php`, `PEOPLEOS_MYSQL_CONCURRENCY_DB=peopleos_concurrency_d7_20261027` | MySQL | Before the `verify()` lock: 1 of 2 failed (two verifications recorded). After: **2 passed** |
-| D7 upgrade rehearsal (script, not a test) on `peopleos_scratch_d7_20261027` | MySQL | 5 layouts written as the old code wrote them stay byte-identical after migration `100004`, are diagnosed `original_algorithm_unreproducible`, and `sync` still accepts them |
+| The same three files, `DB_CONNECTION=mysql` | MySQL (`humiq_scratch_d7_20261027`) | **22 passed** (the nine former failures included) |
+| `tests/MySql/ExportLayoutConcurrencyTest.php`, `HUMIQ_MYSQL_CONCURRENCY_DB=humiq_concurrency_d7_20261027` | MySQL | Before the `verify()` lock: 1 of 2 failed (two verifications recorded). After: **2 passed** |
+| D7 upgrade rehearsal (script, not a test) on `humiq_scratch_d7_20261027` | MySQL | 5 layouts written as the old code wrote them stay byte-identical after migration `100004`, are diagnosed `original_algorithm_unreproducible`, and `sync` still accepts them |
 
 **Final runs.** One stage at a time, on the final code and catalogue (revision `2026-10-27b`, SHA-256
 `fc04ade1…72b3`):
@@ -175,10 +175,10 @@ Result: 13 tests, 4 passed, **1 failed and 8 errors**. These are the nine report
 |---|---|---|---|---|---|---|
 | 1 | `php artisan test tests/Feature/Compliance tests/Feature/Exit tests/Feature/Architecture/ComplianceInvariantsTest.php` (12:11–12:16) | SQLite | 157 | **157** | 0 | 0 |
 | 2 | `php artisan test --parallel --processes=4` (12:16–12:34) | SQLite | 1,776 | **1,637** | **0** | 139 |
-| 3 | `DB_CONNECTION=mysql DB_DATABASE=peopleos_scratch_final_20261027 php artisan test tests/Feature/Compliance tests/Feature/Exit/GratuityEntitlementTest.php` (12:34–12:45) | MySQL, fresh | 147 | **147** | 0 | 0 |
-| 4 | `PEOPLEOS_MYSQL_CONCURRENCY_DB=peopleos_concurrency_final_20261027 php artisan test tests/MySql` (13:04–13:33) | MySQL, fresh | 139 | **139** | 0 | **0** |
+| 3 | `DB_CONNECTION=mysql DB_DATABASE=humiq_scratch_final_20261027 php artisan test tests/Feature/Compliance tests/Feature/Exit/GratuityEntitlementTest.php` (12:34–12:45) | MySQL, fresh | 147 | **147** | 0 | 0 |
+| 4 | `HUMIQ_MYSQL_CONCURRENCY_DB=humiq_concurrency_final_20261027 php artisan test tests/MySql` (13:04–13:33) | MySQL, fresh | 139 | **139** | 0 | **0** |
 | 5 | After a last model change (reading a row whose algorithm column is absent, below): the seven test files that touch export layouts (`ExportLayoutChecksumTest`, `ExportLayoutTest`, `ProductionGateTest`, `StatutoryIsolationTest`, `ProductionSeederTest`, `ComplianceInvariantsTest`, `ArchitectureTest`) | SQLite | 65 | **65** | 0 | 0 |
-| 6 | The same seven files, `DB_CONNECTION=mysql DB_DATABASE=peopleos_scratch_final_20261027` | MySQL | 65 | **65** | 0 | 0 |
+| 6 | The same seven files, `DB_CONNECTION=mysql DB_DATABASE=humiq_scratch_final_20261027` | MySQL | 65 | **65** | 0 | 0 |
 | 7 | `tests/MySql/ExportLayoutConcurrencyTest.php tests/MySql/ComplianceReportsConcurrencyTest.php` | MySQL | 4 | **4** | 0 | 0 |
 
 The 139 skipped tests in run 2 are the MySQL-only suites (`tests/MySql`). They skip on SQLite and are **not** counted
@@ -222,8 +222,8 @@ one fixed state instead.
 | # | Command (time) | Database | Tests | Passed | Failed | Skipped | Assertions |
 |---|---|---|---|---|---|---|---|
 | 1 | `php artisan test --parallel --processes=2` (14:15–14:43) | SQLite | 1,789 | **1,650** | **0** | 139 | 23,099 |
-| 2 | `DB_CONNECTION=mysql DB_DATABASE=peopleos_scratch_snap1410 php artisan test tests/Feature/Compliance tests/Feature/Exit tests/Feature/Payroll` (14:43–15:01) | MySQL, fresh | 208 | **208** | 0 | 0 | 2,860 |
-| 3 | `PEOPLEOS_MYSQL_CONCURRENCY_DB=peopleos_concurrency_snap1410 php artisan test tests/MySql` (15:01–15:24) | MySQL, fresh | 139 | **139** | 0 | **0** | 849 |
+| 2 | `DB_CONNECTION=mysql DB_DATABASE=humiq_scratch_snap1410 php artisan test tests/Feature/Compliance tests/Feature/Exit tests/Feature/Payroll` (14:43–15:01) | MySQL, fresh | 208 | **208** | 0 | 0 | 2,860 |
+| 3 | `HUMIQ_MYSQL_CONCURRENCY_DB=humiq_concurrency_snap1410 php artisan test tests/MySql` (15:01–15:24) | MySQL, fresh | 139 | **139** | 0 | **0** | 849 |
 
 All three stages exited 0.
 
@@ -246,7 +246,7 @@ All three stages exited 0.
   - 32 new datasets, `ReportLibrary` and its page and view;
   - changes to the Analytics datasets, `ReportRunner`, `ListReports` and `ReportBuilderSchema`;
   - `ExperienceNavigation`;
-  - `config/peopleos.php`, which gains Report Builder filter operators only, with no permission keys;
+  - `config/humiq.php`, which gains Report Builder filter operators only, with no permission keys;
   - `phase-14-analytics.md`;
   - `ReportingTest`, `ReportLibraryTest` and `Ux15NavigationTest`.
 - Two documentation edits from this pass.
@@ -285,7 +285,7 @@ file's.
 | `php artisan test tests/Feature/Compliance/StatutoryProfileHistoryTest.php` | SQLite | 11 | **11** | 0 | 0 |
 | `EstablishmentStatutoryTest`, `ComplianceReportsTest`, `ApplicabilityScenariosTest`, `LocationBasedApplicabilityTest`, after the change | SQLite | 29 | **29** | 0 | 0 |
 | `php artisan test tests/Feature/Compliance tests/Feature/Payroll tests/Feature/Exit tests/Feature/Architecture` (16:30–16:44) | SQLite | 360 | **360** | 0 | 0 |
-| `DB_CONNECTION=mysql DB_DATABASE=peopleos_scratch_c12_20261027 php artisan test` with `StatutoryProfileHistoryTest`, `EstablishmentStatutoryTest`, `ComplianceReportsTest`, `ApplicabilityScenariosTest`, `LocationBasedApplicabilityTest` and `ComplianceReportCalculationTest` (16:32–16:41) | MySQL, fresh | 45 | **45** | 0 | 0 |
+| `DB_CONNECTION=mysql DB_DATABASE=humiq_scratch_c12_20261027 php artisan test` with `StatutoryProfileHistoryTest`, `EstablishmentStatutoryTest`, `ComplianceReportsTest`, `ApplicabilityScenariosTest`, `LocationBasedApplicabilityTest` and `ComplianceReportCalculationTest` (16:32–16:41) | MySQL, fresh | 45 | **45** | 0 | 0 |
 | `php artisan test tests/Feature/Analytics tests/Feature/Experience/Ux15NavigationTest.php` (16:45) | SQLite | 22 | **22** | 0 | 0 |
 | `DB_CONNECTION=mysql … php artisan test tests/Feature/Analytics` (16:46–16:49) | MySQL | 12 | **12** | 0 | 0 |
 
@@ -347,8 +347,8 @@ Lessons, now built into `run-final.sh`:
 |---|---|---|---|---|---|---|---|
 | 0 | `tools/compliance-catalogue/check.sh` | — | 3 files | 3 identical | 0 | — | 0 | |
 | 1 | `php artisan test --parallel --processes=2` | SQLite | 1,819 | 1,679 | **1** | 139 | 1 | |
-| 2 | `DB_CONNECTION=mysql DB_DATABASE=peopleos_scratch_snapfinal4_20261027 php artisan test tests/Feature/Compliance tests/Feature/Exit tests/Feature/Payroll tests/Feature/Analytics` | MySQL, fresh | 242 | **242** | 0 | 0 | 0 | |
-| 3 | `PEOPLEOS_MYSQL_CONCURRENCY_DB=peopleos_concurrency_snapfinal4_20261027 php artisan test tests/MySql` | MySQL, fresh | 139 | **139** | 0 | **0** | 0 | |
+| 2 | `DB_CONNECTION=mysql DB_DATABASE=humiq_scratch_snapfinal4_20261027 php artisan test tests/Feature/Compliance tests/Feature/Exit tests/Feature/Payroll tests/Feature/Analytics` | MySQL, fresh | 242 | **242** | 0 | 0 | 0 | |
+| 3 | `HUMIQ_MYSQL_CONCURRENCY_DB=humiq_concurrency_snapfinal4_20261027 php artisan test tests/MySql` | MySQL, fresh | 139 | **139** | 0 | **0** | 0 | |
 | 4 | `php artisan test tests/MySql` (to show what stage 1 skips) | SQLite | 139 | 0 | 0 | 139 | 0 | |
 | 5 | `vendor/bin/pint --test` (whole repository, as CI runs it) | — | whole repository | passed | 0 | — | 0 | |
 | 6 | `composer audit --locked --no-interaction` | — | — | no advisories | 0 | — | 0 | |
@@ -393,7 +393,7 @@ below 12 px".
 | Run | Database | Result |
 |---|---|---|
 | `ExportLayoutChecksumTest`, `ExportLayoutTest`, `ProductionGateTest` after D7 option B | SQLite | 24 / 24 |
-| `peopleos:compliance:layout-checksums` on the development database (read-only) | MySQL `hcm` | 5 / 5 `intact_against_pack`, exit 0; the evidence re-run is byte-identical to the earlier capture |
+| `humiq:compliance:layout-checksums` on the development database (read-only) | MySQL `hcm` | 5 / 5 `intact_against_pack`, exit 0; the evidence re-run is byte-identical to the earlier capture |
 | `StatutoryProfileHistoryTest`, `EstablishmentStatutoryTest`, `ArchitectureTest` after C12-W | SQLite | 45 / 45 |
 | `StatutoryProfileCorrectionTest`, first run | SQLite | 8 / 10. One test expectation was wrong (the audit action is an enum). The other failure was a real gap: an approved correction let an equivalent but different change through. The guard now matches the exact approved change |
 | `StatutoryProfileCorrectionTest`, `StatutoryProfileHistoryTest` after the fix | SQLite | 21 / 21 |
@@ -414,7 +414,7 @@ below 12 px".
 
 | Check | Result | Log |
 |---|---|---|
-| D7: `peopleos:compliance:layout-checksums` on the development database | 5 / 5 `intact_against_pack`, exit 0 | `d7-dev-verification-2026-10-28.txt` |
+| D7: `humiq:compliance:layout-checksums` on the development database | 5 / 5 `intact_against_pack`, exit 0 | `d7-dev-verification-2026-10-28.txt` |
 | D7: evidence script re-run | Byte-identical to the original capture | `d7evidence-output-2026-10-28.txt` |
 | C8: `check.sh` clean, a one-byte catalogue edit, a missing research note | Exit 0 / 1 / 2; working tree unchanged | `c8-verification-2026-10-28.txt` |
 | C8: CI job | Present in the uncommitted `ci.yml`; **never run** (no commit authorised) | — |
@@ -496,8 +496,8 @@ of approved corrections of the same profile. Run in `snap-final5` stage 3.
 |---|---|---|---|---|---|---|---|
 | 0 | `tools/compliance-catalogue/check.sh` | — | 3 files | 3 identical | 0 | — | 0 |
 | 1 | `php artisan test --parallel --processes=2` | SQLite | 1,838 | 1,696 | **1** failed | 141 | 1 |
-| 2 | Compliance, Exit, Payroll, Analytics, Enterprise | fresh MySQL `peopleos_scratch_final5` | 268 | 267 | **1** error | 0 | 2 |
-| 3 | `tests/MySql` | MySQL `peopleos_concurrency_final5` | 141 | 141 | 0 | 0 | 0 |
+| 2 | Compliance, Exit, Payroll, Analytics, Enterprise | fresh MySQL `humiq_scratch_final5` | 268 | 267 | **1** error | 0 | 2 |
+| 3 | `tests/MySql` | MySQL `humiq_concurrency_final5` | 141 | 141 | 0 | 0 | 0 |
 | 4 | `tests/MySql` without a MySQL database | SQLite | 141 | 0 | 0 | 141 (by design) | 0 |
 | 5 | `vendor/bin/pint --test` | — | — | pass | — | — | 0 |
 | 6 | `composer audit --locked` | — | — | no advisories | — | — | 0 |

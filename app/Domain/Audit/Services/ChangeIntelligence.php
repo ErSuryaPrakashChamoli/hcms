@@ -10,6 +10,7 @@ use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\People\Models\Person;
 use App\Domain\People\Models\PersonAddress;
 use App\Domain\People\Models\PersonEmergencyContact;
@@ -56,7 +57,7 @@ final class ChangeIntelligence
     public function query(User $viewer, array $filters = []): Builder
     {
         if (! $viewer->hasPermission('audit.view')) {
-            throw new RuntimeException('Change history needs audit.view.');
+            throw new RuntimeException(('Change history needs '.PermissionName::phrase('audit.view').'.'));
         }
         $query = AuditEvent::query()->with('fieldChanges');
         $this->scope($query, $viewer);
@@ -106,8 +107,8 @@ final class ChangeIntelligence
             'entity' => class_basename((string) $event->entity_type).($event->entity_id ? ' #'.$event->entity_id : ''),
             'changes' => $event->fieldChanges->map(fn ($c) => [
                 'field' => $c->field,
-                'before' => $maskValues && ! $c->is_sensitive ? config('peopleos.audit.mask', '••••') : $c->before,
-                'after' => $maskValues && ! $c->is_sensitive ? config('peopleos.audit.mask', '••••') : $c->after,
+                'before' => $maskValues && ! $c->is_sensitive ? config('humiq.audit.mask', '••••') : $c->before,
+                'after' => $maskValues && ! $c->is_sensitive ? config('humiq.audit.mask', '••••') : $c->after,
                 'masked' => $c->is_sensitive || $maskValues,
             ])->values()->all(),
             'why' => $event->reason,
@@ -123,7 +124,7 @@ final class ChangeIntelligence
     /** Is the entity type a classified record (financial / statutory / highly sensitive / confidential)? */
     public function classified(string $class): bool
     {
-        $c = config('peopleos.data_classification');
+        $c = config('humiq.data_classification');
 
         return array_key_exists($class, $c['highly_sensitive'] ?? []) || in_array($class, $c['financial'] ?? [], true)
             || in_array($class, $c['statutory'] ?? [], true) || in_array($class, $c['confidential'] ?? [], true);

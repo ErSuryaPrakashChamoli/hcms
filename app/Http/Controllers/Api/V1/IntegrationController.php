@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
  * - idempotent: `Idempotency-Key` header, else the event_id;
  * - processed asynchronously.
  *
- * Lookups (scope integrations.read) return PeopleOS codes and ids for the integration's own references
+ * Lookups (scope integrations.read) return HumIQ codes and ids for the integration's own references
  * only. A system of another tenant does not exist here (404).
  */
 class IntegrationController extends Controller
@@ -30,7 +30,7 @@ class IntegrationController extends Controller
         $integration = $this->system($system);
         try {
             $result = $events->receive($integration, $request->attributes->get('api_key'), $request->getContent(), [
-                'x-peopleos-timestamp' => $request->header('X-PeopleOS-Timestamp'), 'x-peopleos-signature' => $request->header('X-PeopleOS-Signature'),
+                'x-humiq-timestamp' => $request->header('X-HumIQ-Timestamp'), 'x-humiq-signature' => $request->header('X-HumIQ-Signature'),
                 'idempotency-key' => $request->header('Idempotency-Key'), 'x-correlation-id' => $request->header('X-Correlation-Id'),
             ]);
         } catch (IntegrationRejected $e) {
@@ -63,7 +63,7 @@ class IntegrationController extends Controller
         $alias = $entities->aliasFor($entity);
         $codeColumn = LinkableEntities::TYPES[$alias][1];
 
-        return response()->json(['data' => ['entity_type' => $alias, 'peopleos_id' => $entity->getKey(), 'peopleos_code' => $codeColumn ? $entity->getAttribute($codeColumn) : null]]);
+        return response()->json(['data' => ['entity_type' => $alias, 'humiq_id' => $entity->getKey(), 'humiq_code' => $codeColumn ? $entity->getAttribute($codeColumn) : null]]);
     }
 
     private function system(string $code): IntegrationSystem

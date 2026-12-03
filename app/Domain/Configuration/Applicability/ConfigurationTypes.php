@@ -6,7 +6,7 @@ use App\Domain\Configuration\Exceptions\ConfigurationException;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The registry of configuration types that take part in the applicability framework: config('peopleos.configuration_types'),
+ * The registry of configuration types that take part in the applicability framework: config('humiq.configuration_types'),
  * key => spec. Registering a type is all it takes for the shared services (applicability, overrides, cloning, dependency
  * and usage checks, the screens' selector, column, filter and actions) to work for it.
  */
@@ -18,8 +18,8 @@ final class ConfigurationTypes
     /** @return array<string, ConfigurationType> */
     public function all(): array
     {
-        foreach (array_keys((array) config('peopleos.configuration_types', [])) as $key) {
-            $this->types[$key] ??= ConfigurationType::fromConfig($key, (array) config('peopleos.configuration_types')[$key]);
+        foreach (array_keys((array) config('humiq.configuration_types', [])) as $key) {
+            $this->types[$key] ??= ConfigurationType::fromConfig($key, (array) config('humiq.configuration_types')[$key]);
         }
 
         return $this->types;
@@ -27,7 +27,7 @@ final class ConfigurationTypes
 
     public function has(string $key): bool
     {
-        return array_key_exists($key, (array) config('peopleos.configuration_types', []));
+        return array_key_exists($key, (array) config('humiq.configuration_types', []));
     }
 
     public function for(string $key): ConfigurationType

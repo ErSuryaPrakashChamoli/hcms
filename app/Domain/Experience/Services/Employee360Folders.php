@@ -198,7 +198,7 @@ final class Employee360Folders
         return $viewer->hasPermission('letter.view') || $viewer->hasPermission('letter.issue') || $viewer->hasPermission('letter.manage');
     }
 
-    /** HR files a letter made outside PeopleOS (a signed offer letter, an old appointment letter) against its letter type. */
+    /** HR files a letter made outside HumIQ (a signed offer letter, an old appointment letter) against its letter type. */
     public function uploadsLetters(User $viewer, Employee $employee): bool
     {
         return $viewer->hasPermission('document.upload') && $this->maySeeLetters($viewer, $employee);
@@ -207,7 +207,7 @@ final class Employee360Folders
     /** @return array<string, string> letter type code => its name as a letter ("Offer letter", "Salary certificate") */
     public function letterTypes(): array
     {
-        return array_map(fn (string $label) => self::letterName($label), (array) config('peopleos.letters.types', []));
+        return array_map(fn (string $label) => self::letterName($label), (array) config('humiq.letters.types', []));
     }
 
     /** "Offer" → "Offer letter"; a name that already says what it is ("Salary certificate", "PIP letter") stays as it is. */
@@ -255,14 +255,14 @@ final class Employee360Folders
             ->when(! $staff, fn ($q) => $q->where('status', 'issued'))
             ->latest('id')->get()
             ->filter(fn (Letter $l) => $viewer->can('view', $l))->values();
-        // Files on the letter types' document types that no letter of PeopleOS made: the uploaded ones.
+        // Files on the letter types' document types that no letter of HumIQ made: the uploaded ones.
         $issuedDocuments = Letter::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employee->getKey())->whereNotNull('document_id')->pluck('document_id')->all();
         $uploaded = EmployeeDocument::query()->withoutGlobalScope(AccessScope::class)->with('type')
             ->where('employee_id', $employee->getKey())->where('status', '!=', 'archived')->whereNotIn('id', $issuedDocuments)
             ->whereHas('type', fn ($q) => $q->where('code', 'like', 'LETTER_%'))
             ->latest('id')->get()
             ->filter(fn (EmployeeDocument $d) => str_starts_with((string) $d->type?->code, 'LETTER_') && $viewer->can('view', $d))->values();
-        $statuses = (array) config('peopleos.letters.statuses', []);
+        $statuses = (array) config('humiq.letters.statuses', []);
         // A letter or template of no type is a custom one.
         $typeOf = fn (Letter|LetterTemplate $item) => filled($item->type) ? (string) $item->type : 'custom';
         $uploadTypeOf = fn (EmployeeDocument $d) => strtolower(substr((string) $d->type?->code, strlen('LETTER_')));

@@ -1,8 +1,8 @@
 {
-  "name": "peopleos-handbook-tools",
+  "name": "humiq-handbook-tools",
   "private": true,
   "type": "module",
-  "description": "Builds the PeopleOS Customer Handbook (HTML + PDF) from docs/customer-guide and captures documentation screenshots.",
+  "description": "Builds the HumIQ Customer Handbook (HTML + PDF) from docs/customer-guide and captures documentation screenshots.",
   "scripts": {
     "build": "node build.mjs",
     "build:html": "node build.mjs --no-pdf"

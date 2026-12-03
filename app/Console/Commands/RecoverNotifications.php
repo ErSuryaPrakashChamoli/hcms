@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 /** SaaS.8: deliveries stuck in `sending` (worker lost) or left `queued` (job lost), per tenant; suspended tenants wait. */
 class RecoverNotifications extends Command
 {
-    protected $signature = 'peopleos:notifications:recover {--tenant=}';
+    protected $signature = 'humiq:notifications:recover {--tenant=}';
 
     protected $description = 'Mark deliveries stuck in sending as failed (outcome unknown) and dispatch again deliveries whose job was lost';
 

@@ -1,6 +1,6 @@
 # Birthdays — celebrated birthday, wishes, day notices and the monthly list
 
-For: engineers changing how PeopleOS handles birthdays. Extends the person record of Phase 3 (`phase-3-employee-core.md`). Built 2026-10-23.
+For: engineers changing how HumIQ handles birthdays. Extends the person record of Phase 3 (`phase-3-employee-core.md`). Built 2026-10-23.
 
 ## What a client can do
 
@@ -21,7 +21,7 @@ For: engineers changing how PeopleOS handles birthdays. Extends the person recor
 | `People\Models\Person` | `birthday_month`, `birthday_day`, `birthday_shared`; `birthday_key` (month × 100 + day) derived on save from the celebrated birthday, else the date of birth. Invalid days (31 April) are refused; a month without a day clears both. `birthday_key` is kept out of the audit trail (derived). |
 | `People\Models\BirthdayWish` | One wish per sender, recipient and year (unique). Audited without the message (the sender's own words). Access-scoped by the recipient. |
 | `People\Services\Birthdays` | Who is celebrated (`on`, `inMonth`, `upcoming`, `countOn`), who may see whom (`query`), `wish`, `wishesFor`, `sendDayNotices`, `sendMonthlyList`, `digestMonthDue`, settings (`celebration.birthdays.*`). |
-| `peopleos:birthdays:send` (`BirthdayNotices`) | Hourly. Each tenant is handled once its own clock (tenant timezone) passes 06:00; `scheduler_claims` keys `birthdays.day` (per date) and `birthdays.month` (per month) make it once. `--force` resends. |
+| `humiq:birthdays:send` (`BirthdayNotices`) | Hourly. Each tenant is handled once its own clock (tenant timezone) passes 06:00; `scheduler_claims` keys `birthdays.day` (per date) and `birthdays.month` (per month) make it once. `--force` resends. |
 | Filament | `Pages\Birthdays` (+ `resources/views/filament/pages/birthdays*`), `Support\BirthdayActions::wish` (page and Home), Home side card `home/birthdays.blade.php` (`HomeComposer::birthdays`), `EmployeeForm::birthdayFields`, Employee 360 *Birthday* entry. |
 
 ## Rules
@@ -45,7 +45,7 @@ For: engineers changing how PeopleOS handles birthdays. Extends the person recor
 
 ## Permissions
 
-`celebration.view` (Employee, Manager, HR Executive, HR Manager, Account Owner) and `celebration.manage` (Tenant HR Admin, HR Manager, Account Owner; Tenant Super Admin through `*`). Run `php artisan peopleos:sync-permissions` after deploying, so existing tenants' system roles get them.
+`celebration.view` (Employee, Manager, HR Executive, HR Manager, Account Owner) and `celebration.manage` (Tenant HR Admin, HR Manager, Account Owner; Tenant Super Admin through `*`). Run `php artisan humiq:sync-permissions` after deploying, so existing tenants' system roles get them.
 
 ## Not done
 

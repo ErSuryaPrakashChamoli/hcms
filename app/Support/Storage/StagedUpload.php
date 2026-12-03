@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Production readiness closure: form uploads are staged on a configurable disk
- * (PEOPLEOS_STAGING_DISK), shared object storage when more than one node serves the panel, before the
+ * (HUMIQ_STAGING_DISK), shared object storage when more than one node serves the panel, before the
  * owning domain stores them. Nothing assumes the staging disk is local.
  */
 final class StagedUpload
@@ -18,7 +18,7 @@ final class StagedUpload
 
     public static function disk(): string
     {
-        return (string) config('peopleos.storage.staging_disk', 'local');
+        return (string) config('humiq.storage.staging_disk', 'local');
     }
 
     public static function storage(): Filesystem
@@ -35,7 +35,7 @@ final class StagedUpload
     {
         self::assertStaged($path);
         $disk = self::storage();
-        $tmp = tempnam(sys_get_temp_dir(), 'peopleos-upload-');
+        $tmp = tempnam(sys_get_temp_dir(), 'humiq-upload-');
         $in = $disk->readStream($path) ?: throw new \RuntimeException('The uploaded file is no longer available.');
         $out = fopen($tmp, 'wb');
         stream_copy_to_stream($in, $out);

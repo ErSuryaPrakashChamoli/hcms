@@ -82,11 +82,11 @@ describe('the scheduled processor', function () {
 
     it('runs as one tenant-bound, unique job per tenant from the scheduler command', function () {
         Queue::fake();
-        $this->artisan('peopleos:service-desk:process', ['--queue' => true])->assertSuccessful();
+        $this->artisan('humiq:service-desk:process', ['--queue' => true])->assertSuccessful();
         Queue::assertPushed(ProcessServiceDesk::class, fn (ProcessServiceDesk $job) => $job->tenantId() === $this->tenant->id);
         $job = new ProcessServiceDesk;
         expect($job)->toBeInstanceOf(TenantAwareJob::class)->and($job->middleware()[0])->toBeInstanceOf(BindTenantContext::class)
             ->and($job->uniqueId())->toBe('service-desk-process-'.$this->tenant->id);
-        $this->artisan('peopleos:servicedesk:tick')->assertSuccessful();
+        $this->artisan('humiq:servicedesk:tick')->assertSuccessful();
     });
 });

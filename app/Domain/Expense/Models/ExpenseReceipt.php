@@ -72,7 +72,7 @@ class ExpenseReceipt extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'attachments', 'attachment_hashes'];
+        return [...config('humiq.audit.ignored_attributes', []), 'attachments', 'attachment_hashes'];
     }
 
     public function employee(): BelongsTo

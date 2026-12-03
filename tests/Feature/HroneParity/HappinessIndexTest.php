@@ -13,6 +13,7 @@ use App\Domain\Engagement\Services\ConfidentialIdentities;
 use App\Domain\Engagement\Services\MoodAnalytics;
 use App\Domain\Engagement\Services\MoodCheckIns;
 use App\Domain\Engagement\Services\MoodDefaults;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Department;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Filament\Pages\HappinessIndex;
@@ -43,7 +44,7 @@ function hp9fOn(array $settings = []): void
 
 beforeEach(function () {
     $this->travelTo('2026-10-30 06:00:00'); // a Friday (ISO week 44)
-    config(['peopleos.engagement.analytics_min_group' => 3, 'peopleos.engagement.text_min_group' => 4]);
+    config(['humiq.engagement.analytics_min_group' => 3, 'humiq.engagement.text_min_group' => 4]);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->moods = app(MoodCheckIns::class);
@@ -91,7 +92,7 @@ it('asks once per period from the weekday, and keeps anonymous check-ins apart f
         ->and($this->moods->prompt($asha->user))->toBeNull()
         ->and(fn () => $this->moods->checkIn($ravi->user, 6))->toThrow(EngagementRuleViolation::class, '1 to 5')
         ->and(fn () => $this->moods->checkIn($ravi->user, 3, [999999]))->toThrow(EngagementRuleViolation::class, 'not one of the reasons')
-        ->and(fn () => $this->moods->checkIn(tenantUser($this->tenant, ['engagement.participate']), 3))->toThrow(EngagementRuleViolation::class, 'engagement.mood');
+        ->and(fn () => $this->moods->checkIn(tenantUser($this->tenant, ['engagement.participate']), 3))->toThrow(EngagementRuleViolation::class, PermissionName::of('engagement.mood'));
 
     $checkIn = MoodCheckIn::query()->sole();
     expect($checkIn->employee_id)->toBeNull()->and($checkIn->checked_in_on)->toBeNull()->and($checkIn->privacy)->toBe('anonymous')

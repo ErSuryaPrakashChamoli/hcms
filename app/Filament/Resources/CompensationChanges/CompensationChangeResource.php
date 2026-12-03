@@ -72,14 +72,14 @@ class CompensationChangeResource extends Resource
                     ->color(fn (string $state) => match ($state) {
                         'effective' => 'success', 'scheduled', 'approved' => 'info', 'rejected', 'cancelled' => 'danger', default => 'warning'
                     }),
-                TextColumn::make('change_type')->label('Type')->formatStateUsing(fn (string $state) => config("peopleos.compensation.change_types.{$state}", $state)),
-                TextColumn::make('source')->formatStateUsing(fn (string $state) => config("peopleos.compensation.sources.{$state}", $state))->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('change_type')->label('Type')->formatStateUsing(fn (string $state) => config("humiq.compensation.change_types.{$state}", $state)),
+                TextColumn::make('source')->formatStateUsing(fn (string $state) => config("humiq.compensation.sources.{$state}", $state))->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('effective_from')->label('Effective')->date()->sortable(),
                 TextColumn::make('previous_ctc_annual')->label('From CTC')->numeric(2)->placeholder('—'),
                 TextColumn::make('ctc_annual')->label('Proposed CTC')->numeric(2)->description(fn (CompensationChange $record) => $record->currency),
                 TextColumn::make('increase')->label('Annual increase')->state(fn (CompensationChange $record) => $record->previous_ctc_annual === null ? null : $record->annualIncrease())->numeric(2)->placeholder('—'),
-                TextColumn::make('proposer.name')->label('Proposed by')->toggleable(),
-                TextColumn::make('approver.name')->label('Approved by')->placeholder('—')->toggleable(),
+                TextColumn::make('proposer.name')->label('Proposed by')->wrap()->toggleable(),
+                TextColumn::make('approver.name')->label('Approved by')->placeholder('—')->wrap()->toggleable(),
                 TextColumn::make('reference')->limit(10)->tooltip(fn (CompensationChange $record) => $record->reference)->toggleable(isToggledHiddenByDefault: true),
                 // HROne parity PO-2 (§25.2.3 #1): request date and the tax regime of the employee's declaration this financial year.
                 TextColumn::make('created_at')->label('Request date')->date()->sortable()->toggleable(),
@@ -88,14 +88,14 @@ class CompensationChangeResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('status')->options(CompensationChange::STATUSES),
-                SelectFilter::make('change_type')->label('Type')->options(config('peopleos.compensation.change_types')),
+                SelectFilter::make('change_type')->label('Type')->options(config('humiq.compensation.change_types')),
                 // HROne parity PO-1: HROne's "Salary Revision (On) month" and the WO-2 employee filters.
                 PayrollRegisters::revisionMonth(),
                 ...PayrollRegisters::filters('compensation.view'),
                 // HROne parity PO-2 (§25.2.3 #1, same filters as §25.2.1 #2): request status, source, tax regime, request date.
                 SelectFilter::make('request_status')->label('Request status')->options(self::REQUEST_STATUSES)
                     ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) && isset(self::REQUEST_GROUPS[$data['value']]) ? $query->whereIn('status', self::REQUEST_GROUPS[$data['value']]) : $query),
-                SelectFilter::make('source')->label('Source')->multiple()->options((array) config('peopleos.compensation.sources', [])),
+                SelectFilter::make('source')->label('Source')->multiple()->options((array) config('humiq.compensation.sources', [])),
                 SelectFilter::make('tax_regime')->label('Tax regime (declaration of this financial year)')->multiple()->options(DeclaredRegimes::options())
                     ->query(fn (Builder $query, array $data) => app(DeclaredRegimes::class)->whereRegime($query, $query->getModel()->qualifyColumn('employee_id'), array_values((array) ($data['values'] ?? [])))),
                 EmployeeFilters::dateRange('requested', 'Request date', 'created_at'),

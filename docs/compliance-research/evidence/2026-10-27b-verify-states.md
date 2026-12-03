@@ -119,7 +119,7 @@ Items not re-read keep their old label, and the old "Primary" there should be re
   - Change the MZ SS matrix cell from "LRR" to "FINAL 30-07-2026, commencement on an appointed date (not found)".
   - Until the appointed date, neither the 2023 nor the 2026 rules are shown to be in force, so the old Act-era rules
     continue in practice.
-  - Do not switch PeopleOS to Form XXI or XXII until commencement is confirmed.
+  - Do not switch HumIQ to Form XXI or XXII until commencement is confirmed.
 - **Unresolved:** the appointed-date notification. The Mizoram e-gazette is behind a login.
 
 #### P1-2b Industrial Relations
@@ -316,7 +316,7 @@ Items not re-read keep their old label, and the old "Primary" there should be re
   - Proviso: "in case of filing of annual return under the Occupational Safety, Health and Working Conditions Code, 2020,
     there is no need to file separate annual return under any other labour codes."
 - **Conclusion:**
-  - PeopleOS should show the UK CoW return as "form not yet prescribed (UK OSH rules draft)".
+  - HumIQ should show the UK CoW return as "form not yet prescribed (UK OSH rules draft)".
   - Do not generate a form until the UK OSH rules are final.
 - **Unresolved:** whether the old MW and PW return duties continue for Uttarakhand meanwhile. r.55 repeals the old wage
   rules with savings, so this needs legal review.

@@ -57,7 +57,7 @@ class TicketCategoryResource extends Resource
                 TextInput::make('sort_order')->numeric()->default(0),
                 Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
                 // HROne setup parity HD-A.
-                Select::make('purpose')->options(fn () => config('peopleos.servicedesk.category_purposes'))->default('general')->required()
+                Select::make('purpose')->options(fn () => config('humiq.servicedesk.category_purposes'))->default('general')->required()
                     ->helperText('Travel or accommodation booking desks and asset requests find their category by it.'),
                 Textarea::make('description')->rows(2)->columnSpanFull(),
             ]),
@@ -93,7 +93,7 @@ class TicketCategoryResource extends Resource
                 TextColumn::make('defaultAssignee.name')->label('Default agent')->placeholder('—'),
                 TextColumn::make('assigneeRole.name')->label('Role')->placeholder('—'),
                 TextColumn::make('workflow_key')->label('Workflow')->placeholder('—'),
-                TextColumn::make('purpose')->formatStateUsing(fn (?string $state) => config("peopleos.servicedesk.category_purposes.{$state}", $state))->toggleable(),
+                TextColumn::make('purpose')->formatStateUsing(fn (?string $state) => config("humiq.servicedesk.category_purposes.{$state}", $state))->toggleable(),
                 TextColumn::make('services.name')->label('Sub-categories (services)')->badge()->color('gray')->limitList(3)->expandableLimitedList()->placeholder('—')->toggleable(),
                 IconColumn::make('rca_required')->label('RCA')->boolean()->toggleable(),
                 IconColumn::make('feedback_enabled')->label('Feedback')->boolean()->toggleable(),

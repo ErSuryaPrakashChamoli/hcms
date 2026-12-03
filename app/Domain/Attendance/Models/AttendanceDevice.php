@@ -32,7 +32,7 @@ class AttendanceDevice extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'last_seen_at'];
+        return [...config('humiq.audit.ignored_attributes', []), 'last_seen_at'];
     }
 
     public function location(): BelongsTo

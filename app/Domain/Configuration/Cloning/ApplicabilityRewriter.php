@@ -272,14 +272,14 @@ final class ApplicabilityRewriter
                 continue;
             }
             $missing++;
-            $label = (string) (config("peopleos.rules.fields.{$field}.label") ?? $field);
+            $label = (string) (config("humiq.rules.fields.{$field}.label") ?? $field);
             $result['unresolved'][] = ['field' => $field, 'source_id' => (int) $value, 'name' => $this->units->name($field, $value)];
             $result['blockers'][] = Conflict::blocker('unmapped_unit', "{$label} \"{$this->units->name($field, $value)}\" in the rule \"{$ruleName}\" belongs to another company. Choose this company's {$label} or remove it (Applicability).", $companyId);
         }
         $kept = array_values(array_unique($kept));
         if ($kept === []) {
             if ($missing === 0 && $dropped > 0) {
-                $label = strtolower((string) (config("peopleos.rules.fields.{$field}.label") ?? $field));
+                $label = strtolower((string) (config("humiq.rules.fields.{$field}.label") ?? $field));
                 $result['notes'][] = "The {$label} condition of the rule \"{$ruleName}\" was removed, so the rule reaches every {$label} of this company.";
             }
 

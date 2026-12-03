@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /*
  | Phase 6.5 — controlled parallel payroll cycle (§22–23): reference values supplied by the business
- | (its current payroll / portal expectations) compared with PeopleOS at employee × component and
+ | (its current payroll / portal expectations) compared with HumIQ at employee × component and
  | statutory return-total level. Every difference needs a reason, a resolution and a reviewer.
  */
 return new class extends Migration
@@ -42,7 +42,7 @@ return new class extends Migration
             $table->string('employee_code', 64)->nullable();
             $table->string('scope', 32)->nullable();
             $table->string('component', 64);
-            $table->decimal('peopleos_value', 16, 2)->nullable();
+            $table->decimal('humiq_value', 16, 2)->nullable();
             $table->decimal('reference_value', 16, 2)->nullable();
             $table->decimal('difference', 16, 2)->nullable();
             $table->string('status', 20);

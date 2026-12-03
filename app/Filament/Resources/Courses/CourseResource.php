@@ -58,8 +58,8 @@ class CourseResource extends Resource
             Section::make('Course')->columns(3)->schema([
                 TextInput::make('title')->required()->maxLength(255)->columnSpan(2),
                 TextInput::make('code')->required()->maxLength(32)->alphaDash()->disabled(fn (string $operation) => $operation === 'edit')->dehydrated(),
-                Select::make('type')->options(config('peopleos.learning.course_types'))->default('elearning')->required(),
-                Select::make('category')->options(config('peopleos.learning.categories'))->default('other')->required(),
+                Select::make('type')->options(config('humiq.learning.course_types'))->default('elearning')->required(),
+                Select::make('category')->options(config('humiq.learning.categories'))->default('other')->required(),
                 TextInput::make('duration_minutes')->numeric()->minValue(0)->suffix('min'),
                 TextInput::make('content_url')->url()->maxLength(255)->columnSpan(2)->placeholder('External LMS / video link'),
                 Select::make('owner_id')->label('Owner')->searchable()->placeholder('—')->options(fn () => LearningActions::peopleOptions()),
@@ -67,9 +67,9 @@ class CourseResource extends Resource
             ]),
             Section::make('Catalogue')->columns(4)->schema([
                 TextInput::make('topic')->maxLength(64),
-                Select::make('difficulty')->options(config('peopleos.learning.difficulties')),
-                Select::make('delivery_mode')->options(config('peopleos.learning.delivery_modes')),
-                Select::make('language')->options(config('peopleos.learning.languages')),
+                Select::make('difficulty')->options(config('humiq.learning.difficulties')),
+                Select::make('delivery_mode')->options(config('humiq.learning.delivery_modes')),
+                Select::make('language')->options(config('humiq.learning.languages')),
                 Select::make('learning_provider_id')->label('Provider')->options(fn () => LearningProvider::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all()),
                 Select::make('learning_instructor_id')->label('Instructor')->options(fn () => LearningInstructor::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all()),
                 TextInput::make('cost')->numeric()->minValue(0)->visible(fn () => auth()->user()->can('learning.costs')),
@@ -105,20 +105,20 @@ class CourseResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('title')->searchable()->sortable()->description(fn (Course $record) => $record->code),
-                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.learning.course_types.{$state}", $state)),
-                TextColumn::make('category')->badge()->color('info')->formatStateUsing(fn (string $state) => config("peopleos.learning.categories.{$state}", $state)),
+                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.learning.course_types.{$state}", $state)),
+                TextColumn::make('category')->badge()->color('info')->formatStateUsing(fn (string $state) => config("humiq.learning.categories.{$state}", $state)),
                 TextColumn::make('duration_minutes')->label('Duration')->suffix(' min')->placeholder('—'),
                 IconColumn::make('is_mandatory')->label('Mandatory')->boolean(),
                 TextColumn::make('validity_months')->label('Valid')->suffix(' mo')->placeholder('—'),
                 TextColumn::make('modules_count')->counts('modules')->label('Modules'),
                 TextColumn::make('enrolments_count')->counts('enrolments')->label('Enrolled'),
                 TextColumn::make('currentVersion.version')->label('Version')->prefix('v')->placeholder('—'),
-                TextColumn::make('delivery_mode')->label('Mode')->badge()->color('gray')->placeholder('—')->formatStateUsing(fn (?string $state) => config("peopleos.learning.delivery_modes.{$state}", $state))->toggleable(),
+                TextColumn::make('delivery_mode')->label('Mode')->badge()->color('gray')->placeholder('—')->formatStateUsing(fn (?string $state) => config("humiq.learning.delivery_modes.{$state}", $state))->toggleable(),
                 TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => Course::STATUSES[$state] ?? $state)->color(fn (string $state) => match ($state) {
                     'published', 'active' => 'success', 'pending_approval', 'approved', 'scheduled' => 'warning', 'retired', 'archived' => 'gray', default => 'info'
                 }),
             ])
-            ->filters([SelectFilter::make('category')->options(config('peopleos.learning.categories')), SelectFilter::make('status')->options(Course::STATUSES)])
+            ->filters([SelectFilter::make('category')->options(config('humiq.learning.categories')), SelectFilter::make('status')->options(Course::STATUSES)])
             ->recordActions([EditAction::make()->visible(fn (Course $record) => auth()->user()->can('learning.manage') && $record->status !== 'archived'), ...CourseLifecycleActions::all()]);
     }
 

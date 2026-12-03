@@ -1,7 +1,7 @@
 {{--
     The site's wordmark. With a logo in Site and brand: the logo picture (a second picture for dark backgrounds is used
-    on the ink hero and in the footer), optionally followed by the site name. Without one: the PeopleOS monogram and the
-    site name in the display serif, the last two letters accented when the name ends in "OS".
+    on the ink hero and in the footer), optionally followed by the site name. Without one: the HumIQ monogram and the
+    site name in the display serif, the last two letters accented when the name ends in "IQ".
     $onDark (optional): the wordmark sits on a dark background (footer).
 --}}
 @php
@@ -24,8 +24,8 @@
         </svg>
     @endif
     @if ($showName)
-        @if (str_ends_with($name, 'OS') && mb_strlen($name) > 2)
-            <span class="ps-brand-word">{{ mb_substr($name, 0, -2) }}<span>OS</span></span>
+        @if (str_ends_with($name, 'IQ') && mb_strlen($name) > 2)
+            <span class="ps-brand-word">{{ mb_substr($name, 0, -2) }}<span>IQ</span></span>
         @else
             <span class="ps-brand-word">{{ $name }}</span>
         @endif

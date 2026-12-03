@@ -12,8 +12,7 @@ use App\Filament\Resources\Departments\Pages\CreateDepartment;
 use App\Filament\Resources\Departments\Pages\EditDepartment;
 use App\Filament\Resources\LeaveRequests\LeaveRequestResource;
 use App\Filament\Resources\LeaveRequests\Pages\ListLeaveRequests;
-use App\Filament\Support\Forms\PeopleDatePicker;
-use App\Filament\Support\PeopleOsText;
+use App\Filament\Support\HumIqText;
 use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
@@ -22,7 +21,7 @@ require_once __DIR__.'/../Leave/LeaveTestHelpers.php';
 require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 
 /*
-| UX.15 closure P1-01: every module page is composed from the PeopleOS experience layer. Lists open with what
+| UX.15 closure P1-01: every module page is composed from the HumIQ experience layer. Lists open with what
 | the viewer can see and what matters (a narrowing-only lens); people in tables are person chips; record forms
 | end in a review; details name the record. Counts come from each table's own query, so the context can never
 | show more than the table may.
@@ -43,7 +42,7 @@ beforeEach(function () {
     ]);
 });
 
-it('opens every resource list with the PeopleOS context, no "List" breadcrumb and bounded page sizes', function () {
+it('opens every resource list with the HumIQ context, no "List" breadcrumb and bounded page sizes', function () {
     $this->actingAs(tenantUser($this->tenant, ['*']));
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     $rendered = 0;
@@ -54,7 +53,7 @@ it('opens every resource list with the PeopleOS context, no "List" breadcrumb an
         $html = $this->get($resource::getUrl('index'))->assertOk()->getContent();
         expect($html)->toMatch('/you can see[ .·]/u', $resource)
             ->and($html)->not->toContain('fi-breadcrumbs')
-            ->and($html)->toContain(e(PeopleOsText::sentence((string) $resource::getTitleCasePluralModelLabel())));
+            ->and($html)->toContain(e(HumIqText::sentence((string) $resource::getTitleCasePluralModelLabel())));
         $rendered++;
     }
     expect($rendered)->toBeGreaterThan(130);
@@ -125,27 +124,16 @@ it('words empty and filtered lists honestly', function () {
         ->and($page->getTable()->getPaginationPageOptions())->toBe([10, 25, 50, 100]);
 });
 
-it('renders date pickers without an interactive control nested in another, keeping their guards', function () {
+it('renders date pickers without an interactive control nested in another', function () {
     $this->actingAs(tenantUser($this->tenant, ['*']));
     $department = Department::query()->create(['company_id' => Company::query()->first()?->id ?? Company::factory()->create()->id, 'name' => 'Engineering', 'code' => 'ENG', 'status' => 'active', 'effective_from' => '2024-04-01']);
 
-    // The department form uses Filament's JavaScript picker: the labelled input is the only focus stop.
+    // The department form uses Filament's JavaScript picker: since 5.12 its trigger is the labelled input itself (one
+    // focus stop, never a button around it), so HumIQ no longer rewrites the markup.
     $html = $this->get(DepartmentResource::getUrl('edit', ['record' => $department]))->assertOk()->getContent();
-    expect(substr_count($html, 'fi-fo-date-time-picker-trigger'))->toBe(2)
-        ->and($html)->toMatch('/<div\s+x-ref="button"/')
-        ->and($html)->not->toMatch('/<button\s+x-ref="button"/')
-        ->and($html)->toContain('class="fi-fo-date-time-picker-display-text-input"');
-
-    // A read-only or disabled picker still ignores pointer and keyboard input; anything unrecognised is left alone.
-    $readOnly = "<button\n x-ref=\"button\"\n x-on:click=\"togglePanelVisibility()\"\n x-on:keydown.delete.prevent.stop=\"if (! \$el.disabled) clearState()\"\n aria-label=\"Pick\"\n type=\"button\"\n tabindex=\"-1\"\n  disabled  class=\"fi-fo-date-time-picker-trigger\">\n<input readonly id=\"d\" /></button><div x-ref=\"panel\"><button type=\"button\">Next</button></div>";
-    $repaired = PeopleDatePicker::repairTrigger($readOnly);
-    expect($repaired)->toStartWith('<div')
-        ->toContain("x-on:click=\"if (! \$el.hasAttribute('data-disabled')) togglePanelVisibility()\"")
-        ->toContain("if (! \$el.hasAttribute('data-disabled')) clearState()")
-        ->toContain(' data-disabled ')->toContain('<input readonly id="d" /></div>')
-        ->toContain('<button type="button">Next</button>')
-        ->not->toContain('tabindex="-1"')->not->toContain('aria-label="Pick"')
-        ->and(PeopleDatePicker::repairTrigger('<button type="button">Other</button>'))->toBe('<button type="button">Other</button>');
+    expect(preg_match_all('/<input[^>]*fi-fo-date-time-picker-trigger[^>]*>/s', $html))->toBe(2)
+        ->and($html)->not->toMatch('/<button[^>]*x-ref="button"/')
+        ->and($html)->toContain('fi-fo-date-time-picker-display-text-input');
 });
 
 it('leads record pages with decisive actions and keeps destructive ones behind More, still mountable by name', function () {

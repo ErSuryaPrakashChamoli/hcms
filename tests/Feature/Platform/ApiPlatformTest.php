@@ -108,6 +108,6 @@ it('has unique route names (route:cache works) and an OpenAPI description that m
         ->and($spec['openapi'])->toBe('3.1.0')
         ->and(collect($spec['paths'])->keys()->filter(fn ($p) => ! str_starts_with($p, '/api/'))->all())->toBe([]);
     // The committed file is the generated one.
-    $this->artisan('peopleos:openapi', ['--check' => true])->assertSuccessful();
+    $this->artisan('humiq:openapi', ['--check' => true])->assertSuccessful();
     expect(file_exists(base_path(GenerateOpenApi::PATH)))->toBeTrue();
 });

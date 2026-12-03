@@ -7,7 +7,7 @@ use Illuminate\Support\Str;
 
 /**
  * Data import DI-1 (decision D5): what the organisation calls its own dimension (Setup → Core HR, setting
- * organisation.dimension_label: "Vertical", "Practice", "Programme" …). Blank keeps PeopleOS's word, "Dimension".
+ * organisation.dimension_label: "Vertical", "Practice", "Programme" …). Blank keeps HumIQ's word, "Dimension".
  */
 final class DimensionLabel
 {

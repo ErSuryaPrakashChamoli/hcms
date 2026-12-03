@@ -75,7 +75,7 @@ it('schedules approved changes with a future effective date and publishes them w
         ->and($this->changes->publishDue())->toBe(0);
 
     $this->travel(4)->days();
-    $this->artisan('peopleos:configuration:publish-due')->assertSuccessful();
+    $this->artisan('humiq:configuration:publish-due')->assertSuccessful();
 
     expect($change->fresh()->status)->toBe(ChangeStatus::Published)
         ->and($company->fresh()->name)->toBe('Acme 2027');

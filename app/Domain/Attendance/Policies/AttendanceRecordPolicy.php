@@ -42,7 +42,7 @@ class AttendanceRecordPolicy
 
     /**
      * HROne parity TX-2: the narrower time-office rights, each on records in scope. The narrower key is also granted by
-     * attendance.manage (peopleos.permission_splits), so everyone who could do this before still can.
+     * attendance.manage (humiq.permission_splits), so everyone who could do this before still can.
      */
     public function roster(User $user, Model $model): bool
     {

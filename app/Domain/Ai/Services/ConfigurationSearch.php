@@ -16,7 +16,7 @@ final class ConfigurationSearch
             return [];
         }
         $results = [];
-        foreach (config('peopleos.ai.config_search', []) as $entry) {
+        foreach (config('humiq.ai.config_search', []) as $entry) {
             $haystack = strtolower($entry['keywords'].' '.$entry['label']);
             $score = 0;
             foreach ($words as $word) {
@@ -61,7 +61,7 @@ final class ConfigurationSearch
             return [];
         }
 
-        return array_values(array_filter(array_keys(config('peopleos.settings', [])),
+        return array_values(array_filter(array_keys(config('humiq.settings', [])),
             fn (string $key) => collect($words)->contains(fn (string $w) => str_contains(str_replace(['.', '_'], ' ', $key), $w))));
     }
 

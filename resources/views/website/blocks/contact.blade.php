@@ -87,9 +87,9 @@
                         @if ($phoneMode === 'verify')
                             <input type="hidden" name="phone_verification" value="" data-ps-token>
                             <div class="ps-otp" data-ps-otp hidden>
-                                <label for="enq-code">Enter the {{ (int) config('peopleos.sms.otp_length', 6) }}-digit code sent to <b data-ps-masked></b></label>
+                                <label for="enq-code">Enter the {{ (int) config('humiq.sms.otp_length', 6) }}-digit code sent to <b data-ps-masked></b></label>
                                 <div class="ps-phone-row">
-                                    <input id="enq-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]*" placeholder="••••••" data-ps-code data-length="{{ (int) config('peopleos.sms.otp_length', 6) }}">
+                                    <input id="enq-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]*" placeholder="••••••" data-ps-code data-length="{{ (int) config('humiq.sms.otp_length', 6) }}">
                                     <button type="button" class="ps-btn ps-btn-primary ps-btn-sm" data-ps-verify>Verify</button>
                                 </div>
                                 <p class="ps-otp-meta"><button type="button" class="ps-textbtn" data-ps-resend disabled>Resend code</button> <span data-ps-timer></span> · <button type="button" class="ps-textbtn" data-ps-change>Change number</button></p>

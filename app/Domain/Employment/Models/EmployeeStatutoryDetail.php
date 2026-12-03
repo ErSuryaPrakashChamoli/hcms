@@ -89,7 +89,7 @@ class EmployeeStatutoryDetail extends Model
     /** HROne parity WO-3: the lookup hashes are derived values, never audited. */
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'pan_hash', 'aadhaar_hash'];
+        return [...config('humiq.audit.ignored_attributes', []), 'pan_hash', 'aadhaar_hash'];
     }
 
     /** HROne parity WO-3: the normalised form identifiers are compared in (upper case, no spaces, dots or dashes). */

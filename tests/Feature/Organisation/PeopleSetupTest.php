@@ -14,9 +14,9 @@ beforeEach(function () {
 });
 
 it('seeds the starting people-setup records for a new tenant', function () {
-    expect(EmploymentType::query()->pluck('code')->all())->toEqualCanonicalizing(array_column(config('peopleos.organisation.defaults.employment_types'), 'code'))
-        ->and(EmployeeCategory::query()->count())->toBe(count(config('peopleos.organisation.defaults.employee_categories')))
-        ->and(WorkMode::query()->count())->toBe(count(config('peopleos.organisation.defaults.work_modes')))
+    expect(EmploymentType::query()->pluck('code')->all())->toEqualCanonicalizing(array_column(config('humiq.organisation.defaults.employment_types'), 'code'))
+        ->and(EmployeeCategory::query()->count())->toBe(count(config('humiq.organisation.defaults.employee_categories')))
+        ->and(WorkMode::query()->count())->toBe(count(config('humiq.organisation.defaults.work_modes')))
         ->and(Level::query()->orderBy('rank')->pluck('code')->first())->toBe('L1');
 });
 

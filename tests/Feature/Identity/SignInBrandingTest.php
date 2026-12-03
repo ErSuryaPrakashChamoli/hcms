@@ -15,11 +15,11 @@ use Livewire\Livewire;
 
 /*
 | Branded sign-in (HROne-style): after someone of an organisation signs in, the browser remembers the organisation and its
-| sign-in page shows the organisation's logo, name, colour and sign-in picture; any other browser sees the PeopleOS page.
+| sign-in page shows the organisation's logo, name, colour and sign-in picture; any other browser sees the HumIQ page.
 */
 
 beforeEach(function () {
-    Storage::fake(config('peopleos.documents.disk'));
+    Storage::fake(config('humiq.documents.disk'));
     $this->tenant = provisionTenant('Northwind Advisory');
     $this->cookie = (string) $this->tenant->id;
 });
@@ -49,11 +49,11 @@ it('remembers the organisation on a sign-in of its people, and never for platfor
     expect(Cookie::hasQueued(RememberedWorkspace::COOKIE))->toBeFalse();
 });
 
-it('shows the PeopleOS sign-in page to a browser that remembers no organisation, or a cookie it did not issue', function () {
-    $this->get('/admin/login')->assertOk()->assertSee('Sign in to PeopleOS')->assertSee('One operating system.')->assertDontSee('Northwind')
-        ->assertSee('<span class="pos-signin-watermark" aria-hidden="true">People<b>OS</b></span>', false);
+it('shows the HumIQ sign-in page to a browser that remembers no organisation, or a cookie it did not issue', function () {
+    $this->get('/admin/login')->assertOk()->assertSee('Sign in to HumIQ')->assertSee('One operating system.')->assertDontSee('Northwind')
+        ->assertSee('<span class="pos-signin-watermark" aria-hidden="true">Hum<b>IQ</b></span>', false);
 
-    // A cookie written by hand (not encrypted by PeopleOS) is ignored, so nobody can pick another organisation's page.
+    // A cookie written by hand (not encrypted by HumIQ) is ignored, so nobody can pick another organisation's page.
     $this->withUnencryptedCookie(RememberedWorkspace::COOKIE, $this->cookie)->get('/admin/login')->assertOk()->assertDontSee('Northwind');
 });
 
@@ -111,11 +111,11 @@ it('serves the images only for the organisation the browser remembers, while it 
     $this->actingAs(tenantUser($this->tenant))->get($logoUrl)->assertNotFound();
     auth()->logout();
 
-    // Switched off: the PeopleOS page, and no images.
+    // Switched off: the HumIQ page, and no images.
     actAsTenant($this->tenant);
     app(SettingsRepository::class)->set('branding.sign_in_page', false, 'Off');
     actAsTenant(null);
-    $this->get('/admin/login')->assertOk()->assertSee('Sign in to PeopleOS')->assertDontSee('Northwind');
+    $this->get('/admin/login')->assertOk()->assertSee('Sign in to HumIQ')->assertDontSee('Northwind');
     $this->get($logoUrl)->assertNotFound();
 
     // A suspended organisation is not shown either.

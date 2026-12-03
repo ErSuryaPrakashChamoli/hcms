@@ -39,7 +39,7 @@ use RuntimeException;
  *   Center.
  * - Approve (possibly for less) or reject, in scope and never one's own. Cancel: a request at once; an approved advance
  *   after approval when the policy says so (`expense.advance_cancel_requested`); a dispensed one never (it is settled).
- * - Dispense (`expense.pay`): records the outside payment's reference and date — PeopleOS pays nothing — posts the ledger
+ * - Dispense (`expense.pay`): records the outside payment's reference and date — HumIQ pays nothing — posts the ledger
  *   (+) and sets the settle-by date (policy: days after payment) and, when the policy recovers through payroll, the
  *   recovery date (settle-by plus the policy's days).
  * - EX-E: an advance approved for payroll payout is paid by the next payroll (`paidOut` when that run is finalized);
@@ -254,7 +254,7 @@ final class ExpenseAdvances
     }
 
     /**
-     * Records that the approved advance was paid outside PeopleOS (bank transfer, cash) with its reference.
+     * Records that the approved advance was paid outside HumIQ (bank transfer, cash) with its reference.
      *
      * HROne parity XO-5: an optional note (kept on the ledger entry and the advance). With `expense.advance.partial_dispense`
      * on (owner decision D-XO8), $amount may be less than the approved amount and a dispensed advance with something left
@@ -778,7 +778,7 @@ final class ExpenseAdvances
     private function files(array $paths): array
     {
         $prefix = 'tenants/'.app(TenantContext::class)->id().'/expense/';
-        $disk = Storage::disk(config('peopleos.documents.disk', 'local'));
+        $disk = Storage::disk(config('humiq.documents.disk', 'local'));
         $out = [];
         foreach (array_filter($paths, 'is_string') as $path) {
             if (! str_starts_with($path, $prefix) || str_contains($path, '..') || ! $disk->exists($path)) {

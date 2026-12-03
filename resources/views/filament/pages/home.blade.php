@@ -41,7 +41,7 @@
                 </div>
             @endif
             {{-- Where am I, what matters, what can I do: the brief of the day comes from real counts only.
-                 The hero carries the PeopleOS identity once per screen; the artwork is decoration only. --}}
+                 The hero carries the HumIQ identity once per screen; the artwork is decoration only. --}}
             <header class="pos-ws-head pos-home-hero">
                 @include('filament.pages.home.hero-art')
                 <div class="pos-home-hero-body">
@@ -98,7 +98,7 @@
                         @if ($welcome = $this->welcomeMessage())
                             <h2 id="pos-welcome-title" class="pos-stream-title font-semibold whitespace-pre-line">{{ $welcome }}</h2>
                         @else
-                            <h2 id="pos-welcome-title" class="pos-stream-title font-semibold">Welcome to PeopleOS. Your work comes to you here.</h2>
+                            <h2 id="pos-welcome-title" class="pos-stream-title font-semibold">Welcome to HumIQ. Your work comes to you here.</h2>
                         @endif
                         {{-- UX.17: the instructions match the device: keyboard and hover on desktop, tap on touch screens --}}
                         <p class="pos-stream-meta pos-for-fine">What matters is ranked here with the reason for each item. Press <span class="pos-kbd">Ctrl K</span> to find anyone or start anything, and <span class="pos-kbd">?</span> for every shortcut. Hover a name to peek; click it for more.</p>

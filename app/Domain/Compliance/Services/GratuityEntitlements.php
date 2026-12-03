@@ -31,7 +31,7 @@ use Carbon\CarbonInterface;
  */
 final class GratuityEntitlements
 {
-    /** First Schedule, Chapter V (a): covered whatever the headcount, as PeopleOS records establishment types and industries. */
+    /** First Schedule, Chapter V (a): covered whatever the headcount, as HumIQ records establishment types and industries. */
     private const COVERED_TYPES = ['factory'];
 
     private const COVERED_INDUSTRIES = ['mining', 'plantation'];
@@ -43,7 +43,7 @@ final class GratuityEntitlements
 
     public function __construct(private readonly ComplianceRules $rules, private readonly EstablishmentAssignments $assignments, private readonly ReportCatalogue $catalogue) {}
 
-    /** On the last working day, for the reason of exit (peopleos.exit.types). */
+    /** On the last working day, for the reason of exit (humiq.exit.types). */
     public function onExit(Employee $employee, CarbonInterface|string $lastWorkingDay, string $exitType, ?float $monthlyWages, ?float $monthlyRemuneration = null): GratuityDetermination
     {
         $day = CarbonImmutable::parse($lastWorkingDay)->startOfDay();
@@ -65,7 +65,7 @@ final class GratuityEntitlements
     /**
      * Whether an establishment is covered on a day: every factory, mine, oilfield, plantation, port and railway company;
      * any other with the catalogue's threshold of employees on any day of the preceding twelve months, and once covered,
-     * always (s.1(8)). Counted from the employees PeopleOS holds at the establishment (assignment, else the position's
+     * always (s.1(8)). Counted from the employees HumIQ holds at the establishment (assignment, else the position's
      * location), whoever is asking; contract labour and others it does not hold are not counted.
      *
      * @return array{status: string, reason: string, establishment_id: ?int, threshold: ?int, headcount_preceding_12_months?: int, headcount_max?: int}
@@ -77,7 +77,7 @@ final class GratuityEntitlements
         $base = ['establishment_id' => (int) $establishment->getKey(), 'threshold' => $threshold];
 
         if (in_array($establishment->establishment_type, self::COVERED_TYPES, true) || in_array($establishment->industry, self::COVERED_INDUSTRIES, true)) {
-            return $base + ['status' => 'covered', 'reason' => "{$establishment->name} is a ".(in_array($establishment->establishment_type, self::COVERED_TYPES, true) ? 'factory' : config("peopleos.organisation.industries.{$establishment->industry}")).' establishment, covered whatever its size (First Schedule, Chapter V).'];
+            return $base + ['status' => 'covered', 'reason' => "{$establishment->name} is a ".(in_array($establishment->establishment_type, self::COVERED_TYPES, true) ? 'factory' : config("humiq.organisation.industries.{$establishment->industry}")).' establishment, covered whatever its size (First Schedule, Chapter V).'];
         }
         if ($threshold === null) {
             return $base + ['status' => 'missing_configuration', 'reason' => 'The compliance catalogue holds no gratuity threshold.'];
@@ -88,7 +88,7 @@ final class GratuityEntitlements
 
         return $base + ['status' => $covered ? 'covered' : 'not_covered', 'headcount_preceding_12_months' => $preceding, 'headcount_max' => $max, 'reason' => $covered
             ? "{$establishment->name}: {$max} employees on its busiest day up to {$day->toDateString()} ({$preceding} in the preceding twelve months); the threshold is {$threshold}, and once covered an establishment stays covered."
-            : "{$establishment->name}: at most {$max} employee(s) on any day up to {$day->toDateString()}, below the threshold of {$threshold}. Counted from the employees PeopleOS holds; contract labour and others it does not hold are not counted."];
+            : "{$establishment->name}: at most {$max} employee(s) on any day up to {$day->toDateString()}, below the threshold of {$threshold}. Counted from the employees HumIQ holds; contract labour and others it does not hold are not counted."];
     }
 
     private function determine(Employee $employee, CarbonImmutable $day, ?string $exitType, ?float $wages, ?float $remuneration, ?string $employmentType, ?array $coverage): GratuityDetermination
@@ -149,7 +149,7 @@ final class GratuityEntitlements
 
         $reviews = array_values(array_filter([
             ! $accrual && in_array($exitType, self::FORFEITURE_REVIEW, true) && $qualifies
-                ? 'Exit by '.config("peopleos.exit.types.{$exitType}", $exitType).': confirm whether gratuity is forfeited, wholly or in part ('.($underCode ? 'Code on Social Security, 2020 s.53(6)' : 'Payment of Gratuity Act, 1972 s.4(6)').'); forfeiture needs a written order.' : null,
+                ? 'Exit by '.config("humiq.exit.types.{$exitType}", $exitType).': confirm whether gratuity is forfeited, wholly or in part ('.($underCode ? 'Code on Social Security, 2020 s.53(6)' : 'Payment of Gratuity Act, 1972 s.4(6)').'); forfeiture needs a written order.' : null,
             ! $accrual && $exitType === 'other' && ! $qualifies ? 'Exit recorded as "other": record whether it was death or disablement, which waive the qualifying service.' : null,
             ! $qualifies && $minimum !== null && $completed === (int) $minimum - 1 && $partDays >= 240
                 ? "{$completed} years and {$partDays} days: a year in which 240 days were actually worked can count as a year of continuous service ({$section}); check attendance." : null,
@@ -201,7 +201,7 @@ final class GratuityEntitlements
      */
     private function wageShareReview(bool $underCode, ?float $wages, ?float $remuneration, ComplianceRule $rule, int $years, mixed $ceiling): ?string
     {
-        $share = config('peopleos.payroll.guardrails.wage_share.min_percent');
+        $share = config('humiq.payroll.guardrails.wage_share.min_percent');
         if (! $underCode || $share === null || $wages === null || $remuneration === null || $remuneration <= 0 || $wages >= $remuneration * $share / 100) {
             return null;
         }

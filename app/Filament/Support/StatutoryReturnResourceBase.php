@@ -63,13 +63,13 @@ abstract class StatutoryReturnResourceBase extends Resource
                 TextColumn::make('legalEntity.legal_name')->label('Legal entity')->toggleable(),
                 TextColumn::make('state_code')->label('State')->placeholder('—')->toggleable(),
                 TextColumn::make('return_kind')->label('Kind')->formatStateUsing(fn (string $state, StatutoryReturn $record) => $state.($record->sequence > 1 ? ' #'.$record->sequence : '')),
-                TextColumn::make('status')->badge()->color(fn (string $state) => static::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.compliance.return_statuses.{$state}", $state)),
+                TextColumn::make('status')->badge()->color(fn (string $state) => static::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.compliance.return_statuses.{$state}", $state)),
                 TextColumn::make('totals.entries')->label('Lines')->placeholder('—'),
                 TextColumn::make('blocking_count')->label('Blocking')->badge()->color(fn ($state) => $state > 0 ? 'danger' : 'gray'),
                 TextColumn::make('external_reference')->label('Portal ref.')->placeholder('—')->toggleable(),
                 TextColumn::make('updated_at')->dateTime()->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->filters([SelectFilter::make('status')->options(config('peopleos.compliance.return_statuses'))])
+            ->filters([SelectFilter::make('status')->options(config('humiq.compliance.return_statuses'))])
             ->defaultSort('id', 'desc');
     }
 
@@ -81,7 +81,7 @@ abstract class StatutoryReturnResourceBase extends Resource
                 TextEntry::make('period_key')->label('Period'),
                 TextEntry::make('establishment.name')->label('Establishment')->placeholder('Legal entity level'),
                 TextEntry::make('legalEntity.legal_name')->label('Legal entity'),
-                TextEntry::make('status')->badge()->color(fn (string $state) => static::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.compliance.return_statuses.{$state}", $state)),
+                TextEntry::make('status')->badge()->color(fn (string $state) => static::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.compliance.return_statuses.{$state}", $state)),
                 TextEntry::make('return_kind')->label('Kind'),
                 TextEntry::make('exportLayout.status')->label('Export layout')->formatStateUsing(fn (?string $state, StatutoryReturn $record) => ($record->exportLayout?->label() ?? '—').' — '.($state ?? 'none'))->badge()->color(fn (?string $state) => $state === 'verified' ? 'success' : 'warning')->placeholder('None'),
                 TextEntry::make('local_validation')->label('File structure')->state(fn (StatutoryReturn $record) => $record->local_validation === null ? 'Not exported' : (($record->local_validation['valid'] ?? false) ? 'Valid against '.$record->local_validation['layout'] : ($record->local_validation['issue_count'] ?? 0).' issue(s)')),

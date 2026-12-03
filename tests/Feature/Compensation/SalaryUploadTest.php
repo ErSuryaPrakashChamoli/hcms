@@ -13,6 +13,7 @@ use App\Domain\Employment\Imports\EmployeeImport;
 use App\Domain\Employment\Imports\EmployeeImports;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Filament\Resources\SalaryImports\Pages\ViewSalaryImport;
 use App\Filament\Resources\SalaryImports\SalaryImportResource;
@@ -28,7 +29,7 @@ require_once __DIR__.'/../Payroll/PayrollTestHelpers.php';
 beforeEach(function () {
     $this->travelTo('2026-09-21 09:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     syncComplianceRules();
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
@@ -154,7 +155,7 @@ it('keeps each salary file to its uploader and behind compensation.cycles + comp
 
     $proposer = tenantUser($this->tenant, ['compensation.propose', 'employee.import']);
     $this->actingAs($proposer)->get(SalaryImportResource::getUrl('index'))->assertForbidden();
-    expect(fn () => stageSalaryCsv("Employee code\nX\n"))->toThrow(RuntimeException::class, 'compensation.cycles');
+    expect(fn () => stageSalaryCsv("Employee code\nX\n"))->toThrow(RuntimeException::class, PermissionName::of('compensation.cycles'));
 
     // Upload cycles are made from files only.
     expect(fn () => app(CompensationCycles::class)->create(['code' => 'X', 'name' => 'X', 'cycle_type' => CompensationCycle::UPLOAD, 'company_id' => $this->company->id, 'effective_from' => '2026-10-01'], $this->uploader))

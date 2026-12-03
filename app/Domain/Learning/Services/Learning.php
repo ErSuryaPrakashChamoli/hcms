@@ -14,6 +14,7 @@ use App\Domain\Entitlements\Enums\Capability;
 use App\Domain\Entitlements\Services\Entitlements;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Learning\Events\LearningEvent;
 use App\Domain\Learning\Models\Course;
 use App\Domain\Learning\Models\CourseModule;
@@ -39,7 +40,7 @@ use RuntimeException;
  * - Every enrolment pins the course version (and path version) it was made on.
  * - Status changes follow LearningEnrolment::TRANSITIONS; completion is a finalized record
  *   (Completions), never just progress reaching 100%.
- * - Manager scope comes from the PeopleOS relationship resolver (configured relationship types).
+ * - Manager scope comes from the HumIQ relationship resolver (configured relationship types).
  * - Requests are approved by someone other than the learner and the requester — through the
  *   course's approval workflow (pinned to its published version) when one is configured.
  */
@@ -173,7 +174,7 @@ final class Learning
             }
             $manages = $actor->hasPermission('learning.approve') && $this->relationships->manages($this->relationships->forUser($actor), $enrolment->employee_id);
             if (! $actor->hasPermission('learning.manage') && ! $manages) {
-                throw new RuntimeException('Only L&D or a manager of this employee (with learning.approve) decides this request.');
+                throw new RuntimeException(('Only L&D or a manager of this employee (with '.PermissionName::phrase('learning.approve').') decides this request.'));
             }
         }
         if (! $approve && trim((string) $note) === '') {
@@ -212,7 +213,7 @@ final class Learning
         $type = $attributes['target_type'] ?? (isset($attributes['employee_id']) ? 'employee' : 'population');
         if ($actor !== null && ! $actor->hasPermission('learning.manage')) {
             if (! $actor->hasPermission('learning.assign')) {
-                throw new RuntimeException('Assigning learning needs learning.assign.');
+                throw new RuntimeException(('Assigning learning needs '.PermissionName::phrase('learning.assign').'.'));
             }
             $me = $this->relationships->forUser($actor);
             $allowed = match ($type) {
@@ -221,7 +222,7 @@ final class Learning
                 default => false,
             };
             if (! $allowed) {
-                throw new RuntimeException('Managers assign learning only to employees and teams they manage; organisation units and populations need learning.manage.');
+                throw new RuntimeException(('Managers assign learning only to employees and teams they manage; organisation units and populations need '.PermissionName::phrase('learning.manage').'.'));
             }
         }
 
@@ -247,7 +248,7 @@ final class Learning
         $created = collect();
         $status = 'assigned';
 
-        $this->targets($assignment)->chunkById((int) config('peopleos.learning.assignment_chunk', 500), function ($employees) use ($assignment, $actor, $dueOn, $status, $created) {
+        $this->targets($assignment)->chunkById((int) config('humiq.learning.assignment_chunk', 500), function ($employees) use ($assignment, $actor, $dueOn, $status, $created) {
             foreach ($employees as $employee) {
                 if (! empty($assignment->conditions) && ! $this->rules->matches($assignment->conditions, $this->context->build($employee))) {
                     continue;
@@ -395,7 +396,7 @@ final class Learning
             throw new RuntimeException('Only the learner or L&D update this progress.');
         }
         $mode = $enrolment->courseVersion()->value('delivery_mode');
-        if ($own && ! in_array($mode, config('peopleos.learning.self_reported_progress_modes', []), true)) {
+        if ($own && ! in_array($mode, config('humiq.learning.self_reported_progress_modes', []), true)) {
             throw new RuntimeException('Progress on this learning comes from modules, attendance or the assessment.');
         }
 
@@ -513,7 +514,7 @@ final class Learning
                 }
             });
 
-        $soon = (int) config('peopleos.learning.due_soon_days', 7);
+        $soon = (int) config('humiq.learning.due_soon_days', 7);
         LearningEnrolment::query()->with(['employee.person', 'course'])->whereIn('status', ['assigned', 'enrolled', 'in_progress'])->whereDate('due_on', '=', $today->copy()->addDays($soon))->get()
             ->each(function (LearningEnrolment $e) use (&$result) {
                 LearningEvent::dispatch('learning.due_soon', $e->employee, $e, ['course' => $e->course->title, 'due_on' => $e->due_on->toDateString()]);

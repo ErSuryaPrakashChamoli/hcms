@@ -1,6 +1,6 @@
 # Documentation gaps and product findings
 
-**Product:** Markedge PeopleOS · **Build:** `1844ce6` · **Date:** 19 October 2026
+**Product:** Markedge HumIQ · **Build:** `1844ce6` · **Date:** 19 October 2026
 
 **For:** the product owner and the engineering team. What the customer documentation could not show or verify, the
 product defects and inconsistencies found while documenting (those that affect customers are stated as limitations
@@ -17,22 +17,22 @@ the code during the final review; *writer* = observed by the chapter writer in t
 |---|---|---|---|---|---|
 | F1 | Medium | Sign-in | Sign-out reasons (account not active, organisation suspended, session ended, idle timeout) are flashed as session `status` but no view renders them; users land on the sign-in page with no message. | app/Http/Middleware/EnsureSessionIsValid.php, EnforceSecurityPolicy.php; no `session('status')` in resources/views | ws writer + orchestrator grep |
 | F2 | Medium | Security policy | "Expire after days" (security.password_expiry_days) is stored but nothing enforces it. | app/Filament/Pages/SecurityPolicyPage.php; no reader of the key | ws writer + orchestrator grep |
-| F3 | Medium | Roles | Performance Admin role template has only company.view / organisation.view / people_setup.view, despite "Manages performance cycles". | config/peopleos.php roles.performance-admin; inventory r-performance-admin (22 modules) | orchestrator |
-| F4 | Medium | Roles | Auditor ("Read-only access") includes webhook.manage. | config/peopleos.php roles.auditor | orchestrator |
-| F5 | Low | Roles | Tenant HR Admin has role.view only (cannot edit role permissions); only Tenant Super Admin can. Intentional? | config/peopleos.php | orchestrator |
+| F3 | Medium | Roles | Performance Admin role template has only company.view / organisation.view / people_setup.view, despite "Manages performance cycles". | config/humiq.php roles.performance-admin; inventory r-performance-admin (22 modules) | orchestrator |
+| F4 | Medium | Roles | Auditor ("Read-only access") includes webhook.manage. | config/humiq.php roles.auditor | orchestrator |
+| F5 | Low | Roles | Tenant HR Admin has role.view only (cannot edit role permissions); only Tenant Super Admin can. Intentional? | config/humiq.php | orchestrator |
 | F6 | Low | Home | After a decision the Home side panel says "The requester is notified." but the requester is notified only when a notification rule exists. | ws writer | ws writer |
 | F7 | Low | Preferences | "Restore hidden Home cards" exists but Home has no control to hide a card. | ws writer | ws writer |
 | F8 | Medium | Workforce / Employee 360 | FTE inputs: minValue(0.01) + step(0.05) → browser accepts only 0.01+k·0.05, so 1.0 (and 0.5) are rejected. | app/Filament/Resources/Employees/Pages/ViewEmployee.php:203 and the New position form | org writer + orchestrator |
 | F9 | Low | Organisation | Feature flag `organisation.designer` (default off) has no effect; the Organisation Designer opens by role. | org writer | org writer |
 | F10 | Low | Organisation | Locations cannot be linked to an establishment on screen; State list holds only 13 Indian states. | org writer | org writer |
-| F11 | Low | Docs | docs/PeopleOS-Administrator-Guide.{html,pdf} (27 Sep 2026) predate the UX redesign and SaaS phases; superseded. | git log | orchestrator |
+| F11 | Low | Docs | docs/HumIQ-Administrator-Guide.{html,pdf} (27 Sep 2026) predate the UX redesign and SaaS phases; superseded. | git log | orchestrator |
 | F12 | Low | Payroll | Statutory issue codes appear unlabelled in the payroll run's Issues column (e.g. `unverified_statutory_rule`). | pay writer (live) | pay writer |
 | F13 | Medium | Tax | Employees cannot submit a tax declaration (stays Draft until payroll staff change status); TDS investment proofs do not feed the tax estimate; no proof document upload on these screens. | pay writer | pay writer |
 | F14 | Low | Tax | Lower-case "tds" in some labels (e.g. "New tds profile"). | pay writer (live) | pay writer |
 | F15 | Low | Roles | Payroll Admin cannot open statutory return screens (EPF/ESI/PT/LWF/TDS returns) by default — only Tenant HR Admin / Super Admin. | role-access.md | orchestrator |
 | F16 | Medium (external) | Compliance | Statutory return export is blocked until the production gate passes; 0/24 rule versions verified, 5 notices open; every employee in the demo October run has blocking "unverified rule" issues. | pay writer (live) | pay writer |
 | F17 | High | Engagement | **My HR › Give feedback** on MySQL: submitting shows "Not allowed" plus a database error although the feedback is saved; HR is not notified — the feedback's text (UUID-style) id does not fit the delivery log's numeric subject column. SQLite tests miss it. | svc writer (live, demo DB); schema confirms: notification_deliveries.source_id is bigint (nullableMorphs) while employee_feedback.id is uuid | svc writer + orchestrator |
-| F18 | Medium | Notifications | No tenant role can create or delete notification rules/templates (no create/delete permission declared); only edit works. | svc writer | svc writer |
+| F18 | Medium | Notifications | No tenant role can create or delete notification rules/templates (no create/delete permission declared); only edit works. **Fixed in code 2 Dec 2026** (local, not released): `docs/architecture/notification-permissions.md`. The decks, course and customer documents change when it is released. | svc writer | svc writer |
 | F19 | Medium | Notifications | SMS, WhatsApp and Push are offered as channels but send nothing. | svc writer | svc writer |
 | F20 | Medium | Performance | Cycle options "Show self review to manager" and "Peer reviews anonymous by default" are saved but never applied; "Allow reviewers to resubmit" has no visible effect. | grow writer | grow writer |
 | F21 | Medium | Performance | Scheduled cycles never launch automatically; stages never advance by date. | grow writer | grow writer |
@@ -51,14 +51,14 @@ the code during the final review; *writer* = observed by the chapter writer in t
 | F34 | Low | SSO | "Show SSO as the primary login" has no visible effect; SAML not supported (OIDC only). | adm writer | adm writer |
 | F35 | Low | Exchange rates | No screen uses exchange rates yet. | adm writer | adm writer |
 | F36 | Low | Roles | HR Manager and Auditor can open the Forms and Workflows lists but not the records; HR Managers start workflows from the Employee 360. | adm writer | adm writer |
-| F37 | High | API keys (security) | API key scopes are not limited by the issuing administrator's own permissions (a key can carry scopes broader than its creator holds). Recommend review. | adm writer; confirmed: ApiKeyResource.php:41 CheckboxList options = all config(peopleos.api.scopes) | adm writer + orchestrator |
+| F37 | High | API keys (security) | API key scopes are not limited by the issuing administrator's own permissions (a key can carry scopes broader than its creator holds). Recommend review. | adm writer; confirmed: ApiKeyResource.php:41 CheckboxList options = all config(humiq.api.scopes) | adm writer + orchestrator |
 | F38 | High | Leave (critical for HR) | **Leave requests › Apply on behalf** throws a server error on open: "Call to a member function getFormData() on array" (`$this->mountedActions[0]?->getFormData()` — mountedActions holds arrays in Filament 5). Workaround: Employee 360 › Records › Time › Leave › Apply for leave. | app/Filament/Resources/LeaveRequests/Pages/ListLeaveRequests.php:27 (confirmed by reading the code); time writer reproduced live | time writer + orchestrator |
 | F39 | Medium | Holidays | Holiday type and the Half day switch are ignored: every calendar date counts as a full holiday. | time writer (code) | time writer |
 | F40 | Medium | Attendance | Late-mark actions in the attendance policy are not applied. | time writer (code) | time writer |
 | F41 | Medium | Leave | Encashments are recorded by HR only, with no amount and no payroll posting. | time writer (code) | time writer |
 | F42 | Low | Attendance | Employees cannot withdraw an attendance correction (regularisation). | time writer (code) | time writer |
 | F43 | Low | Leave | Hourly leave, sandwich rules and a calendar grid view are not available. | time writer (code) | time writer |
-| F44 | High | Reports (significant) | Report builder: on New/Edit report the field lists for Filters, Group by, aggregation field, Chart axis/value and Sort by are empty. `$get('dataset', true)` resolves an absolute path `dataset`, but the form state lives under `data.` so it returns null (the Fields list, which uses a relative `$get('dataset')`, works). Editing a starter report shows no grouping. | app/Filament/Support/ReportBuilderSchema.php:25 (confirmed by reading the code); ins writer reproduced live | ins writer + orchestrator |
+| F44 | High | Reports (significant) | Report builder: on New/Edit report the field lists for Filters, Group by, aggregation field, Chart axis/value and Sort by are empty. `$get('dataset', true)` resolves an absolute path `dataset`, but the form state lives under `data.` so it returns null (the Fields list, which uses a relative `$get('dataset')`, works). Editing a starter report shows no grouping. **Fixed 2 Dec 2026:** the dataset and calculated fields are read by absolute path from the form root (`ReportBuilderSchema`); Group by, filters, aggregation, chart axis/value and sort list the dataset's fields (test in AnalyticsPagesRenderTest). | app/Filament/Support/ReportBuilderSchema.php:25 (confirmed by reading the code); ins writer reproduced live | ins writer + orchestrator |
 | F45 | Medium | Roles / Analytics | Executive role can open Reports but has no dataset permission: dataset list empty; HR overview dashboard tiles show "You cannot report on the … dataset." | ins writer (live) | ins writer |
 | F46 | Medium | Reports | Scheduled runs use the report owner's access; starter reports have no owner, so their scheduled runs fail; notices are in-app only; only the owner can download a scheduled export. | ins writer (code) | ins writer |
 
@@ -66,7 +66,7 @@ the code during the final review; *writer* = observed by the chapter writer in t
 
 1. **F25** — capture `$svc` in the Map columns action (`use ($svc)`): unblocks employee and punch imports, which customers need for onboarding.
 2. **F38** — read the Apply-on-behalf form state through the action's schema instead of `mountedActions[0]->getFormData()`.
-3. **F44** — use a relative `$get('dataset')` (or `data.dataset`) in the report builder so filter/group/sort lists fill.
+3. **F44** — use a relative `$get('dataset')` (or `data.dataset`) in the report builder so filter/group/sort lists fill. **Fixed 2 Dec 2026.**
 4. **F17** — give the notification delivery a string-compatible source id (or map UUID subjects) so Give feedback succeeds and HR is notified; add a MySQL test.
 5. **F37, F29** — limit API key scopes to the issuer's permissions; extend the Change Centre to settings/flags and block self-approval.
 6. **F3, F4, F45** — correct the role templates (Performance Admin permissions, Auditor without webhook.manage, Executive dataset access) via the template_keys mechanism.
@@ -239,4 +239,4 @@ repository states it (the only contact addresses found are placeholders such as 
 - Screenshots: `docs/handbook/tools/screenshots/` (Playwright scripts per area) against a disposable `*_showcase` database.
 - When a defect in section 1 is fixed, update the "Status" line and the limitation callout in the chapter, the
   capability tables in chapters 1 and 2, and re-capture the affected screenshots.
-- `docs/PeopleOS-Administrator-Guide.{html,pdf}` (27 September 2026) predate the redesign; consider removing them.
+- `docs/HumIQ-Administrator-Guide.{html,pdf}` (27 September 2026) predate the redesign; consider removing them.

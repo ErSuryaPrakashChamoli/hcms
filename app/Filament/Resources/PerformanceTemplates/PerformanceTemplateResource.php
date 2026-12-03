@@ -73,12 +73,12 @@ class PerformanceTemplateResource extends Resource
                         // HROne setup parity HP-8c: competencies may be rated on their own scale (snapshotted too).
                         Select::make('competency_rating_scale_id')->label('Competency rating scale')->placeholder('Same as the rating scale')->options(fn () => RatingScale::query()->where('status', 'active')->pluck('name', 'id')->all()),
                         CheckboxList::make('competency_ids')->label('Competencies')->options(fn () => Competency::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all())->columns(2),
-                        CheckboxList::make('stages')->label('Workflow stages (in this order)')->required()->options(config('peopleos.performance.stages'))
+                        CheckboxList::make('stages')->label('Workflow stages (in this order)')->required()->options(config('humiq.performance.stages'))
                             // HP-8d: the approver review (a third review level) is chosen deliberately, never by default.
-                            ->default(array_values(array_diff(array_keys(config('peopleos.performance.stages')), ['approver_review'])))->columns(3),
+                            ->default(array_values(array_diff(array_keys(config('humiq.performance.stages')), ['approver_review'])))->columns(3),
                         CheckboxList::make('sections')->required()->options(array_combine(PerformanceTemplateVersion::SECTIONS, array_map(fn ($s) => ucfirst(str_replace('_', ' ', $s)), PerformanceTemplateVersion::SECTIONS)))->default(PerformanceTemplateVersion::SECTIONS)->columns(3),
-                        TextInput::make('weights.goals')->label('Goals weight')->numeric()->minValue(0)->required()->default(config('peopleos.performance.default_weights.goals')),
-                        TextInput::make('weights.competencies')->label('Competencies weight')->numeric()->minValue(0)->required()->default(config('peopleos.performance.default_weights.competencies')),
+                        TextInput::make('weights.goals')->label('Goals weight')->numeric()->minValue(0)->required()->default(config('humiq.performance.default_weights.goals')),
+                        TextInput::make('weights.competencies')->label('Competencies weight')->numeric()->minValue(0)->required()->default(config('humiq.performance.default_weights.competencies')),
                         TextInput::make('required_goal_weight')->label('Required goal weight total')->numeric()->minValue(0.01)->helperText('Leave empty for no required total.'),
                     ])
                     ->action(fn (PerformanceTemplate $record, array $data) => PerformanceActions::run(fn () => app(PerformanceTemplates::class)->publish($record, [
@@ -86,7 +86,7 @@ class PerformanceTemplateResource extends Resource
                         'competency_rating_scale_id' => filled($data['competency_rating_scale_id'] ?? null) ? (int) $data['competency_rating_scale_id'] : null,
                         'competency_ids' => array_map('intval', $data['competency_ids'] ?? []),
                         // Keep the configured stage order regardless of click order.
-                        'workflow' => collect(array_keys(config('peopleos.performance.stages')))->filter(fn ($k) => in_array($k, $data['stages'] ?? [], true))->map(fn ($k) => ['key' => $k])->values()->all(),
+                        'workflow' => collect(array_keys(config('humiq.performance.stages')))->filter(fn ($k) => in_array($k, $data['stages'] ?? [], true))->map(fn ($k) => ['key' => $k])->values()->all(),
                         'sections' => array_values($data['sections'] ?? []),
                         'weights' => ['goals' => (float) $data['weights']['goals'], 'competencies' => (float) $data['weights']['competencies']],
                         'goal_rules' => ['required_total_weight' => filled($data['required_goal_weight'] ?? null) ? (float) $data['required_goal_weight'] : null],

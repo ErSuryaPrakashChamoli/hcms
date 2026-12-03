@@ -81,7 +81,7 @@ final class SandboxProvider implements PaymentProvider
 
     public function verifyWebhook(string $rawBody, array $headers): VerifiedProviderEvent
     {
-        $secret = (string) config('peopleos.billing.sandbox.webhook_secret', '');
+        $secret = (string) config('humiq.billing.sandbox.webhook_secret', '');
         if (strlen($secret) < 16) {
             throw new WebhookRejectedException('not_configured');
         }
@@ -93,7 +93,7 @@ final class SandboxProvider implements PaymentProvider
         if (! hash_equals(hash_hmac('sha256', "{$timestamp}.{$rawBody}", $secret), substr($signature, 3))) {
             throw new WebhookRejectedException('bad_signature');
         }
-        if (abs(now()->getTimestamp() - (int) $timestamp) > (int) config('peopleos.billing.sandbox.tolerance_seconds', 300)) {
+        if (abs(now()->getTimestamp() - (int) $timestamp) > (int) config('humiq.billing.sandbox.tolerance_seconds', 300)) {
             throw new WebhookRejectedException('stale_timestamp');
         }
         $payload = json_decode($rawBody, true);
@@ -163,7 +163,7 @@ final class SandboxProvider implements PaymentProvider
     public static function signedHeaders(string $body, ?int $timestamp = null, ?string $secret = null): array
     {
         $timestamp ??= now()->getTimestamp();
-        $secret ??= (string) config('peopleos.billing.sandbox.webhook_secret', '');
+        $secret ??= (string) config('humiq.billing.sandbox.webhook_secret', '');
 
         return ['X-Sandbox-Timestamp' => (string) $timestamp, 'X-Sandbox-Signature' => 'v1='.hash_hmac('sha256', "{$timestamp}.{$body}", $secret)];
     }

@@ -57,7 +57,7 @@ class AttendanceRecordResource extends Resource
                     ->query(fn (Builder $query, array $data) => $query
                         ->when($data['from'] ?? null, fn (Builder $q, $d) => $q->whereDate('date', '>=', $d))
                         ->when($data['until'] ?? null, fn (Builder $q, $d) => $q->whereDate('date', '<=', $d))),
-                SelectFilter::make('status')->options(config('peopleos.attendance.statuses'))->multiple(),
+                SelectFilter::make('status')->options(config('humiq.attendance.statuses'))->multiple(),
                 SelectFilter::make('department')->relationship('employee.currentPosition.department', 'name')->preload(),
                 // HROne parity TX-1 (§24.5.1 #2): the shift worked and the work schedule the day was processed with, and the
                 // WO-2 employee filters (HR side only; an employee's own list is unchanged).
@@ -71,7 +71,7 @@ class AttendanceRecordResource extends Resource
                         return $ids === [] ? $query : $query->whereIn('calculation_basis->schedule_id', $ids);
                     })
                     ->visible(fn () => TimeOfficeRegisters::hrSide('attendance.view')),
-                SelectFilter::make('overtime_status')->label('Overtime')->options(fn () => (array) config('peopleos.attendance.overtime_statuses'))
+                SelectFilter::make('overtime_status')->label('Overtime')->options(fn () => (array) config('humiq.attendance.overtime_statuses'))
                     ->visible(fn () => TimeOfficeRegisters::hrSide('attendance.view')),
                 ...TimeOfficeRegisters::filters('attendance.view'),
             ])

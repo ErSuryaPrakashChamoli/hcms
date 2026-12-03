@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 
 class ProcessAttendance extends Command
 {
-    protected $signature = 'peopleos:attendance:process {--date= : Date to process (default yesterday)} {--to= : Process a range up to this date} {--tenant=}';
+    protected $signature = 'humiq:attendance:process {--date= : Date to process (default yesterday)} {--to= : Process a range up to this date} {--tenant=}';
 
     protected $description = 'Compute attendance records from punches, shifts, holidays and policies for every tenant';
 

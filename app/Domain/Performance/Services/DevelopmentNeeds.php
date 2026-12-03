@@ -25,7 +25,7 @@ final class DevelopmentNeeds implements DevelopmentNeedsReader
         if (! in_array($sourceType, DevelopmentNeed::SOURCES, true)) {
             throw new RuntimeException("Unknown development-need source '{$sourceType}'.");
         }
-        if (! array_key_exists($priority, config('peopleos.performance.development_need_priorities'))) {
+        if (! array_key_exists($priority, config('humiq.performance.development_need_priorities'))) {
             throw new RuntimeException("Unknown priority '{$priority}'.");
         }
         if ($actor !== null && ! $actor->hasPermission('performance.manage') && ! $actor->hasPermission('development.manage')) {
@@ -44,7 +44,7 @@ final class DevelopmentNeeds implements DevelopmentNeedsReader
 
     public function setStatus(DevelopmentNeed $need, string $status): DevelopmentNeed
     {
-        if (! array_key_exists($status, config('peopleos.performance.development_need_statuses'))) {
+        if (! array_key_exists($status, config('humiq.performance.development_need_statuses'))) {
             throw new RuntimeException("Unknown status '{$status}'.");
         }
         $need->update(['status' => $status]);

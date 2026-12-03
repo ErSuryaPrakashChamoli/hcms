@@ -14,8 +14,8 @@ use RuntimeException;
 use Throwable;
 
 /**
- * "Columns in your file" (owner request 2026-11-26): after an upload, every column of the file with the field PeopleOS
- * read it as, an example value, and a choice of field. A column whose heading PeopleOS does not recognise is flagged
+ * "Columns in your file" (owner request 2026-11-26): after an upload, every column of the file with the field HumIQ
+ * read it as, an example value, and a choice of field. A column whose heading HumIQ does not recognise is flagged
  * ("Not recognised") so the person can say which field it holds or leave it out, instead of it being dropped silently;
  * required fields no column gives are listed. Saving maps the file again (with the upload's own options: mode, month,
  * company …) and checks every row again; the host page refreshes on `upload-rechecked`.
@@ -97,7 +97,7 @@ class ColumnMatch extends Component
                 'header' => (string) $header,
                 'example' => is_scalar($first[$header] ?? null) ? (string) $first[$header] : '',
                 'field' => $chosen,
-                // Not recognised: PeopleOS could not tell which field the heading means, and no field is chosen for it.
+                // Not recognised: HumIQ could not tell which field the heading means, and no field is chosen for it.
                 'state' => $chosen !== null && $chosen !== '' ? 'matched' : (isset($recognised[$header]) ? 'left_out' : 'unknown'),
             ];
         }

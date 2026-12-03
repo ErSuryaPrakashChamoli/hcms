@@ -105,7 +105,7 @@ it('works out the CTC that gives a new net pay, and refuses what it cannot work 
         ->and(abs(csFigures($this->employee, $resolved['input']['ctc_annual'])['net'] - 55000))->toBeLessThanOrEqual(0.5);
 
     expect(fn () => $this->revisions->resolve($this->employee, csRevise(['basis' => 'net', 'ctc_mode' => 'amount', 'target_monthly' => null])))
-        ->toThrow(CompensationRuleViolation::class, 'Enter the new net pay (take-home) (a month).')
+        ->toThrow(CompensationRuleViolation::class, 'Enter the new estimated regular monthly take-home (a month).')
         ->and(fn () => $this->revisions->resolve($this->joiner, csRevise(['basis' => 'gross', 'increase_percent' => 5, 'salary_structure_id' => $this->standard->id])))
         ->toThrow(CompensationRuleViolation::class, 'No salary is in force on 1 Nov 2026 to give a hike on')
         ->and(fn () => $this->revisions->resolve($this->employee, csRevise(['basis' => 'gross', 'increase_percent' => -100])))
@@ -145,13 +145,13 @@ it('compares every line before and after with its change and percentage', functi
 
     // Owner, 2026-11-28: PF admin and the employer's ESI and LWF and gratuity outside CTC are the employer's cost over and
     // above CTC, apart from the contributions the CTC holds.
-    expect($compare['first'])->toBeFalse()->and(collect($compare['sections'])->pluck('key')->all())->toBe(['earnings', 'deductions', 'employer', 'ctc', 'employer_over'])
+    expect($compare['first'])->toBeFalse()->and(collect($compare['sections'])->pluck('key')->all())->toBe(['earnings', 'deductions', 'some_months', 'employer', 'ctc', 'employer_over'])
         ->and($rows['BASIC']['before'])->toBe(20000.0)
         ->and($rows['BASIC']['percent'])->toBe(SalaryRevisions::percent(20000, $rows['BASIC']['after']))
         ->and($rows['CONV']['change'])->toBe(0.0)
         ->and(abs($rows['Gross pay']['percent'] - 10))->toBeLessThan(0.01)
         ->and($compare['headline']['ctc'])->toBe($rows['CTC a year']['percent'])
-        ->and($rows->has('Net pay (take-home, before TDS)'))->toBeTrue()
+        ->and($rows->has('Estimated regular monthly take-home (before TDS)'))->toBeTrue()
         // Owner, 2026-11-28: employee PF shows beside employer PF, estimated from the draft rule and said to be so.
         ->and($rows['PF_EE']['after'])->toBeGreaterThan(0)->and($rows['PF_ER']['after'])->toBe($rows['PF_EE']['after'])
         ->and($compare['complete'])->toBeTrue()->and($compare['provisional'])->toBeTrue()

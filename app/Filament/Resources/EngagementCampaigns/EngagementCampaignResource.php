@@ -68,7 +68,7 @@ class EngagementCampaignResource extends Resource
             ->columns([
                 TextColumn::make('code')->searchable(),
                 TextColumn::make('name')->searchable()->wrap(),
-                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("peopleos.engagement.campaign_statuses.{$state}", $state))
+                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("humiq.engagement.campaign_statuses.{$state}", $state))
                     ->color(fn (string $state) => match ($state) {
                         'active' => 'success', 'scheduled', 'approved' => 'info', 'in_review' => 'warning', 'cancelled' => 'danger', default => 'gray'
                     }),
@@ -76,7 +76,7 @@ class EngagementCampaignResource extends Resource
                 TextColumn::make('ends_on')->date()->placeholder('—'),
             ])
             ->defaultSort('id', 'desc')
-            ->filters([SelectFilter::make('status')->options(config('peopleos.engagement.campaign_statuses'))])
+            ->filters([SelectFilter::make('status')->options(config('humiq.engagement.campaign_statuses'))])
             ->recordActions([
                 EditAction::make()->label('Manage'),
                 Action::make('stats')->label('Metrics')->icon('heroicon-m-chart-bar')->color('gray')->modalSubmitAction(false)

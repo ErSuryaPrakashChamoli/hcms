@@ -6,6 +6,7 @@ use App\Domain\Compensation\Services\CompensationChanges;
 use App\Domain\Employment\Events\EmploymentEvent;
 use App\Domain\Employment\Models\EmployeeBankAccount;
 use App\Domain\Employment\Models\ReportingRelationship;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Leave\Services\LeaveAccrual;
@@ -73,7 +74,7 @@ it('changes a bank account: request → approval → People domain action, once,
     $approverAgent = $this->approver;
     $approverAgent->roles()->attach(sdTeam()->id);
     expect(fn () => app(DomainActionExecutor::class)->execute($ticket, $this->employee->user))->toThrow(ServiceDeskRuleViolation::class)
-        ->and(fn () => app(DomainActionExecutor::class)->execute($ticket, sdAgent()))->toThrow(ServiceDeskRuleViolation::class, 'employee.sensitive.update');
+        ->and(fn () => app(DomainActionExecutor::class)->execute($ticket, sdAgent()))->toThrow(ServiceDeskRuleViolation::class, PermissionName::of('employee.sensitive.update'));
 
     $done = app(DomainActionExecutor::class)->execute($ticket, $this->executor);
     $account = EmployeeBankAccount::query()->where('employee_id', $this->employee->id)->firstOrFail();
@@ -117,7 +118,7 @@ it('refuses an approval given by the requester, and resolves a rejected request 
 it('lets an employee request a change to their own record only, and HR change an address without approval when the service needs none', function () {
     $service = sdApprovedService('ADDRESS_X', ['domain_action' => 'profile.address', 'confidentiality' => 'sensitive'], 'PROFILE');
     $stranger = activeEmployee(null, ['servicedesk.request']);
-    $address = ['type' => array_key_first(config('peopleos.people.address_types')), 'address_line_1' => '12 MG Road', 'city' => 'Pune', 'country_code' => 'IN'];
+    $address = ['type' => array_key_first(config('humiq.people.address_types')), 'address_line_1' => '12 MG Road', 'city' => 'Pune', 'country_code' => 'IN'];
     expect(fn () => $this->requests->submit($service, $stranger, $this->employee->user, $address, ['source' => 'web']))->toThrow(ServiceDeskRuleViolation::class, 'own record');
 
     $ticket = $this->requests->submit($service, $this->employee, $this->employee->user, $address);

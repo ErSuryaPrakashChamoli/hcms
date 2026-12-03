@@ -246,7 +246,7 @@ final class RuleVerifications
         $sha = hash('sha256', $contents);
         $safe = preg_replace('/[^A-Za-z0-9._-]+/', '_', basename($filename)) ?: 'evidence';
         $path = "compliance-evidence/{$rule->getKey()}/{$sha}-{$safe}";
-        Storage::disk(config('peopleos.storage.compliance_disk', 'local'))->put($path, $contents);
+        Storage::disk(config('humiq.storage.compliance_disk', 'local'))->put($path, $contents);
 
         $document = ComplianceEvidenceDocument::query()->firstOrCreate(
             ['compliance_rule_id' => $rule->getKey(), 'sha256' => $sha],
@@ -377,7 +377,7 @@ final class RuleVerifications
 
     /**
      * Owner, 2026-11-29: the first professional tax or labour welfare fund rule for a state that has none (a state
-     * that brings one in, or one PeopleOS did not hold yet). If the state is marked as not charging it on that date,
+     * that brings one in, or one HumIQ did not hold yet). If the state is marked as not charging it on that date,
      * the state is switched on from the same date (State PT & LWF) — at once for an active version, at verification for
      * one that waits for it.
      *
@@ -393,7 +393,7 @@ final class RuleVerifications
             throw new RuntimeException('A state rule is professional tax or labour welfare fund.');
         }
         $state = (string) ReportCatalogue::canonicalState($state);
-        if (! array_key_exists($state, (array) config('peopleos.compliance.states'))) {
+        if (! array_key_exists($state, (array) config('humiq.compliance.states'))) {
             throw new RuntimeException('Choose a state or union territory.');
         }
         if (blank(trim($name))) {
@@ -402,7 +402,7 @@ final class RuleVerifications
         $this->guardChange($code, $payload, $reason, $sourceUrl);
         $existing = $this->versions('IN', $code, $state)->whereNotIn('verification_status', [ComplianceRule::SUPERSEDED, ComplianceRule::REJECTED])->orderByDesc('effective_from')->first();
         if ($existing !== null) {
-            throw new RuntimeException(config("peopleos.compliance.states.{$state}")." already has {$existing->label()}: use Law change on it.");
+            throw new RuntimeException(config("humiq.compliance.states.{$state}")." already has {$existing->label()}: use Law change on it.");
         }
         $from = Carbon::parse($effectiveFrom)->toDateString();
 
@@ -541,7 +541,7 @@ final class RuleVerifications
 
         $host = strtolower((string) parse_url((string) $evidence['source_url'], PHP_URL_HOST));
         $scheme = strtolower((string) parse_url((string) $evidence['source_url'], PHP_URL_SCHEME));
-        $allowed = config('peopleos.compliance.authoritative_domains.'.strtoupper((string) ($rule->country ?: $rule->jurisdiction)), []);
+        $allowed = config('humiq.compliance.authoritative_domains.'.strtoupper((string) ($rule->country ?: $rule->jurisdiction)), []);
         $official = $scheme === 'https' && collect($allowed)->contains(fn (string $suffix) => $host === $suffix || str_ends_with($host, '.'.$suffix));
 
         if (! $official) {

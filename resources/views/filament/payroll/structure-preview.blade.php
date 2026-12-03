@@ -35,7 +35,7 @@
                             <td class="{{ $td }} tabular-nums">{{ $row['sort_order'] }}</td>
                             <td class="{{ $td }}">
                                 <div class="font-medium text-gray-950 dark:text-white">{{ $row['name'] }} <span class="text-gray-500">({{ $row['code'] }})</span></div>
-                                <div class="pos-caption">{{ config('peopleos.payroll.component_types.'.$row['type'], $row['type']) }}</div>
+                                <div class="pos-caption">{{ config('humiq.payroll.component_types.'.$row['type'], $row['type']) }}</div>
                             </td>
                             <td class="{{ $td }} whitespace-nowrap"><span class="rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset {{ match ($row['source']) { 'override' => 'text-info-700 ring-info-600/30 dark:text-info-300', 'formula' => 'text-primary-700 ring-primary-600/30 dark:text-primary-300', 'statutory' => 'text-warning-700 ring-warning-600/30 dark:text-warning-300', default => 'text-gray-600 ring-gray-500/30 dark:text-gray-300' } }}">{{ $sources[$row['source']] ?? $row['source'] }}</span></td>
                             <td class="{{ $td }}">

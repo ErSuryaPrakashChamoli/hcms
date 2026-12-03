@@ -2,9 +2,10 @@
 
 namespace App\Filament\Resources\NotificationRules\Pages;
 
+use App\Domain\Notifications\Models\NotificationRule;
 use App\Filament\Resources\NotificationRules\NotificationRuleResource;
+use App\Filament\Support\NotificationSetupActions;
 use App\Filament\Support\Pages\PeopleManageRecords;
-use Filament\Actions\CreateAction;
 
 class ManageNotificationRules extends PeopleManageRecords
 {
@@ -12,6 +13,6 @@ class ManageNotificationRules extends PeopleManageRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()->modalWidth('4xl')];
+        return [NotificationSetupActions::create(NotificationRule::class)->modalWidth('4xl')];
     }
 }

@@ -17,7 +17,7 @@ print(','.join(str(n) for n in sorted(pick)))
 PY
 )}"
 echo "pages: $PAGES"
-cp "$T/../PeopleOS-Organisation-Administrator-Complete-Training.pptx" "$R/deck.pptx"
+cp "$T/../HumIQ-Organisation-Administrator-Complete-Training.pptx" "$R/deck.pptx"
 cd "$R" && /snap/bin/libreoffice -env:UserInstallation=file://$T/.work/lo-qa --headless --convert-to "pdf:impress_pdf_Export:{\"PageRange\":{\"type\":\"string\",\"value\":\"$PAGES\"}}" deck.pptx > lo.log 2>&1
 pdftoppm -jpeg -r 50 deck.pdf s
 "$T/.work/venv/bin/python" - "$R" <<'PY'

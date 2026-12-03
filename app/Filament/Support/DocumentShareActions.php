@@ -35,7 +35,7 @@ use RuntimeException;
 
 /**
  * HROne parity WO-14 (§23.7.3, §23.7.4, §23.9 #20 "Share letters / documents"): the "Share documents" step wizard
- * (Document → Files → Who → Notify → Review), "Share letters" (the letters made in PeopleOS: the Letters register's letters
+ * (Document → Files → Who → Notify → Review), "Share letters" (the letters made in HumIQ: the Letters register's letters
  * ready to issue, where "Generate & publish" publishes them), the sheet template, the errors CSV and "Unpublish" (one
  * document, the documents ticked, a whole share). Everything goes through DocumentShares; nothing here decides who may
  * do what beyond hiding what the person cannot use.
@@ -63,7 +63,7 @@ final class DocumentShareActions
             ->icon(Heroicon::OutlinedPaperAirplane)
             ->visible(fn () => self::allowed())
             ->modalHeading('Share documents with employees')
-            ->modalDescription('Files made outside PeopleOS (Form 16, insurance e-cards, ID cards, circulars …) shared with many employees at once. Each employee finds theirs in My HR → Documents. Anything that cannot be shared is listed with the reason.')
+            ->modalDescription('Files made outside HumIQ (Form 16, insurance e-cards, ID cards, circulars …) shared with many employees at once. Each employee finds theirs in My HR → Documents. Anything that cannot be shared is listed with the reason.')
             ->modalSubmitActionLabel('Share')
             ->fillForm(fn () => ['mode' => 'sheet', 'source' => 'filters', 'notify_in_app' => true, 'email' => false, 'email_to' => 'work'])
             ->steps(fn ($livewire) => [
@@ -83,9 +83,9 @@ final class DocumentShareActions
                         ->visible($sheet)->required($sheet),
                     FileUpload::make('zip')->label('Zip of the files')->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(DocumentShares::limit('zip_max_kb', 12288))
                         ->acceptedFileTypes(['application/zip', 'application/x-zip-compressed', 'application/x-zip', 'multipart/x-zip'])->storeFileNamesIn('zip_name')
-                        ->helperText('At most '.DocumentShares::limit('zip_max_entries', 2000).' files; each one is checked like any upload ('.implode(', ', (array) config('peopleos.documents.mimes')).', up to '.(int) config('peopleos.documents.max_kb').' KB).')
+                        ->helperText('At most '.DocumentShares::limit('zip_max_entries', 2000).' files; each one is checked like any upload ('.implode(', ', (array) config('humiq.documents.mimes')).', up to '.(int) config('humiq.documents.max_kb').' KB).')
                         ->visible($sheet)->required($sheet),
-                    FileUpload::make('file')->label('The file everyone gets')->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize((int) config('peopleos.documents.max_kb'))
+                    FileUpload::make('file')->label('The file everyone gets')->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize((int) config('humiq.documents.max_kb'))
                         ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
                         ->storeFileNamesIn('file_name')->visible($common)->required($common),
                 ]),
@@ -94,7 +94,7 @@ final class DocumentShareActions
                     Group::make(WorkforceBulkWizards::whoFields($livewire, 'share', false))->visible($common),
                 ]),
                 Step::make('Notify')->description('In-app, e-mail')->schema([
-                    Toggle::make('notify_in_app')->label('Tell each employee in PeopleOS (notification)')->default(true),
+                    Toggle::make('notify_in_app')->label('Tell each employee in HumIQ (notification)')->default(true),
                     Toggle::make('email')->label('Also e-mail the document to each employee')->default(false)->live()
                         ->helperText('Off by default. Only to the employee, with the document attached — never a copy to anyone else.')
                         ->visible(fn () => DocumentShares::emailAvailable()),
@@ -115,7 +115,7 @@ final class DocumentShareActions
             ->action(fn (array $data) => self::start($data));
     }
 
-    /** "Share letters": letters made in PeopleOS are published from the Letters register (ready to issue → Generate & publish). */
+    /** "Share letters": letters made in HumIQ are published from the Letters register (ready to issue → Generate & publish). */
     public static function shareLetters(string $name = 'shareLetters'): Action
     {
         return Action::make($name)->label('Share letters')->icon(Heroicon::OutlinedEnvelope)->color('gray')
@@ -246,7 +246,7 @@ final class DocumentShareActions
         $type = DocumentShares::types()->firstWhere('id', (int) $get('document_type_id'));
         $title = (string) ($get('title') ?: 'Untitled');
         $email = (bool) $get('email');
-        $tell = array_filter([(bool) $get('notify_in_app') ? 'a notification in PeopleOS' : null, $email ? 'an e-mail with the document to the '.mb_strtolower(DocumentShareBatch::EMAIL_TO[$get('email_to') ?? 'work'] ?? 'work e-mail') : null]);
+        $tell = array_filter([(bool) $get('notify_in_app') ? 'a notification in HumIQ' : null, $email ? 'an e-mail with the document to the '.mb_strtolower(DocumentShareBatch::EMAIL_TO[$get('email_to') ?? 'work'] ?? 'work e-mail') : null]);
         $common = $get('mode') === 'common';
         $outcome = Outcome::make('What happens when you share');
         $facts = fn (Outcome $o) => $o->fact('Document', $title, $type?->name ?? 'No document type')

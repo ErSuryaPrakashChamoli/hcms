@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Builds and rearranges the structural hierarchy. Containment rules come from
- * config('peopleos.organisation.node_types'), so a tenant's shape is configuration, not code.
+ * config('humiq.organisation.node_types'), so a tenant's shape is configuration, not code.
  * Every mutation goes through Auditable models, so the designer leaves a full change history.
  */
 final class OrganisationTree
@@ -20,7 +20,7 @@ final class OrganisationTree
     /** @return array<string, array{label: string, model: class-string<Model>, root: bool, children: list<string>}> */
     public function types(): array
     {
-        return config('peopleos.organisation.node_types', []);
+        return config('humiq.organisation.node_types', []);
     }
 
     /** @return class-string<Model> */

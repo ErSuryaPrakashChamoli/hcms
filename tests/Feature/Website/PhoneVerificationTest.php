@@ -96,7 +96,7 @@ it('waits 30 seconds between codes and caps codes an hour', function () {
 
 it('never shows the code outside a local or testing server', function () {
     app()->detectEnvironment(fn () => 'production');
-    $sent = app(PhoneVerifications::class)->send('+91', '9876543210', '127.0.0.1', 'PeopleOS');
+    $sent = app(PhoneVerifications::class)->send('+91', '9876543210', '127.0.0.1', 'HumIQ');
     expect($sent)->not->toHaveKey('debug_code');
 });
 
@@ -121,21 +121,21 @@ it('lets the operator make the number optional or leave it out', function () {
 it('sends codes through MSG91 or Twilio when configured', function () {
     Http::fake(['control.msg91.com/*' => Http::response(['type' => 'success']), 'api.twilio.com/*' => Http::response(['sid' => 'SM1'], 201)]);
 
-    config(['peopleos.sms.driver' => 'msg91', 'peopleos.sms.msg91.auth_key' => 'k', 'peopleos.sms.msg91.template_id' => 't1']);
-    $sent = app(PhoneVerifications::class)->send('+91', '9876543210', '10.0.0.1', 'PeopleOS');
+    config(['humiq.sms.driver' => 'msg91', 'humiq.sms.msg91.auth_key' => 'k', 'humiq.sms.msg91.template_id' => 't1']);
+    $sent = app(PhoneVerifications::class)->send('+91', '9876543210', '10.0.0.1', 'HumIQ');
     expect($sent)->not->toHaveKey('debug_code');
     Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), 'control.msg91.com') && $r->hasHeader('authkey', 'k')
         && $r['template_id'] === 't1' && $r['recipients'][0]['mobiles'] === '919876543210' && preg_match('/^\d{6}$/', $r['recipients'][0]['otp']));
 
-    config(['peopleos.sms.driver' => 'twilio', 'peopleos.sms.twilio.account_sid' => 'AC1', 'peopleos.sms.twilio.auth_token' => 'x', 'peopleos.sms.twilio.from' => '+15550000000']);
-    app(PhoneVerifications::class)->send('+44', '07911 123456', '10.0.0.2', 'PeopleOS');
+    config(['humiq.sms.driver' => 'twilio', 'humiq.sms.twilio.account_sid' => 'AC1', 'humiq.sms.twilio.auth_token' => 'x', 'humiq.sms.twilio.from' => '+15550000000']);
+    app(PhoneVerifications::class)->send('+44', '07911 123456', '10.0.0.2', 'HumIQ');
     Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), 'api.twilio.com/2010-04-01/Accounts/AC1/Messages.json') && $r['To'] === '+447911123456'
-        && str_contains($r['Body'], 'is your PeopleOS verification code'));
+        && str_contains($r['Body'], 'is your HumIQ verification code'));
 });
 
 it('tells the visitor when the SMS provider refuses, and lets them try again at once', function () {
     Http::fake(['control.msg91.com/*' => Http::response(['type' => 'error'], 400)]);
-    config(['peopleos.sms.driver' => 'msg91', 'peopleos.sms.msg91.auth_key' => 'k', 'peopleos.sms.msg91.template_id' => 't1']);
+    config(['humiq.sms.driver' => 'msg91', 'humiq.sms.msg91.auth_key' => 'k', 'humiq.sms.msg91.template_id' => 't1']);
     $this->postJson('/enquiry/code', ['country' => '+91', 'phone' => '9123456780'])->assertStatus(503)->assertJson(['message' => 'The code could not be sent. Please try again in a moment.']);
     // A failed send does not start the 30-second wait.
     $this->postJson('/enquiry/code', ['country' => '+91', 'phone' => '9123456780'])->assertStatus(503);

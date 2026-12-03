@@ -49,9 +49,9 @@ class WorkflowResource extends Resource
                     TextInput::make('name')->required()->maxLength(255)->live(onBlur: true)
                         ->afterStateUpdated(fn ($state, callable $set, string $operation) => $operation === 'create' ? $set('key', Str::slug($state, '_')) : null),
                     TextInput::make('key')->required()->maxLength(64)->regex('/^[a-z][a-z0-9_]*$/')->disabled(fn (string $operation) => $operation === 'edit')->dehydrated(),
-                    Select::make('trigger_event')->options(config('peopleos.workflows.trigger_events'))->default('manual')->required()
+                    Select::make('trigger_event')->options(config('humiq.workflows.trigger_events'))->default('manual')->required()
                         ->helperText('Published workflows start automatically on this event; "manual" ones start from a record.'),
-                    Select::make('subject_type')->label('Runs on')->options(config('peopleos.workflows.subject_types'))->placeholder('Any')
+                    Select::make('subject_type')->label('Runs on')->options(config('humiq.workflows.subject_types'))->placeholder('Any')
                         ->helperText('Restrict to one record type. Manual workflows on employees appear on the Employee 360.'),
                     Textarea::make('description')->rows(2)->columnSpanFull(),
                     Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
@@ -73,8 +73,8 @@ class WorkflowResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('key')->searchable(),
-                TextColumn::make('trigger_event')->label('Trigger')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.workflows.trigger_events.{$state}", $state)),
-                TextColumn::make('subject_type')->label('Runs on')->formatStateUsing(fn (?string $state) => $state ? config("peopleos.workflows.subject_types.{$state}", class_basename($state)) : 'Any'),
+                TextColumn::make('trigger_event')->label('Trigger')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.workflows.trigger_events.{$state}", $state)),
+                TextColumn::make('subject_type')->label('Runs on')->formatStateUsing(fn (?string $state) => $state ? config("humiq.workflows.subject_types.{$state}", class_basename($state)) : 'Any'),
                 TextColumn::make('published.version')->label('Published')->placeholder('Never')->formatStateUsing(fn ($state) => "v{$state}"),
                 IconColumn::make('draft')->label('Draft')->boolean()->state(fn (Workflow $record) => $record->draft()->exists()),
                 TextColumn::make('instances_count')->counts('instances')->label('Runs'),
@@ -82,9 +82,9 @@ class WorkflowResource extends Resource
                 TextColumn::make('priority')->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('trigger_event')->options(config('peopleos.workflows.trigger_events')),
+                SelectFilter::make('trigger_event')->options(config('humiq.workflows.trigger_events')),
                 // HROne setup parity P5: workflows by request type.
-                SelectFilter::make('subject_type')->label('Runs on')->options(config('peopleos.workflows.subject_types')),
+                SelectFilter::make('subject_type')->label('Runs on')->options(config('humiq.workflows.subject_types')),
                 SelectFilter::make('status')->options(ActiveStatus::class),
             ])
             ->defaultSort('name')

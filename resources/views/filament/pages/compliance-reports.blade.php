@@ -16,10 +16,10 @@
             <div class="pos-figure"><span class="pos-figure-value">{{ $applicable->where('legal', 'LEGAL_SOURCE_VERIFIED')->count() }}</span><span class="pos-figure-label">Legal source verified</span><span class="pos-figure-delta">the rest need legal review</span></div>
         </div>
 
-        <p class="mt-2 text-xs text-gray-500">These are registers, statements and working sheets prepared from PeopleOS data. None of them is a filing: returns and challans are filed by the employer or its authorised representative on the authority's portal.</p>
+        <p class="mt-2 text-xs text-gray-500">These are registers, statements and working sheets prepared from HumIQ data. None of them is a filing: returns and challans are filed by the employer or its authorised representative on the authority's portal.</p>
 
         @if (count($gaps) > 0)
-            <x-filament::section heading="Configuration required" description="Facts PeopleOS needs and does not assume. Affected reports are marked; unaffected reports still run." class="mt-4">
+            <x-filament::section heading="Configuration required" description="Facts HumIQ needs and does not assume. Affected reports are marked; unaffected reports still run." class="mt-4">
                 <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Configuration required">
                     <table class="w-full text-sm">
                         <thead><tr class="text-left text-gray-500"><th class="py-1 px-2">Where</th><th class="px-2">Missing</th><th class="px-2">What it affects</th><th class="px-2">What to do</th></tr></thead>
@@ -80,7 +80,7 @@
             </x-filament::section>
         @endforelse
 
-        <x-filament::section heading="Kept outside PeopleOS" description="Obligations of the period that are kept on the authority's portal, in physical registers or in other systems. They are listed in every pack's index too." class="mt-4" collapsible collapsed>
+        <x-filament::section heading="Kept outside HumIQ" description="Obligations of the period that are kept on the authority's portal, in physical registers or in other systems. They are listed in every pack's index too." class="mt-4" collapsible collapsed>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Checklist">
                 <table class="w-full text-sm">
                     <thead><tr class="text-left text-gray-500"><th class="py-1 px-2">Obligation</th><th class="px-2">Where</th><th class="px-2">Frequency</th><th class="px-2">Form / legal basis</th><th class="px-2">Due</th></tr></thead>

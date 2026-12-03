@@ -64,7 +64,7 @@ class CompensationCycleResource extends Resource
                 ->schema([
                     TextInput::make('code')->required()->maxLength(40),
                     TextInput::make('name')->required(),
-                    Select::make('cycle_type')->options(collect(config('peopleos.compensation.cycle_types'))->reject(fn ($t) => $t['upload'] ?? false)->map(fn ($t) => $t['label'])->all())->required(),
+                    Select::make('cycle_type')->options(collect(config('humiq.compensation.cycle_types'))->reject(fn ($t) => $t['upload'] ?? false)->map(fn ($t) => $t['label'])->all())->required(),
                     Select::make('company_id')->label('Company')->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all())->required(),
                     Select::make('organisation_node_id')->label('Organisation unit (optional)')->options(fn () => TalentActions::nodeOptions())->searchable(),
                     Select::make('location_id')->label('Location (optional)')->options(fn () => Location::query()->orderBy('name')->pluck('name', 'id')->all()),
@@ -122,7 +122,7 @@ class CompensationCycleResource extends Resource
     {
         return $schema->columns(3)->components([
             TextEntry::make('code'), TextEntry::make('name'), TextEntry::make('status')->badge(),
-            TextEntry::make('cycle_type')->formatStateUsing(fn (string $state) => config("peopleos.compensation.cycle_types.{$state}.label", $state)),
+            TextEntry::make('cycle_type')->formatStateUsing(fn (string $state) => config("humiq.compensation.cycle_types.{$state}.label", $state)),
             TextEntry::make('effective_from')->date(), TextEntry::make('employee_count')->label('Lines'),
             TextEntry::make('default_increase_percent')->label('Default increase %'),
             TextEntry::make('rating_increase_percent')->label('By rating')->state(fn (CompensationCycle $record) => $record->hasGrid() ? 'CTC band × rating grid (below)' : (collect($record->rating_increase_percent ?? [])->map(fn ($v, $k) => "{$k}: {$v}%")->implode(', ') ?: '—')),
@@ -187,7 +187,7 @@ class CompensationCycleResource extends Resource
             ->columns([
                 TextColumn::make('code')->searchable(),
                 TextColumn::make('name')->searchable(),
-                TextColumn::make('cycle_type')->label('Type')->formatStateUsing(fn (string $state) => config("peopleos.compensation.cycle_types.{$state}.label", $state)),
+                TextColumn::make('cycle_type')->label('Type')->formatStateUsing(fn (string $state) => config("humiq.compensation.cycle_types.{$state}.label", $state)),
                 TextColumn::make('company.name')->label('Company'),
                 TextColumn::make('effective_from')->date(),
                 TextColumn::make('employee_count')->label('Lines'),

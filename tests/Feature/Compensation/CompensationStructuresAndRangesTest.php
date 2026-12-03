@@ -7,6 +7,7 @@ use App\Domain\Compensation\Services\CompensationRanges;
 use App\Domain\Compensation\Services\CompensationStructures;
 use App\Domain\Employment\Models\EmployeeBankAccount;
 use App\Domain\Employment\Models\EmployeePosition;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Department;
 use App\Domain\Organisation\Models\Designation;
@@ -46,7 +47,7 @@ it('runs a structure version through draft, approval by another person and immut
     expect($structure->code)->toBe('SALES')->and($v1->status)->toBe('draft')->and($v1->components()->count())->toBe(1);
 
     $this->structures->submit($v1, $this->preparer);
-    expect(fn () => $this->structures->approve($v1->refresh(), $this->preparer))->toThrow(RuntimeException::class, 'compensation.approve');
+    expect(fn () => $this->structures->approve($v1->refresh(), $this->preparer))->toThrow(RuntimeException::class, PermissionName::of('compensation.approve'));
     $both = tenantUser($this->tenant, ['compensation.configure', 'compensation.approve']);
     $v1b = $this->structures->create(['name' => 'Ops', 'code' => 'ops', 'effective_from' => '2026-10-01', 'components' => [['salary_component_id' => $this->basic->id]]], $both)->versions()->sole();
     $this->structures->submit($v1b, $both);
@@ -185,7 +186,7 @@ it('validates ranges: order, sign, currency, dates and the configurable range mo
         ->and(fn () => $create(['midpoint' => null]))->toThrow(RuntimeException::class, 'needs a midpoint')
         ->and(fn () => $create(['grade_id' => 999999]))->toThrow(RuntimeException::class, 'does not exist');
 
-    config(['peopleos.compensation.range_model' => 'min_max']);
+    config(['humiq.compensation.range_model' => 'min_max']);
     expect($create(['midpoint' => null, 'minimum' => 500000, 'maximum' => 500000])->midpoint)->toBeNull();
 });
 
@@ -233,7 +234,7 @@ it('picks the most specific range and computes range position and compa-ratio wi
         ->and($this->ranges->position(18000, $monthly, 'USD'))->toMatchArray(['band' => 'within', 'range_position' => 0.5, 'compa_ratio' => 1.0])   // monthly range ×12
         ->and($this->ranges->position(1, null, 'INR')['note'])->toBe('No approved range applies.');
 
-    config(['peopleos.compensation.range_model' => 'min_max']);
+    config(['humiq.compensation.range_model' => 'min_max']);
     $flat = $approve(['salary_structure_id' => $this->standard->id, 'minimum' => 600000, 'midpoint' => null, 'maximum' => 600000]);
     $flatPosition = $this->ranges->position(600000, $flat, 'INR');
     expect($flatPosition)->toMatchArray(['band' => 'within', 'range_position' => null, 'compa_ratio' => null])->and($flatPosition['note'])->toContain('Minimum equals maximum');

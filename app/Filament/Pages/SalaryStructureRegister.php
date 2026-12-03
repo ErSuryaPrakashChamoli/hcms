@@ -126,7 +126,7 @@ class SalaryStructureRegister extends RegisterTablePage
     /** Lifecycle states that may hold compensation now or later (the register's people). */
     public static function states(): array
     {
-        return array_values(array_unique([...(array) config('peopleos.compensation.lifecycle.current', []), ...(array) config('peopleos.compensation.lifecycle.future', [])]));
+        return array_values(array_unique([...(array) config('humiq.compensation.lifecycle.current', []), ...(array) config('humiq.compensation.lifecycle.future', [])]));
     }
 
     public function getSubheading(): ?string
@@ -177,9 +177,9 @@ class SalaryStructureRegister extends RegisterTablePage
                     ->state(fn (Employee $record) => $this->row($record)['in_force']?->effectiveFrom),
                 TextColumn::make('request_status')->label('Latest request')->placeholder('—')
                     ->state(fn (Employee $record) => ($c = $this->row($record)['request']) ? (CompensationChange::STATUSES[$c->status] ?? $c->status) : null)
-                    ->description(fn (Employee $record) => ($c = $this->row($record)['request']) ? config("peopleos.compensation.change_types.{$c->change_type}", $c->change_type) : null),
+                    ->description(fn (Employee $record) => ($c = $this->row($record)['request']) ? config("humiq.compensation.change_types.{$c->change_type}", $c->change_type) : null),
                 TextColumn::make('request_source')->label('Source')->placeholder('—')->toggleable()
-                    ->state(fn (Employee $record) => ($c = $this->row($record)['request']) ? config("peopleos.compensation.sources.{$c->source}", $c->source) : null),
+                    ->state(fn (Employee $record) => ($c = $this->row($record)['request']) ? config("humiq.compensation.sources.{$c->source}", $c->source) : null),
                 TextColumn::make('requested_on')->label('Request date')->date()->placeholder('—')
                     ->state(fn (Employee $record) => $this->row($record)['request']?->created_at),
                 TextColumn::make('request_effective_from')->label('Request effective from')->date()->placeholder('—')->toggleable()
@@ -199,7 +199,7 @@ class SalaryStructureRegister extends RegisterTablePage
 
                         return $ids === [] ? $query : $query->whereIn('employees.id', app(CompensationOutput::class)->coveredEmployeeIds(today(), $ids));
                     }),
-                SelectFilter::make('source')->label('Source of the latest request')->multiple()->options((array) config('peopleos.compensation.sources', []))
+                SelectFilter::make('source')->label('Source of the latest request')->multiple()->options((array) config('humiq.compensation.sources', []))
                     ->query(fn (Builder $query, array $data) => app(SalaryAssignments::class)->whereRequest($query, array_values((array) ($data['values'] ?? [])))),
                 SelectFilter::make('tax_regime')->label('Tax regime (declaration of this financial year)')->multiple()->options(DeclaredRegimes::options())
                     ->query(fn (Builder $query, array $data) => app(DeclaredRegimes::class)->whereRegime($query, 'employees.id', array_values((array) ($data['values'] ?? [])))),
@@ -280,7 +280,7 @@ class SalaryStructureRegister extends RegisterTablePage
 
     public static function regimeLabel(?string $regime): string
     {
-        return $regime === null ? 'New (no declaration)' : (string) (config("peopleos.compliance.tax_regimes.{$regime}") ?? ucfirst($regime));
+        return $regime === null ? 'New (no declaration)' : (string) (config("humiq.compliance.tax_regimes.{$regime}") ?? ucfirst($regime));
     }
 
     /** @return array<string, int> employees in each state (the whole register in the reader's scope) */
@@ -347,8 +347,8 @@ class SalaryStructureRegister extends RegisterTablePage
                 $employee->employee_code, $employee->person?->display_name, SalaryAssignments::STATES[SalaryAssignments::stateOf($change, $snap !== null)],
                 $snap ? ($this->structureNames[$snap->structureId] ?? null) : null, $snap?->structureCode, $snap?->ctcAnnual, $snap?->currency, $snap?->effectiveFrom->toDateString(),
                 $change ? (CompensationChange::STATUSES[$change->status] ?? $change->status) : null, $change?->reference,
-                $change ? config("peopleos.compensation.change_types.{$change->change_type}", $change->change_type) : null,
-                $change ? config("peopleos.compensation.sources.{$change->source}", $change->source) : null,
+                $change ? config("humiq.compensation.change_types.{$change->change_type}", $change->change_type) : null,
+                $change ? config("humiq.compensation.sources.{$change->source}", $change->source) : null,
                 $change?->created_at?->toDateString(), $change?->effective_from?->toDateString(), self::regimeLabel($row['regime']),
             ]));
         }

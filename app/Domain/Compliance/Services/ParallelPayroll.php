@@ -10,6 +10,7 @@ use App\Domain\Compliance\Models\StatutoryReturn;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Establishment;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\PayrollRun;
@@ -22,10 +23,10 @@ use RuntimeException;
  * 1. import — a person uploads the business's reference values for a FINALIZED run (CSV:
  *    level,employee_code,scope,component,amount; level "employee" for employee × component, or
  *    "return" with scope TYPE:ESTABLISHMENT_CODE and a return-total component such as ee_share).
- * 2. compare — PeopleOS values are laid beside them; every key on either side becomes a line.
+ * 2. compare — HumIQ values are laid beside them; every key on either side becomes a line.
  * 3. review — each difference or missing value needs a reason, a resolution and a reviewer who is
  *    not the importer. Rules are never changed to make totals match.
- * 4. reconcile — only when every open line is resolved, every PeopleOS employee component has a
+ * 4. reconcile — only when every open line is resolved, every HumIQ employee component has a
  *    reference value, and at least one statutory return total was compared. Return totals the
  *    business did not supply are shown as "not compared". Matching totals alone never count.
  */
@@ -59,7 +60,7 @@ final class ParallelPayroll
             foreach ($rows as $row) {
                 ParallelPayrollLine::query()->create([
                     'parallel_payroll_run_id' => $parallel->getKey(), 'level' => $row['level'], 'employee_code' => $row['employee_code'], 'employee_id' => $employees[$row['employee_code']] ?? null,
-                    'scope' => $row['scope'], 'component' => $row['component'], 'reference_value' => $row['amount'], 'status' => 'missing_peopleos',
+                    'scope' => $row['scope'], 'component' => $row['component'], 'reference_value' => $row['amount'], 'status' => 'missing_humiq',
                 ]);
             }
 
@@ -113,7 +114,7 @@ final class ParallelPayroll
         }
 
         $line->update(['status' => 'resolved', 'reason' => $reason, 'resolution' => $resolution, 'reviewed_by' => $reviewer->getKey(), 'reviewed_at' => now()]);
-        $this->audit->record(action: AuditAction::ParallelDifferenceReviewed, module: 'compliance', entity: $parallel, reason: $reason, metadata: ['line_id' => $line->getKey(), 'component' => $line->component, 'employee_code' => $line->employee_code, 'scope' => $line->scope, 'peopleos' => (string) $line->peopleos_value, 'reference' => (string) $line->reference_value, 'resolution' => $resolution], actor: $reviewer);
+        $this->audit->record(action: AuditAction::ParallelDifferenceReviewed, module: 'compliance', entity: $parallel, reason: $reason, metadata: ['line_id' => $line->getKey(), 'component' => $line->component, 'employee_code' => $line->employee_code, 'scope' => $line->scope, 'humiq' => (string) $line->humiq_value, 'reference' => (string) $line->reference_value, 'resolution' => $resolution], actor: $reviewer);
         $parallel->update(['summary' => $this->summary($parallel)]);
 
         return $line;
@@ -153,7 +154,7 @@ final class ParallelPayroll
         $lines = ParallelPayrollLine::query()->where('parallel_payroll_run_id', $parallel->getKey())->get();
 
         return ['lines' => $lines->count(), 'employees' => $lines->where('level', 'employee')->pluck('employee_code')->unique()->count(), 'return_totals' => $lines->where('level', 'return')->whereNotNull('reference_value')->count()]
-            + $lines->countBy('status')->all() + array_fill_keys(['matched', 'difference', 'missing_reference', 'missing_peopleos', 'resolved', 'not_compared'], 0);
+            + $lines->countBy('status')->all() + array_fill_keys(['matched', 'difference', 'missing_reference', 'missing_humiq', 'resolved', 'not_compared'], 0);
     }
 
     /** @return array<string, array{identity: array<string, mixed>, amount: float}> */
@@ -193,12 +194,12 @@ final class ParallelPayroll
         return $values;
     }
 
-    private function settle(ParallelPayrollLine $line, ?float $peopleos): void
+    private function settle(ParallelPayrollLine $line, ?float $humiq): void
     {
         $reference = $line->reference_value === null ? null : (float) $line->reference_value;
-        $difference = ($peopleos !== null && $reference !== null) ? round($peopleos - $reference, 2) : null;
+        $difference = ($humiq !== null && $reference !== null) ? round($humiq - $reference, 2) : null;
         $status = match (true) {
-            $peopleos === null => 'missing_peopleos',
+            $humiq === null => 'missing_humiq',
             // Return totals the business did not supply are shown but not compared; employee
             // components without a reference value stay open.
             $reference === null && $line->level === 'return' => 'not_compared',
@@ -208,11 +209,11 @@ final class ParallelPayroll
         };
 
         // A reviewed line stays resolved only while the values it explained are unchanged.
-        if ($line->exists && $line->status === 'resolved' && (float) $line->peopleos_value === (float) $peopleos && $line->reference_value !== null) {
+        if ($line->exists && $line->status === 'resolved' && (float) $line->humiq_value === (float) $humiq && $line->reference_value !== null) {
             return;
         }
 
-        $line->fill(['peopleos_value' => $peopleos, 'difference' => $difference, 'status' => $status])->save();
+        $line->fill(['humiq_value' => $humiq, 'difference' => $difference, 'status' => $status])->save();
     }
 
     /** @return list<array{level: string, employee_code: ?string, scope: ?string, component: string, amount: float}> */
@@ -258,7 +259,7 @@ final class ParallelPayroll
     private function requirePermission(User $user): void
     {
         if (! $user->hasPermission('compliance.parallel.manage')) {
-            throw new RuntimeException('You do not have the compliance.parallel.manage permission.');
+            throw new RuntimeException(('You do not have the '.PermissionName::of('compliance.parallel.manage').' permission.'));
         }
     }
 }

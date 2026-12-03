@@ -31,8 +31,8 @@ it('provisions a tenant with roles, features, settings and a super admin', funct
     expect($admin->tenant_id)->toBe($tenant->id)
         ->and($admin->roleSlugs())->toBe(['tenant-super-admin'])
         ->and($admin->hasPermission('company.delete'))->toBeTrue()
-        ->and(TenantFeature::query()->count())->toBe(count(config('peopleos.features')))
-        ->and(TenantSetting::query()->count())->toBe(count(array_filter(config('peopleos.settings'), fn ($v) => $v !== null)))
+        ->and(TenantFeature::query()->count())->toBe(count(config('humiq.features')))
+        ->and(TenantSetting::query()->count())->toBe(count(array_filter(config('humiq.settings'), fn ($v) => $v !== null)))
         ->and(AuditEvent::query()->where('action', 'TENANT_PROVISIONED')->value('reason'))->toBe('New customer')
         ->and(app(TenantContext::class)->id())->toBe($tenant->id);
 });

@@ -113,7 +113,7 @@ final class LearningActions
                 ])
                 ->action(fn (LearningEnrolment $record, array $data) => self::run(fn () => app(Learning::class)->completeModule($record, $record->course->modules()->findOrFail($data['module_id'])), 'Module completed')),
             Action::make('progress')->label('Update progress')->icon(Heroicon::OutlinedChartBar)->color('gray')
-                ->visible(fn (LearningEnrolment $record) => $record->isOpen() && ($staff() || ($own($record) && in_array($record->courseVersion?->delivery_mode, config('peopleos.learning.self_reported_progress_modes', []), true))))
+                ->visible(fn (LearningEnrolment $record) => $record->isOpen() && ($staff() || ($own($record) && in_array($record->courseVersion?->delivery_mode, config('humiq.learning.self_reported_progress_modes', []), true))))
                 ->schema([TextInput::make('progress')->numeric()->minValue(0)->maxValue(100)->suffix('%')->required()->helperText('Progress is not completion: completion is recorded separately.')])
                 ->action(fn (LearningEnrolment $record, array $data) => self::run(fn () => app(Learning::class)->updateProgress($record, (float) $data['progress'], auth()->user()), 'Progress updated')),
             Action::make('takeAssessment')->label('Take assessment')->icon(Heroicon::OutlinedAcademicCap)->color('success')
@@ -131,7 +131,7 @@ final class LearningActions
                 }, fn ($m) => $m)),
             Action::make('evidence')->label('Upload evidence')->icon(Heroicon::OutlinedPaperClip)->color('gray')
                 ->visible(fn (LearningEnrolment $record) => ($record->isOpen() || $record->status === 'completed') && ($own($record) || auth()->user()->can('learning.manage')))
-                ->schema([FileUpload::make('file')->disk(StagedUpload::disk())->directory('tmp/learning-evidence')->visibility('private')->acceptedFileTypes(config('peopleos.learning.evidence_mimes'))->maxSize((int) config('peopleos.learning.evidence_max_kb'))->required()])
+                ->schema([FileUpload::make('file')->disk(StagedUpload::disk())->directory('tmp/learning-evidence')->visibility('private')->acceptedFileTypes(config('humiq.learning.evidence_mimes'))->maxSize((int) config('humiq.learning.evidence_max_kb'))->required()])
                 ->action(fn (LearningEnrolment $record, array $data) => self::run(function () use ($record, $data) {
                     $disk = StagedUpload::storage();
                     try {
@@ -153,8 +153,8 @@ final class LearningActions
                 ->modalDescription('Completion is final: it pins the course version and can only be corrected by a new, audited record.')
                 ->schema([
                     TextInput::make('score')->numeric()->minValue(0)->maxValue(100)->suffix('%'),
-                    Select::make('grade')->options(config('peopleos.learning.grades')),
-                    Select::make('attendance')->options(config('peopleos.learning.attendance')),
+                    Select::make('grade')->options(config('humiq.learning.grades')),
+                    Select::make('attendance')->options(config('humiq.learning.attendance')),
                     Textarea::make('evidence')->label('Evidence note')->maxLength(1000),
                 ])
                 ->action(fn (LearningEnrolment $record, array $data) => self::run(fn () => app(Completions::class)->finalize($record, filled($data['score'] ?? null) ? (float) $data['score'] : null, auth()->user(), array_filter(['grade' => $data['grade'] ?? null, 'attendance' => $data['attendance'] ?? null, 'evidence' => $data['evidence'] ?? null])), 'Completion recorded')),
@@ -162,8 +162,8 @@ final class LearningActions
                 ->visible(fn (LearningEnrolment $record) => $record->status === 'completed' && auth()->user()->can('learning.manage'))
                 ->schema([
                     TextInput::make('score')->numeric()->minValue(0)->maxValue(100)->suffix('%'),
-                    Select::make('grade')->options(config('peopleos.learning.grades')),
-                    Select::make('attendance')->options(config('peopleos.learning.attendance')),
+                    Select::make('grade')->options(config('humiq.learning.grades')),
+                    Select::make('attendance')->options(config('humiq.learning.attendance')),
                     Textarea::make('reason')->required()->maxLength(500),
                 ])
                 ->action(fn (LearningEnrolment $record, array $data) => self::run(fn () => app(Completions::class)->correct(

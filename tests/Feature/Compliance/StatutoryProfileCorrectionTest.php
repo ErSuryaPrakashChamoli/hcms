@@ -7,6 +7,7 @@ use App\Domain\Compliance\Services\StatutoryProfileCorrections;
 use App\Domain\ComplianceReports\Services\ComplianceReports;
 use App\Domain\ComplianceReports\Support\ReportPeriod;
 use App\Domain\Employment\Models\EmployeeStatutoryDetail;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Establishment;
 use App\Domain\Organisation\Models\LegalEntity;
 use App\Domain\Organisation\Services\EstablishmentAssignments;
@@ -95,7 +96,7 @@ it('refuses requests that need no correction, have no reason or come from someon
         ->toThrow(RuntimeException::class, 'Make the change directly')
         ->and(fn () => $this->corrections->requestChange($this->epf, ['effective_to' => '2026-08-31'], $this->requester, ' '))->toThrow(RuntimeException::class, 'needs a reason')
         ->and(fn () => $this->corrections->requestChange($this->epf, ['statute' => 'ESI'], $this->requester, 'x'))->toThrow(RuntimeException::class, 'changes only')
-        ->and(fn () => $this->corrections->requestChange($this->epf, ['effective_to' => '2026-08-31'], $this->reviewer, 'x'))->toThrow(RuntimeException::class, 'compliance.registrations.manage')
+        ->and(fn () => $this->corrections->requestChange($this->epf, ['effective_to' => '2026-08-31'], $this->reviewer, 'x'))->toThrow(RuntimeException::class, PermissionName::of('compliance.registrations.manage'))
         ->and(StatutoryProfileCorrection::query()->count())->toBe(0);
 });
 
@@ -105,7 +106,7 @@ it('keeps a request awaiting approval inert, and lets only a different person wi
     $correction = $this->corrections->requestChange($this->epf, ['effective_to' => '2026-08-31'], $this->requester, 'EPF code surrendered');
 
     expect(fn () => $this->corrections->apply($correction, $this->requester))->toThrow(RuntimeException::class, 'Only an approved correction')
-        ->and(fn () => $this->corrections->approve($correction, $this->requester, 'Looks right'))->toThrow(RuntimeException::class, 'compliance.profile_corrections.approve')
+        ->and(fn () => $this->corrections->approve($correction, $this->requester, 'Looks right'))->toThrow(RuntimeException::class, PermissionName::of('compliance.profile_corrections.approve'))
         ->and(fn () => $this->corrections->approve($correction, $this->reviewer, ''))->toThrow(RuntimeException::class, 'needs a note')
         ->and(($this->pfChallan)(9)['applicable'])->toBeTrue()
         ->and($this->epf->fresh()->effective_to)->toBeNull();
@@ -122,8 +123,8 @@ it('lets only someone with the registrations right apply an approved correction,
     $correction = $this->corrections->requestChange($this->epf, ['effective_to' => '2026-08-31'], $this->requester, 'EPF code surrendered');
     $this->corrections->approve($correction, $this->reviewer, 'Matches the EPFO letter');
 
-    expect(fn () => $this->corrections->apply($correction->fresh(), $this->reviewer))->toThrow(RuntimeException::class, 'compliance.registrations.manage')
-        ->and(fn () => $this->corrections->apply($correction->fresh(), tenantUser($this->tenant, ['compliance.registrations.view'])))->toThrow(RuntimeException::class, 'compliance.registrations.manage')
+    expect(fn () => $this->corrections->apply($correction->fresh(), $this->reviewer))->toThrow(RuntimeException::class, PermissionName::of('compliance.registrations.manage'))
+        ->and(fn () => $this->corrections->apply($correction->fresh(), tenantUser($this->tenant, ['compliance.registrations.view'])))->toThrow(RuntimeException::class, PermissionName::of('compliance.registrations.manage'))
         ->and($correction->fresh()->status)->toBe('approved')
         ->and($this->epf->fresh()->effective_to)->toBeNull();
 });

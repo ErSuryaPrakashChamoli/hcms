@@ -35,6 +35,12 @@ class ComplianceRuleNotice extends Model
         return ['affects_versions' => 'array', 'references' => 'array', 'effective_date' => 'date', 'retrieved_at' => 'date', 'resolved_at' => 'datetime'];
     }
 
+    /** A pack definition's identity: the sync inserts a notice only when no notice carries this checksum. */
+    public static function checksumFor(array $definition): string
+    {
+        return hash('sha256', (string) json_encode(collect($definition)->only(['jurisdiction', 'code', 'state', 'affects_versions', 'effective_date', 'title', 'summary', 'references'])->all()));
+    }
+
     public function affects(ComplianceRule $rule): bool
     {
         return $this->jurisdiction === $rule->jurisdiction && $this->code === $rule->code

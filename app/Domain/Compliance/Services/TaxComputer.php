@@ -73,7 +73,7 @@ final class TaxComputer
         $hraExempt = 0.0;
         $rent = (float) ($declared['HRA_RENT'] ?? 0);
         if (($params['hra_exempt'] ?? false) && $declaration && $rent > 0) {
-            // Data import DI-4: months paid before PeopleOS went live count with the year's HRA and basic + DA (0 without them).
+            // Data import DI-4: months paid before HumIQ went live count with the year's HRA and basic + DA (0 without them).
             $hraAnnual = $ytd['hra'] + collect($c->lines)->where('classification', 'hra')->sum('amount') * $remaining + $outside['outside_hra'];
             $basicAnnual = $ytd['basic'] + collect($c->lines)->whereIn('classification', ['basic', 'da'])->sum('amount') * $remaining + $outside['outside_basic'];
             $metro = (float) ($declared['METRO'] ?? 0) > 0;

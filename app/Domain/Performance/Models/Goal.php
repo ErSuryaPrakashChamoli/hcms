@@ -63,10 +63,10 @@ class Goal extends Model
             if ($goal->level === 'employee' && (($attributes['owner_employee_id'] ?? null) !== null || ($attributes['visibility'] ?? 'public') === 'private')) {
                 throw new \RuntimeException('Only organisation goals have an owner person or can be private.');
             }
-            if (($attributes['health'] ?? null) !== null && ! array_key_exists($attributes['health'], (array) config('peopleos.performance.goal_health'))) {
+            if (($attributes['health'] ?? null) !== null && ! array_key_exists($attributes['health'], (array) config('humiq.performance.goal_health'))) {
                 throw new \RuntimeException("Unknown goal status '{$attributes['health']}'.");
             }
-            if (! array_key_exists((string) ($attributes['visibility'] ?? 'public'), (array) config('peopleos.performance.goal_visibility'))) {
+            if (! array_key_exists((string) ($attributes['visibility'] ?? 'public'), (array) config('humiq.performance.goal_visibility'))) {
                 throw new \RuntimeException('A goal is public or private.');
             }
             if ($goal->exists && $goal->getRawOriginal('is_locked') && ! $goal->isDirty('is_locked')) {
@@ -265,7 +265,7 @@ class Goal extends Model
     {
         $key = $this->healthKey();
 
-        return $key === 'closed' ? 'Closed' : (string) config("peopleos.performance.goal_health.{$key}", $key);
+        return $key === 'closed' ? 'Closed' : (string) config("humiq.performance.goal_health.{$key}", $key);
     }
 
     /** GO-4: the achievement the system calculates (progress from key results, check-ins or aligned goals). */

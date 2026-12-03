@@ -17,7 +17,7 @@ use League\Csv\Writer;
  * - `defaults`: field => value used for cells left blank (one-row-one-change uploads; RowImports reads options.defaults);
  * - `columns`: the fields its template and format guide show, in order (the upload still accepts every field).
  * Several processes can share a type (Opening leave balance and Leave balance are both leave_balances). A process
- * shows only when its type is built and the person may run it. A process PeopleOS deliberately does not take from a
+ * shows only when its type is built and the person may run it. A process HumIQ deliberately does not take from a
  * file has no type and says why (`na`); it is listed so nobody looks for it in vain.
  */
 final class ImportCatalogue
@@ -125,7 +125,7 @@ final class ImportCatalogue
         // ── Payroll (package DI-4) ──
         'payroll.form_12baa' => ['head' => 'payroll', 'label' => '12BAA declaration', 'type' => 'tax_12baa', 'about' => 'Tax deducted or collected elsewhere (TDS / TCS) that the employee declares.'],
         'payroll.bonus_slabs' => ['head' => 'payroll', 'label' => 'Bonus slabs', 'type' => '', 'about' => 'Bonus percentages by salary slab.',
-            'na' => 'Not uploaded in PeopleOS: bonus percentages, wage ceilings, eligibility and minimum days come only from the verified Payment of Bonus rule, never from a file. The organisation sets its employer percentage (inside the rule\'s range) in the bonus run.'],
+            'na' => 'Not uploaded in HumIQ: bonus percentages, wage ceilings, eligibility and minimum days come only from the verified Payment of Bonus rule, never from a file. The organisation sets its employer percentage (inside the rule\'s range) in the bonus run.'],
         'payroll.change_pay_group' => ['head' => 'payroll', 'label' => 'Change pay group', 'type' => 'pay_group_changes', 'about' => 'Move employees to another salary structure (pay group).'],
         'payroll.ctc_auto' => ['head' => 'payroll', 'label' => 'CTC (employee CTC auto)', 'type' => 'salaries', 'about' => 'First salaries and revisions from the annual CTC (or a hike % for increments); gross, every component and take-home are worked out from the salary structure. A date in a month already paid brings arrears.'],
         'payroll.employee_statutory' => ['head' => 'payroll', 'label' => 'Employee statutory', 'type' => 'employee_statutory', 'about' => 'PAN, Aadhaar, UAN, PF and ESI numbers, PF / ESI / PT / LWF applicability, the state for PT and LWF, and tax regime.'],
@@ -136,16 +136,16 @@ final class ImportCatalogue
         'payroll.loans' => ['head' => 'payroll', 'label' => 'Loans', 'type' => 'loans', 'about' => 'Loans and advances with their instalments.'],
         'payroll.lwf_arrear' => ['head' => 'payroll', 'label' => 'LWF arrear', 'type' => 'stat_overrides', 'about' => 'Labour welfare fund to recover in a payroll month, arrears included (employee share; LWF_ER in Line for the employer\'s).', 'defaults' => ['line' => 'LWF_EE']],
         'payroll.tds_override' => ['head' => 'payroll', 'label' => 'Override TDS', 'type' => 'stat_overrides', 'about' => 'Income tax (TDS) to deduct in a payroll month.', 'defaults' => ['line' => 'TDS']],
-        // DI-4: PeopleOS never works a perquisite's value out of the pay group (no verified valuation rule), so both presets take
+        // DI-4: HumIQ never works a perquisite's value out of the pay group (no verified valuation rule), so both presets take
         // the value for the year; "auto" leaves out the recovery (TDS spreads the tax over the remaining months), "manual" has it.
         'payroll.perquisites_auto' => ['head' => 'payroll', 'label' => 'Perquisites (auto)', 'type' => 'perquisites', 'about' => 'Perquisite values for the year; TDS spreads the tax over the remaining months.',
             'columns' => ['employee_code', 'financial_year', 'type', 'description', 'value', 'reference']],
         'payroll.perquisites_manual' => ['head' => 'payroll', 'label' => 'Perquisites (manual)', 'type' => 'perquisites', 'about' => 'Perquisites with the value and what the employee pays back; TDS taxes the difference.'],
         'payroll.pf_override' => ['head' => 'payroll', 'label' => 'PF (before salary)', 'type' => 'stat_overrides', 'about' => 'Provident fund to use for a payroll month (employee share; PF_ER or VPF in Line for the others).', 'defaults' => ['line' => 'PF_EE']],
         'payroll.pf_arrear' => ['head' => 'payroll', 'label' => 'PF arrear (before arrear)', 'type' => '', 'about' => 'Provident fund on arrears paid this month.',
-            'na' => 'Not yet: PF on arrears is filed in a separate EPFO arrear return, and that file layout is not yet verified in PeopleOS. Folding it into the month\'s PF would report other months\' wages in this month\'s return, so it comes with the arrears return.'],
+            'na' => 'Not yet: PF on arrears is filed in a separate EPFO arrear return, and that file layout is not yet verified in HumIQ. Folding it into the month\'s PF would report other months\' wages in this month\'s return, so it comes with the arrears return.'],
         'payroll.pf_options' => ['head' => 'payroll', 'label' => 'PF options (VPF)', 'type' => 'pf_options', 'about' => 'Voluntary PF and PF wage options per employee.'],
-        'payroll.previous_salary' => ['head' => 'payroll', 'label' => 'Previous month salary', 'type' => 'previous_salaries', 'about' => 'Salary paid before PeopleOS this financial year, for tax and year-to-date figures.'],
+        'payroll.previous_salary' => ['head' => 'payroll', 'label' => 'Previous month salary', 'type' => 'previous_salaries', 'about' => 'Salary paid before HumIQ this financial year, for tax and year-to-date figures.'],
         'payroll.pt_override' => ['head' => 'payroll', 'label' => 'PT (before salary)', 'type' => 'stat_overrides', 'about' => 'Professional tax to use for a payroll month.', 'defaults' => ['line' => 'PT']],
         'payroll.reimbursement_bills' => ['head' => 'payroll', 'label' => 'Reimbursement bills (pay by default)', 'type' => 'reimbursement_bills', 'about' => 'Bills for reimbursements paid with salary every month; what they pay beyond the bills is taxed from the bills date.'],
         'payroll.reimbursement_claims' => ['head' => 'payroll', 'label' => 'Reimbursement claims (pay on claim)', 'type' => 'reimbursement_claims', 'about' => 'Claims for reimbursements paid when claimed.'],
@@ -193,14 +193,14 @@ final class ImportCatalogue
         'integration.jv_region' => ['head' => 'integration', 'label' => 'JV region mapping', 'type' => 'jv_mappings', 'about' => 'Accounting codes of regions.', 'defaults' => ['dimension' => 'region'], 'columns' => ['code', 'jv_code', 'system_code']],
         'integration.jv_sub_branch' => ['head' => 'integration', 'label' => 'JV sub branch mapping', 'type' => 'jv_mappings', 'about' => 'Accounting codes of sub branches.', 'defaults' => ['dimension' => 'sub_branch'], 'columns' => ['code', 'jv_code', 'system_code']],
         'integration.jv_sub_department' => ['head' => 'integration', 'label' => 'JV sub department mapping', 'type' => 'jv_mappings', 'about' => 'Accounting codes of sub departments.', 'defaults' => ['dimension' => 'sub_department'], 'columns' => ['code', 'jv_code', 'system_code']],
-        // PeopleOS: the ledgers the payroll journal voucher posts each pay component to (Payroll › runs › Journal voucher).
+        // HumIQ: the ledgers the payroll journal voucher posts each pay component to (Payroll › runs › Journal voucher).
         'integration.jv_pay_component' => ['head' => 'integration', 'label' => 'JV pay component mapping', 'type' => 'jv_mappings', 'about' => 'Ledger codes of earnings, deductions and employer contributions, for the payroll journal voucher.', 'defaults' => ['dimension' => 'pay_component'], 'columns' => ['code', 'jv_code', 'system_code']],
         'integration.jv_pay_component_payable' => ['head' => 'integration', 'label' => 'JV pay component payable mapping', 'type' => 'jv_mappings', 'about' => 'Payable ledgers of deductions and employer contributions, for the payroll journal voucher.', 'defaults' => ['dimension' => 'pay_component_payable'], 'columns' => ['code', 'jv_code', 'system_code']],
     ];
 
     /** The generic intent of a one-row-one-change upload (HROne's Import intent), when its service names none of its own. */
     public const ROW_MODES = [
-        'new' => ['Insert new records', 'Creates records that are not in PeopleOS yet. Rows for records already on file are skipped.'],
+        'new' => ['Insert new records', 'Creates records that are not in HumIQ yet. Rows for records already on file are skipped.'],
         'update' => ['Update existing records', 'Changes records already on file. Rows for records not on file are skipped.'],
         'both' => ['Insert and update', 'Creates what is missing and updates what is on file.'],
     ];
@@ -217,7 +217,7 @@ final class ImportCatalogue
         return ($process['type'] ?? '') !== '' && array_key_exists($process['type'], ImportTypes::labels());
     }
 
-    /** Why PeopleOS does not take this process from a file, or null. */
+    /** Why HumIQ does not take this process from a file, or null. */
     public static function notApplicable(array $process): ?string
     {
         return $process['na'] ?? null;

@@ -1,4 +1,4 @@
-# HROne vs PeopleOS — 22 My space and the employee self profile (field by field)
+# HROne vs HumIQ — 22 My space and the employee self profile (field by field)
 
 Prepared 2026-10-29, analysis only (no code, no tests, no HROne access). Recruitment is out of scope (separate RMS):
 such rows are N-A. Package prefix: **MS-**.
@@ -50,7 +50,7 @@ such rows are N-A. Package prefix: **MS-**.
 - `hrone-research/routes.json` (`/app/myprofile/{coninvestment,proinvestment,fbphistory,loan,loanhistory,variable,salaryytd}/:pageType`).
 - Page text and screenshots under the session scratchpad `hrone/deep/<id>/` for the 41 ids above and the `myspace_*`
   ids (structure only; no personal data copied).
-- PeopleOS, checked in code: `app/Filament/Pages/{MyHr,MyDay,MyWork,MyCareer,MyCompensation,MyLearning,MyTeam,Home,SocialWall,DeclareInvestments,AttendanceCalendar,LeaveCalendar,Birthdays,Preferences,People,NotificationCenter,AnnouncementsFeed,AssistantPage}.php`,
+- HumIQ, checked in code: `app/Filament/Pages/{MyHr,MyDay,MyWork,MyCareer,MyCompensation,MyLearning,MyTeam,Home,SocialWall,DeclareInvestments,AttendanceCalendar,LeaveCalendar,Birthdays,Preferences,People,NotificationCenter,AnnouncementsFeed,AssistantPage}.php`,
   `app/Filament/Auth/EditProfile.php`, the avatar menu in `app/Providers/Filament/AdminPanelProvider.php` (My profile,
   My HR, My day, My career, My learning, My compensation, Preferences), the Employee 360 (`EmployeeResource`,
   `Pages/ViewEmployee.php` with the `employee.self` own-record path, `Schemas/EmployeeInfolist.php`, every relation
@@ -66,9 +66,9 @@ such rows are N-A. Package prefix: **MS-**.
   Desk profile domain actions (`app/Domain/ServiceDesk/DomainActions/*`), `DocumentRules`, `RewardPoints`,
   `LocationPing`; models `Person`, `PersonAddress`, `PersonFamilyMember`, `PersonEmergencyContact`,
   `PersonQualification`, `PersonExperience`, `PersonSkill`, `EmployeeStatutoryDetail`, `EmployeeBankAccount`,
-  `EmployeeDocument`, `ExitClearance`, `OneOnOne`, `FeedbackEntry`, `CustomField`; `config/peopleos.php` (role
+  `EmployeeDocument`, `ExitClearance`, `OneOnOne`, `FeedbackEntry`, `CustomField`; `config/humiq.php` (role
   templates, `servicedesk.domain_actions` / `service_defaults`, `experience.task_sources`, `people.*` vocabularies) and
-  `config/peopleos_setup.php`; docs `docs/architecture/hrone-parity.md`, `docs/hrone-parity/setup/00-build-status.md`,
+  `config/humiq_setup.php`; docs `docs/architecture/hrone-parity.md`, `docs/hrone-parity/setup/00-build-status.md`,
   `01-core-hr-access-integration.md` (§1.18–1.27, §5.4–5.6), `02-automation-forms-governance.md` (§03.4, workflow
   request types), `08-workforce-payroll.md`, `12-performance-engage.md`, `13-setup-reverification.md`, and
   `docs/hrone-parity/modules/20-requests-inbox-team.md` (request forms and request history lists, not repeated here).
@@ -118,23 +118,23 @@ nothing equivalent. N-A: UI chrome, vendor marketing, HR-only parts of a shared 
 
 **Conventions used in the build notes** (same as matrix 20): additive changes whose defaults reproduce today's
 behaviour; per-group options as Policy Engine type fields; organisation switches as typed settings in
-`config/peopleos_setup.php`; new models tenant-scoped (`BelongsToTenant` + `Auditable`, `HasEffectiveDates` where history
+`config/humiq_setup.php`; new models tenant-scoped (`BelongsToTenant` + `Auditable`, `HasEffectiveDates` where history
 matters), classified in `DataInventory`, guarded by a policy; sensitive values encrypted, audit-excluded where the audit
 would copy them, and masked to anyone without the sensitive permission; every self-service write goes through the
 owning domain's action (People / Employment change actions with `ProfileChangeGuard`, `ChangeOrigin`) and first calls
 `SelfServiceLock::assertOpen`; approvals through a workflow trigger (P5 bridge) or a tagged `ApprovalSource`;
-permissions declared in `config/peopleos.php` then `php artisan peopleos:sync-permissions`; statutory values never
+permissions declared in `config/humiq.php` then `php artisan humiq:sync-permissions`; statutory values never
 hard-coded (rule data).
 
 ---
 
-## 0. PeopleOS building blocks this matrix relies on
+## 0. HumIQ building blocks this matrix relies on
 
 | Building block | Where | Relevance |
 |---|---|---|
 | Avatar ("You") menu: My profile (own Employee 360), My HR, My day, My career, My learning, My compensation, Preferences; "Me" navigation group (space "You" in `ModuleCatalogue`, section Home in `ExperienceNavigation`) | `AdminPanelProvider::userMenuItems`, `ModuleCatalogue`, `ExperienceNavigation` | HROne rail "My space" flyout and "View all" |
 | Own Employee 360, read-only: a holder of `employee.self` opens only their own record (`ViewEmployee::needsResourceAccess`, `EmployeePolicy::isOwnRecord`); header, person workspace, "All details", relation tabs whose `canViewForRecord` passes (Timeline, positions, reporting, attendance, leave, performance, goals, learning, skills, payslips, addresses, family & nominees, emergency contacts, qualifications, experiences); bank accounts and statutory details need `employee.sensitive.view`; documents tab needs `document.view` | `app/Filament/Resources/Employees/*` | HROne Profile sections |
-| Profile changes requested by the employee through HR services with domain actions: `profile.address`, `profile.bank_account` (approval), `profile.statutory_identity` (PAN / UAN, approval), `profile.emergency_contact`, `profile.family_member`; seeded as DRAFT services (Address change, Bank account change, PAN / UAN update, Emergency contact update) that HR completes and approves; values masked to the requester and purged after execution; executed by the People / Employment actions (`ProfileChangeGuard`, CA-4 linked documents) | `config/peopleos.php` → `servicedesk.domain_actions`, `service_defaults`; `app/Domain/ServiceDesk/DomainActions/*`; `QuickActions` "Update bank details" | HROne "EDIT" on a profile section |
+| Profile changes requested by the employee through HR services with domain actions: `profile.address`, `profile.bank_account` (approval), `profile.statutory_identity` (PAN / UAN, approval), `profile.emergency_contact`, `profile.family_member`; seeded as DRAFT services (Address change, Bank account change, PAN / UAN update, Emergency contact update) that HR completes and approves; values masked to the requester and purged after execution; executed by the People / Employment actions (`ProfileChangeGuard`, CA-4 linked documents) | `config/humiq.php` → `servicedesk.domain_actions`, `service_defaults`; `app/Domain/ServiceDesk/DomainActions/*`; `QuickActions` "Update bank details" | HROne "EDIT" on a profile section |
 | Employee self-edits that exist: celebrated birthday and wedding anniversary (day / month, shared or private) on Celebrations (`UpdatePersonAction`) | `Birthdays.php` | Precedent for MS-3 |
 | My HR: requests, tasks, approvals, documents (own documents, missing mandatory ones, "Upload a document" for types employees may upload, sample, HR verifies), letters, policies (acknowledge), services, surveys, feedback, communications, notification preferences; "Your record" | `MyHr.php`, `DocumentRules` (CA-4) | HROne Documents, Letter, HR Handbook |
 | My compensation (PS-3 switches), payslips (own, HTML view, viewed-at, audited), My tax certificates (Form 16), Declare investments wizard (incl. previous employer), My investment proofs | `MyCompensation.php`, `PayslipResource`, `MyTaxCertificateResource`, `DeclareInvestments.php`, `MyInvestmentProofResource` | HROne CTC, Payslip, investment history, Previous employer |
@@ -149,7 +149,7 @@ hard-coded (rule data).
 
 Not counted in "Counts" (each item's counted rows are in the section named). Overall status = the weakest material row.
 
-| # | HROne My space item | Rows | PeopleOS today (headline) | Overall |
+| # | HROne My space item | Rows | HumIQ today (headline) | Overall |
 |---|---|---|---|---|
 | 1 | 1 on 1 | §22.14.1 | One-on-ones (own), schedule, feedback card | PARTIAL |
 | 2 | Asset request | §22.14.2 → 20 §20.1.17, §20.1.19 #15 | Asset requests (own) | HAVE |
@@ -214,9 +214,9 @@ Pages `rail_My_space` (+ `__favorite`), `menu_My_space__View_all`, `self_app_myp
 profile, Attendance, CTC, Goals and initiatives, HR Handbook, Holiday calendar, Leave balance, Letter, Payslip,
 Performance scorecard, Profile, VIEW ALL. My preferences from `app-my-preferences` (avatar menu).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
-| 1 | Rail "My space" flyout (12 items + VIEW ALL) | One launcher for the person's own pages | Avatar menu (My profile, My HR, My day, My career, My learning, My compensation, Preferences) and the "Me" group (space "You"); the rest (loans, claims, time office, letters, expense, travel, assets, recognition, points…) appear under "Me" only for viewers without the module's HR permission | PARTIAL → built (MS-1: "My space" page in the Me group and the avatar menu; 68 items in six groups, each under its page's own `canAccess()`) | MS-1: "My space" page listing every self destination the viewer can open (registry `peopleos.myspace.items`: key, label, icon, group, destination, `canAccess` of the target page / resource), grouped (Profile, Time, Pay, Performance, Engage, Requests) |
+| 1 | Rail "My space" flyout (12 items + VIEW ALL) | One launcher for the person's own pages | Avatar menu (My profile, My HR, My day, My career, My learning, My compensation, Preferences) and the "Me" group (space "You"); the rest (loans, claims, time office, letters, expense, travel, assets, recognition, points…) appear under "Me" only for viewers without the module's HR permission | PARTIAL → built (MS-1: "My space" page in the Me group and the avatar menu; 68 items in six groups, each under its page's own `canAccess()`) | MS-1: "My space" page listing every self destination the viewer can open (registry `humiq.myspace.items`: key, label, icon, group, destination, `canAccess` of the target page / resource), grouped (Profile, Time, Pay, Performance, Engage, Requests) |
 | 2 | "Favorites" group at the top of the flyout (the items hearted in "View all"; 11 in the capture) | Frequent self pages first | `ExperiencePreferences` keeps pinned people, favourite reports and recent items; no favourite pages | MISSING → built (MS-1: hearted items, at most 12, first on My space and at the top of the avatar menu) | MS-1: `favourite_pages` in `ExperiencePreferences` (cap 12, same as pinned people), shown first in the avatar menu and on My space |
 | 3 | "VIEW ALL" button | Opens the "All Searches" dialog (§22.1.1) | Admin Centre "All modules" (`ModuleCatalogue`) lists modules, not self items | PARTIAL → built (MS-1: the My space page; "My space" in the avatar menu) | MS-1 page = "View all" |
 | 4 | Flyout search ("Search", "Recent Searches") | Find a self page by name from the flyout | Command Center finds Quick actions and navigation; recent items | PARTIAL → built (MS-1: every available item is a Command Center navigation result, found by its label, group or HROne's name; recent items as before) | MS-1: register each My space item as a navigation result in `CommandSearch` |
@@ -231,12 +231,12 @@ Performance scorecard, Profile, VIEW ALL. My preferences from `app-my-preference
 
 ### 22.1.1 "View all" dialog (`myspace_view_all`; "All Searches")
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Dialog "All Searches" with close (`clear`; closing returns to the social profile) | Container | — | N-A | UI chrome |
 | 2 | Module chips: All · Performance · Asset · Time Office · Engage · Workforce · Payroll · Expense · Recruitment | Filter the items by module | Self pages are not grouped by module anywhere | MISSING → built (MS-1: chips All · Profile · Time · Pay · Performance · Engage · Requests, only for groups with items) | MS-1: registry `group` = module; chips for the groups that have items (Recruitment N-A) |
 | 3 | "Search..." | Filter the items by name | Command Center navigation results | PARTIAL → built (MS-1: search over label, description, group and keywords incl. HROne's names) | MS-1: search box on the page |
-| 4 | Item list, alphabetical (52 items: the tree's 54 less QR Code and Trips, which have no page) | Everything the role grants in one list | Self pages spread over the avatar menu and the "Me" group; several appear only when the viewer lacks the HR permission | PARTIAL → built (MS-1: every self page the person may open, alphabetical within its group; HROne items without a PeopleOS page are listed by their owning package when built) | MS-1 |
+| 4 | Item list, alphabetical (52 items: the tree's 54 less QR Code and Trips, which have no page) | Everything the role grants in one list | Self pages spread over the avatar menu and the "Me" group; several appear only when the viewer lacks the HR permission | PARTIAL → built (MS-1: every self page the person may open, alphabetical within its group; HROne items without a HumIQ page are listed by their owning package when built) | MS-1 |
 | 5 | Heart ("favorite") on each item; hearted items appear under "Favorites" in the flyout | Add / remove a favourite | Pinned people and favourite reports only | MISSING → built (MS-1: heart on each item) | MS-1: `favourite_pages` toggle on each item |
 | 6 | Recruitment items in the list (Job requisition, Position assigned) and the "Recruitment" chip | Recruiter pages | — | N-A | Recruitment (separate RMS) |
 
@@ -250,12 +250,12 @@ Details, Bank, Previous Employer Details, Documents, History), each with "EDIT".
 components HR uses on the employee profile; the employee's edits go through a per-section workflow
 (`ValidateWorkflow/{employee}/{process}`: 49 snapshot, 74 personal, 75 family, 76 professional, 77 health insurance,
 73 other details, 81 bank, 78 previous employer) and show a pending status (`EmployeeRequestStatus/{employee}/{section}`).
-PeopleOS today: the employee opens their own Employee 360 read-only ("My profile") and asks HR for changes through
+HumIQ today: the employee opens their own Employee 360 read-only ("My profile") and asks HR for changes through
 services (§0).
 
 ### 22.2.0 Header and shared chrome
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Header: avatar, name, company, business unit, employee code | Whose profile | Own Employee 360 header (name, code, designation, department, location, manager); company and BU in "All details" | HAVE | — |
 | 2 | "Employee photo" — "Upload pic", "Choose" ("No file chosen") | The employee sets their own photo | `people.photo_path` exists (listed in `DataInventory`) but nothing uploads or shows it; avatars are initials | MISSING | MS-7 |
@@ -273,7 +273,7 @@ services (§0).
 
 ### 22.2.1 Snapshot (`app-create-employee-snapshot`; page `self_section_Snapshot`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Prefix · `salutation` (Mr., Ms., Dr. …) | Title used on letters and lists | No salutation; letters derive pronouns | MISSING → built (MS-4) | MS-4: `people.salutation` (option list `salutations`, tenant-extendable through `option_lists`), letter variable `{{ employee.salutation }}` |
 | 2 | First name · `firstName`; Middle name · `middleName`; Last name · `lastName` | Legal name | Person first / middle / last (+ preferred name) shown on the 360 | HAVE | Self change (legal identity) only with approval and a document (MS-3) → built (MS-3: `profile.self_edit.legal_identity`, off by default; D-MS11 open) |
@@ -309,7 +309,7 @@ services (§0).
 
 ### 22.2.2 Personal (`app-create-employee-personal`; page `self_section_Personal`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Identification details: PAN no. · `panNumber` + "Attach document — Upload" | PAN with proof | `employee_statutory_details.pan`; the employee cannot see it (statutory view needs `employee.sensitive.view`); change through "PAN / UAN update" (approval) with the CA-4 linked PAN document | PARTIAL → built (MS-2; edit side → built (MS-3)) | MS-2: own identifiers masked (last 4) with an audited reveal (D-MS1); MS-3 section edit — built: section `identifiers` (always with approval; CA-4 linked PAN document) |
 | 2 | Aadhar no. · `uniqueIdentificationNumber` + attach | Aadhaar with proof | `aadhaar_reference` (a reference / last digits by design) | PARTIAL → built (MS-2; edit side → built (MS-3)) | MS-2 / MS-3 (store the reference only, as today) |
@@ -331,7 +331,7 @@ services (§0).
 Groups ParentalInformation, MaritalStatusAndChildren, OtherDependents, NomineeDetails; lookups `ParentsMediclaim`,
 `MaritalStatus`, `NominationType`, `RelationshipWithoutSelf`.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Father name · `fatherName`; Father date of birth · `fathersDateOfBirth` | Parent details | Family member with relation Father (name, DOB) on "Family & nominees" (own, visible) | HAVE | — |
 | 2 | Mother name · `motherName`; Mother Date of Birth · `mothersDateOfBirth` | Parent details | Family member with relation Mother | HAVE | — |
@@ -350,7 +350,7 @@ Groups ParentalInformation, MaritalStatusAndChildren, OtherDependents, NomineeDe
 
 ### 22.2.4 Professional (`app-create-employee-professional`, `app-employment-history-dialog`; page `self_section_Professional`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "I am a fresher" · `isFresher` | No earlier employment | No flag (an empty experience list) | MISSING → built (MS-4) | MS-4: `people.is_fresher` (boolean, default false); refuses experience rows while set |
 | 2 | Work experience — "Add experience": Company name · `companyName`, Designation · `designation`, From · `fromDate`, To · `toDate`, Number of months · `numberOfMonths`, Job description · `jobDescription`; add / remove row | Earlier jobs | Experiences tab (own, visible): employer, designation, from, to, location, responsibilities, reason for leaving | HAVE | Months derived from the dates in MS-2 |
@@ -366,7 +366,7 @@ Groups ParentalInformation, MaritalStatusAndChildren, OtherDependents, NomineeDe
 
 Form array `InsuranceList` (one row per insured person).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Insuree Name · `nomineeName` | Covered person | — | MISSING → built (MS-5) | MS-5: `insured_members` — the employee (self) or one of the person's own family members, once per policy |
 | 2 | Relationship · `relationshipId` | Relation to the employee | — | MISSING → built (MS-5) | MS-5 (from the family member; "Self" for the employee) |
@@ -379,26 +379,26 @@ Form array `InsuranceList` (one row per insured person).
 
 ### 22.2.6 Employees Other Details (dynamic form `DynamicPageLayoutDetails/2`, `app-create-employee-other-details`; page `self_section_Employees_Other_Details`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Tenant-defined fields ("NO EMPLOYEE OTHER DETAILS" when none) | Extra employee fields | Employee custom fields with `visible_to_employee` / manager / HR (custom-fields section on the 360) | HAVE | — |
 | 2 | "EDIT" of other details (workflow 73) | The employee fills tenant fields | No employee edit of custom fields | MISSING → built (MS-3) | MS-3: custom field flag `editable_by_employee` (default false); section `other_details` |
 
 ### 22.2.7 Bank (`app-create-employee-bank-details`; page `self_section_Bank`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Salary Pay Mode · `salaryPayModeCode` (Online transfer / cash / cheque, `PayMode`) | How salary is paid | `employee_payment_modes` (BP-13), HR-set; not shown to the employee | PARTIAL → built (MS-2) | MS-2 shows it; changing it stays HR |
 | 2 | Salary Bank Name · `salaryBankName` (bank list `SalaryBankDetail`), Salary Branch Name · `salaryBranchName`, Salary IFSC Code · `salaryFinancialSystemCode`, Salary Account Number · `salaryAccountNumber` | Salary account | `employee_bank_accounts` (holder, bank, branch, IFSC, number, type, primary); visible only with `employee.sensitive.view`, so not to the employee; change through "Bank account change" (approval) / Quick action "Update bank details" | PARTIAL → built (MS-2; edit side → built (MS-3)) | MS-2: own accounts masked (last 4), reveal audited (D-MS1); MS-3 section edit (approval on by default for bank) — built: always with approval |
 | 3 | Confirm Salary Account Number · `confirmSalaryAccountNumber`; "Account numbers do not match." | Typo guard | No confirmation field on the bank service | MISSING → built (MS-3) | MS-3: confirm field (not stored) |
 | 4 | "Attach document — Upload" (bank proof) | Proof of account | CA-4 linked field `bank_account` requires a current document when an account is added / its number changes | HAVE | — |
 | 5 | "Reimbursement — Same as salary" | Reuse the salary account for claims | BP-13: reimbursement mode / account null = as salary | HAVE | — |
-| 6 | Reimbursement Pay Mode · `reimbursementPayModeCode`; Bank · `reimbursementBankName`; Branch · `reimbursementBranchName`; IFSC · `reimbursementFinancialSystemCode`; Account · `reimbursementAccountNumber`; Confirm · `confirmReimbursementAccountNumber` | Separate claims account | BP-13 reimbursement mode and paying account (HR) | PARTIAL | MS-3: the bank change lets the employee pick "use for reimbursements" (executed by `PaymentModes::set`, approval as bank) — not built by MS-3: `PaymentModes::set` keeps pay modes and the company's paying accounts; PeopleOS has no separate employee reimbursement account (claims go to the salary account), so this needs a payroll package (bank file) first |
+| 6 | Reimbursement Pay Mode · `reimbursementPayModeCode`; Bank · `reimbursementBankName`; Branch · `reimbursementBranchName`; IFSC · `reimbursementFinancialSystemCode`; Account · `reimbursementAccountNumber`; Confirm · `confirmReimbursementAccountNumber` | Separate claims account | BP-13 reimbursement mode and paying account (HR) | PARTIAL | MS-3: the bank change lets the employee pick "use for reimbursements" (executed by `PaymentModes::set`, approval as bank) — not built by MS-3: `PaymentModes::set` keeps pay modes and the company's paying accounts; HumIQ has no separate employee reimbursement account (claims go to the salary account), so this needs a payroll package (bank file) first |
 | 7 | Bank account verification ("We'll verify the details below against bank records", "Verifying bank account details…", "Verification Failed — Common Reasons: Name mismatch with bank records / wrong or incomplete account number / IFSC doesn't match the branch / account closed", "Verification Successful" with holder name, bank, branch, account no., IFSC; Verify later, Try again, Continue, Close) | Penny-drop / name-match check | `employee_bank_accounts.verified_at` exists; no verification service | MISSING | External (bank-verification vendor, matrix 01 CA-15 seam) |
 
 ### 22.2.8 Previous Employer Details (`app-create-employee-pre-employer-details`; page `self_section_Previous_Employer_Details`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Taxable salary · `taxableSalary` | Income from the earlier employer this year | Declare investments → "Previous job": taxable salary (per declaration / FY) | HAVE | — |
 | 2 | Tax deducted by previous employer · `taxDeducted` | TDS already paid | Same step: TDS they deducted | HAVE | — |
@@ -410,7 +410,7 @@ Form array `InsuranceList` (one row per insured person).
 
 ### 22.2.9 Documents (`app-create-employee-documents`, `WebDocument/PROFILE`; page `self_section_Documents`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Please click on edit to upload documents" / EDIT → "Click to upload" per document type | Self upload | My HR → Documents "Upload a document" for types with `employee_can_upload` (status pending, HR verifies) | HAVE | — |
 | 2 | "Download All Documents" | One download of everything | One document at a time (short-lived private link, audited) | MISSING → built (MS-2) | MS-2: ZIP of the employee's visible current documents built on the fly, one audit entry per file |
@@ -425,7 +425,7 @@ Form array `InsuranceList` (one row per insured person).
 
 ### 22.2.10 History (`app-create-employee-history`; page `self_section_History`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Timeline (Probation <date>, Confirmed <date>; "Suspended on", "Confirmed on", By) | Lifecycle milestones | Timeline tab and Journey block on the own 360 | HAVE | — |
 | 2 | History "Type" filter (All updates / per area) | Filter changes | Timeline filters by category and kind | HAVE | — |
@@ -435,7 +435,7 @@ Form array `InsuranceList` (one row per insured person).
 
 ### 22.2.11 Skills (`app-create-employee-skills`, `app-skills-detail`) and the profile forms shown elsewhere
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Skills rows `employeePersonalSkillsDetails`: Skill · `skillId` (master), Proficiency · `proficiencyId` (master); add / remove row | The employee lists skills with a level | Skill profile on My learning; self-assessment (`skills.self`) finalised by manager / HR; profile skills `person_skills` have no edit screen | PARTIAL → built (MS-3) | MS-3 section `skills` (adds / changes a profile skill through approval when the tenant wants it) |
 | 2 | Approver view "Employee Requested Skills Updates" (Skill, Proficiency, Documents, Remarks, approver remarks · `approverRemarks`) | Approve self-declared skills | Self assessments are reviewed in Skill assessments | PARTIAL → built (MS-3) | MS-3 (generic approver diff) |
@@ -447,7 +447,7 @@ Components `app-profile-home`, `app-profile-detail`, `app-profile-detail-view-fl
 `app-employee-other-profile`, `app-employee-document-profile`, `app-document-details`, `app-profile-history`,
 `app-profile-history-card`, `app-profile-history-flyer`, `app-initiated-profile`, `app-upcoming-*`.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Approver card "Employee Requested <section> Changes": per field "Earlier" / "New", Remarks, Comments, Document, "No Changes", "No photo uploaded!" | Decide on a self change seeing what changes | The approver sees the service request's submitted fields (sensitive ones only with the service's view permission); no earlier / new comparison | PARTIAL → built (MS-3) | MS-3: diff panel (earlier read through the owning model at decision time, new from the request; sensitive values masked unless the approver holds the sensitive permission) |
 | 2 | Inbox chrome on these cards (OVERDUE, DUE TODAY / TOMORROW, missed to respond) | Due labels | Approval Center groups by urgency; relative labels → RQ-8 | PARTIAL → built (RQ-8: relative due labels and "Missed to respond" in the unified inbox) | RQ-8 (matrix 20) |
@@ -460,7 +460,7 @@ Components `app-profile-home`, `app-profile-detail`, `app-profile-detail-view-fl
 
 ### 22.2.13 HR-only parts of the shared profile component
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Contract (`app-create-employee-contract`: contract name, description, code, start / end, period, payroll by, vendor, lapse leave …) | HR maintains contracts | Contracts (BP-16) pending | N-A | HR desk; not shown in My space |
 | 2 | Settings (`app-create-employee-setting`: login, time zone, multi-device, licences, 2FA, facial biometric, Wi-Fi attendance devices, SSO, SCIM) | HR account settings | Users, security policy, devices (HR) | N-A | HR desk |
@@ -476,7 +476,7 @@ Pages `menu_My_space__Social_profile`, `self_app_myprofile_social_profile`, `sel
 `Engage/Badge/Feed`, `okr/employee/goal/share/KPI`. The same component opens for a colleague (`app-sw-profile-flyer`,
 `app-overall-profile-search`).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | The social profile page (own, and a colleague's from search / wall) | A people-facing profile beyond HR data | Directory cards and person peek (name, title, team, location, manager, link to the 360 when allowed) | PARTIAL | MS-6: person profile page (People → a person) with the sections below, each gated by `directory.sections_visible` (matrix 01 §1.22, rebuilt with CA-6) and the person's own hidden sections |
 | 2 | Header: avatar, name, company, business unit, employee code | Identity | Peek / 360 header | HAVE | — |
@@ -510,7 +510,7 @@ Pages `menu_My_space__Social_profile`, `self_app_myprofile_social_profile`, `sel
 Pages `menu_My_space__Attendance`, `self_section_Attendance`, `myspace_Attendance` (same content). APIs `attendance/v1/Calendar`, `Calendar/PaidDays`,
 `v1/Sequences`, `setting/shift/Details`, `attendancepolicy/Calendar/Visibility`.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Header "<name> (#code)", company, BU, "Attendance view" | Whose calendar | Attendance calendar shows the person (own; others with `attendance.view` in scope) | HAVE | — |
 | 2 | Month and year selects ("Choose month") | Navigate months | Previous / next month | HAVE | — |
@@ -541,7 +541,7 @@ Pages `menu_My_space__Attendance`, `self_section_Attendance`, `myspace_Attendanc
 
 Pages `menu_My_space__CTC`, `rail_My_space__CTC`, `myspace_CTC` (same content). API `V3/Salary/Structure/View`.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Password gate: "Enter Password to open CTC", "Password for CTC is login password of System", show / hide, GO TO HOME, SUBMIT | Re-authenticate before showing pay | Opens directly; each open is an audited sensitive view | MISSING → built (MS-9: `compensation.self_service.confirm_password`, default off; Laravel password confirmation, 15 minutes, on My compensation, My payslips, My salary YTD and own payslips) | MS-9: setting `compensation.self_service.confirm_password` (default false) → Filament password confirmation (15 minutes) before My compensation, payslips and salary YTD (D-MS10) |
 | 2 | Tabs "Salary structure" / "Salary insights" ("You can view your salary structure") | Structure and its analysis | My compensation: in force today, scheduled, history (on by default); wage split and insight behind PS-3 switches | PARTIAL → built (MS-9: tabs "Salary structure" / "Salary insights" when the wage split or the revision change is shown) | MS-9 tabs on the existing page |
@@ -551,7 +551,7 @@ Pages `menu_My_space__CTC`, `rail_My_space__CTC`, `myspace_CTC` (same content). 
 | 6 | "Statutory details" tab (PF / ESI / PT / LWF applicability) | Statutory options on the salary | Statutory applicability on the employee (HR); not on My compensation | PARTIAL → built (MS-9: statutory block behind `compensation.self_service.show_statutory`, default off) | MS-9 read-only block |
 | 7 | "Perquisites Details" | Perquisites | Perquisites this FY (PS-3 switch, off by default) | HAVE | — |
 | 8 | Salary effective date · `salaryEffectiveDate` | Since when | Effective from / to per row | HAVE | — |
-| 9 | Arrear effective date · `arrearEffectiveDate` | Arrears from | Arrears computed by payroll; not shown | PARTIAL (MS-9: not built — PeopleOS keeps no arrear-from date: a revision is never dated into finalized payroll and differences are paid as arrear adjustments, listed on My salary YTD) | MS-9: show the arrear-from date of a revision when it differs |
+| 9 | Arrear effective date · `arrearEffectiveDate` | Arrears from | Arrears computed by payroll; not shown | PARTIAL (MS-9: not built — HumIQ keeps no arrear-from date: a revision is never dated into finalized payroll and differences are paid as arrear adjustments, listed on My salary YTD) | MS-9: show the arrear-from date of a revision when it differs |
 | 10 | Pay group · `payGroup` | Payroll unit | Pay groups pending (BP-12) | MISSING | Owned by BP-12 |
 | 11 | Currency · `currencyCode` | Currency | Currency | HAVE | — |
 | 12 | Revision mode · `revisionMode`, Revised CTC · `revisedCtcAmount`, Increment % · `incrementPercentage` | How the revision was made | Change type per row and % change (insight switch) | HAVE | — |
@@ -567,7 +567,7 @@ Pages `menu_My_space__CTC`, `rail_My_space__CTC`, `myspace_CTC` (same content). 
 Pages `menu_My_space__Payslip`, `rail_My_space__Payslip`, `myspace_Payslip` (same content: Search, Select Language, Salary / Tax cards per month). APIs `payroll/FinancialYear`, `Setting/General`,
 `EmployeeSlipTemplateLanguage`, `EmployeeSlip`.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Help text on the PDF password (last 4 of PAN + month-year of joining; without PAN, month-year only) | Protected PDF payslips | No PDF payslip | MISSING → built in part (MS-9: the tenant's help text `payroll.payslip.password_help` on My payslips; the protected PDF waits for BP-14) | Owned by BP-14 (password-protected PDF waits for the PDF-library decision); MS-9 shows the tenant's text |
 | 2 | Select Language | Payslip language | — | MISSING | Owned by BP-14 (payslip language) |
@@ -592,7 +592,7 @@ panels that need data come from components.
 API `V3/Salary/Employee/YearToDateSalary/List`. The capture stopped at the password gate; the grid header is visible
 behind it. The per-component panels below come from components (they open from a component row *(inferred)*).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Header: employee name (#code), company, business unit | Whose year | — | MISSING → built (MS-10) | MS-10 |
 | 2 | "Financial year" select (the component also has FILTERS, Apply, CLEAR ALL, SHOW MORE) | Pick the FY | — (self); HR template "Year-to-date salary summary" (gross, deductions, net, TDS per employee) | MISSING → built (MS-10) | MS-10: "My salary YTD" page (FY select) read through a payroll read contract `PaidPayReader::yearToDate($employee, $fy)` over finalized / paid runs only |
@@ -616,7 +616,7 @@ behind it. The per-component panels below come from components (they open from a
 All captured with the account's data or empty state; columns and filters of the empty lists come from components and
 matrix 20 §20.1.19.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Loan history (`/app/myprofile/loanhistory/history`; `EmployeesForLoan/History`; empty state "No results found — Try adjusting the filters or come back later!") | Own loans | Loans (own, "Me") — matrix 20 §20.1.3 and §20.1.19 #17 | HAVE | See matrix 20 (RQ-1 date filters, RQ-5) |
 | 2 | Variable history (`/app/myprofile/variable/search`; `EmployeeWiseVariable/History`): cards with the employee header (avatar, name, code, company, BU), "Requested by", "Requested on", "Pay month", status chip (Approved …); a card may show a manager as requester; no filters on the page | Own variable pay requests, including ones raised for the employee | Variable pay requests (own; requester shown; manager / HR on-behalf) — matrix 20 §20.1.15, §20.1.19 #16 | HAVE | See matrix 20 |
@@ -633,7 +633,7 @@ Pages `menu_My_space__Goals_and_initiatives` (+ `__tab_01_Team`, `__tab_02_Compa
 `initiative/Goals/PeriodDetails`, `setting/initiative/Type/Details`, `Team/Direct/Indirect`. Page-access actions: Goal
 view, Initiatives create, Initiatives complete, Initiatives view.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Page "Goals and initiatives assigned to you are visible here" | Own goals in one place | Goals list (Performance group): own goals, reports' goals for managers, organisation-level goals for everyone | PARTIAL | MS-14: "My goals" page (Me) over `GoalResource` data |
 | 2 | Period · Performance cycle select | Cycle | Cycle filter | HAVE | — |
@@ -655,7 +655,7 @@ view, Initiatives create, Initiatives complete, Initiatives view.
 Pages `menu_My_space__Performance_scorecard` (+ tabs Completed initiatives, 1 on 1, 360 feedback, Continuous feedback), `myspace_Performance_scorecard` (+ the same tabs; APIs add `pms/promotion/training`, `employees/feedback`, `threesixty/feedback/PeriodWise`, `review/FinalRating`).
 Page-access actions: Performance scorecard, Initiatives, 1 on 1, 360 feedback, Continuous feedback, Training.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Page "Scorecard for completed performance reviews can be viewed here"; "Performance year" select (Apr–Mar) | All performance outcomes of a year | Appraisals list (own; ratings shown only once published, AppraisalVisibility); cycle filter | PARTIAL | MS-13: "My scorecard" page per performance year |
 | 2 | Tab "Review (n)": "Review period" select, "Review rating (n)", Overall Rating, Average rating, Rating (stars) | Published review results | Appraisal: goal score, competency score, computed / final rating and label, manager summary (after publication); HP-8d hides chosen parts from the employee | HAVE | — |
@@ -675,7 +675,7 @@ Page-access actions: Performance scorecard, Initiatives, 1 on 1, 360 feedback, C
 
 Pages `menu_My_space__HR_Handbook`, `rail_My_space__HR_Handbook`, `myspace_HR_Handbook` (same content).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "HR HANDBOOK" list of policies (card: title, "Published on :") | Policies for the employee | My HR → Policies and HR articles ("Me" group for readers), audience-filtered | HAVE | — |
 | 2 | "Search keyword" | Search | Title search | HAVE | — |
@@ -690,7 +690,7 @@ Pages `menu_My_space__HR_Handbook`, `rail_My_space__HR_Handbook`, `myspace_HR_Ha
 
 Pages `menu_My_space__Holiday_calendar`, `myspace_Holiday_calendar` (same content). API `setting/holiday/Calendar/Employee/{year}/{employee}`.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Holidays for year, <year>" + year select ("You can see list of holidays in calendar year.") | The employee's holiday list for a year | Holidays of the month under the attendance calendar; holiday calendars are HR-only | PARTIAL → built (MS-12) | MS-12: "My holidays" page (year select) from `HolidayResolver::calendarFor` |
 | 2 | Tabs "Fixed holidays (n)" / "Restricted holiday (n)" | Fixed vs optional | Kinds shown per month ("Optional · chosen / not chosen") | PARTIAL → built (MS-12) | MS-12 tabs with counts |
@@ -705,7 +705,7 @@ Pages `menu_My_space__Holiday_calendar`, `myspace_Holiday_calendar` (same conten
 
 Pages `menu_My_space__Leave_balance`, `rail_My_space__Leave_balance`, `myspace_Leave_balance` (same content). API `request/employee/leave/Type/{employee}/false/{year}`.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Header "<name> (#code)", company, BU | Whose balance | Own balances | HAVE | — |
 | 2 | Year select | Leave year | Year filter on balances and transactions | HAVE | — |
@@ -722,7 +722,7 @@ Pages `menu_My_space__Leave_balance`, `rail_My_space__Leave_balance`, `myspace_L
 
 Pages `menu_My_space__Letter`, `myspace_Letter` (same content).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Letter — Here, you can find all the letters issued by the company." (cards, SHOW MORE, "NO LETTER") | Own letters | Letters (own issued letters, "Me"), My HR → Documents and letters | HAVE | — |
 | 2 | Document viewer: preview, Download | Read / download | Open and Download (PDF / Word as generated) | HAVE | — |
@@ -737,7 +737,7 @@ below) except Job requisition, Mark attendance and Position assigned (listed but
 
 ### 22.14.1 1 on 1 (`/app/myprofile/one-on-one`; page `myspace_1_on_1`; `app-my-one-on-one`, `app-schedule-one`, `app-recurrence-dialog`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Page "1-on-1": cards ("You", "Status :", "On :", SHOW MORE); empty state "NO ONE ON ONE SCHEDULED" | Own one-on-ones | One-on-ones (own as employee or host) | HAVE | — |
 | 2 | Unpublish / cancel ("You want to unpublish the one on one. This action is irreversible and the data will be permanently lost. Are you sure?") | Cancel a scheduled meeting | Cancel status on the one-on-one (data kept, audited) | HAVE | Deleting data is not copied (audit invariant) |
@@ -751,7 +751,7 @@ below) except Job requisition, Mark attendance and Position assigned (listed but
 Each opens its own page under `/app/myprofile/…` (captured empty for this account: title, help line where shown, empty
 state); columns and filters come from the components analysed in matrix 20 §20.1.19.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Asset request (`/app/myprofile/assetrequest/search`; "No results found — Try adjusting the filters or come back later!") | Own asset requests | Asset requests (own, "Me") — matrix 20 §20.1.17, §20.1.19 #15 | HAVE | — |
 | 2 | Attendance regularization (`/app/myprofile/attendanceregularization/search`) | Own AR history | Regularisations (own) — matrix 20 §20.1.8, §20.1.19 #3 | PARTIAL → built (RQ-1: its own type in My requests with AR date / requested / decided ranges; calendar picking stays RQ-3) | RQ-1, RQ-3 |
@@ -776,7 +776,7 @@ state); columns and filters come from the components analysed in matrix 20 §20.
 The capture stopped at the loader: a filter strip and a table skeleton (avatar, name and four figure columns). The APIs
 show the HR attendance-YTD search reused in "user" mode *(inferred)*.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | YTD table (avatar, name, figure columns; month cards in the component, SHOW MORE) | The year's attendance month by month | — (self); HR report "Paid day YTD" | MISSING | MS-11: "My attendance this year" (per month: present, absent, leave paid / unpaid, holidays, weekly offs, on duty / WFH, paid days, penalty days, arrear days, OT hours) from `AttendanceOutput::summary` per month |
 | 2 | Filters loaded with the page: financial year (`FinancialYearList`), month (`MonthYear`), pay group, company, business unit, department, sub department, designation, grade, level, branch, region, sub branch, employee status / type / other status | Pick the period (organisation filters belong to the HR version) | HR report filters | MISSING | MS-11: financial year and month only; organisation filters stay HR-only |
@@ -785,7 +785,7 @@ show the HR attendance-YTD search reused in "user" mode *(inferred)*.
 
 ### 22.14.4 Badges and rewards (`/app/myprofile/my-badges-and-rewards`; pages `myspace_Badges_and_rewards` + tabs; `app-my-badges-and-rewards`, `app-points`, `app-rewards-credit-ledger`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Page "Badges and reward points — It is a token of appreciation given or received to the employees to motivate them to work."; tabs Badges / Reward points / Reward ledger | Own recognition in one place | Recognition (filters "Received by me" / "Given by me") and Reward points (own ledger) are two lists | PARTIAL | MS-15: one "My badges and points" page with the three tabs over the existing reads |
 | 2 | Badges tab: "Badges" select (Received / Given *(inferred)*), "Period" select (preset "3 months"), "NO BADGES" | Badges received or given in a period | Received / given filters; no period presets | PARTIAL | MS-15: period presets (3 / 6 / 12 months, this year) |
@@ -802,7 +802,7 @@ show the HR attendance-YTD search reused in "user" mode *(inferred)*.
 APIs `integration/rewards/categories`, `integration/rewards/products`, `RewardPoints/TotalRewardPoints/{employee}/LT`: a
 third-party voucher catalogue.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Header "Reward Store", lifetime points ("No points available"), "Redeem History", "Cart" | Shop vouchers with points | — (HP-9d: vendor vouchers EXT) | MISSING | External (voucher vendor, D-MS6); no build until chosen |
 | 2 | "Category" sidebar (Accessories, Charity, Co-Working Marketplace, Digital wallet, Dining and Experience, E-commerce, Electronics, Entertainment, Fashion and Lifestyle, Fuel, Furnishing, Grocery Dept. Stores, Health and Beauty, Home and Furnishings, Hotels, Jewellery, Online subscription, Travel and Booking, Verification) | Browse the vendor catalogue | — | MISSING | External (D-MS6) |
@@ -813,7 +813,7 @@ third-party voucher catalogue.
 
 ### 22.14.5 Clearance (`/app/myprofile/clearance`; pages `myspace_Clearance` + tab Pending; `app-my-clearance`, `app-clearance-task-card`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Clearance Tasks" with tabs Completed (n) / Pending (n); "NO DATA FOUND" (`EmployeeRequest/EmployeeClearanceStatus/{employee}`) | The clearance tasks of the employee's own exit and those assigned to them as an owner *(inferred)* | The own exit case shows its clearances (read); owners (user or role) are notified and clear them on the exit case with `exit.clear` (managers hold it, employees do not); no "my clearance tasks" list | PARTIAL | MS-16: `ExitClearanceTaskSource` in `experience.task_sources` (owner user or role members, open clearances) + "Clearance tasks" list with Pending / Completed; acting needs only ownership of that clearance; the exiting employee sees the status of each clearance of their case |
 | 2 | Card: Recovery Amount, Comments, Sub-status, Completed / Pending, DONE | Clear with a recovery amount | `recoverable_amount`, `remarks`, items, status on `exit_clearances` | HAVE | — |
@@ -821,14 +821,14 @@ third-party voucher catalogue.
 
 ### 22.14.6 Confirmation (`/app/myprofile/confirmation/search`; page `myspace_Confirmation`; `app-confirmation-process-search` → card, view form `app-confirmation-task`, workflow)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Confirmation list (`globalSearch/Confirmation`; cards, view form; empty state "No results found") | Confirmations the person takes part in (own, or as manager) | Confirmation reviews for HR (`employee.lifecycle`); managers answer the confirmation feedback request (P13); the employee sees only the confirmation date | PARTIAL | MS-16: own confirmation status (due date, extended to, outcome, letter) on My profile when `workforce.confirmation.visible_to_employee` (default false) |
 | 2 | Workflow tracker on a confirmation | Approval route | Workflow run for HR | PARTIAL | RQ-2 |
 
 ### 22.14.7 Exit interview (`/app/myprofile/exitinterview/search`; page `myspace_Exit_interview`; `app-exit-interview-process-search` → card "Relieving date :", view form "Feedback")
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Exit interview list (`globalSearch/ExitInterview`; card with relieving date; feedback form; "No results found — Try adjusting the filters or come back later!") | Answer / view the exit interview | Feedback requests (Me → Feedback): exit interview forms from templates, also in My tasks; manager and HR exit interviews (WF-3) | HAVE | — |
 
@@ -837,7 +837,7 @@ third-party voucher catalogue.
 APIs `Policy/EmployeeGeoFencingLocationType/{employee}`, `mobile/checkin/Employee/ApprovedLocation/Details`. The self page
 lists approved locations only; adding or deleting is in the approved-locations flyer (manager / HR view *(inferred)*).
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Radius based geo location(s)": a card per approved location — address, map pin, "Requested on", "Approved on", "Source" (Approved location …), "Co-ordinates" | Places the employee may check in from (radius type per the geo-fencing policy) | Location requests (own): place, coordinates, needed from / until, reason, status; approved ones become geo work locations; geo fences (HR) | HAVE | — |
 | 2 | "You want to get location approval for" — "Forever" (or a period) | How long the location stays valid | Valid from / until on the location request | HAVE | — |
@@ -848,45 +848,45 @@ lists approved locations only; adding or deleting is in the approved-locations f
 
 ### 22.14.9 Goal history (`/app/myprofile/goal/history`; page `myspace_Goal_history`; `app-goal-search` → `app-goal-cards`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Goal-sheet history (`goal/requestFlow/Search/History`, period list): cards "Goal period :", "Version :", Status, EDIT; filters Goal period, Status; "No results found — Try adjusting the filters or come back later!" | Past and current goal sheets and their versions | Goals list (own) with cycle and status filters; goal-sheet revisions through change goal | HAVE | — |
 
 ### 22.14.10 Job requisition (`app-my-job-opening`; listed in "View all", not opened by the crawl)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Own job requisitions / openings | Hiring requests | — | N-A | Recruitment (separate RMS) |
 
 ### 22.14.11 Location approval (`/app/myprofile/locationapproval/search`; page `myspace_Location_approval`; `app-location-approval-search` → `app-mark-attendance-card`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Cards: employee header (avatar, name, code, company, BU), "Location status :" (Active / Inactive), "Requested Date :", status chip (Approved / Pending / Undo / Rejected); filters Status, Location status, request / approval date (component) | Own location requests and whether each is still active | Location requests (own; status filter; valid until) | HAVE | — |
 | 2 | "Inactivate all" with "Employees selected" ("In order to do bulk inactive location, apply location status filter") | HR bulk-inactivates locations | — | N-A | HR action |
 
 ### 22.14.12 Mark attendance (`app-mark-attendance-global-search` → `app-mark-attendance-card`; listed in "View all", not opened by the crawl)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Mark-attendance request history: Request date, Approval date, Status (Pending / Undo / Rejected / Approved), Location status | Attendance marked by the employee that needs approval *(inferred)* | Web punch (with location rules, TO-2); HR overrides; no "mark attendance" request for approval | PARTIAL | Owned by RQ-11 (mark attendance with optional approval, matrix 20 §20.3.2 #26) |
 
 ### 22.14.13 My assets (`/app/myprofile/asset`; page `myspace_My_assets`; `app-my-assets` → `app-emp-assets`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "My assets — Here, you can view all your assigned assets in a go."; tab "Assigned(n)"; cards, SHOW MORE; "NO ASSETS FOUND" (`Asset/EmployeeAsset`) | Assets held | Assets (custodian = me): tag, name, category, serial, status, location, condition; acknowledgement task (AS-A) | HAVE | — |
 
 ### 22.14.14 PIP (`/app/myprofile/pip/search`) and PIP evaluation (`/app/myprofile/pipevaluation/search`); pages `myspace_PIP`, `myspace_PIP_evaluation`; `app-pip-cards`, `app-pip-eval-card`
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | PIP list ("No results found — Try adjusting the filters or come back later!"); cards (component): PIP period, Pip start / end date, Pip request date, Pip approval date, Approved by; filters Status, request / approval / end date, search | Own improvement plans | Improvement plans (own as employee or manager): period, status, checkpoints, approval (HP-8f) | HAVE | Date-range filters with RQ-1 |
 | 2 | PIP evaluation list: same + "Evaluation Status", "PIP EVALUATION" | Outcome of a plan | Plan outcome / evaluation awaiting approval (HP-8f) | HAVE | — |
 
 ### 22.14.15 Polls (`/app/myprofile/polls`; page `myspace_Polls`; `app-my-polls`, `app-polls-management`, `app-polls-result-card`, `app-poll-bar-chart`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Page "Polls" with "Filter" (Published date · `publishedFrom`, Type of poll · `pollType`, Status · `pollStatus`, Apply, CLEAR ALL) and "NO POLLS"; cards "Published on", "Attendees", "Responses", "Status" (`engage/profile/poll/Details`; a feature-licence check runs first) | Quick polls for employees | Surveys (pulse / engagement, approval, anonymity rules) — no one-question poll | MISSING | MS-15: survey kind `poll` (one question, options, optional comment), published to an audience, results shown to voters when the poll says so |
 | 2 | Vote ("Voted Successfully."), "Voting for this poll is closed now. You can checkout the results below." | Take part | Survey response | PARTIAL | MS-15 |
@@ -898,20 +898,20 @@ lists approved locations only; adding or deleting is in the approved-locations f
 
 ### 22.14.16 Position assigned (`app-position-assigned-search` → `app-position-assigned-card`; listed in "View all", not opened by the crawl)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Positions assigned to a recruiter: Candidates, Screening, Interview, Offer, Hire, Number of openings, recruiter workload, Generate offer, Hiring Manager | Recruiter pipeline | — | N-A | Recruitment (separate RMS) |
 
 ### 22.14.17 Shift (`/app/myprofile/shift/user`; page `myspace_Shift`; `app-shift-process-search` → `app-shift-process-edit`, `app-shift-process-grid`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Page "Shift": a list of cards (title, two lines, a right-hand label; still loading in the capture) and, in the component, a grid of people with "Details" opening the calendar | The person's shift assignments *(inferred)* | Attendance calendar shows the shift code per day (own); no roster view | PARTIAL | MS-11: "My roster" (shift and weekly off per day for a month) |
 | 2 | Edit: From · `fromDate`, To · `toDate`, Shift, Weekly off, "Select all", "Do you want to allow auto shift correction ?" | Assign shift / weekly off for a range | Shift overrides and day roster (HR); employees ask through change shift | PARTIAL | RQ-11 (team shift assignment, matrix 20) |
 
 ### 22.14.18 Team announcement (`/app/myprofile/announcement`; page `myspace_Team_announcement`; `app-my-profile-announcement`, `app-announcement`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Team Announcement — Stay updated with all the announcements created for your team!"; "Filter" (Publish date, Publish Status, Apply, CLEAR ALL); "Create announcement"; "NO ANNOUNCEMENT DATA"; cards "On:", "Frequency:", View, Clone (`Announcement/Profile/Search`) | Announcements for the person's team | Announcements feed (reader); authoring needs `communication.manage` (HR) | PARTIAL | MS-15: managers author team announcements |
 | 2 | "Create announcement" wizard: Details, Frequency, Applicability, Advance Applicability, Review; Preview, Previous, Next | Author with audience and repeat | Announcement form (HR): type, audience, schedule, acknowledgement, approval | PARTIAL | MS-15: permission `communication.team` (manager template; audience fixed to the author's direct / indirect reports; approval per setting `communication.team.requires_approval`, default true) |
@@ -922,7 +922,7 @@ lists approved locations only; adding or deleting is in the approved-locations f
 
 ### 22.14.19 Trips (`app-employee-trips`, `app-trip-details-drawer`; not in "View all" — page-access tree and the calendar day drawer only)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | "Trips" for a day: Start Point, End Point, Address, Coordinate, TRIP DETAILS | Field trips reconstructed from live location tracking | Location pings from the mobile app stored (`attendance_location_pings`, continuous tracking policy); no trip view | PARTIAL | MS-16: "My trips" (pings of a day grouped into start / end with coordinates; addresses only with a geocoding provider) |
 | 2 | "View on map", "We are unable to pin any location at the moment", "No check-in found" | Map | — | MISSING | Map provider (CA-8, blocked) |
@@ -966,7 +966,7 @@ dates), or HR can change it but the employee can only ask through an HR service.
 
 1. **The employee cannot edit any part of their profile.** HROne has "EDIT" on every section with a required reason,
    a supporting document, a per-section workflow, a pending badge, an earlier / new comparison for the approver and a
-   profile-change history. PeopleOS offers five HR services (address, bank account, PAN / UAN, emergency contact, family
+   profile-change history. HumIQ offers five HR services (address, bank account, PAN / UAN, emergency contact, family
    member) that start as drafts HR must approve, plus self-edit of the celebrated birthday and wedding anniversary
    (§22.2.0 rows 5–8, §22.2.12).
 2. **The employee sees little of their own record.** Blood group, nationality, marital status, personal e-mail,
@@ -984,7 +984,7 @@ dates), or HR can change it but the employee can only ask through an HR service.
 6. **Thin pay self-service.** No payslip year view, no monthly tax slip, no PDF / download / password / language (BP-14);
    My compensation has no statutory block, pay mode, arrear date, wage-code verdict or re-authentication gate (§22.5,
    §22.6).
-7. **Person data PeopleOS does not hold:** salutation, passport and driving licence, biometric device id, phone country
+7. **Person data HumIQ does not hold:** salutation, passport and driving licence, biometric device id, phone country
    codes, nominations per benefit with guardian for minors, children's school / hostel flags, highest qualification,
    study mode and start year, fresher flag, previous employer's exempted gratuity and leave encashment (§22.2.1–§22.2.4,
    §22.2.8).
@@ -998,7 +998,7 @@ dates), or HR can change it but the employee can only ask through an HR service.
     (§22.8, §22.9, §22.14.1).
 
 Also notable: the "View all" dialog's module chips and favourite hearts (§22.1.1); the "Ticket" item is the list of
-travel tickets booked by the company, which PeopleOS shows only on each trip (§22.14.2 #14, RQ-7a); polls (§22.14.15); managers cannot publish team announcements (§22.14.18); clearance owners have no "my
+travel tickets booked by the company, which HumIQ shows only on each trip (§22.14.2 #14, RQ-7a); polls (§22.14.15); managers cannot publish team announcements (§22.14.18); clearance owners have no "my
 clearance tasks" list (§22.14.5); contact verification (§22.3 rows 4–5); a single "My space" list with favourites
 (§22.1); a year holiday list (§22.11); month-wise leave movement (§22.12); letter acknowledgement (§22.13, RQ-10);
 giving up an approved check-in location and seeing one's Wi-Fi / device registrations (§22.14.8); trips from location
@@ -1026,22 +1026,22 @@ pings (§22.14.19).
 
 | # | Package | Scope (rows it closes) | Files likely touched | Depends on | Size (S/M/L) |
 |---|---|---|---|---|---|
-| 1 | **MS-1 My space hub and favourites → built (2026-10-30; `docs/architecture/hrone-parity.md` § "MS-1 My space hub and favourites").** Tagged contract `MySpaceItem` (`peopleos.myspace_items`: key, label, icon, group Profile / Time / Pay / Performance / Engage / Requests, destination URL, `available($user)` = the target page or resource's own `canAccess`) with one entry per existing self page; "My space" page (Me) grouped with search; favourites (`ExperiencePreferences::favourite_pages`, cap 12) shown first there and in the avatar menu; each item a navigation result in `CommandSearch`; module chips (registry `group`) and a heart per item as in HROne's "All Searches" dialog; setting `myspace.hidden_items` (multiselect, default `[]`; hiding never grants). Defaults: every page as today | 22.1 #1–5; 22.1.1 #2–5 | `app/Domain/Experience/Contracts/MySpaceItem.php` (new), `app/Domain/Experience/Services/MySpace.php` (new), `ParityServiceProvider`, `app/Filament/Pages/MySpace.php` + view (new), `ExperiencePreferences.php`, `CommandSearch.php`, `AdminPanelProvider.php` (avatar menu), `config/peopleos_setup.php` | — (RQ-1 adds "My requests" as an item) | M |
-| 2 | **MS-2 My profile (self read by section) → built (2026-10-29; `docs/architecture/hrone-parity.md` § "Core HR → Profile access, Social profile access (CA-6) and My profile (MS-2)"; health insurance waits for MS-5, "other status" for WF-08).** "My profile" page (avatar menu "My profile" points here; the 360 stays for HR and managers) with Snapshot, Personal, Family, Professional, Health insurance (after MS-5), Other details, Bank, Previous employer (from the current declaration), Documents, History — each read through the owning domain and hidden by the CA-6 section-visibility matrix when built. Shows the stored-but-hidden fields (blood group, nationality, marital status, personal e-mail / phone, employment type, retirement date from the exit policy, exit dates while an exit case exists, designation's skill category, pay mode); own identifiers and bank numbers masked with an audited reveal (permission `employee.self_sensitive`, D-MS1); documents grouped by category with file name, last updated, review note, sample per type, "not uploaded" types and "Download all" (ZIP built on the fly, one audit entry per file); "My changes" with earlier / new for own non-sensitive audited fields | 22.2.0 #4; 22.2.1 #6, #7, #11, #13, #14, #18; 22.2.2 #1, #2, #5; 22.2.3 #4; 22.2.7 #1, #2; 22.2.9 #2–5, #8, #9; 22.2.10 #3; 22.3 #8 | `app/Filament/Pages/MyProfile.php` + `resources/views/filament/pages/my-profile.blade.php` (new), `app/Domain/Experience/Services/MyProfileSections.php` (new read model), `SensitiveAccessAuditor`, `Documents` (zip), `config/peopleos.php` (permission → `peopleos:sync-permissions`), `AdminPanelProvider.php` | CA-6 (section visibility, optional), D-MS1, D-MS5 | L |
-| 3 | **MS-3 Self-service profile changes → built (2026-10-30; `docs/architecture/hrone-parity.md` § "MS-3 Self-service profile changes"; built on the Phase 12 profile-change flow — same actions, guard, ChangeOrigin, purge — not on service-desk tickets, which keep working; the reimbursement account (22.2.7 #6) is not built (no employee reimbursement account exists to pay into) and `health_insurance` joins with MS-5; the workflow bridge lives in `app/Domain/People/Listeners/` like the other P5 bridges).** `profile_change_requests` (employee, section, new values encrypted, earlier values masked at submit, required comment ≤ 500, linked document ids, status, decided by / at, executed record refs; payload purged after execution as in Phase 12); `ProfileChanges::submit` (`SelfServiceLock::assertOpen`, one open request per section, CA-4 linked documents through `DocumentRules`, BGV lock setting) → workflow trigger `profile.change_requested` (subject "Profile change", P5 bridge) or Approval Center source `ProfileChangeApprovalSource` (implements `SupportsSendBack`) when the section needs approval, else applied at once; execution only through the existing actions (`UpdatePersonAction` limited fields, address, emergency contact, family member, statutory identity, bank account, `PaymentModes::set` for the reimbursement account) plus new `ChangeQualificationAction`, `ChangeExperienceAction`, `ChangeProfileSkillAction`, employee-editable custom fields (`custom_fields.editable_by_employee`, default false); approver diff panel; "pending since … with …" on each section; history list and flyer; "Same as present" address and confirm-account-number on the forms; setting `profile.self_edit.sections` (matrix sections × editable / needs approval; default all off = today). The existing HR services keep working | 22.2.0 #5–8, #12; 22.2.2 #12, #14; 22.2.5 #8; 22.2.6 #2; 22.2.7 #3, #6; 22.2.9 #5; 22.2.10 #4; 22.2.11 #1, #2; 22.2.12 #1, #4–6; the edit side of 22.2.1 #6; 22.2.2 #1, #2, #5; 22.2.3 #4; 22.2.7 #2 | migration, `app/Domain/People/Models/ProfileChangeRequest.php`, `app/Domain/People/Services/ProfileChanges.php`, `app/Domain/People/Actions/Change{Qualification,Experience,ProfileSkill}Action.php`, `app/Domain/Experience/Sources/ProfileChangeApprovalSource.php`, `app/Domain/Workflow/Bridges/ProfileChangeWorkflowBridge.php`, `ParityServiceProvider`, `MyProfile.php` (edit actions), `ChangeOrigin` (self service), `config/peopleos.php` (event, subject, approval source), `config/peopleos_setup.php`, `DataInventory` | MS-2; D-MS2, D-MS11 | L |
-| 4 | **MS-4 Person data additions → built (2026-10-31; `docs/architecture/hrone-parity.md` § "MS-4 Person data additions"; the exemption on this employer's gratuity / leave-encashment payout waits for BP-10, a claim rule reading school / hostel for its owner).** `people.salutation` (option list `salutations`; letter variable), `people.is_fresher`; `person_identity_documents` (passport / driving licence: number encrypted, issued, expiry; CA-4 linked field `passport`, expiry reminders); `employees.device_user_id` (unique per tenant; `PunchIngestion` tries it before the employee code); phone country code (E.164) on work / personal / emergency phones; `person_family_members.in_school`, `in_hostel`, `remarks`; `person_nominations` (family member, benefit from option list `nomination_benefits`, share %, address, remarks; guardian name / relation required for a minor; shares per benefit total 100); `person_qualifications.is_highest`, `mode`, `year_started`; declaration fields `previous.gratuity_exempt`, `previous.leave_encashment_exempt` read by `TaxComputer` only through rule data. HR forms, imports and datasets gain the same fields | 22.2.1 #1, #9, #10; 22.2.2 #3, #4, #7; 22.2.3 #8–10, #12–14; 22.2.4 #1, #4, #6, #7; 22.2.8 #3, #4 | migrations, `Person`, `PersonFamilyMember`, `PersonQualification`, `app/Domain/People/Models/{PersonIdentityDocument,PersonNomination}.php` (new), `OptionLists` seeds, `PunchIngestion.php`, `LetterVariables.php`, `DocumentRules` (`peopleos.documents.linked_fields`), `DeclareInvestments.php`, `TaxComputer.php`, `EmployeeForm.php`, relation managers, `EmployeeImport*`, `EmployeesDataset`, `DataInventory` | BP-10 (exemption rule data) | M |
-| 5 | **MS-7 Photo and signature.** Photo upload (PNG / JPEG ≤ 2 MB, square crop) to `tenants/{id}/people/photos`, served by `ParityFileController` type `person-photo` to anyone who may see the person (`PeopleVisibility`); avatars everywhere use it; settings `profile.photo.self_upload` (default false) and `profile.photo.needs_approval` (default true → MS-3 section `photo`). Personal signature (`person_signatures`: drawn / typed / uploaded image, active flag) served only to the owner and HR, for future acknowledgements and e-sign; setting `profile.signature.enabled` (default false) | 22.2.0 #2, #3; 22.3 #7, #9 | migration, `app/Domain/People/Services/{ProfilePhotos,PersonSignatures}.php` (new), `ParityFileController`, avatar Blade component, `MyProfile.php`, `config/peopleos_setup.php`, `DataInventory` (prefixes) | MS-3 (photo approval) | M |
-| 6 | **MS-9 My pay pages → built (2026-10-30; `docs/architecture/hrone-parity.md` § "MS-9 / MS-10 / MS-12 …"; arrear-from date not built — PeopleOS keeps none; PDF / password / language wait for BP-14, NPS / PRAN for BP-11, pay group for BP-12).** "My payslips" (FY select, salary and monthly tax cards; tax slip rendered from the payslip's tax snapshot; download once BP-14 delivers the PDF; tenant help text for the password); My compensation tabs Structure / Insights with a statutory block, pay mode, arrear-from date and the wage-code verdict (threshold from rule data, minimum-wage check only with verified state rule versions); setting `compensation.self_service.confirm_password` (default false) → password confirmation before My compensation, My payslips and My salary YTD | 22.5 #1, #2, #6, #9, #14, #16; 22.6 #3, #6, #7; 22.7.1 #3 | `MyCompensation.php` + view, `app/Filament/Pages/MyPayslips.php` (new), `PayslipResource` (tax slip view), password-confirm middleware, `config/peopleos_setup.php` | BP-14 (PDF, password, language), BP-11 (NPS / PRAN), BP-12 (pay group) | M |
+| 1 | **MS-1 My space hub and favourites → built (2026-10-30; `docs/architecture/hrone-parity.md` § "MS-1 My space hub and favourites").** Tagged contract `MySpaceItem` (`humiq.myspace_items`: key, label, icon, group Profile / Time / Pay / Performance / Engage / Requests, destination URL, `available($user)` = the target page or resource's own `canAccess`) with one entry per existing self page; "My space" page (Me) grouped with search; favourites (`ExperiencePreferences::favourite_pages`, cap 12) shown first there and in the avatar menu; each item a navigation result in `CommandSearch`; module chips (registry `group`) and a heart per item as in HROne's "All Searches" dialog; setting `myspace.hidden_items` (multiselect, default `[]`; hiding never grants). Defaults: every page as today | 22.1 #1–5; 22.1.1 #2–5 | `app/Domain/Experience/Contracts/MySpaceItem.php` (new), `app/Domain/Experience/Services/MySpace.php` (new), `ParityServiceProvider`, `app/Filament/Pages/MySpace.php` + view (new), `ExperiencePreferences.php`, `CommandSearch.php`, `AdminPanelProvider.php` (avatar menu), `config/humiq_setup.php` | — (RQ-1 adds "My requests" as an item) | M |
+| 2 | **MS-2 My profile (self read by section) → built (2026-10-29; `docs/architecture/hrone-parity.md` § "Core HR → Profile access, Social profile access (CA-6) and My profile (MS-2)"; health insurance waits for MS-5, "other status" for WF-08).** "My profile" page (avatar menu "My profile" points here; the 360 stays for HR and managers) with Snapshot, Personal, Family, Professional, Health insurance (after MS-5), Other details, Bank, Previous employer (from the current declaration), Documents, History — each read through the owning domain and hidden by the CA-6 section-visibility matrix when built. Shows the stored-but-hidden fields (blood group, nationality, marital status, personal e-mail / phone, employment type, retirement date from the exit policy, exit dates while an exit case exists, designation's skill category, pay mode); own identifiers and bank numbers masked with an audited reveal (permission `employee.self_sensitive`, D-MS1); documents grouped by category with file name, last updated, review note, sample per type, "not uploaded" types and "Download all" (ZIP built on the fly, one audit entry per file); "My changes" with earlier / new for own non-sensitive audited fields | 22.2.0 #4; 22.2.1 #6, #7, #11, #13, #14, #18; 22.2.2 #1, #2, #5; 22.2.3 #4; 22.2.7 #1, #2; 22.2.9 #2–5, #8, #9; 22.2.10 #3; 22.3 #8 | `app/Filament/Pages/MyProfile.php` + `resources/views/filament/pages/my-profile.blade.php` (new), `app/Domain/Experience/Services/MyProfileSections.php` (new read model), `SensitiveAccessAuditor`, `Documents` (zip), `config/humiq.php` (permission → `humiq:sync-permissions`), `AdminPanelProvider.php` | CA-6 (section visibility, optional), D-MS1, D-MS5 | L |
+| 3 | **MS-3 Self-service profile changes → built (2026-10-30; `docs/architecture/hrone-parity.md` § "MS-3 Self-service profile changes"; built on the Phase 12 profile-change flow — same actions, guard, ChangeOrigin, purge — not on service-desk tickets, which keep working; the reimbursement account (22.2.7 #6) is not built (no employee reimbursement account exists to pay into) and `health_insurance` joins with MS-5; the workflow bridge lives in `app/Domain/People/Listeners/` like the other P5 bridges).** `profile_change_requests` (employee, section, new values encrypted, earlier values masked at submit, required comment ≤ 500, linked document ids, status, decided by / at, executed record refs; payload purged after execution as in Phase 12); `ProfileChanges::submit` (`SelfServiceLock::assertOpen`, one open request per section, CA-4 linked documents through `DocumentRules`, BGV lock setting) → workflow trigger `profile.change_requested` (subject "Profile change", P5 bridge) or Approval Center source `ProfileChangeApprovalSource` (implements `SupportsSendBack`) when the section needs approval, else applied at once; execution only through the existing actions (`UpdatePersonAction` limited fields, address, emergency contact, family member, statutory identity, bank account, `PaymentModes::set` for the reimbursement account) plus new `ChangeQualificationAction`, `ChangeExperienceAction`, `ChangeProfileSkillAction`, employee-editable custom fields (`custom_fields.editable_by_employee`, default false); approver diff panel; "pending since … with …" on each section; history list and flyer; "Same as present" address and confirm-account-number on the forms; setting `profile.self_edit.sections` (matrix sections × editable / needs approval; default all off = today). The existing HR services keep working | 22.2.0 #5–8, #12; 22.2.2 #12, #14; 22.2.5 #8; 22.2.6 #2; 22.2.7 #3, #6; 22.2.9 #5; 22.2.10 #4; 22.2.11 #1, #2; 22.2.12 #1, #4–6; the edit side of 22.2.1 #6; 22.2.2 #1, #2, #5; 22.2.3 #4; 22.2.7 #2 | migration, `app/Domain/People/Models/ProfileChangeRequest.php`, `app/Domain/People/Services/ProfileChanges.php`, `app/Domain/People/Actions/Change{Qualification,Experience,ProfileSkill}Action.php`, `app/Domain/Experience/Sources/ProfileChangeApprovalSource.php`, `app/Domain/Workflow/Bridges/ProfileChangeWorkflowBridge.php`, `ParityServiceProvider`, `MyProfile.php` (edit actions), `ChangeOrigin` (self service), `config/humiq.php` (event, subject, approval source), `config/humiq_setup.php`, `DataInventory` | MS-2; D-MS2, D-MS11 | L |
+| 4 | **MS-4 Person data additions → built (2026-10-31; `docs/architecture/hrone-parity.md` § "MS-4 Person data additions"; the exemption on this employer's gratuity / leave-encashment payout waits for BP-10, a claim rule reading school / hostel for its owner).** `people.salutation` (option list `salutations`; letter variable), `people.is_fresher`; `person_identity_documents` (passport / driving licence: number encrypted, issued, expiry; CA-4 linked field `passport`, expiry reminders); `employees.device_user_id` (unique per tenant; `PunchIngestion` tries it before the employee code); phone country code (E.164) on work / personal / emergency phones; `person_family_members.in_school`, `in_hostel`, `remarks`; `person_nominations` (family member, benefit from option list `nomination_benefits`, share %, address, remarks; guardian name / relation required for a minor; shares per benefit total 100); `person_qualifications.is_highest`, `mode`, `year_started`; declaration fields `previous.gratuity_exempt`, `previous.leave_encashment_exempt` read by `TaxComputer` only through rule data. HR forms, imports and datasets gain the same fields | 22.2.1 #1, #9, #10; 22.2.2 #3, #4, #7; 22.2.3 #8–10, #12–14; 22.2.4 #1, #4, #6, #7; 22.2.8 #3, #4 | migrations, `Person`, `PersonFamilyMember`, `PersonQualification`, `app/Domain/People/Models/{PersonIdentityDocument,PersonNomination}.php` (new), `OptionLists` seeds, `PunchIngestion.php`, `LetterVariables.php`, `DocumentRules` (`humiq.documents.linked_fields`), `DeclareInvestments.php`, `TaxComputer.php`, `EmployeeForm.php`, relation managers, `EmployeeImport*`, `EmployeesDataset`, `DataInventory` | BP-10 (exemption rule data) | M |
+| 5 | **MS-7 Photo and signature.** Photo upload (PNG / JPEG ≤ 2 MB, square crop) to `tenants/{id}/people/photos`, served by `ParityFileController` type `person-photo` to anyone who may see the person (`PeopleVisibility`); avatars everywhere use it; settings `profile.photo.self_upload` (default false) and `profile.photo.needs_approval` (default true → MS-3 section `photo`). Personal signature (`person_signatures`: drawn / typed / uploaded image, active flag) served only to the owner and HR, for future acknowledgements and e-sign; setting `profile.signature.enabled` (default false) | 22.2.0 #2, #3; 22.3 #7, #9 | migration, `app/Domain/People/Services/{ProfilePhotos,PersonSignatures}.php` (new), `ParityFileController`, avatar Blade component, `MyProfile.php`, `config/humiq_setup.php`, `DataInventory` (prefixes) | MS-3 (photo approval) | M |
+| 6 | **MS-9 My pay pages → built (2026-10-30; `docs/architecture/hrone-parity.md` § "MS-9 / MS-10 / MS-12 …"; arrear-from date not built — HumIQ keeps none; PDF / password / language wait for BP-14, NPS / PRAN for BP-11, pay group for BP-12).** "My payslips" (FY select, salary and monthly tax cards; tax slip rendered from the payslip's tax snapshot; download once BP-14 delivers the PDF; tenant help text for the password); My compensation tabs Structure / Insights with a statutory block, pay mode, arrear-from date and the wage-code verdict (threshold from rule data, minimum-wage check only with verified state rule versions); setting `compensation.self_service.confirm_password` (default false) → password confirmation before My compensation, My payslips and My salary YTD | 22.5 #1, #2, #6, #9, #14, #16; 22.6 #3, #6, #7; 22.7.1 #3 | `MyCompensation.php` + view, `app/Filament/Pages/MyPayslips.php` (new), `PayslipResource` (tax slip view), password-confirm middleware, `config/humiq_setup.php` | BP-14 (PDF, password, language), BP-11 (NPS / PRAN), BP-12 (pay group) | M |
 | 7 | **MS-10 Salary YTD → built (2026-10-30; same section; claim totals wait for RQ-5, the statutory bonus detail for the bonus rule verification, the "Form 124" download for its identity).** `PaidPayReader::yearToDate($employee, $fy)` over finalized / paid runs only; "My salary YTD" page (employee header, FY select, Salary / Reimbursement tabs, component × Apr–Mar grid with totals, the year's statutory form download once its identity is verified): arrear rows and a "How it is calculated" panel from the component settings; statutory tabs PF, VPF, ESI, PT, LWF (wages, contributions, arrears; configuration read from the employee's statutory options and the verified rule version), overtime, bonus (after the bonus rule is verified), reimbursements (claimed, paid, bills, taxable) | 22.7.1 #1, #2, #4–16 | `app/Domain/Payroll/Contracts/PaidPayReader.php`, `PaidPay.php`, `app/Filament/Pages/MySalaryYtd.php` + view (new), `ParityServiceProvider` | MS-9 (password gate), RQ-5 (claim totals), bonus rule verification | M |
 | 8 | **MS-11 Attendance depth for the employee.** Calendar: punch source per day, summary extras (OT this / last month, arrear days, holidays, weekly offs, paid / unpaid leave, penalty split, working hours), weekly hours breakup (expected vs actual vs shift), late / early deduction rows, odd punches, day effects (OT, comp-off, deductions, links to wishes / badges / receipts / mood); "My attendance this year" (month cards and deduction / arrear rows); "My roster" (shift and weekly off per day) | 22.4 #5, #9–11, #16, #17, #19 (and the source / shift marks of #12, #15 with RQ-3); 22.14.3 #1–4; 22.14.17 #1 | `AttendanceCalendar.php` + `attendance-calendar.blade.php`, `AttendanceOutput`, `ShiftResolver`, `app/Filament/Pages/MyAttendanceYear.php` (new) | RQ-3 (day drawer) | M |
 | 9 | **MS-12 My holidays and leave month view → built (2026-10-30; same section; the in-form "taken N of M" helper stays RQ-7a).** "My holidays" (year select; Fixed / Restricted tabs with counts; name, weekday, date, type, chosen state; calendar note `holiday_calendars.employee_note`; "Choose" pre-fills the RH request); leave balance month table (added / subtracted per leave type from the ledger) | 22.11 #1–4, #6; 22.12 #4 | `app/Filament/Pages/MyHolidays.php` (new), migration, `HolidayCalendarResource` (note), `HolidayResolver`, Leave balances self view | RQ-7a (RH helper) | S |
 | 10 | **MS-5 Health insurance → built (2026-10-31; `docs/architecture/hrone-parity.md` § "MS-5 Health insurance"; the import is a workforce row upload on the new "Workforce uploads" screen; no premium or deduction is computed).** `employee_insurance_policies` (insurer name / code, policy number, sum assured, issue date, valid until, e-card document) and `insured_members` (self or family member, member id encrypted, relation, DOB, gender, parents' cover flag); HR relation manager and import; My profile section; MS-3 section `health_insurance`; expiry reminders; dataset `insurance_members` | 22.2.3 #3; 22.2.5 #1–7 | migrations, `app/Domain/People/Models/{InsurancePolicy,InsuredMember}.php`, `InsuranceRecords` service, `Employees/RelationManagers/InsuranceRelationManager.php`, `ImportTypes`, `LifecycleReminders`, dataset, `DataInventory` | MS-3 (self changes) | M |
-| 11 | **MS-16 Other self items.** `ExitClearanceTaskSource` (owner user or role members see open clearances in My tasks and a "Clearance tasks" list with Pending / Completed; acting needs only ownership); clearance checklist items with a link and an attachment; the exiting employee sees each clearance's status; own confirmation status when `workforce.confirmation.visible_to_employee` (default false); read-only "My check-in devices and Wi-Fi"; "My trips" from location pings (map waits for CA-8) | 22.14.5 #1, #3; 22.14.6 #1; 22.14.8 #6; 22.14.19 #1 | `app/Domain/Exit/Support/ExitClearanceTaskSource.php` (new), `config/peopleos.php` (`experience.task_sources`), `Exits`, `ClearanceChecklist`, `ConfirmationReviews`, `LocationRequests`, `EmployeeDeviceResource` (self view), `app/Filament/Pages/MyTrips.php` (new), `config/peopleos_setup.php` | CA-8 (maps, not blocking) | M |
-| 12 | **MS-15 Engage self-service.** Polls as survey kind `poll` (one question, options, optional comment; audience, publish date, status; vote; results with the survey anonymity and minimum-group rules; export; close with reason); team announcements by managers (permission `communication.team` in the manager template, audience fixed to the author's reports, approval per `communication.team.requires_approval`, default true) and `announcements.repeat` (none / weekly / monthly, until); "My badges and points" page (Badges / Reward points / Ledger tabs, period presets, the money value of the received balance when payroll redemption is on) over the existing reads | 22.14.4 #1, #2, #5; 22.14.15 #1–7; 22.14.18 #1–3 | Engagement survey models / builder, Home poll card, `AnnouncementResource`, `Communications`, `config/peopleos.php` (permission → sync), `config/peopleos_setup.php`, `app/Filament/Pages/MyRecognition.php` (new) | — | M |
-| 13 | **MS-13 Performance scorecard and one-on-one details.** "My scorecard" per performance year: Review (rating, calculation panel from weights and HP-8c formulas, KRA / competency item ratings within HP-8d hidden fields), Completed initiatives (from HP-8j records), 1 on 1, 360 (after HP-8h / SV-12, honouring `performance.profile.show_360`), Continuous feedback, Trainings, outcomes block behind `performance.scorecard.show_outcomes` (default false). One-on-ones: `meeting_type`, `location_or_url`, series (weekly / monthly, ≤ 3 months), .ics on the invitation | 22.9 #1, #3–10; 22.14.1 #4–6 | `app/Filament/Pages/MyScorecard.php` + view (new), `AppraisalVisibility`, rating calculation read, `Initiatives` (read), migration (one-on-one fields, `one_on_one_series`), `OneOnOnes`, notification template, `config/peopleos_setup.php` | HP-8h / SV-12 | M |
+| 11 | **MS-16 Other self items.** `ExitClearanceTaskSource` (owner user or role members see open clearances in My tasks and a "Clearance tasks" list with Pending / Completed; acting needs only ownership); clearance checklist items with a link and an attachment; the exiting employee sees each clearance's status; own confirmation status when `workforce.confirmation.visible_to_employee` (default false); read-only "My check-in devices and Wi-Fi"; "My trips" from location pings (map waits for CA-8) | 22.14.5 #1, #3; 22.14.6 #1; 22.14.8 #6; 22.14.19 #1 | `app/Domain/Exit/Support/ExitClearanceTaskSource.php` (new), `config/humiq.php` (`experience.task_sources`), `Exits`, `ClearanceChecklist`, `ConfirmationReviews`, `LocationRequests`, `EmployeeDeviceResource` (self view), `app/Filament/Pages/MyTrips.php` (new), `config/humiq_setup.php` | CA-8 (maps, not blocking) | M |
+| 12 | **MS-15 Engage self-service.** Polls as survey kind `poll` (one question, options, optional comment; audience, publish date, status; vote; results with the survey anonymity and minimum-group rules; export; close with reason); team announcements by managers (permission `communication.team` in the manager template, audience fixed to the author's reports, approval per `communication.team.requires_approval`, default true) and `announcements.repeat` (none / weekly / monthly, until); "My badges and points" page (Badges / Reward points / Ledger tabs, period presets, the money value of the received balance when payroll redemption is on) over the existing reads | 22.14.4 #1, #2, #5; 22.14.15 #1–7; 22.14.18 #1–3 | Engagement survey models / builder, Home poll card, `AnnouncementResource`, `Communications`, `config/humiq.php` (permission → sync), `config/humiq_setup.php`, `app/Filament/Pages/MyRecognition.php` (new) | — | M |
+| 13 | **MS-13 Performance scorecard and one-on-one details.** "My scorecard" per performance year: Review (rating, calculation panel from weights and HP-8c formulas, KRA / competency item ratings within HP-8d hidden fields), Completed initiatives (from HP-8j records), 1 on 1, 360 (after HP-8h / SV-12, honouring `performance.profile.show_360`), Continuous feedback, Trainings, outcomes block behind `performance.scorecard.show_outcomes` (default false). One-on-ones: `meeting_type`, `location_or_url`, series (weekly / monthly, ≤ 3 months), .ics on the invitation | 22.9 #1, #3–10; 22.14.1 #4–6 | `app/Filament/Pages/MyScorecard.php` + view (new), `AppraisalVisibility`, rating calculation read, `Initiatives` (read), migration (one-on-one fields, `one_on_one_series`), `OneOnOnes`, notification template, `config/humiq_setup.php` | HP-8h / SV-12 | M |
 | 14 | **MS-14 My goals.** "My goals" page: cycle select, Individual / Team / Company tabs, KRA / competency count and weight chips, other people's shared goals, "Linked goals" on a company / team goal (children, owner, progress, read-only roll-up), initiatives tab over the HP-8j records (open / overdue quick filters) | 22.8 #1, #3–5, #10; the goals-page view of #11 | `app/Filament/Pages/MyGoals.php` + view (new), `GoalResource` (linked goals), `InitiativeResource` (embedded list), `goals.shared` (MS-6) | MS-6 (shared flag) | M |
-| 15 | **MS-6 Social profile.** `social_profiles` (about ≤ 1000, hobbies ≤ 15 tags, links ≤ 6 https), `skill_endorsements` (≤ 3 skills per action, once per pair and skill, optional wall post; `engage.endorsements.enabled`, default false), `goals.shared` (default false), `people.directory_private` (HR, default false), custom field `on_social_profile` (default false); person profile page (People → a person) with About, Hobbies, Skills and endorsements, Education, Experience with total, Badges, Shared goals, Planned leaves ("Away", no type), Last check-in, Other details — each section behind `directory.sections_visible` and the person's hidden sections (01 §1.22); QR of the internal profile URL (D-MS3) | 22.2.11 #3; 22.2.13 #3; 22.3 #1, #3, #6, #10–18, #20, #23 | migrations, `app/Domain/People/Models/{SocialProfile,SkillEndorsement}.php`, `app/Filament/Pages/PersonProfile.php` + view (new), `PeopleVisibility`, `PersonPeek`, `SocialWall` (post kind), `Preferences.php`, `config/peopleos_setup.php`, `DataInventory` | CA-6 / 01 §1.22 settings, MS-7, RQ-4 (private leave); D-MS3, D-MS4 | L |
-| 16 | **MS-8 Contact verification.** `people.personal_email_verified_at`, `personal_phone_verified_at`; `ContactVerification` (signed e-mail link; 6-digit code through an `SmsGateway` contract with a null implementation; 3 attempts per hour); banner on Home / My profile when `profile.contact_verification.required` (default false); a changed e-mail / phone resets its verification | 22.3 #4, #5; verification part of 22.2.2 #5 | migration, `app/Domain/People/Services/ContactVerification.php`, `app/Domain/Notifications/Contracts/SmsGateway.php` (new, null), `Home.php`, `MyProfile.php`, `config/peopleos_setup.php` | SMS provider (IP-07) for phones; D-MS7 | S |
+| 15 | **MS-6 Social profile.** `social_profiles` (about ≤ 1000, hobbies ≤ 15 tags, links ≤ 6 https), `skill_endorsements` (≤ 3 skills per action, once per pair and skill, optional wall post; `engage.endorsements.enabled`, default false), `goals.shared` (default false), `people.directory_private` (HR, default false), custom field `on_social_profile` (default false); person profile page (People → a person) with About, Hobbies, Skills and endorsements, Education, Experience with total, Badges, Shared goals, Planned leaves ("Away", no type), Last check-in, Other details — each section behind `directory.sections_visible` and the person's hidden sections (01 §1.22); QR of the internal profile URL (D-MS3) | 22.2.11 #3; 22.2.13 #3; 22.3 #1, #3, #6, #10–18, #20, #23 | migrations, `app/Domain/People/Models/{SocialProfile,SkillEndorsement}.php`, `app/Filament/Pages/PersonProfile.php` + view (new), `PeopleVisibility`, `PersonPeek`, `SocialWall` (post kind), `Preferences.php`, `config/humiq_setup.php`, `DataInventory` | CA-6 / 01 §1.22 settings, MS-7, RQ-4 (private leave); D-MS3, D-MS4 | L |
+| 16 | **MS-8 Contact verification.** `people.personal_email_verified_at`, `personal_phone_verified_at`; `ContactVerification` (signed e-mail link; 6-digit code through an `SmsGateway` contract with a null implementation; 3 attempts per hour); banner on Home / My profile when `profile.contact_verification.required` (default false); a changed e-mail / phone resets its verification | 22.3 #4, #5; verification part of 22.2.2 #5 | migration, `app/Domain/People/Services/ContactVerification.php`, `app/Domain/Notifications/Contracts/SmsGateway.php` (new, null), `Home.php`, `MyProfile.php`, `config/humiq_setup.php` | SMS provider (IP-07) for phones; D-MS7 | S |
 | 17 | **MS-17 Virtual ID card.** "Download ID card" on My profile and the person profile: on-demand letter of type `id_card` (SV-13 template) with photo and the profile QR; never stored as an issued letter unless HR issues one | 22.3 #24 | `Letters::generate` (on-demand path), letter type config, `MyProfile.php` | SV-13, MS-7, BP-14 (PDF) | S |
 
 Not packaged here (owned elsewhere or blocked): page access per My space item (built with CA-9); static form layouts (matrix 02

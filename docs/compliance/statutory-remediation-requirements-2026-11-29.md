@@ -4,7 +4,7 @@
 > implemented** — see the audit report, section O, for what was built, the tests and what still needs a person
 > (second-administrator verification of every version, and the items below marked *not done*).
 
-For: the PeopleOS owner and whoever approves statutory changes. Raised by the statutory audit of 29 Nov 2026
+For: the HumIQ owner and whoever approves statutory changes. Raised by the statutory audit of 29 Nov 2026
 ([statutory-audit-2026-11-29.md](statutory-audit-2026-11-29.md)). Every item below changes a statutory calculation, a
 security control or a statutory value, so under the audit's rules none was implemented: each waits for an explicit
 decision. Legal sources are in `docs/compliance-research/2026-11-29-baseline-audit/`.

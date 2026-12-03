@@ -20,7 +20,7 @@ verification, document collection, joining, probation and confirmation. Domains:
 
 - `onboarding_templates` carry rule-engine conditions and a priority, like policies;
   `onboarding_template_items` define phase (preboarding, day one, first week, 30/60/90 from
-  `config('peopleos.onboarding.phases')`), type (task, document, form, acknowledgement), owner
+  `config('humiq.onboarding.phases')`), type (task, document, form, acknowledgement), owner
   (employee, manager, buddy, HRBP, role, user), due offset and whether mandatory.
 - `Onboarding::start()` picks the best template, creates `onboarding_plans` +
   `onboarding_tasks` with due dates from the joining (or expected joining) date and resolved
@@ -34,7 +34,7 @@ verification, document collection, joining, probation and confirmation. Domains:
 
 - `document_types` (seeded per tenant from config: PAN, Aadhaar, passport, address proof, degree,
   relieving letter, payslips, bank proof, offer, BGV consent) and `employee_documents` metadata.
-- Files go to the private `peopleos.documents.disk` under `tenants/{id}/employees/{id}/…`; the
+- Files go to the private `humiq.documents.disk` under `tenants/{id}/employees/{id}/…`; the
   path is never exposed and is excluded from audit diffs. Re-uploading a type bumps the version
   and archives the previous one.
 - Downloads: authenticated request → policy → `URL::temporarySignedRoute` (10 minutes) →
@@ -50,14 +50,14 @@ with `bgv_checks` per type (identity, address, education, employment, reference,
 document). `Bgv::initiate()` demands consent and blocks a second open case; `recordCheck()`
 progresses the case and, once every check is closed, sets the overall result to the worst
 individual one, writes the timeline and fires `bgv.completed`. Providers are adapters in
-`config('peopleos.bgv.providers')` (manual in-house for now); vendors post results to
+`config('humiq.bgv.providers')` (manual in-house for now); vendors post results to
 `POST /api/v1/bgv/cases/{reference}/checks` with a `bgv.write` key.
 
 ## Joining, probation, confirmation
 
 - "Mark as joined" on the Employee 360 stamps the joining date and moves pre-employee /
   preboarding → joined → probation.
-- `peopleos:lifecycle:reminders` (daily 06:00) emits `employee.joining_due`,
+- `humiq:lifecycle:reminders` (daily 06:00) emits `employee.joining_due`,
   `employee.probation_ending`, `employee.probation_overdue` and `document.expiring` as
   `EmployeeReminderDue` / `DocumentExpiring` events. Windows are tenant settings
   (`employee.joining.reminder_days`, `employee.probation.reminder_days`,

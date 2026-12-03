@@ -8,7 +8,7 @@ Companion documents:
 
 ## 1. Executive summary
 
-**The question:** does PeopleOS now feel like a coherent Employee Operating System rather than a collection of HRMS modules?
+**The question:** does HumIQ now feel like a coherent Employee Operating System rather than a collection of HRMS modules?
 
 **Yes, within the limits stated here.** Each of the six experiences answers its own question on the first screen, on a phone and on a desktop:
 - the employee's day;
@@ -58,8 +58,8 @@ All of these are fixed and tested.
 
 **Not claimed:**
 - Apple Safari, Android Chrome on real devices, a human screen-reader pass, production network latency and multi-user load are **STAGING / PRODUCTION VALIDATION REQUIRED** (§30).
-- PeopleOS is **not** a commercially complete SaaS product (§31).
-- PeopleOS is **not** production-ready (§32).
+- HumIQ is **not** a commercially complete SaaS product (§31).
+- HumIQ is **not** production-ready (§32).
 
 **UX PROGRAMME: UX.1–UX.19 COMPLETE. Verdict: UX.19 — COMPLETE** (§33).
 
@@ -101,22 +101,22 @@ Baseline images and JSON evidence dominate the line counts. No history was rewri
 | Area | Files |
 |---|---|
 | Application (10 PHP) | **`ScreenAccess` (new)**, `NeedsAttention`, `AiGateway`, `AiInteraction`, `EmployeePolicy`, `HomeComposer`, `ViewEmployee`, `MyHr`, `MyCompensation`, `OnboardingPlanResource` |
-| Configuration | `config/peopleos.php`: the `employee.self` permission, granted to the `employee` role |
-| Front end | `resources/js/peopleos.js` (tablist keys); `resources/css/filament/admin/theme.css` (phone 360 header, "Reports to", "View as" pressed style, palette focus) |
+| Configuration | `config/humiq.php`: the `employee.self` permission, granted to the `employee` role |
+| Front end | `resources/js/humiq.js` (tablist keys); `resources/css/filament/admin/theme.css` (phone 360 header, "Reports to", "View as" pressed style, palette focus) |
 | Blade views (5) | `filament/employees/header`, `filament/pages/home`, `filament/pages/home/team`, `filament/pages/assistant`, `components/pos/ai-response` |
 | PHP tests | `Ux19SelfRecordTest`, `Ux19LinksTest`, `Ux19ExperienceTest` (new); `Ux17MobileTest`, `UxPersonasTest` (updated for G12, with reasons) |
 | Browser tests | `tests/browser/ux19.browser.mjs` (new); `focus-order.browser.mjs` (selector for `aria-pressed`) |
 | Visual baselines | 26 reviewed updates in `tests/visual/__screenshots__/` |
 | Documentation | `UX-19-Final-UX-Audit.md`, this report; `docs/ux/ux19/` (evidence scripts and results, `before/`, `after/`, `zero-training/`) |
 
-**Migrations:** none. **Routes and policies:** no new route. One policy ability widened (`EmployeePolicy::view`, own record with `employee.self`). Run `php artisan peopleos:sync-permissions` after deploying (done on the development, showcase and disposable databases).
+**Migrations:** none. **Routes and policies:** no new route. One policy ability widened (`EmployeePolicy::view`, own record with `employee.self`). Run `php artisan humiq:sync-permissions` after deploying (done on the development, showcase and disposable databases).
 
 ## 6. UX programme history
 
 | Phase | What it established |
 |---|---|
-| UX.1–UX.14 | The UX transformation: design system, Home, My Work, the command center, the Employee 360, the People directory, the Approval Center, notifications, AI surfaces. The transformation report said PARTIAL because module CRUD screens were still structurally Filament; UX.15 brought the PeopleOS layer to every module page, and the rest is decision D7 |
-| UX.15 + closure | Experience Elevation: the person workspace (one lifetime record, 18 → 3 panels), the PeopleOS layer on every module page, Approval Center at 0.7–0.8 s, the WebKit engine validated (Safari not claimed) |
+| UX.1–UX.14 | The UX transformation: design system, Home, My Work, the command center, the Employee 360, the People directory, the Approval Center, notifications, AI surfaces. The transformation report said PARTIAL because module CRUD screens were still structurally Filament; UX.15 brought the HumIQ layer to every module page, and the rest is decision D7 |
+| UX.15 + closure | Experience Elevation: the person workspace (one lifetime record, 18 → 3 panels), the HumIQ layer on every module page, Approval Center at 0.7–0.8 s, the WebKit engine validated (Safari not claimed) |
 | UX.16 | Role experiences: five (then six) experiences derived from permissions and relationships, role-first Homes, My Work leads, role-aware navigation, search, notifications, 360 emphasis and AI |
 | UX.17 | Mobile: a role-aware phone bar, the role's question answered in the first screen, phone-shaped surfaces, overlays above the bar |
 | UX.18 | Validation gate: every surface faster or unchanged at 10,585 employees, 0 WCAG failures, 120 reviewed visual baselines, the Firefox error fixed, Android Back |
@@ -159,7 +159,7 @@ The UX.15 P2 "palette input shows the caret, not a focus outline" is also **fixe
 | **Role acceptance criteria** | UX.17 zero-training set; UX.16 and UX.17 tests | — | Criteria per role (§9), demonstrated by tests, probes and the final zero-training run | Acceptance must be demonstrable, not aesthetic | No | Yes (§9 lists the evidence per criterion) | No | UX.19 (done) |
 | **HR Admin vs System Admin** | No default role holds one lens without the other. Every governance item is gated by its screen's `canAccess()` | (a) Split into two experiences. (b) Merge by role name. (c) One Administration experience composed from permissions | **(c)** | It follows actual permissions, never role names. A tenant's IT-only or configuration-only administrator sees only their half | No (already built in UX.16) | Yes: `Ux19ExperienceTest` with an IT-only and a configuration-only custom role; every governance link opens; neither reaches employee records | No | UX.19 (done) |
 | **Mobile Employee 360 header** | 372 of 766 px (49 %) for HR and administrators; Summarise alone on a row; actions in three rows; viewer panel in the second screen | (a) Accept. (b) Redesign the 360 (rejected: UX.16 principle). (c) Compact the phone header | **(c)** | Objective layout waste: a lone button on a full row, actions in three rows. Identity, lifecycle, relationship and actions all stay | Yes (CSS, header template) | Yes: browser test (≤ 2 action rows, "Reports to" with the person), markup test, visual baselines, before/after measurement | The viewer panel still starts in the second screen on phones (999 px vs 766). Moving it above the Now panel would be a redesign; accepted | UX.19 (done); remainder accepted |
-| **Standard Filament module grids** | UX.18 audit: 0 WCAG violations on the register, users, audit and service requests; targets ≥ 24 px after A5; stable baselines; every resource page composes the PeopleOS layer | (a) Redesign the grids. (b) Fix a few. (c) Accept as intentional debt | **(c)** | No task fails because of them; a redesign would reopen UX.15 for appearance only | No | No (covered by the UX.18 audit and visual suite) | Configuration workspace; record drawer instead of full record pages | Product backlog (owner-prioritised; not a UX phase) |
+| **Standard Filament module grids** | UX.18 audit: 0 WCAG violations on the register, users, audit and service requests; targets ≥ 24 px after A5; stable baselines; every resource page composes the HumIQ layer | (a) Redesign the grids. (b) Fix a few. (c) Accept as intentional debt | **(c)** | No task fails because of them; a redesign would reopen UX.15 for appearance only | No | No (covered by the UX.18 audit and visual suite) | Configuration workspace; record drawer instead of full record pages | Product backlog (owner-prioritised; not a UX phase) |
 | **"View as" chips** | `role="tablist"` without a tab panel, arrow keys or roving focus; choosing saves "Home opens as" and changes the phone bar; My Work and module pages use the same chip as a toggle button | (a) Keep tabs and add the keyboard contract. (b) A toggle-button group. (c) A select | **(b)** | Matches what the control does (switch and remember, no panel); consistent with the same chip elsewhere; Tab and Enter already worked | Yes (markup, CSS selector) | Yes: feature and browser tests (group, `aria-pressed`, Enter switches) | No | UX.19 (done) |
 
 **Further decisions made from the evidence:**
@@ -557,7 +557,7 @@ None blocks the sign-off. Each has an owner.
 
 ## 31. Commercial / SaaS handoff
 
-Completing UX.19 does **not** make PeopleOS a commercially complete SaaS product. UX.19 implemented none of the following. They belong to the next workstream:
+Completing UX.19 does **not** make HumIQ a commercially complete SaaS product. UX.19 implemented none of the following. They belong to the next workstream:
 
 **NEXT WORKSTREAM: SaaS / Commercial Architecture & Gap Analysis.**
 
@@ -578,7 +578,7 @@ It should begin with architecture and discovery, not immediate billing implement
 
 ## 32. Production-readiness handoff
 
-PeopleOS is **not** declared production-ready. These remain separate gates:
+HumIQ is **not** declared production-ready. These remain separate gates:
 - statutory payroll rules not fully verified;
 - production configuration;
 - disaster recovery;
@@ -659,7 +659,7 @@ None of the failure conditions in brief §33 applies:
 
 ### 33.3 Verdict
 
-PeopleOS now reads as one Employee Operating System:
+HumIQ now reads as one Employee Operating System:
 - one person, with one lifetime record, which the person can now see;
 - one platform and one security model;
 - six role-aware experiences;

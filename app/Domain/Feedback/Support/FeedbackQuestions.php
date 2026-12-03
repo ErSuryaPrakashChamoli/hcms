@@ -9,7 +9,7 @@ use Throwable;
 
 /**
  * HROne setup parity P13: the questions of a feedback template or a question bank and the answers given to them. The
- * question types are the survey ones (peopleos.engagement.question_types: single and multiple choice, rating, agreement
+ * question types are the survey ones (humiq.engagement.question_types: single and multiple choice, rating, agreement
  * scale, yes / no, free text, number, date), so a question reads the same wherever it is asked. A question is
  * {key, title, type, options: [{value, label}], scale_max, mandatory, bank_question_id}.
  */
@@ -18,7 +18,7 @@ final class FeedbackQuestions
     /** @return array<string, string> */
     public static function types(): array
     {
-        return (array) config('peopleos.engagement.question_types', []);
+        return (array) config('humiq.engagement.question_types', []);
     }
 
     /**
@@ -145,7 +145,7 @@ final class FeedbackQuestions
             'single_choice' => $labels[$value] ?? (string) $value,
             'multiple_choice' => implode(', ', array_map(fn ($v) => $labels[$v] ?? (string) $v, (array) $value)),
             'rating' => $value.' / '.($question['scale_max'] ?? 5),
-            'likert' => (string) (config('peopleos.engagement.likert_options')[(string) $value] ?? $value),
+            'likert' => (string) (config('humiq.engagement.likert_options')[(string) $value] ?? $value),
             'yes_no' => $value === 'yes' ? 'Yes' : 'No',
             default => (string) $value,
         };

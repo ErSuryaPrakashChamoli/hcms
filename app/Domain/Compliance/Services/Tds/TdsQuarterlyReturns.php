@@ -55,7 +55,7 @@ final class TdsQuarterlyReturns implements StatutoryReturnGenerator
             throw new RuntimeException('A financial year has quarters 1 to 4.');
         }
 
-        $fyStart = Carbon::create((int) substr($financialYear, 0, 4), (int) config('peopleos.compliance.financial_year_start_month', 4), 1);
+        $fyStart = Carbon::create((int) substr($financialYear, 0, 4), (int) config('humiq.compliance.financial_year_start_month', 4), 1);
         $start = $fyStart->copy()->addMonthsNoOverflow(($quarter - 1) * 3);
 
         // HROne parity PO-13: with no challans typed in, the statement takes the quarter's challans from the challan register
@@ -107,7 +107,7 @@ final class TdsQuarterlyReturns implements StatutoryReturnGenerator
             'challans' => $return->attestations['challans'] ?? [],
         ]);
 
-        $section = config('peopleos.compliance.formats.TDS_FORM_138.section_code');
+        $section = config('humiq.compliance.formats.TDS_FORM_138.section_code');
         $ruleVersions = [];
         $ledger = $this->ledgers->active($entity, $financialYear, $quarter)->filter(fn (TdsAnnualLedger $r) => (float) $r->tds_deducted > 0);
 

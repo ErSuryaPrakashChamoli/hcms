@@ -2,5 +2,5 @@
 {!! nl2br(e($bodyText)) !!}
 
 Thanks,<br>
-{{ config('peopleos.name') }}
+{{ config('humiq.name') }}
 </x-mail::message>

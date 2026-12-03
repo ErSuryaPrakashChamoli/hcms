@@ -2,6 +2,7 @@
 
 namespace App\Support\Observability;
 
+use App\Support\Storage\StorageWritability;
 use Filament\FilamentManager;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -11,7 +12,7 @@ use Predis\Client;
 use Throwable;
 
 /**
- * Production readiness closure: the configuration validator (`peopleos:config:validate`, readiness,
+ * Production readiness closure: the configuration validator (`humiq:config:validate`, readiness,
  * and `/health/ready` in production).
  *
  * Each finding names the configuration key, a category and the rule broken:
@@ -141,10 +142,10 @@ final class ProductionConfigValidator
     private function storage(): void
     {
         $roles = [
-            'PEOPLEOS_DOCUMENTS_DISK' => (string) config('peopleos.documents.disk', 'local'),
-            'PEOPLEOS_STAGING_DISK' => (string) config('peopleos.storage.staging_disk', 'local'),
-            'PEOPLEOS_COMPLIANCE_DISK' => (string) config('peopleos.storage.compliance_disk', 'local'),
-            'PEOPLEOS_WAREHOUSE_DISK' => (string) config('peopleos.enterprise.warehouse_disk', 'local'),
+            'HUMIQ_DOCUMENTS_DISK' => (string) config('humiq.documents.disk', 'local'),
+            'HUMIQ_STAGING_DISK' => (string) config('humiq.storage.staging_disk', 'local'),
+            'HUMIQ_COMPLIANCE_DISK' => (string) config('humiq.storage.compliance_disk', 'local'),
+            'HUMIQ_WAREHOUSE_DISK' => (string) config('humiq.enterprise.warehouse_disk', 'local'),
             'FILESYSTEM_DISK' => (string) config('filesystems.default', 'local'),
         ];
         foreach ($roles as $env => $disk) {
@@ -162,7 +163,7 @@ final class ProductionConfigValidator
                 }
                 $this->require(($config['throw'] ?? false) === true, $env, 'insecure', 'Object storage failures must throw, never silently return false.');
             }
-            if ((bool) config('peopleos.storage.shared_required')) {
+            if ((bool) config('humiq.storage.shared_required')) {
                 $this->require(($config['driver'] ?? null) !== 'local', $env, 'incompatible', 'Shared storage is required (more than one node), but this role uses a local disk.');
             }
         }
@@ -171,13 +172,13 @@ final class ProductionConfigValidator
 
     private function http(): void
     {
-        $this->advise(filled(config('peopleos.http.trusted_proxies')), 'PEOPLEOS_TRUSTED_PROXIES', 'Behind a TLS-terminating load balancer, trust its address(es) or the app will see plain http.');
+        $this->advise(filled(config('humiq.http.trusted_proxies')), 'HUMIQ_TRUSTED_PROXIES', 'Behind a TLS-terminating load balancer, trust its address(es) or the app will see plain http.');
         $this->require(! (config('cors.supports_credentials') && in_array('*', (array) config('cors.allowed_origins', []), true)), 'CORS', 'insecure', 'Credentialed CORS must not allow every origin.');
         $panel = app(FilamentManager::class)->getPanel('admin');
         $this->require(in_array(PreventRequestForgery::class, $panel->getMiddleware(), true), 'CSRF', 'insecure', 'The admin panel must run CSRF protection.');
-        $this->require((int) config('peopleos.api.rate_limit_per_minute', 120) > 0 && (int) config('peopleos.ai.rate_limit_per_minute', 20) > 0, 'RATE_LIMITS', 'invalid', 'API and AI rate limits must be positive.');
-        $this->require(! config('peopleos.outbound.allow_http'), 'PEOPLEOS_OUTBOUND_ALLOW_HTTP', 'insecure', 'Outbound requests to tenant destinations must use https.');
-        $this->advise(config('peopleos.outbound.allowed_hosts', []) === [], 'PEOPLEOS_OUTBOUND_ALLOWED_HOSTS', 'Outbound SSRF exemptions are configured; review them.');
+        $this->require((int) config('humiq.api.rate_limit_per_minute', 120) > 0 && (int) config('humiq.ai.rate_limit_per_minute', 20) > 0, 'RATE_LIMITS', 'invalid', 'API and AI rate limits must be positive.');
+        $this->require(! config('humiq.outbound.allow_http'), 'HUMIQ_OUTBOUND_ALLOW_HTTP', 'insecure', 'Outbound requests to tenant destinations must use https.');
+        $this->advise(config('humiq.outbound.allowed_hosts', []) === [], 'HUMIQ_OUTBOUND_ALLOWED_HOSTS', 'Outbound SSRF exemptions are configured; review them.');
     }
 
     private function logging(): void
@@ -192,11 +193,11 @@ final class ProductionConfigValidator
 
     private function operations(): void
     {
-        $token = (string) config('peopleos.health.token');
-        $this->require(strlen($token) >= 24, 'PEOPLEOS_HEALTH_TOKEN', 'missing', 'A long random monitoring token is required for readiness details.');
-        $this->require((int) config('peopleos.health.heartbeat_max_age', 180) > 60, 'PEOPLEOS_HEARTBEAT_MAX_AGE', 'invalid', 'The heartbeat age limit must exceed the one-minute schedule.');
+        $token = (string) config('humiq.health.token');
+        $this->require(strlen($token) >= 24, 'HUMIQ_HEALTH_TOKEN', 'missing', 'A long random monitoring token is required for readiness details.');
+        $this->require((int) config('humiq.health.heartbeat_max_age', 180) > 60, 'HUMIQ_HEARTBEAT_MAX_AGE', 'invalid', 'The heartbeat age limit must exceed the one-minute schedule.');
         // SaaS.2: platform operators can reach every tenant, so production never runs without operator MFA.
-        $this->require((bool) config('peopleos.security.platform_mfa_required', true), 'PEOPLEOS_PLATFORM_MFA_REQUIRED', 'insecure', 'Platform operators must use multi-factor authentication in production.');
+        $this->require((bool) config('humiq.security.platform_mfa_required', true), 'HUMIQ_PLATFORM_MFA_REQUIRED', 'insecure', 'Platform operators must use multi-factor authentication in production.');
         // SaaS.12: an .env other system accounts can read or write exposes (or replaces) every secret. Secrets injected as
         // environment variables have no file, and nothing is checked.
         $envFile = app()->environmentFilePath();
@@ -204,8 +205,15 @@ final class ProductionConfigValidator
             $this->require((fileperms($envFile) & 0o007) === 0, 'ENV_FILE_PERMISSIONS', 'insecure', 'The .env file must not be readable or writable by other system accounts (for example chmod 640, owned by the deploy user).');
         }
         $this->require(is_writable(storage_path()) && is_writable(app()->bootstrapPath('cache')), 'STORAGE_PERMISSIONS', 'invalid', 'storage/ and bootstrap/cache must be writable by the application user.');
-        if (config('peopleos.ai.provider', 'none') === 'anthropic') {
-            $this->require(filled(config('peopleos.ai.anthropic.key')), 'ANTHROPIC_API_KEY', 'missing', 'The configured AI provider needs its key.');
+        // 2026-11-30: a folder made by another account (root, the deploy user) is closed to the web server, and uploads
+        // into it fail. Checked where the website's own account runs it (/health/ready); a console run by another
+        // account would see that account's rights instead.
+        if (! app()->runningInConsole()) {
+            $closed = StorageWritability::closed();
+            $this->require($closed === [], 'PRIVATE_STORAGE_PERMISSIONS', 'invalid', 'The application cannot write these storage folders, so uploads into them fail: '.implode(', ', $closed).'. Run ./deploy.sh, or as root chown -R <web user> storage bootstrap/cache.');
+        }
+        if (config('humiq.ai.provider', 'none') === 'anthropic') {
+            $this->require(filled(config('humiq.ai.anthropic.key')), 'ANTHROPIC_API_KEY', 'missing', 'The configured AI provider needs its key.');
         }
     }
 
@@ -215,22 +223,22 @@ final class ProductionConfigValidator
      */
     private function releaseGates(): void
     {
-        $this->require(! config('peopleos.signup.enabled') || filled(config('peopleos.signup.authorisation')), 'PEOPLEOS_PUBLIC_SIGNUP_ENABLED', 'insecure',
-            'Public registration is on without a recorded owner authorisation (D10-1, after an independent security review): set PEOPLEOS_PUBLIC_SIGNUP_AUTHORISATION to its reference, or turn registration off.');
-        $this->require(! config('peopleos.offboarding.deletion_enabled') || filled(config('peopleos.offboarding.deletion_authorisation')), 'PEOPLEOS_TENANT_DELETION_ENABLED', 'insecure',
-            'Tenant deletion is on without a recorded owner authorisation (approved retention policies, the production-copy rehearsal): set PEOPLEOS_TENANT_DELETION_AUTHORISATION to its reference, or turn deletion off.');
-        $this->require(! config('peopleos.billing.razorpay.enabled'), 'PEOPLEOS_RAZORPAY_ENABLED', 'insecure', 'Razorpay is integrated in test mode only; live payments are not activated for production.');
-        $this->require(! str_starts_with((string) config('peopleos.billing.razorpay.key_id'), 'rzp_live_'), 'PEOPLEOS_RAZORPAY_KEY_ID', 'insecure', 'A live payment-provider key is configured; live payments are not activated.');
-        $this->require(blank(config('peopleos.seed.password')), 'PEOPLEOS_SEED_PASSWORD', 'insecure', 'A demo-seed password must not exist in production (demo data is never seeded there).');
-        $this->require((int) config('peopleos.security.hsts_max_age', 0) >= 31_536_000, 'PEOPLEOS_HSTS_MAX_AGE', 'insecure', 'HTTPS responses must send Strict-Transport-Security for at least a year.');
-        $this->advise(filled(config('peopleos.security.robots_tag')), 'PEOPLEOS_ROBOTS_TAG', 'Pages should carry X-Robots-Tag noindex: a private platform is never indexed.');
-        $this->advise(config('peopleos.sms.driver', 'log') !== 'log', 'PEOPLEOS_SMS_DRIVER',
+        $this->require(! config('humiq.signup.enabled') || filled(config('humiq.signup.authorisation')), 'HUMIQ_PUBLIC_SIGNUP_ENABLED', 'insecure',
+            'Public registration is on without a recorded owner authorisation (D10-1, after an independent security review): set HUMIQ_PUBLIC_SIGNUP_AUTHORISATION to its reference, or turn registration off.');
+        $this->require(! config('humiq.offboarding.deletion_enabled') || filled(config('humiq.offboarding.deletion_authorisation')), 'HUMIQ_TENANT_DELETION_ENABLED', 'insecure',
+            'Tenant deletion is on without a recorded owner authorisation (approved retention policies, the production-copy rehearsal): set HUMIQ_TENANT_DELETION_AUTHORISATION to its reference, or turn deletion off.');
+        $this->require(! config('humiq.billing.razorpay.enabled'), 'HUMIQ_RAZORPAY_ENABLED', 'insecure', 'Razorpay is integrated in test mode only; live payments are not activated for production.');
+        $this->require(! str_starts_with((string) config('humiq.billing.razorpay.key_id'), 'rzp_live_'), 'HUMIQ_RAZORPAY_KEY_ID', 'insecure', 'A live payment-provider key is configured; live payments are not activated.');
+        $this->require(blank(config('humiq.seed.password')), 'HUMIQ_SEED_PASSWORD', 'insecure', 'A demo-seed password must not exist in production (demo data is never seeded there).');
+        $this->require((int) config('humiq.security.hsts_max_age', 0) >= 31_536_000, 'HUMIQ_HSTS_MAX_AGE', 'insecure', 'HTTPS responses must send Strict-Transport-Security for at least a year.');
+        $this->advise(filled(config('humiq.security.robots_tag')), 'HUMIQ_ROBOTS_TAG', 'Pages should carry X-Robots-Tag noindex: a private platform is never indexed.');
+        $this->advise(config('humiq.sms.driver', 'log') !== 'log', 'HUMIQ_SMS_DRIVER',
             'No SMS provider: one-time codes (the website contact form\'s mobile verification) are only written to the log, so visitors cannot verify their number. Set msg91 or twilio with its credentials.');
         // SaaS.12: a restore must never bring back a deleted tenant unnoticed; the register lives outside the database.
-        $register = config('peopleos.offboarding.register_disk');
-        $this->require(! config('peopleos.offboarding.deletion_enabled') || filled($register), 'PEOPLEOS_DELETION_REGISTER_DISK', 'missing',
+        $register = config('humiq.offboarding.register_disk');
+        $this->require(! config('humiq.offboarding.deletion_enabled') || filled($register), 'HUMIQ_DELETION_REGISTER_DISK', 'missing',
             'Tenant deletion needs the deletion register on its own private, separately backed-up disk (restore reconciliation).');
-        $this->require(blank($register) || is_array(config("filesystems.disks.{$register}")), 'PEOPLEOS_DELETION_REGISTER_DISK', 'invalid', 'The deletion register disk is not a configured filesystem disk.');
+        $this->require(blank($register) || is_array(config("filesystems.disks.{$register}")), 'HUMIQ_DELETION_REGISTER_DISK', 'invalid', 'The deletion register disk is not a configured filesystem disk.');
     }
 
     private function require(bool $ok, string $key, string $category, string $message): void

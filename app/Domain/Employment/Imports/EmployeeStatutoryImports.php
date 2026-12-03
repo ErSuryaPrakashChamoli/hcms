@@ -10,6 +10,7 @@ use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Employment\Services\ProfileChangeGuard;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Payroll\Imports\PayrollImportCells;
 
 /**
@@ -18,7 +19,7 @@ use App\Domain\Payroll\Imports\PayrollImportCells;
  * ChangeStatutoryApplicabilityAction and ChangeStatutoryIdentityAction like the employee's Statutory tab: needs
  * employee.sensitive.update in scope, numbers encrypted at rest and masked in audit, linked documents required first
  * (CA-4). Only the cells filled in change. No number is ever repeated in an error or result. LWF applicability is not an
- * employee setting in PeopleOS (it follows the establishment's statutory profile), so it is not taken here.
+ * employee setting in HumIQ (it follows the establishment's statutory profile), so it is not taken here.
  */
 final class EmployeeStatutoryImports extends RowImports
 {
@@ -256,7 +257,7 @@ final class EmployeeStatutoryImports extends RowImports
             ],
             'notes' => [
                 'One row per employee; only the cells filled in change, the rest stay as they are. Values already on file are skipped.',
-                'Needs employee.sensitive.update for employees in your scope. Numbers are encrypted at rest, masked in the audit trail and never shown in check results.',
+                ('Needs '.PermissionName::phrase('employee.sensitive.update').' for employees in your scope. Numbers are encrypted at rest, masked in the audit trail and never shown in check results.'),
                 'A number your organisation requires a document with (Setup → Document rules) needs that document on the employee first.',
                 'LWF is deducted where the employee\'s state has a labour welfare fund; switch it off per employee for the staff the state\'s Act leaves out.',
             ],

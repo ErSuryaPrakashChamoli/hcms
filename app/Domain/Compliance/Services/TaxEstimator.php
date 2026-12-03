@@ -20,7 +20,7 @@ final class TaxEstimator
     /** @param  array<string, float|int>  $declared  section => amount @return array<string, array{taxable: float, tax: float}> regime => estimate */
     public function compare(Employee $employee, string $financialYear, array $declared): array
     {
-        $start = Carbon::create((int) substr($financialYear, 0, 4), (int) config('peopleos.compliance.financial_year_start_month', 4), 1);
+        $start = Carbon::create((int) substr($financialYear, 0, 4), (int) config('humiq.compliance.financial_year_start_month', 4), 1);
         $rule = $this->rules->resolve('TDS', $start);
         if ($rule === null) {
             return [];
@@ -33,7 +33,7 @@ final class TaxEstimator
         $annual = $monthly > 0 ? $monthly * 12
             : (float) (app(CompensationOutput::class)->on($employee)?->ctcAnnual ?? 0);
         $out = [];
-        foreach (array_keys((array) config('peopleos.compliance.tax_regimes')) as $regime) {
+        foreach (array_keys((array) config('humiq.compliance.tax_regimes')) as $regime) {
             $params = $rule->param($regime) ?? [];
             $income = max(0, $annual - min((float) ($params['standard_deduction'] ?? 0), $annual));
             $limits = $params['limits'] ?? [];

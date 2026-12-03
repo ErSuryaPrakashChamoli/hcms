@@ -17,8 +17,8 @@ use App\Domain\Workforce\Models\Position;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Phase 14: the PeopleOS records an external reference or mapping may point to, by stable alias.
- * Records are found by PeopleOS id or PeopleOS code (employee code, organisation code) inside the
+ * Phase 14: the HumIQ records an external reference or mapping may point to, by stable alias.
+ * Records are found by HumIQ id or HumIQ code (employee code, organisation code) inside the
  * bound tenant; system context, so organisation scope does not hide records from integration lookups.
  */
 final class LinkableEntities
@@ -59,7 +59,7 @@ final class LinkableEntities
         return AccessScope::withoutScoping(fn () => $class::query()->find($id));
     }
 
-    /** By PeopleOS code (preferred for integrations) or numeric PeopleOS id. */
+    /** By HumIQ code (preferred for integrations) or numeric HumIQ id. */
     public function findByCodeOrId(string $alias, string|int $value): ?Model
     {
         [$class, $column] = self::TYPES[$alias] ?? throw new IntegrationRejected("Unknown entity type [{$alias}].", 'unknown_entity_type');

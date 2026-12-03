@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
- * The clone adapter of every configuration type registered in config('peopleos.configuration_types') with a 'clone' key
+ * The clone adapter of every configuration type registered in config('humiq.configuration_types') with a 'clone' key
  * and no adapter of its own (configuration applicability, cloning engine): the record and its owned child rows
  * ('clone_children') are copied INACTIVE under a new code, limited to the destination company.
  *
@@ -85,7 +85,8 @@ final class GenericCloneAdapter implements CloneAdapter, DescribesColumns
 
     public function createPermission(): string
     {
-        return $this->type->permission;
+        // A type whose records need their own permission to create (a copy is a new record) names it; others use one key.
+        return $this->type->createPermission ?? $this->type->permission;
     }
 
     public function applicability(): ApplicabilityKind
@@ -272,25 +273,25 @@ final class GenericCloneAdapter implements CloneAdapter, DescribesColumns
 
     public function excluded(): array
     {
-        return array_values(array_unique([...array_column($this->type->usages, 'table'), ...(array) config("peopleos.configuration_types.{$this->key}.clone_excluded", [])]));
+        return array_values(array_unique([...array_column($this->type->usages, 'table'), ...(array) config("humiq.configuration_types.{$this->key}.clone_excluded", [])]));
     }
 
     /** @return array<string, array{foreign: string, parent?: string}> relation => spec */
     private function childSpecs(): array
     {
-        return (array) config("peopleos.configuration_types.{$this->key}.clone_children", []);
+        return (array) config("humiq.configuration_types.{$this->key}.clone_children", []);
     }
 
     /** @return list<string> */
     private function ruleColumns(): array
     {
-        return (array) config("peopleos.configuration_types.{$this->key}.rule_columns", []);
+        return (array) config("humiq.configuration_types.{$this->key}.rule_columns", []);
     }
 
     /** @return list<string> */
     private function excludedColumns(): array
     {
-        return (array) config("peopleos.configuration_types.{$this->key}.clone_exclude", []);
+        return (array) config("humiq.configuration_types.{$this->key}.clone_exclude", []);
     }
 
     /** @param  list<string>  $without  @return array<string, mixed> raw column values, deterministic */

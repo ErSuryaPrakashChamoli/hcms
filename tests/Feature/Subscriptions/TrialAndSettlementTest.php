@@ -51,7 +51,7 @@ it('takes trial dates as given (no global length), extends them with a reason an
 
     // Days pass: the trial ends; nothing converts it. The settlement records the expiry the dates decided.
     $this->travelTo('2027-03-11 00:15:00');
-    $this->artisan('peopleos:subscriptions:settle')->assertSuccessful();
+    $this->artisan('humiq:subscriptions:settle')->assertSuccessful();
     expect(periodsOf($this->tenant))->toBe([['trial', '2027-03-01', '2027-03-03', 'operator'], ['trial', '2027-03-04', '2027-03-10', 'operator'], ['expired', '2027-03-11', null, 'scheduler']])
         ->and(periodsOf($other)[0][0])->toBe('trial');
 });
@@ -65,9 +65,9 @@ it('settles idempotently, late, twice, and per tenant: the expiry is always the 
 
     // The scheduler was down for ten days.
     $this->travelTo('2027-03-18 09:00:00');
-    $this->artisan('peopleos:subscriptions:settle')->assertSuccessful();
-    $this->artisan('peopleos:subscriptions:settle')->assertSuccessful();
-    $this->artisan('peopleos:subscriptions:settle', ['--tenant' => $this->tenant->slug])->assertSuccessful();
+    $this->artisan('humiq:subscriptions:settle')->assertSuccessful();
+    $this->artisan('humiq:subscriptions:settle')->assertSuccessful();
+    $this->artisan('humiq:subscriptions:settle', ['--tenant' => $this->tenant->slug])->assertSuccessful();
 
     expect(periodsOf($this->tenant))->toBe([['trial', '2027-03-01', '2027-03-07', 'operator'], ['expired', '2027-03-08', null, 'scheduler']])
         ->and(periodsOf($beta))->toBe([['active', '2027-03-01', '2027-03-31', 'operator']])   // not due yet
@@ -83,7 +83,7 @@ it('settles idempotently, late, twice, and per tenant: the expiry is always the 
 
     // The term of the other tenant ends on the 31st: settled on its own day, by the same command.
     $this->travelTo('2027-04-01 00:15:00');
-    $this->artisan('peopleos:subscriptions:settle')->assertSuccessful();
+    $this->artisan('humiq:subscriptions:settle')->assertSuccessful();
     expect(periodsOf($beta))->toBe([['active', '2027-03-01', '2027-03-31', 'operator'], ['expired', '2027-04-01', null, 'scheduler']]);
 });
 
@@ -94,7 +94,7 @@ it('settles suspended tenants too, without touching their technical status, and 
     app(TenantSuspensions::class)->suspend($this->tenant, 'Security investigation', $this->operator);
 
     $this->travelTo('2027-03-05 09:00:00');
-    $this->artisan('peopleos:subscriptions:settle')->assertSuccessful();
+    $this->artisan('humiq:subscriptions:settle')->assertSuccessful();
     expect(periodsOf($this->tenant)[1][0])->toBe('expired')
         ->and(periodsOf($beta)[1][0])->toBe('expired')
         ->and($this->tenant->fresh()->status->value)->toBe('suspended')
@@ -105,7 +105,7 @@ it('keeps a grace window and a fixed term as explicit as a trial: their lapse is
     $sub = $this->subs->start($this->tenant, $this->growth, '2027-03-01', null, 'Open-ended contract', $this->operator);
     $sub = $this->subs->enterGrace($sub, '2027-03-10', '2027-03-20', 'Renewal paperwork pending', $this->operator);
     $this->travelTo('2027-03-21 00:15:00');
-    $this->artisan('peopleos:subscriptions:settle')->assertSuccessful();
+    $this->artisan('humiq:subscriptions:settle')->assertSuccessful();
 
     expect(periodsOf($this->tenant))->toBe([['active', '2027-03-01', '2027-03-09', 'operator'], ['grace', '2027-03-10', '2027-03-20', 'operator'], ['expired', '2027-03-21', null, 'scheduler']]);
     // Reactivation after the grace lapsed is an explicit, audited operator decision.

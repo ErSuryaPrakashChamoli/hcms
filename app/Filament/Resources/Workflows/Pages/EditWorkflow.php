@@ -74,14 +74,14 @@ class EditWorkflow extends PeopleEditRecord
                         Notification::make()->danger()->title('Could not start')->body($e->getMessage())->send();
                     }
                 }),
-            // SaaS.2: the secret webhook receivers use to verify X-PeopleOS-Signature. Opening it is audited.
+            // SaaS.2: the secret webhook receivers use to verify X-HumIQ-Signature. Opening it is audited.
             Action::make('webhookSigningSecret')
                 ->label('Webhook signing secret')
                 ->icon(Heroicon::OutlinedKey)
                 ->color('gray')
                 ->authorize(fn () => auth()->user()->can('workflow.update'))
                 ->modalHeading('Webhook signing secret')
-                ->modalDescription('Receivers verify X-PeopleOS-Signature: sha256 HMAC of "<X-PeopleOS-Timestamp>.<raw body>" with this secret. Refuse timestamps older than 5 minutes and drop repeated X-PeopleOS-Delivery ids.')
+                ->modalDescription('Receivers verify X-HumIQ-Signature: sha256 HMAC of "<X-HumIQ-Timestamp>.<raw body>" with this secret. Refuse timestamps older than 5 minutes and drop repeated X-HumIQ-Delivery ids.')
                 ->modalContent(fn (Workflow $record) => new HtmlString('<code class="pos-secret" style="word-break:break-all">'.e(app(WorkflowWebhookSigning::class)->reveal($record, auth()->user())).'</code>'))
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel('Close'),

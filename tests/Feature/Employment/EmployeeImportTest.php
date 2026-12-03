@@ -33,7 +33,7 @@ function stageCsv(string $csv, string $name = 'people.csv'): EmployeeImport
 beforeEach(function () {
     $this->travelTo('2026-09-21 09:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     $this->tenantB = provisionTenant('B');
     actAsTenant($this->tenant);

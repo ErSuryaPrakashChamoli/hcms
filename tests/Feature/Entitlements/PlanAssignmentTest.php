@@ -193,10 +193,10 @@ it('changes no authorisation: a plan neither grants a permission nor takes one a
 it('explains the plan behind each decision from the console', function () {
     $a = $this->config->assignPlan($this->tenant, $this->starter, '2027-01-04', null, 'Signed Starter', $this->operator);
 
-    $this->artisan('peopleos:entitlements:explain', ['tenant' => $this->tenant->slug])
+    $this->artisan('humiq:entitlements:explain', ['tenant' => $this->tenant->slug])
         ->expectsOutputToContain("plan starter v1 (assignment #{$a->id} from 2027-01-04)")
         ->expectsOutputToContain('NOT_IN_PLAN')
         ->assertSuccessful();
-    $this->artisan('peopleos:entitlements:explain', ['tenant' => $this->tenant->slug, 'capability' => 'leave', '--at' => '2027-01-03'])
+    $this->artisan('humiq:entitlements:explain', ['tenant' => $this->tenant->slug, 'capability' => 'leave', '--at' => '2027-01-03'])
         ->expectsOutputToContain('no plan in force')->expectsOutputToContain('BEFORE_CONFIGURATION')->assertSuccessful();
 });

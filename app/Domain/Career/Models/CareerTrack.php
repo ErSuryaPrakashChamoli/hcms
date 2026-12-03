@@ -19,7 +19,7 @@ class CareerTrack extends Model
     {
         static::saving(function (self $t) {
             $t->code = strtoupper(trim((string) $t->code));
-            if (! array_key_exists($t->track_type, config('peopleos.career.track_types'))) {
+            if (! array_key_exists($t->track_type, config('humiq.career.track_types'))) {
                 throw new \RuntimeException("Unknown career track type '{$t->track_type}'.");
             }
         });

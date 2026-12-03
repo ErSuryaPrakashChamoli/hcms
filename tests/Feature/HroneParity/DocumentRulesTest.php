@@ -32,7 +32,7 @@ require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 
 beforeEach(function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->travelTo('2026-09-21 10:00:00');
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);

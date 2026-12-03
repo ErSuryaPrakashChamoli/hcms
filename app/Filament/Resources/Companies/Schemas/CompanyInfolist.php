@@ -40,13 +40,13 @@ class CompanyInfolist
                 Section::make('Contact and brand')
                     ->columns(3)
                     ->schema([
-                        TextEntry::make('industry')->formatStateUsing(fn (?string $state) => config("peopleos.organisation.industries.{$state}", $state))->placeholder('—'),
+                        TextEntry::make('industry')->formatStateUsing(fn (?string $state) => config("humiq.organisation.industries.{$state}", $state))->placeholder('—'),
                         TextEntry::make('phone')->placeholder('—'),
                         TextEntry::make('fax')->placeholder('—'),
                         TextEntry::make('contactEmployee.employee_code')->label('Contact person')->placeholder('—')
                             ->formatStateUsing(fn ($state, Company $record) => $record->contactEmployee?->auditLabel()),
                         TextEntry::make('social_links')->label('Social links')->placeholder('—')->columnSpan(2)
-                            ->state(fn (Company $record) => collect($record->social_links ?? [])->filter()->map(fn ($url, $network) => config("peopleos.organisation.social_networks.{$network}", $network).': '.$url)->implode(' · ') ?: null),
+                            ->state(fn (Company $record) => collect($record->social_links ?? [])->filter()->map(fn ($url, $network) => config("humiq.organisation.social_networks.{$network}", $network).': '.$url)->implode(' · ') ?: null),
                         ImageEntry::make('logo')->label('Logo')->height(48)->placeholder('—')
                             ->state(fn (Company $record) => filled($record->logo_path) ? ParityFileController::url('company-logo', $record, 0) : null),
                     ]),

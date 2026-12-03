@@ -33,7 +33,7 @@ use RuntimeException;
  * (ValidationException keyed by field). The code is typed (letters, digits and _ only, at most 32, unique in the
  * organisation without regard to case) or, left blank, taken from the number series `business_partner` (BP00001 by
  * default; Setup → Number series). Partner type from the option list `partner_types`; salutation from `salutations`;
- * gender from peopleos.people.genders; mobile with an ISD code stored in E.164 (PhoneNumbers); a vendor of the organisation
+ * gender from humiq.people.genders; mobile with an ISD code stored in E.164 (PhoneNumbers); a vendor of the organisation
  * that is active (a link already made stays when the vendor is inactivated later). update() takes the fields given and
  * keeps the others; `user_id`, tenant_id and unknown keys are never taken from input. Making a partner inactive disables
  * their login in the same step.
@@ -403,7 +403,7 @@ final class BusinessPartners
             'middle_name' => ['nullable', 'string', 'max:120'],
             'last_name' => ['nullable', 'string', 'max:120'],
             'date_of_birth' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
-            'gender' => ['nullable', 'string', Rule::in($allowed((array) config('peopleos.people.genders', []), 'gender'))],
+            'gender' => ['nullable', 'string', Rule::in($allowed((array) config('humiq.people.genders', []), 'gender'))],
             'nationality' => ['nullable', 'string', 'max:64'],
             'partner_type' => ['required', 'string', Rule::in($allowed($this->types(), 'partner_type'))],
             'isd_code' => ['nullable', 'string', 'regex:/^[1-9][0-9]{0,2}$/'],

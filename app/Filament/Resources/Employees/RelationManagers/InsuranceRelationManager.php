@@ -75,7 +75,7 @@ class InsuranceRelationManager extends RelationManager
                 DatePicker::make('issued_on')->label('Issue date')->native(false)->maxDate(now()),
                 DatePicker::make('valid_until')->label('Valid until')->native(false)->afterOrEqual('issued_on'),
                 FileUpload::make('ecard_upload')->label('E-card')->disk(InsuranceRecords::disk())->directory(InsuranceRecords::UPLOAD_AREA)->visibility('private')
-                    ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('peopleos.documents.max_kb', 10240))->storeFileNamesIn('ecard_upload_name')
+                    ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('humiq.documents.max_kb', 10240))->storeFileNamesIn('ecard_upload_name')
                     ->helperText(fn (?InsurancePolicy $record) => $record?->hasEcard() ? 'On file: '.$record->ecard_name.'. A new file replaces it.' : 'PDF or image of the insurer’s card.'),
             ]),
             Section::make('Insured members')->schema([
@@ -87,7 +87,7 @@ class InsuranceRelationManager extends RelationManager
                         TextInput::make('member_id')->label('Member id')->maxLength(64)->password()->revealable()
                             ->helperText(fn (Get $get) => filled($get('record_id')) ? 'Leave blank to keep the member id on file.' : 'Stored encrypted; lists show the last four characters.'),
                         DatePicker::make('date_of_birth')->label('Date of birth')->native(false)->maxDate(now())->helperText('Blank: as on the profile.'),
-                        Select::make('gender')->options((array) config('peopleos.people.genders')),
+                        Select::make('gender')->options((array) config('humiq.people.genders')),
                         Toggle::make('is_parents_cover')->label('Under the parents’ cover')
                             ->visible(fn (Get $get) => filled($get('family_member_id')) && $get('family_member_id') !== InsuredMember::SELF),
                     ]),

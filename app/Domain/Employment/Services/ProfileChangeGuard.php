@@ -9,6 +9,7 @@ use App\Domain\Employment\Support\ChangeOrigin;
 use App\Domain\Employment\Support\SelfServiceGrant;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 
 /**
  * Phase 12: the authorization every People / Employment profile change action applies itself —
@@ -21,7 +22,7 @@ final class ProfileChangeGuard
     public function __construct(private readonly AccessScopes $scopes) {}
 
     /**
-     * HROne setup parity CA-4: a profile field a document type is "required with" (peopleos.documents.linked_fields) is
+     * HROne setup parity CA-4: a profile field a document type is "required with" (humiq.documents.linked_fields) is
      * entered or changed only while the employee has a current document of that type.
      */
     public function requireLinkedDocument(Employee $employee, string $field): void
@@ -46,7 +47,7 @@ final class ProfileChangeGuard
             return;
         }
         if (! $actor->hasPermission($permission)) {
-            throw new ProfileChangeRefused("This needs {$permission}.");
+            throw new ProfileChangeRefused('This needs '.PermissionName::phrase($permission).'.');
         }
         if (! $this->scopes->allows($actor, $employee)) {
             throw new ProfileChangeRefused('That employee is outside your organisation scope.');

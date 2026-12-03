@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * HROne parity XO-3 (matrix 26 §26.4.2 #11, "Download documents"): the receipt files and / or cover letters of chosen
  * expense reports, prepared as one zip by a queued job (ExpenseDocumentDownloads). Only the person who asked fetches it,
- * for `peopleos.expense.documents.download_hours`; every file put in it is audited when the zip is made. Status moves are
+ * for `humiq.expense.documents.download_hours`; every file put in it is audited when the zip is made. Status moves are
  * written by the service without automatic auditing (as LetterDownload).
  */
 #[Fillable(['tenant_id', 'requested_by', 'report_ids', 'documents', 'selection', 'status', 'total', 'included', 'skipped', 'files', 'file_disk', 'file_path', 'expires_at', 'error'])]
@@ -44,7 +44,7 @@ class ExpenseDocumentDownload extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'file_path', 'file_disk', 'report_ids'];
+        return [...config('humiq.audit.ignored_attributes', []), 'file_path', 'file_disk', 'report_ids'];
     }
 
     public function requester(): BelongsTo

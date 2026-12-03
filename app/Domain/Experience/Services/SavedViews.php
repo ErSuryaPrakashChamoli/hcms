@@ -12,7 +12,7 @@ use RuntimeException;
  * like the rest of their presentation preferences). A view is presentation only: applying one sets the register's own
  * filters, which narrow the register's own query, so it can never show more than the person may see.
  *
- * Each register keeps at most `peopleos.bulk.saved_views_per_register` views per person; saving under an existing name
+ * Each register keeps at most `humiq.bulk.saved_views_per_register` views per person; saving under an existing name
  * replaces that view; one view per register may be the default (applied when the register is opened afresh).
  */
 final class SavedViews
@@ -26,7 +26,7 @@ final class SavedViews
 
     public static function perRegister(): int
     {
-        return max(1, (int) config('peopleos.bulk.saved_views_per_register', 20));
+        return max(1, (int) config('humiq.bulk.saved_views_per_register', 20));
     }
 
     /** @return list<array<string, mixed>> */

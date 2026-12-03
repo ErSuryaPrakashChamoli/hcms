@@ -149,7 +149,7 @@ it('validates rules and offers the rule screens to service desk managers, read-o
     Livewire::test(CreateServiceSlaPolicy::class)
         ->fillForm(['name' => 'Weekend desk', 'code' => 'WKND', 'calendar' => 'business', 'effective_from' => '2026-09-01', 'warn_percent' => 75, 'escalation_repeat_hours' => 24, 'max_escalation_level' => 3, 'status' => 'active',
             'business_hours' => ['days' => ['6', '7'], 'start' => '10:00', 'end' => '16:00'],
-            'targets' => collect(config('peopleos.servicedesk.priorities'))->map(fn () => ['first_response_hours' => 1, 'resolution_hours' => 6])->all()])
+            'targets' => collect(config('humiq.servicedesk.priorities'))->map(fn () => ['first_response_hours' => 1, 'resolution_hours' => 6])->all()])
         ->call('create')->assertHasNoFormErrors();
     expect(ServiceSlaPolicy::query()->where('code', 'WKND')->value('business_hours'))->toBe(['days' => [6, 7], 'start' => '10:00', 'end' => '16:00']);
     expect(ServiceSlaPolicyResource::serviceDayHours('business', '10:00', '16:00'))->toBe(6.0)->and(ServiceSlaPolicyResource::serviceDayHours('calendar', null, null))->toBe(24.0);

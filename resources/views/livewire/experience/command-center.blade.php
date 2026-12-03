@@ -1,4 +1,4 @@
-{{-- UX.18: pos-command-close comes from the Back button (overlayBack in peopleos.js) --}}
+{{-- UX.18: pos-command-close comes from the Back button (overlayBack in humiq.js) --}}
 <div x-data="posCommand('all')" x-on:pos-command-open.window="open($event.detail)" x-on:pos-command-close.window="isOpen && close()" x-on:keydown.window="globalKey($event)" class="pos-command-root">
     <div x-show="isOpen" x-cloak class="pos-overlay" x-on:click="close()" x-transition.opacity.duration.150ms aria-hidden="true"></div>
 

@@ -1,0 +1,508 @@
+[
+  {
+    "name": "hr-admin/65-grow-01-performance-cycles",
+    "file": "screenshots/hr-admin/65-grow-01-performance-cycles.png",
+    "captured_at": "2026-12-01T00:35:43.726Z",
+    "url": "/admin/performance-cycles",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Performance and goals administration",
+    "screen": "People › Growth › All in Growth › Cycles",
+    "action": "Open Performance cycles",
+    "expected": "FY 2026-27 annual review, active, stage Self review; next stage action \"Move to Manager review\"",
+    "prereq": "Tenant HR Admin (performance.*); the Performance Admin role template lacks these permissions (F3)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Active cycle",
+        "x": 426,
+        "y": 364,
+        "w": 2267,
+        "h": 97
+      },
+      {
+        "n": "2",
+        "label": "Advance stage",
+        "x": 1154,
+        "y": 389,
+        "w": 279,
+        "h": 48
+      },
+      {
+        "n": "3",
+        "label": "New performance cycle",
+        "x": 1760,
+        "y": 218,
+        "w": 280,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/65-grow-02-new-cycle-form",
+    "file": "screenshots/hr-admin/65-grow-02-new-cycle-form.png",
+    "captured_at": "2026-12-01T00:35:46.105Z",
+    "url": "/admin/performance-cycles/create",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Performance and goals administration",
+    "screen": "New performance cycle",
+    "action": "Open the New performance cycle form (not saved)",
+    "expected": "Name, code, type, period, template, rating scale, eligibility rules and stage options",
+    "prereq": "Tenant HR Admin (performance.*); the Performance Admin role template lacks these permissions (F3)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Options \"Show self review to manager\" and \"Peer reviews anonymous by default\" are stored but not applied (F20); scheduled cycles do not launch automatically (F21).",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/65-grow-03-appraisals",
+    "file": "screenshots/hr-admin/65-grow-03-appraisals.png",
+    "captured_at": "2026-12-01T00:35:49.693Z",
+    "url": "/admin/appraisals",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      9
+    ],
+    "workflow": "Performance and goals administration",
+    "screen": "People › Growth › Appraisals",
+    "action": "Open Appraisals",
+    "expected": "One appraisal per employee in the cycle, with reviewer, stage and review progress",
+    "prereq": "Tenant HR Admin (performance.*); the Performance Admin role template lacks these permissions (F3)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Stage",
+        "x": 1386,
+        "y": 291,
+        "w": 136,
+        "h": 91
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/65-grow-04-calibration-board",
+    "file": "screenshots/hr-admin/65-grow-04-calibration-board.png",
+    "captured_at": "2026-12-01T00:35:52.485Z",
+    "url": "/admin/calibration-board",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      9
+    ],
+    "workflow": "Performance and goals administration",
+    "screen": "People › Growth › Calibration",
+    "action": "Open the Calibration board",
+    "expected": "Rating distribution for the cycle; Calibrate and Finalize",
+    "prereq": "Tenant HR Admin (performance.*); the Performance Admin role template lacks these permissions (F3)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Calibrate",
+        "x": 1829,
+        "y": 752,
+        "w": 131,
+        "h": 48
+      },
+      {
+        "n": "2",
+        "label": "Finalize",
+        "x": 1966,
+        "y": 752,
+        "w": 116,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/65-grow-05-goals-hr-view",
+    "file": "screenshots/hr-admin/65-grow-05-goals-hr-view.png",
+    "captured_at": "2026-12-01T00:35:56.170Z",
+    "url": "/admin/goals",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Performance and goals administration",
+    "screen": "People › Growth › Goals (HR view)",
+    "action": "Open Goals",
+    "expected": "Goal cascade: company → department → employee goals with weight and progress; Check in on each goal",
+    "prereq": "Tenant HR Admin (performance.*); the Performance Admin role template lacks these permissions (F3)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Cascaded from a department goal",
+        "x": 654,
+        "y": 728,
+        "w": 101,
+        "h": 102
+      },
+      {
+        "n": "2",
+        "label": "Check in",
+        "x": 1851,
+        "y": 438,
+        "w": 127,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/65-learn-02-assignments",
+    "file": "screenshots/hr-admin/65-learn-02-assignments.png",
+    "captured_at": "2026-12-01T00:36:01.407Z",
+    "url": "/admin/learning-assignments",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Learning administration",
+    "screen": "People › Growth › All in Growth › Assignments",
+    "action": "Open Learning assignments",
+    "expected": "\"PoSH for everyone (annual)\": audience Everyone, due 30 days, recurs every 12 months, mandatory; Apply now",
+    "prereq": "Tenant HR Admin (learning.*)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Assign learning",
+        "x": 1881,
+        "y": 218,
+        "w": 201,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Apply now",
+        "x": 1734,
+        "y": 384,
+        "w": 145,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "analytics/65-learn-03-learning-dashboard",
+    "file": "screenshots/analytics/65-learn-03-learning-dashboard.png",
+    "captured_at": "2026-12-01T00:36:04.254Z",
+    "url": "/admin/learning-dashboard",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      12,
+      3
+    ],
+    "workflow": "Learning administration",
+    "screen": "People › Growth › Dashboard (Learning & development)",
+    "action": "Open the learning dashboard",
+    "expected": "Certificates, development plans, mandatory training completion, popular courses, skill gaps, by department, providers and costs",
+    "prereq": "Tenant HR Admin (learning.*)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "analytics/65-talent-01-talent-dashboard",
+    "file": "screenshots/analytics/65-talent-01-talent-dashboard.png",
+    "captured_at": "2026-12-01T00:36:06.802Z",
+    "url": "/admin/talent-dashboard",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      12,
+      3
+    ],
+    "workflow": "Talent and succession",
+    "screen": "People › Growth › Dashboard (Talent & succession)",
+    "action": "Open the talent dashboard",
+    "expected": "Positions without a ready-now successor and talent pools (empty in the demonstration)",
+    "prereq": "Tenant HR Admin; critical positions and succession plans recorded",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/65-wf-02-new-position-form",
+    "file": "screenshots/hr-admin/65-wf-02-new-position-form.png",
+    "captured_at": "2026-12-01T00:36:14.638Z",
+    "url": "/admin/positions",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Workforce planning and positions",
+    "screen": "New position (wizard): Details",
+    "action": "Code, effective date and title; company, employment type, worker type, grade, occupancy, seats and the reason follow on the next steps",
+    "expected": "A position is created as a Draft; it must be proposed and approved before it can be filled",
+    "prereq": "Tenant HR Admin (position.*, workforce.*)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Code",
+        "x": 66,
+        "y": 416,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Effective from",
+        "x": 684,
+        "y": 416,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Title",
+        "x": 66,
+        "y": 548,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "4",
+        "label": "Next",
+        "x": 1180,
+        "y": 866,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/65-wf-03-position-created",
+    "file": "screenshots/hr-admin/65-wf-03-position-created.png",
+    "captured_at": "2026-12-01T00:36:26.757Z",
+    "url": "/admin/positions",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Workforce planning and positions",
+    "screen": "Positions (after Submit)",
+    "action": "Submit",
+    "expected": "Draft position listed; lifecycle actions Propose → Approve → Open follow",
+    "prereq": "Tenant HR Admin (position.*, workforce.*)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Result",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 93
+      },
+      {
+        "n": "2",
+        "label": "Draft position",
+        "x": 426,
+        "y": 364,
+        "w": 1692,
+        "h": 97
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/65-wf-05-org-map",
+    "file": "screenshots/hr-admin/65-wf-05-org-map.png",
+    "captured_at": "2026-12-01T00:36:32.078Z",
+    "url": "/admin/organisation-map",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      9
+    ],
+    "workflow": "Organisation map",
+    "screen": "Organisation › Org map",
+    "action": "Open the organisation map",
+    "expected": "Reporting lines from the CEO down; switch to Departments or Other relationships; zoom and expand",
+    "prereq": "Tenant HR Admin (position.*, workforce.*)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Reporting lines",
+        "x": 431,
+        "y": 299,
+        "w": 181,
+        "h": 57
+      },
+      {
+        "n": "2",
+        "label": "Departments",
+        "x": 602,
+        "y": 299,
+        "w": 165,
+        "h": 57
+      },
+      {
+        "n": "3",
+        "label": "Top of the hierarchy",
+        "x": 1095,
+        "y": 626,
+        "w": 354,
+        "h": 97
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "analytics/65-wf-06-workforce-dashboard",
+    "file": "screenshots/analytics/65-wf-06-workforce-dashboard.png",
+    "captured_at": "2026-12-01T00:36:34.734Z",
+    "url": "/admin/workforce-dashboard",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      12,
+      3
+    ],
+    "workflow": "Workforce planning and positions",
+    "screen": "Organisation › Workforce › Dashboard (Workforce overview)",
+    "action": "Open the workforce overview",
+    "expected": "Positions, vacancies, budgets and plan figures (mostly zero in the demonstration)",
+    "prereq": "Tenant HR Admin (position.*, workforce.*)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/65-wf-07-position-hierarchy",
+    "file": "screenshots/hr-admin/65-wf-07-position-hierarchy.png",
+    "captured_at": "2026-12-01T00:36:37.210Z",
+    "url": "/admin/position-hierarchy",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Workforce planning and positions",
+    "screen": "Organisation › Workforce › Position hierarchy",
+    "action": "Open Position hierarchy",
+    "expected": "Positions arranged by reporting position (only the new draft position exists)",
+    "prereq": "Tenant HR Admin (position.*, workforce.*)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  }
+]

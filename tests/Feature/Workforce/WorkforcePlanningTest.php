@@ -3,6 +3,7 @@
 use App\Domain\Employment\Actions\AssignPositionAction;
 use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Exit\Models\ExitCase;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Designation;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\PayrollPeriod;
@@ -72,7 +73,7 @@ it('moves a plan version through submission, review and approval by different pe
         ->and(fn () => $this->plans->startReview($v1, $this->planner))->toThrow(RuntimeException::class);
 
     $this->plans->startReview($v1->refresh(), $this->reviewer);
-    expect(fn () => $this->plans->approve($v1->refresh(), null, $this->reviewer))->toThrow(RuntimeException::class, 'workforce.approve');
+    expect(fn () => $this->plans->approve($v1->refresh(), null, $this->reviewer))->toThrow(RuntimeException::class, PermissionName::of('workforce.approve'));
     $this->plans->approve($v1->refresh(), 'Agreed with finance', $this->approver);
     expect($v1->refresh()->status)->toBe('approved')->and($v1->checksum)->toHaveLength(64)->and($v1->approved_by)->toBe($this->approver->id);
 });
@@ -150,7 +151,7 @@ it('compares budget with planned and actual employer cost on the same basis and 
     $plan = ($this->newPlan)(['period_start' => '2026-04-01', 'period_end' => '2027-03-31', 'code' => 'FY26']);
     $version = $plan->versions()->first();
     $this->plans->addLine($version, ['movement_type' => 'baseline', 'headcount' => 2, 'fte' => 2, 'planned_cost' => 100000, 'cost_basis' => 'employer_cost', 'effective_date' => '2026-04-01'], $this->planner);
-    expect(fn () => $budgets->create(['name' => 'X', 'company_id' => $this->org['company']->id, 'period_start' => '2026-04-01', 'period_end' => '2027-03-31', 'cost_basis' => 'employer_cost', 'amount' => 1], $this->reviewer))->toThrow(RuntimeException::class, 'workforce.plan');
+    expect(fn () => $budgets->create(['name' => 'X', 'company_id' => $this->org['company']->id, 'period_start' => '2026-04-01', 'period_end' => '2027-03-31', 'cost_basis' => 'employer_cost', 'amount' => 1], $this->reviewer))->toThrow(RuntimeException::class, PermissionName::of('workforce.plan'));
 
     $budget = $budgets->create(['name' => 'Engineering FY26', 'workforce_plan_version_id' => $version->id, 'organisation_node_id' => $this->org['department']->id, 'period_start' => '2026-04-01', 'period_end' => '2027-03-31', 'cost_basis' => 'employer_cost', 'amount' => 150000], $this->planner);
     expect(fn () => $budgets->approve($budget, $this->planner))->toThrow(RuntimeException::class);
@@ -166,9 +167,9 @@ it('compares budget with planned and actual employer cost on the same basis and 
 
     $comparison = $budgets->comparison($budget->refresh(), $this->approver);
     expect($comparison)->toMatchArray(['budget' => 150000.0, 'planned' => 100000.0, 'actual' => 120000.0, 'budget_vs_planned' => 50000.0, 'budget_vs_actual' => 30000.0])
-        ->and(fn () => $budgets->comparison($budget, $this->reviewer))->toThrow(RuntimeException::class, 'workforce.costs');
+        ->and(fn () => $budgets->comparison($budget, $this->reviewer))->toThrow(RuntimeException::class, PermissionName::of('workforce.costs'));
 
-    config(['peopleos.workforce.analytics_min_group' => 10]);
+    config(['humiq.workforce.analytics_min_group' => 10]);
     expect($budgets->comparison($budget, $this->approver))->toMatchArray(['actual' => null])->and($budgets->comparison($budget, $this->approver)['note'])->toContain('suppressed');
 
     $annual = $budgets->create(['name' => 'Salaries', 'company_id' => $this->org['company']->id, 'period_start' => '2026-04-01', 'period_end' => '2027-03-31', 'cost_basis' => 'annual_salary', 'amount' => 500000], $this->planner);

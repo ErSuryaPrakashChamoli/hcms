@@ -23,10 +23,10 @@ it('explains a tenant\'s decisions and summarises shadow observations from the c
     app(EntitlementConfiguration::class)->configure($this->tenant, '2027-01-04', 'Contract', $this->operator);
     app(EntitlementConfiguration::class)->set($this->tenant, Capability::Payroll, true, '2027-01-04', null, 'Payroll', $this->operator);
 
-    $this->artisan('peopleos:entitlements:explain', ['tenant' => $this->tenant->slug, 'capability' => 'payroll'])
+    $this->artisan('humiq:entitlements:explain', ['tenant' => $this->tenant->slug, 'capability' => 'payroll'])
         ->expectsOutputToContain('configured from 2027-01-04')->assertSuccessful();
-    $this->artisan('peopleos:entitlements:explain', ['tenant' => $this->tenant->slug, 'capability' => 'no.such'])->assertFailed();
-    $this->artisan('peopleos:entitlements:shadow-report', ['--by-surface' => true])->expectsOutputToContain('TENANT_UNCONFIGURED')->assertSuccessful();
+    $this->artisan('humiq:entitlements:explain', ['tenant' => $this->tenant->slug, 'capability' => 'no.such'])->assertFailed();
+    $this->artisan('humiq:entitlements:shadow-report', ['--by-surface' => true])->expectsOutputToContain('TENANT_UNCONFIGURED')->assertSuccessful();
 });
 
 it('shows operators the cross-tenant shadow summary, and nobody else', function () {

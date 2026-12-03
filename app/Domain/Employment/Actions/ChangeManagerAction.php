@@ -9,6 +9,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\ReportingRelationship;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Services\Timeline;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -38,7 +39,7 @@ final class ChangeManagerAction
         ?string $reason = null,
     ): ReportingRelationship {
         if (! $actor->hasPermission('employee.position')) {
-            throw new InvalidArgumentException('This needs employee.position.');
+            throw new InvalidArgumentException(('This needs '.PermissionName::phrase('employee.position').'.'));
         }
         $scopes = app(AccessScopes::class);
         if (! $scopes->allows($actor, $employee) || ! $scopes->allows($actor, $manager)) {
@@ -85,7 +86,7 @@ final class ChangeManagerAction
             ]);
             $relationship->withAuditReason($reason)->save();
 
-            $typeLabel = config("peopleos.people.reporting_types.{$type}", $type);
+            $typeLabel = config("humiq.people.reporting_types.{$type}", $type);
             $before = $current?->manager()->first()?->auditLabel();
             $after = $manager->auditLabel();
 

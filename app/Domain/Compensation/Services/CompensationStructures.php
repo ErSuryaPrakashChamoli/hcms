@@ -11,6 +11,7 @@ use App\Domain\Compensation\Models\SalaryStructureComponent;
 use App\Domain\Compensation\Models\SalaryStructureVersion;
 use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Grade;
 use App\Domain\Payroll\Contracts\PayrollClosureReader;
@@ -223,11 +224,11 @@ final class CompensationStructures
             throw new CompensationRuleViolation('A valid effective date is required.');
         }
         $currency = strtoupper(trim((string) ($data['currency'] ?? 'INR')));
-        if (! in_array($currency, config('peopleos.compensation.currencies', []), true)) {
+        if (! in_array($currency, config('humiq.compensation.currencies', []), true)) {
             throw new CompensationRuleViolation("[{$currency}] is not a supported ISO 4217 currency.");
         }
         $frequency = (string) ($data['pay_frequency'] ?? 'monthly');
-        if (! array_key_exists($frequency, config('peopleos.compensation.pay_frequencies', []))) {
+        if (! array_key_exists($frequency, config('humiq.compensation.pay_frequencies', []))) {
             throw new CompensationRuleViolation("Pay frequency [{$frequency}] is not supported by Payroll.");
         }
         if (filled($data['company_id'] ?? null) && ! Company::query()->whereKey($data['company_id'])->exists()) {
@@ -350,7 +351,7 @@ final class CompensationStructures
             $seen[$componentId] = true;
             $nature = (string) ($row['pay_nature'] ?? 'fixed');
             $frequency = (string) ($row['frequency'] ?? 'monthly');
-            if (! array_key_exists($nature, config('peopleos.compensation.pay_natures', [])) || ! array_key_exists($frequency, config('peopleos.compensation.component_frequencies', []))) {
+            if (! array_key_exists($nature, config('humiq.compensation.pay_natures', [])) || ! array_key_exists($frequency, config('humiq.compensation.component_frequencies', []))) {
                 throw new CompensationRuleViolation("Component {$component->code}: unknown pay nature or frequency.");
             }
             $clean[] = ['salary_structure_id' => $version->salary_structure_id, 'salary_component_id' => $componentId, 'formula_override' => filled($row['formula_override'] ?? null) ? (string) $row['formula_override'] : null, 'pay_nature' => $nature, 'frequency' => $frequency, 'sort_order' => (int) ($row['sort_order'] ?? ($i + 1) * 10)];
@@ -402,7 +403,7 @@ final class CompensationStructures
     private function authorise(User $actor, string $permission): void
     {
         if (! $actor->hasPermission($permission)) {
-            throw new CompensationRuleViolation("This needs {$permission}.");
+            throw new CompensationRuleViolation('This needs '.PermissionName::phrase($permission).'.');
         }
     }
 }

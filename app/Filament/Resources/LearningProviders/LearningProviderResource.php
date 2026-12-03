@@ -39,7 +39,7 @@ class LearningProviderResource extends Resource
             Section::make('Provider')->columns(2)->schema([
                 TextInput::make('name')->required()->maxLength(255),
                 TextInput::make('code')->required()->maxLength(32)->alphaDash()->disabled(fn (string $operation) => $operation === 'edit')->dehydrated(),
-                Select::make('provider_type')->label('Type')->options(config('peopleos.learning.provider_types'))->default('external')->required(),
+                Select::make('provider_type')->label('Type')->options(config('humiq.learning.provider_types'))->default('external')->required(),
                 Select::make('status')->options(['active' => 'Active', 'inactive' => 'Inactive'])->default('active')->required(),
                 Textarea::make('description')->rows(2)->columnSpanFull(),
             ]),
@@ -65,12 +65,12 @@ class LearningProviderResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')->searchable()->sortable()->description(fn (LearningProvider $record) => $record->code),
-                TextColumn::make('provider_type')->label('Type')->badge()->formatStateUsing(fn (string $state) => config("peopleos.learning.provider_types.{$state}", $state)),
+                TextColumn::make('provider_type')->label('Type')->badge()->formatStateUsing(fn (string $state) => config("humiq.learning.provider_types.{$state}", $state)),
                 TextColumn::make('contact_name')->label('Contact')->placeholder('—'),
                 TextColumn::make('instructors_count')->counts('instructors')->label('Instructors'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),
             ])
-            ->filters([SelectFilter::make('provider_type')->label('Type')->options(config('peopleos.learning.provider_types'))])
+            ->filters([SelectFilter::make('provider_type')->label('Type')->options(config('humiq.learning.provider_types'))])
             ->recordActions([EditAction::make()->visible(fn () => auth()->user()->can('learning.manage'))])
             ->emptyStateHeading('No providers yet')->emptyStateDescription('Add your internal L&D team and any external training vendors.');
     }

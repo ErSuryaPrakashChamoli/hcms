@@ -174,7 +174,7 @@ it('labels plan content in the engine\'s vocabulary on the pages and in the cons
 
     $plan = publishedPlan($this->operator, 'starter', ['leave' => true, 'active_employees.max' => 25], '2027-01-04');
     $this->config->assignPlan($this->tenant, $plan, '2027-01-04', null, 'Starter', $this->operator);
-    $this->artisan('peopleos:entitlements:explain', ['tenant' => $this->tenant->slug])
+    $this->artisan('humiq:entitlements:explain', ['tenant' => $this->tenant->slug])
         ->expectsOutputToContain('not set (no agreed limit)')->expectsOutputToContain('25 employees')->expectsOutputToContain('not included (ai not in plan)')->assertSuccessful();
 
     actAsTenant(null);

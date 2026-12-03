@@ -31,7 +31,7 @@ use Illuminate\Support\Str;
  */
 final class ExpenseCoverLetters
 {
-    private const LINES_TOKEN = 'PEOPLEOSEXPENSELINESTABLE';
+    private const LINES_TOKEN = 'HUMIQEXPENSELINESTABLE';
 
     public function __construct(private readonly Letters $letters, private readonly SettingsRepository $settings, private readonly AuditRecorder $audit) {}
 
@@ -107,7 +107,7 @@ final class ExpenseCoverLetters
 
     private function filledWord(LetterTemplate $template, array $context): string
     {
-        $disk = Storage::disk($template->file_disk ?: config('peopleos.documents.disk'));
+        $disk = Storage::disk($template->file_disk ?: config('humiq.documents.disk'));
         if (blank($template->file_path) || ! $disk->exists($template->file_path)) {
             throw new ExpenseRuleViolation("The Word file of the template {$template->name} is missing. Upload it again.");
         }

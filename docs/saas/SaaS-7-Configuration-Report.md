@@ -23,7 +23,7 @@ Code commit `3be7cac`: 68 files, +6,524 / −396 (Pint also replaced fully quali
 - app/Domain/Billing: `ConfigurationKey.php`, `ConfigurationVersion.php`, `NegotiatedPrice.php`, `NegotiatedPriceVersion.php`, `CommercialConfiguration.php`, `NegotiatedPrices.php`, `StatutoryDataset.php`
 - app/Domain/Tax: `TaxRuleState.php`, `EuVatDestination.php`, `UaeVatDestination.php`, `UkVatDestination.php`, `UsSalesTaxDestination.php`, `UsStates.php`, `TaxLeg.php`
 - app/Filament: `PlatformCommercialPoliciesPage.php`
-- database: `peopleos-statutory-2026.10.json`, `2026_10_27_100001_commercial_configuration_tables.php`
+- database: `humiq-statutory-2026.10.json`, `2026_10_27_100001_commercial_configuration_tables.php`
 - resources: `platform-commercial-policies.blade.php`
 - tests: `CommercialPricingTest.php`, `StatutoryDatasetTest.php`, `CommercialConfigurationConcurrencyTest.php`
 
@@ -34,7 +34,7 @@ Code commit `3be7cac`: 68 files, +6,524 / −396 (Pint also replaced fully quali
 - app/Domain/Payments: `ApprovalDesk.php`, `TdsSettlement.php`
 - app/Domain/Tax: `TaxRuleStatus.php`, `TaxTreatment.php`, `TaxUnavailableException.php`, `IndiaGstDeterminer.php`, `TaxRule.php`, `JurisdictionCatalogue.php`, `TaxEngine.php`, `TaxRegistry.php`, `TaxRules.php`, `TaxDetermination.php`, `TaxParty.php`, `TaxQuote.php`
 - app/Filament: `PlatformBillingAccountsPage.php`, `PlatformBillingCatalogPage.php`, `PlatformInvoicesPage.php`, `PlatformTaxSetupPage.php`
-- config: `peopleos.php`
+- config: `humiq.php`
 - resources: `invoice-document.blade.php`, `platform-billing-accounts.blade.php`, `platform-billing-catalog.blade.php`, `platform-tax-setup.blade.php`
 - tests: `ArchitectureTest.php`, `BillingPagesTest.php`, `BillingProfileTest.php`, `BillingTestHelpers.php`, `InvoiceTest.php`, `SettlementTest.php`, `TaxEngineTest.php`
 
@@ -96,13 +96,13 @@ JURISDICTION → REGIME → RULE (scope: country, state or member state; categor
 - **Conditions are data, evaluation is code.** Nine named conditions (customer type, registration, tax id type, recipient outside the supplier's country, invoice currency, supplier registration valid on the tax point, reporting currency, local rates required, customer special status). An unknown condition refuses.
 - **Reason codes** on every refusal: TAX_CONFIGURATION_MISSING, TAX_RULE_UNVERIFIED, PLACE_OF_SUPPLY_UNRESOLVED, CUSTOMER_TAX_STATUS_UNRESOLVED, SUPPLIER_TAX_STATUS_UNRESOLVED, REGISTRATION_REQUIRED, EXPORT_CONDITIONS_NOT_SATISFIED, TAX_CLASSIFICATION_PENDING (and REPORTING_VALUE_REQUIRED at issue).
 - **States.** CURRENT, SCHEDULED, SUPERSEDED, EXPIRED, PENDING VERIFICATION, DRAFT, REJECTED, RETIRED, shown on every rule. The rule in force is the latest started verified version; an expired one leaves nothing (never an older version). Missing configuration is never 0 %.
-- **Statute, policy and contract are separate.** Statute: `tax_rules` and statutory parameters (`configuration_versions`, domain `statutory`, scoped by country, e.g. India's 16-character invoice number, CGST Rules r.46(b)). Markedge policy: `configuration_versions`, domain `company_policy` (payment terms 15 days, B2B only, 30-day notice, tax-exclusive prices, half-up proration rounding, TDS in India/INR), shipped defaults in `config/peopleos.php`. Customer contract: negotiated prices and billing terms.
+- **Statute, policy and contract are separate.** Statute: `tax_rules` and statutory parameters (`configuration_versions`, domain `statutory`, scoped by country, e.g. India's 16-character invoice number, CGST Rules r.46(b)). Markedge policy: `configuration_versions`, domain `company_policy` (payment terms 15 days, B2B only, 30-day notice, tax-exclusive prices, half-up proration rounding, TDS in India/INR), shipped defaults in `config/humiq.php`. Customer contract: negotiated prices and billing terms.
 - **Policy is configuration.** A change is proposed from today or later and executed only when another operator approves it (approval desk, `configuration_change`); an approval after the proposed start date is refused (no retroactive change); readers use `CommercialConfiguration::required()`, which refuses ([CONFIGURATION_MISSING]) when a version has expired with no successor.
-- **Algorithms stay in code** (determination, place of supply, proration, the billing run, rounding mechanics); parameters moved out: `PEOPLEOS_BILLING_B2B_ONLY`, `PEOPLEOS_BILLING_PAYMENT_TERMS_DAYS`, `PriceNotices::NOTICE_DAYS` (30) and the half-up proration constant are now policy versions; `invoice_number_max_length` left the jurisdiction catalogue for a statutory parameter; `TdsSettlement`'s hardcoded India/INR test is the `settlement.tds_jurisdictions` policy.
+- **Algorithms stay in code** (determination, place of supply, proration, the billing run, rounding mechanics); parameters moved out: `HUMIQ_BILLING_B2B_ONLY`, `HUMIQ_BILLING_PAYMENT_TERMS_DAYS`, `PriceNotices::NOTICE_DAYS` (30) and the half-up proration constant are now policy versions; `invoice_number_max_length` left the jurisdiction catalogue for a statutory parameter; `TdsSettlement`'s hardcoded India/INR test is the `settlement.tds_jurisdictions` policy.
 
 ## 8. Default statutory values added
 
-Dataset `database/data/statutory/peopleos-statutory-2026.10.json` (researched 8 October 2026 against official sources only): **36 tax rules and 1 statutory parameter**; 35 rules and the parameter are marked `source_verified`, 1 rule `pending_verification`. They are loaded pending verification by one operator and become usable only when a second operator verifies the dataset (`StatutoryDataset`). Rates are the law's; nothing here is a business decision.
+Dataset `database/data/statutory/humiq-statutory-2026.10.json` (researched 8 October 2026 against official sources only): **36 tax rules and 1 statutory parameter**; 35 rules and the parameter are marked `source_verified`, 1 rule `pending_verification`. They are loaded pending verification by one operator and become usable only when a second operator verifies the dataset (`StatutoryDataset`). Rates are the law's; nothing here is a business decision.
 
 | Rule code | Jurisdiction | Effective | Outcomes | Source | Status |
 |---|---|---|---|---|---|
@@ -285,13 +285,13 @@ The 20 cases of the first prompt and the cases of the second:
 
 The configuration pass is **complete**: prices, customer deals, Markedge policy and statutory values are versioned, effective-dated data, changed by two operators without a deployment; historical transactions never change; nothing is billed at a guessed, zero, borrowed or converted price, and missing tax configuration is never 0 %. The current statutory values of India, the United Kingdom, the 27 EU member states (Greece pending), the United Arab Emirates and five US states ship as a dataset with their official sources, loaded by one operator and verified by another.
 
-PeopleOS contains the current verified statutory configuration and can be updated. It does not claim permanent legal compliance: the values are kept current by new versions, and Markedge's tax advisers remain responsible for its tax treatment.
+HumIQ contains the current verified statutory configuration and can be updated. It does not claim permanent legal compliance: the values are kept current by new versions, and Markedge's tax advisers remain responsible for its tax treatment.
 
 What still blocks issuing a real invoice is input, now entered as data rather than code: prices (B-4), the selling entity and its registrations including the LUT (B-7), India's SAC classification (B-8), registrations abroad and US local rates (B-9). SaaS.8 was not started; nothing was pushed, merged or deployed.
 
 ## Process notes
 
-- Statutory facts come only from official sources (CBIC and GST Council, HMRC / GOV.UK and legislation.gov.uk via HMRC manuals, EUR-Lex and the Commission's TEDB plus national tax authorities, the UAE FTA, the state revenue departments); each rule carries its authority, legal reference, URL, source date and how it was checked. Where a source was stale or an interpretation was needed (Greece; PeopleOS as an electronic service in the UAE; UAE unregistered businesses; SAC), the dataset says so and the value stays pending or is noted for the adviser.
+- Statutory facts come only from official sources (CBIC and GST Council, HMRC / GOV.UK and legislation.gov.uk via HMRC manuals, EUR-Lex and the Commission's TEDB plus national tax authorities, the UAE FTA, the state revenue departments); each rule carries its authority, legal reference, URL, source date and how it was checked. Where a source was stale or an interpretation was needed (Greece; HumIQ as an electronic service in the UAE; UAE unregistered businesses; SAC), the dataset says so and the value stays pending or is noted for the adviser.
 - Interpretations made in this pass (to confirm with advisers; each is data, changeable without code): UK and EU reverse charge require the customer's VAT number (otherwise treated as a consumer); a UAE business without a TRN is treated as an unregistered recipient; US taxable states require the state permit and local rates before any invoice.
 - Every amount, GSTIN, registration number and deal in tests is fictional; tests complete India's rule with a fictional SAC (`000000`) only to reach a full quote.
 - Pint was run on the files this pass touched (`--dirty`); in some existing files it also replaced fully qualified class names with imports on unchanged lines (cosmetic).

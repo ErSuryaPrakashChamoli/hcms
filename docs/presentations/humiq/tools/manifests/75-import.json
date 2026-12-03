@@ -1,0 +1,414 @@
+[
+  {
+    "name": "hr-admin/75-imp-01-imports",
+    "file": "screenshots/hr-admin/75-imp-01-imports.png",
+    "captured_at": "2026-12-01T01:19:24.218Z",
+    "url": "/admin/employee-imports",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Employee import (bulk load)",
+    "screen": "People › Lifecycle › All in Lifecycle › Employee imports",
+    "action": "Open Employee imports",
+    "expected": "Import batches with their status; Upload CSV",
+    "prereq": "employee.import (Tenant HR Admin, Account Owner, Tenant Super Admin)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Upload CSV",
+        "x": 1916,
+        "y": 218,
+        "w": 166,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/75-imp-02-upload",
+    "file": "screenshots/hr-admin/75-imp-02-upload.png",
+    "captured_at": "2026-12-01T01:19:31.533Z",
+    "url": "/admin/employee-imports",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Employee import (bulk load)",
+    "screen": "Employee imports › Upload CSV",
+    "action": "Choose a CSV with one row per person",
+    "expected": "The file is uploaded; the batch is created for inspection",
+    "prereq": "employee.import (Tenant HR Admin, Account Owner, Tenant Super Admin)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "CSV file",
+        "x": 32,
+        "y": 272,
+        "w": 1283,
+        "h": 113
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/75-imp-03-uploaded",
+    "file": "screenshots/hr-admin/75-imp-03-uploaded.png",
+    "captured_at": "2026-12-01T01:19:36.093Z",
+    "url": "/admin/employee-imports/1",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Employee import (bulk load)",
+    "screen": "Employee import (batch)",
+    "action": "Open the uploaded batch",
+    "expected": "Status Uploaded; next step Inspect file",
+    "prereq": "employee.import (Tenant HR Admin, Account Owner, Tenant Super Admin)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Inspect file",
+        "x": 1551,
+        "y": 265,
+        "w": 195,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/75-imp-04-inspected",
+    "file": "screenshots/hr-admin/75-imp-04-inspected.png",
+    "captured_at": "2026-12-01T01:19:41.116Z",
+    "url": "/admin/employee-imports/1",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Employee import (bulk load)",
+    "screen": "Employee import (after Inspect file)",
+    "action": "Inspect file",
+    "expected": "Columns and row count detected; status Inspected; next step Map columns",
+    "prereq": "employee.import (Tenant HR Admin, Account Owner, Tenant Super Admin)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Inspected",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 123
+      },
+      {
+        "n": "2",
+        "label": "Map columns",
+        "x": 1526,
+        "y": 265,
+        "w": 220,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/75-imp-05-map-columns",
+    "file": "screenshots/hr-admin/75-imp-05-map-columns.png",
+    "captured_at": "2026-12-01T01:20:18.458Z",
+    "url": "/admin/employee-imports/1",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Employee import (bulk load)",
+    "screen": "Employee import › Map columns",
+    "action": "Choose the HumIQ field for each CSV column; decide what happens when the person already exists",
+    "expected": "Columns mapped (fields marked * are required)",
+    "prereq": "employee.import (Tenant HR Admin, Account Owner, Tenant Super Admin)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Column → field",
+        "x": 66,
+        "y": 452,
+        "w": 594,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [
+      "2:When the person exists",
+      "3:Submit"
+    ],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/75-imp-06-mapped",
+    "file": "screenshots/hr-admin/75-imp-06-mapped.png",
+    "captured_at": "2026-12-01T01:20:28.192Z",
+    "url": "/admin/employee-imports/1",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Employee import (bulk load)",
+    "screen": "Employee import (columns mapped)",
+    "action": "Map columns › Submit",
+    "expected": "Mapping saved; the next step is Validate rows",
+    "prereq": "employee.import (Tenant HR Admin, Account Owner, Tenant Super Admin)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Validate rows",
+        "x": 1527,
+        "y": 265,
+        "w": 219,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/75-imp-07-validated",
+    "file": "screenshots/hr-admin/75-imp-07-validated.png",
+    "captured_at": "2026-12-01T01:20:35.943Z",
+    "url": "/admin/employee-imports/1",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Employee import (bulk load)",
+    "screen": "Employee import (after Validate rows)",
+    "action": "Validate rows",
+    "expected": "Each row checked and counted as create, update or error. Message: 3 valid, 0 with errors, 0 to review",
+    "prereq": "employee.import (Tenant HR Admin, Account Owner, Tenant Super Admin)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Approval and run",
+        "x": 462,
+        "y": 2281,
+        "w": 762,
+        "h": 36
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/75-imp-08-approved",
+    "file": "screenshots/hr-admin/75-imp-08-approved.png",
+    "captured_at": "2026-12-01T01:20:45.117Z",
+    "url": "/admin/employee-imports/1",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Employee import (bulk load)",
+    "screen": "Employee import (approved)",
+    "action": "Approve import",
+    "expected": "Approved under the organisation's approval rule; the run can start. Message: Import approved",
+    "prereq": "employee.import (Tenant HR Admin, Account Owner, Tenant Super Admin)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Run",
+        "x": 1283,
+        "y": 265,
+        "w": 198,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/75-imp-09-run",
+    "file": "screenshots/hr-admin/75-imp-09-run.png",
+    "captured_at": "2026-12-01T01:20:59.777Z",
+    "url": "/admin/employee-imports/1",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Employee import (bulk load)",
+    "screen": "Employee import (after the run)",
+    "action": "Run the import",
+    "expected": "The approved rows are created as employees and the run is recorded with the results. Message: Created 3, updated 0, skipped 0, failed 0",
+    "prereq": "employee.import (Tenant HR Admin, Account Owner, Tenant Super Admin)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Run recorded",
+        "x": 462,
+        "y": 1714,
+        "w": 762,
+        "h": 36
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/75-imp-10-imported-employees",
+    "file": "screenshots/hr-admin/75-imp-10-imported-employees.png",
+    "captured_at": "2026-12-01T01:21:07.269Z",
+    "url": "/admin/employees?search=Banerjee",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Employee import (bulk load)",
+    "screen": "People › Lifecycle › Employees (after the import)",
+    "action": "Find an imported person",
+    "expected": "The imported people are employees with their codes, company, department and designation",
+    "prereq": "employee.import (Tenant HR Admin, Account Owner, Tenant Super Admin)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Imported employee",
+        "x": 426,
+        "y": 505,
+        "w": 1925,
+        "h": 103
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "security-compliance/75-imp-08-hr-manager-not-available",
+    "file": "screenshots/security-compliance/75-imp-08-hr-manager-not-available.png",
+    "captured_at": "2026-12-01T01:21:13.430Z",
+    "url": "/admin/employee-imports",
+    "http_status": 403,
+    "persona": "hr",
+    "user": "Neha Kapoor",
+    "role": "HR Manager + Employee",
+    "deck": [
+      3,
+      7,
+      8
+    ],
+    "workflow": "Restricted access: imports",
+    "screen": "Employee imports (as HR Manager)",
+    "action": "An HR Manager opens Employee imports",
+    "expected": "403 \"This page is not available to you\": nothing shown, nothing changed (employee.import is not in the HR Manager role)",
+    "prereq": "employee.import (Tenant HR Admin, Account Owner, Tenant Super Admin)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Not available",
+        "x": 702,
+        "y": 439,
+        "w": 756,
+        "h": 67
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  }
+]

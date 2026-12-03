@@ -69,7 +69,7 @@ function wfcDecide(object $subject, string $decision, $user): WorkflowInstance
 }
 
 it('keeps today\'s behaviour by default: a workflow on the regularisation trigger that runs on any record decides nothing', function () {
-    expect(config('peopleos.settings')['workflow.first_match_only'])->toBeFalse();
+    expect(config('humiq.settings')['workflow.first_match_only'])->toBeFalse();
     $employee = employeeWithUser(null, ['attendance.regularise', 'task.view', 'task.act']);
     forceLifecycle($employee, LifecycleState::Active, ['joining_date' => '2025-01-01']);
     assignSchedule($employee, weeklySchedule(generalShift()));
@@ -193,7 +193,7 @@ it('verifies a submitted investment declaration through its workflow, or returns
 });
 
 it('writes a letter from the document node, issues it when asked, and skips a node without a template as before', function () {
-    Storage::fake(config('peopleos.documents.disk'));
+    Storage::fake(config('humiq.documents.disk'));
     $employee = employeeWithUser();
     $template = LetterTemplate::create(['name' => 'Welcome', 'code' => 'WELCOME_WF', 'type' => 'custom', 'subject' => 'Welcome {{ employee.first_name }}', 'requires_approval' => false, 'body' => '<p>Welcome</p>']);
 
@@ -280,11 +280,11 @@ it('starts every matching workflow by default, and only the first by priority wh
 });
 
 it('offers the new triggers, request types, approvers and escalation action in the builder configuration', function () {
-    expect(config('peopleos.workflows.trigger_events'))->toHaveKeys(['payroll.loan_requested', 'payroll.claim_submitted', 'payroll.variable_pay_requested', 'payroll.tax_declaration_submitted', 'compensation.change.submitted', 'compensation.change.reviewed', 'exit.resignation_submitted'])
-        ->and(config('peopleos.workflows.subject_types'))->toHaveKeys([AttendanceRegularisation::class, Loan::class, CompensationChange::class, Letter::class])
-        ->and(config('peopleos.workflows.approver_types'))->toHaveKeys(['functional_manager', 'hrbp'])
-        ->and(config('peopleos.workflows.escalation_actions'))->toHaveKey('auto_decide')
-        ->and(config('peopleos.notifications.events'))->toContain('payroll.claim_submitted')
-        ->and(config('peopleos.notifications.events'))->toContain('exit.resignation_accepted')
-        ->and(config('peopleos.notifications.events'))->toContain('workflow.task.delegated');
+    expect(config('humiq.workflows.trigger_events'))->toHaveKeys(['payroll.loan_requested', 'payroll.claim_submitted', 'payroll.variable_pay_requested', 'payroll.tax_declaration_submitted', 'compensation.change.submitted', 'compensation.change.reviewed', 'exit.resignation_submitted'])
+        ->and(config('humiq.workflows.subject_types'))->toHaveKeys([AttendanceRegularisation::class, Loan::class, CompensationChange::class, Letter::class])
+        ->and(config('humiq.workflows.approver_types'))->toHaveKeys(['functional_manager', 'hrbp'])
+        ->and(config('humiq.workflows.escalation_actions'))->toHaveKey('auto_decide')
+        ->and(config('humiq.notifications.events'))->toContain('payroll.claim_submitted')
+        ->and(config('humiq.notifications.events'))->toContain('exit.resignation_accepted')
+        ->and(config('humiq.notifications.events'))->toContain('workflow.task.delegated');
 });

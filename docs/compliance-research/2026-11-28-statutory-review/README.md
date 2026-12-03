@@ -27,14 +27,14 @@ every source with its publisher, date and whether it is official:
   The law does not recognise CTC: putting the provision (4.81% a month) inside CTC or over and above it are both lawful
   if disclosed.
 - **EPF**: the ceiling is ₹25,000 from 17 Sep 2026, and it applies to EDLI as well (EPF v2 carried ₹15,000 for EDLI).
-  Rates are unchanged. EPFO's FAQ Q25 puts PF wages on the Code definition too, and PeopleOS now does so.
+  Rates are unchanged. EPFO's FAQ Q25 puts PF wages on the Code definition too, and HumIQ now does so.
 - **Professional tax**: 20 states and UTs levy it on salaries. Odisha's levy was repealed with effect from 1 Apr 2026
   (Repeal Act, gazette 23 Oct 2026). Ten levying states had no rule version, and the rules held for TN, MP and KA
   needed corrections.
 - **LWF**: 16 states and UTs have a payroll contribution. Nine had no rule version. No state has a general wage
   ceiling: supervisory and managerial staff are excluded by their role.
 
-## What changed in PeopleOS (28 Nov 2026)
+## What changed in HumIQ (28 Nov 2026)
 
 - The salary breakup estimates PF, ESI, PT and LWF from the rule version in force, and marks drafts as drafts. Before
   this, only verified versions were estimated, so employer PF showed (from the structure) but employee PF did not.

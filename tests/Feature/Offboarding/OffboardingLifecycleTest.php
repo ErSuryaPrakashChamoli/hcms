@@ -89,7 +89,7 @@ it('reopens to the status it had, restores the feed and releases the work queued
 });
 
 it('refuses to reopen once a deletion is planned, and for good once one has started', function () {
-    config(['peopleos.offboarding.deletion_enabled' => true]);
+    config(['humiq.offboarding.deletion_enabled' => true]);
     retentionFor(null, 0, $this->maker, $this->checker);
     actAsTenant($this->tenant);
     employeeWithUser();

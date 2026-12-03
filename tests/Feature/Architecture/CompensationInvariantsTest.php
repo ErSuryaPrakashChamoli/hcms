@@ -143,7 +143,7 @@ it('12. never lets Payroll consume draft, submitted, rejected or cancelled compe
 });
 
 it('13. keeps sensitive compensation fields permission controlled and classified', function () {
-    $config = collect(config('peopleos'))->first(fn ($v) => is_array($v) && isset($v['financial'], $v['highly_sensitive']));
+    $config = collect(config('humiq'))->first(fn ($v) => is_array($v) && isset($v['financial'], $v['highly_sensitive']));
     expect($config['financial'])->toContain(EmployeeSalaryAssignment::class, CompensationChange::class, CompensationRange::class, CompensationBudget::class)
         ->and($config['highly_sensitive'][CompensationChange::class])->toBe(['internal_notes'])
         ->and((new EmployeeSalaryAssignment)->auditSensitiveAttributes())->toContain('ctc_annual', 'component_values')

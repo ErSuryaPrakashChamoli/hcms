@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 /** Recomputes the audit hash chains. SaaS.8: scheduled daily, and every result is recorded (audit_verification_runs). */
 class VerifyAuditChain extends Command
 {
-    protected $signature = 'peopleos:audit:verify {--tenant= : Tenant id or slug; omit to verify every tenant and the platform chain} {--scheduled : Record the run as the scheduled one}';
+    protected $signature = 'humiq:audit:verify {--tenant= : Tenant id or slug; omit to verify every tenant and the platform chain} {--scheduled : Record the run as the scheduled one}';
 
     protected $description = 'Recompute the audit hash chain, record the result and report any tampering';
 

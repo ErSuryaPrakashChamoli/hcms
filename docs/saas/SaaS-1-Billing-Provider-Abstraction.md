@@ -6,17 +6,17 @@
 
 ## 1. Principles
 
-1. **PeopleOS is the system of record for commercial state.** It owns subscriptions, invoices, credit notes, tax and the billing ledger. Payment providers move money and report what happened. They are adapters, never the source of truth ([ADR-0019](../architecture/decision-register.md#saas1-proposed-decisions)).
-2. **Why PeopleOS issues its own invoices.** An Indian tax invoice must be issued by the supplier, Markedge. It needs:
+1. **HumIQ is the system of record for commercial state.** It owns subscriptions, invoices, credit notes, tax and the billing ledger. Payment providers move money and report what happened. They are adapters, never the source of truth ([ADR-0019](../architecture/decision-register.md#saas1-proposed-decisions)).
+2. **Why HumIQ issues its own invoices.** An Indian tax invoice must be issued by the supplier, Markedge. It needs:
    - the supplier's and recipient's GSTIN;
    - place of supply;
    - a CGST, SGST or IGST split;
    - a SAC code;
    - a consecutive number series per financial year **[verify]**.
 
-   PeopleOS must also compute per-employee charges and true-ups from its own counts. So the billing engine (invoice generation, proration, tax) lives in PeopleOS, and providers are used for collection: one-off payments, mandates and recurring charges against saved instruments. Provider-hosted "billing" products may still be used for collection, never as the invoice of record.
+   HumIQ must also compute per-employee charges and true-ups from its own counts. So the billing engine (invoice generation, proration, tax) lives in HumIQ, and providers are used for collection: one-off payments, mandates and recurring charges against saved instruments. Provider-hosted "billing" products may still be used for collection, never as the invoice of record.
 3. **Nothing about a provider leaks into the core.** HCM modules know nothing of billing. The commercial domain knows only the `PaymentGateway` contract and normalised DTOs. Provider SDKs, field names and event names live only in the adapters (architecture contract §15: "Domain code must not import … vendor SDK classes").
-4. **No card data ever touches PeopleOS.** Hosted checkout or provider elements only, so PCI DSS scope stays at the self-assessment level for hosted payment pages (SAQ A) **[verify with the provider]**. PeopleOS stores provider tokens and references, never PAN, CVV or bank credentials.
+4. **No card data ever touches HumIQ.** Hosted checkout or provider elements only, so PCI DSS scope stays at the self-assessment level for hosted payment pages (SAQ A) **[verify with the provider]**. HumIQ stores provider tokens and references, never PAN, CVV or bank credentials.
 5. **Money is integers.** Amounts are minor units (paise, cents) in `BIGINT`, with an ISO 4217 currency on every monetary row. Rounding is explicit and happens once, at the line, per the tax rule's rounding mode. No floats anywhere in the commercial domain.
 
 ## 2. The provider contract
@@ -139,7 +139,7 @@ The two never share tables, services or rule packs. They share **patterns**: ver
 | Credit notes and debit notes | Separate documents referencing the original invoice, with their own tax split and numbering. Statutory time limits for credit notes **[verify]** enforced at issue |
 | E-invoicing (IRN, signed QR) | Required once the supplier's aggregate turnover crosses the notified threshold **[verify current threshold]**. Designed as an optional `EInvoiceProvider` adapter called at finalize. The IRN and QR are stored on the invoice; cancellation within the allowed window only **[verify]** |
 | Customer TDS on payments | Indian business customers may deduct income-tax TDS from SaaS invoices **[verify sections and rates]**. Payments allocate `amount_received` plus `tds_claimed`; the invoice is paid when both cover the total; the TDS certificate reference is recorded for reconciliation |
-| Returns | Later: a GSTR-1 data export from issued invoices and credit notes (P2). PeopleOS does not file returns |
+| Returns | Later: a GSTR-1 data export from issued invoices and credit notes (P2). HumIQ does not file returns |
 | Rounding | Per tax line, half-up to the paise; invoice total = sum of rounded lines. The rule is stored on the rule version |
 
 **Calculation is a pure function:**
@@ -170,7 +170,7 @@ POST /webhooks/billing/{provider}          (no session, no API key, CSRF-exempt,
 
 **Rules:**
 - **Replay protection** rests on two things: the unique `(provider, provider_event_id)`, and the timestamp window for providers whose signature covers a timestamp. For providers without a signed timestamp, the event id is the only defence. The raw payload hash detects a different body under the same id; that case is refused and alerted.
-- **Payload retention.** The encrypted payload is kept for 90 days (proposed) for disputes and reconciliation, then purged; metadata and the hash stay. This matches `PEOPLEOS_INTEGRATION_PAYLOAD_DAYS` semantics for inbound events.
+- **Payload retention.** The encrypted payload is kept for 90 days (proposed) for disputes and reconciliation, then purged; metadata and the hash stay. This matches `HUMIQ_INTEGRATION_PAYLOAD_DAYS` semantics for inbound events.
 - **Out-of-order events.** A `payment.failed` that arrives after the same payment's `payment.succeeded` is recorded and ignored. Transitions only move forward (State Machines §3).
 - **Isolation from HCM.** No provider event touches an HCM table. The furthest a payment event reaches is: subscription state → tenant access mode and entitlement snapshot, through domain services.
 

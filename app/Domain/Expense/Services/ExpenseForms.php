@@ -11,10 +11,10 @@ use App\Domain\Platform\Services\SettingsRepository;
  * HROne setup parity EX-A (Expense → Expense form, Travel plan form): which fields an expense receipt and a travel
  * request show, which are mandatory, and what they are called.
  *
- * - Expense form: the standard fields (peopleos.expense.form_fields) and the custom fields of the `expense_receipt`
+ * - Expense form: the standard fields (humiq.expense.form_fields) and the custom fields of the `expense_receipt`
  *   entity (HROne's "Field one … Field ten"), each visible and mandatory per section — amount, mileage, accommodation
  *   and travel details — with a label (a custom field keeps its own label). Setting `expense.form.fields`.
- * - Travel form: the standard travel request fields (peopleos.expense.travel_form_fields) and the custom fields of the
+ * - Travel form: the standard travel request fields (humiq.expense.travel_form_fields) and the custom fields of the
  *   `travel_request` entity, each visible and mandatory, with a label. Setting `expense.travel_form.fields`.
  *
  * Only the administrator's choices are stored (through SettingsRepository, so each save is audited with its reason);
@@ -33,7 +33,7 @@ final class ExpenseForms
     /** @return array<string, string> section => label */
     public static function sections(): array
     {
-        return (array) config('peopleos.expense.form_sections', []);
+        return (array) config('humiq.expense.form_sections', []);
     }
 
     /**
@@ -46,7 +46,7 @@ final class ExpenseForms
         $stored = (array) ($this->settings->get(self::SETTING) ?? []);
         $sections = array_keys(self::sections());
         $fields = [];
-        foreach ((array) config('peopleos.expense.form_fields', []) as $key => $default) {
+        foreach ((array) config('humiq.expense.form_fields', []) as $key => $default) {
             $fields[$key] = ['key' => $key, 'label' => (string) $default['label'], 'default_label' => (string) $default['label'], 'visible' => $default['visible'], 'mandatory' => $default['mandatory'], 'custom' => false];
         }
         foreach ($this->customFields('expense_receipt') as $field) {
@@ -76,7 +76,7 @@ final class ExpenseForms
     {
         $stored = (array) ($this->settings->get(self::TRAVEL_SETTING) ?? []);
         $fields = [];
-        foreach ((array) config('peopleos.expense.travel_form_fields', []) as $key => $default) {
+        foreach ((array) config('humiq.expense.travel_form_fields', []) as $key => $default) {
             $fields[$key] = ['key' => $key, 'label' => (string) $default['label'], 'default_label' => (string) $default['label'], 'visible' => (bool) $default['visible'], 'mandatory' => (bool) $default['mandatory'], 'custom' => false];
         }
         foreach ($this->customFields('travel_request') as $field) {

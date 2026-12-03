@@ -60,7 +60,7 @@ final class SurveyNotices
             return 0;
         }
         $today = Carbon::parse($today ?? now())->startOfDay();
-        $policy = $version->reminder_policy ?? config('peopleos.engagement.reminders');
+        $policy = $version->reminder_policy ?? config('humiq.engagement.reminders');
         $buckets = [];
         foreach ((array) ($policy['after_days'] ?? []) as $days) {
             if ($version->opened_at->copy()->startOfDay()->addDays((int) $days)->lte($today)) {

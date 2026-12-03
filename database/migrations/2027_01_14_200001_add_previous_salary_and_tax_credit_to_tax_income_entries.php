@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Data import DI-4 (Payroll): two more kinds of tax_income_entries, both read by TDS through TaxIncomeEntries.
- * - previous_salary: a month paid before PeopleOS went live this financial year (Previous month salary upload); the
+ * - previous_salary: a month paid before HumIQ went live this financial year (Previous month salary upload); the
  *   month, and its basic + DA and HRA so the HRA exemption counts the whole year;
  * - tax_credit: tax deducted or collected at source elsewhere that the employee declares (Form 12BAA): TDS or TCS,
  *   the provision, the deductor and their TAN. Counted by TDS only when the TDS rule in force allows it.

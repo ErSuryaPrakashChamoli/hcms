@@ -13,6 +13,7 @@ use App\Domain\Experience\Services\ExperiencePreferences;
 use App\Domain\Experience\Services\ModuleCatalogue;
 use App\Domain\Experience\Services\ScreenAccess;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use Filament\Facades\Filament;
 use RuntimeException;
 
@@ -88,7 +89,7 @@ final class ShortcutImports extends RowImports
         }
         $context['seen'][$key] = $row->row_number;
         if (! ($this->uploader($import)?->hasPermission(self::PERMISSION) ?? false)) {
-            return ['action' => 'error', 'errors' => ['This needs '.self::PERMISSION.'.'], 'employee_id' => $employeeId];
+            return ['action' => 'error', 'errors' => ['This needs '.PermissionName::phrase(self::PERMISSION).'.'], 'employee_id' => $employeeId];
         }
 
         $pinned = in_array($module['key'], (array) app(ExperiencePreferences::class)->for($user)['favourite_modules'], true);
@@ -108,7 +109,7 @@ final class ShortcutImports extends RowImports
         $employee->loadMissing('user');
         $person = $employee->user ?? throw new RuntimeException("{$employee->employee_code} has no sign-in to pin shortcuts for.");
         if (! $user->hasPermission(self::PERMISSION)) {
-            throw new RuntimeException('This needs '.self::PERMISSION.'.');
+            throw new RuntimeException('This needs '.PermissionName::phrase(self::PERMISSION).'.');
         }
         $errors = [];
         $remove = $this->yesNo($r['remove'] ?? null, 'Remove', $errors) ?? false;
@@ -139,7 +140,7 @@ final class ShortcutImports extends RowImports
                 'A shortcut is the star beside a page in the area bar: pinned pages lead the bar of their area and have their own row under "All in …".',
                 'Only pages the employee may open are pinned: each row is checked with the employee\'s own access.',
                 'A person keeps at most '.ExperiencePreferences::MAX_FAVOURITE_MODULES.' shortcuts; pinning another drops the oldest. People can change their shortcuts themselves at any time.',
-                'Needs user.update (it changes people\'s sign-in preferences).',
+                ('Needs '.PermissionName::phrase('user.update').' (it changes people\'s sign-in preferences).'),
             ],
         ];
     }

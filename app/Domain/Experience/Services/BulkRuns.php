@@ -48,12 +48,12 @@ final class BulkRuns
 
     public static function confirmOver(): int
     {
-        return max(1, (int) config('peopleos.bulk.confirm_over', 25));
+        return max(1, (int) config('humiq.bulk.confirm_over', 25));
     }
 
     public static function maxRecords(): int
     {
-        return max(1, (int) config('peopleos.bulk.max_records', 5000));
+        return max(1, (int) config('humiq.bulk.max_records', 5000));
     }
 
     /** Does a run of this many records need the typed-count confirmation? */
@@ -139,7 +139,7 @@ final class BulkRuns
                 $reached = BulkRunItem::query()->where('bulk_run_id', $run->id)->pluck('record_id')->map(fn ($id) => (int) $id)->flip();
                 $pending = array_values(array_filter((array) $run->record_ids, fn ($id) => ! isset($reached[(int) $id])));
                 $model = $operation->model();
-                foreach (array_chunk($pending, max(1, (int) config('peopleos.bulk.chunk', 100))) as $chunk) {
+                foreach (array_chunk($pending, max(1, (int) config('humiq.bulk.chunk', 100))) as $chunk) {
                     // The person's access scope narrows this query: a record outside it does not come back.
                     $records = $model::query()->with($operation->with())->whereKey($chunk)->get()->keyBy(fn (Model $m) => (int) $m->getKey());
                     foreach ($chunk as $id) {

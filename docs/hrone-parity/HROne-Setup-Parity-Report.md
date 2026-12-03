@@ -1,6 +1,6 @@
-# PeopleOS × HROne Setup parity — programme report (for independent review)
+# HumIQ × HROne Setup parity — programme report (for independent review)
 
-Prepared 2026-10-29. Repository: PeopleOS (Laravel 12, Filament 5, Livewire, Pest), branch `feature/oct_22_salary_module`,
+Prepared 2026-10-29. Repository: HumIQ (Laravel 12, Filament 5, Livewire, Pest), branch `feature/oct_22_salary_module`,
 last commit `4e84f1ea`. **All work described here is uncommitted in the working tree** (≈ 695 changed/new paths, including
 earlier uncommitted programmes). Recruitment is out of scope by the owner's decision (a separate RMS product).
 
@@ -12,7 +12,7 @@ was **not** verified (e.g. MySQL), it says so.
 
 ## 2. Goal, scope and method
 
-**Owner's request.** Explore the HROne portal (app.hrone.cloud) read-only, find everything PeopleOS lacks, and build it —
+**Owner's request.** Explore the HROne portal (app.hrone.cloud) read-only, find everything HumIQ lacks, and build it —
 "go deep into every Setup module, sub-module, section and field; nothing should be left; in our own style". Later: every
 policy must be drafted/updated as a step-by-step wizard like HROne's policy screens.
 
@@ -57,7 +57,7 @@ exceptions), Performance/Engage ~80 % (HP-8g–8j building), Governance ~65 %, P
   column removed. Where a default deliberately changes behaviour it is listed in §7/§8.
 - Multi-tenant, fail-closed: tenant-owned models use `BelongsToTenant` + `Auditable` (+ `HasEffectiveDates` where history
   matters); employee data is access-scoped; every new table is classified in `DataInventory`; every resource has a Gate
-  policy; permission keys live in `config/peopleos.php` and are mirrored by `peopleos:sync-permissions`.
+  policy; permission keys live in `config/humiq.php` and are mirrored by `humiq:sync-permissions`.
 - Statutory values (PF/ESI/PT/LWF/TDS rates, slabs, ceilings) are never hard-coded or tenant-entered — they come only from
   versioned, verified rule packs. Finalized payroll is never reopened. Audit is an immutable hash chain.
 - Payroll money from other modules enters only through tagged extension points (`PayrollInputSource`,
@@ -71,7 +71,7 @@ exceptions), Performance/Engage ~80 % (HP-8g–8j building), Governance ~65 %, P
 ## 5. What was built — by area
 
 ### 5.1 Setup centre and policy engine (cross-cutting)
-- **Setup centre** (`app/Filament/Pages/SetupCentre.php`, `config/peopleos_setup.php`): every module's settings as typed
+- **Setup centre** (`app/Filament/Pages/SetupCentre.php`, `config/humiq_setup.php`): every module's settings as typed
   forms, its policy types and configuration screens. Setting types: boolean, number, text, textarea, select, multiselect,
   roles, date, **matrix** (rows × yes/no), **file** (signed, audited download), grouped headings, nullable values,
   `locked_after` (e.g. reward-point value locks once points exist).
@@ -229,7 +229,7 @@ checked by hand only (names < 64 chars). No browser/visual testing of the new sc
 
 1. Back up the dev database. Run `php artisan migrate` (50 migrations, `2026_11_12_100001` … `2026_12_01_200001`, plus any
    from the two builders still running). **Recommended first:** run them on a scratch MySQL copy.
-2. `php artisan peopleos:sync-permissions` — new keys: `payroll.override`, `expense.view/manage/claim/approve/pay/travel_desk`
+2. `php artisan humiq:sync-permissions` — new keys: `payroll.override`, `expense.view/manage/claim/approve/pay/travel_desk`
    (+ role `expense-admin`), `recognition.view/give/manage/points`, `wall.view/post/moderate`, `engagement.mood`,
    `feedback.view/manage`, `asset.request`, `task.delegate`, `task.delegate_any`.
 3. `php artisan optimize:clear` (config changed: settings, policy types, rule fields).
@@ -243,13 +243,13 @@ checked by hand only (names < 64 chars). No browser/visual testing of the new sc
 ## 11. Known risks and limitations
 
 - Large uncommitted change set (≈ 695 paths across programmes); merges were done by patch with manual conflict resolution
-  in shared files (`config/peopleos.php`, `ParityServiceProvider`, `DataInventory`, `SetupCatalogue`,
+  in shared files (`config/humiq.php`, `ParityServiceProvider`, `DataInventory`, `SetupCatalogue`,
   `PolicySettingsSchema`). Regression suites passed after every merge, but semantic conflicts outside tested paths are
   possible.
 - MySQL not exercised (see §6). SQLite does not enforce varchar lengths or catch some identifier issues.
 - HROne field meanings partly inferred from control names where labels were not captured.
 - Several features rely on external providers not chosen yet (maps, voucher, WhatsApp, PDF library, SAML).
-- Payslip PDFs do not exist in PeopleOS (HTML only), which limits payslip protection/logo items.
+- Payslip PDFs do not exist in HumIQ (HTML only), which limits payslip protection/logo items.
 
 ## 12. Questions a reviewer should check
 
@@ -274,4 +274,4 @@ checked by hand only (names < 64 chars). No browser/visual testing of the new sc
 - Gap matrices: `docs/hrone-parity/setup/0*.md`, `1*.md`; earlier gap register `docs/hrone-parity/HROne-Gap-Register.md`
 - Tests: `tests/Feature/HroneParity/*` (68 files)
 - Code: `app/Domain/{Expense,Recognition,Feedback,Performance,Assets,ServiceDesk,Workflow,Experience,Payroll/Inputs,…}`,
-  `app/Filament/{Pages,Resources,Support}`, `config/peopleos.php`, `config/peopleos_setup.php`
+  `app/Filament/{Pages,Resources,Support}`, `config/humiq.php`, `config/humiq_setup.php`

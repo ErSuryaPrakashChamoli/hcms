@@ -50,7 +50,7 @@ class RatingScaleResource extends Resource
                     TextInput::make('from')->label('Range from')->numeric(),
                     TextInput::make('to')->label('Range to')->numeric(),
                 ])
-                ->default(config('peopleos.performance.defaults.rating_scale.levels')),
+                ->default(config('humiq.performance.defaults.rating_scale.levels')),
             Toggle::make('is_default')->label('Default scale'),
             Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
             AuditReasonField::make()->visibleOn('edit'),

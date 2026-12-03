@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
  *   dead letters and Redis (when configured) are reported as warnings (200, status "degraded").
  *
  * Neither returns tenant data or configuration values. Counts and timings appear only with the
- * configured X-Health-Token (peopleos.health.token).
+ * configured X-Health-Token (humiq.health.token).
  */
 class HealthController extends Controller
 {
@@ -28,7 +28,7 @@ class HealthController extends Controller
     public function ready(Request $request, HealthChecks $checks): JsonResponse
     {
         $result = $checks->run();
-        $token = (string) config('peopleos.health.token', '');
+        $token = (string) config('humiq.health.token', '');
         $detailed = $token !== '' && hash_equals($token, (string) $request->header('X-Health-Token', ''));
 
         $body = ['status' => $result['status'], 'time' => now()->toIso8601String(), 'checks' => collect($result['checks'])

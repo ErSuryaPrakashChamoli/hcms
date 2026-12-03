@@ -54,7 +54,7 @@ final class PerformanceWindows
 
     public static function stageLabel(string $stage): string
     {
-        return $stage === self::ROUND ? '360 feedback' : (string) config("peopleos.performance.stages.{$stage}", $stage);
+        return $stage === self::ROUND ? '360 feedback' : (string) config("humiq.performance.stages.{$stage}", $stage);
     }
 
     /** The stage's own end date (the cycle configuration), null when the stage has none or the cycle has no such stage. */
@@ -366,7 +366,7 @@ final class PerformanceWindows
         if ($ids === []) {
             throw new RuntimeException('Choose at least one employee.');
         }
-        $max = max(1, (int) config('peopleos.bulk.max_records', 5000));
+        $max = max(1, (int) config('humiq.bulk.max_records', 5000));
         if (count($ids) > $max) {
             throw new RuntimeException("Choose at most {$max} employees at a time.");
         }

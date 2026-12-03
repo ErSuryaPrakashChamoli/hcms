@@ -13,7 +13,7 @@ This audit does not claim the product is fully accessible. Automated tools find 
 | Themes | Light and dark |
 | Automated tool | axe-core 4.13.0, run on the live showcase (fictional people). Every violation of the WCAG 2.0, 2.1 and 2.2 A/AA rule tags is reported, and best-practice rules separately |
 | Browsers | Chromium 151 (all 312 checks); Firefox and the WebKit engine for a cross-engine subset (§3) |
-| Structure checks | Landmarks, one `h1`, heading-level skips, `lang`, sideways overflow, touch targets under 24 px (WCAG 2.5.8, spacing exception approximated), split into PeopleOS-owned and Filament-owned controls |
+| Structure checks | Landmarks, one `h1`, heading-level skips, `lang`, sideways overflow, touch targets under 24 px (WCAG 2.5.8, spacing exception approximated), split into HumIQ-owned and Filament-owned controls |
 | Scripted manual review | Keyboard path per role, overlays (focus in, trapped, Escape, focus returned), list keys, reflow at 320 px and 200 % zoom, text spacing (WCAG 1.4.12), reduced motion, the accessible role/name tree |
 | Scripts | `docs/ux/ux18/evidence/a11y-audit.mjs`, `a11y-manual.mjs`; results `a11y-audit-first.json`, `a11y-audit-final.json`, `a11y-manual.json` |
 
@@ -54,7 +54,7 @@ Both are recorded for the Filament module grids in UX.19 (§8).
 | # | Criterion | Where | Severity | Cause | Fix |
 |---|---|---|---|---|---|
 | A1 | **2.4.3 Focus order** | Home for everyone with more than one view (manager, HR, executive, administrator, payroll), at every size | **Serious** (found by the scripted keyboard review, not by axe) | The first Tab skipped the skip link, header and navigation and landed after the chosen "View as" chip. UX.17 scrolled the chip row with `scrollIntoView()`, which moves Chromium's sequential-focus starting point. Also on My Work | The row now scrolls itself (`posRevealChip`), only when it overflows, and again once web fonts have loaded: in the WebKit engine the row only overflows after the fonts arrive. The chip stays in sight on phones. Browser regression test `focus-order.browser.mjs` (stable 84/84 across Chromium, Firefox and the WebKit engine). A side effect of the bug: the first review run pressed Enter on a chip and switched a showcase persona's view, which was restored |
-| A2 | 1.4.3 Contrast | Payroll control room (phone, tablet, desktop; light and dark) | Serious | Filament's `text-warning-600` on small text: 4.17:1 light, 4.25:1 dark. Older custom pages use the same 600 status shades in other places | The 600 status text shades take the PeopleOS status tokens (designed for text in both themes), unless the page sets its own dark shade. This covers pages the audit did not visit too |
+| A2 | 1.4.3 Contrast | Payroll control room (phone, tablet, desktop; light and dark) | Serious | Filament's `text-warning-600` on small text: 4.17:1 light, 4.25:1 dark. Older custom pages use the same 600 status shades in other places | The 600 status text shades take the HumIQ status tokens (designed for text in both themes), unless the page sets its own dark shade. This covers pages the audit did not visit too |
 | A3 | 1.4.3 Contrast | 403 and 404 pages, dark | Serious | The primary button kept a white label on the light-violet dark primary (2.43:1) | A dark label in dark mode (`--on-primary`) |
 | A4 | 2.1.1 Keyboard (scrollable region) | Hire form at 768 px | Serious | Filament's wizard step header scrolled sideways with nothing focusable in it | Between 768 and 1279 px the steps wrap into two columns instead of scrolling |
 | A5 | 2.5.8 Target size | Employee register row actions (desktop); intelligence links (desktop) | Minor | 20 px tall and adjacent to another target | 24 px minimum on every pointer; coarse pointers keep the larger UX.17 sizes |
@@ -103,7 +103,7 @@ The accessible role/name tree (what a screen reader is given), read through Play
 
 | Item | Owner | Why it remains |
 |---|---|---|
-| Empty header cell above Filament table row actions (best practice) | UX.19 (module grids) | Filament's table markup; fixing it in PeopleOS means overriding the table view, which belongs with the module-grid decision |
+| Empty header cell above Filament table row actions (best practice) | UX.19 (module grids) | Filament's table markup; fixing it in HumIQ means overriding the table view, which belongs with the module-grid decision |
 | Filament wizard step `role="group"` (best practice) | UX.19 (module grids) | Filament's markup |
 | One "—" placeholder link in the audit list on phones (12 × 48 px) | UX.19 (module grids) | Filament column rendering |
 | Human screen-reader pass (VoiceOver, TalkBack, NVDA) | Before go-live | Not possible here without taking over the owner's session; no Apple devices |

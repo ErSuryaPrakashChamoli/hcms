@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  */
 class PayrollClaimReminders extends Command
 {
-    protected $signature = 'peopleos:payroll:claim-reminders {--date=} {--tenant=}';
+    protected $signature = 'humiq:payroll:claim-reminders {--date=} {--tenant=}';
 
     protected $description = 'Remind employees to claim their reimbursement balance (payroll.claims.reminder_task)';
 

@@ -77,6 +77,6 @@ class ReimbursementLedgerDataset extends Dataset
 
     public static function yearStart(int $startYear): Carbon
     {
-        return Carbon::create($startYear, (int) config('peopleos.compliance.financial_year_start_month', 4), 1)->startOfDay();
+        return Carbon::create($startYear, (int) config('humiq.compliance.financial_year_start_month', 4), 1)->startOfDay();
     }
 }

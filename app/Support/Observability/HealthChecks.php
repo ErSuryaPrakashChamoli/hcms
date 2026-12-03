@@ -13,13 +13,13 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Phase 14 readiness checks (used by /health/ready and peopleos:readiness). Each check returns
+ * Phase 14 readiness checks (used by /health/ready and humiq:readiness). Each check returns
  * status ok | warn | fail, whether it is critical, and a safe detail (counts, ages, driver names;
  * never credentials, hosts or tenant data).
  */
 final class HealthChecks
 {
-    public const HEARTBEAT_KEY = 'peopleos:scheduler:heartbeat';
+    public const HEARTBEAT_KEY = 'humiq:scheduler:heartbeat';
 
     /** @return array{status: string, checks: array<string, array{status: string, critical: bool, detail?: mixed, ms?: float}>} */
     public function run(): array
@@ -27,7 +27,7 @@ final class HealthChecks
         $checks = [
             'database' => $this->timed(true, fn () => DB::select('select 1') ? ['status' => 'ok', 'detail' => DB::connection()->getDriverName()] : ['status' => 'fail']),
             'cache' => $this->timed(true, function () {
-                $key = 'peopleos:health:'.Str::random(8);
+                $key = 'humiq:health:'.Str::random(8);
                 Cache::put($key, 'ok', 30);
                 $ok = Cache::get($key) === 'ok';
                 Cache::forget($key);
@@ -35,18 +35,18 @@ final class HealthChecks
                 return ['status' => $ok ? 'ok' : 'fail', 'detail' => config('cache.default')];
             }),
             'storage' => $this->timed(true, function () {
-                $disk = Storage::disk(config('peopleos.documents.disk', 'local'));
+                $disk = Storage::disk(config('humiq.documents.disk', 'local'));
                 $path = 'health/'.Str::ulid().'.txt';
                 $disk->put($path, 'ok');
                 $ok = $disk->get($path) === 'ok';
                 $disk->delete($path);
 
-                return ['status' => $ok ? 'ok' : 'fail', 'detail' => config('filesystems.disks.'.config('peopleos.documents.disk', 'local').'.driver')];
+                return ['status' => $ok ? 'ok' : 'fail', 'detail' => config('filesystems.disks.'.config('humiq.documents.disk', 'local').'.driver')];
             }),
             'queue' => $this->timed(false, function () {
                 $connection = config('queue.default');
                 $size = $connection === 'sync' ? 0 : Queue::connection($connection)->size();
-                $max = (int) config('peopleos.health.queue_backlog_warn', 1000);
+                $max = (int) config('humiq.health.queue_backlog_warn', 1000);
 
                 return ['status' => $connection === 'sync' && app()->isProduction() ? 'warn' : ($size > $max ? 'warn' : 'ok'), 'detail' => ['connection' => $connection, 'pending' => $size]];
             }),
@@ -60,7 +60,7 @@ final class HealthChecks
                 $beat = Cache::get(self::HEARTBEAT_KEY);
                 $age = $beat ? now()->getTimestamp() - (int) $beat : null;
 
-                return ['status' => $age !== null && $age <= (int) config('peopleos.health.heartbeat_max_age', 180) ? 'ok' : 'warn', 'detail' => ['last_beat_seconds_ago' => $age]];
+                return ['status' => $age !== null && $age <= (int) config('humiq.health.heartbeat_max_age', 180) ? 'ok' : 'warn', 'detail' => ['last_beat_seconds_ago' => $age]];
             }),
             'integrations' => $this->timed(false, function () {
                 $counts = app(TenantContext::class)->bypass(fn () => [
@@ -81,7 +81,7 @@ final class HealthChecks
         });
         // Distributed locks (scheduler onOneServer / withoutOverlapping) must work on the shared store.
         $checks['locks'] = $this->timed(false, function () {
-            $lock = Cache::lock('peopleos:health:lock:'.Str::random(8), 10);
+            $lock = Cache::lock('humiq:health:lock:'.Str::random(8), 10);
             $ok = $lock->get();
             $ok && $lock->release();
 

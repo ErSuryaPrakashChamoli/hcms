@@ -1,0 +1,942 @@
+[
+  {
+    "name": "manager/40-team-01-home",
+    "file": "screenshots/manager/40-team-01-home.png",
+    "captured_at": "2026-11-30T23:34:15.121Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      9
+    ],
+    "workflow": "Manager Home and team visibility",
+    "screen": "Home (manager)",
+    "action": "Sign in: Home opens on what needs the manager",
+    "expected": "Decisions waiting, Your team, Team pulse; View as chips switch between For you and Your team",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "View as",
+        "x": 688,
+        "y": 603,
+        "w": 142,
+        "h": 57
+      },
+      {
+        "n": "2",
+        "label": "Decisions waiting",
+        "x": 426,
+        "y": 717,
+        "w": 332,
+        "h": 48
+      },
+      {
+        "n": "3",
+        "label": "Your team",
+        "x": 688,
+        "y": 603,
+        "w": 142,
+        "h": 57
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-02-home-team-lens",
+    "file": "screenshots/manager/40-team-02-home-team-lens.png",
+    "captured_at": "2026-11-30T23:34:17.357Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2
+    ],
+    "workflow": "Manager Home and team visibility",
+    "screen": "Home › View as: Your team",
+    "action": "Choose View as › Your team",
+    "expected": "Team in today, on leave, approvals pending, need attention; team actions",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Team pulse",
+        "x": 1578,
+        "y": 1331,
+        "w": 139,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-03-my-team",
+    "file": "screenshots/manager/40-team-03-my-team.png",
+    "captured_at": "2026-11-30T23:34:20.693Z",
+    "url": "/admin/my-team",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2
+    ],
+    "workflow": "Direct reports",
+    "screen": "People › My team",
+    "action": "Open People › My team",
+    "expected": "Direct reports with status today and what needs attention; Team career and Team learning tabs",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Team career",
+        "x": 981,
+        "y": 111,
+        "w": 163,
+        "h": 62
+      },
+      {
+        "n": "2",
+        "label": "Team learning",
+        "x": 1135,
+        "y": 111,
+        "w": 180,
+        "h": 62
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-04-directory",
+    "file": "screenshots/manager/40-team-04-directory.png",
+    "captured_at": "2026-11-30T23:34:24.311Z",
+    "url": "/admin/people",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      8
+    ],
+    "workflow": "Direct reports",
+    "screen": "People › Directory (manager scope)",
+    "action": "Open People › Directory",
+    "expected": "Only the people the manager may see (relationship scope: the Platform team and own line)",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Cards / Table",
+        "x": 1544,
+        "y": 330,
+        "w": 66,
+        "h": 57
+      },
+      {
+        "n": "2",
+        "label": "Team member",
+        "x": 1105,
+        "y": 451,
+        "w": 334,
+        "h": 334
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-05-employee-register",
+    "file": "screenshots/manager/40-team-05-employee-register.png",
+    "captured_at": "2026-11-30T23:34:29.120Z",
+    "url": "/admin/employees",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      8
+    ],
+    "workflow": "Direct reports",
+    "screen": "People › Lifecycle › Employees (manager)",
+    "action": "Open the Employees register",
+    "expected": "Only the people in the manager’s scope, each with View only (no Edit, no Hire employee)",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "View only",
+        "x": 1992,
+        "y": 471,
+        "w": 90,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-06-member-360",
+    "file": "screenshots/manager/40-team-06-member-360.png",
+    "captured_at": "2026-11-30T23:34:32.807Z",
+    "url": "/admin/employees/4",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      9
+    ],
+    "workflow": "Team member record (Employee 360)",
+    "screen": "Employee 360 › Now (Priya Nair, as her manager)",
+    "action": "Open a direct report from My team or the Directory",
+    "expected": "Status, probation end, what is next, recent changes; Message",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Message",
+        "x": 1798,
+        "y": 156,
+        "w": 176,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Views",
+        "x": 618,
+        "y": 408,
+        "w": 126,
+        "h": 80
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-07-member-profile",
+    "file": "screenshots/manager/40-team-07-member-profile.png",
+    "captured_at": "2026-11-30T23:34:34.711Z",
+    "url": "/admin/employees/4#profile",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      8
+    ],
+    "workflow": "Team member record (Employee 360)",
+    "screen": "Employee 360 › Profile (as manager)",
+    "action": "Open Profile",
+    "expected": "Every detail the manager may see, by area",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Profile view",
+        "x": 512,
+        "y": 408,
+        "w": 113,
+        "h": 80
+      },
+      {
+        "n": "2",
+        "label": "Areas",
+        "x": 498,
+        "y": 662,
+        "w": 166,
+        "h": 54
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-08-member-profile-contact",
+    "file": "screenshots/manager/40-team-08-member-profile-contact.png",
+    "captured_at": "2026-11-30T23:34:36.390Z",
+    "url": "/admin/employees/4#profile",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      8
+    ],
+    "workflow": "Team member record (Employee 360)",
+    "screen": "Employee 360 › Profile › Contact & addresses (as manager)",
+    "action": "Choose an area",
+    "expected": "What a manager may see of personal details (HR also sees bank and identity details)",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Contact & addresses",
+        "x": 664,
+        "y": 662,
+        "w": 276,
+        "h": 54
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-09-outside-team",
+    "file": "screenshots/manager/40-team-09-outside-team.png",
+    "captured_at": "2026-11-30T23:34:38.912Z",
+    "url": "/admin/employees/8",
+    "http_status": 404,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      7,
+      8
+    ],
+    "workflow": "Restricted access",
+    "screen": "Employee 360 of someone outside the team",
+    "action": "Open the address of an employee outside the manager’s scope (Neha Kapoor, HR)",
+    "expected": "HTTP 404 \"We could not find that\": records outside the scope are not revealed",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Not found",
+        "x": 702,
+        "y": 439,
+        "w": 756,
+        "h": 67
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-10-leave-calendar",
+    "file": "screenshots/manager/40-team-10-leave-calendar.png",
+    "captured_at": "2026-11-30T23:34:42.923Z",
+    "url": "/admin/leave-calendar",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2
+    ],
+    "workflow": "Team leave and attendance",
+    "screen": "People › Time & leave › Leave calendar",
+    "action": "Open the Leave calendar",
+    "expected": "Who in the team is away and when (approved and pending); reasons are never shown here",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Team leave",
+        "x": 426,
+        "y": 455,
+        "w": 1692,
+        "h": 104
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-11-team-goals",
+    "file": "screenshots/manager/40-team-11-team-goals.png",
+    "captured_at": "2026-11-30T23:34:47.490Z",
+    "url": "/admin/goals",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2
+    ],
+    "workflow": "Goals, check-ins, one-on-ones and feedback",
+    "screen": "People › Growth › Goals (manager)",
+    "action": "Open Goals",
+    "expected": "The team’s goals and their progress, linked to the department goal",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Team member goal",
+        "x": 426,
+        "y": 553,
+        "w": 2118,
+        "h": 302
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-12-team-appraisals",
+    "file": "screenshots/manager/40-team-12-team-appraisals.png",
+    "captured_at": "2026-11-30T23:34:50.308Z",
+    "url": "/admin/appraisals",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2
+    ],
+    "workflow": "Goals, check-ins, one-on-ones and feedback",
+    "screen": "People › Growth › Appraisals (manager)",
+    "action": "Open Appraisals",
+    "expected": "Team appraisals with their stage; the manager review opens once the self review is in",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Priya’s appraisal",
+        "x": 426,
+        "y": 364,
+        "w": 2000,
+        "h": 104
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-23-appraisal-manager-view",
+    "file": "screenshots/manager/40-team-23-appraisal-manager-view.png",
+    "captured_at": "2026-11-30T23:34:56.491Z",
+    "url": "/admin/appraisals/4",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2
+    ],
+    "workflow": "Goals, check-ins, one-on-ones and feedback",
+    "screen": "Appraisals › Priya Nair (as manager)",
+    "action": "Open the team member’s appraisal after the self review is submitted",
+    "expected": "Self review submitted; Manager review and Add reviewer (peer) are available",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Manager review",
+        "x": 1652,
+        "y": 200,
+        "w": 244,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Add reviewer",
+        "x": 1901,
+        "y": 200,
+        "w": 217,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Self review (submitted)",
+        "x": 426,
+        "y": 1213,
+        "w": 1692,
+        "h": 98
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-24-manager-review-form",
+    "file": "screenshots/manager/40-team-24-manager-review-form.png",
+    "captured_at": "2026-11-30T23:34:58.869Z",
+    "url": "/admin/appraisals/4",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2
+    ],
+    "workflow": "Goals, check-ins, one-on-ones and feedback",
+    "screen": "Appraisal › Manager review (wizard)",
+    "action": "Rate each goal (then the competencies, the overall rating and comments on the next steps)",
+    "expected": "The form opens while the cycle is still in the Self review stage",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "The Manager review button is offered before the stage opens; submitting is refused (next screenshot).",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Goal rating",
+        "x": 66,
+        "y": 416,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Next",
+        "x": 1180,
+        "y": 692,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-25-manager-review-stage-closed",
+    "file": "screenshots/manager/40-team-25-manager-review-stage-closed.png",
+    "captured_at": "2026-11-30T23:35:09.119Z",
+    "url": "/admin/appraisals/4",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      7
+    ],
+    "workflow": "Goals, check-ins, one-on-ones and feedback",
+    "screen": "Appraisal (manager review refused)",
+    "action": "Submit the manager review while the cycle is in the Self review stage",
+    "expected": "Refused: \"Not allowed — The Manager review stage has not opened yet.\" HR advances the cycle stage first (stages do not advance by date, F21)",
+    "prereq": "Performance cycle advanced to the Manager review stage by HR",
+    "status": "AVAILABLE ONLY AFTER CONFIGURATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Stage not open",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 159
+      },
+      {
+        "n": "2",
+        "label": "Manager review",
+        "x": 1652,
+        "y": 200,
+        "w": 244,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-13-schedule-one-on-one",
+    "file": "screenshots/manager/40-team-13-schedule-one-on-one.png",
+    "captured_at": "2026-11-30T23:35:20.260Z",
+    "url": "/admin/one-on-ones",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2
+    ],
+    "workflow": "Goals, check-ins, one-on-ones and feedback",
+    "screen": "One-on-ones › Schedule (dialog)",
+    "action": "Choose the team member, date and time, agenda",
+    "expected": "Next, then Create on the Review step schedules the meeting; notes and action items are added on the meeting",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "When",
+        "x": 68,
+        "y": 597,
+        "w": 593,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Agenda",
+        "x": 68,
+        "y": 729,
+        "w": 1211,
+        "h": 138
+      },
+      {
+        "n": "3",
+        "label": "Next",
+        "x": 1180,
+        "y": 945,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-14-one-on-one-scheduled",
+    "file": "screenshots/manager/40-team-14-one-on-one-scheduled.png",
+    "captured_at": "2026-11-30T23:35:56.431Z",
+    "url": "/admin/one-on-ones",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2
+    ],
+    "workflow": "Goals, check-ins, one-on-ones and feedback",
+    "screen": "People › Growth › One-on-ones",
+    "action": "Create",
+    "expected": "The meeting is listed with its date and status",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Scheduled meeting",
+        "x": 426,
+        "y": 356,
+        "w": 1692,
+        "h": 103
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-15-give-feedback",
+    "file": "screenshots/manager/40-team-15-give-feedback.png",
+    "captured_at": "2026-11-30T23:36:09.761Z",
+    "url": "/admin/feedback-entries",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2
+    ],
+    "workflow": "Goals, check-ins, one-on-ones and feedback",
+    "screen": "Feedback › Give feedback (wizard)",
+    "action": "Choose the person, type and visibility, an optional goal or competency, and write the message",
+    "expected": "Submit on the Review step records continuous feedback",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Type",
+        "x": 684,
+        "y": 416,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Visibility",
+        "x": 66,
+        "y": 548,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "4",
+        "label": "Next",
+        "x": 1180,
+        "y": 692,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [
+      "3:Message"
+    ],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-16-feedback-given",
+    "file": "screenshots/manager/40-team-16-feedback-given.png",
+    "captured_at": "2026-11-30T23:36:16.296Z",
+    "url": "/admin/feedback-entries",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2
+    ],
+    "workflow": "Goals, check-ins, one-on-ones and feedback",
+    "screen": "People › Growth › Feedback",
+    "action": "Submit",
+    "expected": "Confirmation; the feedback is listed",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Confirmation",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 93
+      },
+      {
+        "n": "2",
+        "label": "Feedback entry",
+        "x": 426,
+        "y": 364,
+        "w": 1692,
+        "h": 133
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-17-team-learning",
+    "file": "screenshots/manager/40-team-17-team-learning.png",
+    "captured_at": "2026-11-30T23:36:20.273Z",
+    "url": "/admin/team-learning",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2
+    ],
+    "workflow": "Team learning and career",
+    "screen": "People › My team › Team learning",
+    "action": "Open Team learning",
+    "expected": "Team learning status, requests awaiting your decision, skill gaps, development plans; Assign learning",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Assign learning",
+        "x": 1878,
+        "y": 224,
+        "w": 240,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Status",
+        "x": 462,
+        "y": 350,
+        "w": 1620,
+        "h": 36
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-18-team-career",
+    "file": "screenshots/manager/40-team-18-team-career.png",
+    "captured_at": "2026-11-30T23:36:23.842Z",
+    "url": "/admin/team-career",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2
+    ],
+    "workflow": "Team learning and career",
+    "screen": "People › My team › Team career",
+    "action": "Open Team career",
+    "expected": "What each team member has chosen to share about career aspirations and development",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Team career",
+        "x": 462,
+        "y": 248,
+        "w": 1620,
+        "h": 36
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-19-team-hr-requests",
+    "file": "screenshots/manager/40-team-19-team-hr-requests.png",
+    "captured_at": "2026-11-30T23:36:27.752Z",
+    "url": "/admin/team-requests",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2
+    ],
+    "workflow": "Team HR requests",
+    "screen": "My work › Team HR requests",
+    "action": "Open Team HR requests",
+    "expected": "Status of direct reports’ HR requests; confidential and sensitive cases are never shown",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Team HR requests",
+        "x": 426,
+        "y": 150,
+        "w": 505,
+        "h": 63
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-21-notifications",
+    "file": "screenshots/manager/40-team-21-notifications.png",
+    "captured_at": "2026-11-30T23:36:41.029Z",
+    "url": "/admin/notifications",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2
+    ],
+    "workflow": "Notifications and follow-up",
+    "screen": "My work › Notifications (manager)",
+    "action": "Open Notifications",
+    "expected": "Approvals and team notifications, grouped",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Approvals group",
+        "x": 1596,
+        "y": 335,
+        "w": 379,
+        "h": 44
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "manager/40-team-22-people-analytics",
+    "file": "screenshots/manager/40-team-22-people-analytics.png",
+    "captured_at": "2026-11-30T23:36:45.053Z",
+    "url": "/admin/people-analytics",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      12
+    ],
+    "workflow": "Team insights",
+    "screen": "Insights › People analytics (manager scope)",
+    "action": "Open Insights › People analytics",
+    "expected": "Attendance and leave figures for the people in the manager’s scope only",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Attendance",
+        "x": 450,
+        "y": 377,
+        "w": 508,
+        "h": 36
+      },
+      {
+        "n": "2",
+        "label": "Leave",
+        "x": 1018,
+        "y": 377,
+        "w": 508,
+        "h": 36
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  }
+]

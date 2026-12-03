@@ -35,7 +35,7 @@ use UnitEnum;
  * Compliance reports: pick a company and a period (month, quarter, half-year or year, financial or calendar basis) and
  * see every register, challan working, statement and return working sheet that falls due — central and state-wise —
  * for each establishment, state and legal entity. Download any one, or generate them all at once as a ZIP (built in
- * the background with your access, downloadable by you only). Obligations PeopleOS does not produce are listed as a
+ * the background with your access, downloadable by you only). Obligations HumIQ does not produce are listed as a
  * checklist, and the full India catalogue can be downloaded for review.
  */
 class ComplianceReportsPage extends Page implements HasSchemas
@@ -216,7 +216,7 @@ class ComplianceReportsPage extends Page implements HasSchemas
             $run = PayrollRun::query()->where('company_id', $company->getKey())
                 ->whereHas('period', fn ($q) => $q->where('year', $month->start->year)->where('month', $month->start->month))->orderByDesc('id')->first();
 
-            return ['month' => $month->start->format('M Y'), 'status' => $run === null ? 'No payroll run' : (string) config("peopleos.payroll.run_statuses.{$run->status}", $run->status), 'ok' => in_array($run?->status, ['finalized', 'paid'], true)];
+            return ['month' => $month->start->format('M Y'), 'status' => $run === null ? 'No payroll run' : (string) config("humiq.payroll.run_statuses.{$run->status}", $run->status), 'ok' => in_array($run?->status, ['finalized', 'paid'], true)];
         }, $this->period()->months());
     }
 
@@ -259,7 +259,7 @@ class ComplianceReportsPage extends Page implements HasSchemas
             Action::make('generateAll')->label('Generate all (ZIP)')->icon(Heroicon::OutlinedArchiveBoxArrowDown)
                 ->visible(fn () => $this->canGenerate())
                 ->modalHeading(fn () => 'Generate every report for '.$this->period()->label())
-                ->modalDescription(fn () => count(array_filter($this->plan, fn ($i) => $i['applicable'])).' report(s) fall due for the establishments, states and legal entities selected. PeopleOS builds them in the background as you (your access applies), with an index and a checklist of what is kept outside PeopleOS. Only you can download the ZIP.')
+                ->modalDescription(fn () => count(array_filter($this->plan, fn ($i) => $i['applicable'])).' report(s) fall due for the establishments, states and legal entities selected. HumIQ builds them in the background as you (your access applies), with an index and a checklist of what is kept outside HumIQ. Only you can download the ZIP.')
                 ->schema([
                     Toggle::make('unmasked')->label('Include UAN, ESI IP numbers, PAN, Aadhaar and bank accounts in full')
                         ->helperText('Recorded in the audit trail. Without it, identifiers show their last four characters.')

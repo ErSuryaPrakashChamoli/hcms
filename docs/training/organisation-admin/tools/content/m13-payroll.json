@@ -286,7 +286,7 @@
         "permission": "payroll.manage",
         "depends": "Pay modes in use (Admin › Setup › Payroll). By default only Bank transfer is switched on.",
         "limits": null,
-        "source": "app/Filament/Resources/EmployeePaymentModes/EmployeePaymentModeResource.php; Pages/ListEmployeePaymentModes.php; config/peopleos_setup.php"
+        "source": "app/Filament/Resources/EmployeePaymentModes/EmployeePaymentModeResource.php; Pages/ListEmployeePaymentModes.php; config/humiq_setup.php"
       },
       "people/bank-file-layouts": {
         "purpose": "Define a bank's own salary file format as a versioned layout: delimited or fixed width, columns in order, header and footer lines. Paying accounts name a layout by its code.",
@@ -464,7 +464,7 @@
         "source": "app/Filament/Resources/BankAccountRules/BankAccountRuleResource.php"
       },
       "people/export-layouts": {
-        "purpose": "See the statutory file layouts PeopleOS uses for returns such as the EPF ECR, ESI contributions, PT, LWF and TDS working schedules, with their version and verification status.",
+        "purpose": "See the statutory file layouts HumIQ uses for returns such as the EPF ECR, ESI contributions, PT, LWF and TDS working schedules, with their version and verification status.",
         "when": "When you want to know which layout a statutory file follows and whether it is verified.",
         "elements": [
           [
@@ -490,9 +490,9 @@
         ],
         "fields": [],
         "after": null,
-        "permission": "payroll.view or compliance.view. Layouts are maintained and verified by PeopleOS; you can view them.",
+        "permission": "payroll.view or compliance.view. Layouts are maintained and verified by HumIQ; you can view them.",
         "depends": null,
-        "limits": "In the example organisation all five layouts are Draft (not yet verified by PeopleOS). Two are working schedules, not the official form or utility file. Ask PeopleOS support about verification.",
+        "limits": "In the example organisation all five layouts are Draft (not yet verified by HumIQ). Two are working schedules, not the official form or utility file. Ask HumIQ support about verification.",
         "source": "app/Filament/Resources/ExportLayouts/ExportLayoutResource.php; q.php statutory_export_layouts"
       },
       "people/adjustments": {
@@ -1107,8 +1107,8 @@
         "source": "app/Filament/Resources/Payslips/PayslipResource.php; Pages/ViewPayslip.php; app/Domain/Payroll/Services/Payslips.php; app/Filament/Pages/MyPayslips.php"
       },
       "people/parallel-payroll": {
-        "purpose": "Compare a closed PeopleOS run with the figures from your previous payroll system or a portal, line by line, explain every difference and sign off the reconciliation.",
-        "when": "During go-live, while you run your old payroll and PeopleOS side by side.",
+        "purpose": "Compare a closed HumIQ run with the figures from your previous payroll system or a portal, line by line, explain every difference and sign off the reconciliation.",
+        "when": "During go-live, while you run your old payroll and HumIQ side by side.",
         "elements": [
           [
             "Import reference values",
@@ -1124,11 +1124,11 @@
           ],
           [
             "Compare",
-            "Lays PeopleOS values beside the reference values."
+            "Lays HumIQ values beside the reference values."
           ],
           [
             "Compared values",
-            "Each line with PeopleOS, Reference, Difference, Status; Review records why and the resolution."
+            "Each line with HumIQ, Reference, Difference, Status; Review records why and the resolution."
           ],
           [
             "Reconcile",
@@ -1450,7 +1450,7 @@
       {
         "sub": "13.5",
         "title": "Close payroll and publish payslips",
-        "before": "The run is Approved. Statutory rules used are verified by PeopleOS.",
+        "before": "The run is Approved. Statutory rules used are verified by HumIQ.",
         "steps": [
           [
             "Close",
@@ -1484,7 +1484,7 @@
           ],
           [
             "Upload at the bank",
-            "Upload the file in your bank's portal and authorise it there. PeopleOS does not send money."
+            "Upload the file in your bank's portal and authorise it there. HumIQ does not send money."
           ],
           [
             "Journal voucher",
@@ -1598,7 +1598,7 @@
           ],
           [
             "Note",
-            "Example figures. Rule rates come from rule versions maintained by PeopleOS; not legal advice."
+            "Example figures. Rule rates come from rule versions maintained by HumIQ; not legal advice."
           ]
         ],
         "source": "PayrollCalculator.php; StatutoryEngine.php; q.php payroll_entry_lines for payroll_entry_id 3"
@@ -1746,7 +1746,7 @@
       {
         "sub": "13.4",
         "title": "Run totals reconcile (real run)",
-        "intro": "The run's totals are the sum of its five entries; PeopleOS checks this on every calculation and again before closing.",
+        "intro": "The run's totals are the sum of its five entries; HumIQ checks this on every calculation and again before closing.",
         "lines": [
           [
             "",
@@ -1858,7 +1858,7 @@
           ],
           [
             "Not legal advice",
-            "The TDS rule version is maintained by PeopleOS; in the example it is not yet verified."
+            "The TDS rule version is maintained by HumIQ; in the example it is not yet verified."
           ]
         ],
         "source": "app/Domain/Compliance/Services/TaxComputer.php monthlyTds(); q.php payroll_entries id 3 inputs.tax"
@@ -2108,14 +2108,14 @@
         "title": "Statutory rules not yet verified",
         "level": "blocked",
         "headline": "In the example organisation, every employee in the November run has blocking exceptions you cannot clear yourself.",
-        "body": "PeopleOS maintains the statutory rule versions (EPF, ESI, PT, LWF, TDS) and verifies each against its official source. Until a rule is verified, or while a regulatory change is open, pay using it is blocked.",
+        "body": "HumIQ maintains the statutory rule versions (EPF, ESI, PT, LWF, TDS) and verifies each against its official source. Until a rule is verified, or while a regulatory change is open, pay using it is blocked.",
         "points": [
           "The run can be calculated and reviewed, but not validated, approved or closed.",
           "Messages read '… is review, not verified against an official source' or '… is affected by a regulatory change'.",
           "You can view the rules in People › Pay › Compliance rules (Parameters, Verification history).",
           "A statutory override changes an amount but does not clear this block."
         ],
-        "todo": "Ask PeopleOS support when the rules your establishments use will be verified. Meanwhile review the figures and keep inputs ready."
+        "todo": "Ask HumIQ support when the rules your establishments use will be verified. Meanwhile review the figures and keep inputs ready."
       },
       {
         "sub": "13.4",
@@ -2135,7 +2135,7 @@
         "title": "Two people for every month",
         "level": "important",
         "headline": "The person who started the run cannot approve it.",
-        "body": "PeopleOS separates preparing and approving payroll. If you started the month yourself, a colleague with payroll.approve must approve it.",
+        "body": "HumIQ separates preparing and approving payroll. If you started the month yourself, a colleague with payroll.approve must approve it.",
         "points": [
           "Set up a second user with the Payroll Admin role before your first live month.",
           "Adjustments and encashment batches can also need a second person."
@@ -2144,10 +2144,10 @@
       },
       {
         "sub": "13.5",
-        "title": "PeopleOS does not transfer money",
+        "title": "HumIQ does not transfer money",
         "level": "warning",
-        "headline": "PeopleOS produces the bank file; your bank moves the money.",
-        "body": "Download the bank file, upload it in your bank's portal and authorise the payment there. Then mark the month paid in PeopleOS.",
+        "headline": "HumIQ produces the bank file; your bank moves the money.",
+        "body": "Download the bank file, upload it in your bank's portal and authorise the payment there. Then mark the month paid in HumIQ.",
         "points": [
           "Left out of the file: held salaries, cash and cheque payees, employees with net pay of zero or less.",
           "Each download is audited with the number of transfers and the total."
@@ -2175,7 +2175,7 @@
         "points": [
           "Employees see nothing until you publish, unless Setup › Payroll publishes at close."
         ],
-        "todo": "Tell employees where to find their payslip in PeopleOS."
+        "todo": "Tell employees where to find their payslip in HumIQ."
       }
     ],
     "troubleshooting": [
@@ -2193,8 +2193,8 @@
       ],
       [
         "Issues show unverified_statutory_rule or statutory_change_pending",
-        "A statutory rule version is not verified by PeopleOS, or a regulatory change is open.",
-        "Nothing to fix in your data. Ask PeopleOS support; review figures meanwhile.",
+        "A statutory rule version is not verified by HumIQ, or a regulatory change is open.",
+        "Nothing to fix in your data. Ask HumIQ support; review figures meanwhile.",
         ""
       ],
       [
@@ -2206,7 +2206,7 @@
       [
         "Statutory rules are not verified for production finalization …",
         "Close payroll checks every rule version the run used.",
-        "Ask PeopleOS support about verification.",
+        "Ask HumIQ support about verification.",
         ""
       ],
       [
@@ -2315,9 +2315,9 @@
     "summary": [
       "Run every month through People › Pay › Run payroll: attendance, checks, calculate, approve, close, publish, pay.",
       "Payroll reads approved salaries, processed attendance, leave and approved inputs; fix inputs at their source, then recalculate.",
-      "Blocking exceptions stop validation; statutory rule verification is maintained by PeopleOS.",
+      "Blocking exceptions stop validation; statutory rule verification is maintained by HumIQ.",
       "Preparer and approver must be different people.",
-      "PeopleOS produces the bank file and JV; your bank moves the money.",
+      "HumIQ produces the bank file and JV; your bank moves the money.",
       "Closed payroll is never edited: reopen the latest month before payment, or use an arrear or recovery."
     ],
     "captures_needed": [

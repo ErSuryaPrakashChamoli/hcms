@@ -18,7 +18,7 @@ it('refuses a file without an extension, with an extension off the allow-list, o
 })->with(['no-extension', 'payload.php', 'page.html', 'drawing.svg', 'archive.zip', 'letter.pdf.exe', 'trailing-dot.']);
 
 it('refuses an empty file and one over the size limit', function () {
-    config(['peopleos.documents.max_kb' => 1]);
+    config(['humiq.documents.max_kb' => 1]);
 
     expect(fn () => FileSafety::assertAllowed('a.pdf', 0, 'application/pdf'))->toThrow(RuntimeException::class, 'empty')
         ->and(fn () => FileSafety::assertAllowed('a.pdf', 1025, 'application/pdf'))->toThrow(RuntimeException::class, 'too large')

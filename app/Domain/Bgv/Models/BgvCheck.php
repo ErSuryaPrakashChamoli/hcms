@@ -29,7 +29,7 @@ class BgvCheck extends Model
 
     public function auditLabel(): string
     {
-        return config("peopleos.bgv.check_types.{$this->type}", $this->type).' check';
+        return config("humiq.bgv.check_types.{$this->type}", $this->type).' check';
     }
 
     public function case(): BelongsTo

@@ -88,7 +88,7 @@
                         <li>{{ $cost['type'] }}: {{ number_format($cost['total'], 2) }} {{ $cost['currency'] }}</li>
                     @endforeach
                 @else
-                    <li class="text-gray-500">Costs need learning.costs.</li>
+                    <li class="text-gray-500">Costs need {{ \App\Domain\Identity\Support\PermissionName::phrase('learning.costs') }}.</li>
                 @endif
             </ul>
         </x-filament::section>

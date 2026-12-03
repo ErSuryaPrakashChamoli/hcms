@@ -1,6 +1,6 @@
 # SaaS.13 — Owner action pack
 
-Date: 10 October 2026. **For:** the owner of Markedge PeopleOS.
+Date: 10 October 2026. **For:** the owner of Markedge HumIQ.
 
 The decision IDs are those of `SaaS-12-Owner-Decision-Register.md`; nothing here renumbers them. Each section says:
 - exactly what to do;
@@ -15,7 +15,7 @@ No step here has been done for you, except where marked **done in SaaS.13**.
 - The value is still readable in the public branch `feature/sep_28_phase_1` (tip `9bf682f`), in
   `database/seeders/DatabaseSeeder.php` and `docs/architecture/phase-1-foundation.md`, and in the history of that branch
   and of `feature/oct_1_phase_1`.
-- On this machine it is accepted by **no** PeopleOS account (19 databases), **no** MySQL account and **no** `.env` value.
+- On this machine it is accepted by **no** HumIQ account (19 databases), **no** MySQL account and **no** `.env` value.
 - Engineering cannot check external systems. There is no authorised access to GitHub, e-mail, hosting or other
   applications. Their data was not read.
 
@@ -30,7 +30,7 @@ system:
 
 Systems to consider:
 - the GitHub account `ErSuryaPrakashChamoli` (personal access tokens, SSH keys, OAuth apps, sessions);
-- the e-mail accounts used with PeopleOS and GitHub;
+- the e-mail accounts used with HumIQ and GitHub;
 - hosting and cloud accounts;
 - domain registrar and DNS;
 - databases you run elsewhere;
@@ -78,10 +78,10 @@ reports the result.
 
 **Production (when it exists):**
 1. Create each operator account and send the invitation.
-2. The operator signs in **immediately**. PeopleOS sends them to authenticator set-up before anything else.
+2. The operator signs in **immediately**. HumIQ sends them to authenticator set-up before anything else.
 3. They scan the code with an authenticator app, enter a code, and store the recovery codes in a password manager
    (never e-mail, chat or documents).
-4. Run `php artisan peopleos:readiness`. "Every platform operator has MFA enrolled" must show PASS.
+4. Run `php artisan humiq:readiness`. "Every platform operator has MFA enrolled" must show PASS.
 
 **Showcase (local):** the operator's password was rotated to an unknown random value in SaaS.9. To use the account:
 1. Open `http://127.0.0.1:8090/admin/password-reset/request`.
@@ -111,7 +111,7 @@ were engineering planning assumptions and **are not approved**.
 ## 5. Gratuity (O-12 and O-5) — assessment and what a decision triggers
 
 **Current capability:**
-- PeopleOS **does not calculate gratuity**.
+- HumIQ **does not calculate gratuity**.
 - A gratuity rule is stored (Payment of Gratuity Act 1972, as amended 2018; parameters `rate`, `ceiling` and
   `minimum_years`, all **unverified**), but no code uses it.
 - The exit final settlement computes:
@@ -127,7 +127,7 @@ were engineering planning assumptions and **are not approved**.
 **It must not be described as implemented or compliant.**
 
 **Decision needed from you** (with the statutory specialist): is gratuity calculation required for the launch scope?
-- **If not required for launch:** record that. Customers must be told that gratuity is outside PeopleOS's
+- **If not required for launch:** record that. Customers must be told that gratuity is outside HumIQ's
   calculations; any manual settlement line is the customer's own figure.
 - **If required:** engineering follows this sequence, and nothing is built before step 4:
   1. Discovery: done above; no partial implementation exists.
@@ -175,7 +175,7 @@ Costs must come from the provider's current pricing at decision time. None is es
 
 ## 7. Done in SaaS.13 (no further action needed from you)
 
-- The development `.env` was world-readable (664). It is now 600: only `administrator` runs PeopleOS on this machine,
+- The development `.env` was world-readable (664). It is now 600: only `administrator` runs HumIQ on this machine,
   and the group has no other members. The application was verified afterwards (8090 serves the login page). The file
   was never committed.
 - **Exposure assessment:** while it was world-readable, any other account on this machine (`root`, the `postgres`

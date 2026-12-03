@@ -33,7 +33,7 @@ final class PlatformOperationsOverview
     {
         $tenants = Tenant::query()->orderBy('name')->get();
         $since = now()->subDays(7);
-        $lease = now()->subMinutes((int) config('peopleos.notifications.sending_lease_minutes', 15));
+        $lease = now()->subMinutes((int) config('humiq.notifications.sending_lease_minutes', 15));
 
         [$deferred, $failed, $stuck, $webhooks, $dead, $invitees] = $this->tenants->bypass(fn () => [
             $this->grouped(TenantDeferredJob::query()),
@@ -93,7 +93,7 @@ final class PlatformOperationsOverview
     private function invitedAdministrators()
     {
         return User::query()->whereNotNull('tenant_id')->where('status', UserStatus::Invited->value)
-            ->whereHas('roles', fn ($q) => $q->whereIn('slug', (array) config('peopleos.identity.first_administrator_roles', ['tenant-super-admin'])));
+            ->whereHas('roles', fn ($q) => $q->whereIn('slug', (array) config('humiq.identity.first_administrator_roles', ['tenant-super-admin'])));
     }
 
     /** @return Collection<int|string, int> tenant id => count */

@@ -15,7 +15,7 @@ use Illuminate\Console\Command;
  */
 class SeedDocumentTypes extends Command
 {
-    protected $signature = 'peopleos:documents:seed-types {--tenant= : One organisation, by slug or id}';
+    protected $signature = 'humiq:documents:seed-types {--tenant= : One organisation, by slug or id}';
 
     protected $description = 'Add the default document types an organisation does not have yet';
 

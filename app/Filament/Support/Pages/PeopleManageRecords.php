@@ -7,7 +7,7 @@ use App\Filament\Support\Pages\Concerns\InteractsWithModuleContext;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Schemas\Schema;
 
-/** UX.15 closure: a PeopleOS list whose records are created and changed in a side drawer. */
+/** UX.15 closure: a HumIQ list whose records are created and changed in a side drawer. */
 abstract class PeopleManageRecords extends ManageRecords
 {
     use InteractsWithModuleContext;

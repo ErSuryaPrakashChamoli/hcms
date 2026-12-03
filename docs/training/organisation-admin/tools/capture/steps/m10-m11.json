@@ -7,7 +7,7 @@
    { "snap": { "id": "01-attendance-calendar", "screen": "Attendance calendar: one employee's month", "path": "People › Time & leave › Attendance calendar", "full": true } } ] },
  { "flow": "m10-process-dates", "module": "M10", "steps": [ { "goto": "/admin/attendance-records" }, { "click": "Process dates", "after": 1200 },
    { "snap": { "id": "01-process-dates", "screen": "Process dates", "path": "People › Time & leave › Attendance records › Process dates" } } ] },
- { "flow": "m10-regularise", "module": "M10", "steps": [ { "goto": "/admin/attendance-records" }, { "clickRow": { "row": "Incomplete", "action": "Regularise" } },
+ { "flow": "m10-regularise", "module": "M10", "steps": [ { "goto": "/admin/attendance-records" }, { "click": "Incomplete", "after": 1500 }, { "clickRow": { "row": "Incomplete", "action": "Regularise" } },
    { "snap": { "id": "01-regularise", "screen": "Regularise an attendance day", "path": "People › Time & leave › Attendance records › Regularise" } } ] },
  { "flow": "m10-holidays-tab", "module": "M10", "steps": [ { "goto": "/admin/holiday-calendars/1/edit" }, { "scrollTo": "Holidays" },
    { "snap": { "id": "01-holiday-calendar-holidays", "screen": "Holiday calendar: its holidays", "path": "People › Time & leave › Holiday Calendars › Edit" } } ] },

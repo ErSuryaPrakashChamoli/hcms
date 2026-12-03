@@ -20,7 +20,7 @@ final class CompensationDefaults
     {
         $structure = SalaryStructure::query()->firstOrCreate(['code' => 'STANDARD'], ['name' => 'Standard structure', 'description' => 'Basic 40% of CTC, HRA 50% of basic, conveyance, special allowance balancing to CTC.', 'status' => 'active']);
 
-        // Version 1, in force since 2000-01-01 ("before PeopleOS"), like the versions the Phase 11
+        // Version 1, in force since 2000-01-01 ("before HumIQ"), like the versions the Phase 11
         // migration gave existing structures. Written directly: tenant provisioning has no approver.
         if ($structure->versions()->doesntExist()) {
             $version = SalaryStructureVersion::query()->create(['salary_structure_id' => $structure->id, 'version' => 1, 'status' => 'draft', 'effective_from' => '2000-01-01', 'currency' => app(CurrencyRates::class)->baseCurrency(), 'pay_frequency' => 'monthly', 'change_note' => 'Standard structure provisioned with the tenant.']);

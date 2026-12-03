@@ -6,6 +6,7 @@ use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Exit\Models\ExitCase;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Services\PermissionRegistry;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Learning\Models\Course;
 use App\Domain\Learning\Models\LearningEnrolment;
 use App\Domain\Organisation\Models\Designation;
@@ -42,7 +43,7 @@ beforeEach(function () {
 });
 
 it('designates critical positions by people, with immutable assessments and factual incumbents', function () {
-    expect(fn () => $this->positions->designate($this->head, null, 'Head of Operations', $this->assessment, 12, $this->manager->user))->toThrow(RuntimeException::class, 'succession.manage');
+    expect(fn () => $this->positions->designate($this->head, null, 'Head of Operations', $this->assessment, 12, $this->manager->user))->toThrow(RuntimeException::class, PermissionName::of('succession.manage'));
     $position = $this->positions->designate($this->head, null, 'Head of Operations', $this->assessment, 12, $this->hr->user);
 
     expect($position->currentAssessment->criticality)->toBe('critical')
@@ -96,7 +97,7 @@ it('adds successors by people with reasons, refuses the incumbent and never tell
 
     expect(fn () => $this->plans->addSuccessor($plan, $this->incumbent, null, null, null, $this->hr->user))->toThrow(RuntimeException::class, 'incumbent')
         ->and(fn () => $this->plans->addSuccessor($plan, $this->hr, null, null, null, $this->hr->user))->toThrow(RuntimeException::class, 'never yourself')
-        ->and(fn () => $this->plans->addSuccessor($plan, $this->candidate, null, null, null, $this->manager->user))->toThrow(RuntimeException::class, 'succession.manage');
+        ->and(fn () => $this->plans->addSuccessor($plan, $this->candidate, null, null, null, $this->manager->user))->toThrow(RuntimeException::class, PermissionName::of('succession.manage'));
 
     $successor = $this->plans->addSuccessor($plan, $this->candidate, 'Runs the largest plant', 'Finance exposure', 'Discussed with the CEO', $this->hr->user);
     expect(fn () => $this->plans->addSuccessor($plan, $this->candidate, null, null, null, $this->hr->user))->toThrow(RuntimeException::class, 'already a successor')
@@ -126,7 +127,7 @@ it('records readiness as an immutable, effective-dated label that a new assessme
     $readiness = app(Readiness::class);
     $position = $this->positions->designate($this->head, null, 'Head of Operations', $this->assessment, 12, $this->hr->user);
 
-    expect(fn () => $readiness->assess($this->candidate, $position->id, null, 'ready_now', 'x', null, $this->manager->user))->toThrow(RuntimeException::class, 'succession.assess')
+    expect(fn () => $readiness->assess($this->candidate, $position->id, null, 'ready_now', 'x', null, $this->manager->user))->toThrow(RuntimeException::class, PermissionName::of('succession.assess'))
         ->and(fn () => $readiness->assess($this->hr, $position->id, null, 'ready_now', 'x', null, $this->hr->user))->toThrow(RuntimeException::class, 'never about yourself')
         ->and(fn () => $readiness->assess($this->candidate, $position->id, null, 'born_ready', 'x', null, $this->hr->user))->toThrow(RuntimeException::class, 'Unknown readiness level')
         ->and(fn () => $readiness->assess($this->candidate, null, null, 'ready_now', 'x', null, $this->hr->user))->toThrow(RuntimeException::class, 'critical position or a role');

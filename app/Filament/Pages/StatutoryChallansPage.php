@@ -240,7 +240,7 @@ class StatutoryChallansPage extends Page
 
                 return [
                     'statute' => $statute, 'unit_id' => $unit, 'month' => $month, 'payment_mode' => 'net_banking', 'interest' => 0, 'penalty' => 0,
-                    'nature_of_payment' => (string) config('peopleos.compliance.formats.TDS_FORM_138.section_code'),
+                    'nature_of_payment' => (string) config('humiq.compliance.formats.TDS_FORM_138.section_code'),
                     'employee_ids' => $statute === 'tds' && $unit !== null ? array_keys($this->allocationOptions($statute, $unit, $month)) : [],
                 ];
             })
@@ -274,7 +274,7 @@ class StatutoryChallansPage extends Page
                         ->length(7)->regex('/^\d{7}$/')->helperText('The 7-digit code of the bank branch where the tax was deposited.'),
                     TextInput::make('nature_of_payment')->label('Nature of payment (section)')->visible(fn (Get $get) => $get('statute') === 'tds')->maxLength(16),
                     DatePicker::make('paid_on')->label('Challan date (paid on)')->required()->native(false)->maxDate(now()),
-                    Select::make('payment_mode')->label('Payment mode')->options((array) config('peopleos.compliance.challan_payment_modes', []))->required()->native(false),
+                    Select::make('payment_mode')->label('Payment mode')->options((array) config('humiq.compliance.challan_payment_modes', []))->required()->native(false),
                     TextInput::make('bank_name')->label('Bank (optional)')->maxLength(120),
                     TextInput::make('branch')->label('Branch (optional)')->maxLength(120),
                     TextInput::make('amount')->label('Amount paid (contribution / tax)')->numeric()->minValue(0.01)
@@ -282,8 +282,8 @@ class StatutoryChallansPage extends Page
                         ->helperText(fn (Get $get) => $this->amountHint((string) $get('statute'), $get('unit_id'), $get('month'))),
                     TextInput::make('interest')->label('Interest paid')->numeric()->minValue(0)->default(0),
                     TextInput::make('penalty')->label('Penalty / damages paid')->numeric()->minValue(0)->default(0),
-                    FileUpload::make('receipt')->label('Receipt (optional)')->disk(config('peopleos.documents.disk', 'local'))->directory('statutory-challans')->visibility('private')
-                        ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('peopleos.documents.max_kb', 10240))->storeFileNamesIn('receipt_name')->columnSpanFull(),
+                    FileUpload::make('receipt')->label('Receipt (optional)')->disk(config('humiq.documents.disk', 'local'))->directory('statutory-challans')->visibility('private')
+                        ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('humiq.documents.max_kb', 10240))->storeFileNamesIn('receipt_name')->columnSpanFull(),
                     Textarea::make('notes')->label('Notes (optional)')->rows(2)->maxLength(2000)->columnSpanFull(),
                 ]),
                 Step::make('Review')->schema([
@@ -332,7 +332,7 @@ class StatutoryChallansPage extends Page
                         ? app(TdsQuarterlyReturns::class)->generate($unit, $this->service()->financialYearOf($month), $this->service()->quarterOf($month), $this->user())
                         : app(self::GENERATORS[$statute])->generate($unit, $month->year, $month->month, $this->user());
                     $this->gridMemo = null;
-                    Notification::make()->success()->title('Return generated')->body($return->label().' is '.config("peopleos.compliance.return_statuses.{$return->status}", $return->status).'. Validate and approve it on its page.')->send();
+                    Notification::make()->success()->title('Return generated')->body($return->label().' is '.config("humiq.compliance.return_statuses.{$return->status}", $return->status).'. Validate and approve it on its page.')->send();
                 } catch (RuntimeException $e) {
                     Notification::make()->danger()->title('Not generated')->body($e->getMessage())->persistent()->send();
                 }
@@ -420,8 +420,8 @@ class StatutoryChallansPage extends Page
             ->icon(Heroicon::OutlinedPaperClip)->color('gray')->size('sm')->link()
             ->visible(fn (array $arguments) => ($c = $this->challan($arguments)) !== null && $c->status === StatutoryChallan::RECORDED && $this->canFile())
             ->schema([
-                FileUpload::make('receipt')->label('Receipt')->required()->disk(config('peopleos.documents.disk', 'local'))->directory('statutory-challans')->visibility('private')
-                    ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('peopleos.documents.max_kb', 10240))->storeFileNamesIn('receipt_name'),
+                FileUpload::make('receipt')->label('Receipt')->required()->disk(config('humiq.documents.disk', 'local'))->directory('statutory-challans')->visibility('private')
+                    ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('humiq.documents.max_kb', 10240))->storeFileNamesIn('receipt_name'),
             ])
             ->action(fn (array $arguments, array $data) => $this->attempt(fn () => $this->service()->attachReceipt($this->challan($arguments) ?? throw new RuntimeException('That challan was not found.'), (string) $data['receipt'], $data['receipt_name'] ?? null, $this->user()), 'Receipt attached'));
     }
@@ -485,7 +485,7 @@ class StatutoryChallansPage extends Page
             return 'No return is generated for this '.($statute === 'tds' ? 'quarter' : 'month').' yet: the challan is recorded on its own and the grid shows it as paid.';
         }
 
-        return 'Pays '.$return->label().' — '.config("peopleos.compliance.return_statuses.{$return->status}", $return->status).'.'
+        return 'Pays '.$return->label().' — '.config("humiq.compliance.return_statuses.{$return->status}", $return->status).'.'
             .((int) $return->approved_by === (int) $this->user()->getKey() ? ' You approved it, so someone else must record its payment.' : '');
     }
 
@@ -495,7 +495,7 @@ class StatutoryChallansPage extends Page
         if (! $return instanceof StatutoryReturn) {
             return 'As on the challan, without interest and penalty.';
         }
-        $keys = (array) config("peopleos.compliance.return_types.{$return->return_type}.filing_totals", []);
+        $keys = (array) config("humiq.compliance.return_types.{$return->return_type}.filing_totals", []);
         $sum = collect($return->totals ?? [])->only($keys)->sum(fn ($v) => (float) $v);
 
         return 'As on the challan, without interest and penalty. Contributions in '.$return->label().': '.number_format($sum, 2).' (charges such as PF admin are paid on top where they apply).';
@@ -518,7 +518,7 @@ class StatutoryChallansPage extends Page
             ->facts([
                 StatutoryChallans::numberLabel($statute) => $get('challan_number') ?: '—',
                 'Paid on' => $get('paid_on') ? CarbonImmutable::parse($get('paid_on'))->format('j M Y') : '—',
-                'Payment mode' => config('peopleos.compliance.challan_payment_modes.'.$get('payment_mode')) ?? '—',
+                'Payment mode' => config('humiq.compliance.challan_payment_modes.'.$get('payment_mode')) ?? '—',
             ])
             ->fact('Amount', number_format($amount, 2), $statute === 'tds' ? 'The TDS of the '.count($employees).' selected '.str('employee')->plural(count($employees)).'.' : null)
             ->fact('Interest', '+ '.number_format((float) $get('interest'), 2))

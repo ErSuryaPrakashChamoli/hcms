@@ -35,7 +35,7 @@ final class PerformanceDistribution
     {
         $mode = (string) $this->settings->get('performance.distribution.check', 'off');
 
-        return array_key_exists($mode, (array) config('peopleos.performance.distribution_checks', [])) ? $mode : 'off';
+        return array_key_exists($mode, (array) config('humiq.performance.distribution_checks', [])) ? $mode : 'off';
     }
 
     /** Percentage points an actual share may differ from its target. */
@@ -207,7 +207,7 @@ final class PerformanceDistribution
     /** HROne parity GO-3: a curve over fewer ratings than this is not shown (performance.analytics_min_group, as analytics). */
     public static function minGroup(): int
     {
-        return max(1, (int) config('peopleos.performance.analytics_min_group', 5));
+        return max(1, (int) config('humiq.performance.analytics_min_group', 5));
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Domain\Employment\Enums\ImportMode;
 use App\Domain\Employment\Imports\EmployeeImport;
 use App\Domain\Employment\Imports\EmployeeImports;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Organisation\Models\Company;
@@ -29,7 +30,7 @@ require_once __DIR__.'/AttendanceTestHelpers.php';
 beforeEach(function () {
     $this->travelTo('2026-10-20 10:00:00'); // 1 October 2026 is a Thursday
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['employee.view', 'employee.import', 'attendance.view', 'attendance.manage']);
@@ -196,7 +197,7 @@ it('downloads the month sheet with everyone employed in it, maps it from the pag
 
     $importer = tenantUser($this->tenant, ['employee.view', 'employee.import']);
     $this->actingAs($importer)->get(AttendanceSheetImportResource::getUrl('index'))->assertForbidden();
-    expect(fn () => stageSheetCsv("Employee code,1\nEMP1,P\n"))->toThrow(RuntimeException::class, 'attendance.manage');
+    expect(fn () => stageSheetCsv("Employee code,1\nEMP1,P\n"))->toThrow(RuntimeException::class, PermissionName::of('attendance.manage'));
 });
 
 it('follows the pay cycle, keeps the dates an upload was made for, and heads repeated days of a long changeover month by date', function () {

@@ -84,7 +84,7 @@ final class ImportActions
                 ->fillForm(fn (EmployeeImport $record) => ['mapping' => collect($record->headers ?? [])->mapWithKeys(fn ($h, $i) => [(string) $i => $record->mapping[$h] ?? null])->all(), 'mode' => ImportMode::of($record)->value]
                     + collect($record->options ?? [])->only(['timezone', 'company_id', 'effective_from', 'month', 'blank_days', 'hike_on'])->all())
                 ->schema(fn (EmployeeImport $record) => [
-                    Section::make('Columns')->description('Choose the PeopleOS field for each column. Fields marked * are required.')->columns(2)
+                    Section::make('Columns')->description('Choose the HumIQ field for each column. Fields marked * are required.')->columns(2)
                         ->schema(collect($record->headers ?? [])->map(fn ($header, $i) => Select::make("mapping.{$i}")->label($header)->options($fieldsFor($record))->searchable()->placeholder('Ignore column'))->values()->all()),
                     ...(($modes = self::modes($record->type)) ? [self::modeField($modes)] : []),
                     Select::make('timezone')->label('Default timezone for timestamps')->options(collect(timezone_identifiers_list())->mapWithKeys(fn ($tz) => [$tz => $tz]))->searchable()->visible($is(PunchImports::TYPE))->placeholder(config('app.timezone')),
@@ -93,7 +93,7 @@ final class ImportActions
                     DatePicker::make('effective_from')->label('Default effective date')->helperText('Used for rows without an Effective from value.')->visible($is(SalaryImports::TYPE)),
                     // Owner, 2026-11-28: the admin decides what a revision's Hike % is on; each row shows its impact after validation.
                     Radio::make('hike_on')->label('A Hike % is on')->inline()->default('ctc')->options(SalaryImports::HIKE_BASES)
-                        ->helperText('For revision rows with a Hike %: the structure works out the new CTC that gives that rise in the CTC, the gross pay or the take-home. Rows with an Annual CTC take that amount. A Hike on column in the file changes it row by row.')
+                        ->helperText('For revision rows with a Hike %: the structure works out the new CTC that gives that rise in the CTC, the gross pay or the estimated regular monthly take-home. Rows with an Annual CTC take that amount. A Hike on column in the file changes it row by row.')
                         ->visible($is(SalaryImports::TYPE)),
                     self::monthField()->visible($is(AttendanceSheetImports::TYPE)),
                     self::blankDaysField()->visible($is(AttendanceSheetImports::TYPE)),
@@ -211,7 +211,7 @@ final class ImportActions
     public static function fileField(): FileUpload
     {
         return FileUpload::make('file')->label('CSV file')->disk(EmployeeImports::disk())->directory(fn () => EmployeeImports::directory())->visibility('private')
-            ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])->maxSize((int) config('peopleos.documents.max_kb', 10240))
+            ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])->maxSize((int) config('humiq.documents.max_kb', 10240))
             ->placeholder(fn () => self::dropLabel())->extraAttributes(['class' => 'pos-di-dropzone'])
             ->storeFileNamesIn('original_name')->required();
     }
@@ -219,7 +219,7 @@ final class ImportActions
     /** The drop zone's text (FilePond's idle label takes HTML). */
     public static function dropLabel(): string
     {
-        $mb = max(1, intdiv((int) config('peopleos.documents.max_kb', 10240), 1024));
+        $mb = max(1, intdiv((int) config('humiq.documents.max_kb', 10240), 1024));
 
         return '<span class="pos-di-drop-icon">'.svg('heroicon-o-arrow-up-tray')->toHtml().'</span>'
             .'<span class="pos-di-drop-main">Drop your CSV file here</span>'
@@ -299,7 +299,7 @@ final class ImportActions
             },
             'next' => match ($status) {
                 'uploaded' => 'Next: Inspect file reads the rows and matches the columns by name.',
-                'inspected' => 'Next: Map columns to confirm the PeopleOS field of each column.',
+                'inspected' => 'Next: Map columns to confirm the HumIQ field of each column.',
                 'mapped' => 'Next: Validate rows checks every row.',
                 'validated' => $import->error_count > 0
                     ? "Next: correct the {$import->error_count} row(s) with errors in your file and upload it again, or approve the import to run the rest."

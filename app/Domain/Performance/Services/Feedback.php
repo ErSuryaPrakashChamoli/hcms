@@ -16,7 +16,7 @@ final class Feedback
 {
     public function give(Employee $about, Employee $author, string $type, string $message, string $visibility = 'manager', ?int $goalId = null, ?int $competencyId = null, ?FeedbackEntry $request = null, bool $anonymous = false): FeedbackEntry
     {
-        if (! array_key_exists($visibility, config('peopleos.performance.feedback_visibility'))) {
+        if (! array_key_exists($visibility, config('humiq.performance.feedback_visibility'))) {
             throw new RuntimeException("Unknown feedback visibility '{$visibility}'.");
         }
         if (trim($message) === '') {

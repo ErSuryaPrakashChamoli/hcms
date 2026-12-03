@@ -25,7 +25,7 @@ date a holiday for this person".
 ## Biometric Integration Hub (§24)
 
 Device → Adapter → Raw punch → Normalisation → Engine. `attendance_devices` name an adapter
-(`config('peopleos.attendance.adapters')`: generic JSON, eSSL-style push; more vendors are new
+(`config('humiq.attendance.adapters')`: generic JSON, eSSL-style push; more vendors are new
 adapter classes). Devices push to `POST /api/v1/attendance/devices/{code}/punches` with an
 `attendance.write` API key; `PunchIngestion` dedupes on device + external id and on same minute +
 direction, records unknown employee codes, and stamps the device's last-seen time. Manual punches
@@ -50,7 +50,7 @@ Locked records (payroll) are never rewritten.
 
 Every processed exception and overtime fires `AttendanceEvent` (`attendance.exception`,
 `attendance.overtime_recorded`), which the notification rules and workflow triggers consume like
-any other event. `peopleos:attendance:process` runs daily at 02:00 for the previous day and
+any other event. `humiq:attendance:process` runs daily at 02:00 for the previous day and
 accepts `--date` / `--to` for ranges.
 
 ## Regularisation (§23)

@@ -19,7 +19,7 @@ use Illuminate\Contracts\Support\Htmlable;
  *
  * Branded sign-in (HROne-style): a split page, the form on the right. A browser that remembers an organisation (someone
  * signed in there before, or opened the organisation's sign-in link) sees that organisation's picture or logo on the
- * left and its logo and name over the form; any other browser sees the PeopleOS page. See SignInBranding.
+ * left and its logo and name over the form; any other browser sees the HumIQ page. See SignInBranding.
  */
 class Login extends BaseLogin
 {
@@ -44,7 +44,7 @@ class Login extends BaseLogin
         return SignInBranding::current();
     }
 
-    /** "Not your organisation?": this browser forgets the organisation and shows the PeopleOS sign-in page. */
+    /** "Not your organisation?": this browser forgets the organisation and shows the HumIQ sign-in page. */
     public function forgetWorkspace(): void
     {
         app(RememberedWorkspace::class)->forget();
@@ -57,7 +57,7 @@ class Login extends BaseLogin
         return 'pos-signin-main';
     }
 
-    /** A branded page shows the organisation's logo over the form instead of the PeopleOS mark. */
+    /** A branded page shows the organisation's logo over the form instead of the HumIQ mark. */
     public function hasLogo(): bool
     {
         return $this->branding() === null;
@@ -69,7 +69,7 @@ class Login extends BaseLogin
             return parent::getHeading();
         }
 
-        return ($brand = $this->branding()) === null ? 'Sign in to PeopleOS' : 'Sign in to '.$brand['name'];
+        return ($brand = $this->branding()) === null ? 'Sign in to HumIQ' : 'Sign in to '.$brand['name'];
     }
 
     public function getSubheading(): string|Htmlable|null

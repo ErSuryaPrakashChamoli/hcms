@@ -77,7 +77,7 @@ it('suppresses analytics groups smaller than the configured minimum', function (
     $small = $this->withHeaders($key)->getJson('/api/v1/performance/analytics?cycle=FY26')->assertOk()->json('data');
     expect($small['min_group'])->toBe(5)->and($small['overall'])->toBe(['employees' => null, 'suppressed' => true]);
 
-    config(['peopleos.performance.analytics_min_group' => 2]);
+    config(['humiq.performance.analytics_min_group' => 2]);
     $open = $this->withHeaders($key)->getJson('/api/v1/performance/analytics?cycle=FY26')->json('data');
     expect($open['overall']['suppressed'])->toBeFalse()
         ->and($open['overall']['employees'])->toBe($cycle->appraisals()->count())

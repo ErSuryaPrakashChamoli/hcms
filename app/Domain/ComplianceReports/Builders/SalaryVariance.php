@@ -78,7 +78,7 @@ final class SalaryVariance extends Builder
 
     private function runLabel(PayrollRun $run): string
     {
-        return "#{$run->id} ".config("peopleos.payroll.run_statuses.{$run->status}", $run->status).(in_array($run->status, ['finalized', 'paid'], true) ? '' : ' — not finalized, figures can still change');
+        return "#{$run->id} ".config("humiq.payroll.run_statuses.{$run->status}", $run->status).(in_array($run->status, ['finalized', 'paid'], true) ? '' : ' — not finalized, figures can still change');
     }
 
     private function componentChanges(?PayrollEntry $a, ?PayrollEntry $b): string

@@ -50,7 +50,7 @@ class TenantsTable
                     ->label('Enter')
                     ->icon('heroicon-o-arrow-right-end-on-rectangle')
                     ->modalHeading(fn (Tenant $record) => "Enter {$record->name}")
-                    ->modalDescription(fn () => 'Support access is recorded in Markedge\'s audit trail and in this tenant\'s own audit trail, and ends on its own after '.(int) config('peopleos.platform.tenant_access_minutes', 60).' minutes.')
+                    ->modalDescription(fn () => 'Support access is recorded in Markedge\'s audit trail and in this tenant\'s own audit trail, and ends on its own after '.(int) config('humiq.platform.tenant_access_minutes', 60).' minutes.')
                     ->schema([
                         Textarea::make('reason')->label('Why do you need access?')->required()->minLength(10)->maxLength(1000),
                         TextInput::make('reference')->label('Ticket or case reference')->maxLength(100),

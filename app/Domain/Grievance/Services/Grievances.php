@@ -133,7 +133,7 @@ final class Grievances
      */
     private function storeEvidence(Grievance $grievance, string $upload, ?string $name): array
     {
-        $disk = Storage::disk(config('peopleos.documents.disk', 'local'));
+        $disk = Storage::disk(config('humiq.documents.disk', 'local'));
         $source = ltrim(str_replace(['\\', '..'], ['/', ''], $upload), '/');
         $directory = "tenants/{$grievance->tenant_id}/grievances/{$grievance->id}";
         if (! (str_starts_with($source, 'grievances/') || str_starts_with($source, $directory.'/')) || ! $disk->exists($source)) {
@@ -216,7 +216,7 @@ final class Grievances
 
     public function setStatus(Grievance $grievance, string $status, ?User $actor = null, ?string $note = null): Grievance
     {
-        if (! array_key_exists($status, config('peopleos.grievance.statuses'))) {
+        if (! array_key_exists($status, config('humiq.grievance.statuses'))) {
             throw new RuntimeException('Unknown status.');
         }
         if (in_array($status, ['resolved', 'closed'], true)) {

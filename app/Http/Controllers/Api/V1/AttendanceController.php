@@ -135,11 +135,11 @@ class AttendanceController extends Controller
     /** Photos sent with a punch (files or base64 data), stored privately; the paths go on the punch. @return list<string> */
     private function storePhotos(Request $request, Employee $employee): array
     {
-        $disk = Storage::disk(config('peopleos.documents.disk', 'local'));
+        $disk = Storage::disk(config('humiq.documents.disk', 'local'));
         $directory = 'attendance-photos/'.$employee->id.'/'.now()->format('Y-m');
         $paths = [];
         foreach ((array) $request->file('photos', []) as $file) {
-            $paths[] = $file->store($directory, ['disk' => config('peopleos.documents.disk', 'local'), 'visibility' => 'private']);
+            $paths[] = $file->store($directory, ['disk' => config('humiq.documents.disk', 'local'), 'visibility' => 'private']);
         }
         foreach ((array) $request->input('photos_base64', []) as $encoded) {
             $binary = base64_decode((string) preg_replace('#^data:image/[a-z]+;base64,#i', '', (string) $encoded), true);
@@ -172,7 +172,7 @@ class AttendanceController extends Controller
         $data = $request->validate([
             'employee_code' => ['required', 'string', 'max:32'],
             'date' => ['required', 'date'],
-            'type' => ['required', Rule::in(array_keys(config('peopleos.attendance.regularisation_types', [])))],
+            'type' => ['required', Rule::in(array_keys(config('humiq.attendance.regularisation_types', [])))],
             'reason' => ['required', 'string', 'max:500'],
             'requested_in' => ['nullable', 'date'], 'requested_out' => ['nullable', 'date', 'after:requested_in'],
         ]);

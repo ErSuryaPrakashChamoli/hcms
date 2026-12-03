@@ -1,9 +1,9 @@
 # Employee Experience & HR Service Delivery (Phase 12)
 
-For: engineers extending PeopleOS employee experience and the HR service desk.
+For: engineers extending HumIQ employee experience and the HR service desk.
 
 **Status:**
-- Phase 12 is implemented and validated (see `docs/PeopleOS-Phase-12-Report.md`), awaiting
+- Phase 12 is implemented and validated (see `docs/HumIQ-Phase-12-Report.md`), awaiting
   architectural review.
 - Production readiness is NOT DECLARED.
 - Statutory status is unchanged: 24 rule versions, 0 verified, 5 open notices.
@@ -25,7 +25,7 @@ Baseline `8448291` (Phase 11 approved).
 | Needs Attention | `Experience\Services\NeedsAttention`: per-person counts. It reads the domain tables directly (counts only): acknowledgements, learning, reviews, tickets, assets, workflow tasks, missing bank / PAN, tax declaration |
 | Notifications | `Notifier::send(users, channels, subject, body, event, source)` (in-app / email / log); `NotificationEngine::fire` runs tenant rules and templates; the Filament database-notification bell is the inbox |
 | Timeline | `Lifecycle\Services\Timeline::record(employee, category, title, occurredOn, description, source, metadata)`; the Timeline tab hides `compensation`, `bank` and `statutory` categories without `employee.sensitive.view` |
-| Documents | `Documents::store()` writes to a private disk (`peopleos.documents.disk`) under `tenants/{tenant}/employees/{employee}/{ulid}`; `downloadUrl()` signs a temporary route; the controller re-authorises (`EmployeeDocumentPolicy::view`) and audits sensitive categories |
+| Documents | `Documents::store()` writes to a private disk (`humiq.documents.disk`) under `tenants/{tenant}/employees/{employee}/{ulid}`; `downloadUrl()` signs a temporary route; the controller re-authorises (`EmployeeDocumentPolicy::view`) and audits sensitive categories |
 
 ## 2. Existing request infrastructure (reused, not duplicated)
 
@@ -65,7 +65,7 @@ Baseline `8448291` (Phase 11 approved).
 | Workflow | Approvals in the existing engine. `ServiceDeskWorkflowBridge` re-checks separation of duties | §8 |
 | SLA | `SlaCalendar` contract with business-hours (holiday calendar, location timezone, service hours) and calendar-hours implementations. `ServiceSlaPolicy` (effective-dated, per-priority targets). `SlaClock` pauses, resumes and restarts the clock | §11 |
 | Assignment | Team (role), agent and owner, in organisation scope. Claim, assign, reassign and unassign run under the lock. Least-loaded auto-assignment | `CaseAssignment` |
-| Escalation and reminders | `peopleos:service-desk:process` (hourly, `withoutOverlapping()->onOneServer()`, tenant-bound job) | `ServiceDeskProcessor`, §12 |
+| Escalation and reminders | `humiq:service-desk:process` (hourly, `withoutOverlapping()->onOneServer()`, tenant-bound job) | `ServiceDeskProcessor`, §12 |
 | Access | One access model for policy, queries, search, comments, attachments, fields and the API | `CaseAccess`, §7 |
 | Knowledge | Draft → Review → Approved → Published → Archived. Immutable versions with a hash. Readers and search see the published version only. Per-version acknowledgement with hash, source and IP, never deleted | `KnowledgeBase`, §15 |
 | Grievances | Organisation scope for grievance managers. No blanket platform-admin access. Checked access grants. Signed, audited attachment route. Locked numbering | `Grievances`, `GrievanceAttachmentController` |
@@ -349,7 +349,7 @@ describe the case.
 
 ## 10. Case lifecycle
 
-| Status | Next statuses (`peopleos.servicedesk.transitions`) |
+| Status | Next statuses (`humiq.servicedesk.transitions`) |
 |---|---|
 | draft | submitted, cancelled |
 | submitted | acknowledged, assigned, in_progress, awaiting_approval, waiting_employee, resolved, cancelled |
@@ -392,7 +392,7 @@ A policy referenced by an approved service version cannot be edited; a change is
 **Calendar.** `SlaCalendar` is the smallest reusable contract (`addMinutes`, `minutesBetween`). It has
 two implementations:
 - **BusinessHoursCalendar** counts only:
-  - configured service days and hours (`peopleos.servicedesk.business_hours` or the policy's);
+  - configured service days and hours (`humiq.servicedesk.business_hours` or the policy's);
   - outside the employee's attendance holidays (`HolidayResolver`): public and company holidays stop
     the clock, optional ones do not, and a half day keeps the first half;
   - in the work location's timezone (`AttendanceTimezone`).
@@ -411,9 +411,9 @@ There is no second holiday calendar.
 
 ## 12. Escalation model
 
-`peopleos:service-desk:process` runs hourly, `withoutOverlapping()->onOneServer()`, per tenant. With
+`humiq:service-desk:process` runs hourly, `withoutOverlapping()->onOneServer()`, per tenant. With
 `--queue` it dispatches `ProcessServiceDesk`, a `TenantAwareJob` with `BindTenantContext` that is unique
-per tenant. The legacy `peopleos:servicedesk:tick` is an alias.
+per tenant. The legacy `humiq:servicedesk:tick` is an alias.
 
 **Each run:**
 - promotes due catalogue versions;
@@ -608,7 +608,7 @@ the Phase 12 report):
 - **Business hours:** come from the employee's holiday calendar and location timezone; per-team service
   calendars are not modelled.
 - **Knowledge audience:** evaluated per article in PHP over the published set (bounded, tenant-bound).
-- **Manager visibility:** reuses `peopleos.performance.manager_relationship_types` (via
+- **Manager visibility:** reuses `humiq.performance.manager_relationship_types` (via
   `PerformanceRelationships`), as Phase 11 does.
 - **Starter catalogue:** the starter SLA policy and draft services are seeded when a tenant is
   provisioned (and by `db:seed`). Tenants that existed before Phase 12 are not backfilled; HR creates

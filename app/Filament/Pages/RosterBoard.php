@@ -11,6 +11,7 @@ use App\Domain\Experience\BulkOperations\AssignShiftOperation;
 use App\Domain\Experience\BulkOperations\RemoveShiftOperation;
 use App\Domain\Experience\Services\BulkOperations;
 use App\Domain\Experience\Services\BulkRuns;
+use App\Domain\Identity\Support\PermissionName;
 use App\Filament\Resources\BulkRuns\BulkRunResource;
 use App\Filament\Resources\ShiftOverrides\ShiftOverrideResource;
 use App\Filament\Support\EmployeeFilters;
@@ -59,7 +60,7 @@ use UnitEnum;
  * (TX-2) edits a day ("Edit day" on a cell: a shift, a weekly off or back to the schedule) and runs "Assign shift" /
  * "Remove rostered days" on the selected employees — a shift for a date range with weekly-off weekdays and automatic shift
  * correction, through ShiftRoster::assignPattern / removePattern, with a result summary that lists each refused employee
- * and why. Selections above `peopleos.bulk.confirm_over` run as a WO-1 bulk run (bulk.run, typed count).
+ * and why. Selections above `humiq.bulk.confirm_over` run as a WO-1 bulk run (bulk.run, typed count).
  */
 class RosterBoard extends RegisterTablePage
 {
@@ -583,7 +584,7 @@ class RosterBoard extends RegisterTablePage
 
         return app(BulkOperations::class)->allows(auth()->user(), $operation)
             ? 'More than '.BulkRuns::confirmOver().' employees: it runs as a bulk run in the background (People → Bulk runs lists each employee).'
-            : 'More than '.BulkRuns::confirmOver().' employees need the bulk run right (bulk.run): select fewer employees.';
+            : 'More than '.BulkRuns::confirmOver().(' employees need the bulk run right ('.PermissionName::phrase('bulk.run').'): select fewer employees.');
     }
 
     private function dateLabel(mixed $date): string

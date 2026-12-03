@@ -47,7 +47,7 @@ class ServiceSlaPolicyResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        $targets = collect(config('peopleos.servicedesk.priorities'))->map(fn (string $label, string $key) => Section::make($label)->columns(3)->compact()->schema([
+        $targets = collect(config('humiq.servicedesk.priorities'))->map(fn (string $label, string $key) => Section::make($label)->columns(3)->compact()->schema([
             TextInput::make("targets.{$key}.first_response_hours")->label('First response (hours)')->numeric()->minValue(0)->required(),
             TextInput::make("targets.{$key}.resolution_hours")->label('Resolution (hours)')->numeric()->minValue(0.25)->required(),
             // HROne setup parity HD-B: "Due days" — converted to service hours (days × the length of a service day).
@@ -74,7 +74,7 @@ class ServiceSlaPolicyResource extends Resource
                 Select::make('escalation_role_id')->label('Escalate to (role)')->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all()),
                 TextInput::make('escalation_repeat_hours')->label('Escalate again every (hours)')->numeric()->minValue(1)->default(24),
                 TextInput::make('max_escalation_level')->label('Highest escalation level')->numeric()->minValue(1)->maxValue(9)->default(3),
-                CheckboxList::make('pause_statuses')->label('SLA paused while (empty = defaults)')->options(collect(config('peopleos.servicedesk.statuses'))->only(['waiting_employee', 'awaiting_approval', 'waiting_hr'])->all())->columnSpanFull(),
+                CheckboxList::make('pause_statuses')->label('SLA paused while (empty = defaults)')->options(collect(config('humiq.servicedesk.statuses'))->only(['waiting_employee', 'awaiting_approval', 'waiting_hr'])->all())->columnSpanFull(),
             ]),
             // HROne setup parity HD-B: the resolver's working days ("will not resolve tickets on" = the unticked days) and hours.
             Section::make('Service days and working hours')->columns(2)->columnSpanFull()
@@ -96,7 +96,7 @@ class ServiceSlaPolicyResource extends Resource
         if ($calendar === 'calendar') {
             return 24.0;
         }
-        $default = (array) config('peopleos.servicedesk.business_hours');
+        $default = (array) config('humiq.servicedesk.business_hours');
         $minutes = fn (string $t) => ((int) substr($t, 0, 2)) * 60 + (int) substr($t, 3, 2);
         $length = $minutes((string) ($end ?: $default['end'])) - $minutes((string) ($start ?: $default['start']));
 
@@ -105,7 +105,7 @@ class ServiceSlaPolicyResource extends Resource
 
     private static function defaultHoursText(): string
     {
-        $default = (array) config('peopleos.servicedesk.business_hours');
+        $default = (array) config('humiq.servicedesk.business_hours');
         $names = [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'];
 
         return implode(', ', array_map(fn ($d) => $names[(int) $d] ?? $d, (array) ($default['days'] ?? []))).' '.($default['start'] ?? '').'–'.($default['end'] ?? '');

@@ -8,8 +8,10 @@ use App\Domain\Configuration\Models\PolicyAssignmentRule;
 use App\Domain\Configuration\Models\PolicyVersion;
 use App\Domain\Configuration\Overrides\ConfigurationOverrides;
 use App\Domain\Employment\Models\Employee;
+use App\Support\Database\RunMemo;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 
 /**
  * Which policy of a type applies to an employee on a date (§26, §43).
@@ -30,8 +32,13 @@ final class PolicyResolver
 
     public function resolve(string $type, Employee $employee, CarbonInterface|string|null $on = null): ?PolicyVersion
     {
+        // No rule of the type, no policy: the employee's rule context is built only when there is a rule to match.
+        $candidates = $this->candidateRules($type, $on);
+        if ($candidates->isEmpty()) {
+            return null;
+        }
         $context = $this->context->build($employee, $on);
-        $rule = $this->matchingRule($type, $context, $on);
+        $rule = $this->firstMatching($candidates, $context, $on);
 
         return $this->withOverrides($rule?->policy?->versionEffectiveOn($on), $context, $on);
     }
@@ -42,7 +49,7 @@ final class PolicyResolver
         $context = $this->context->build($employee, $on);
         $resolved = [];
 
-        foreach (array_keys(config('peopleos.policies.types', [])) as $type) {
+        foreach (array_keys(config('humiq.policies.types', [])) as $type) {
             $resolved[$type] = $this->withOverrides($this->matchingRule($type, $context, $on)?->policy?->versionEffectiveOn($on), $context, $on);
         }
 
@@ -121,13 +128,16 @@ final class PolicyResolver
     /** @return Collection<int, PolicyAssignmentRule> */
     private function candidateRules(string $type, CarbonInterface|string|null $on): Collection
     {
-        return PolicyAssignmentRule::query()
+        // Read once per bulk run and date (RunMemo); every call outside a run reads them afresh.
+        $day = $on === null ? 'today' : Carbon::parse($on)->toDateString();
+
+        return RunMemo::remember("policies.rules:{$type}:{$day}", fn () => PolicyAssignmentRule::query()
             ->with('policy')
             ->where('policy_type', $type)
             ->where('status', 'active')
             ->effectiveOn($on)
             ->whereHas('policy', fn ($q) => $q->where('status', 'active'))
             ->orderBy('priority')->orderBy('id')
-            ->get();
+            ->get());
     }
 }

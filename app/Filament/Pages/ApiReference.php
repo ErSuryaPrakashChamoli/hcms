@@ -12,7 +12,7 @@ use UnitEnum;
 
 /**
  * HROne parity CA-11 ("Explore API"): the integration API's OpenAPI description, read in the app and downloadable as JSON.
- * Built from the route table by OpenApiGenerator (the same description `peopleos:openapi` writes to docs/api/openapi.json),
+ * Built from the route table by OpenApiGenerator (the same description `humiq:openapi` writes to docs/api/openapi.json),
  * so it always matches the running code. Read-only, for holders of api_key.view or api_key.manage.
  */
 class ApiReference extends Page
@@ -100,7 +100,7 @@ class ApiReference extends Page
                     abort_unless(static::canAccess(), 403);
                     $json = json_encode($this->openApi(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
-                    return response()->streamDownload(fn () => print ($json), 'peopleos-openapi.json', ['Content-Type' => 'application/json']);
+                    return response()->streamDownload(fn () => print ($json), 'humiq-openapi.json', ['Content-Type' => 'application/json']);
                 }),
         ];
     }

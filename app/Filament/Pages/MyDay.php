@@ -36,7 +36,7 @@ use RuntimeException;
 use UnitEnum;
 
 /**
- * MY PEOPLEOS · My Day (§52, §53): greeting, check in / out, today's status, balances, latest
+ * MY HUMIQ · My Day (§52, §53): greeting, check in / out, today's status, balances, latest
  * payslip, Needs Attention, and the four quick actions. One screen, one decision, one next action.
  */
 class MyDay extends Page
@@ -90,7 +90,7 @@ class MyDay extends Page
             'punches' => $punches->count(),
             'needs_location' => WebPunch::needsLocation($employee),
             'status' => $record?->status,
-            'status_label' => $record ? config("peopleos.attendance.statuses.{$record->status}", $record->status) : null,
+            'status_label' => $record ? config("humiq.attendance.statuses.{$record->status}", $record->status) : null,
         ];
     }
 
@@ -155,15 +155,15 @@ class MyDay extends Page
                     // HROne parity RQ-2: whose request it is.
                     RequestChrome::header(fn () => $this->employee()),
                     DatePicker::make('date')->native(false)->required()->default(now()->subDay())->maxDate(now()),
-                    Select::make('type')->options(config('peopleos.attendance.regularisation_types'))->required(),
+                    Select::make('type')->options(config('humiq.attendance.regularisation_types'))->required(),
                     TimePicker::make('in')->label('Actual in')->seconds(false),
                     TimePicker::make('out')->label('Actual out')->seconds(false),
                     Textarea::make('reason')->required()->maxLength(255),
                     AttendanceActions::attachmentsField(),
                     // HROne parity RQ-2: who approves it (a read-only preview), who is informed, and the attendance policy.
                     RequestChrome::route('attendance_regularisation', fn () => $this->employee()),
-                    // HROne parity RQ-1: the person's own open requests of the time-office family.
-                    PendingRequestsPanel::make(fn () => $this->employee()),
+                    // HROne parity RQ-1: the person's own open attendance corrections.
+                    PendingRequestsPanel::make(fn () => $this->employee(), ['attendance_regularisation'], 'attendance corrections'),
                 ])
                 ->action(function (array $data) {
                     try {

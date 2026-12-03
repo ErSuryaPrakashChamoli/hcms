@@ -46,7 +46,7 @@ function indiaContext(string $supplierState, string $customerCountry, ?string $c
         new TaxParty(new TaxJurisdiction('IN', $supplierState), TaxRegistration::Registered, $supplierRegistered ? TaxIdType::InGstin : null, $supplierRegistered ? fictionalGstin($supplierCode) : null),
         new TaxParty(new TaxJurisdiction($customerCountry, $customerState), $registration, $registration === TaxRegistration::Registered ? TaxIdType::InGstin : null,
             $registration === TaxRegistration::Registered && $customerCode ? fictionalGstin($customerCode, '2') : null, $type, $special),
-        'peopleos.subscription', $day, Currency::INR);
+        'humiq.subscription', $day, Currency::INR);
 }
 
 it('determines India GST from recorded jurisdictions and prices it only with the verified rule', function () {
@@ -76,7 +76,7 @@ it('refuses rather than guesses: exports, SEZ, unregistered supplier, missing st
     };
     $refused(indiaContext('IN-MH', 'IN', 'IN-KA'), 'TAX_CONFIGURATION_MISSING');        // nothing configured yet: never 0 %
     $rules = app(TaxRules::class);
-    $draft = $rules->draft(TaxRegime::InGst, 'IN', null, 'peopleos.subscription', '2027-04-01', ['inter_state' => [['type' => 'IGST', 'rate' => '7.5']]], 'half_up', ['sac' => '000000'], 'Only inter-state', $this->author);
+    $draft = $rules->draft(TaxRegime::InGst, 'IN', null, 'humiq.subscription', '2027-04-01', ['inter_state' => [['type' => 'IGST', 'rate' => '7.5']]], 'half_up', ['sac' => '000000'], 'Only inter-state', $this->author);
     $refused(indiaContext('IN-MH', 'IN', 'IN-KA'), 'TAX_RULE_UNVERIFIED');              // a draft never applies
     $rules->submit($draft, 'Review please', $this->author);
     $refused(indiaContext('IN-MH', 'IN', 'IN-KA'), 'TAX_RULE_UNVERIFIED');              // nor a rule in review
@@ -90,14 +90,14 @@ it('refuses rather than guesses: exports, SEZ, unregistered supplier, missing st
     $rules->retire($draft, 'Withdrawn after review', $this->verifier);
     $refused(indiaContext('IN-MH', 'IN', 'IN-KA'), 'TAX_CONFIGURATION_MISSING');        // a retired rule stops applying (never an older one)
     // A standard-rated outcome priced with no component is refused, never read as "no tax".
-    $empty = $rules->draft(TaxRegime::InGst, 'IN', null, 'peopleos.subscription', '2027-04-01', ['inter_state' => []], 'half_up', ['sac' => '000000'], 'Empty inter-state outcome', $this->author);
+    $empty = $rules->draft(TaxRegime::InGst, 'IN', null, 'humiq.subscription', '2027-04-01', ['inter_state' => []], 'half_up', ['sac' => '000000'], 'Empty inter-state outcome', $this->author);
     $rules->submit($empty, 'Review please', $this->author);
     $rules->verify($empty, 'TEST-REVIEW-EMPTY', null, $this->verifier);
     $refused(indiaContext('IN-MH', 'IN', 'IN-KA'), 'TAX_CONFIGURATION_MISSING');
     $rules->retire($empty, 'Withdrawn after review', $this->verifier);
 
     $abroad = fn (string $country, ?string $sub) => new TaxContext(new TaxParty(new TaxJurisdiction($country, $sub), TaxRegistration::Registered),
-        new TaxParty(new TaxJurisdiction($country, $sub), TaxRegistration::Unregistered, customerType: CustomerType::Business), 'peopleos.subscription', '2027-04-01', Currency::USD);
+        new TaxParty(new TaxJurisdiction($country, $sub), TaxRegistration::Unregistered, customerType: CustomerType::Business), 'humiq.subscription', '2027-04-01', Currency::USD);
     $refused($abroad('US', 'US-CA'), 'TAX_CONFIGURATION_MISSING');                     // no supplier-side determination outside India
     $refused($abroad('DE', null), 'TAX_CONFIGURATION_MISSING');
     $refused($abroad('JP', null), 'TAX_CONFIGURATION_MISSING');
@@ -105,7 +105,7 @@ it('refuses rather than guesses: exports, SEZ, unregistered supplier, missing st
 
 it('keeps rules honest: maker-checker, immutable once submitted, effective-dated, today or later, regime-checked', function () {
     $rules = app(TaxRules::class);
-    $rule = $rules->draft(TaxRegime::InGst, 'IN', null, 'peopleos.subscription', '2027-05-01', ['inter_state' => [['type' => 'IGST', 'rate' => '7.5']]], 'half_up', ['sac' => '000000'], 'Future rule', $this->author);
+    $rule = $rules->draft(TaxRegime::InGst, 'IN', null, 'humiq.subscription', '2027-05-01', ['inter_state' => [['type' => 'IGST', 'rate' => '7.5']]], 'half_up', ['sac' => '000000'], 'Future rule', $this->author);
     $rules->submit($rule, 'Review please', $this->author);
     expect(fn () => $rules->verify($rule, 'SELF-REVIEW', null, $this->author))->toThrow(RuntimeException::class, 'other than the one who drafted')
         ->and(fn () => $rule->fresh()->forceFill(['outcomes' => ['inter_state' => [['type' => 'IGST', 'rate' => '1']]]])->save())->toThrow(RuntimeException::class, 'never changes')
@@ -116,15 +116,15 @@ it('keeps rules honest: maker-checker, immutable once submitted, effective-dated
         ->and(($this->engine)()->quote(indiaContext('IN-MH', 'IN', 'IN-KA', day: '2027-05-01'))->rule->id)->toBe($rule->id);
 
     foreach ([
-        fn () => $rules->draft(TaxRegime::InGst, 'IN', null, 'peopleos.subscription', '2027-03-31', ['inter_state' => [['type' => 'IGST', 'rate' => '1']]], 'half_up', ['sac' => '1'], 'Back-dated', $this->author),
-        fn () => $rules->draft(TaxRegime::InGst, 'GB', null, 'peopleos.subscription', '2027-04-01', ['x' => [['type' => 'IGST', 'rate' => '1']]], 'half_up', ['sac' => '1'], 'Wrong country', $this->author),
-        fn () => $rules->draft(TaxRegime::EuVat, 'DE', null, 'peopleos.subscription', '2027-04-01', ['standard' => [['type' => 'VAT', 'rate' => '19']]], 'half_up', null, 'No determiner', $this->author),
-        fn () => $rules->draft(TaxRegime::InGst, 'IN', null, 'peopleos.subscription', '2027-04-01', ['inter_state' => [['type' => 'VAT', 'rate' => '1']]], 'half_up', ['sac' => '1'], 'Wrong type', $this->author),
-        fn () => $rules->draft(TaxRegime::InGst, 'IN', null, 'peopleos.subscription', '2027-04-01', ['inter_state' => [['type' => 'IGST', 'rate' => '101']]], 'half_up', ['sac' => '1'], 'Bad rate', $this->author),
-        fn () => $rules->draft(TaxRegime::InGst, 'IN', null, 'peopleos.subscription', '2027-04-01', ['inter_state' => [['type' => 'IGST', 'rate' => '1']]], 'ceiling', ['sac' => '1'], 'Bad rounding', $this->author),
-        fn () => $rules->draft(TaxRegime::InGst, 'IN', null, 'peopleos.subscription', '2027-04-01', ['export' => [['type' => 'IGST', 'rate' => '0']]], 'half_up', ['sac' => '1'], 'Unknown outcome', $this->author),
-        fn () => $rules->draft(TaxRegime::InGst, 'IN', null, 'peopleos.subscription', '2027-04-01', ['inter_state' => [['type' => 'IGST', 'rate' => '1']]], 'half_up', ['sac' => '1'], 'Expires first', $this->author, ['effective_to' => '2027-03-31']),
-        fn () => $rules->draft(TaxRegime::InGst, 'IN', null, 'peopleos.subscription', '2027-04-01', ['inter_state' => ['components' => [['type' => 'IGST', 'rate' => '1']], 'conditions' => ['unknown_condition' => true]]], 'half_up', ['sac' => '1'], 'Unknown condition', $this->author),
+        fn () => $rules->draft(TaxRegime::InGst, 'IN', null, 'humiq.subscription', '2027-03-31', ['inter_state' => [['type' => 'IGST', 'rate' => '1']]], 'half_up', ['sac' => '1'], 'Back-dated', $this->author),
+        fn () => $rules->draft(TaxRegime::InGst, 'GB', null, 'humiq.subscription', '2027-04-01', ['x' => [['type' => 'IGST', 'rate' => '1']]], 'half_up', ['sac' => '1'], 'Wrong country', $this->author),
+        fn () => $rules->draft(TaxRegime::EuVat, 'DE', null, 'humiq.subscription', '2027-04-01', ['standard' => [['type' => 'VAT', 'rate' => '19']]], 'half_up', null, 'No determiner', $this->author),
+        fn () => $rules->draft(TaxRegime::InGst, 'IN', null, 'humiq.subscription', '2027-04-01', ['inter_state' => [['type' => 'VAT', 'rate' => '1']]], 'half_up', ['sac' => '1'], 'Wrong type', $this->author),
+        fn () => $rules->draft(TaxRegime::InGst, 'IN', null, 'humiq.subscription', '2027-04-01', ['inter_state' => [['type' => 'IGST', 'rate' => '101']]], 'half_up', ['sac' => '1'], 'Bad rate', $this->author),
+        fn () => $rules->draft(TaxRegime::InGst, 'IN', null, 'humiq.subscription', '2027-04-01', ['inter_state' => [['type' => 'IGST', 'rate' => '1']]], 'ceiling', ['sac' => '1'], 'Bad rounding', $this->author),
+        fn () => $rules->draft(TaxRegime::InGst, 'IN', null, 'humiq.subscription', '2027-04-01', ['export' => [['type' => 'IGST', 'rate' => '0']]], 'half_up', ['sac' => '1'], 'Unknown outcome', $this->author),
+        fn () => $rules->draft(TaxRegime::InGst, 'IN', null, 'humiq.subscription', '2027-04-01', ['inter_state' => [['type' => 'IGST', 'rate' => '1']]], 'half_up', ['sac' => '1'], 'Expires first', $this->author, ['effective_to' => '2027-03-31']),
+        fn () => $rules->draft(TaxRegime::InGst, 'IN', null, 'humiq.subscription', '2027-04-01', ['inter_state' => ['components' => [['type' => 'IGST', 'rate' => '1']], 'conditions' => ['unknown_condition' => true]]], 'half_up', ['sac' => '1'], 'Unknown condition', $this->author),
     ] as $attempt) {
         expect($attempt)->toThrow(RuntimeException::class);
     }
@@ -173,14 +173,14 @@ it('runs VAT and sales tax through the same engine and generic tax lines, and ne
     $rules = app(TaxRules::class);
     foreach ([[TaxRegime::GbVat, 'GB', null, ['domestic' => [['type' => 'VAT', 'rate' => '20']], 'reverse_charge' => []]],
         [TaxRegime::UsSalesTax, 'US', 'US-TX', ['state' => [['type' => 'STATE', 'rate' => '6.25'], ['type' => 'CITY', 'rate' => '2']]]]] as [$regime, $country, $sub, $outcomes]) {
-        $rule = $rules->draft($regime, $country, $sub, 'peopleos.subscription', '2027-04-01', $outcomes, 'half_up', null, 'Test-only rule', $this->author);
+        $rule = $rules->draft($regime, $country, $sub, 'humiq.subscription', '2027-04-01', $outcomes, 'half_up', null, 'Test-only rule', $this->author);
         $rules->submit($rule, 'Review please', $this->author);
         $rules->verify($rule, 'TEST-ONLY', null, $this->verifier);
     }
     $engine = app(TaxEngine::class);
     $gb = fn (string $country, ?string $taxId) => new TaxContext(new TaxParty(new TaxJurisdiction('GB'), TaxRegistration::Registered, TaxIdType::GbVat, 'GB000000000'),
         new TaxParty(new TaxJurisdiction($country), $taxId ? TaxRegistration::Registered : TaxRegistration::Unregistered, $taxId ? TaxIdType::EuVatId : null, $taxId, CustomerType::Business),
-        'peopleos.subscription', '2027-04-01', Currency::GBP);
+        'humiq.subscription', '2027-04-01', Currency::GBP);
 
     $domestic = $engine->quote($gb('GB', null));
     $vat = $engine->calculate($domestic, Currency::GBP, [1 => Money::parse('1250', 'GBP')]);
@@ -191,7 +191,7 @@ it('runs VAT and sales tax through the same engine and generic tax lines, and ne
         ->toBe([TaxTreatment::ReverseCharge, [], 0]);                                      // explicit treatment, no tax lines
 
     $us = new TaxContext(new TaxParty(new TaxJurisdiction('US', 'US-TX'), TaxRegistration::Registered), new TaxParty(new TaxJurisdiction('US', 'US-TX'), TaxRegistration::Unregistered,
-        customerType: CustomerType::Consumer), 'peopleos.subscription', '2027-04-01', Currency::USD);
+        customerType: CustomerType::Consumer), 'humiq.subscription', '2027-04-01', Currency::USD);
     $sales = $engine->calculate($engine->quote($us), Currency::USD, [1 => Money::parse('99.99', 'USD')]);
     expect(array_keys($sales->totalsByType()))->toBe(['STATE', 'CITY'])->and($sales->total->toDecimal())->toBe('8.25');   // 6.25 → 6.249 + 2 → 2.000 rounded per component
 });

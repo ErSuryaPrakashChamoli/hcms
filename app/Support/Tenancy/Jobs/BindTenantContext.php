@@ -17,7 +17,7 @@ use RuntimeException;
  *
  * Phase 14 hardening:
  * - A TenantAwareJob without a tenant fails; it never runs unscoped.
- * - A job for a suspended tenant is not run, unless it records something that already happened outside PeopleOS
+ * - A job for a suspended tenant is not run, unless it records something that already happened outside HumIQ
  *   (RunsForSuspendedTenants: payment reconciliation only, SaaS.7). SaaS.8: it is deferred (DeferredTenantJobs) and
  *   dispatched again when the tenant is reactivated; it used to be acknowledged and lost.
  * - Per-user organisation scopes cached by AccessScopes are cleared before and after each job, so a

@@ -33,7 +33,7 @@ require_once __DIR__.'/Di4Helpers.php';
 beforeEach(function () {
     $this->travelTo('2026-10-20 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     syncComplianceRules();
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
@@ -118,7 +118,7 @@ it('records 12BAA tax credits for TDS and counts them only when the TDS rule all
         ->and(di4Stage('tax_12baa', $csv)->skip_count)->toBe(2);
 });
 
-it('records months paid before go-live for TDS, replaces a month on an update and refuses a month PeopleOS paid', function () {
+it('records months paid before go-live for TDS, replaces a month on an update and refuses a month HumIQ paid', function () {
     $asha = di4Employee(1200000);
     $before = ($this->tax)($asha)->inputs['tax'];
     $csv = "Employee code,Salary month,Gross earnings,Taxable earnings,Basic + DA,HRA,Income tax deducted,Employee PF deducted,Professional tax deducted,Paid on,Reference\n"
@@ -150,10 +150,10 @@ it('records months paid before go-live for TDS, replaces a month on an update an
         ->and(TaxIncomeEntry::query()->where('employee_id', $asha->id)->where('kind', 'previous_salary')->whereDate('pay_month', '2026-04-01')->pluck('status')->sort()->values()->all())->toBe(['active', 'cancelled'])
         ->and(app(TaxIncomeEntries::class)->totals($asha->id, '2026-27')['outside_taxable'])->toBe(210000.0);
 
-    // A month PeopleOS has finalized is never recorded again.
+    // A month HumIQ has finalized is never recorded again.
     di4Finalize(9, $this->hr, $this->approver);
     $september = di4Stage('previous_salaries', "Employee code,Salary month,Gross earnings\n{$asha->employee_code},2026-09,100000\n");
-    expect(di4Rows($september)[1]->errors[0])->toContain('PeopleOS has already paid September 2026');
+    expect(di4Rows($september)[1]->errors[0])->toContain('HumIQ has already paid September 2026');
 });
 
 it('saves investment items into the declaration with the screen\'s rules, never changing a verified proof', function () {

@@ -388,7 +388,7 @@ class ParityServiceProvider extends ServiceProvider
             // HROne parity WO-11: resignation withdrawals and acceptances (only where the organisation switched them on).
             ExitApprovalSource::class,
             // HROne parity PO-8: HR leave encashment batches waiting for a second person's approval.
-            LeaveEncashmentBatchApprovalSource::class], 'peopleos.approval_sources');
+            LeaveEncashmentBatchApprovalSource::class], 'humiq.approval_sources');
         // HROne parity PO-8: a batch unprocess leaves alone the encashments a payroll run not yet finalized carries.
         $this->app->bind(EncashmentsBeingPaid::class, PendingEncashmentPayments::class);
         $this->app->tag([LeaveEncashmentInput::class, AttendanceArrearInput::class, LoanDisbursementInput::class, LoanRecoveryInput::class, VariablePayInput::class, ReimbursementClaimInput::class, ShiftAllowanceInput::class,
@@ -401,10 +401,10 @@ class ParityServiceProvider extends ServiceProvider
             // HROne parity PO-22: approved statutory bonus and ex gratia, paid once with the chosen payroll month.
             BonusInput::class,
             // HROne parity GO-18 (D-GO3): fundraiser pledges deducted once from salary (none unless the organisation allows it).
-            FundraiserDeductionInput::class], 'peopleos.payroll_inputs');
+            FundraiserDeductionInput::class], 'humiq.payroll_inputs');
         $this->app->tag([LoanSettlementSource::class, ExpenseSettlementSource::class,
             // HROne parity WO-11: notice shortfall on the exit policy's own rule (nothing unless the policy sets one).
-            NoticeRecoverySettlementSource::class], 'peopleos.settlement_sources');
+            NoticeRecoverySettlementSource::class], 'humiq.settlement_sources');
         // HROne parity WO-11: salary still on hold, for the exit case's relieving review (read only).
         $this->app->bind(SalaryHoldReader::class, OpenSalaryHolds::class);
         // HROne setup parity EX-B/EX-C: what employees have claimed, for expense limits — their expense receipts.
@@ -486,7 +486,7 @@ class ParityServiceProvider extends ServiceProvider
             // HROne parity XO-6: Advance recovery desk — recover through payroll / record recovery outside payroll.
             AdvanceRecoveryPayrollOperation::class,
             AdvanceRecoveryRefundOperation::class,
-        ], 'peopleos.bulk_operations');
+        ], 'humiq.bulk_operations');
         // HROne parity WO-13: the e-sign seam — no provider until SV-17, so e-signing is never offered.
         $this->app->bind(LetterSignatureProvider::class, NoSignatureProvider::class);
         // HROne parity RQ-1: the request registry (one adapter per module request; each reads and links, never writes).
@@ -510,7 +510,7 @@ class ParityServiceProvider extends ServiceProvider
             ProfileChangeRequestType::class,
             // HROne parity WO-11: a request to withdraw one's resignation (only while withdrawals need approval).
             ResignationWithdrawalRequestType::class,
-        ], 'peopleos.request_types');
+        ], 'humiq.request_types');
         // HROne parity RQ-2: whom a raised request waits with and what the chrome previews are memoised for one request only.
         $this->app->scoped(RequestApprovers::class);
         $this->app->scoped(RequestPreview::class);
@@ -521,9 +521,9 @@ class ParityServiceProvider extends ServiceProvider
         $this->app->scoped(MySpace::class);
         $items = [];
         foreach (SelfPages::ITEMS as $key => $definition) {
-            $this->app->bind($items[] = 'peopleos.myspace_item.'.$key, fn () => PageItem::fromDefinition($key, $definition));
+            $this->app->bind($items[] = 'humiq.myspace_item.'.$key, fn () => PageItem::fromDefinition($key, $definition));
         }
-        $this->app->tag($items, 'peopleos.myspace_items');
+        $this->app->tag($items, 'humiq.myspace_items');
     }
 
     public function boot(): void

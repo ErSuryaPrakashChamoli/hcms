@@ -28,7 +28,7 @@ class ReadinessAssessment extends Model
     protected static function booted(): void
     {
         static::saving(function (self $r) {
-            if (! array_key_exists($r->readiness_level, config('peopleos.talent.readiness_levels'))) {
+            if (! array_key_exists($r->readiness_level, config('humiq.talent.readiness_levels'))) {
                 throw new \RuntimeException("Unknown readiness level '{$r->readiness_level}'.");
             }
             if (trim((string) $r->reason) === '') {

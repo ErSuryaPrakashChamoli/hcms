@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Phase 13: when an approval workflow is configured (peopleos.engagement.approval_workflows), its
+ * Phase 13: when an approval workflow is configured (humiq.engagement.approval_workflows), its
  * outcome decides the survey version, announcement or campaign under review.
  *
  * Separation of duties is checked again here: an approval completed by the preparer is not accepted.

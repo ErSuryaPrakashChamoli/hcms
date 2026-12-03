@@ -6,6 +6,7 @@ use App\Domain\Employment\Actions\AssignPositionAction;
 use App\Domain\Employment\Models\ReportingRelationship;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Services\ApiKeys;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Location;
@@ -91,7 +92,7 @@ it('keeps costs behind workforce.costs, masks them in the audit trail and leaves
     $plans = app(WorkforcePlans::class);
     $planner = tenantUser($this->tenant, ['workforce.view', 'workforce.plan']);
     $plan = $plans->create(['code' => 'P1', 'name' => 'Plan', 'company_id' => $this->org['company']->id, 'period_type' => 'annual', 'period_start' => '2027-01-01', 'period_end' => '2027-12-31'], $planner);
-    expect(fn () => $plans->addLine($plan->versions()->first(), ['movement_type' => 'new_position', 'headcount' => 1, 'planned_cost' => 999999, 'cost_basis' => 'annual_salary', 'effective_date' => '2027-02-01'], $planner))->toThrow(RuntimeException::class, 'workforce.costs');
+    expect(fn () => $plans->addLine($plan->versions()->first(), ['movement_type' => 'new_position', 'headcount' => 1, 'planned_cost' => 999999, 'cost_basis' => 'annual_salary', 'effective_date' => '2027-02-01'], $planner))->toThrow(RuntimeException::class, PermissionName::of('workforce.costs'));
     $plans->addLine($plan->versions()->first(), ['movement_type' => 'new_position', 'headcount' => 1, 'planned_cost' => 777777, 'cost_basis' => 'annual_salary', 'effective_date' => '2027-02-01'], $this->admin);
     $budget = app(WorkforceBudgets::class)->create(['name' => 'B', 'company_id' => $this->org['company']->id, 'period_start' => '2027-01-01', 'period_end' => '2027-12-31', 'cost_basis' => 'employer_cost', 'amount' => 654321], $this->admin);
 

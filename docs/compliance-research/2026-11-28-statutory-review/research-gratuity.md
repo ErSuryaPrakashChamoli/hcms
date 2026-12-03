@@ -174,7 +174,7 @@ Income-tax Act, 2025 (Act 30 of 2025), in force 1 Apr 2026. Read from the ITD co
 - **Drafting gap.** Sl. 5 still names the **repealed Payment of Gratuity Act, 1972**, and the Finance Act 2026 did not change it. "Code on Social Security" appears nowhere in the amended Act. General Clauses Act s.8 normally reads a reference to a repealed-and-re-enacted provision as a reference to the new one (Code s.53). This is not confirmed by any CBDT clarification found, and it leaves the "wages" basis of the Sl. 5 exemption formally tied to the old Act. Medium confidence; legal or tax review.
 - Applies under both the old and new regimes (secondary).
 
-## 6. Observations for PeopleOS (no code changed)
+## 6. Observations for HumIQ (no code changed)
 
 1. **Ceiling (GRATUITY v2/v3, mapping "NOT CONFIRMED").**
    - Official support now exists: MoLE FAQ 71 and 129 (compilation as on 25.10.2026), plus the DPE OM confirming S.O. 1420(E), saved by s.164(2)(a).

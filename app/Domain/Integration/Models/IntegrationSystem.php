@@ -51,7 +51,7 @@ class IntegrationSystem extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'inbound_secret'];
+        return [...config('humiq.audit.ignored_attributes', []), 'inbound_secret'];
     }
 
     public function apiKey(): BelongsTo

@@ -32,16 +32,16 @@ beforeEach(function () {
 it('schedules the audit verification, the queue pruning and the notification recovery', function () {
     $commands = collect(app(Schedule::class)->events())->map(fn ($e) => $e->command)->implode("\n");
 
-    expect($commands)->toContain('peopleos:audit:verify --scheduled')
-        ->toContain('peopleos:operations:prune')
-        ->toContain('peopleos:notifications:recover');
+    expect($commands)->toContain('humiq:audit:verify --scheduled')
+        ->toContain('humiq:operations:prune')
+        ->toContain('humiq:notifications:recover');
 });
 
 it('records one result per chain and lets the readiness report read them instead of re-hashing', function () {
     expect(readinessAudit()['status'])->toBe(PlatformReadiness::WARN)
         ->and(readinessAudit()['detail'])->toContain('never verified');
 
-    $this->artisan('peopleos:audit:verify --scheduled')->assertSuccessful();
+    $this->artisan('humiq:audit:verify --scheduled')->assertSuccessful();
 
     $runs = AuditVerificationRun::query()->get();
     expect($runs)->toHaveCount(3)
@@ -64,7 +64,7 @@ it('fails readiness when the latest result of any chain is broken', function () 
     actAsTenant(null);
     DB::table('audit_events')->where('id', $event->id)->update(['reason' => 'tampered']);
 
-    $this->artisan('peopleos:audit:verify')->assertFailed();
+    $this->artisan('humiq:audit:verify')->assertFailed();
 
     expect(readinessAudit()['status'])->toBe(PlatformReadiness::FAIL)
         ->and(readinessAudit()['detail'])->toContain($this->tenant->slug)
@@ -72,7 +72,7 @@ it('fails readiness when the latest result of any chain is broken', function () 
 });
 
 it('renders the readiness page from the recorded results', function () {
-    $this->artisan('peopleos:audit:verify')->assertSuccessful();
+    $this->artisan('humiq:audit:verify')->assertSuccessful();
     $this->actingAs(platformAdmin());
 
     $this->get(PlatformReadinessPage::getUrl())->assertOk()->assertSee('events verified across 3 chains');
@@ -85,7 +85,7 @@ it('prunes failed jobs past the operational window and keeps recent ones', funct
         DB::table('failed_jobs')->insert(['uuid' => (string) Str::uuid(), 'connection' => 'database', 'queue' => 'default', 'payload' => '{}', 'exception' => 'x', 'failed_at' => now()->subHours($hours)]);
     }
 
-    $this->artisan('peopleos:operations:prune')->assertSuccessful();
+    $this->artisan('humiq:operations:prune')->assertSuccessful();
 
     expect(DB::table('failed_jobs')->count())->toBe(1);
 });
@@ -98,7 +98,7 @@ it('exports the warehouse feed only for tenants that enabled it', function () {
     app(SettingsRepository::class)->set('warehouse.export_enabled', true, 'Customer asked for the feed');
     actAsTenant(null);
 
-    $this->artisan('peopleos:warehouse:export')->expectsOutputToContain("{$this->other->slug}: feed not enabled, skipped")->assertSuccessful();
+    $this->artisan('humiq:warehouse:export')->expectsOutputToContain("{$this->other->slug}: feed not enabled, skipped")->assertSuccessful();
 
     $day = now()->format('Y-m-d');
     Storage::disk('local')->assertExists("warehouse/{$this->tenant->slug}/{$day}/manifest.json");

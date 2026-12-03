@@ -162,7 +162,7 @@ class DeclareInvestments extends Page implements HasSchemas
             Callout::make('How this works')->info()
                 ->description('Go through the steps one by one. In each step, tick everything that applies to you this financial year and enter the amount; leave a step empty if nothing applies. Save as a draft any time and come back later. Payroll uses your declaration to work out the income tax deducted from your salary every month, and will ask for proofs (receipts, statements) later in the year.'),
             Radio::make('regime')->label('Which tax regime do you choose?')->required()->live()
-                ->options(config('peopleos.compliance.tax_regimes'))->descriptions(self::REGIMES),
+                ->options(config('humiq.compliance.tax_regimes'))->descriptions(self::REGIMES),
             Text::make('Not sure? Fill in the steps anyway: the last step shows how much each section would reduce your taxable income under the old regime, which helps you compare. You can change your choice until payroll verifies your declaration.'),
         ]);
     }
@@ -384,7 +384,7 @@ class DeclareInvestments extends Page implements HasSchemas
         }
 
         return [
-            'regime' => config("peopleos.compliance.tax_regimes.{$regime}", $regime),
+            'regime' => config("humiq.compliance.tax_regimes.{$regime}", $regime),
             'isNew' => $regime === 'new',
             'rows' => $rows,
             'proofs' => $proofs,
@@ -396,7 +396,7 @@ class DeclareInvestments extends Page implements HasSchemas
                 'exemptions_counted' => $this->priorExemptionsCounted()] : null,
             // HROne setup parity (PS-2): a rough tax per regime from the declared amounts, when the organisation shows it.
             'estimate' => app(TaxSettings::class)->showEstimator() && $this->employee() !== null
-                ? collect(app(TaxEstimator::class)->compare($this->employee(), (string) $get('financial_year'), $this->declaredTotals($get)))->map(fn (array $e, string $regime) => ['regime' => config("peopleos.compliance.tax_regimes.{$regime}", $regime), 'tax' => self::inr($e['tax'])])->values()->all()
+                ? collect(app(TaxEstimator::class)->compare($this->employee(), (string) $get('financial_year'), $this->declaredTotals($get)))->map(fn (array $e, string $regime) => ['regime' => config("humiq.compliance.tax_regimes.{$regime}", $regime), 'tax' => self::inr($e['tax'])])->values()->all()
                 : [],
         ];
     }

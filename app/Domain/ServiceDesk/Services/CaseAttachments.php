@@ -25,12 +25,12 @@ final class CaseAttachments
     /** @return array{attachment_path: string, attachment_name: string, attachment_size: int, attachment_mime: ?string, attachment_sha256: string} */
     public function store(Ticket $ticket, UploadedFile|string $file, ?string $name = null): array
     {
-        $disk = Storage::disk(config('peopleos.documents.disk', 'local'));
+        $disk = Storage::disk(config('humiq.documents.disk', 'local'));
         $directory = "tenants/{$ticket->tenant_id}/servicedesk/{$ticket->id}";
         if ($file instanceof UploadedFile) {
             $original = $name ?? $file->getClientOriginalName();
             $this->assertAllowed($original, (int) $file->getSize(), FileSafety::sniffFile((string) $file->getRealPath()) ?? $file->getMimeType());
-            $path = $file->storeAs($directory, Str::ulid().'.'.strtolower($file->getClientOriginalExtension()), config('peopleos.documents.disk', 'local'));
+            $path = $file->storeAs($directory, Str::ulid().'.'.strtolower($file->getClientOriginalExtension()), config('humiq.documents.disk', 'local'));
         } else {
             // A file a Filament upload already placed on the private disk (its temporary upload directory).
             $source = ltrim(str_replace(['\\', '..'], ['/', ''], $file), '/');

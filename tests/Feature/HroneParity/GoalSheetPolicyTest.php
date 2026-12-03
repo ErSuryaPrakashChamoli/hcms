@@ -233,7 +233,7 @@ it('checks a goal sheet policy before it is saved or published, and offers its m
     expect($policyOptions('competencies'))->toHaveKey($one->code)
         ->and(app(SetupCatalogue::class)->optionsFor(['type' => 'multiselect', 'options_from' => 'competencies']))->toHaveKey($two->code)
         ->and(array_column(PolicySettingsSchema::steps('goal_sheet'), 'label'))->toBe(['Goal creation', 'KRA weightage', 'KPI weightage', 'Competencies', 'Goal creation configuration', 'Performance review configuration', 'Performance scorecard configuration', 'Other setting'])
-        ->and(config('peopleos_setup.modules.performance.policy_types'))->toContain('goal_sheet', 'pip');
+        ->and(config('humiq_setup.modules.performance.policy_types'))->toContain('goal_sheet', 'pip');
     Livewire::withQueryParams(['type' => 'goal_sheet'])->test(PolicyWizard::class)->assertOk();
 });
 

@@ -256,7 +256,7 @@ final class RoleSignals
             return [$this->item('payroll_none', null, 'No payroll run is open', 'Start the next pay month in Run payroll.', 'info', $url)];
         }
         $label = $run->period?->label() ?? 'Run #'.$run->id;
-        $status = (string) config("peopleos.payroll.run_statuses.{$run->status}", $run->status);
+        $status = (string) config("humiq.payroll.run_statuses.{$run->status}", $run->status);
         $items = [];
         if ((int) $run->exception_count > 0) {
             $items[] = $this->item('payroll_exceptions', (int) $run->exception_count, ((int) $run->exception_count === 1 ? 'payroll exception' : 'payroll exceptions').' to resolve in '.$label,
@@ -348,7 +348,7 @@ final class RoleSignals
         }
         if ($may(fn () => WebhookEndpointResource::canAccess())) {
             $add('webhooks_failing', $this->safe(fn () => WebhookEndpoint::query()->where('failure_count', '>', 0)->count(), 0),
-                'webhook endpoints are failing', 'Connected systems are missing PeopleOS events.', 'warning', $this->url(fn () => WebhookEndpointResource::getUrl('index')));
+                'webhook endpoints are failing', 'Connected systems are missing HumIQ events.', 'warning', $this->url(fn () => WebhookEndpointResource::getUrl('index')));
         }
         if ($may(fn () => NotificationDeliveryResource::canAccess())) {
             $add('notifications_failed', $this->safe(fn () => NotificationDelivery::query()->where('status', 'failed')->where('created_at', '>=', now()->subDays(7))->count(), 0),

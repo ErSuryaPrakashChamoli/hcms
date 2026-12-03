@@ -34,7 +34,7 @@ final class TalentAnalytics
 
     public function minGroup(): int
     {
-        return max(1, (int) config('peopleos.talent.analytics_min_group', 5));
+        return max(1, (int) config('humiq.talent.analytics_min_group', 5));
     }
 
     /** @return array<string, mixed> */

@@ -90,7 +90,7 @@ it('changes nothing and queues nothing while a tenant has no rules', function ()
     app(AssignPositionAction::class)->handle($this->op1, ['department_id' => $this->finance->id], 'transfer', '2026-11-10', 'Move');
     Queue::assertNotPushed(SyncRoleMemberships::class);
 
-    $this->artisan('peopleos:access:role-rules')->assertSuccessful();
+    $this->artisan('humiq:access:role-rules')->assertSuccessful();
     $after = DB::table('role_user')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all();
     expect(array_slice($after, 0, count($before)))->toBe($before)
         ->and(collect($after)->pluck('source')->unique()->values()->all())->toBe(['manual'])
@@ -120,7 +120,7 @@ it('grants the role to everyone the rule matches, audited with the rule, and tak
     // Leaving, or an account that can no longer sign in, ends the grant (the nightly run catches what no event announced).
     forceLifecycle($this->fin1, LifecycleState::Exited);
     $joiner->user->forceFill(['status' => UserStatus::Suspended])->save();
-    $this->artisan('peopleos:access:role-rules')->assertSuccessful();
+    $this->artisan('humiq:access:role-rules')->assertSuccessful();
     expect(sv7Holders($this->approver))->toBe([$this->op1->user_id => 'rule']);
     $removal = AuditEvent::query()->withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->where('action', AuditAction::RoleChanged->value)
         ->where('entity_id', $this->fin1->user_id)->latest('id')->first();

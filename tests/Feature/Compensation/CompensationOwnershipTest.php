@@ -108,7 +108,7 @@ it('2. refuses every direct write to the canonical table, from Payroll or anywhe
     $row = ($this->rows)()->sole();
     // Its creation was audited with the amounts and the reason masked (§21).
     $created = AuditEvent::query()->where('entity_type', EmployeeSalaryAssignment::class)->where('entity_id', (string) $row->id)->where('action', 'CREATE')->with('fieldChanges')->sole();
-    expect($created->fieldChanges->whereIn('field', ['ctc_annual', 'component_values', 'reason'])->every(fn ($c) => $c->is_sensitive && $c->after === config('peopleos.audit.mask')))->toBeTrue()
+    expect($created->fieldChanges->whereIn('field', ['ctc_annual', 'component_values', 'reason'])->every(fn ($c) => $c->is_sensitive && $c->after === config('humiq.audit.mask')))->toBeTrue()
         ->and($created->fieldChanges->whereIn('field', ['ctc_annual', 'component_values', 'reason']))->toHaveCount(3);
 
     expect(fn () => EmployeeSalaryAssignment::query()->create(['employee_id' => $this->employee->id, 'salary_structure_id' => $this->structure->id, 'ctc_annual' => 1, 'currency' => 'INR', 'change_type' => 'hire', 'effective_from' => '2027-01-01']))->toThrow(RuntimeException::class, 'approved compensation change')

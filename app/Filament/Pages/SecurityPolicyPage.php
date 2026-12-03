@@ -65,7 +65,7 @@ class SecurityPolicyPage extends Page implements HasSchemas
         $settings = app(SettingsRepository::class);
         $data = [];
         foreach (self::KEYS as $key) {
-            $data[str_replace('.', '__', $key)] = $settings->get($key, config("peopleos.settings.{$key}"));
+            $data[str_replace('.', '__', $key)] = $settings->get($key, config("humiq.settings.{$key}"));
         }
         $this->form->fill($data);
     }

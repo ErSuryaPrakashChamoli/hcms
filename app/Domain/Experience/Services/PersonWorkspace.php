@@ -92,7 +92,7 @@ final class PersonWorkspace
         $line = $me ? ReportingRelationship::query()->where('manager_id', $me->id)->where('employee_id', $e->id)->currentlyEffective()->first() : null;
         if ($line !== null) {
             $pending = app(ApprovalCenter::class)->pendingAbout($viewer, (int) $e->id)->count();
-            $facts = [['label' => 'Relationship', 'value' => (string) config("peopleos.people.reporting_types.{$line->type}", ucfirst((string) $line->type))]];
+            $facts = [['label' => 'Relationship', 'value' => (string) config("humiq.people.reporting_types.{$line->type}", ucfirst((string) $line->type))]];
             $facts[] = ['label' => 'Decisions waiting', 'value' => (string) $pending];
             if ($state === LifecycleState::Probation && $e->probation_end_date) {
                 $facts[] = ['label' => 'Probation ends', 'value' => $e->probation_end_date->format('j M Y').($e->probation_end_date->isPast() ? ' (passed)' : '')];
@@ -225,7 +225,7 @@ final class PersonWorkspace
      */
     private function relationships(Employee $e): array
     {
-        $labels = config('peopleos.people.reporting_types', []);
+        $labels = config('humiq.people.reporting_types', []);
         $map = fn (ReportingRelationship $r, string $who) => ($p = $r->{$who}) === null ? null
             : ['id' => $p->id, 'name' => (string) $p->display_name, 'type' => $r->type, 'label' => $labels[$r->type] ?? ucfirst((string) $r->type)];
         $up = ReportingRelationship::query()->withoutGlobalScope(AccessScope::class)->with('manager.person')->where('employee_id', $e->id)->currentlyEffective()

@@ -127,7 +127,7 @@ it('is read-only: the own record is never a write path', function () {
     expect($family->instance()->isReadOnly())->toBeTrue();
 
     // The domain write path refuses whatever the screen shows.
-    expect(fn () => app(ChangeFamilyMemberAction::class)->add($this->me, ['name' => 'Asha Self', 'relation' => array_key_first(config('peopleos.people.family_relations'))], $this->employee))
+    expect(fn () => app(ChangeFamilyMemberAction::class)->add($this->me, ['name' => 'Asha Self', 'relation' => array_key_first(config('humiq.people.family_relations'))], $this->employee))
         ->toThrow(ProfileChangeRefused::class);
 });
 

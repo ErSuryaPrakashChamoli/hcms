@@ -25,7 +25,7 @@ The reviewer should test each claim, not trust it. "Internal evidence" names the
 
 | Area | Claim | Internal evidence | Known gaps |
 |---|---|---|---|
-| Authentication and MFA | Platform MFA is required and refused off in production. Tenant MFA is per tenant policy | `MultiFactorAuthenticationTest`; validator `PEOPLEOS_PLATFORM_MFA_REQUIRED`; readiness MFA check | Operators enrol at next sign-in (F8: readiness gate only); account-owner MFA off by default (D10-8) |
+| Authentication and MFA | Platform MFA is required and refused off in production. Tenant MFA is per tenant policy | `MultiFactorAuthenticationTest`; validator `HUMIQ_PLATFORM_MFA_REQUIRED`; readiness MFA check | Operators enrol at next sign-in (F8: readiness gate only); account-owner MFA off by default (D10-8) |
 | Authorisation and privilege escalation | No one below Tenant Super Admin grants it (E1); blueprint import capped at the importer's permissions (E2); SSO cannot attach Super Admin (E3) | `RoleGrantsTest`; mutants S19–S23, S31 | — |
 | Role changes | Every permission change is audited, including deploy-time introductions; tenants' removals survive deploys | `RoleGrantsTest`, `SystemRoleTopUpTest` | — |
 | Tenant isolation | Fail-closed tenant scope; foreign identifiers refused | `Tenancy/*`, `TenantIsolationHardeningTest`, isolation group (189 tests) | Review the `bypass(` and `DB::table(` uses (Phase 14 review table in the invariants) |

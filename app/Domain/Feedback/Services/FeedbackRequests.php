@@ -219,7 +219,7 @@ final class FeedbackRequests
         if ($request->isRespondent($user)) {
             return true;
         }
-        $permission = config("peopleos.feedback.processes.{$request->process}.read");
+        $permission = config("humiq.feedback.processes.{$request->process}.read");
         if ($permission !== null && $user->hasPermission($permission) && $this->scopes->allows($user, $request)) {
             return true;
         }
@@ -230,7 +230,7 @@ final class FeedbackRequests
     /** HR who read the process may cancel a pending feedback (e.g. the manager has left). */
     public function canManage(User $user, FeedbackRequest $request): bool
     {
-        $permission = config("peopleos.feedback.processes.{$request->process}.read");
+        $permission = config("humiq.feedback.processes.{$request->process}.read");
         $request->loadMissing('employee');
 
         return $permission !== null && $user->hasPermission($permission) && (int) $request->employee?->user_id !== (int) $user->id && $this->scopes->allows($user, $request);
@@ -241,7 +241,7 @@ final class FeedbackRequests
     {
         $roleIds = $user->roles()->pluck('roles.id')->all();
         $me = Employee::query()->withoutGlobalScope(AccessScope::class)->where('user_id', $user->id)->value('id');
-        $readable = collect((array) config('peopleos.feedback.processes'))->filter(fn (array $p) => $user->hasPermission($p['read']))->keys()->all();
+        $readable = collect((array) config('humiq.feedback.processes'))->filter(fn (array $p) => $user->hasPermission($p['read']))->keys()->all();
         $skipLevel = $this->nextLevelEmployeeIds($user);
 
         return FeedbackRequest::query()->withoutGlobalScope(AccessScope::class)->where(function (Builder $q) use ($user, $roleIds, $me, $readable, $skipLevel) {

@@ -53,7 +53,7 @@ final class Surveys
             throw new EngagementRuleViolation('A survey needs a code and a name.');
         }
         $type = $data['survey_type'] ?? 'engagement';
-        if (! array_key_exists($type, config('peopleos.engagement.survey_types'))) {
+        if (! array_key_exists($type, config('humiq.engagement.survey_types'))) {
             throw new EngagementRuleViolation('Unknown survey type.');
         }
 
@@ -61,7 +61,7 @@ final class Surveys
             return DB::transaction(function () use ($data, $type, $actor) {
                 $survey = Survey::query()->create([
                     'code' => $data['code'], 'name' => $data['name'], 'description' => $data['description'] ?? null, 'survey_type' => $type,
-                    'category' => array_key_exists($data['category'] ?? '', config('peopleos.engagement.categories')) ? $data['category'] : 'engagement', 'owner_id' => $actor->id,
+                    'category' => array_key_exists($data['category'] ?? '', config('humiq.engagement.categories')) ? $data['category'] : 'engagement', 'owner_id' => $actor->id,
                 ]);
                 $this->audit->record(AuditAction::SurveyCreated, 'engagement', $survey, [], null, actor: $actor, metadata: ['type' => $type]);
                 $this->createVersion($survey, $this->settings($data + ['anonymity_mode' => 'anonymous']), $actor);
@@ -154,7 +154,7 @@ final class Surveys
 
             return ['audience_criteria' => $criteria, 'prepared_by' => $actor->id, 'scope_user_id' => $actor->id, 'submitted_at' => now(), 'decision_note' => null];
         }, AuditAction::Submitted, 'survey.review_requested', function (SurveyVersion $submitted) use ($actor) {
-            $key = config('peopleos.engagement.approval_workflows.survey');
+            $key = config('humiq.engagement.approval_workflows.survey');
             $workflow = $key ? Workflow::query()->where('key', $key)->where('status', 'active')->first() : null;
             if ($workflow && $workflow->published()->exists()) {
                 $instance = $this->workflows->start($workflow, $submitted, ['survey' => ['code' => $submitted->survey->code, 'version' => $submitted->version]], $actor);
@@ -363,29 +363,29 @@ final class Surveys
     private function settings(array $data): array
     {
         $mode = $data['anonymity_mode'] ?? 'anonymous';
-        if (! array_key_exists($mode, config('peopleos.engagement.anonymity_modes'))) {
+        if (! array_key_exists($mode, config('humiq.engagement.anonymity_modes'))) {
             throw new EngagementRuleViolation('Unknown anonymity mode.');
         }
         $rule = $data['response_rule'] ?? 'once';
-        if (! array_key_exists($rule, config('peopleos.engagement.response_rules'))) {
+        if (! array_key_exists($rule, config('humiq.engagement.response_rules'))) {
             throw new EngagementRuleViolation('Unknown response rule.');
         }
         if ($mode !== 'identified' && $rule !== 'once') {
             throw new EngagementRuleViolation('Anonymous and confidential surveys allow exactly one response per person.');
         }
         $period = $rule === 'per_period' ? ($data['response_period'] ?? null) : null;
-        if ($rule === 'per_period' && ! array_key_exists((string) $period, config('peopleos.engagement.response_periods'))) {
+        if ($rule === 'per_period' && ! array_key_exists((string) $period, config('humiq.engagement.response_periods'))) {
             throw new EngagementRuleViolation('A per-period survey needs a period (week, month or quarter).');
         }
         $dimension = filled($data['breakdown_dimension'] ?? null) ? $data['breakdown_dimension'] : null;
-        if ($dimension !== null && ! array_key_exists($dimension, config('peopleos.engagement.breakdown_dimensions'))) {
+        if ($dimension !== null && ! array_key_exists($dimension, config('humiq.engagement.breakdown_dimensions'))) {
             throw new EngagementRuleViolation('Unknown breakdown dimension.');
         }
         $visibility = array_map('boolval', array_intersect_key(($data['result_visibility'] ?? []) + ['hr' => true, 'managers' => false, 'employees' => false], array_flip(['hr', 'managers', 'employees'])));
         if ($visibility['managers'] && $dimension !== 'manager') {
             throw new EngagementRuleViolation('Managers can see team results only when the breakdown is by line manager.');
         }
-        $defaults = config('peopleos.engagement.reminders');
+        $defaults = config('humiq.engagement.reminders');
         $policy = $data['reminder_policy'] ?? [];
         $reminders = [
             'after_days' => array_values(array_slice(array_unique(array_map('intval', array_filter((array) ($policy['after_days'] ?? $defaults['after_days']), fn ($d) => (int) $d > 0))), 0, 3)),
@@ -415,7 +415,7 @@ final class Surveys
             throw new EngagementRuleViolation('A question needs a short key (letters, digits, underscores).');
         }
         $type = (string) ($data['type'] ?? '');
-        if (! array_key_exists($type, config('peopleos.engagement.question_types'))) {
+        if (! array_key_exists($type, config('humiq.engagement.question_types'))) {
             throw new EngagementRuleViolation('Unknown question type.');
         }
         if (trim((string) ($data['prompt'] ?? '')) === '') {

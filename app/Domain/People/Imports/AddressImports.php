@@ -121,7 +121,7 @@ final class AddressImports extends RowImports
 
     public function format(): array
     {
-        $types = (array) config('peopleos.people.address_types', []);
+        $types = (array) config('humiq.people.address_types', []);
 
         return [
             'columns' => [
@@ -163,7 +163,7 @@ final class AddressImports extends RowImports
         $errors = [];
         $type = self::typeCode($r['type'] ?? null);
         if ($type === null) {
-            $errors[] = isset($r['type']) ? "Address type '{$r['type']}' is not one of: ".implode(', ', (array) config('peopleos.people.address_types', [])).'.' : 'Address type is required.';
+            $errors[] = isset($r['type']) ? "Address type '{$r['type']}' is not one of: ".implode(', ', (array) config('humiq.people.address_types', [])).'.' : 'Address type is required.';
         }
         $data = ['type' => (string) $type];
         foreach (['address_line_1', 'address_line_2', 'city', 'postal_code'] as $field) {
@@ -210,7 +210,7 @@ final class AddressImports extends RowImports
         }
         $v = mb_strtolower(trim(str_replace(' address', '', mb_strtolower($value))));
         $v = ['present' => 'current', 'residential' => 'current', 'communication' => 'correspondence', 'mailing' => 'correspondence', 'native' => 'permanent'][$v] ?? $v;
-        foreach ((array) config('peopleos.people.address_types', []) as $code => $label) {
+        foreach ((array) config('humiq.people.address_types', []) as $code => $label) {
             if ($v === mb_strtolower((string) $code) || $v === mb_strtolower((string) $label)) {
                 return (string) $code;
             }
@@ -221,7 +221,7 @@ final class AddressImports extends RowImports
 
     private static function typeLabel(string $type): string
     {
-        return (string) (config('peopleos.people.address_types')[$type] ?? ucfirst($type));
+        return (string) (config('humiq.people.address_types')[$type] ?? ucfirst($type));
     }
 
     /** An Indian state by name or code as the statutory code (Karnataka → KA); any other state as given. */
@@ -231,7 +231,7 @@ final class AddressImports extends RowImports
         if (mb_strtoupper($country) !== 'IN') {
             return $value;
         }
-        foreach ((array) config('peopleos.compliance.states', []) as $code => $name) {
+        foreach ((array) config('humiq.compliance.states', []) as $code => $name) {
             if (mb_strtoupper($value) === mb_strtoupper((string) $code) || mb_strtolower($value) === mb_strtolower((string) $name)) {
                 return (string) $code;
             }

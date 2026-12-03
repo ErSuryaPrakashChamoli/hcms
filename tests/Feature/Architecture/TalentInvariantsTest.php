@@ -143,8 +143,8 @@ it('keeps confidential talent and succession fields encrypted, hidden and out of
             expect($api)->not->toContain($needle);
         }
     }
-    expect(config('peopleos.enterprise.webhook_events'))->not->toContain('succession.successor.added', 'succession.successor.removed', 'succession.readiness.assessed', 'talent.pool.membership_changed', 'talent.assessment.completed', 'succession.plan.created')
-        ->and(config('peopleos.data_classification.highly_sensitive'))->toHaveKeys([TalentProfile::class, TalentAssessment::class, SuccessionPlan::class, Successor::class]);
+    expect(config('humiq.enterprise.webhook_events'))->not->toContain('succession.successor.added', 'succession.successor.removed', 'succession.readiness.assessed', 'talent.pool.membership_changed', 'talent.assessment.completed', 'succession.plan.created')
+        ->and(config('humiq.data_classification.highly_sensitive'))->toHaveKeys([TalentProfile::class, TalentAssessment::class, SuccessionPlan::class, Successor::class]);
 });
 
 it('never deletes or rewrites career, talent or succession history', function () {

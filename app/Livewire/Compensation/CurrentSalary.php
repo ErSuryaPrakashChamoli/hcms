@@ -196,7 +196,7 @@ class CurrentSalary extends Component implements HasActions, HasSchemas
         $state = $this->employee()->lifecycle_state;
         $state = $state instanceof \BackedEnum ? $state->value : (string) $state;
 
-        return in_array($state, [...(array) config('peopleos.compensation.lifecycle.current', []), ...(array) config('peopleos.compensation.lifecycle.future', [])], true);
+        return in_array($state, [...(array) config('humiq.compensation.lifecycle.current', []), ...(array) config('humiq.compensation.lifecycle.future', [])], true);
     }
 
     public function assignSalaryAction(): Action

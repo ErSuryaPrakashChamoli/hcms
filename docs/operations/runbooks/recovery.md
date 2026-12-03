@@ -19,7 +19,7 @@
 ## A deletion is "In progress" but nothing moves
 - The tick marks it failed once its heartbeat is older than 30 minutes. Then retry.
 - Check that the queue worker runs (`php artisan queue:work`) and that the tick is scheduled (`php artisan schedule:list`
-  shows `peopleos:offboarding:tick`).
+  shows `humiq:offboarding:tick`).
 
 ## An export shows "Failed" or stays "Generating"
 - "Generating" past 30 minutes with no progress: the tick resumes it from its checkpoint, up to 5 attempts.
@@ -36,11 +36,11 @@ backup containing the tenant expired.
 ### After any restore: deletion reconciliation (SaaS.12)
 
 Every completed deletion's signed certificate is also kept in the **deletion register**. The register lives on its own disk
-(`PEOPLEOS_DELETION_REGISTER_DISK`), outside the database, and is backed up and versioned separately. A restored database
+(`HUMIQ_DELETION_REGISTER_DISK`), outside the database, and is backed up and versioned separately. A restored database
 can predate deletions; the register cannot.
 
 1. Before the restored copy serves traffic and before workers and the scheduler start, run
-   `php artisan peopleos:deletions:reconcile --contain`. It exits non-zero while anything needs a person. The offboarding
+   `php artisan humiq:deletions:reconcile --contain`. It exits non-zero while anything needs a person. The offboarding
    tick repeats the containment every 15 minutes once the scheduler runs.
 2. Read each outcome:
 

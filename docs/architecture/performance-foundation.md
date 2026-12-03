@@ -1,6 +1,6 @@
 # Performance Foundation (Phase 7)
 
-For: engineers extending PeopleOS performance, goals and continuous performance.
+For: engineers extending HumIQ performance, goals and continuous performance.
 
 Phase 7 hardens the performance module built earlier (see `phase-10-performance-talent.md`); it does
 not replace it. Code lives in `app/Domain/Performance`.
@@ -40,7 +40,7 @@ DevelopmentNeed (boundary for Learning) · PerformanceReminderLog (one reminder 
 
 `PerformanceRelationships` is the only answer to "whom does this person manage for performance?".
 It reads current reporting relationships whose type is in
-`peopleos.performance.manager_relationship_types` (default `line, functional, dotted, secondary,
+`humiq.performance.manager_relationship_types` (default `line, functional, dotted, secondary,
 hrbp`; mentors, buddies and project leads excluded). `EmployeeOwnedPolicy::isReport`, the goal,
 check-in, PIP, feedback and development-need services, and the Filament resources use it. An
 architecture test forbids `->directReports()` and `where('manager_id', me)` shortcuts in
@@ -105,7 +105,7 @@ performance code.
   `calibration.decision_recorded`, `pip.opened/completed`, `reminder.*`. Webhooks carry only the
   names in `enterprise.webhook_events` and drop `enterprise.webhook_redacted_context`. Calibration
   and PIP events are never webhooks.
-- **Reminders:** `peopleos:performance:reminders` (daily 07:00,
+- **Reminders:** `humiq:performance:reminders` (daily 07:00,
   `withoutOverlapping()->onOneServer()`, `--queue` dispatches the tenant-bound unique
   `SendPerformanceReminders` job). `performance_reminder_logs` makes each run idempotent.
 - **Analytics:** `PerformanceAnalytics::summary()` groups by department and suppresses any group

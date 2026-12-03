@@ -22,6 +22,7 @@ use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Support\CodeWages;
 use App\Domain\Payroll\Support\FormulaVariables;
+use App\Domain\Payroll\Support\RegularTakeHome;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Throwable;
@@ -95,9 +96,10 @@ final class SalaryProposalPreview
      * formula values are worked out once per employee and date on this instance, so a solver trying several amounts
      * reads them once.
      *
+     * @param  bool  $someMonths  also work out what is deducted only in some months (a solver trying amounts needs no such list)
      * @return array{inputs: array<string, mixed>, lines: list<array<string, mixed>>, preview: array<string, mixed>, estimate: array<string, mixed>}
      */
-    public function figures(Employee $employee, CompensationSegment $segment): array
+    public function figures(Employee $employee, CompensationSegment $segment, bool $someMonths = true): array
     {
         $employee->loadMissing(['statutoryDetail', 'person']);
         $on = $segment->from->copy()->startOfDay();
@@ -106,7 +108,7 @@ final class SalaryProposalPreview
         $inputs = $this->inputs($employee, $segment, $context);
         $preview = $this->formulas->preview($lines, $segment->parameters, $inputs);
 
-        return ['inputs' => $inputs, 'lines' => $lines, 'preview' => $preview, 'estimate' => $this->estimate($employee, $segment, $period, $context, $preview)];
+        return ['inputs' => $inputs, 'lines' => $lines, 'preview' => $preview, 'estimate' => $this->estimate($employee, $segment, $period, $context, $preview, $someMonths)];
     }
 
     /**
@@ -238,14 +240,14 @@ final class SalaryProposalPreview
      * @param  array<string, mixed>  $preview
      * @return array<string, mixed>
      */
-    private function estimate(Employee $employee, CompensationSegment $segment, PayrollPeriod $period, StatutoryContext $context, array $preview): array
+    private function estimate(Employee $employee, CompensationSegment $segment, PayrollPeriod $period, StatutoryContext $context, array $preview, bool $someMonths = true): array
     {
         $on = $period->end_date->copy()->startOfDay();
         $gross = (float) ($preview['totals']['gross'] ?? 0);
         $otherDeductions = (float) ($preview['totals']['deductions'] ?? 0);
         $out = ['month' => Carbon::create((int) $period->year, (int) $period->month, 1)->format('M Y'), 'schemes' => [], 'employee' => [], 'employer' => [],
             'employee_total' => 0.0, 'employer_total' => 0.0, 'gross' => $gross, 'other_deductions' => $otherDeductions, 'take_home' => null, 'complete' => false,
-            'provisional' => false, 'note' => null, 'gratuity' => $this->gratuity($preview, $on)];
+            'provisional' => false, 'note' => null, 'gratuity' => $this->gratuity($preview, $on), 'some_months' => []];
 
         if (($preview['errors'] ?? []) !== []) {
             $out['note'] = 'The breakup has errors, so no deductions are estimated.';
@@ -268,6 +270,12 @@ final class SalaryProposalPreview
         $states = ['PT' => $context->ptState, 'LWF' => $context->lwfState];
         $levy = ['PT' => 'professional tax', 'LWF' => 'labour welfare fund'];
         $used = [];
+        // 2026-12-02 (owner): the take-home is the regular one (RegularTakeHome), the same whichever month it is worked out
+        // for. A deduction made only in some months (LWF; professional tax where a state collects it half-yearly) stays out
+        // of it and is listed with its months and amount; one made every month with another amount in one of them
+        // (professional tax in February) counts at its ordinary amount. Payroll deducts each in its own month.
+        $periodic = [];
+        $special = [];
         foreach (self::SCHEMES as $scheme => [$label, $code, $parameter]) {
             $state = $states[$scheme] ?? null;
             $where = $state !== null ? ($this->levies->name($state) ?? $state) : null;
@@ -301,37 +309,34 @@ final class SalaryProposalPreview
             $out['schemes'][$scheme] = ['label' => $label, 'state' => 'estimated', 'rule' => $rule->label(), 'verified' => $verified,
                 'text' => $verified ? 'Estimated from '.$rule->label().' (verified).' : 'Estimated from '.$rule->label().', a draft not yet verified: payroll checks it again before a month is finalised.'];
             $out['provisional'] = $out['provisional'] || ! $verified;
-            $month = (int) $period->month;
             $months = match ($scheme) {
                 'LWF' => array_map('intval', (array) $rule->param('months', [])),
                 'PT' => $rule->param('deduction_months') !== null ? array_map('intval', (array) $rule->param('deduction_months')) : null,
                 default => null,
             };
-            if ($months !== null && ! in_array($month, $months, true)) {
-                $out['schemes'][$scheme]['state'] = 'not_due';
-                $out['schemes'][$scheme]['text'] = 'Deducted only in '.collect($months)->map(fn ($m) => Carbon::create(2000, $m, 1)->format('M'))->implode(', ').' ('.$rule->label().($verified ? '' : ', a draft').').';
+            if ($months !== null && count(array_unique($months)) < 12) {
+                sort($months);
+                $periodic[$scheme] = ['label' => $label, 'months' => array_values(array_unique($months)), 'rule' => $rule->label(), 'verified' => $verified, 'employee' => 0.0, 'employer' => 0.0];
+            } elseif ($scheme === 'PT') {
+                $special = array_values(array_unique(array_map('intval', [...array_keys((array) $rule->param('month_slabs', [])),
+                    ...($rule->param('february_amount') !== null ? [2] : []), ...($rule->param('march_amount') !== null ? [3] : [])])));
             }
         }
 
         if ($used !== []) {
-            // The engine on an in-memory month: the breakup's lines, then the statutory blocks. Nothing is saved.
-            $computation = new PayrollComputation($employee, $period, $segment);
-            $byCode = $segment->components->mapWithKeys(fn (CompensationComponentLine $line) => [$line->component->code => $line->component]);
-            foreach ($preview['rows'] as $row) {
-                $component = $byCode[$row['code']] ?? null;
-                if ($component !== null && $row['monthly'] !== null && (float) $row['monthly'] > 0 && StructureFormulas::calculated($component)) {
-                    $computation->fromComponent($component, (float) $row['monthly']);
-                }
-            }
+            $month = (int) $period->month;
+            $ordinary = collect([$month, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3])->first(fn (int $m) => ! in_array($m, $special, true)) ?? $month;
             try {
-                $this->statutory->apply($computation);
+                $computation = $this->statutoryMonth($employee, $segment, $period, $preview, $month);
+                $ptLines = $ordinary === $month ? $computation->lines : $this->statutoryMonth($employee, $segment, $period, $preview, $ordinary)->lines;
             } catch (Throwable $e) {
                 report($e);
                 $out['note'] = 'The statutory estimate could not be worked out for this breakup.';
 
                 return $out;
             }
-            foreach ($computation->lines as $line) {
+            $lines = [...array_filter($computation->lines, fn (array $l) => $l['code'] !== 'PT'), ...array_filter($ptLines, fn (array $l) => $l['code'] === 'PT')];
+            foreach ($lines as $line) {
                 $scheme = self::LINES[$line['code']] ?? null;
                 if ($scheme === null || ! isset($used[$scheme]) || (float) $line['amount'] <= 0) {
                     continue;
@@ -342,6 +347,9 @@ final class SalaryProposalPreview
                     continue;
                 }
                 $entry = ['code' => $line['code'], 'name' => $line['name'], 'scheme' => $scheme, 'amount' => round((float) $line['amount'], 2)];
+                if (isset($periodic[$scheme])) {
+                    continue;
+                }
                 if ($line['type'] === 'deduction') {
                     $out['employee'][] = $entry;
                 } elseif ($line['type'] === 'employer_contribution') {
@@ -358,6 +366,32 @@ final class SalaryProposalPreview
                 : collect($computation->lines)->firstWhere('code', 'ESI_EE')['basis']['eligibility_wages'] ?? null;
         }
 
+        foreach ($periodic as $scheme => $p) {
+            // Worked out by the same engine as payroll, in the first month it is deducted.
+            $due = $someMonths ? $this->dueIn($employee, $segment, $period, $preview, $scheme, $p['months'][0], $used[$scheme]) : [];
+            foreach ($due as $line) {
+                $mine = $line['type'] === 'deduction';
+                $p[$mine ? 'employee' : 'employer'] += $line['amount'];
+                $out['some_months'][] = ['scheme' => $scheme, 'code' => $line['code'], 'employer' => ! $mine, 'label' => $p['label'].($mine ? '' : ' (paid by the employer)'),
+                    'months' => $p['months'], 'amount' => $line['amount'], 'instead_of' => null];
+            }
+            $amounts = collect(['from the employee' => $p['employee'], 'by the employer' => $p['employer']])->filter(fn ($a) => $a > 0)
+                ->map(fn ($a, $who) => number_format($a, 0).' '.$who)->implode(' and ');
+            $out['schemes'][$scheme]['state'] = 'periodic';
+            $out['schemes'][$scheme]['text'] = 'Deducted only in '.RegularTakeHome::months($p['months']).($amounts !== '' ? ": {$amounts}" : '')
+                .' ('.$p['rule'].($p['verified'] ? '' : ', a draft').'), so it is not in the monthly figures.';
+        }
+        if ($someMonths && $special !== [] && isset($used['PT'])) {
+            $usual = (float) (collect($out['employee'])->firstWhere('code', 'PT')['amount'] ?? 0.0);
+            foreach ($special as $m) {
+                $amount = (float) (collect($this->dueIn($employee, $segment, $period, $preview, 'PT', $m, $used['PT']))->firstWhere('code', 'PT')['amount'] ?? 0.0);
+                if (abs($amount - $usual) >= 0.005) {
+                    $row = ['scheme' => 'PT', 'code' => 'PT', 'employer' => false, 'label' => $out['schemes']['PT']['label'], 'months' => [$m], 'amount' => $amount, 'instead_of' => $usual];
+                    $out['some_months'][] = $row;
+                    $out['schemes']['PT']['text'] .= ' '.RegularTakeHome::sentence($row).'; the monthly figures use the ordinary amount.';
+                }
+            }
+        }
         $out['employee_total'] = round(array_sum(array_column($out['employee'], 'amount')), 2);
         $out['employer_total'] = round(array_sum(array_column($out['employer'], 'amount')), 2);
         $out['complete'] = collect($out['schemes'])->every(fn (array $s) => in_array($s['state'], self::SETTLED, true));
@@ -366,8 +400,53 @@ final class SalaryProposalPreview
         return $out;
     }
 
+    /**
+     * The statutory engine on an in-memory month: the breakup's lines, then the statutory blocks as of the estimate's own
+     * date (the same rule versions), for the calendar month given. Nothing is saved.
+     *
+     * @param  array<string, mixed>  $preview
+     */
+    private function statutoryMonth(Employee $employee, CompensationSegment $segment, PayrollPeriod $period, array $preview, int $month): PayrollComputation
+    {
+        if ($month !== (int) $period->month) {
+            $period = $period->replicate();
+            $period->month = $month;
+        }
+        $computation = new PayrollComputation($employee, $period, $segment);
+        $byCode = $segment->components->mapWithKeys(fn (CompensationComponentLine $line) => [$line->component->code => $line->component]);
+        foreach ($preview['rows'] as $row) {
+            $component = $byCode[$row['code']] ?? null;
+            if ($component !== null && $row['monthly'] !== null && (float) $row['monthly'] > 0 && StructureFormulas::calculated($component)) {
+                $computation->fromComponent($component, (float) $row['monthly']);
+            }
+        }
+        $this->statutory->apply($computation);
+
+        return $computation;
+    }
+
+    /**
+     * What one scheme comes to in a month: its lines from the rule version in force.
+     *
+     * @param  array<string, mixed>  $preview
+     * @return list<array{code: string, type: string, amount: float}>
+     */
+    private function dueIn(Employee $employee, CompensationSegment $segment, PayrollPeriod $period, array $preview, string $scheme, int $month, int $ruleId): array
+    {
+        try {
+            $lines = $this->statutoryMonth($employee, $segment, $period, $preview, $month)->lines;
+        } catch (Throwable $e) {
+            report($e);
+
+            return [];
+        }
+
+        return collect($lines)->filter(fn (array $l) => (self::LINES[$l['code']] ?? null) === $scheme && (int) ($l['basis']['rule_id'] ?? 0) === $ruleId && (float) $l['amount'] > 0)
+            ->map(fn (array $l) => ['code' => (string) $l['code'], 'type' => (string) $l['type'], 'amount' => round((float) $l['amount'], 2)])->values()->all();
+    }
+
     /** Scheme states that leave nothing unknown about the month's deductions. */
-    public const SETTLED = ['estimated', 'not_applicable', 'not_due', 'not_levied', 'not_covered'];
+    public const SETTLED = ['estimated', 'not_applicable', 'periodic', 'not_levied', 'not_covered'];
 
     /**
      * The gratuity provision of the breakup (StructureFormulas: 15/26 of a month's wages under the Code, a twelfth of it
@@ -401,7 +480,7 @@ final class SalaryProposalPreview
         }
         $gross = (float) ($preview['totals']['gross'] ?? 0);
         $share = $preview['totals']['wage_share'] ?? null;
-        $guardrail = config('peopleos.payroll.guardrails.wage_share');
+        $guardrail = config('humiq.payroll.guardrails.wage_share');
         $out = [];
         if ($share !== null && is_array($guardrail)) {
             $out[] = (float) $share < (float) $guardrail['min_percent']
@@ -410,7 +489,7 @@ final class SalaryProposalPreview
         }
 
         $byCode = $segment->components->mapWithKeys(fn (CompensationComponentLine $line) => [$line->component->code => $line->component]);
-        $classes = (array) config('peopleos.payroll.guardrails.wage_share.classifications', ['basic', 'da']);
+        $classes = (array) config('humiq.payroll.guardrails.wage_share.classifications', ['basic', 'da']);
         $wages = 0.0;
         foreach ($preview['rows'] as $row) {
             $component = $byCode[$row['code']] ?? null;

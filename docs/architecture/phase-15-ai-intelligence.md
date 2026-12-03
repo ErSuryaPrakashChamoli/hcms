@@ -6,7 +6,7 @@ Blueprint §93–§95, §103, §121 Phase 15. Built 2026-09-28.
 
 `Assistant page → AiGateway (permission-aware) → Assistant → Domain services → Data`. An assistant never touches tables directly and never writes: it calls the same services the UI uses, under the asking user's permissions, and returns an `AiAnswer` (prose, `sources`, suggested `actions` as links, `intent`, `isInference`, compact `facts`). The gateway checks the tenant feature flag and permission, records an `AiInteraction` (question, answer, sources, actions, intent, provider, model, tokens, latency, feedback, inference flag), and audits inference answers.
 
-The **language model is optional** (`ai.llm` feature, off by default): when enabled and a provider is configured, the gateway sends only the system prompt, the question, the deterministic draft and the `facts` (identifiers redacted when `peopleos.ai.redact_identifiers` is on) and uses the model's rephrasing; on any failure it falls back to the deterministic answer. Provider abstraction `AiProvider` with `NullProvider` and `AnthropicProvider` (Messages API via HTTP; `PEOPLEOS_AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `PEOPLEOS_AI_MODEL`).
+The **language model is optional** (`ai.llm` feature, off by default): when enabled and a provider is configured, the gateway sends only the system prompt, the question, the deterministic draft and the `facts` (identifiers redacted when `humiq.ai.redact_identifiers` is on) and uses the model's rephrasing; on any failure it falls back to the deterministic answer. Provider abstraction `AiProvider` with `NullProvider` and `AnthropicProvider` (Messages API via HTTP; `HUMIQ_AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `HUMIQ_AI_MODEL`).
 
 ## Assistants (§94)
 
@@ -19,11 +19,11 @@ The **language model is optional** (`ai.llm` feature, off by default): when enab
 | `payroll_auditor` | `ai.payroll_auditor` | Findings from `PayrollAnomalyDetector` on the latest calculated run. |
 | `workforce` | `ai.workforce` | Summary, 12‑month trend, critical skills, attrition as an aggregate rate, cost (needs payroll / compensation analytics), capacity (exits in progress). Phase 14: no ranking of individuals. |
 
-**`PayrollAnomalyDetector`** — duplicate primary bank accounts across employees, blocking exceptions, zero / negative net, deductions above a share of gross, high LOP, missing bank or PAN, net-pay change vs the previous finalized run, TDS jumps, employees newly appearing, salary revisions above a threshold in the period (with the recorded reason), exited employees still in the run. Thresholds in `peopleos.ai.payroll_audit`. Read-only.
+**`PayrollAnomalyDetector`** — duplicate primary bank accounts across employees, blocking exceptions, zero / negative net, deductions above a share of gross, high LOP, missing bank or PAN, net-pay change vs the previous finalized run, TDS jumps, employees newly appearing, salary revisions above a threshold in the period (with the recorded reason), exited employees still in the run. Thresholds in `humiq.ai.payroll_audit`. Read-only.
 
-**`AttritionRisk`** — retired in Phase 14 (ADR-0016). PeopleOS does not score, rank or predict individuals (flight risk, promotion, termination). The service, its config (`peopleos.ai.attrition_risk`) and the Workforce Intelligence risk table were removed; `AiTest` and `AiAssistiveControlsTest` assert their absence.
+**`AttritionRisk`** — retired in Phase 14 (ADR-0016). HumIQ does not score, rank or predict individuals (flight risk, promotion, termination). The service, its config (`humiq.ai.attrition_risk`) and the Workforce Intelligence risk table were removed; `AiTest` and `AiAssistiveControlsTest` assert their absence.
 
-**`ConfigurationSearch`** — §103 "What do you want to configure?": keyword map over admin pages (`peopleos.ai.config_search`).
+**`ConfigurationSearch`** — §103 "What do you want to configure?": keyword map over admin pages (`humiq.ai.config_search`).
 
 ## Admin UI
 
@@ -46,7 +46,7 @@ The **language model is optional** (`ai.llm` feature, off by default): when enab
 
 ## Conventions
 
-- Add an assistant by implementing `Assistant`, registering it in `AiGateway::ASSISTANTS` and `peopleos.ai.assistants` (label, permission, feature).
+- Add an assistant by implementing `Assistant`, registering it in `AiGateway::ASSISTANTS` and `humiq.ai.assistants` (label, permission, feature).
 - Intent matching is keyword-based (`Intents::detect`); prefer adding keywords over adding assistants.
 - Tests: `tests/Feature/Ai/AiTest.php` (gating, logging, each assistant, anomaly detector, no-scoring assertions, config search, provider fake + fallback), `tests/Feature/Admin/AiPagesRenderTest.php`.
 
@@ -59,11 +59,11 @@ The **language model is optional** (`ai.llm` feature, off by default): when enab
 
 ## Phase 14 assistive controls (ADR-0016)
 
-- **Data boundary** (`AiDataPolicy`): facts, the question and the deterministic draft are classified *allowed / restricted / prohibited* by key (snake-case segments) and value pattern (`peopleos.ai.data_policy`). Prohibited (passwords, API keys, tokens, secrets, private keys, signatures) never leave PeopleOS and are stripped from the AI log. Restricted (bank / statutory identifiers, amounts, ratings, grievance, health, personal contact) leave only when the tenant setting `ai.external_data_policy` is `restricted`. `none` keeps every answer deterministic; unknown values fail closed to `none`.
+- **Data boundary** (`AiDataPolicy`): facts, the question and the deterministic draft are classified *allowed / restricted / prohibited* by key (snake-case segments) and value pattern (`humiq.ai.data_policy`). Prohibited (passwords, API keys, tokens, secrets, private keys, signatures) never leave HumIQ and are stripped from the AI log. Restricted (bank / statutory identifiers, amounts, ratings, grievance, health, personal contact) leave only when the tenant setting `ai.external_data_policy` is `restricted`. `none` keeps every answer deterministic; unknown values fail closed to `none`.
 - **Audit**: every external call records `AI_EXTERNAL_REQUEST` with assistant, intent, provider, policy and removed / redacted counts, never content.
 - **Marking**: `ai_interactions.ai_generated` and an "AI-generated" badge on model-phrased text; `data_policy` records what the boundary did.
 - **Proposals**: assistant actions are internal links only (`kind=open_screen`, `requires_confirmation=true`); external, protocol-relative and script URLs are dropped. The user confirms on the domain screen, where the existing action runs with its own authorization, workflow and audit. There is no execute path.
-- **Rate limit**: per user, `peopleos.ai.rate_limit_per_minute` (default 20).
+- **Rate limit**: per user, `humiq.ai.rate_limit_per_minute` (default 20).
 - **Log access**: `AiInteractionPolicy` — `ai.admin` reads all; everyone reads their own; `audit.view` alone no longer opens the log.
 - **HR Copilot**: each topic requires its domain permission; record summaries come from the Employee 360; change summaries from Change Intelligence (counts only).
 - **Invariant 19**: `AiAssistiveControlsTest` scans `app/Domain/Ai` — no domain actions imported, no writes except the interaction log.

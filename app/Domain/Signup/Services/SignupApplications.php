@@ -36,7 +36,7 @@ use SensitiveParameter;
  *   saying so; one with an open application gets a fresh link to it; a new one gets a new application. Only refusals
  *   that do not depend on the address (switch off, plan or country not offered, terms not configured, a malformed
  *   field, too many attempts from one network) are visible on the page.
- * - Links: 64 random characters, SHA-256 stored, single use, expiring (peopleos.signup.link_hours); a new link replaces
+ * - Links: 64 random characters, SHA-256 stored, single use, expiring (humiq.signup.link_hours); a new link replaces
  *   the previous one. Confirming is a POST from the page, never the GET of the link (mail scanners open links).
  * - Every state change goes through SignupTransitions and is audited (SignupAudit); applicant steps anonymously.
  */
@@ -80,11 +80,11 @@ final class SignupApplications
         if (filled($input['website'] ?? null)) {
             return; // honeypot: a person never fills it; a bot gets the same answer and nothing is sent
         }
-        if (! $this->hit('signup-start-ip:'.$ip, (int) config('peopleos.signup.limits.start_per_ip', 10), 3600)) {
+        if (! $this->hit('signup-start-ip:'.$ip, (int) config('humiq.signup.limits.start_per_ip', 10), 3600)) {
             throw new SignupRefused('RATE_LIMITED', 'Too many registrations from your network. Try again later.');
         }
         $hash = SignupApplication::hashEmail($email);
-        if (! $this->hit('signup-start-address:'.$hash, (int) config('peopleos.signup.limits.start_per_address', 3), 3600)) {
+        if (! $this->hit('signup-start-address:'.$hash, (int) config('humiq.signup.limits.start_per_address', 3), 3600)) {
             return; // per address: silent, so the limit reveals nothing about the address
         }
 
@@ -112,7 +112,7 @@ final class SignupApplications
                 'country_code' => $country,
                 'plan_code' => strtolower((string) $data['plan']),
                 'token_hash' => hash('sha256', $token),
-                'token_expires_at' => now()->addHours((int) config('peopleos.signup.link_hours', 24)),
+                'token_expires_at' => now()->addHours((int) config('humiq.signup.link_hours', 24)),
                 'token_sent_at' => now(),
                 'tokens_sent' => 1,
             ]);
@@ -146,7 +146,7 @@ final class SignupApplications
             }
             if ($application->status === SignupStatus::EmailPending) {
                 $moved = $this->transitions->move($application, SignupStatus::DetailsPending, ['token_hash' => null, 'token_expires_at' => null, 'email_verified_at' => now(),
-                    'expires_at' => now()->addDays((int) config('peopleos.signup.completion_days', 14))]);
+                    'expires_at' => now()->addDays((int) config('humiq.signup.completion_days', 14))]);
                 $moved && $this->audit->record(AuditAction::SignupEmailVerified, $application, SignupStatus::EmailPending->value, null);
             } else {
                 $application->forceFill(['token_hash' => null, 'token_expires_at' => null])->save();
@@ -194,7 +194,7 @@ final class SignupApplications
             'legal_name' => ['required', 'string', 'min:2', 'max:200'],
             'display_name' => ['required', 'string', 'min:2', 'max:120'],
             'timezone' => ['required', 'string', 'in:'.implode(',', self::timezones($application->country_code))],
-            'intended_employees' => ['required', 'integer', 'min:1', 'max:'.(int) config('peopleos.signup.max_intended_employees', 1_000_000)],
+            'intended_employees' => ['required', 'integer', 'min:1', 'max:'.(int) config('humiq.signup.max_intended_employees', 1_000_000)],
             'terms_version' => ['required', 'string', 'max:32'],
             'privacy_version' => ['required', 'string', 'max:32'],
             'authority' => ['accepted'],
@@ -259,7 +259,7 @@ final class SignupApplications
         if ($application->status !== SignupStatus::ActivationPending || $tenant === null || $user === null || $user->status !== UserStatus::Invited || ! $tenant->isAccessible()) {
             throw new SignupRefused('NOT_AVAILABLE', 'A new activation e-mail cannot be sent for this application.');
         }
-        $seconds = (int) config('peopleos.signup.limits.activation_resend_seconds', 300);
+        $seconds = (int) config('humiq.signup.limits.activation_resend_seconds', 300);
         $recent = app(TenantContext::class)->runAs($tenant, fn () => UserInvitation::query()->where('user_id', $user->id)->where('created_at', '>', now()->subSeconds($seconds))->exists());
         if ($recent) {
             throw new SignupRefused('THROTTLED', 'An activation e-mail was sent a few minutes ago. Check your inbox and spam folder, or try again later.');
@@ -283,7 +283,7 @@ final class SignupApplications
         }
         $token = Str::random(64);
         $changed = SignupApplication::query()->whereKey($open->id)->where('status', $open->status->value)->update([
-            'token_hash' => hash('sha256', $token), 'token_expires_at' => now()->addHours((int) config('peopleos.signup.link_hours', 24)),
+            'token_hash' => hash('sha256', $token), 'token_expires_at' => now()->addHours((int) config('humiq.signup.link_hours', 24)),
             'token_sent_at' => now(), 'tokens_sent' => DB::raw('tokens_sent + 1'), 'updated_at' => now(),
         ]);
         if ($changed !== 1) {

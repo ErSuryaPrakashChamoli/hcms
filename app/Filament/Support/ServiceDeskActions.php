@@ -66,7 +66,7 @@ final class ServiceDeskActions
                 Select::make('ticket_category_id')->label('What is it about?')->required()->options(fn () => self::askableCategories()),
                 TextInput::make('subject')->required()->maxLength(255),
                 Textarea::make('description')->required()->rows(5)->maxLength(4000),
-                Select::make('priority')->options(config('peopleos.servicedesk.priorities'))->default('normal')->required(),
+                Select::make('priority')->options(config('humiq.servicedesk.priorities'))->default('normal')->required(),
                 // HROne parity RQ-2: who handles it, who is informed, and the HR policies.
                 RequestChrome::route('helpdesk', fn (?Get $get) => auth()->user()->can('servicedesk.agent') ? RequestChrome::picked($get?->__invoke('employee_id')) : self::me()),
             ])
@@ -120,8 +120,8 @@ final class ServiceDeskActions
                 }
                 $fields[] = Textarea::make('description')->label('Anything else HR should know')->rows(3)->maxLength(4000);
                 if ($version->attachment_rule !== 'none') {
-                    $fields[] = FileUpload::make('attachment')->label('Attachment')->disk(config('peopleos.documents.disk', 'local'))->directory('servicedesk')
-                        ->maxSize(config('peopleos.documents.max_kb'))->required($version->attachment_rule === 'required');
+                    $fields[] = FileUpload::make('attachment')->label('Attachment')->disk(config('humiq.documents.disk', 'local'))->directory('servicedesk')
+                        ->maxSize(config('humiq.documents.max_kb'))->required($version->attachment_rule === 'required');
                 }
                 $fields[] = TextInput::make('idempotency_key')->hidden()->default((string) Str::ulid());
 
@@ -150,7 +150,7 @@ final class ServiceDeskActions
         $access = fn () => app(CaseAccess::class);
         $works = fn (Ticket $record) => $access()->canWork(auth()->user(), $record);
         $requester = fn (Ticket $record) => $access()->isOwn(auth()->user(), $record) || (int) $record->raised_by === (int) auth()->id();
-        $disk = config('peopleos.documents.disk', 'local');
+        $disk = config('humiq.documents.disk', 'local');
         $version = fn (Ticket $record) => $record->lock_version;
 
         return [
@@ -164,9 +164,9 @@ final class ServiceDeskActions
                 ->visible(fn (Ticket $record) => ! in_array($record->status, ['closed', 'cancelled', 'draft'], true) && $access()->commentWritable(auth()->user(), $record) !== [])
                 ->schema(fn (Ticket $record) => [
                     Textarea::make('body')->label('Message')->required()->rows(4)->maxLength(4000),
-                    FileUpload::make('attachment')->disk($disk)->directory('servicedesk')->maxSize(config('peopleos.documents.max_kb'))->storeFileNamesIn('attachment_name'),
+                    FileUpload::make('attachment')->disk($disk)->directory('servicedesk')->maxSize(config('humiq.documents.max_kb'))->storeFileNamesIn('attachment_name'),
                     Radio::make('visibility')->label('Who sees it')->default('employee')->required()
-                        ->options(collect(config('peopleos.servicedesk.comment_visibilities'))->only($access()->commentWritable(auth()->user(), $record))->all())
+                        ->options(collect(config('humiq.servicedesk.comment_visibilities'))->only($access()->commentWritable(auth()->user(), $record))->all())
                         ->visible(fn () => count($access()->commentWritable(auth()->user(), $record)) > 1),
                 ])
                 ->action(fn (Ticket $record, array $data) => self::run(fn () => app(ServiceDesk::class)->comment($record, auth()->user(), $data['body'], $data['visibility'] ?? 'employee', $data['attachment'] ?? null, $data['attachment_name'] ?? null), 'Reply posted')),
@@ -210,7 +210,7 @@ final class ServiceDeskActions
                 ->schema(fn (Ticket $record) => [
                     Textarea::make('resolution')->required()->rows(4)->maxLength(4000)->helperText(in_array($record->domain_action_status, ['ready', 'awaiting_approval'], true) ? 'Resolving without applying withdraws the requested change.' : null),
                     // HROne setup parity HD-A: the root cause (mandatory when the category makes RCA mandatory).
-                    Select::make('root_cause_code')->label('Root cause')->placeholder('—')->options(config('peopleos.servicedesk.root_causes')),
+                    Select::make('root_cause_code')->label('Root cause')->placeholder('—')->options(config('humiq.servicedesk.root_causes')),
                     Textarea::make('root_cause')->label('Root cause analysis')->rows(3)->maxLength(4000)
                         ->required(fn () => (bool) $record->loaded('category')?->rca_required)
                         ->helperText(fn () => $record->loaded('category')?->rca_required ? 'This category needs the root cause before the request is resolved.' : null),

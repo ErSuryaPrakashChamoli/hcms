@@ -70,7 +70,7 @@ class FundraiserPledge extends Model
     /** The donor's note stays out of the audit trail. */
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'note'];
+        return [...config('humiq.audit.ignored_attributes', []), 'note'];
     }
 
     public function auditModule(): string

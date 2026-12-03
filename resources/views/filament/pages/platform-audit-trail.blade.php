@@ -8,7 +8,7 @@
             <x-filament::badge size="sm" :color="match ($status['state']) { 'PASS' => 'success', 'FAIL' => 'danger', default => 'warning' }">{{ $status['state'] === 'PASS' ? 'INTACT' : ($status['state'] === 'FAIL' ? 'BROKEN' : 'NOT RECENTLY VERIFIED') }}</x-filament::badge>
             {{ $status['verified'] }} of {{ $status['chains'] }} chains verified{{ $status['oldest'] ? ', oldest result '.\Illuminate\Support\Carbon::parse($status['oldest'])->diffForHumans() : '' }}.
             @if ($status['broken'] !== [])<span class="text-danger-600 dark:text-danger-400">Broken: {{ implode(', ', $status['broken']) }}.</span>@endif
-            Verified daily by <code>peopleos:audit:verify</code>.
+            Verified daily by <code>humiq:audit:verify</code>.
         </div>
     </x-filament::section>
 

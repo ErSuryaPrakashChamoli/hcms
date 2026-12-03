@@ -6,8 +6,8 @@
         <x-filament::section>No performance cycle yet. Launch one, then come back to place its employees.</x-filament::section>
     @else
         @php($axes = $grid['axes'])
-        @php($boxes = config('peopleos.performance.nine_box.boxes'))
-        @php($bandNames = config('peopleos.performance.nine_box.bands'))
+        @php($boxes = config('humiq.performance.nine_box.boxes'))
+        @php($bandNames = config('humiq.performance.nine_box.bands'))
         @php($filters = $this->getFilterLabels())
         @php($tint = ['high_high' => 'success', 'high_moderate' => 'success', 'moderate_high' => 'success', 'high_low' => 'warning', 'moderate_moderate' => 'info', 'low_high' => 'info', 'moderate_low' => 'warning', 'low_moderate' => 'warning', 'low_low' => 'danger'])
         @php($range = fn (array $axis, string $band) => \App\Domain\Performance\Services\NineBox::format($axis['bands'][$band]['from']) . ($band === 'high' ? '+' : '–' . \App\Domain\Performance\Services\NineBox::format($axis['bands'][$band]['to'])))

@@ -449,13 +449,13 @@ final class Goals
         if ($idempotencyKey !== null && ($previous = GoalCheckIn::query()->where('goal_id', $goalId)->where('idempotency_key', $idempotencyKey)->first())) {
             return $previous; // a retried request: nothing is recorded twice
         }
-        if (! array_key_exists($source, config('peopleos.performance.goal_sources'))) {
+        if (! array_key_exists($source, config('humiq.performance.goal_sources'))) {
             throw new RuntimeException("Unknown progress source '{$source}'.");
         }
         if ($confidence !== null && ! array_key_exists($confidence, GoalCheckIn::CONFIDENCE)) {
             throw new RuntimeException("Unknown confidence '{$confidence}'.");
         }
-        if ($health !== null && ! array_key_exists($health, (array) config('peopleos.performance.goal_health'))) {
+        if ($health !== null && ! array_key_exists($health, (array) config('humiq.performance.goal_health'))) {
             throw new RuntimeException("Unknown goal status '{$health}'.");
         }
         $periodStart = blank($periodStart) ? null : Carbon::parse($periodStart)->toDateString();

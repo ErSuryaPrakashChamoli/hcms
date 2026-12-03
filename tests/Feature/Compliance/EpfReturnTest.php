@@ -80,7 +80,7 @@ it('blocks approval on missing or invalid UAN, missing registration and (when en
         ->and(collect($return->validation)->firstWhere('code', 'rule_unverified')['severity'])->toBe('warning');
     expect(fn () => $this->returns->approve($return, $this->approver))->toThrow(RuntimeException::class, 'needs validated');
 
-    config(['peopleos.payroll.enforce_verified_rules' => true]);
+    config(['humiq.payroll.enforce_verified_rules' => true]);
     EmployeeStatutoryDetail::query()->where('employee_id', $this->ravi->id)->first()->update(['uan' => null]);
     $return = $this->returns->validate($this->epf->generate($this->establishment, 2026, 9, $this->generator), $this->generator);
     expect(collect($return->validation)->firstWhere('code', 'rule_unverified')['severity'])->toBe('blocking')
@@ -88,7 +88,7 @@ it('blocks approval on missing or invalid UAN, missing registration and (when en
 
     // Missing registration.
     $other = Establishment::query()->create(['legal_entity_id' => $this->establishment->legal_entity_id, 'code' => 'MYS', 'name' => 'Mysuru', 'state' => 'KA', 'effective_from' => '2020-01-01']);
-    config(['peopleos.payroll.enforce_verified_rules' => false]);
+    config(['humiq.payroll.enforce_verified_rules' => false]);
     $emp = statutoryEmployee(300000, $other, '100200300499');
     expect(fn () => $this->epf->generate($other, 2026, 9, $this->generator))->not->toThrow(Exception::class);
     $orphan = StatutoryReturn::query()->where('establishment_id', $other->id)->sole();

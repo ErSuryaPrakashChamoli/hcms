@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * - ready: will be uploaded; needs_type: no document type matched (choose one, or it is left out);
  * - skipped: left out on purpose — by the person, or already on file (`flag` existing / duplicate); can be included again;
  * - blocked: cannot be uploaded (the zip's code and name are not an employee's in the person's access, a file type
- *   PeopleOS does not keep, too large, empty …);
+ *   HumIQ does not keep, too large, empty …);
  * - uploaded (with the employee document it created) or failed (with why) once run.
  *
  * Items are read only through their batch, which only its creator (or bulk.view_all) opens, and only for employees in the

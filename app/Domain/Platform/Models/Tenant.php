@@ -46,7 +46,7 @@ class Tenant extends Model
     /** @return list<string> */
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'session_epoch'];
+        return [...config('humiq.audit.ignored_attributes', []), 'session_epoch'];
     }
 
     public function users(): HasMany

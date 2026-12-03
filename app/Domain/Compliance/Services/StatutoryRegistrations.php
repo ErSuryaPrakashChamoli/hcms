@@ -8,6 +8,7 @@ use App\Domain\Compliance\Models\EstablishmentStatutoryProfile;
 use App\Domain\Compliance\Models\StatutoryRegistration;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Establishment;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -100,7 +101,7 @@ final class StatutoryRegistrations
         }
 
         if (! $verifier->hasPermission('compliance.registrations.manage')) {
-            throw new RuntimeException('You do not have the compliance.registrations.manage permission.');
+            throw new RuntimeException(('You do not have the '.PermissionName::of('compliance.registrations.manage').' permission.'));
         }
 
         $registration->withAuditReason('Verified against '.$sourceReference)->withAuditAction(AuditAction::RegistrationVerified)->update([

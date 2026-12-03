@@ -1,4 +1,4 @@
-# MARKEDGE PEOPLEOS — END-TO-END PRODUCTION RELEASE REPORT
+# MARKEDGE HUMIQ — END-TO-END PRODUCTION RELEASE REPORT
 
 Programme SaaS.12: release-gate remediation through final production release. Date: 10 October 2026.
 
@@ -65,7 +65,7 @@ SaaS.12 commits:
 All checks were yes/no; no secret was displayed.
 
 **Checked here (all negative):**
-- The leaked value is accepted by **no** PeopleOS account in 19 databases.
+- The leaked value is accepted by **no** HumIQ account in 19 databases.
 - It is accepted by no MySQL account (`root` by socket and TCP, `markedge_app`).
 - No `.env` variable holds it.
 - None of the current secrets (`APP_KEY` encoded and decoded, `DB_PASSWORD`, the seed password) appears in logs, in 2,932
@@ -192,7 +192,7 @@ All runs are on this workstation and are reported separately. Skipped tests are 
 
 | Run | Result |
 |---|---|
-| **MySQL suite** (`PEOPLEOS_MYSQL_CONCURRENCY_DB=hcm_saas6_concurrency php artisan test tests/MySql`, MySQL 8.4, clean tree) | `fa42fac`: **135/135 passed**, 821 assertions, 33.2 min. None skipped |
+| **MySQL suite** (`HUMIQ_MYSQL_CONCURRENCY_DB=hcm_saas6_concurrency php artisan test tests/MySql`, MySQL 8.4, clean tree) | `fa42fac`: **135/135 passed**, 821 assertions, 33.2 min. None skipped |
 | Concurrency | 132 tests in 18 concurrency files, with real processes; among them the SaaS.10 signup races and the SaaS.9 offboarding races |
 | Restore-reconciliation drill (MySQL, fictional data) | Backup (3.6 MB), deletion, restore into a new schema, detection, containment (exit 1), re-application, clean reconciliation (exit 0). Other tenants untouched (5 operating throughout) |
 | Migration behaviour (disposable schemas) | Interrupted run not re-runnable; `--isolated` serialises concurrent runs; first install with the database cache store cannot use `--isolated`; instant column add verified |
@@ -251,7 +251,7 @@ Not applicable: nothing was deployed.
 - Entitlements in shadow mode.
 - SaaS.10 residual risks L1, L3–L9.
 - Interrupted migrations need a restore.
-- `peopleos.workflows.trigger_events` contains two duplicate keys with identical labels (no effect).
+- `humiq.workflows.trigger_events` contains two duplicate keys with identical labels (no effect).
 
 ## 27. Owner approvals and references
 

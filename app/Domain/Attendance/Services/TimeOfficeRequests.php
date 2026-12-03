@@ -817,7 +817,7 @@ final class TimeOfficeRequests
         if ($this->settings->get('attendance.holiday_year_basis', 'calendar') !== 'financial') {
             return [$date->copy()->startOfYear(), $date->copy()->endOfYear(), (string) $date->year];
         }
-        $month = (int) config('peopleos.compliance.financial_year_start_month', 4);
+        $month = (int) config('humiq.compliance.financial_year_start_month', 4);
         $start = Carbon::create($date->month >= $month ? $date->year : $date->year - 1, $month, 1)->startOfDay();
 
         return [$start, $start->copy()->addYear()->subDay(), $start->year.'-'.substr((string) ($start->year + 1), -2)];

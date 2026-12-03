@@ -1,6 +1,6 @@
 # Central (all-India) statutory registers, challans and returns for Indian employers
 
-Prepared 2026-10-26 for the Markedge PeopleOS "Compliance Reports Centre". Scope: central obligations only. State Professional Tax, Labour Welfare Fund and Shops & Establishments rules are covered separately and are excluded here.
+Prepared 2026-10-26 for the Markedge HumIQ "Compliance Reports Centre". Scope: central obligations only. State Professional Tax, Labour Welfare Fund and Shops & Establishments rules are covered separately and are excluded here.
 
 ## How confidence is labelled
 

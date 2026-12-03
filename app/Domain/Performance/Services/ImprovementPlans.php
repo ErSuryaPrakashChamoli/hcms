@@ -193,7 +193,7 @@ final class ImprovementPlans
 
         // HP-8f: under a PIP policy that approves the evaluation, the outcome waits for approval before it is recorded.
         if ($status !== 'cancelled' && $this->rules->needsEvaluationApproval($plan->loadMissing('employee')->employee)) {
-            $this->transition($plan, 'pending_outcome', $outcome, $actor, fn () => PerformanceEvent::dispatch('performance.pip.evaluation_requested', $plan->employee, $plan, ['outcome' => config("peopleos.performance.pip_statuses.{$status}")], []),
+            $this->transition($plan, 'pending_outcome', $outcome, $actor, fn () => PerformanceEvent::dispatch('performance.pip.evaluation_requested', $plan->employee, $plan, ['outcome' => config("humiq.performance.pip_statuses.{$status}")], []),
                 ['outcome' => $outcome, 'requested_outcome' => $status, 'evaluation_from' => $plan->status]);
 
             return $plan->refresh();
@@ -207,11 +207,11 @@ final class ImprovementPlans
     /** The outcome is on record: timeline, the people told; HP-8f: the close checklist and the PIP evaluation letter. */
     private function outcomeRecorded(ImprovementPlan $plan, string $status, ?User $actor): void
     {
-        $this->timeline->record($plan->employee, 'performance', 'Improvement plan '.config("peopleos.performance.pip_statuses.{$status}"), now(), null, $plan);
+        $this->timeline->record($plan->employee, 'performance', 'Improvement plan '.config("humiq.performance.pip_statuses.{$status}"), now(), null, $plan);
         if ($status === 'cancelled') {
             return;
         }
-        PerformanceEvent::dispatch('performance.pip.completed', $plan->employee, $plan, ['outcome' => config("peopleos.performance.pip_statuses.{$status}")], array_filter([$plan->employee_id, $plan->manager_id]));
+        PerformanceEvent::dispatch('performance.pip.completed', $plan->employee, $plan, ['outcome' => config("humiq.performance.pip_statuses.{$status}")], array_filter([$plan->employee_id, $plan->manager_id]));
         foreach ($this->rules->checklist($plan->employee, 'close') as $item) {
             $plan->checkpoints()->create(['title' => $item['title'], 'due_date' => today()->addDays($item['due_offset_days']), 'kind' => 'close', 'owner' => $item['owner']]);
         }

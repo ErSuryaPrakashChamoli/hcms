@@ -17,6 +17,7 @@ use App\Domain\Enterprise\Services\CurrencyRates;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Organisation\Models\Grade;
 use App\Domain\Payroll\Contracts\SalaryArrearsWriter;
@@ -72,7 +73,7 @@ final class CompensationChanges
     /** @param  array<string, mixed>  $data */
     public function propose(Employee $employee, array $data, User $actor, string $source = 'manual'): CompensationChange
     {
-        if (! array_key_exists($source, config('peopleos.compensation.sources', []))) {
+        if (! array_key_exists($source, config('humiq.compensation.sources', []))) {
             throw new CompensationRuleViolation("Unknown compensation change source [{$source}].");
         }
 
@@ -211,7 +212,7 @@ final class CompensationChanges
         $this->requireText($reason, 'Cancelling a compensation change needs a reason.');
         $isProposer = (int) $change->proposed_by === (int) $actor->id;
         if (! ($isProposer && $actor->hasPermission('compensation.propose')) && ! $actor->hasPermission('compensation.approve')) {
-            throw new CompensationRuleViolation('This needs compensation.approve (or being the proposer of an undecided change).');
+            throw new CompensationRuleViolation(('This needs '.PermissionName::phrase('compensation.approve').' (or being the proposer of an undecided change).'));
         }
 
         return $this->transition($change, ['draft', 'submitted', 'under_review', 'approved', 'scheduled'], $actor, function (CompensationChange $change, Employee $employee) use ($actor, $reason, $isProposer) {
@@ -352,7 +353,7 @@ final class CompensationChanges
     private function validated(Employee $employee, array $data): array
     {
         $type = (string) ($data['change_type'] ?? '');
-        if (! array_key_exists($type, config('peopleos.compensation.change_types', []))) {
+        if (! array_key_exists($type, config('humiq.compensation.change_types', []))) {
             throw new CompensationRuleViolation("Unknown compensation change type [{$type}].");
         }
         try {
@@ -399,11 +400,11 @@ final class CompensationChanges
         }
 
         $currency = strtoupper(trim((string) ($data['currency'] ?? app(CurrencyRates::class)->baseCurrency())));
-        if (! in_array($currency, config('peopleos.compensation.currencies', []), true)) {
+        if (! in_array($currency, config('humiq.compensation.currencies', []), true)) {
             throw new CompensationRuleViolation("[{$currency}] is not a supported ISO 4217 currency.");
         }
         $frequency = (string) ($data['pay_frequency'] ?? 'monthly');
-        if (! array_key_exists($frequency, config('peopleos.compensation.pay_frequencies', []))) {
+        if (! array_key_exists($frequency, config('humiq.compensation.pay_frequencies', []))) {
             throw new CompensationRuleViolation("Pay frequency [{$frequency}] is not supported by Payroll.");
         }
 
@@ -459,8 +460,8 @@ final class CompensationChanges
     {
         $state = $employee->lifecycle_state instanceof LifecycleState ? $employee->lifecycle_state->value : (string) $employee->lifecycle_state;
         $future = $from->gt(now()->startOfDay());
-        $allowed = config('peopleos.compensation.lifecycle.'.($future ? 'future' : 'current'), []);
-        $exitedCorrection = $type === 'correction' && in_array($state, config('peopleos.compensation.lifecycle.correction_after_exit', []), true)
+        $allowed = config('humiq.compensation.lifecycle.'.($future ? 'future' : 'current'), []);
+        $exitedCorrection = $type === 'correction' && in_array($state, config('humiq.compensation.lifecycle.correction_after_exit', []), true)
             && $employee->exit_date !== null && $from->lte($employee->exit_date);
         if (! in_array($state, $allowed, true) && ! $exitedCorrection) {
             throw new CompensationRuleViolation('An employee who is '.str_replace('_', ' ', $state).' cannot receive '.($future ? 'future' : 'current').' compensation.');
@@ -528,7 +529,7 @@ final class CompensationChanges
     private function authorise(User $actor, string $permission): void
     {
         if (! $actor->hasPermission($permission)) {
-            throw new CompensationRuleViolation("This needs {$permission}.");
+            throw new CompensationRuleViolation('This needs '.PermissionName::phrase($permission).'.');
         }
     }
 
@@ -540,7 +541,7 @@ final class CompensationChanges
                 return;
             }
         }
-        throw new CompensationRuleViolation('This needs '.implode(' or ', $permissions).'.');
+        throw new CompensationRuleViolation('This needs '.PermissionName::anyOf($permissions).'.');
     }
 
     private function requireText(?string $text, string $message): void

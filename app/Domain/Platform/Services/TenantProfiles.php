@@ -31,10 +31,10 @@ final class TenantProfiles
         $actor = PlatformOperator::assert($actor, "change a tenant's record");
         $reason = PlatformOperator::reason($reason);
         $data = Arr::only($data, self::EDITABLE);
-        if (array_key_exists('tier', $data) && ! array_key_exists((string) $data['tier'], config('peopleos.enterprise.tiers', []))) {
+        if (array_key_exists('tier', $data) && ! array_key_exists((string) $data['tier'], config('humiq.enterprise.tiers', []))) {
             throw new InvalidArgumentException("Unknown tenant tier [{$data['tier']}].");
         }
-        if (filled($data['region'] ?? null) && ! array_key_exists((string) $data['region'], config('peopleos.enterprise.regions', []))) {
+        if (filled($data['region'] ?? null) && ! array_key_exists((string) $data['region'], config('humiq.enterprise.regions', []))) {
             throw new InvalidArgumentException("Unknown data region [{$data['region']}].");
         }
 

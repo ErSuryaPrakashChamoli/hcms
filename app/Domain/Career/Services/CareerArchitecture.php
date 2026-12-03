@@ -8,6 +8,7 @@ use App\Domain\Career\Events\CareerEvent;
 use App\Domain\Career\Models\CareerPathVersion;
 use App\Domain\Career\Models\RoleRequirementVersion;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Learning\Models\Course;
 use App\Domain\Learning\Models\LearningPath;
 use App\Domain\Organisation\Models\Designation;
@@ -147,7 +148,7 @@ final class CareerArchitecture
     private function authorise(?User $actor): void
     {
         if ($actor !== null && ! $actor->hasPermission('career.manage')) {
-            throw new RuntimeException('Career architecture is maintained with career.manage.');
+            throw new RuntimeException(('Career architecture is maintained with '.PermissionName::phrase('career.manage').'.'));
         }
     }
 }

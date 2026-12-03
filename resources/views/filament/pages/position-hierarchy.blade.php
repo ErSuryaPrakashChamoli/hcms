@@ -8,7 +8,7 @@
             @forelse ($this->rows() as $row)
                 <li class="py-0.5" style="padding-left: {{ $row['depth'] * 1.5 }}rem">
                     <span class="font-medium">{{ $row['code'] }}</span> · {{ $row['title'] }}
-                    <x-filament::badge size="sm" color="gray">{{ config('peopleos.workforce.position_statuses.'.$row['status'], $row['status']) }}</x-filament::badge>
+                    <x-filament::badge size="sm" color="gray">{{ config('humiq.workforce.position_statuses.'.$row['status'], $row['status']) }}</x-filament::badge>
                     <span class="text-gray-500">{{ $row['occupied'] }} / {{ $row['seats'] }} seat(s)</span>
                 </li>
             @empty

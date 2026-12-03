@@ -16,9 +16,11 @@ use App\Domain\Employment\Services\SensitiveAccessAuditor;
 use App\Domain\Enterprise\Services\CurrencyRates;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Letters\Services\Letters;
 use App\Domain\Payroll\Contracts\SalaryArrearsWriter;
 use App\Domain\Payroll\Services\SalaryProposalPreview;
+use App\Domain\Payroll\Support\RegularTakeHome;
 use App\Filament\Resources\CompensationChanges\CompensationChangeResource;
 use App\Filament\Resources\EmployeePaymentModes\EmployeePaymentModeResource;
 use App\Filament\Support\Review\Outcome;
@@ -124,7 +126,7 @@ final class SalaryChangeWizard
     public static function fields(Employee $record, ?CompensationSnapshot $current, string $purpose): array
     {
         $correct = $purpose === 'correct';
-        $currencies = (array) config('peopleos.compensation.currencies', []);
+        $currencies = (array) config('humiq.compensation.currencies', []);
         $base = app(CurrencyRates::class)->baseCurrency();
         $modes = match (true) {
             $current === null => ['amount' => 'Amount'],
@@ -136,7 +138,7 @@ final class SalaryChangeWizard
 
         return [
             Grid::make(['default' => 1, 'md' => 2])->schema([
-                Select::make('change_type')->label('Change type')->options((array) config('peopleos.compensation.change_types'))->required()
+                Select::make('change_type')->label('Change type')->options((array) config('humiq.compensation.change_types'))->required()
                     ->default(match ($purpose) {
                         'assign' => 'hire', 'correct' => 'correction', default => 'revision'
                     })
@@ -150,7 +152,7 @@ final class SalaryChangeWizard
                         + SalaryStructure::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all())
                     ->default($current !== null ? 'keep' : null),
                 Radio::make('basis')->label($purpose === 'revise' ? 'Revise on' : 'Give the salary as')->options(SalaryRevisions::BASES)->default('ctc')->required()->inline()->live()
-                    ->helperText('CTC is a year; gross and net pay are a month. On gross or net pay the structure\'s own formulas work out the CTC that gives it.'),
+                    ->helperText('CTC is a year; gross pay and take-home are a month. Take-home is net pay in a regular month: gross pay less the deductions made every month, before income tax. On either, the structure\'s own formulas work out the CTC that gives it.'),
                 Radio::make('ctc_mode')->label('How')->options($modes)->required()->live()->inline()
                     ->default($purpose === 'revise' ? 'percent' : 'amount'),
                 // Owner, 2026-11-28: the hike is decided while looking at the salary it changes, so every figure that moves it
@@ -163,7 +165,7 @@ final class SalaryChangeWizard
                     ->visible(fn (Get $get) => $get('ctc_mode') === 'amount' && $basis($get) === 'ctc')
                     ->helperText('A structure built from component amounts works its CTC out from them instead.')
                     ->default($current?->ctcAnnual),
-                TextInput::make('target_monthly')->label(fn (Get $get) => 'New '.$word($get).' (a month)')->numeric()->minValue(1)->maxValue(99999999999)->live(debounce: 600)
+                TextInput::make('target_monthly')->label(fn (Get $get) => 'New '.$word($get).($basis($get) === 'net' ? '' : ' (a month)'))->numeric()->minValue(1)->maxValue(99999999999)->live(debounce: 600)
                     ->visible(fn (Get $get) => $get('ctc_mode') === 'amount' && $basis($get) !== 'ctc')
                     ->required(fn (Get $get) => $get('ctc_mode') === 'amount' && $basis($get) !== 'ctc')
                     ->helperText('The CTC (or the component amounts) that give this pay is worked out from the structure\'s formulas.'),
@@ -210,7 +212,7 @@ final class SalaryChangeWizard
     {
         $user = auth()->user();
         if (! $user->can('viewSensitive', $record)) {
-            return [Text::make('Statutory details need employee.sensitive.view. Payroll applies what Employee 360 holds (PF, ESI, PT, LWF and the tax regime); ask HR to check them before the salary takes effect.')];
+            return [Text::make(('Statutory details need '.PermissionName::phrase('employee.sensitive.view').'. Payroll applies what Employee 360 holds (PF, ESI, PT, LWF and the tax regime); ask HR to check them before the salary takes effect.'))];
         }
         $detail = $record->statutoryDetail()->first();
         $html = '<dl class="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2" data-statutory-summary>'
@@ -218,7 +220,7 @@ final class SalaryChangeWizard
             .'</dl>'.($detail === null ? '<p class="mt-2 text-sm text-warning-600">No statutory details on file: payroll applies PF, PT and LWF by default (PT and LWF where the state has them).</p>' : '');
         $schema = [Text::make(new HtmlString($html))];
         if (! $user->can('updateSensitive', $record)) {
-            return [...$schema, Text::make('Changing statutory details needs employee.sensitive.update.')];
+            return [...$schema, Text::make(('Changing statutory details needs '.PermissionName::phrase('employee.sensitive.update').'.'))];
         }
         $levies = app(StateLevies::class);
         $context = self::statutoryContext($record);
@@ -231,7 +233,7 @@ final class SalaryChangeWizard
             Grid::make(['default' => 1, 'md' => 2])->visible(fn (Get $get) => (bool) $get('change_statutory'))->schema([
                 Select::make('pt_state_code')->label('State (decides professional tax and LWF)')->searchable()->live()
                     // A code recorded earlier that is not in the list stays selectable.
-                    ->options(fn (mixed $state) => $levies->options() + (filled($state) && is_string($state) && ! array_key_exists($state, (array) config('peopleos.compliance.states')) ? [$state => $state] : []))
+                    ->options(fn (mixed $state) => $levies->options() + (filled($state) && is_string($state) && ! array_key_exists($state, (array) config('humiq.compliance.states')) ? [$state => $state] : []))
                     ->default($detail?->pt_state_code ?: $context?->ptState)
                     ->helperText(fn (Get $get) => self::stateHelp($get('pt_state_code'), $context))
                     ->columnSpanFull(),
@@ -305,7 +307,7 @@ final class SalaryChangeWizard
             $lwf = $levies->lwf($state);
             $name = $levies->name($state) ?? $state;
             $out[] = match (true) {
-                $pt === null && $lwf === null => $name.': not a state PeopleOS has statutory rules for.',
+                $pt === null && $lwf === null => $name.': not a state HumIQ has statutory rules for.',
                 $pt && $lwf => $name.' levies professional tax and has a labour welfare fund.',
                 (bool) $pt => $name.' levies professional tax; it has no labour welfare fund.',
                 (bool) $lwf => $name.' has a labour welfare fund; it levies no professional tax.',
@@ -526,7 +528,7 @@ final class SalaryChangeWizard
         $after = $headline !== null ? ['ctc' => $headline['ctc_annual'], 'gross' => $headline['gross_monthly'], 'net' => $headline['net_monthly']] : null;
 
         $rows = [];
-        foreach (['ctc' => 'Annual CTC', 'gross' => 'Gross pay a month', 'net' => 'Net pay a month (take-home)'] as $key => $label) {
+        foreach (['ctc' => 'Annual CTC', 'gross' => 'Gross pay a month', 'net' => RegularTakeHome::LABEL] as $key => $label) {
             $old = $before[$key] ?? null;
             $new = $after[$key] ?? null;
             $rows[] = [
@@ -628,7 +630,7 @@ final class SalaryChangeWizard
         }
         $current = app(CompensationOutput::class)->on($employee, $proposal['effective_from']);
         $structure = SalaryStructure::query()->find($proposal['salary_structure_id']);
-        $change = (string) config("peopleos.compensation.change_types.{$proposal['change_type']}", $proposal['change_type']);
+        $change = (string) config("humiq.compensation.change_types.{$proposal['change_type']}", $proposal['change_type']);
         $from = Carbon::parse($proposal['effective_from'])->format('j M Y');
         $ctc = $proposal['currency'].' '.number_format((float) $proposal['ctc_annual'], 2);
         $submit = (bool) ($state['submit'] ?? true);
@@ -683,7 +685,7 @@ final class SalaryChangeWizard
             $change = DB::transaction(function () use ($record, $data, $user) {
                 if ((bool) ($data['change_statutory'] ?? false)) {
                     if (! $user->can('updateSensitive', $record)) {
-                        throw new RuntimeException('Changing statutory details needs employee.sensitive.update.');
+                        throw new RuntimeException(('Changing statutory details needs '.PermissionName::phrase('employee.sensitive.update').'.'));
                     }
                     app(ChangeStatutoryApplicabilityAction::class)->handle($record, array_intersect_key($data, array_flip(ChangeStatutoryApplicabilityAction::FIELDS)), $user, (string) ($data['statutory_reason'] ?? ''));
                 }

@@ -56,7 +56,7 @@ beforeEach(function () {
 it('keeps today’s behaviour by default: no anniversaries, the Birthdays page, the built-in welcome, no handbook due date', function () {
     hp9aJoined($this->asha, '2023-11-14');
     hp9aAt('2026-11-14 07:00');
-    $this->artisan('peopleos:birthdays:send')->assertSuccessful();
+    $this->artisan('humiq:birthdays:send')->assertSuccessful();
 
     expect(app(Anniversaries::class)->enabledKinds())->toBe([])
         ->and(BirthdaysPage::kinds())->toBe(['birthday' => 'Birthdays'])
@@ -88,7 +88,7 @@ it('celebrates work anniversaries from the first full year: greeting, nudges, th
         ->and($anniversaries->on('work_anniversary', Carbon::parse('2027-02-28'))->pluck('id')->all())->toBe([$this->other->id]);
 
     hp9aAt('2026-11-14 06:30');
-    $this->artisan('peopleos:birthdays:send')->assertSuccessful();
+    $this->artisan('humiq:birthdays:send')->assertSuccessful();
     $to = fn (string $event, Employee|int $who) => NotificationDelivery::query()->where('event', $event)->where('user_id', $who instanceof Employee ? $who->user_id : $who);
 
     expect($to('celebration.work_anniversary.greeting', $this->asha)->value('subject'))->toBe('Happy work anniversary, '.$this->asha->person->first_name.'!')
@@ -100,7 +100,7 @@ it('celebrates work anniversaries from the first full year: greeting, nudges, th
 
     $before = NotificationDelivery::query()->count();
     hp9aAt('2026-11-14 10:00');
-    $this->artisan('peopleos:birthdays:send')->assertSuccessful();
+    $this->artisan('humiq:birthdays:send')->assertSuccessful();
     expect(NotificationDelivery::query()->count())->toBe($before);
 });
 
@@ -162,7 +162,7 @@ it('sends the day’s list to the roles chosen for birthdays and anniversaries',
     hp9aJoined($this->ravi, '2021-11-14');
 
     hp9aAt('2026-11-14 07:00');
-    $this->artisan('peopleos:birthdays:send')->assertSuccessful();
+    $this->artisan('humiq:birthdays:send')->assertSuccessful();
 
     $to = fn (string $event) => NotificationDelivery::query()->where('event', $event)->where('user_id', $exec->id);
     expect($to('celebration.birthday.today')->value('subject'))->toBe('Birthday today: '.$this->asha->person->display_name)

@@ -83,7 +83,7 @@ abstract class DeclarationRowImports extends RowImports
         }
         $given = mb_strtolower(trim($r['regime']));
 
-        return array_key_exists($given, (array) config('peopleos.compliance.tax_regimes')) ? $given : null;
+        return array_key_exists($given, (array) config('humiq.compliance.tax_regimes')) ? $given : null;
     }
 
     /** Save the changed input; a new declaration is submitted, an existing one keeps its status. */

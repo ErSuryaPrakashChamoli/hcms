@@ -7,6 +7,7 @@ use App\Domain\Employment\Imports\EmployeeImportRow;
 use App\Domain\Employment\Imports\EmployeeImports;
 use App\Domain\Employment\Imports\ImportGovernance;
 use App\Domain\Employment\Imports\ImportTypes;
+use App\Domain\Employment\Imports\Workbooks\CheckProgress;
 use App\Domain\Employment\Imports\Workbooks\DependencyPlanner;
 use App\Domain\Employment\Imports\Workbooks\WorkbookCatalogue;
 use App\Domain\Employment\Imports\Workbooks\WorkbookImports;
@@ -20,6 +21,7 @@ use Filament\Pages\Page;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
@@ -29,15 +31,17 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Master uploads (Admin → Data import → Preferred imports): one Excel workbook for many kinds of data. Choose the
  * workbook → download its template and upload it (with what it is for: add, update or both) → the workbook is read and
- * every row checked in the background → review what each worksheet will add, update or skip, and the rows with errors
- * (error workbook) → approve and import (queued) → follow each worksheet's progress and results. Worksheets are ordinary
- * uploads of their own type underneath, so every rule, permission and audit record of the single uploads applies.
+ * every row checked in the background → match the names it uses that are not in HumIQ (departments, units, divisions,
+ * companies …), once each and in bulk, after which the rows are checked again in one go → review what each worksheet
+ * will add, update or skip, and the problems left, most common first (error workbook) → approve and import (queued) →
+ * follow each worksheet's progress and results. Worksheets are ordinary uploads of their own type underneath, so every
+ * rule, permission and audit record of the single uploads applies.
  */
 class MasterImport extends Page implements HasSchemas
 {
     use InteractsWithSchemas;
 
-    public const STEPS = ['Choose', 'Upload', 'Check', 'Import'];
+    public const STEPS = ['Choose', 'Upload', 'Match names', 'Check rows', 'Import'];
 
     protected static bool $shouldRegisterNavigation = false;
 
@@ -63,6 +67,9 @@ class MasterImport extends Page implements HasSchemas
 
     /** Bumped after a name is decided, so the review panel remounts with the fresh report. */
     public int $referencesRevision = 0;
+
+    /** The rows step: the names in the workbook are open for a glance (matched, settled, left). */
+    public bool $namesOpen = false;
 
     public static function canAccess(): bool
     {
@@ -102,7 +109,7 @@ class MasterImport extends Page implements HasSchemas
                 ->visible($uploading),
             FileUpload::make('file')->label('Your workbook')->hiddenLabel()->disk(EmployeeImports::disk())->directory(fn () => EmployeeImports::directory())->visibility('private')
                 ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/octet-stream', 'application/zip'])
-                ->maxSize((int) config('peopleos.documents.max_kb', 10240))->storeFileNamesIn('original_name')->required()
+                ->maxSize((int) config('humiq.documents.max_kb', 10240))->storeFileNamesIn('original_name')->required()
                 ->placeholder(fn () => '<span class="pos-di-drop-icon">'.svg('heroicon-o-arrow-up-tray')->toHtml().'</span><span class="pos-di-drop-main">Drop your Excel workbook here</span>'
                     .'<span class="pos-di-drop-hint">or <span class="filepond--label-action">browse your computer</span> · .xlsx</span>')
                 ->extraAttributes(['class' => 'pos-di-dropzone'])->visible($uploading),
@@ -123,8 +130,15 @@ class MasterImport extends Page implements HasSchemas
             return 1;
         }
         $import = $this->current();
+        if (in_array($import->status, ['approved', 'importing', 'imported'], true) || ($import->status === 'failed' && $import->imported_at !== null)) {
+            return 4;
+        }
+        if (WorkbookImports::checking($import)) {
+            // The first check reads the workbook and finds its names; a check after names were matched checks the rows.
+            return ($import->options['check']['reread'] ?? true) === false ? 3 : 2;
+        }
 
-        return in_array($import->status, ['approved', 'importing', 'imported'], true) || ($import->status === 'failed' && $import->imported_at !== null) ? 3 : 2;
+        return $import->status === 'validated' && ! WorkbookImports::names($import)['first'] ? 3 : 2;
     }
 
     /** @return list<array<string, mixed>> the workbooks this person may use, with their worksheets */
@@ -180,6 +194,8 @@ class MasterImport extends Page implements HasSchemas
         return [
             'import' => $import,
             'checking' => WorkbookImports::checking($import),
+            // Where the background check stands: stage, times, time left, and whether it is stuck (CheckProgress).
+            'live' => WorkbookImports::checking($import) ? CheckProgress::view($import) : null,
             'sheets' => array_map(fn (array $s) => $s + ['url' => $s['child_model'] !== null ? RecentUploads::urlFor($s['child_model']) : null], $sheets),
             'blocked' => WorkbookImports::blockedSheets($import),
             'warnings' => (array) ($import->options['warnings'] ?? []),
@@ -192,6 +208,10 @@ class MasterImport extends Page implements HasSchemas
             'progress' => $this->progress($import, $sheets),
             'active' => WorkbookImports::checking($import) || $import->status === 'importing',
             'references' => $import->status === 'validated' && ! WorkbookImports::checking($import) ? ($import->options['references'] ?? null) : null,
+            // Names first: the names to decide, and whether the review shows them before the rows.
+            'names' => WorkbookImports::names($import),
+            // The problems left, most common first (kept when the workbook was checked).
+            'error_kinds' => (array) ($import->options['error_kinds'] ?? []),
             'outcomes' => array_count_values(array_map(fn (array $s) => $s['outcome'], $sheets)),
         ];
     }
@@ -228,11 +248,12 @@ class MasterImport extends Page implements HasSchemas
     }
 
     /**
-     * Name review (ReferenceReview): a person chose what a typed name means. The workbook is checked again in the
-     * background so the decision counts; only this upload, and only while it is checked and not yet approved.
+     * Name review (ReferenceReview): the person applied their choices (or added what was missing on its own screen and
+     * asked to check again). The rows are checked again ONCE, without reading the workbook again; after applied choices
+     * the review moves on to the rows. Only this upload, and only while it is checked and not yet approved.
      */
     #[On('references-resolved')]
-    public function referencesResolved(string $scope, string $key = ''): void
+    public function referencesResolved(string $scope, string $key = '', bool $applied = false): void
     {
         if ($this->upload === null || $scope !== 'employee_imports:'.$this->upload) {
             return;
@@ -241,12 +262,41 @@ class MasterImport extends Page implements HasSchemas
         if ($import->status !== 'validated' || WorkbookImports::checking($import)) {
             return;
         }
+        if ($applied) {
+            WorkbookImports::namesDone($import, true);
+        }
         try {
-            app(WorkbookImports::class)->queueCheck($import);
+            app(WorkbookImports::class)->queueCheck($import->refresh(), reread: false);
         } catch (RuntimeException $e) {
             Notification::make()->danger()->title('The workbook could not be checked again')->body($e->getMessage())->send();
         }
         $this->referencesRevision++;
+    }
+
+    /** Names first: the person moved on to the rows without deciding the rest (their rows keep the errors). */
+    #[On('references-skipped')]
+    public function referencesSkipped(string $scope): void
+    {
+        if ($this->upload !== null && $scope === 'employee_imports:'.$this->upload) {
+            WorkbookImports::namesDone($this->current(), true);
+            $this->namesOpen = false;
+        }
+    }
+
+    /** The rows step: back to matching the names left undecided. */
+    public function matchNames(): void
+    {
+        $import = $this->current();
+        if ($import->status === 'validated' && ! WorkbookImports::checking($import)) {
+            WorkbookImports::namesDone($import, false);
+            $this->referencesRevision++;
+        }
+    }
+
+    /** The rows step: show or hide the names in the workbook (for a glance). */
+    public function toggleNames(): void
+    {
+        $this->namesOpen = ! $this->namesOpen;
     }
 
     /** Whether this person may approve the checked workbook now. */
@@ -256,7 +306,7 @@ class MasterImport extends Page implements HasSchemas
             return false;
         }
         $import = $this->current();
-        if ($import->status !== 'validated' || WorkbookImports::checking($import) || WorkbookImports::blockedSheets($import) !== []
+        if ($import->status !== 'validated' || WorkbookImports::checking($import) || WorkbookImports::names($import)['first'] || WorkbookImports::blockedSheets($import) !== []
             || (int) $import->review_count > 0 || (int) $import->create_count + (int) $import->update_count + (int) ($import->options['waiting'] ?? 0) === 0) {
             return false;
         }
@@ -275,6 +325,14 @@ class MasterImport extends Page implements HasSchemas
             ->latest('id')->limit(50)->get()->filter(fn (EmployeeImport $i) => $user !== null && WorkbookImports::maySee($user, $i))->take(8)->values()->all();
     }
 
+    /** @return list<EmployeeImport> this person's uploads of the chosen workbook still being checked (shown on the upload step) */
+    public function inProgress(): array
+    {
+        $user = auth()->user();
+
+        return $this->workbook === null || $user === null ? [] : WorkbookImports::inProgress($user, $this->workbook)->all();
+    }
+
     public function urlFor(EmployeeImport $import): string
     {
         return static::getUrl(['upload' => $import->getKey()]);
@@ -283,7 +341,7 @@ class MasterImport extends Page implements HasSchemas
     public static function statusLabel(EmployeeImport $import): string
     {
         return match (true) {
-            WorkbookImports::checking($import) => 'Checking',
+            WorkbookImports::checking($import) => 'Checking · '.CheckProgress::line($import),
             $import->status === 'validated' => 'Checked',
             $import->status === 'approved' => 'Approved',
             $import->status === 'importing' => 'Importing',
@@ -317,8 +375,26 @@ class MasterImport extends Page implements HasSchemas
         $state = $this->form->getState();
         $name = $state['original_name'] ?? null;
         $name = (string) (is_array($name) ? (reset($name) ?: basename((string) $state['file'])) : ($name ?? basename((string) $state['file'])));
+        $path = (string) $state['file'];
+        $disk = Storage::disk(EmployeeImports::disk());
+        $checksum = rescue(fn () => $disk->checksum($path), null, false);
+        $size = (int) rescue(fn () => $disk->size($path), 0, false);
+        // The same file while its first copy is still being checked: follow that one rather than checking it twice.
+        // Compared by content (checksum) when both have one; by name and size only when one does not (a file of the same
+        // name and size but other content is a new workbook).
+        $same = WorkbookImports::inProgress(auth()->user(), $this->workbook)->first(fn (EmployeeImport $i) => $checksum !== null && isset($i->options['checksum'])
+            ? $i->options['checksum'] === $checksum
+            : $i->original_name === $name && (int) $i->size_bytes === $size);
+        if ($same !== null) {
+            rescue(fn () => $disk->delete($path), null, false);
+            Notification::make()->warning()->title('This workbook is already being checked')->persistent()
+                ->body('You uploaded the same file at '.$same->created_at?->copy()->setTimezone(CheckProgress::zone())->format('H:i').' and it is still being checked, so it was not taken again. Its live status is below.')->send();
+            $this->redirect(static::getUrl(['upload' => $same->getKey()]), navigate: true);
+
+            return;
+        }
         try {
-            $import = ImportTypes::register(WorkbookCatalogue::type($this->workbook), (string) $state['file'], $name, auth()->user(), ['mode' => (string) ($state['mode'] ?? 'both')]);
+            $import = ImportTypes::register(WorkbookCatalogue::type($this->workbook), $path, $name, auth()->user(), array_filter(['mode' => (string) ($state['mode'] ?? 'both'), 'checksum' => $checksum]));
             app(WorkbookImports::class)->queueCheck($import);
         } catch (RuntimeException $e) {
             Notification::make()->danger()->title('The workbook could not be taken')->body($e->getMessage())->persistent()->send();
@@ -385,8 +461,42 @@ class MasterImport extends Page implements HasSchemas
         return self::streamFile($path, Str::slug(pathinfo((string) $import->original_name, PATHINFO_FILENAME)).'-errors.xlsx');
     }
 
-    /** wire:poll while the workbook is checked or imported. */
+    /** wire:poll while the workbook is checked or imported, and the Refresh button: the page reads the upload again. */
     public function refreshStatus(): void {}
+
+    /** No background worker took the check (or it stopped part-way): check the workbook here, in this request. */
+    public function checkHere(): void
+    {
+        $this->restartCheck(true);
+    }
+
+    /** The check stopped part-way, or waits too long: queue it again for the background worker. */
+    public function checkAgain(): void
+    {
+        $this->restartCheck(false);
+    }
+
+    private function restartCheck(bool $here): void
+    {
+        $import = $this->current();
+        abort_unless((int) $import->uploaded_by === (int) auth()->id(), 403);
+        if (! WorkbookImports::checking($import)) {
+            return;
+        }
+        try {
+            $import = app(WorkbookImports::class)->restartCheck($import, $here);
+        } catch (RuntimeException $e) {
+            Notification::make()->warning()->title('Not started again')->body($e->getMessage())->send();
+
+            return;
+        }
+        match (true) {
+            ! $here => Notification::make()->info()->title('Queued again')->body('The check starts from the beginning as soon as the background worker takes it.')->send(),
+            $import->status === 'failed' => Notification::make()->danger()->title('The workbook could not be checked')->body((string) $import->error)->send(),
+            WorkbookImports::checking($import) => Notification::make()->warning()->title('The check is running elsewhere')->body('Another check of this workbook took over; this page follows it.')->send(),
+            default => Notification::make()->success()->title('Checked')->body('Every row was checked. Review the result below.')->send(),
+        };
+    }
 
     // ---- internals -------------------------------------------------------------------------------------------------
 

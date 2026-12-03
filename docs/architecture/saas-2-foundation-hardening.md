@@ -41,7 +41,7 @@ Rules for new code:
 
 Never put a password, secret, code, recovery code or token in an audit row, a log or a queued payload.
 
-## Configuration (`config/peopleos.php`)
+## Configuration (`config/humiq.php`)
 
 | Key | Default |
 |---|---|

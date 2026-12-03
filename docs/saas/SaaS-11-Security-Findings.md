@@ -11,7 +11,7 @@ preparing this document.** Credential checks answer yes or no. Commits and files
 
 | ID | Finding | Severity | Status |
 |---|---|---|---|
-| F1 | A leaked credential is in the history of a **public** repository | P1 | **Open, owner action.** Not active in any PeopleOS database here |
+| F1 | A leaked credential is in the history of a **public** repository | P1 | **Open, owner action.** Not active in any HumIQ database here |
 | S11-4 | The same credential is in the **current tree** of the public branch `feature/sep_28_phase_1` | P1 | **Open, owner action** (needs a push or a branch deletion) |
 | S11-1 | A change of a role's permissions was not audited | P2 | **Fixed** `a5afc65` |
 | S11-2 | Pages were indexable; tokens travel in link paths | P2 | **Fixed** `cf70e5d` |
@@ -36,7 +36,7 @@ No P0 is open: the credential is not active anywhere this phase could check.
 | Branches whose history contains `d75226e` | `feature/oct_1_phase_1` (local and remote), `feature/sep_28_phase_1` (local and remote). **Not** `main` |
 | Branches without `8f54d4d` | `feature/sep_28_phase_1` (tip `9bf682f`): its **current files** still hold the value in `database/seeders/DatabaseSeeder.php` and `docs/architecture/phase-1-foundation.md` |
 | Commits rewritten if history were cleaned | every commit from `d75226e` onwards on both branches: 151 between `d75226e` and `8f54d4d` on this branch alone, plus everything after it |
-| Is the value accepted anywhere here | **No.** Checked yes/no against every user in 5 PeopleOS databases (development, showcase and fixture databases) |
+| Is the value accepted anywhere here | **No.** Checked yes/no against every user in 5 HumIQ databases (development, showcase and fixture databases) |
 | Sessions and tokens of the rotated accounts | none: no session rows and no remember-me token for the rotated showcase accounts (SaaS.9 closure §4, re-checked) |
 | Other secrets in history | 284 commits on all refs scanned for cloud keys, private keys, application keys, live payment keys, tokens and `.env` files: none. Two pattern hits are a fictional refusal-test key and a documentation placeholder |
 
@@ -44,8 +44,8 @@ No P0 is open: the credential is not active anywhere this phase could check.
 
 Anyone who cloned or browsed the repository since 28 September may already have the value. **A history rewrite cannot
 recall it.** The remedy that matters is that the value is accepted **nowhere**:
-- In PeopleOS this holds: every PeopleOS database here refuses it.
-- Outside PeopleOS (another system, account, e-mail or database where the same password was used) only the owner can
+- In HumIQ this holds: every HumIQ database here refuses it.
+- Outside HumIQ (another system, account, e-mail or database where the same password was used) only the owner can
   check and rotate it. This phase did not rotate any external credential. That needs the owner's authorisation.
 
 ### 2.3 History-cleanup plan (prepared, NOT executed; needs explicit authorisation)
@@ -107,7 +107,7 @@ password-reset links carry their token in the path, so a crawler that learned su
 
 **Fix:**
 - `robots.txt` disallows everything;
-- every response carries `X-Robots-Tag: noindex, nofollow` (`PEOPLEOS_ROBOTS_TAG`), including the API and health
+- every response carries `X-Robots-Tag: noindex, nofollow` (`HUMIQ_ROBOTS_TAG`), including the API and health
   endpoints;
 - an empty tag is a validator warning.
 
@@ -126,8 +126,8 @@ password-reset links carry their token in the path, so a crawler that learned su
 
 | Switch or setting | Production rule |
 |---|---|
-| Registration | refused without `PEOPLEOS_PUBLIC_SIGNUP_AUTHORISATION` |
-| Tenant deletion | refused without `PEOPLEOS_TENANT_DELETION_AUTHORISATION` |
+| Registration | refused without `HUMIQ_PUBLIC_SIGNUP_AUTHORISATION` |
+| Tenant deletion | refused without `HUMIQ_TENANT_DELETION_AUTHORISATION` |
 | Razorpay | refused while on |
 | A `rzp_live_` key | refused |
 | A seed password | refused when set |
@@ -158,8 +158,8 @@ operator action.
 | **SaaS.10 escalation fixes E1–E3** | Unchanged since SaaS.10, still enforced. E1: the user form refuses granting a role above the actor's ceiling. E2: a blueprint import writes only the importer's own permissions. E3: an SSO default role cannot be Tenant Super Admin, and it is never attached at sign-in | `RoleGrantsTest` (12 tests including S11-1); SaaS.10 mutants S17–S23 re-run against today's code (final report) |
 | **Tenant isolation** | Fail-closed `TenantContext` and `BelongsToTenant` unchanged. The restore rehearsal re-proved isolation on a restored copy: 4 tenants, 0 foreign rows, 0 rows without a tenant | isolation suites (SQLite); restore evidence `evidence/SaaS-11-recovery-rehearsal.json` |
 | **Account Owner permissions** | 35 explicit keys, no wildcard, all in the 256-key catalogue. No platform permission exists in the catalogue at all: operator power is the `is_platform_admin` flag, which signup never sets (architecture test). Holds `user.assign_roles`, bounded by `RoleGrants`; cannot give Tenant Super Admin. Holds `security.manage`, `audit.view` and `data.export` for its own tenant. Whether that set is right is D10-7 | config `roles.account-owner`; `SignupProvisioningTest` boundary test |
-| **Platform operator access** | Platform pages refuse tenant users (403). Every `SignupReview` action refuses a non-operator and a null actor. Tenant access by an operator is time-limited (`PEOPLEOS_PLATFORM_TENANT_ACCESS_MINUTES`) and audited | operator and page tests |
-| **MFA** | Platform MFA is required (`PEOPLEOS_PLATFORM_MFA_REQUIRED`, refused off in production). Tenant MFA follows the tenant policy, off by default, including for account owners (D10-8). Enrolment gap: F8 | SaaS.2 tests; readiness check |
+| **Platform operator access** | Platform pages refuse tenant users (403). Every `SignupReview` action refuses a non-operator and a null actor. Tenant access by an operator is time-limited (`HUMIQ_PLATFORM_TENANT_ACCESS_MINUTES`) and audited | operator and page tests |
+| **MFA** | Platform MFA is required (`HUMIQ_PLATFORM_MFA_REQUIRED`, refused off in production). Tenant MFA follows the tenant policy, off by default, including for account owners (D10-8). Enrolment gap: F8 | SaaS.2 tests; readiness check |
 | **Audit coverage** | New: role permission changes (S11-1). Already covered: role assignments, user changes, signup transitions, operator decisions, offboarding, exports, configuration. The hash chains verified valid on the source and on the restored copy (5 chains, 1,644 events) | `RoleGrantsTest`; restore evidence |
 | **Session and token revocation** | The rotated accounts have no sessions and no remember-me tokens. A password reset, an MFA reset or an administrator's "end sessions" action bumps `session_epoch`, which ends every session on every device and clears the remember-me token. Each is audited (`SESSIONS_REVOKED`) | `SessionSecurity::revokeUser`; SaaS.9 closure; re-checked here |
 

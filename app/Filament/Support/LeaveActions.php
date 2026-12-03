@@ -75,7 +75,7 @@ final class LeaveActions
                 ->schema([Text::make(fn (Get $get) => self::renderTeamAway($employee(), $get('from_date'), $get('to_date')))]),
             Textarea::make('reason')->required()->maxLength(255),
             FileUpload::make('document_upload')->label('Supporting document')->helperText('Optional. Saved to the employee\'s documents.')
-                ->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(config('peopleos.documents.max_kb'))
+                ->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(config('humiq.documents.max_kb'))
                 ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
                 ->live(),
             Select::make('document_id')->label('Or attach an existing document')->options(fn () => $employee()->documents()->pluck('title', 'id')->all())->placeholder('Optional')
@@ -90,8 +90,8 @@ final class LeaveActions
                 ->visible(fn (Get $get) => self::privacyMode($employee(), $get('leave_type_id')) === 'private'),
             // HROne parity RQ-2: who approves it (a read-only preview), who is informed, and the leave policy.
             RequestChrome::route('leave', fn () => $employee()),
-            // HROne parity RQ-1: the person's own open requests of the time-office family (hidden on an on-behalf form).
-            PendingRequestsPanel::make(fn () => $employee()),
+            // HROne parity RQ-1: the person's own open leave requests (hidden on an on-behalf form).
+            PendingRequestsPanel::make(fn () => $employee(), ['leave'], 'leave requests'),
         ];
     }
 

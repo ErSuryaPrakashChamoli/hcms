@@ -18,7 +18,7 @@ use Livewire\Livewire;
 require_once __DIR__.'/WorkflowTestHelpers.php';
 
 /*
-| SaaS.2 §15: workflow webhook nodes sign every request (same scheme as PeopleOS outbound webhooks), keep one
+| SaaS.2 §15: workflow webhook nodes sign every request (same scheme as HumIQ outbound webhooks), keep one
 | delivery id across retries, cannot be made to send a forged signature header, and keep a per-workflow,
 | encrypted, audited, rotatable secret.
 */
@@ -30,7 +30,7 @@ beforeEach(function () {
     $this->hr = tenantUser($this->tenant, ['*']);
     $this->actingAs($this->hr);
     $this->employee = employeeWithUser();
-    [$nodes, $edges] = linear([['id' => 'hook', 'type' => 'webhook', 'name' => 'Hook', 'config' => ['url' => 'https://it.example.test/hooks', 'method' => 'POST', 'headers' => ['X-Key' => 'abc', 'X-PeopleOS-Signature' => 'sha256=forged']]]]);
+    [$nodes, $edges] = linear([['id' => 'hook', 'type' => 'webhook', 'name' => 'Hook', 'config' => ['url' => 'https://it.example.test/hooks', 'method' => 'POST', 'headers' => ['X-Key' => 'abc', 'X-HumIQ-Signature' => 'sha256=forged']]]]);
     $this->workflow = publishWorkflow($nodes, $edges);
 });
 
@@ -41,10 +41,10 @@ it('signs the exact body it sends, so a receiver can verify it with the workflow
 
     Http::assertSent(function (Request $request) use ($secret) {
         return $request->hasHeader('X-Key', 'abc')
-            && $request->header('X-PeopleOS-Event')[0] === 'workflow.webhook'
-            && strlen($request->header('X-PeopleOS-Delivery')[0]) === 26
-            && $request->header('X-PeopleOS-Signature')[0] !== 'sha256=forged'
-            && Signature::check($secret, $request->header('X-PeopleOS-Timestamp')[0], $request->body(), $request->header('X-PeopleOS-Signature')[0]) === 'valid'
+            && $request->header('X-HumIQ-Event')[0] === 'workflow.webhook'
+            && strlen($request->header('X-HumIQ-Delivery')[0]) === 26
+            && $request->header('X-HumIQ-Signature')[0] !== 'sha256=forged'
+            && Signature::check($secret, $request->header('X-HumIQ-Timestamp')[0], $request->body(), $request->header('X-HumIQ-Signature')[0]) === 'valid'
             && $request['employee']['code'] === $this->employee->employee_code;
     });
 });
@@ -62,8 +62,8 @@ it('keeps one delivery id across retries, with a fresh timestamp and signature e
     $job->handle();
 
     $sent = Http::recorded()->map(fn ($pair) => $pair[0]);
-    expect($sent->map(fn (Request $r) => $r->header('X-PeopleOS-Delivery')[0])->unique()->all())->toBe([$job->deliveryId])
-        ->and($sent->map(fn (Request $r) => $r->header('X-PeopleOS-Timestamp')[0])->unique())->toHaveCount(2);
+    expect($sent->map(fn (Request $r) => $r->header('X-HumIQ-Delivery')[0])->unique()->all())->toBe([$job->deliveryId])
+        ->and($sent->map(fn (Request $r) => $r->header('X-HumIQ-Timestamp')[0])->unique())->toHaveCount(2);
 });
 
 it('keeps the secret encrypted, per workflow and per tenant, and creates it once', function () {

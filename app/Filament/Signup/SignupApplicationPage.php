@@ -104,8 +104,8 @@ class SignupApplicationPage extends SimplePage
         $application = $this->application();
 
         return match (true) {
-            $this->signedIn => 'You are signed in to PeopleOS. Sign out first to see a registration.',
-            $application === null && ! $this->enabled => 'Self-service registration is not open. Contact Markedge to set up PeopleOS for your organisation.',
+            $this->signedIn => 'You are signed in to HumIQ. Sign out first to see a registration.',
+            $application === null && ! $this->enabled => 'Self-service registration is not open. Contact Markedge to set up HumIQ for your organisation.',
             $application === null => 'Open the link we e-mailed you to continue your registration, or start again with the same address.',
             default => self::explain($application),
         };
@@ -138,14 +138,14 @@ class SignupApplicationPage extends SimplePage
 
         return $schema->statePath('data')->components([
             TextInput::make('legal_name')->label('Legal name of the organisation')->required()->minLength(2)->maxLength(200),
-            TextInput::make('display_name')->label('Name shown in PeopleOS')->required()->minLength(2)->maxLength(120),
+            TextInput::make('display_name')->label('Name shown in HumIQ')->required()->minLength(2)->maxLength(120),
             Select::make('timezone')->label('Time zone')->required()->native(false)->searchable()
                 ->options(fn () => collect(SignupApplications::timezones($country))->mapWithKeys(fn (string $z) => [$z => $z])->all()),
-            TextInput::make('intended_employees')->label('Employees you plan to manage in PeopleOS')->required()->integer()->minValue(1)
-                ->maxValue((int) config('peopleos.signup.max_intended_employees', 1_000_000)),
+            TextInput::make('intended_employees')->label('Employees you plan to manage in HumIQ')->required()->integer()->minValue(1)
+                ->maxValue((int) config('humiq.signup.max_intended_employees', 1_000_000)),
             Checkbox::make('accept_terms')->label($link('Terms of Service', $documents['terms'] ?? null))->accepted()->required(),
             Checkbox::make('accept_privacy')->label($link('Privacy Notice', $documents['privacy'] ?? null))->accepted()->required(),
-            Checkbox::make('authority')->label('I am authorised to register this organisation and to administer its PeopleOS account.')->accepted()->required(),
+            Checkbox::make('authority')->label('I am authorised to register this organisation and to administer its HumIQ account.')->accepted()->required(),
         ]);
     }
 
@@ -229,7 +229,7 @@ class SignupApplicationPage extends SimplePage
             'steps' => [
                 ['label' => 'E-mail address confirmed', 'done' => $application->email_verified_at !== null],
                 ['label' => 'Details and terms submitted', 'done' => $application->submitted_at !== null],
-                ['label' => 'Organisation set up in PeopleOS', 'done' => $application->provisioned_tenant_id !== null],
+                ['label' => 'Organisation set up in HumIQ', 'done' => $application->provisioned_tenant_id !== null],
                 ['label' => 'Your account activated (password chosen)', 'done' => $application->status === SignupStatus::Active || $owner?->isActive()],
             ],
             'trial_until' => $application->subscription_id ? $application->provisionedTenant?->trial_ends_at?->toDateString() : null,

@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\URL;
  */
 final class RememberedWorkspace
 {
-    public const COOKIE = 'peopleos_workspace';
+    public const COOKIE = 'humiq_workspace';
 
     /** A year after the last sign-in (browsers cap a cookie's life at about 400 days). */
     public const MINUTES = 60 * 24 * 365;
@@ -49,7 +49,7 @@ final class RememberedWorkspace
 
     /**
      * The organisation's sign-in link: opening it remembers the organisation on that browser and shows the sign-in page.
-     * Signed, so only links PeopleOS gave out work (nobody can try organisation names); it signs nobody in.
+     * Signed, so only links HumIQ gave out work (nobody can try organisation names); it signs nobody in.
      */
     public static function signInLink(Tenant $tenant): string
     {

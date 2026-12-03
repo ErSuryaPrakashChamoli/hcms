@@ -49,10 +49,10 @@ final class PaidDaysRegister
         private readonly AuditRecorder $audit,
     ) {}
 
-    /** The first month of the financial year holding the month (peopleos.compliance.financial_year_start_month). */
+    /** The first month of the financial year holding the month (humiq.compliance.financial_year_start_month). */
     public static function yearStart(int $year, int $month): CarbonImmutable
     {
-        $first = max(1, min(12, (int) config('peopleos.compliance.financial_year_start_month', 4)));
+        $first = max(1, min(12, (int) config('humiq.compliance.financial_year_start_month', 4)));
 
         return CarbonImmutable::create($month >= $first ? $year : $year - 1, $first, 1);
     }

@@ -7,7 +7,7 @@ use App\Support\Tenancy\TenantContext;
 use Illuminate\Contracts\Cache\Repository as Cache;
 
 /**
- * Tenant settings with platform defaults (config/peopleos.php) underneath.
+ * Tenant settings with platform defaults (config/humiq.php) underneath.
  */
 final class SettingsRepository
 {
@@ -38,7 +38,7 @@ final class SettingsRepository
     {
         $all = $this->all();
 
-        return array_key_exists($key, $all) ? $all[$key] : ($default ?? config("peopleos.settings.{$key}"));
+        return array_key_exists($key, $all) ? $all[$key] : ($default ?? config("humiq.settings.{$key}"));
     }
 
     /** @return array<string, mixed> */
@@ -47,10 +47,10 @@ final class SettingsRepository
         $tenantId = $this->tenants->id();
 
         if ($tenantId === null) {
-            return config('peopleos.settings', []);
+            return config('humiq.settings', []);
         }
 
-        return self::$memo[$tenantId] ??= array_merge(config('peopleos.settings', []), $this->cache->remember(
+        return self::$memo[$tenantId] ??= array_merge(config('humiq.settings', []), $this->cache->remember(
             $this->cacheKey($tenantId),
             self::TTL_SECONDS,
             fn () => TenantSetting::query()->pluck('value', 'key')->all(),

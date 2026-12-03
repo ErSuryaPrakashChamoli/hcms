@@ -79,7 +79,7 @@ class ComplianceRuleResource extends Resource
                     ->color(fn (ComplianceRule $record, $livewire) => self::standing($record, $livewire)['tone'] ?? 'gray')
                     ->tooltip(fn (ComplianceRule $record, $livewire) => self::standing($record, $livewire)['note'] ?? null),
                 TextColumn::make('verification_status')->label('Verification')->badge()
-                    ->formatStateUsing(fn (string $state) => config("peopleos.compliance.verification_statuses.{$state}", $state))
+                    ->formatStateUsing(fn (string $state) => config("humiq.compliance.verification_statuses.{$state}", $state))
                     ->icon(fn (string $state) => match ($state) {
                         'verified' => 'heroicon-m-check-badge', 'review' => 'heroicon-m-clock', 'draft' => 'heroicon-m-pencil-square', default => null,
                     })
@@ -97,8 +97,8 @@ class ComplianceRuleResource extends Resource
                 TextColumn::make('verified_at')->dateTime()->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('state')->label('State')->options(fn () => (array) config('peopleos.compliance.states'))->searchable(),
-                SelectFilter::make('verification_status')->label('Verification')->options(config('peopleos.compliance.verification_statuses')),
+                SelectFilter::make('state')->label('State')->options(fn () => (array) config('humiq.compliance.states'))->searchable(),
+                SelectFilter::make('verification_status')->label('Verification')->options(config('humiq.compliance.verification_statuses')),
             ])
             ->recordActions([
                 // Owner, 2026-11-29: one sheet for everything about a version (its law, figures, source, verification and
@@ -142,7 +142,7 @@ class ComplianceRuleResource extends Resource
                         Action::make('submit')->label('Submit evidence')->icon('heroicon-m-document-magnifying-glass')
                             ->visible(fn (ComplianceRule $record) => in_array($record->verification_status, [ComplianceRule::DRAFT, ComplianceRule::REVIEW], true) && self::platformAdmin())
                             ->schema(fn (ComplianceRule $record) => [
-                                Select::make('authority')->options(config('peopleos.compliance.authorities'))->default($record->authority),
+                                Select::make('authority')->options(config('humiq.compliance.authorities'))->default($record->authority),
                                 TextInput::make('source_url')->label('Official source URL')->url()->required()->helperText('Government or gazette site only.'),
                                 TextInput::make('source_title')->required(),
                                 DatePicker::make('source_published_date')->label('Published on (if stated)'),
@@ -167,13 +167,13 @@ class ComplianceRuleResource extends Resource
                 ])->label('Manage')->tooltip('Change or verify this rule')->color('gray'),
             ])
             ->emptyStateHeading('No statutory rules loaded')
-            ->emptyStateDescription('Run peopleos:compliance:sync on the platform to load the compliance packs.');
+            ->emptyStateDescription('Run humiq:compliance:sync on the platform to load the compliance packs.');
     }
 
     /** An authority's name (the packs use codes such as EPFO; versions published on screen may name it in full). */
     public static function authority(?string $authority): ?string
     {
-        return filled($authority) ? (string) config("peopleos.compliance.authorities.{$authority}", $authority) : null;
+        return filled($authority) ? (string) config("humiq.compliance.authorities.{$authority}", $authority) : null;
     }
 
     /**
@@ -230,7 +230,7 @@ class ComplianceRuleResource extends Resource
             'law' => ComplianceLaws::for($record->code),
             'place' => ComplianceLaws::place($record),
             'standing' => self::standing($record, $livewire),
-            'verificationLabel' => config("peopleos.compliance.verification_statuses.{$record->verification_status}", $record->verification_status),
+            'verificationLabel' => config("humiq.compliance.verification_statuses.{$record->verification_status}", $record->verification_status),
             'verificationNote' => RuleStandings::VERIFICATION[$record->verification_status] ?? null,
             'rows' => RuleParameters::inCurrencyOf($record->jurisdiction, fn () => RuleParameters::rows($record->code, $record->payload())),
             'authority' => self::authority($record->authority),

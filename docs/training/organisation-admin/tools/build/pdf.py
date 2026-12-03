@@ -1,4 +1,4 @@
-# Makes PeopleOS-Organisation-Administrator-Complete-Training.pdf from the built course without loading the whole deck
+# Makes HumIQ-Organisation-Administrator-Complete-Training.pdf from the built course without loading the whole deck
 # into LibreOffice at once (that needs more memory than a normal workstation has):
 #   1. split the slide list into chunks; each chunk is a copy of the deck listing only its slides (qa/subset.py logic)
 #   2. LibreOffice renders each chunk to PDF, one at a time
@@ -14,8 +14,8 @@ threading.stack_size(512 * 1024 * 1024)
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.dirname(HERE)
 PKG = os.path.dirname(TOOLS)
-DECK = os.path.join(PKG, 'PeopleOS-Organisation-Administrator-Complete-Training.pptx')
-OUT = os.path.join(PKG, 'PeopleOS-Organisation-Administrator-Complete-Training.pdf')
+DECK = os.path.join(PKG, 'HumIQ-Organisation-Administrator-Complete-Training.pptx')
+OUT = os.path.join(PKG, 'HumIQ-Organisation-Administrator-Complete-Training.pdf')
 WORK = os.path.join(TOOLS, '.work', 'pdf-chunks')
 CHUNK = int(sys.argv[1]) if len(sys.argv) > 1 else 120
 
@@ -82,7 +82,7 @@ def main():
             page[NameObject('/Annots')] = ArrayObject()
         page['/Annots'].append(ref)
         added += 1
-    w.add_metadata({'/Title': 'PeopleOS Organisation Administrator Training', '/Subject': 'Training for the organisation administrator of a company using PeopleOS'})
+    w.add_metadata({'/Title': 'HumIQ Organisation Administrator Training', '/Subject': 'Training for the organisation administrator of a company using HumIQ'})
     w.compress_identical_objects(remove_duplicates=True, remove_unreferenced=True)
     with open(OUT, 'wb') as f:
         w.write(f)

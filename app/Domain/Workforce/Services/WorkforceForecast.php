@@ -32,7 +32,7 @@ final class WorkforceForecast
         $movements = WorkforcePlanLine::query()->where('workforce_plan_version_id', $version->id)
             ->selectRaw('movement_type, effective_date, sum(headcount) as headcount')->groupBy('movement_type', 'effective_date')->get()
             ->groupBy(fn ($r) => Carbon::parse($r->effective_date)->format('Y-m'))
-            ->map(fn ($rows) => (int) $rows->sum(fn ($r) => (int) config("peopleos.workforce.movement_types.{$r->movement_type}.sign", 0) * (int) $r->headcount));
+            ->map(fn ($rows) => (int) $rows->sum(fn ($r) => (int) config("humiq.workforce.movement_types.{$r->movement_type}.sign", 0) * (int) $r->headcount));
 
         // Occupants of positions in scope today whose exit is already recorded within the period.
         $positionIds = $this->snapshot->withinScope(PositionVersion::query()->withoutGlobalScope(AccessScope::class)->effectiveOn(now()->toDateString()), $scope)->select('position_versions.position_id');

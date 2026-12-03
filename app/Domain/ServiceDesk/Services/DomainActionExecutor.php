@@ -8,6 +8,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Support\ChangeOrigin;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\ServiceDesk\Contracts\ServiceDomainAction;
 use App\Domain\ServiceDesk\Exceptions\ServiceDeskRuleViolation;
 use App\Domain\ServiceDesk\Models\Ticket;
@@ -58,7 +59,7 @@ final class DomainActionExecutor
             throw new ServiceDeskRuleViolation($handler->label().' is handed to its domain when the request is submitted.');
         }
         if ($handler->executorPermission() !== null && ! $executor->hasPermission($handler->executorPermission())) {
-            throw new ServiceDeskRuleViolation('Executing this change needs '.$handler->executorPermission().'.');
+            throw new ServiceDeskRuleViolation('Executing this change needs '.PermissionName::phrase($handler->executorPermission()).'.');
         }
         if (! $this->access->canWork($executor, $ticket)) {
             throw new ServiceDeskRuleViolation('You cannot work this case.');
@@ -76,7 +77,7 @@ final class DomainActionExecutor
                 throw new ServiceDeskRuleViolation('You cannot work this case.');
             }
             if ($fresh->domain_action_status !== 'ready' || ! $fresh->isOpen()) {
-                throw new ServiceDeskRuleViolation('This change is not ready to execute ('.config('peopleos.servicedesk.domain_action_statuses.'.$fresh->domain_action_status, (string) $fresh->domain_action_status).').');
+                throw new ServiceDeskRuleViolation('This change is not ready to execute ('.config('humiq.servicedesk.domain_action_statuses.'.$fresh->domain_action_status, (string) $fresh->domain_action_status).').');
             }
             $this->assertSeparation($fresh, $executor);
             $employee = Employee::query()->withoutGlobalScope(AccessScope::class)->findOrFail($fresh->employee_id);

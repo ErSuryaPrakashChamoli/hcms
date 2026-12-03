@@ -90,7 +90,7 @@ function completedDeletion(object $test, Tenant $tenant): TenantDeletion
 
 beforeEach(function () {
     Storage::fake('local');
-    config(['peopleos.offboarding.deletion_enabled' => true]);
+    config(['humiq.offboarding.deletion_enabled' => true]);
     [$this->maker, $this->checker] = exitOperators();
     retentionFor(null, 0, $this->maker, $this->checker);
     $this->staying = provisionTenant('Staying Co');
@@ -138,8 +138,8 @@ it('finds and contains a tenant a restore brought back past its deletion, and de
     expect(reconciliationCheck()['status'])->toBe(PlatformReadiness::FAIL);
     app()->detectEnvironment(fn () => 'testing');
 
-    $this->artisan('peopleos:deletions:reconcile', ['--contain' => true])->assertExitCode(1);
-    $this->artisan('peopleos:deletions:reconcile', ['--contain' => true])->assertExitCode(1); // idempotent
+    $this->artisan('humiq:deletions:reconcile', ['--contain' => true])->assertExitCode(1);
+    $this->artisan('humiq:deletions:reconcile', ['--contain' => true])->assertExitCode(1); // idempotent
 
     $tenant = $this->tenant->fresh();
     $required = AuditEvent::query()->withoutTenancy()->whereNull('tenant_id')->where('action', 'DELETION_REAPPLICATION_REQUIRED')->get();
@@ -261,7 +261,7 @@ it('reports a certified deletion missing from the register, and the offboarding 
 
     expect(app(DeletionReconciliation::class)->check()['unregistered'])->toBe([$deletion->reference])
         ->and(reconciliationCheck()['status'])->toBe(PlatformReadiness::WARN);
-    $this->artisan('peopleos:offboarding:tick')->assertSuccessful();
+    $this->artisan('humiq:offboarding:tick')->assertSuccessful();
 
     expect(Storage::disk('local')->exists(DeletionRegister::pathOf($deletion->reference)))->toBeTrue()
         ->and(DeletionReconciliation::clean(app(DeletionReconciliation::class)->check()['summary']))->toBeTrue();
@@ -270,7 +270,7 @@ it('reports a certified deletion missing from the register, and the offboarding 
 it('fails closed when the register cannot be reached: no plan, readiness fails in production, the tick reports it (SaaS.13)', function () {
     $case = offboardAndClose($this->tenant, $this->maker);
     app(TenantOffboardings::class)->waiveExport($case, $this->maker, 'Customer kept their own copy (test)');
-    config(['filesystems.disks.unreachable' => ['driver' => 'local', 'root' => '/proc/1/peopleos-register'], 'peopleos.offboarding.register_disk' => 'unreachable']);
+    config(['filesystems.disks.unreachable' => ['driver' => 'local', 'root' => '/proc/1/humiq-register'], 'humiq.offboarding.register_disk' => 'unreachable']);
 
     expect(fn () => app(TenantDeletions::class)->request($case->fresh(), $this->maker, 'Delete (test)'))->toThrow(RuntimeException::class, 'deletion register cannot be read')
         ->and(TenantDeletion::query()->withoutTenancy()->count())->toBe(0)
@@ -278,5 +278,5 @@ it('fails closed when the register cannot be reached: no plan, readiness fails i
     app()->detectEnvironment(fn () => 'production');
     expect(reconciliationCheck()['status'])->toBe(PlatformReadiness::FAIL);
     app()->detectEnvironment(fn () => 'testing');
-    $this->artisan('peopleos:offboarding:tick')->expectsOutputToContain('Deletion register unreadable')->assertExitCode(1);
+    $this->artisan('humiq:offboarding:tick')->expectsOutputToContain('Deletion register unreadable')->assertExitCode(1);
 });

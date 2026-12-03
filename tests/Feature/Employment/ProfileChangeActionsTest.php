@@ -14,6 +14,7 @@ use App\Domain\Employment\Models\EmployeeBankAccount;
 use App\Domain\Employment\Support\ChangeOrigin;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Identity\Services\PermissionRegistry;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Models\EmployeeTimelineEntry;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\People\Actions\ChangeAddressAction;
@@ -56,11 +57,11 @@ it('changes bank accounts only through the action: authorized, validated, dedupl
     expect($account->account_number)->toBe('50100012345678')->and($account->account_number_last4)->toBe('5678')
         ->and(fn () => $action->add($this->employee, $this->bank, $this->hr))->toThrow(ProfileChangeRefused::class, 'already on file')
         ->and(fn () => $action->add($this->employee, ['ifsc' => 'bad'] + $this->bank, $this->hr))->toThrow(ProfileChangeRefused::class)
-        ->and(fn () => $action->add($this->employee, $this->bank, tenantUser($this->tenant, ['employee.view', 'employee.update'])))->toThrow(ProfileChangeRefused::class, 'employee.sensitive.update');
+        ->and(fn () => $action->add($this->employee, $this->bank, tenantUser($this->tenant, ['employee.view', 'employee.update'])))->toThrow(ProfileChangeRefused::class, PermissionName::of('employee.sensitive.update'));
 
     $created = AuditEvent::query()->where('entity_type', EmployeeBankAccount::class)->where('action', 'CREATE')->with('fieldChanges')->sole();
     expect($created->approval_reference)->toBe('TKT-2026-00042')->and($created->reason)->toBe('New salary account')
-        ->and($created->fieldChanges->firstWhere('field', 'account_number')->after)->toBe(config('peopleos.audit.mask'));
+        ->and($created->fieldChanges->firstWhere('field', 'account_number')->after)->toBe(config('humiq.audit.mask'));
     Event::assertDispatched(EmploymentEvent::class, fn ($e) => $e->name === 'employee.bank_account_changed' && $e->context === ['operation' => 'added', 'source' => 'service_desk', 'reference' => 'TKT-2026-00042', 'operation_id' => 'op-1']);
     expect(EmployeeTimelineEntry::query()->where('employee_id', $this->employee->id)->where('category', 'bank')->value('title'))->toBe('Bank account added');
 
@@ -94,7 +95,7 @@ it('changes statutory identity and applicability through separate actions with m
     expect($detail->refresh()->tax_regime)->toBe('old')->and($detail->esic_applicable)->toBeTrue();
 
     $masked = AuditEvent::query()->where('action', 'CREATE')->whereHas('fieldChanges', fn ($q) => $q->where('field', 'pan'))->with('fieldChanges')->sole();
-    expect($masked->fieldChanges->firstWhere('field', 'pan')->after)->toBe(config('peopleos.audit.mask'));
+    expect($masked->fieldChanges->firstWhere('field', 'pan')->after)->toBe(config('humiq.audit.mask'));
     Event::assertDispatched(EmploymentEvent::class, fn ($e) => $e->name === 'employee.statutory_identity_changed' && ! str_contains(json_encode($e->context), 'ABCDE'));
     Event::assertDispatched(EmploymentEvent::class, fn ($e) => $e->name === 'employee.statutory_applicability_changed');
 });
@@ -105,9 +106,9 @@ it('changes person records with the existing permission rules and never another 
     $editor = tenantUser($this->tenant, ['employee.view', 'employee.update']);
 
     $row = app(ChangeAddressAction::class)->add($this->employee, $address, $creator);
-    expect(fn () => app(ChangeAddressAction::class)->update($this->employee, $row, ['city' => 'Mysuru'] + $address, $creator))->toThrow(ProfileChangeRefused::class, 'employee.update')
+    expect(fn () => app(ChangeAddressAction::class)->update($this->employee, $row, ['city' => 'Mysuru'] + $address, $creator))->toThrow(ProfileChangeRefused::class, PermissionName::of('employee.update'))
         ->and(app(ChangeAddressAction::class)->update($this->employee, $row, ['city' => 'Mysuru'] + $address, $editor)->city)->toBe('Mysuru')
-        ->and(fn () => app(ChangeAddressAction::class)->remove($this->employee, $row, $editor))->toThrow(ProfileChangeRefused::class, 'employee.delete')
+        ->and(fn () => app(ChangeAddressAction::class)->remove($this->employee, $row, $editor))->toThrow(ProfileChangeRefused::class, PermissionName::of('employee.delete'))
         ->and(fn () => app(ChangeAddressAction::class)->update(activeEmployee(), $row, $address, $this->hr))->toThrow(ProfileChangeRefused::class, 'does not belong');
 
     $contact = app(ChangeEmergencyContactAction::class)->add($this->employee, ['name' => 'Ravi', 'phone' => '9999999999', 'priority' => 1], $this->hr);
@@ -137,10 +138,10 @@ it('routes the Employee 360 profile screens through the change actions', functio
 it('applies the domain control fixes: manager change permission, own documents, regularisation review', function () {
     $manager = activeEmployee();
     $noPosition = tenantUser($this->tenant, ['employee.view', 'employee.update']);
-    expect(fn () => app(ChangeManagerAction::class)->change($this->employee, $manager, $noPosition))->toThrow(InvalidArgumentException::class, 'employee.position')
+    expect(fn () => app(ChangeManagerAction::class)->change($this->employee, $manager, $noPosition))->toThrow(InvalidArgumentException::class, PermissionName::of('employee.position'))
         ->and(app(ChangeManagerAction::class)->change($this->employee, $manager, $this->hr)->manager_id)->toBe($manager->id);
 
-    Storage::fake(config('peopleos.documents.disk'));
+    Storage::fake(config('humiq.documents.disk'));
     $doc = app(Documents::class)->store($this->employee, UploadedFile::fake()->create('id.pdf', 10, 'application/pdf'), null, 'ID proof');
     $colleague = activeEmployee(null, ['document.own']);
     expect($this->employee->user->can('view', $doc))->toBeFalse();   // no document.own yet

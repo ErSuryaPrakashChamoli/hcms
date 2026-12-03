@@ -6,7 +6,7 @@ use App\Domain\Audit\Enums\AuditAction;
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
-/** Blueprint §19. Allowed transitions live in config('peopleos.lifecycle.transitions'). */
+/** Blueprint §19. Allowed transitions live in config('humiq.lifecycle.transitions'). */
 enum LifecycleState: string implements HasColor, HasLabel
 {
     case PreEmployee = 'pre_employee';
@@ -89,7 +89,7 @@ enum LifecycleState: string implements HasColor, HasLabel
     {
         return array_map(
             fn (string $s) => self::from($s),
-            config("peopleos.lifecycle.transitions.{$this->value}", []),
+            config("humiq.lifecycle.transitions.{$this->value}", []),
         );
     }
 

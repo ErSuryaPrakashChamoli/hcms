@@ -100,7 +100,7 @@ final class WorkbookCatalogue
         'organisation' => [
             'label' => 'Organisation Master', 'head' => 'core', 'icon' => 'heroicon-o-building-office-2',
             'about' => 'Companies, cost and profit centres, places, branches, business units, divisions, departments, teams, people setup masters, skills and where each unit sits.',
-            'use' => 'Setting up PeopleOS, adding a company, or reshaping the organisation.',
+            'use' => 'Setting up HumIQ, adding a company, or reshaping the organisation.',
             'sheets' => [
                 'Companies' => ['process' => 'core.companies', 'provides' => ['company' => 'code']],
                 'Cost centres' => ['process' => 'core.cost_centres', 'provides' => ['cost_centre' => 'code'], 'needs' => ['company' => ['company_code', 'applies_to']]],
@@ -136,7 +136,7 @@ final class WorkbookCatalogue
         'employees' => [
             'label' => 'Employee Master', 'head' => 'workforce', 'icon' => 'heroicon-o-users',
             'about' => 'Employees with their job, reporting manager, addresses, emergency contacts, government IDs, family, education, experience, nominees, skills, bank, settings, contracts and insurance.',
-            'use' => 'Moving employees into PeopleOS, a batch of joiners, or a profile clean-up. Load the Organisation Master first.',
+            'use' => 'Moving employees into HumIQ, a batch of joiners, or a profile clean-up. Load the Organisation Master first.',
             'sheets' => [
                 'Employees' => ['process' => 'workforce.new_hire_advance', 'provides' => ['employee' => 'employee.employee_code'],
                     'needs' => ['company' => 'position.company_code', 'location' => 'position.location_code', 'business_unit' => 'position.business_unit_code', 'department' => 'position.department_code',
@@ -176,7 +176,7 @@ final class WorkbookCatalogue
         'payroll' => [
             'label' => 'Payroll & Compensation', 'head' => 'payroll', 'icon' => 'heroicon-o-banknotes',
             'about' => 'Statutory details, PF options, salaries, previous employment and year-to-date salary, declarations, loans, reimbursement and perquisite openings.',
-            'use' => 'Starting payroll in PeopleOS part-way through a financial year. Monthly inputs (variable pay, arrears, overrides) stay separate uploads.',
+            'use' => 'Starting payroll in HumIQ part-way through a financial year. Monthly inputs (variable pay, arrears, overrides) stay separate uploads.',
             'sheets' => [
                 'Statutory details' => ['process' => 'payroll.employee_statutory', 'needs' => ['employee' => 'employee_code']],
                 'PF options' => ['process' => 'payroll.pf_options', 'needs' => ['employee' => 'employee_code']],
@@ -204,7 +204,7 @@ final class WorkbookCatalogue
         'assets' => [
             'label' => 'Asset Master', 'head' => 'asset', 'icon' => 'heroicon-o-computer-desktop',
             'about' => 'Asset types, sub types, products and the assets themselves, with who holds each one.',
-            'use' => 'Bringing an asset register into PeopleOS, or a large purchase.',
+            'use' => 'Bringing an asset register into HumIQ, or a large purchase.',
             'sheets' => [
                 'Asset types' => ['process' => 'asset.types', 'provides' => ['asset_type' => 'code']],
                 'Asset sub types' => ['process' => 'asset.subtypes', 'provides' => ['asset_subtype' => 'code'], 'needs' => ['asset_type' => 'type_code']],

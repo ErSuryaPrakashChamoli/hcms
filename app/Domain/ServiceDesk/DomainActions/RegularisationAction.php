@@ -6,6 +6,7 @@ use App\Domain\Attendance\Services\Regularisations;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Support\ChangeOrigin;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\ServiceDesk\Exceptions\ServiceDeskRuleViolation;
 use App\Domain\ServiceDesk\Models\Ticket;
 use Illuminate\Database\Eloquent\Model;
@@ -34,7 +35,7 @@ final class RegularisationAction extends BaseDomainAction
     {
         return [
             'date' => ['label' => 'Date', 'type' => 'date', 'required' => true],
-            'type' => ['label' => 'Correction', 'type' => 'dropdown', 'required' => true, 'options' => config('peopleos.attendance.regularisation_types', [])],
+            'type' => ['label' => 'Correction', 'type' => 'dropdown', 'required' => true, 'options' => config('humiq.attendance.regularisation_types', [])],
             'in_time' => ['label' => 'Actual in time (HH:MM)', 'type' => 'text'],
             'out_time' => ['label' => 'Actual out time (HH:MM)', 'type' => 'text'],
             'correction_reason' => ['label' => 'Reason', 'type' => 'textarea', 'required' => true],
@@ -45,7 +46,7 @@ final class RegularisationAction extends BaseDomainAction
     {
         parent::authorizeRequest($requester, $employee, $source);
         if ($source === 'web' && ! $requester->hasPermission('attendance.regularise')) {
-            throw new ServiceDeskRuleViolation('This needs attendance.regularise.');
+            throw new ServiceDeskRuleViolation(('This needs '.PermissionName::phrase('attendance.regularise').'.'));
         }
     }
 
@@ -57,7 +58,7 @@ final class RegularisationAction extends BaseDomainAction
     public function validate(Employee $employee, array $data): array
     {
         return $this->check($data, [
-            'date' => ['required', 'date', 'before_or_equal:today'], 'type' => ['required', 'in:'.implode(',', array_keys(config('peopleos.attendance.regularisation_types', [])))],
+            'date' => ['required', 'date', 'before_or_equal:today'], 'type' => ['required', 'in:'.implode(',', array_keys(config('humiq.attendance.regularisation_types', [])))],
             'in_time' => ['nullable', 'date_format:H:i'], 'out_time' => ['nullable', 'date_format:H:i'], 'correction_reason' => ['required', 'string', 'max:1000'],
         ]);
     }

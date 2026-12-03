@@ -18,7 +18,7 @@ require __DIR__.'/../../../../vendor/autoload.php';
 $app = require __DIR__.'/../../../../bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
-if (DB::connection()->getDatabaseName() !== 'hcm_orgadmin_payroll_showcase') {
+if (basename(DB::connection()->getDatabaseName()) !== 'hcm_orgadmin_payroll_showcase') { // MySQL database, or a SQLite file of that name
     fwrite(STDERR, 'Refusing: this script runs only on the payroll clone.'.PHP_EOL);
     exit(1);
 }

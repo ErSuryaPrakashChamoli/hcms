@@ -1,0 +1,61 @@
+[
+  {
+    "name": "client-onboarding/90-onb-52-org-map-with-people",
+    "file": "screenshots/client-onboarding/90-onb-52-org-map-with-people.png",
+    "captured_at": "2026-12-01T02:19:15.953Z",
+    "url": "/admin/organisation-map",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      3
+    ],
+    "workflow": "Validate the structure",
+    "screen": "Organisation › Org map",
+    "action": "Open the Org map after hiring",
+    "expected": "Vivek Rao with Ishita Sen reporting to him; Rohit Menon",
+    "prereq": "Employees hired; employee.lifecycle / employee.position permissions",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Manager",
+        "x": 552,
+        "y": 548,
+        "w": 164,
+        "h": 39
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-53-directory",
+    "file": "screenshots/client-onboarding/90-onb-53-directory.png",
+    "captured_at": "2026-12-01T02:19:18.460Z",
+    "url": "/admin/people",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      3
+    ],
+    "workflow": "Validate the structure",
+    "screen": "People › Directory",
+    "action": "Open the Directory",
+    "expected": "The three Northwind employees with designation, department and location",
+    "prereq": "Employees hired; employee.lifecycle / employee.position permissions",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": []
+  }
+]

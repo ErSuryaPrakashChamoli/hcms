@@ -1,6 +1,6 @@
 {
  "M01": {
-  "intro": "This module gets you into PeopleOS and around it. You sign in on your organisation's sign-in page, land on a Home page that ranks what needs you, and move through the rail, the area bar, search and the Actions panel.",
+  "intro": "This module gets you into HumIQ and around it. You sign in on your organisation's sign-in page, land on a Home page that ranks what needs you, and move through the rail, the area bar, search and the Actions panel.",
   "why": "Every other module starts here. If you cannot sign in securely, read Home's signals or find a screen quickly, set-up and approvals slow down and security gaps go unnoticed.",
   "who": "Everyone who signs in. What appears depends on roles: as Tenant Super Admin (full control of your organisation) you see all nine rail sections and the Administration view of Home; HR, payroll and employee roles see less.",
   "where": "Sign-in: /admin/login. Home: rail › Home (/admin). Account security and Preferences: avatar menu (your initials, top right). Search, Actions, New and notifications: top bar.",
@@ -51,7 +51,7 @@
    {
     "id": "1.6",
     "name": "Top bar and avatar menu",
-    "desc": "Notifications bell, Account security, Preferences, theme and Ask PeopleOS.",
+    "desc": "Notifications bell, Account security, Preferences, theme and Ask HumIQ.",
     "screens": []
    },
    {
@@ -91,7 +91,7 @@
       "Up to four requests waiting for you; Review opens it in a side drawer. Approval Center lists them all."
      ],
      [
-      "PeopleOS Intelligence",
+      "HumIQ Intelligence",
       "Generated statements from records you may see, each with its source and a link. It suggests; you decide."
      ],
      [
@@ -111,7 +111,7 @@
    {
     "sub": "1.1",
     "title": "Activate your account from the invitation",
-    "before": "You have the e-mail 'You have been invited to <organisation> on PeopleOS'. Its link works once and the e-mail states when it expires (UTC).",
+    "before": "You have the e-mail 'You have been invited to <organisation> on HumIQ'. Its link works once and the e-mail states when it expires (UTC).",
     "steps": [
      [
       "Open the link",
@@ -179,7 +179,7 @@
      ],
      [
       "Open the e-mail",
-      "Subject 'Reset your PeopleOS password'. Click Choose a new password. The link works once and expires after the minutes stated (60 as set)."
+      "Subject 'Reset your HumIQ password'. Click Choose a new password. The link works once and expires after the minutes stated (60 as set)."
      ],
      [
       "Choose the new password",
@@ -224,7 +224,7 @@
       "Click Enable authenticator app. Authenticator app now reads Enabled, with Regenerate recovery codes and Turn off."
      ]
     ],
-    "result": "From the next sign-in PeopleOS asks for a 6-digit code after your password, also when a remembered browser opens a new session.",
+    "result": "From the next sign-in HumIQ asks for a 6-digit code after your password, also when a remembered browser opens a new session.",
     "screens": [],
     "source": "app/Filament/Auth/EditProfile.php; AdminPanelProvider (AppAuthentication recoverable); app/Domain/Identity/Services/MultiFactor.php; Filament MFA set-up action"
    },
@@ -356,7 +356,7 @@
     ],
     "result": "You reach any page in two or three clicks and keep your everyday pages one click away.",
     "screens": [],
-    "source": "app/Domain/Experience/Services/ExperienceNavigation.php; resources/views/livewire/experience/area-bar.blade.php; resources/views/vendor/filament-panels/components/sidebar/item.blade.php; resources/js/peopleos.js"
+    "source": "app/Domain/Experience/Services/ExperienceNavigation.php; resources/views/livewire/experience/area-bar.blade.php; resources/views/vendor/filament-panels/components/sidebar/item.blade.php; resources/js/humiq.js"
    },
    {
     "sub": "1.5",
@@ -460,7 +460,7 @@
     ],
     "result": "You see exactly the records you need; your saved view returns next time.",
     "screens": [],
-    "source": "app/Filament/Support/Pages/Concerns/HasRegisterTools.php; app/Domain/Experience/Services/SavedViews.php; app/Filament/Support/PeopleOsUi.php; resources/views/filament/shell/form-review.blade.php"
+    "source": "app/Filament/Support/Pages/Concerns/HasRegisterTools.php; app/Domain/Experience/Services/SavedViews.php; app/Filament/Support/HumIqUi.php; resources/views/filament/shell/form-review.blade.php"
    }
   ],
   "calculations": [
@@ -552,7 +552,7 @@
     "points": [
      "Store the codes offline, not on the phone.",
      "Make sure a second administrator exists.",
-     "If you are the only administrator, ask PeopleOS support."
+     "If you are the only administrator, ask HumIQ support."
     ],
     "todo": "Download or copy the codes during set-up; regenerate them if you think they were seen."
    },
@@ -610,7 +610,7 @@
    [
     "'This invitation link is invalid or has expired…'",
     "The link was used, replaced by a newer invitation or has expired.",
-    "For your own account ask PeopleOS support; for your people use Send a new invitation on the user's Account menu.",
+    "For your own account ask HumIQ support; for your people use Send a new invitation on the user's Account menu.",
     ""
    ],
    [
@@ -640,7 +640,7 @@
    [
     "'Your network is not allowed to access this tenant.'",
     "The Security policy's IP allowlist does not include your network.",
-    "Use an allowed network or ask an administrator to add yours; if nobody can reach PeopleOS, ask PeopleOS support.",
+    "Use an allowed network or ask an administrator to add yours; if nobody can reach HumIQ, ask HumIQ support.",
     ""
    ],
    [
@@ -696,7 +696,7 @@
   ],
   "captures_needed": [
    {
-    "title": "Sign-in page (PeopleOS look)",
+    "title": "Sign-in page (HumIQ look)",
     "url": "/admin/login",
     "how": "Fresh browser with no cookies (screenshots/probe/login.png already shows it)."
    },
@@ -713,7 +713,7 @@
    {
     "title": "Reset your password page",
     "url": "/admin/password-reset/reset?email=…&token=…&signature=…",
-    "how": "Open the signed link from the 'Reset your PeopleOS password' e-mail (needs the training mail catcher)."
+    "how": "Open the signed link from the 'Reset your HumIQ password' e-mail (needs the training mail catcher)."
    },
    {
     "title": "Accept your invitation page",
@@ -786,9 +786,9 @@
     "how": "Press ? (not inside a text box)."
    },
    {
-    "title": "Ask PeopleOS panel",
+    "title": "Ask HumIQ panel",
     "url": "/admin",
-    "how": "Click Ask PeopleOS at the bottom of the rail."
+    "how": "Click Ask HumIQ at the bottom of the rail."
    },
    {
     "title": "Home in the other views",
@@ -818,8 +818,8 @@
   ],
   "gaps": [
    "Sign-in, forgot/reset password, invitation, two-factor, expired-password, Account security and Preferences pages are not in the crawl; described from source code only.",
-   "There is no separate Help menu in the workspace; help comes from page subheadings, the ? shortcuts list, Ask PeopleOS and Knowledge articles.",
-   "Remember me duration and the server session lifetime are service settings not visible to the organisation (framework default for Remember me is about 400 days); confirm with PeopleOS support.",
+   "There is no separate Help menu in the workspace; help comes from page subheadings, the ? shortcuts list, Ask HumIQ and Knowledge articles.",
+   "Remember me duration and the server session lifetime are service settings not visible to the organisation (framework default for Remember me is about 400 days); confirm with HumIQ support.",
    "When an idle timeout or an ended session signs a person out, the sign-in page does not show the reason (the message is stored but not displayed).",
    "The number of actions in the Actions panel for this role and the rail's Pinned people / Recent lists were not captured.",
    "The rail's Recent list fills only from items opened through Ctrl K search, not from every page visited.",
@@ -908,12 +908,12 @@
   "extra_screens": {
    "auth/login": {
     "url": "/admin/login",
-    "purpose": "The sign-in page. Your form is on the right; the left shows your organisation's picture or logo once this browser has signed in to it, otherwise the PeopleOS artwork.",
+    "purpose": "The sign-in page. Your form is on the right; the left shows your organisation's picture or logo once this browser has signed in to it, otherwise the HumIQ artwork.",
     "when": "Each time you start working, or when a session has ended.",
     "elements": [
      [
       "Sign in to <organisation>",
-      "Heading; reads 'Sign in to PeopleOS' in a browser that remembers no organisation."
+      "Heading; reads 'Sign in to HumIQ' in a browser that remembers no organisation."
      ],
      [
       "Forgot password?",
@@ -925,10 +925,10 @@
      ],
      [
       "Not <name>? Use another organisation",
-      "Makes this browser forget your organisation and show the PeopleOS page."
+      "Makes this browser forget your organisation and show the HumIQ page."
      ],
      [
-      "Powered by PeopleOS",
+      "Powered by HumIQ",
       "Shown under a branded form."
      ]
     ],
@@ -940,7 +940,7 @@
      },
      {
       "label": "Password",
-      "meaning": "Your PeopleOS password (case-sensitive).",
+      "meaning": "Your HumIQ password (case-sensitive).",
       "rule": "Required"
      },
      {
@@ -957,7 +957,7 @@
    },
    "auth/forgot-password": {
     "url": "/admin/password-reset/request",
-    "purpose": "Asks PeopleOS to e-mail a one-time link to choose a new password.",
+    "purpose": "Asks HumIQ to e-mail a one-time link to choose a new password.",
     "when": "When you have forgotten your password.",
     "elements": [
      [
@@ -1018,7 +1018,7 @@
    "auth/accept-invitation": {
     "url": "/admin/invitation/<token>",
     "purpose": "Activates an invited account: the invitee chooses a password, then signs in.",
-    "when": "First access of an invited account (for you, the e-mail from PeopleOS).",
+    "when": "First access of an invited account (for you, the e-mail from HumIQ).",
     "elements": [
      [
       "Activate my account",
@@ -1150,7 +1150,7 @@
    },
    "me/preferences": {
     "url": "/admin/preferences",
-    "purpose": "How PeopleOS looks and opens for you alone: density, how Home opens, pinned people, hidden Home cards and recent items.",
+    "purpose": "How HumIQ looks and opens for you alone: density, how Home opens, pinned people, hidden Home cards and recent items.",
     "when": "When you want Home to open in a fixed view or a more compact layout.",
     "elements": [
      [
@@ -1267,7 +1267,7 @@
      ],
      [
       "Remove downloads",
-      "Delete payslips, reports, bank files and exports you saved; PeopleOS cannot protect files on the computer."
+      "Delete payslips, reports, bank files and exports you saved; HumIQ cannot protect files on the computer."
      ],
      [
       "Sign out",
@@ -1289,7 +1289,7 @@
    {
     "sub": "26.3",
     "title": "End your sessions on other devices",
-    "before": "You think you left PeopleOS open elsewhere, or your password may be known.",
+    "before": "You think you left HumIQ open elsewhere, or your password may be known.",
     "steps": [
      [
       "Open Account security",
@@ -1373,7 +1373,7 @@
     "lines": [
      [
       "",
-      "Last click in PeopleOS",
+      "Last click in HumIQ",
       "10:00"
      ],
      [
@@ -1389,7 +1389,7 @@
     "explain": [
      [
       "Rule",
-      "On each click PeopleOS compares the time since the previous click with the setting; more than the setting ends the session."
+      "On each click HumIQ compares the time since the previous click with the setting; more than the setting ends the session."
      ],
      [
       "What the person sees",
@@ -1405,13 +1405,13 @@
     "title": "The IP allowlist can lock you out",
     "level": "blocked",
     "headline": "The allowlist applies to everyone in your organisation, you included.",
-    "body": "From a network that is not listed, every page answers 'Your network is not allowed to access this tenant.' Only PeopleOS platform staff are exempt.",
+    "body": "From a network that is not listed, every page answers 'Your network is not allowed to access this tenant.' Only HumIQ platform staff are exempt.",
     "points": [
      "Add your own office and VPN addresses first.",
      "Use exact IPs, 10.0.* style or CIDR (10.0.0.0/8).",
      "Leave it empty for no restriction."
     ],
-    "todo": "If no administrator can reach PeopleOS after a change, ask PeopleOS support."
+    "todo": "If no administrator can reach HumIQ after a change, ask HumIQ support."
    },
    {
     "sub": "26.1",
@@ -1427,7 +1427,7 @@
    },
    {
     "sub": "26.5",
-    "title": "Downloaded files leave PeopleOS's protection",
+    "title": "Downloaded files leave HumIQ's protection",
     "level": "important",
     "headline": "Access rules stop at the download.",
     "body": "Payslips, reports, bank files and data exports saved to a computer are readable by anyone with that computer.",
@@ -1443,7 +1443,7 @@
     "title": "Never share an account",
     "level": "important",
     "headline": "Every change is recorded under the person who signed in.",
-    "body": "The audit trail names who did what. PeopleOS never shows anyone's password; a generated temporary password is shown once, to hand over.",
+    "body": "The audit trail names who did what. HumIQ never shows anyone's password; a generated temporary password is shown once, to hand over.",
     "points": [
      "Give each person their own user and role.",
      "Do not ask for or send passwords by e-mail or chat."
@@ -1534,7 +1534,7 @@
    "Other open sessions stay in until they time out; change your password to end them all.",
    "Use Remember me only on your own device; on shared ones sign out, delete downloads and close the browser.",
    "Keep two-factor sign-in on, recovery codes offline and a second administrator who can reset you.",
-   "Treat payslips, reports and exports as confidential: once downloaded, PeopleOS cannot protect them."
+   "Treat payslips, reports and exports as confidential: once downloaded, HumIQ cannot protect them."
   ],
   "captures_needed": [
    {
@@ -1572,7 +1572,7 @@
    "There is no 'sign out of all my devices' button for your own account; changing your password is the way.",
    "After an automatic sign-out (idle, ended session, suspended account) the sign-in page shows no reason.",
    "There is no per-account lock after repeated wrong passwords, only a short pause per network address.",
-   "Without an idle timeout, how long an unused session lasts is a service setting; ask PeopleOS support for the value.",
+   "Without an idle timeout, how long an unused session lasts is a service setting; ask HumIQ support for the value.",
    "No sign-out, Account menu or pay-password screens were captured; described from source code."
   ]
  }

@@ -6,7 +6,7 @@ use App\Domain\Platform\Services\SettingsRepository;
 
 /**
  * Phase 14: the AI data boundary (ADR-0016). Every fact, question and draft answer is classified before
- * it can leave PeopleOS for an external language model:
+ * it can leave HumIQ for an external language model:
  *
  * - prohibited: passwords, API keys and secrets, tokens, encryption / private keys, signatures. Never
  *   sent, never stored in the AI log, under any tenant setting.
@@ -37,14 +37,14 @@ final class AiDataPolicy
     {
         $policy = (string) $this->settings->get('ai.external_data_policy', 'allowed');
 
-        return array_key_exists($policy, config('peopleos.ai.data_policy.policies', [])) ? $policy : 'none';
+        return array_key_exists($policy, config('humiq.ai.data_policy.policies', [])) ? $policy : 'none';
     }
 
     public function classifyKey(string $key): string
     {
         $normalised = '_'.strtolower(trim((string) preg_replace('/[^A-Za-z0-9]+|(?<=[a-z])(?=[A-Z])/', '_', $key), '_')).'_';
         foreach ([self::PROHIBITED => 'prohibited_keys', self::RESTRICTED => 'restricted_keys'] as $class => $list) {
-            foreach (config("peopleos.ai.data_policy.{$list}", []) as $token) {
+            foreach (config("humiq.ai.data_policy.{$list}", []) as $token) {
                 if (str_contains($normalised, "_{$token}_") || str_contains($normalised, "_{$token}s_")) {
                     return $class;
                 }
@@ -57,7 +57,7 @@ final class AiDataPolicy
     public function classifyText(string $text): string
     {
         foreach ([self::PROHIBITED => 'prohibited_values', self::RESTRICTED => 'restricted_values'] as $class => $list) {
-            foreach (config("peopleos.ai.data_policy.{$list}", []) as $pattern) {
+            foreach (config("humiq.ai.data_policy.{$list}", []) as $pattern) {
                 if (preg_match($pattern, $text) === 1) {
                     return $class;
                 }
@@ -93,12 +93,12 @@ final class AiDataPolicy
         $policy ??= $this->tenantPolicy();
         $removed = 0;
         $redacted = 0;
-        foreach (config('peopleos.ai.data_policy.prohibited_values', []) as $pattern) {
+        foreach (config('humiq.ai.data_policy.prohibited_values', []) as $pattern) {
             $text = (string) preg_replace($pattern, self::REMOVED, $text, -1, $n);
             $removed += $n;
         }
         if ($policy !== 'restricted') {
-            foreach (config('peopleos.ai.data_policy.restricted_values', []) as $pattern) {
+            foreach (config('humiq.ai.data_policy.restricted_values', []) as $pattern) {
                 $text = (string) preg_replace($pattern, self::REDACTED, $text, -1, $n);
                 $redacted += $n;
             }
@@ -110,7 +110,7 @@ final class AiDataPolicy
     /** Text safe to keep in the AI log: prohibited values removed whatever the policy. */
     public function forLog(string $text): string
     {
-        foreach (config('peopleos.ai.data_policy.prohibited_values', []) as $pattern) {
+        foreach (config('humiq.ai.data_policy.prohibited_values', []) as $pattern) {
             $text = (string) preg_replace($pattern, self::REMOVED, $text);
         }
 

@@ -5,6 +5,7 @@ namespace App\Domain\Learning\Services;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Learning\Events\LearningEvent;
 use App\Domain\Learning\Models\Course;
 use App\Domain\Learning\Models\CourseVersion;
@@ -35,7 +36,7 @@ final class Catalogue
     public function approve(Course $course, User $approver, ?string $note = null): Course
     {
         if (! $approver->hasPermission('learning.publish')) {
-            throw new RuntimeException('Approving catalogue items needs learning.publish.');
+            throw new RuntimeException(('Approving catalogue items needs '.PermissionName::phrase('learning.publish').'.'));
         }
         if ($course->submitted_by !== null && (int) $course->submitted_by === (int) $approver->id) {
             throw new RuntimeException('The person who submitted a course cannot approve it.');
@@ -60,8 +61,8 @@ final class Catalogue
     public function publish(Course $course, ?User $actor = null, CarbonInterface|string|null $effectiveFrom = null): CourseVersion
     {
         $actor ??= auth()->user();
-        if (config('peopleos.learning.require_catalogue_approval', true) && $course->status !== 'approved') {
-            throw new RuntimeException('This course must be approved by a second person (learning.publish) before it is published.');
+        if (config('humiq.learning.require_catalogue_approval', true) && $course->status !== 'approved') {
+            throw new RuntimeException(('This course must be approved by a second person ('.PermissionName::phrase('learning.publish').') before it is published.'));
         }
         if ($course->status === 'archived' || $course->status === 'retired') {
             throw new RuntimeException('A retired or archived course cannot be published; reinstate it first.');

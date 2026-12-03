@@ -15,6 +15,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -22,6 +23,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
@@ -33,7 +35,7 @@ use UnitEnum;
 /**
  * Setup (HROne parity): every module's configuration in one place, the way a client's administrator expects
  * it. For the chosen module: its settings as a typed form, its policy types (with how many policies each has)
- * and its configuration screens. Settings come from config peopleos_setup; saving needs settings.update and a
+ * and its configuration screens. Settings come from config humiq_setup; saving needs settings.update and a
  * reason, and each changed value is audited.
  */
 class SetupCentre extends Page implements HasSchemas
@@ -127,13 +129,17 @@ class SetupCentre extends Page implements HasSchemas
         $fields = [];
         $groups = [];
 
-        foreach ($this->hasSettings() ? $catalogue->settingsFor($this->module) : [] as $setting) {
+        $settings = $this->hasSettings() ? $catalogue->settingsFor($this->module) : [];
+        // Settings another setting's `visible_when` reads: they update the form as they change.
+        $controlling = collect($settings)->flatMap(fn (array $s) => array_keys((array) ($s['visible_when'] ?? [])))->unique()->all();
+        foreach ($settings as $setting) {
             $field = match ($setting['type']) {
                 'boolean' => Toggle::make($setting['field']),
                 'number' => TextInput::make($setting['field'])->numeric()->minValue($setting['min'] ?? null)->maxValue($setting['max'] ?? null)->required(! ($setting['nullable'] ?? false)),
                 'textarea' => Textarea::make($setting['field'])->rows(3)->maxLength($setting['max'] ?? null),
                 'select', 'roles' => Select::make($setting['field'])->options($catalogue->optionsFor($setting))->native(false)->required(! ($setting['nullable'] ?? false))
                     ->when($setting['nullable'] ?? false, fn (Select $select) => $select->placeholder('Not set')),
+                'radio' => Radio::make($setting['field'])->options($catalogue->optionsFor($setting))->descriptions((array) ($setting['descriptions'] ?? []))->required(! ($setting['nullable'] ?? false)),
                 'multiselect' => Select::make($setting['field'])->multiple()->options($catalogue->optionsFor($setting))->native(false)->searchable((bool) ($setting['searchable'] ?? false)),
                 'date' => DatePicker::make($setting['field'])->native(false),
                 'matrix' => self::matrixField($setting, $editable),
@@ -142,6 +148,15 @@ class SetupCentre extends Page implements HasSchemas
             };
             // HROne setup parity HP-9d: a one-time setting that is locked is shown read-only (and save() refuses a change).
             $help = $setting['locked'] ? trim(($setting['help'] ?? '').' Locked: it can no longer be changed.') : ($setting['help'] ?? null);
+            if (in_array($setting['key'], $controlling, true)) {
+                $field->live();
+            }
+            if (($when = (array) ($setting['visible_when'] ?? [])) !== []) {
+                // Shown only while the other setting holds one of the values; answered while shown (a hidden field is not
+                // validated, and not saved).
+                $field->visible(fn (Get $get): bool => collect($when)->every(fn ($values, $key): bool => in_array((string) $get(SetupCatalogue::field((string) $key)), array_map('strval', (array) $values), true)))
+                    ->required($setting['type'] !== 'matrix');
+            }
             $fields[] = $setting['type'] === 'matrix' ? $field : $field->label($setting['label'])->helperText($help)->disabled(! $editable || $setting['locked']);
             $groups[(string) ($setting['group'] ?? '')][] = array_key_last($fields);
         }
@@ -192,7 +207,7 @@ class SetupCentre extends Page implements HasSchemas
         // settings folder, may come back unchanged; any other typed-in path is refused (SettingFiles re-checks it too).
         $field = FileUpload::make($setting['field'])->disk(SettingFiles::disk())->directory(fn () => app(SettingFiles::class)->directory())->visibility('private')
             ->preventFilePathTampering(allowFilePathUsing: fn (string $file): bool => str_starts_with($file, app(SettingFiles::class)->directory().'/') && ! str_contains($file, '..'))
-            ->maxSize((int) ($setting['max_kb'] ?? config('peopleos.documents.max_kb', 10240)))->downloadable(false)->previewable(false)
+            ->maxSize((int) ($setting['max_kb'] ?? config('humiq.documents.max_kb', 10240)))->downloadable(false)->previewable(false)
             ->hintAction(Action::make('open_'.$setting['field'])->label('Open the current file')->openUrlInNewTab()
                 ->url(fn () => app(SettingFiles::class)->url($setting['key']))->visible(fn () => app(SettingFiles::class)->url($setting['key']) !== null));
 

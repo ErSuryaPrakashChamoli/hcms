@@ -309,7 +309,7 @@ final class RequestWorkflows
             }
             $approvers[] = $user !== null ? (string) $user->name : ($role !== null ? 'Role: '.$role->name : 'No approver found (HR is asked to fix the workflow)');
         }
-        $hours = $config['sla_hours'] ?? config('peopleos.workflows.default_sla_hours');
+        $hours = $config['sla_hours'] ?? config('humiq.workflows.default_sla_hours');
 
         return [
             'label' => (string) ($node['name'] ?? $config['title'] ?? 'Approval'),

@@ -36,7 +36,7 @@ use Throwable;
  * Each step deletes only what BOTH the approved plan and today's plan allow for its category; otherwise it is skipped
  * and says why. Every batch is one short transaction that first takes the exit lock and re-checks the legal holds: a
  * hold placed meanwhile stops the run before the next row (failed; a retry plans again around the hold). Batches are
- * bounded (peopleos.offboarding.batch_size rows), constraint checks stay on, and each step records its progress, so a
+ * bounded (humiq.offboarding.batch_size rows), constraint checks stay on, and each step records its progress, so a
  * worker that dies is resumed by a retry from where it stopped; a finished step is never repeated, and repeating a
  * half-finished one deletes only what is left.
  *
@@ -174,7 +174,7 @@ final class DeletionExecutor
 
     private function deleteRows(Tenant $tenant, TenantDeletionStep $step, string $table): void
     {
-        $size = (int) config('peopleos.offboarding.batch_size', 1000);
+        $size = (int) config('humiq.offboarding.batch_size', 1000);
         $hasId = Schema::hasColumn($table, 'id');
         do {
             $n = $this->batch($tenant, $step, function () use ($tenant, $table, $size, $hasId) {
@@ -191,7 +191,7 @@ final class DeletionExecutor
     private function nullify(Tenant $tenant, TenantDeletionStep $step): void
     {
         [$table, $column] = explode('.', $step->target, 2);
-        $size = (int) config('peopleos.offboarding.batch_size', 1000);
+        $size = (int) config('humiq.offboarding.batch_size', 1000);
         do {
             $n = $this->batch($tenant, $step, function () use ($tenant, $table, $column, $size) {
                 $ids = ExportPackager::rowsOf($tenant, $table)->whereNotNull($column)->orderBy('id')->limit($size)->pluck('id');
@@ -205,7 +205,7 @@ final class DeletionExecutor
     {
         $table = $step->target;
         $spec = DataInventory::ANONYMISED_COLUMNS[$table] ?? throw new RuntimeException("No anonymisation for {$table}.");
-        $size = (int) config('peopleos.offboarding.batch_size', 1000);
+        $size = (int) config('humiq.offboarding.batch_size', 1000);
         $unusable = Hash::make(Str::random(64)); // one unusable password for the batch: nobody knows its secret
         do {
             $n = $this->batch($tenant, $step, function () use ($tenant, $table, $spec, $size, $unusable) {
@@ -287,7 +287,7 @@ final class DeletionExecutor
             $this->updateStep($step, ['detail' => json_encode(['final_event' => $head?->id, 'final_hash' => $head?->hash,
                 'events' => DB::table('audit_events')->where('tenant_id', $tenant->getKey())->count()])]);
         }
-        $size = (int) config('peopleos.offboarding.batch_size', 1000);
+        $size = (int) config('humiq.offboarding.batch_size', 1000);
         $chain = 'tenant:'.$tenant->getKey();
         do {
             $n = $this->batch($tenant, $step, function () use ($tenant, $size, $chain) {
@@ -446,7 +446,7 @@ final class DeletionExecutor
             ->where('tenant_id', $tenant->getKey())->whereNotNull('delivered_at')->orderByDesc('id')->first());
 
         return [
-            'certificate' => 'PeopleOS tenant deletion certificate',
+            'certificate' => 'HumIQ tenant deletion certificate',
             'version' => 1,
             'issued_at' => now()->toIso8601String(),
             'tenant' => ['id' => $tenant->getKey(), 'slug' => $tenant->slug, 'name' => $tenant->name, 'status_after' => $final ? TenantStatus::Deleted->value : TenantStatus::Closed->value],
@@ -454,20 +454,20 @@ final class DeletionExecutor
             'deletion' => ['reference' => $deletion->reference, 'plan_sha256' => $deletion->plan_sha256, 'requested_by' => $this->operator($deletion->requested_by),
                 'requested_at' => $deletion->requested_at?->toIso8601String(), 'approved_by' => $this->operator($deletion->approved_by), 'approved_at' => $deletion->approved_at?->toIso8601String(),
                 'started_at' => $deletion->started_at?->toIso8601String(), 'completed_at' => now()->toIso8601String(), 'attempts' => $deletion->attempts,
-                'executed_by' => 'PeopleOS deletion worker (queued job ExecuteTenantDeletion)'],
+                'executed_by' => 'HumIQ deletion worker (queued job ExecuteTenantDeletion)'],
             'categories' => ['deleted' => $deleted, 'anonymised' => $anonymised, 'retained' => $retained],
             'legal_holds' => array_map(fn ($h) => ['reference' => $h->reference, 'scope' => $h->scope, 'categories' => $h->categories], app(LegalHolds::class)->holding($tenant->getKey())),
             'export' => $case->export_waived_at !== null ? ['waived_at' => $case->export_waived_at->toIso8601String(), 'reason' => $case->export_waiver_reason]
                 : ['reference' => $export?->reference, 'sha256' => $export?->sha256, 'manifest_sha256' => $export?->manifest_sha256, 'delivered_at' => $export?->delivered_at?->toIso8601String()],
             'audit_chain' => $audit ?? ['deleted' => false, 'note' => 'The tenant\'s audit chain is retained (see retained categories).'],
             'verification' => $verification,
-            'deletion_scope' => 'Data stored by PeopleOS: its database and its file storage. Copies outside PeopleOS are listed under external_dependencies and are not claimed deleted until confirmed.',
+            'deletion_scope' => 'Data stored by HumIQ: its database and its file storage. Copies outside HumIQ are listed under external_dependencies and are not claimed deleted until confirmed.',
             'external_dependencies' => $external,
             'external_copies_outstanding' => array_values(array_map(fn (array $e) => $e['target'].' ('.$e['label'].')',
                 array_filter($external, fn (array $e) => $e['status'] !== TenantDeletionStep::EXTERNAL_CONFIRMED))),
             'complete_including_external_copies' => $final && collect($external)->every(fn (array $e) => $e['status'] === TenantDeletionStep::EXTERNAL_CONFIRMED),
             'export_packages_removed' => $packages,
-            'external_dependencies_note' => 'Statuses when this certificate was issued. Later confirmations are recorded in the platform audit trail (EXTERNAL_DELETION_CONFIRMED); copies outside PeopleOS are not claimed deleted until confirmed.',
+            'external_dependencies_note' => 'Statuses when this certificate was issued. Later confirmations are recorded in the platform audit trail (EXTERNAL_DELETION_CONFIRMED); copies outside HumIQ are not claimed deleted until confirmed.',
             'final' => $final,
             // SaaS.12: certified deletions this one re-applies (the restored data predated them); empty for an ordinary deletion.
             'reapplies' => $deletion->plan['reapplies'] ?? [],

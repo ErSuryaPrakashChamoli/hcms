@@ -26,7 +26,7 @@ class TalentRelationManager extends RelationManager
         $profile = TalentProfile::query()->where('employee_id', $this->getOwnerRecord()->id)->first();
 
         return $table
-            ->description('Latest talent review outcome: '.($profile?->latest_review_outcome ? config("peopleos.talent.review_decisions.{$profile->latest_review_outcome}", $profile->latest_review_outcome) : 'none').'. Confidential notes are not shown here.')
+            ->description('Latest talent review outcome: '.($profile?->latest_review_outcome ? config("humiq.talent.review_decisions.{$profile->latest_review_outcome}", $profile->latest_review_outcome) : 'none').'. Confidential notes are not shown here.')
             ->modifyQueryUsing(fn ($query) => $query->with('pool'))
             ->columns([
                 TextColumn::make('pool.name')->label('Talent pool'),

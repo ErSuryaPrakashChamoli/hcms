@@ -19,7 +19,7 @@ use App\Domain\Lifecycle\Events\EmployeeLifecycleChanged;
  * - Leaving the listed states reactivates the account only when the rule suspended it and nothing changed its status
  *   since (any other change of status clears the mark, User). An account suspended by an administrator, an exit or
  *   SCIM is never reactivated here, and exits keep their own behaviour.
- * - reconcile() applies the same rule to everyone (daily, peopleos:security:login-status), so a state listed after
+ * - reconcile() applies the same rule to everyone (daily, humiq:security:login-status), so a state listed after
  *   employees entered it, or a change of the list, takes effect without a new transition.
  *
  * With no state listed (the default) nothing changes.

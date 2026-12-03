@@ -16,7 +16,7 @@ this order:
 | 2 | The key holds `reports.run` | 403 |
 | 3 | The report exists in the key's tenant | 404. Another tenant's report is never found |
 | 4 | The report is shared | 403, audited |
-| 5 | The dataset is listed in `peopleos.analytics.unattended_datasets` | 403, audited (`dataset_not_reviewed`) |
+| 5 | The dataset is listed in `humiq.analytics.unattended_datasets` | 403, audited (`dataset_not_reviewed`) |
 | 6 | The key holds every data scope listed for that dataset | 403, audited (`scope_missing`) |
 | 7 | The owner (if the report has one) is an active user of this tenant | 403, audited (`owner_inactive`) |
 | 8 | The owner may use the dataset (`allowedFor`) | 403, audited (`refused`) |

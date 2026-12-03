@@ -37,7 +37,7 @@
     <header>
         <button type="button" class="print" onclick="window.print()">Print or save as PDF</button>
         <h1>Salary structure guide</h1>
-        <p>{{ $tenant ? $tenant.' · ' : '' }}PeopleOS · downloaded {{ now()->format('j M Y') }}</p>
+        <p>{{ $tenant ? $tenant.' · ' : '' }}HumIQ · downloaded {{ now()->format('j M Y') }}</p>
     </header>
     @include('filament.payroll.formula-guide')
 </body>

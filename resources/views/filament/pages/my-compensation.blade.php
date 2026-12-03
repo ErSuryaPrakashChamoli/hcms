@@ -61,7 +61,7 @@
         <x-filament::section heading="Latest pay ({{ $pay['period'] }})">
             <dl class="grid gap-4 text-sm md:grid-cols-4">
                 @if ($this->shows('net_take_home'))
-                    <div><dt class="text-gray-500">Net take-home</dt><dd class="text-lg font-semibold">{{ number_format($pay['net'], 2) }}</dd></div>
+                    <div><dt class="text-gray-500">Net pay on this payslip</dt><dd class="text-lg font-semibold">{{ number_format($pay['net'], 2) }}</dd></div>
                     <div><dt class="text-gray-500">Gross</dt><dd>{{ number_format($pay['gross'], 2) }}</dd></div>
                 @endif
                 @if ($this->shows('wage_split'))
@@ -111,7 +111,7 @@
                         <td class="py-1">{{ $row->effectiveFrom->toDateString() }}@if ($row->effectiveFrom->isFuture()) <span class="text-xs text-primary-600">(scheduled)</span>@endif</td>
                         <td>{{ $row->effectiveTo?->toDateString() ?? 'Open' }}</td>
                         <td>{{ number_format($row->ctcAnnual, 2) }} {{ $row->currency }}</td>
-                        <td>{{ config('peopleos.compensation.change_types.'.$row->changeType, $row->changeType) }}@if (isset($insight[$row->effectiveFrom->toDateString()])) <span class="text-xs text-gray-500">({{ $insight[$row->effectiveFrom->toDateString()] > 0 ? '+' : '' }}{{ $insight[$row->effectiveFrom->toDateString()] }}%)</span>@endif</td>
+                        <td>{{ config('humiq.compensation.change_types.'.$row->changeType, $row->changeType) }}@if (isset($insight[$row->effectiveFrom->toDateString()])) <span class="text-xs text-gray-500">({{ $insight[$row->effectiveFrom->toDateString()] > 0 ? '+' : '' }}{{ $insight[$row->effectiveFrom->toDateString()] }}%)</span>@endif</td>
                     </tr>
                 @empty
                     <tr><td colspan="4" class="py-2 text-gray-500">Nothing yet.</td></tr>

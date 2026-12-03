@@ -1,0 +1,98 @@
+{
+  "10": {
+    "file": "10-HumIQ-HCM-System-Architecture-and-Workflows.pptx",
+    "title": "HCM System Architecture and Workflows",
+    "slides": 43,
+    "screenshots": 10,
+    "warnings": [],
+    "built_at": "2026-12-02T09:42:16.875Z"
+  },
+  "11": {
+    "file": "11-HumIQ-Implementation-UAT-and-Go-Live-Checklist.pptx",
+    "title": "Implementation, UAT and Go-Live Checklist",
+    "slides": 46,
+    "screenshots": 21,
+    "warnings": [],
+    "built_at": "2026-12-02T09:42:18.134Z"
+  },
+  "12": {
+    "file": "12-HumIQ-Reporting-and-Analytics-Training.pptx",
+    "title": "Reporting and Analytics Training",
+    "slides": 38,
+    "screenshots": 29,
+    "warnings": [],
+    "built_at": "2026-12-02T09:42:19.838Z"
+  },
+  "04": {
+    "file": "04-HumIQ-Client-Onboarding-and-Implementation-Playbook.pptx",
+    "title": "Client Onboarding and Implementation Playbook",
+    "slides": 132,
+    "screenshots": 103,
+    "warnings": [],
+    "built_at": "2026-12-02T09:42:06.921Z"
+  },
+  "03": {
+    "file": "03-HumIQ-HR-Administrator-Training.pptx",
+    "title": "HR Administrator Training",
+    "slides": 135,
+    "screenshots": 154,
+    "warnings": [],
+    "built_at": "2026-12-02T09:41:59.978Z"
+  },
+  "05": {
+    "file": "05-HumIQ-Platform-Administrator-Training.pptx",
+    "title": "Platform Administrator Training",
+    "slides": 42,
+    "screenshots": 35,
+    "warnings": [],
+    "built_at": "2026-12-02T09:42:09.344Z"
+  },
+  "06": {
+    "file": "06-Markedge-Internal-HumIQ-Operations.pptx",
+    "title": "Markedge Internal HumIQ Operations",
+    "slides": 25,
+    "screenshots": 18,
+    "warnings": [],
+    "built_at": "2026-12-02T09:42:10.736Z"
+  },
+  "08": {
+    "file": "08-HumIQ-Security-Governance-and-Compliance.pptx",
+    "title": "Security, Governance and Compliance",
+    "slides": 43,
+    "screenshots": 34,
+    "warnings": [],
+    "built_at": "2026-12-02T09:42:14.567Z"
+  },
+  "07": {
+    "file": "07-HumIQ-Troubleshooting-and-Support-Playbook.pptx",
+    "title": "Troubleshooting and Support Playbook",
+    "slides": 50,
+    "screenshots": 26,
+    "warnings": [],
+    "built_at": "2026-12-02T09:42:12.634Z"
+  },
+  "01": {
+    "file": "01-HumIQ-Employee-User-Training.pptx",
+    "title": "Employee User Training",
+    "slides": 72,
+    "screenshots": 73,
+    "warnings": [],
+    "built_at": "2026-12-02T09:41:49.735Z"
+  },
+  "02": {
+    "file": "02-HumIQ-Manager-Self-Service-Training.pptx",
+    "title": "Manager Self-Service Training",
+    "slides": 38,
+    "screenshots": 34,
+    "warnings": [],
+    "built_at": "2026-12-02T09:41:52.046Z"
+  },
+  "09": {
+    "file": "09-HumIQ-Executive-and-Client-Demo.pptx",
+    "title": "HumIQ: Executive and Client Demo",
+    "slides": 31,
+    "screenshots": 25,
+    "warnings": [],
+    "built_at": "2026-12-02T09:42:15.888Z"
+  }
+}

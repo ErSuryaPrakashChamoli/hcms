@@ -32,7 +32,7 @@ final class HolidayList extends Builder
                 'date' => $this->date($h->date),
                 'day' => $h->date->format('l'),
                 'name' => $h->name,
-                'type' => (string) config("peopleos.attendance.holiday_types.{$h->type}", $h->type).($h->is_half_day ? ' (half day)' : ''),
+                'type' => (string) config("humiq.attendance.holiday_types.{$h->type}", $h->type).($h->is_half_day ? ' (half day)' : ''),
                 'calendar' => $h->calendar?->name,
             ])->values()->all();
 

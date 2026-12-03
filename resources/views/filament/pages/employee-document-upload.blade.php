@@ -68,10 +68,10 @@
                         <x-filament::icon icon="heroicon-m-arrow-down-tray" class="pos-di-get-go size-5" />
                     </button>
                     <ul class="pos-di-tips">
-                        <li><x-filament::icon icon="heroicon-m-check-circle" /><span>Name each zip or folder <strong>employee code_First Last name</strong> (EMP001_Asha_Rao), or with the first name only (EMP001_Asha). The code must be exactly the employee's and the name theirs as in PeopleOS, or none of its files is uploaded.</span></li>
+                        <li><x-filament::icon icon="heroicon-m-check-circle" /><span>Name each zip or folder <strong>employee code_First Last name</strong> (EMP001_Asha_Rao), or with the first name only (EMP001_Asha). The code must be exactly the employee's and the name theirs as in HumIQ, or none of its files is uploaded.</span></li>
                         <li><x-filament::icon icon="heroicon-m-check-circle" /><span>Name each file for what it is. Spelling slips (adhar, pasport) are understood; words like front, back and scan are ignored.</span></li>
                         <li><x-filament::icon icon="heroicon-m-check-circle" /><span>A date in the name is read too: “valid till”, “exp” or a future date is the expiry date, “issued” or a past date the issue date.</span></li>
-                        <li><x-filament::icon icon="heroicon-m-check-circle" /><span>{{ implode(', ', (array) config('peopleos.documents.mimes')) }} files, up to {{ max(1, intdiv((int) config('peopleos.documents.max_kb'), 1024)) }} MB each.</span></li>
+                        <li><x-filament::icon icon="heroicon-m-check-circle" /><span>{{ implode(', ', (array) config('humiq.documents.mimes')) }} files, up to {{ max(1, intdiv((int) config('humiq.documents.max_kb'), 1024)) }} MB each.</span></li>
                     </ul>
                 </aside>
             </div>

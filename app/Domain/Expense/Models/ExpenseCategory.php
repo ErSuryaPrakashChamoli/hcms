@@ -89,7 +89,7 @@ class ExpenseCategory extends Model
     /** "Name · Amount · Group", as HROne lists a category inside an expense policy. */
     public function displayLabel(): string
     {
-        return implode(' · ', array_filter([$this->name, config("peopleos.expense.types.{$this->getAttributes()['type']}"), $this->relationLoaded('group') ? $this->group?->name : null]));
+        return implode(' · ', array_filter([$this->name, config("humiq.expense.types.{$this->getAttributes()['type']}"), $this->relationLoaded('group') ? $this->group?->name : null]));
     }
 
     public function group(): BelongsTo

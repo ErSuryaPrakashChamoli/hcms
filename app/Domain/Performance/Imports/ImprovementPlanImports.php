@@ -88,7 +88,7 @@ final class ImprovementPlanImports extends RowImports
         $context['seen'][$employeeId] = $row->row_number;
         $open = ImprovementPlan::query()->where('employee_id', $employeeId)->whereIn('status', ImprovementPlan::UNDECIDED)->value('status');
         if ($open !== null) {
-            return ['action' => 'skip', 'match' => ['reason' => 'An improvement plan is already open for this employee ('.config("peopleos.performance.pip_statuses.{$open}", $open).').'], 'employee_id' => $employeeId];
+            return ['action' => 'skip', 'match' => ['reason' => 'An improvement plan is already open for this employee ('.config("humiq.performance.pip_statuses.{$open}", $open).').'], 'employee_id' => $employeeId];
         }
 
         return ['action' => 'create', 'match' => ['end' => $plan['end']], 'employee_id' => $employeeId];

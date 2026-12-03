@@ -80,7 +80,7 @@ it('runs through the command and auto-closes the previous year', function () {
     $employee = Employee::factory()->create(['joining_date' => '2025-01-01']);
     $this->accrual->accrue($employee, '2025-03-01');
 
-    $this->artisan('peopleos:leave:accrue', ['--date' => '2026-01-02'])->assertSuccessful();
+    $this->artisan('humiq:leave:accrue', ['--date' => '2026-01-02'])->assertSuccessful();
 
     expect((float) $this->balances->balance($employee, $this->el, 2026)->opening)->toBe(5.0)
         ->and((float) $this->balances->balance($employee, $this->el, 2026)->accrued)->toBe(12.0)

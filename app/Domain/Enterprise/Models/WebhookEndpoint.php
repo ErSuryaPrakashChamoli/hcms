@@ -64,7 +64,7 @@ class WebhookEndpoint extends Model
     /** SV-26: the previous secret's ciphertext never enters the audit trail (its expiry does). */
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'previous_secret'];
+        return [...config('humiq.audit.ignored_attributes', []), 'previous_secret'];
     }
 
     public function deliveries(): HasMany

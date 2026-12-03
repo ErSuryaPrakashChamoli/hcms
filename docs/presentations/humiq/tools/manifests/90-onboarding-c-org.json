@@ -1,0 +1,755 @@
+[
+  {
+    "name": "client-onboarding/90-onb-12-empty-tenant-home",
+    "file": "screenshots/client-onboarding/90-onb-12-empty-tenant-home.png",
+    "captured_at": "2026-12-01T02:00:15.884Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "First sign-in to the new tenant",
+    "screen": "Home (new tenant, administration lens)",
+    "action": "First sign-in as the customer administrator",
+    "expected": "Open Admin Centre; Governance items (MFA not required, unscoped approvers); 1 active user, 14 roles",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Open Admin Centre",
+        "x": 486,
+        "y": 405,
+        "w": 257,
+        "h": 72
+      },
+      {
+        "n": "2",
+        "label": "Governance",
+        "x": 486,
+        "y": 333,
+        "w": 722,
+        "h": 48
+      },
+      {
+        "n": "3",
+        "label": "At a glance",
+        "x": 674,
+        "y": 1383,
+        "w": 170,
+        "h": 39
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-13-admin-centre",
+    "file": "screenshots/client-onboarding/90-onb-13-admin-centre.png",
+    "captured_at": "2026-12-01T02:00:23.415Z",
+    "url": "/admin/admin-centre",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Find the set-up screens",
+    "screen": "Admin › All modules (Admin Centre)",
+    "action": "Open Admin Centre",
+    "expected": "Every module grouped by area, with a search box and the Change Centre",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Organisation and positions",
+        "x": 504,
+        "y": 789,
+        "w": 266,
+        "h": 75
+      },
+      {
+        "n": "2",
+        "label": "Access and security",
+        "x": 504,
+        "y": 1409,
+        "w": 277,
+        "h": 44
+      }
+    ],
+    "missing_callouts": [
+      "3:Change Centre"
+    ],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-14-configuration-finder",
+    "file": "screenshots/client-onboarding/90-onb-14-configuration-finder.png",
+    "captured_at": "2026-12-01T02:00:26.055Z",
+    "url": "/admin/configuration-finder",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      3
+    ],
+    "workflow": "Find the set-up screens",
+    "screen": "Admin › Setup › What do you want to configure?",
+    "action": "Open the configuration finder",
+    "expected": "Set-up screens and individual settings grouped by topic (organisation, time and leave, pay, statutory, access …)",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Organisation structure",
+        "x": 504,
+        "y": 406,
+        "w": 266,
+        "h": 44
+      },
+      {
+        "n": "2",
+        "label": "Statutory compliance",
+        "x": 504,
+        "y": 751,
+        "w": 277,
+        "h": 44
+      },
+      {
+        "n": "3",
+        "label": "Access and security",
+        "x": 504,
+        "y": 1069,
+        "w": 266,
+        "h": 44
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-15-companies-empty",
+    "file": "screenshots/client-onboarding/90-onb-15-companies-empty.png",
+    "captured_at": "2026-12-01T02:00:28.397Z",
+    "url": "/admin/companies",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Company set-up",
+    "screen": "Organisation › Companies (empty)",
+    "action": "Open Organisation › Companies in the new tenant",
+    "expected": "No companies yet; New company",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "New company",
+        "x": 1810,
+        "y": 218,
+        "w": 188,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-16-new-company",
+    "file": "screenshots/client-onboarding/90-onb-16-new-company.png",
+    "captured_at": "2026-12-01T02:00:35.726Z",
+    "url": "/admin/companies/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Company set-up",
+    "screen": "Companies › New company › 1 Identity",
+    "action": "Name, code, legal name, status and industry; contact, locale (state and city required) and the effective date follow",
+    "expected": "Company record effective from 1 Apr 2026",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Name",
+        "x": 858,
+        "y": 665,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Code",
+        "x": 1482,
+        "y": 665,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Legal name",
+        "x": 858,
+        "y": 839,
+        "w": 1224,
+        "h": 66
+      },
+      {
+        "n": "4",
+        "label": "Next",
+        "x": 1984,
+        "y": 1121,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-16b-new-company-locale",
+    "file": "screenshots/client-onboarding/90-onb-16b-new-company-locale.png",
+    "captured_at": "2026-12-01T02:00:42.325Z",
+    "url": "/admin/companies/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Company set-up",
+    "screen": "Companies › New company › 3 Locale",
+    "action": "Country, state and city (required in India), time zone and currency",
+    "expected": "State and city decide the state-wise statutory rules later",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "State",
+        "x": 1274,
+        "y": 665,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "City",
+        "x": 1690,
+        "y": 665,
+        "w": 392,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-17-company-saved",
+    "file": "screenshots/client-onboarding/90-onb-17-company-saved.png",
+    "captured_at": "2026-12-01T02:00:52.285Z",
+    "url": "/admin/companies",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Company set-up",
+    "screen": "Organisation › Companies",
+    "action": "Back to the list",
+    "expected": "Northwind Retail (NWR) effective from 01 Apr 2026",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Company",
+        "x": 426,
+        "y": 364,
+        "w": 1692,
+        "h": 97
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-18-new-legal-entity",
+    "file": "screenshots/client-onboarding/90-onb-18-new-legal-entity.png",
+    "captured_at": "2026-12-01T02:00:58.357Z",
+    "url": "/admin/legal-entities",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Legal entity set-up",
+    "screen": "Organisation › Legal entities › New legal entity (wizard)",
+    "action": "Company, code, legal name and trade name; legal form, country, identifiers, status and dates follow",
+    "expected": "The statutory employer behind the company",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Company",
+        "x": 68,
+        "y": 441,
+        "w": 593,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Legal name",
+        "x": 68,
+        "y": 573,
+        "w": 593,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Next",
+        "x": 1180,
+        "y": 717,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-19-legal-entity-saved",
+    "file": "screenshots/client-onboarding/90-onb-19-legal-entity-saved.png",
+    "captured_at": "2026-12-01T02:01:10.567Z",
+    "url": "/admin/legal-entities",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Legal entity set-up",
+    "screen": "Organisation › Legal entities",
+    "action": "Back to the list",
+    "expected": "The legal entity with its company and status; row actions for verification",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Legal entity",
+        "x": 426,
+        "y": 364,
+        "w": 2212,
+        "h": 98
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-20-new-establishment",
+    "file": "screenshots/client-onboarding/90-onb-20-new-establishment.png",
+    "captured_at": "2026-12-01T02:01:16.011Z",
+    "url": "/admin/establishments",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Establishment set-up",
+    "screen": "Organisation › Establishments › New establishment (wizard)",
+    "action": "Legal entity, code, name and type; address, state, district, postal code, status and dates follow",
+    "expected": "A registered place of work (state drives state-level statutory rules)",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Legal entity",
+        "x": 68,
+        "y": 441,
+        "w": 593,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Type",
+        "x": 685,
+        "y": 573,
+        "w": 593,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Next",
+        "x": 1180,
+        "y": 717,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-21-establishment-saved",
+    "file": "screenshots/client-onboarding/90-onb-21-establishment-saved.png",
+    "captured_at": "2026-12-01T02:01:34.152Z",
+    "url": "/admin/establishments",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Establishment set-up",
+    "screen": "Organisation › Establishments",
+    "action": "Back to the list",
+    "expected": "Bengaluru head office under the legal entity",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Establishment",
+        "x": 426,
+        "y": 364,
+        "w": 2417,
+        "h": 98
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-22-new-location",
+    "file": "screenshots/client-onboarding/90-onb-22-new-location.png",
+    "captured_at": "2026-12-01T02:01:42.347Z",
+    "url": "/admin/locations/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Location set-up",
+    "screen": "Organisation › Locations › New location",
+    "action": "Name, code, type, address, state, postal code, country and time zone; links, dates and the companies it applies to follow",
+    "expected": "A physical site for people, assets and attendance",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Name",
+        "x": 858,
+        "y": 665,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Type",
+        "x": 858,
+        "y": 839,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Next",
+        "x": 1984,
+        "y": 1619,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-23-location-saved",
+    "file": "screenshots/client-onboarding/90-onb-23-location-saved.png",
+    "captured_at": "2026-12-01T02:01:54.876Z",
+    "url": "/admin/locations",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Location set-up",
+    "screen": "Organisation › Locations",
+    "action": "Back to the list",
+    "expected": "Bengaluru HQ (BLR) for the company",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Location",
+        "x": 426,
+        "y": 364,
+        "w": 1797,
+        "h": 109
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-24-new-business-unit",
+    "file": "screenshots/client-onboarding/90-onb-24-new-business-unit.png",
+    "captured_at": "2026-12-01T02:02:01.028Z",
+    "url": "/admin/business-units/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Organisation structure",
+    "screen": "Business units › New",
+    "action": "Name, code, description and status; links, the effective date and the companies it applies to follow",
+    "expected": "An effective-dated unit; where it sits in the hierarchy is arranged in the Organisation Designer",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Name",
+        "x": 858,
+        "y": 665,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Code",
+        "x": 1482,
+        "y": 665,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Next",
+        "x": 1984,
+        "y": 1157,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-25-new-department",
+    "file": "screenshots/client-onboarding/90-onb-25-new-department.png",
+    "captured_at": "2026-12-01T02:02:17.628Z",
+    "url": "/admin/departments/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Organisation structure",
+    "screen": "Departments › New",
+    "action": "Name, code, description and status; links, the effective date and the companies it applies to follow",
+    "expected": "An effective-dated unit; where it sits in the hierarchy is arranged in the Organisation Designer",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Name",
+        "x": 858,
+        "y": 665,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Code",
+        "x": 1482,
+        "y": 665,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Next",
+        "x": 1984,
+        "y": 1157,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-26-departments",
+    "file": "screenshots/client-onboarding/90-onb-26-departments.png",
+    "captured_at": "2026-12-01T02:03:01.986Z",
+    "url": "/admin/departments",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Organisation structure",
+    "screen": "Organisation › Departments",
+    "action": "Open Departments",
+    "expected": "Store Operations and People & Culture with their parents and dates",
+    "prereq": "Signed in as the tenant administrator (Tenant Super Admin of Northwind Retail)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Department",
+        "x": 426,
+        "y": 461,
+        "w": 1867,
+        "h": 109
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  }
+]

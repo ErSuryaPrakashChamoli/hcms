@@ -16,11 +16,11 @@ use Throwable;
  * payroll calculation or certificate queued just before a suspension never happened after the reactivation.
  *
  * - defer(): the job (without its queue handle) is serialized and kept encrypted with the application key. A job that
- *   records something that already happened outside PeopleOS (RunsForSuspendedTenants) still runs and is never deferred.
+ *   records something that already happened outside HumIQ (RunsForSuspendedTenants) still runs and is never deferred.
  * - release(): every deferred job of an accessible tenant is dispatched again, oldest first, and its row deleted in the
  *   same transaction. The rows are locked first, so two releases at once (the reactivation and the operator's command,
  *   or two workers) dispatch each job once. Delivery is at least once: dispatch happens before the commit, so a failed
- *   commit can repeat a job, never lose it; PeopleOS jobs are idempotent (claimed deliveries, unique locks, delivery ids).
+ *   commit can repeat a job, never lose it; HumIQ jobs are idempotent (claimed deliveries, unique locks, delivery ids).
  * - A job deferred while the tenant is being reactivated is released at once: after storing it, defer() reads the status
  *   again, so no deferred job waits for a reactivation that has already happened.
  */

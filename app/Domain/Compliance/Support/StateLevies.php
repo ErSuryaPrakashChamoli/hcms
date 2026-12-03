@@ -108,7 +108,7 @@ final class StateLevies
     {
         $code = ReportCatalogue::canonicalState($state);
 
-        return $code === null ? null : ($this->catalogue->states()[$code] ?? config("peopleos.compliance.states.{$code}"));
+        return $code === null ? null : ($this->catalogue->states()[$code] ?? config("humiq.compliance.states.{$code}"));
     }
 
     /**
@@ -120,7 +120,7 @@ final class StateLevies
     public function options(CarbonInterface|string|null $on = null): array
     {
         $out = [];
-        foreach ((array) config('peopleos.compliance.states') as $code => $name) {
+        foreach ((array) config('humiq.compliance.states') as $code => $name) {
             $pt = $this->pt($code, $on);
             $lwf = $this->lwf($code, $on);
             $out[$code] = $name.' — '.match (true) {

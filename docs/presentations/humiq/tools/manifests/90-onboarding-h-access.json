@@ -1,0 +1,244 @@
+[
+  {
+    "name": "client-onboarding/90-onb-56-new-user",
+    "file": "screenshots/client-onboarding/90-onb-56-new-user.png",
+    "captured_at": "2026-12-01T02:22:18.897Z",
+    "url": "/admin/users/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      8
+    ],
+    "workflow": "Roles, users and access scope",
+    "screen": "Admin › Setup › Users › New user › 03 Access scope",
+    "action": "Name and e-mail on step 1, the role HR Executive on step 2, and here the access scope limited to the Northwind Retail company",
+    "expected": "The user is invited by e-mail; the scope restricts which employees and units they can reach (dimensions combine with AND)",
+    "prereq": "Signed in as the tenant administrator (user.manage, role.view)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Access scope: company",
+        "x": 858,
+        "y": 731,
+        "w": 600,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Next",
+        "x": 1984,
+        "y": 1409,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [
+      "3:Create user"
+    ],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-57-user-created",
+    "file": "screenshots/client-onboarding/90-onb-57-user-created.png",
+    "captured_at": "2026-12-01T02:22:23.885Z",
+    "url": "/admin/users",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      8
+    ],
+    "workflow": "Roles, users and access scope",
+    "screen": "Users › Edit user (after Create user)",
+    "action": "Create user",
+    "expected": "Status Invited; account actions such as Send invitation again",
+    "prereq": "Signed in as the tenant administrator (user.manage, role.view)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Confirmation",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 201
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-54-roles",
+    "file": "screenshots/client-onboarding/90-onb-54-roles.png",
+    "captured_at": "2026-12-01T02:55:40.487Z",
+    "url": "/admin/roles",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      8
+    ],
+    "workflow": "Roles, users and access scope",
+    "screen": "Admin › Setup › Roles",
+    "action": "Open Roles",
+    "expected": "14 system roles provisioned with the tenant (Account Owner … Tenant Super Admin), each with its permission count and users; New role",
+    "prereq": "Signed in as the tenant administrator (user.manage, role.view)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "System role",
+        "x": 426,
+        "y": 2933,
+        "w": 1759,
+        "h": 169
+      },
+      {
+        "n": "2",
+        "label": "New role",
+        "x": 1864,
+        "y": 218,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-55-role-permissions",
+    "file": "screenshots/client-onboarding/90-onb-55-role-permissions.png",
+    "captured_at": "2026-12-01T02:55:43.771Z",
+    "url": "/admin/roles/21/edit",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      8
+    ],
+    "workflow": "Roles, users and access scope",
+    "screen": "Roles › HR Executive (edit)",
+    "action": "Open a role to see its permissions",
+    "expected": "Permission keys grouped by module; only a Tenant Super Admin edits role permissions",
+    "prereq": "Signed in as the tenant administrator (user.manage, role.view)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-58-users",
+    "file": "screenshots/client-onboarding/90-onb-58-users.png",
+    "captured_at": "2026-12-01T02:55:50.237Z",
+    "url": "/admin/users",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      8
+    ],
+    "workflow": "Roles, users and access scope",
+    "screen": "Admin › Setup › Users",
+    "action": "Back to the Users list",
+    "expected": "Farah Khan (Tenant Super Admin, Active) and Rohit Menon (HR Executive, Invited)",
+    "prereq": "Signed in as the tenant administrator (user.manage, role.view)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Invited user",
+        "x": 426,
+        "y": 634,
+        "w": 1692,
+        "h": 97
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-59-hr-executive-home",
+    "file": "screenshots/client-onboarding/90-onb-59-hr-executive-home.png",
+    "captured_at": "2026-12-01T02:56:11.503Z",
+    "url": "/admin",
+    "http_status": 200,
+    "persona": "nwhr",
+    "user": "Rohit Menon",
+    "role": "HR Executive (Northwind Retail)",
+    "deck": [
+      4,
+      8
+    ],
+    "workflow": "User readiness: first sign-in with a limited role",
+    "screen": "Home (HR Executive, Northwind Retail)",
+    "action": "The invited HR Executive activates the account and signs in",
+    "expected": "A narrower menu than the administrator (no Admin role editing); Home shows people operations",
+    "prereq": "Signed in as the tenant administrator (user.manage, role.view)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [
+      "1:Menu for this role"
+    ],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-60-hr-executive-roles-denied",
+    "file": "screenshots/client-onboarding/90-onb-60-hr-executive-roles-denied.png",
+    "captured_at": "2026-12-01T02:56:13.302Z",
+    "url": "/admin/roles",
+    "http_status": 403,
+    "persona": "nwhr",
+    "user": "Rohit Menon",
+    "role": "HR Executive (Northwind Retail)",
+    "deck": [
+      4,
+      8,
+      7
+    ],
+    "workflow": "User readiness: first sign-in with a limited role",
+    "screen": "Roles (as HR Executive)",
+    "action": "The HR Executive opens the Roles screen directly",
+    "expected": "Refused: the role does not include role.view",
+    "prereq": "Signed in as the tenant administrator (user.manage, role.view)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": []
+  }
+]

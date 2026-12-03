@@ -83,7 +83,7 @@ it('masks sensitive attributes', function () {
         ['field' => 'bank_account', 'before' => null, 'after' => '1234567890', 'sensitive' => true],
     ]);
 
-    expect($recorded->fieldChanges->first()->after)->toBe(config('peopleos.audit.mask'))
+    expect($recorded->fieldChanges->first()->after)->toBe(config('humiq.audit.mask'))
         ->and($recorded->fieldChanges->first()->is_sensitive)->toBeTrue();
 });
 

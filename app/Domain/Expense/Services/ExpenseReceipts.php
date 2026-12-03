@@ -144,7 +144,7 @@ final class ExpenseReceipts
     }
 
     /**
-     * The scheduled expiry (peopleos:expense:expire): unreported expenses past the expiry period (expense.expiry.*, worked
+     * The scheduled expiry (humiq:expense:expire): unreported expenses past the expiry period (expense.expiry.*, worked
      * out with today's settings) become expired. Returns how many expired.
      */
     public function expireDue(CarbonInterface $today): int
@@ -335,7 +335,7 @@ final class ExpenseReceipts
             throw new ExpenseRuleViolation((string) $limit->refusal);
         }
         if ($limit->frequency !== null && $limit->frequency['remaining'] < 1) {
-            $period = strtolower((string) config('peopleos.expense.periods.'.$limit->frequency['period'], $limit->frequency['period']));
+            $period = strtolower((string) config('humiq.expense.periods.'.$limit->frequency['period'], $limit->frequency['period']));
             throw new ExpenseRuleViolation("{$category->name} can be claimed {$limit->frequency['count']} time(s) {$period}, and that many are already claimed".($limit->frequency['window'] ? " between {$limit->frequency['window'][0]} and {$limit->frequency['window'][1]}" : '').'.');
         }
         $caps = [];
@@ -484,7 +484,7 @@ final class ExpenseReceipts
     /** @return list<string> sha256 of each file, which must be in the tenant's expense folder */
     private function hashes(array $paths): array
     {
-        $disk = Storage::disk(config('peopleos.documents.disk', 'local'));
+        $disk = Storage::disk(config('humiq.documents.disk', 'local'));
         $prefix = 'tenants/'.app(TenantContext::class)->id().'/expense/';
         $hashes = [];
         foreach ($paths as $path) {

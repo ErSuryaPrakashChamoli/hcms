@@ -48,7 +48,7 @@ class WallComment extends Model
     /** @return list<string> */
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'body'];
+        return [...config('humiq.audit.ignored_attributes', []), 'body'];
     }
 
     public function auditModule(): string

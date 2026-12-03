@@ -9,18 +9,18 @@ use Database\Seeders\Production\StatutoryPackSeeder;
 use Illuminate\Database\Seeder;
 
 /**
- * The production baseline: everything a fresh (or upgraded) installation needs that PeopleOS can create without
+ * The production baseline: everything a fresh (or upgraded) installation needs that HumIQ can create without
  * anyone's decision. Safe in every environment and idempotent: run it on every deploy with
  * `php artisan db:seed --force` (DatabaseSeeder runs only this in production), or alone with
  * `--class=ProductionSeeder`. It creates no demo data and sets no password.
  *
- * 1. The permission catalogue (config/peopleos.php), and every tenant's system roles topped up (additive; a permission
+ * 1. The permission catalogue (config/humiq.php), and every tenant's system roles topped up (additive; a permission
  *    a tenant removed stays removed).
  * 2. The platform statutory packs (database/data/compliance): rule versions (DRAFT or REVIEW, never VERIFIED),
  *    regulatory notices and statutory export layouts.
- * 3. The first platform operator, when PEOPLEOS_BOOTSTRAP_OPERATOR_EMAIL is set: created once, sent a password-reset
+ * 3. The first platform operator, when HUMIQ_BOOTSTRAP_OPERATOR_EMAIL is set: created once, sent a password-reset
  *    link, MFA enrolled at the first sign-in.
- * 4. The first tenant, when PEOPLEOS_BOOTSTRAP_TENANT_NAME is set: provisioned once with its system roles, defaults and
+ * 4. The first tenant, when HUMIQ_BOOTSTRAP_TENANT_NAME is set: provisioned once with its system roles, defaults and
  *    an invited first administrator.
  *
  * Deliberately not seeded (an owner decision or a second operator's approval, entered on the platform pages): plans and
@@ -30,7 +30,7 @@ use Illuminate\Database\Seeder;
 class ProductionSeeder extends Seeder
 {
     public const NEXT_STEPS = [
-        'Sign in as the platform operator, enrol MFA, then run `php artisan peopleos:readiness` (no FAIL lines).',
+        'Sign in as the platform operator, enrol MFA, then run `php artisan humiq:readiness` (no FAIL lines).',
         'Plans: Platform > Plans (no plan, price or default plan is shipped; decision D-1).',
         'Billing: Billing catalogue, Tax & invoicing, Commercial policies; each change needs a second operator\'s approval (docs/operations/commercial-configuration-runbook.md).',
         'Billing tax dataset: Tax & invoicing > Load statutory dataset (maker), then Verify statutory dataset (a second operator).',

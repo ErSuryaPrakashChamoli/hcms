@@ -7,7 +7,7 @@ use App\Domain\Engagement\Models\EngagementCampaign;
 use App\Domain\Engagement\Models\SurveyVersion;
 
 /**
- * Phase 13: `peopleos:engagement:process` for one tenant. It:
+ * Phase 13: `humiq:engagement:process` for one tenant. It:
  * - opens scheduled survey versions whose date has come (audience snapshot and invitations);
  * - closes those past their closing time;
  * - sends missing invitations and due reminders;

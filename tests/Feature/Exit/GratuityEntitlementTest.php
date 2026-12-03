@@ -115,7 +115,7 @@ it('uses the version for the date: the Code versions are in force from their dat
         ->and($proposed->payable())->toBeFalse()
         ->and($proposed->toArray())->toHaveKey('provisional_amount')->not->toHaveKey('amount');
 
-    config(['peopleos.payroll.enforce_verified_rules' => true]);
+    config(['humiq.payroll.enforce_verified_rules' => true]);
     $enforced = ($this->onExit)($employee, '2026-01-31');
     expect($enforced->status)->toBe(GratuityDetermination::LEGALLY_UNVERIFIED)->and($enforced->reason)->toContain('not verified against an official source')->and($enforced->payable())->toBeFalse();
 });

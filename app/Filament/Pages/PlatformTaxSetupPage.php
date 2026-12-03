@@ -34,7 +34,7 @@ use RuntimeException;
 use UnitEnum;
 
 /**
- * SaaS.7: tax and invoicing setup for platform operators: the jurisdiction support matrix (what PeopleOS can
+ * SaaS.7: tax and invoicing setup for platform operators: the jurisdiction support matrix (what HumIQ can
  * honestly say per country; nothing is "supported" without a tax and legal approval outside software), Markedge's
  * selling entities, commercial tax rules (drafted, submitted, verified by a second operator, retired) and invoice
  * number series. No rate, SAC, registration or series is shipped: they are decisions (B-7, B-8).
@@ -99,7 +99,7 @@ class PlatformTaxSetupPage extends Page
     {
         $service = app(StatutoryDataset::class);
 
-        return array_map(fn (string $v) => ['version' => $v, 'current' => $v === config('peopleos.commercial.statutory_dataset.current')] + $service->status($v), $service->versions());
+        return array_map(fn (string $v) => ['version' => $v, 'current' => $v === config('humiq.commercial.statutory_dataset.current')] + $service->status($v), $service->versions());
     }
 
     /** @var array<int, TaxRuleState>|null per-request memo: every rule's state, derived in one pass */
@@ -235,8 +235,8 @@ class PlatformTaxSetupPage extends Page
                 ->action(fn (array $data) => $this->attempt(fn () => app(SupplierProfiles::class)->propose($data['entity'], ['registrations' => $this->registrations((string) ($data['registrations'] ?? ''))] + $data,
                     substr((string) $data['from'], 0, 10), $data['reason'], auth()->user()), 'Selling entity version proposed: another operator approves it')),
             Action::make('loadDataset')->label('Load statutory dataset')->icon(Heroicon::OutlinedArrowDownTray)->visible(fn () => $datasets() !== [])
-                ->modalDescription('Loads the current statutory values shipped with PeopleOS (with their official sources) as rules pending verification. Nothing applies until another operator verifies the dataset; values the dataset marks pending stay pending.')
-                ->schema([Select::make('version')->label('Dataset')->required()->options($datasets)->default(config('peopleos.commercial.statutory_dataset.current')), $reason()])
+                ->modalDescription('Loads the current statutory values shipped with HumIQ (with their official sources) as rules pending verification. Nothing applies until another operator verifies the dataset; values the dataset marks pending stay pending.')
+                ->schema([Select::make('version')->label('Dataset')->required()->options($datasets)->default(config('humiq.commercial.statutory_dataset.current')), $reason()])
                 ->action(fn (array $data) => $this->attempt(function () use ($data) {
                     $counts = app(StatutoryDataset::class)->load($data['version'], $data['reason'], auth()->user());
                     Notification::make()->info()->title("{$counts['rules']} rules and {$counts['parameters']} parameters loaded, pending verification")->send();
@@ -245,7 +245,7 @@ class PlatformTaxSetupPage extends Page
                 ->visible(fn () => TaxRule::query()->whereNotNull('dataset_version')->where('status', TaxRuleStatus::Review)->exists()
                     || ConfigurationVersion::query()->whereNotNull('dataset_version')->where('status', ConfigurationVersion::PENDING)->exists())
                 ->modalDescription('Maker-checker: an operator other than the one who loaded it verifies the dataset against its sources. Its source-verified values then apply from their effective dates; pending values stay pending.')
-                ->schema([Select::make('version')->label('Dataset')->required()->options($datasets)->default(config('peopleos.commercial.statutory_dataset.current')),
+                ->schema([Select::make('version')->label('Dataset')->required()->options($datasets)->default(config('humiq.commercial.statutory_dataset.current')),
                     TextInput::make('reference')->label('Verification reference')->required()->minLength(5)->maxLength(200)])
                 ->action(fn (array $data) => $this->attempt(function () use ($data) {
                     $counts = app(StatutoryDataset::class)->activate($data['version'], $data['reference'], auth()->user());
@@ -261,7 +261,7 @@ class PlatformTaxSetupPage extends Page
                     TextInput::make('locality')->label('Local tax jurisdiction (optional: a county, city or district code from your rate source)')->maxLength(40)
                         ->helperText('Leave empty for the state rule. A local rule applies to customers whose billing profile records the same code, where the state rule requires local rates.')
                         ->visible(fn (Get $get) => $get('regime') === TaxRegime::UsSalesTax->value),
-                    TextInput::make('category')->label('Tax category')->required()->default('peopleos.subscription'),
+                    TextInput::make('category')->label('Tax category')->required()->default('humiq.subscription'),
                     TextInput::make('rule_code')->label('Rule code (optional)')->maxLength(64)->placeholder('IN-GST-9983-18'),
                     DatePicker::make('from')->label('Effective from')->native(false)->required()->default(now()->toDateString()),
                     DatePicker::make('to')->label('Expires after (optional)')->native(false),

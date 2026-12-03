@@ -3,7 +3,7 @@
 Written 2026-11-23. Describes what is implemented. Part C of the owner's master requirement "Universal entity applicability,
 consolidated master imports, name-based imports" (the other parts: `configuration-applicability.md`, `data-import.md`).
 
-**Principle: users manage names; PeopleOS manages codes and relationships.** Any import (a per-type upload, a worksheet
+**Principle: users manage names; HumIQ manages codes and relationships.** Any import (a per-type upload, a worksheet
 of a master workbook, or anything else that reads typed references) can name a master record by its name, its code, or
 both. One shared service turns the typed text into the record's id, or explains in plain English why it cannot. Internal
 ids and codes never change.
@@ -12,7 +12,7 @@ ids and codes never change.
 
 | Concern | Owner | What this part uses from it |
 |---|---|---|
-| Which companies a record applies to (all, selected, current only; effective-dated) | `App\Domain\Configuration\Applicability` (`EntityApplicability`, `ConfigurationTypes`) | `constrain($query, $companyId, $on)` decides whether a candidate applies to the row's company. `config('peopleos.configuration_types')` is the list of masters (with name, code, owner column, manage permission). |
+| Which companies a record applies to (all, selected, current only; effective-dated) | `App\Domain\Configuration\Applicability` (`EntityApplicability`, `ConfigurationTypes`) | `constrain($query, $companyId, $on)` decides whether a candidate applies to the row's company. `config('humiq.configuration_types')` is the list of masters (with name, code, owner column, manage permission). |
 | Consolidated workbooks, dependency order, the Data import page | `App\Domain\Employment\Imports\Workbooks`, `MasterImports`, `ReadsMasterRows` | They call this resolver from `lookup()` / `parentId()` / the employee import's organisation-code check (the import owner wires it in). They keep their own planned-code check first. |
 | Name → record, ambiguity, conflicts, suggestions, mappings, creating a missing master | **`App\Domain\Organisation\Resolution`** (this document) | — |
 
@@ -57,7 +57,7 @@ $upload->options['references'] = $session->report()->toArray();     // for the r
 | Piece | Job |
 |---|---|
 | `MasterResolver` | Entry point: `session(?User $actor, ?string $scope, $on)`, `resolve()` for a one-off lookup, `keyFor(Model::class)`. |
-| `MasterCatalogue` | The masters, built from `config('peopleos.configuration_types')` (59 types: organisation units, designations, levels, grades, leave types, shifts, salary components, templates, …) plus `company` and `employee`. Keyed like the registry (`department`); a model class is accepted too. |
+| `MasterCatalogue` | The masters, built from `config('humiq.configuration_types')` (59 types: organisation units, designations, levels, grades, leave types, shifts, salary components, templates, …) plus `company` and `employee`. Keyed like the registry (`department`); a model class is accepted too. |
 | `ResolutionSession` | One per file or worksheet. Each master is loaded once; each distinct value is decided once (memoised); the tenant is pinned (a session refuses to be used for another organisation). |
 | `Index\MasterIndex` | A master loaded whole (id, code, names, owner company, parent columns, live or not) in one query; the actor's access in one more (only when they are scoped); one `constrain()` query per company asked about. |
 | `Index\EmployeeIndex` | Employees fetched only for the values asked (by employee code, work e-mail or full name), with the company of the position in force. |
@@ -190,25 +190,35 @@ characters, null once retired) keeps one active mapping per value.
 
 `@livewire(\App\Livewire\Resolution\ReferenceReview::class, ['report' => $report->toArray(), 'scope' => "employee_imports:{$id}"], key(...))`
 
-**What it shows:**
+**What it shows (bulk review, 2026-12-02):**
 
-- the table "Supplied | Resolved record | Entity | Status | What to do", with counts (matched, need attention, settled here);
-- by default, what needs attention plus what was settled on this screen; "Show matched names too" shows everything;
-- 50 rows at a time ("Show more"); what `forReview()` left out is counted, with a note to correct the file instead.
+- each name that needs a decision once (per master and company), grouped by master, most-used first, with its rows;
+  counts: names to decide, rows that use them, matched, settled here;
+- names the review cannot settle (a name and code that disagree, another company's record) under "Correct these in
+  the file"; "Show matched names too" shows everything;
+- 100 names at a time ("Show more"); what `forReview()` left out is counted, with a note to correct the file instead.
 
-**What a person can do for each entry:**
+**What a person can do (choices are drafts until Apply):**
 
-- **Use \<candidate\>**: one button per suggestion or namesake;
-- **Choose a record**: a list of up to 300 records of that master that apply to the row's company and that the person can see, live ones first;
-- **Create \<value\>**: only when allowed, and after a confirmation that tells them to check the suggestions first;
-- **Remember for later uploads**: only with the master's manage right, and never for people.
+- per group, or for every group: **add the names that matched nothing as new** (`decideAll(master, 'new')`: Unmatched
+  only, never a near miss) and **use the closest match** for every near miss (`decideAll(master, 'suggested')`);
+- per name: a suggestion or namesake (one button each), **Choose another…** (a list of up to 300 records that apply to
+  the row's company, opened for one name at a time), or **Add as new** (only when allowed);
+- **Remember my matches for later uploads**: one switch, applied where the person has the master's manage right, never
+  for people;
+- **Apply** (`apply()`): every choice through `ReferenceMappings` (each re-checked: rights, access, applicability); a
+  name of a shared master typed for several companies becomes one record applying to all of them
+  (`ReferenceMappings::create(..., companyIds:)`); a refused choice stays open with its reason, the rest count.
 
 **Behaviour:**
 
-- `report`, `scope` and the row count are `#[Locked]`, so the browser cannot point a mapping at another upload. The host page authorises the upload and passes its scope.
-- Every action goes through `ReferenceMappings`, which re-checks rights, access and applicability. Refusals are shown as notifications.
-- After an action it dispatches `references-resolved` `{scope, key}`; the host re-validates the upload.
-- It uses only existing `pos-di-*` / `pos-fmt-*` styles (no new CSS, no build needed).
+- `report`, `scope`, `namesFirst`, the row count and the refusals are `#[Locked]`, so the browser cannot point a
+  mapping at another upload. The host page authorises the upload and passes its scope.
+- After Apply it dispatches `references-resolved` `{scope, key, applied: true}` **once**; the host checks the upload
+  again (a master upload: the rows only, without reading the workbook again). "Check the file again" (after adding a
+  record on its own screen) dispatches it with `applied: false`.
+- With `namesFirst` (master uploads) it is the upload's own step and offers "Continue to the rows" (`references-skipped`).
+- Styles: `.pos-names-*` in the theme (before §V).
 
 ## Security
 

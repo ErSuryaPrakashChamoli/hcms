@@ -52,7 +52,7 @@ class DocumentShareBatch extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'source_disk', 'source_path', 'sheet_path', 'selection', 'unused_files'];
+        return [...config('humiq.audit.ignored_attributes', []), 'source_disk', 'source_path', 'sheet_path', 'selection', 'unused_files'];
     }
 
     public function type(): BelongsTo

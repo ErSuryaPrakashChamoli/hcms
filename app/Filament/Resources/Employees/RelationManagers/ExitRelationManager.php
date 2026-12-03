@@ -26,7 +26,7 @@ class ExitRelationManager extends RelationManager
         return $table
             ->columns([
                 TextColumn::make('number'),
-                TextColumn::make('type')->formatStateUsing(fn (string $state) => config("peopleos.exit.types.{$state}", $state)),
+                TextColumn::make('type')->formatStateUsing(fn (string $state) => config("humiq.exit.types.{$state}", $state)),
                 TextColumn::make('status')->badge(),
                 TextColumn::make('initiated_on')->date()->placeholder('—'),
                 TextColumn::make('last_working_day')->date()->placeholder('—'),

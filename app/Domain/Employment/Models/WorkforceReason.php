@@ -27,7 +27,7 @@ class WorkforceReason extends Model
     {
         static::saving(function (WorkforceReason $reason): void {
             $kind = $reason->getAttributes()['separation_kind'] ?? null;
-            if ($kind !== null && ($reason->kind !== 'separation' || ! array_key_exists($kind, (array) config('peopleos.people.separation_kinds', [])))) {
+            if ($kind !== null && ($reason->kind !== 'separation' || ! array_key_exists($kind, (array) config('humiq.people.separation_kinds', [])))) {
                 throw new \RuntimeException('Only a separation reason is voluntary or involuntary.');
             }
         });

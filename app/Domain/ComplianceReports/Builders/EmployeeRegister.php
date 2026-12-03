@@ -10,7 +10,7 @@ use App\Domain\People\Models\PersonAddress;
 /**
  * Employee register in the order of Form I of the Wages (Central) Rules, 2026 (the same particulars as OSH Form XIII
  * and the earlier consolidated Form A): everyone employed at the establishment at any time in the period. Pay is the
- * full-month rate of the latest finalized payroll in the period. Particulars PeopleOS does not hold (place of birth,
+ * full-month rate of the latest finalized payroll in the period. Particulars HumIQ does not hold (place of birth,
  * promotion history, service book number, identification mark, photograph, specimen signature) are left blank for the
  * establishment to complete.
  */

@@ -51,7 +51,7 @@ function gsrCycle(array $stages, array $keyResults = []): array
     $test = test();
     $cycle = app(Appraisals::class)->launch(draftCycle([
         'competency_ids' => [$test->c1->id, $test->c2->id],
-        'stages' => array_map(fn (string $key) => ['key' => $key, 'name' => config("peopleos.performance.stages.{$key}"), 'starts_on' => '2026-09-01', 'ends_on' => '2026-12-31'], $stages),
+        'stages' => array_map(fn (string $key) => ['key' => $key, 'name' => config("humiq.performance.stages.{$key}"), 'starts_on' => '2026-09-01', 'ends_on' => '2026-12-31'], $stages),
     ]));
     $goal = app(Goals::class)->create(['employee_id' => $test->employee->id, 'performance_cycle_id' => $cycle->id, 'title' => 'Revenue', 'weight' => 100, 'target_value' => 100], $keyResults);
 
@@ -182,6 +182,6 @@ it('adds the approver as a third review level whose review drives the score', fu
     $this->appraisals->advance($cycle);
     $this->appraisals->submitReview($approverReview->refresh(), [$goal->id => 5], [$this->c1->id => 5, $this->c2->id => 5], 5);
     expect((float) $appraisal->refresh()->computed_rating)->toBe(5.0)->and((float) $appraisal->manager_rating)->toBe(3.0)
-        ->and(config('peopleos.performance.review_types.approver'))->not->toBeNull()
+        ->and(config('humiq.performance.review_types.approver'))->not->toBeNull()
         ->and(PerformanceCycle::defaultStages(now())[2]['key'])->toBe('manager_review'); // default cycles stay without it
 });

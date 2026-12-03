@@ -81,8 +81,8 @@ it('raises retirement due once from the separation policy retirement age', funct
     $young->person->update(['date_of_birth' => '1990-10-10']);
 
     Event::fake([EmploymentEvent::class]);
-    $this->artisan('peopleos:lifecycle:retirement-due')->assertSuccessful();
-    $this->artisan('peopleos:lifecycle:retirement-due')->assertSuccessful();
+    $this->artisan('humiq:lifecycle:retirement-due')->assertSuccessful();
+    $this->artisan('humiq:lifecycle:retirement-due')->assertSuccessful();
     Event::assertDispatchedTimes(EmploymentEvent::class, 1);
     Event::assertDispatched(EmploymentEvent::class, fn (EmploymentEvent $e) => $e->name === 'employee.retirement_due' && $e->employee->is($senior) && $e->context['retires_on'] === '2026-10-31');
 });

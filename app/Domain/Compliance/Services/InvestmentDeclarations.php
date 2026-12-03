@@ -129,7 +129,7 @@ final class InvestmentDeclarations
         if (! array_key_exists($financialYear, $this->years())) {
             throw new RuntimeException('Choose a financial year from the list.');
         }
-        if (! array_key_exists($input['regime'] ?? '', config('peopleos.compliance.tax_regimes'))) {
+        if (! array_key_exists($input['regime'] ?? '', config('humiq.compliance.tax_regimes'))) {
             throw new RuntimeException('Choose a tax regime.');
         }
 
@@ -393,6 +393,6 @@ final class InvestmentDeclarations
 
     private function startOf(string $financialYear): string
     {
-        return Carbon::create((int) substr($financialYear, 0, 4), (int) config('peopleos.compliance.financial_year_start_month', 4), 1)->toDateString();
+        return Carbon::create((int) substr($financialYear, 0, 4), (int) config('humiq.compliance.financial_year_start_month', 4), 1)->toDateString();
     }
 }

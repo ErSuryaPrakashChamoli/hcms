@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Domain\Experience\Services\BulkOperations;
 use App\Domain\Experience\Services\BulkRuns;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Performance\Models\Appraisal;
 use App\Domain\Performance\Models\PerformanceCycle;
 use App\Domain\Performance\Models\PerformancePeriodReview;
@@ -46,7 +47,7 @@ use Throwable;
  *    out are counted with the reason (finalized, one's own …).
  * 3. Reason: one reason for the batch (and the typed count of a large batch).
  *
- * Only rows whose rating changes are sent. Up to `peopleos.bulk.confirm_over` changes are applied at once (one audit
+ * Only rows whose rating changes are sent. Up to `humiq.bulk.confirm_over` changes are applied at once (one audit
  * operation; refusals listed; the distribution check's warning shown, HP-8g); more run as a WO-1 bulk run (bulk.run, the
  * typed count, one result per row on People → Bulk runs). Managers normalising their team (PER-2 / D-GO2 on) are always
  * applied at once. The services decide every row again: the grid is never trusted.
@@ -191,7 +192,7 @@ final class NormaliseActions
 
     public static function gridMax(): int
     {
-        return max(1, (int) config('peopleos.performance.normalise_grid_max', 500));
+        return max(1, (int) config('humiq.performance.normalise_grid_max', 500));
     }
 
     /** @param  array{rows: list<array<string, mixed>>, skipped: array<string, int>}  $grid */
@@ -369,7 +370,7 @@ final class NormaliseActions
             $user = auth()->user();
             $registry = app(BulkOperations::class);
             if (! $user instanceof User || ($op = $registry->find($operation)) === null || ! $registry->allows($user, $op)) {
-                throw new RuntimeException('More than '.BulkRuns::confirmOver().' changes run as a bulk run, which you cannot start (bulk.run). Normalise fewer at a time.');
+                throw new RuntimeException('More than '.BulkRuns::confirmOver().(' changes run as a bulk run, which you cannot start ('.PermissionName::phrase('bulk.run').'). Normalise fewer at a time.'));
             }
             $confirmed = isset($data['confirm_changes']) && is_numeric($data['confirm_changes']) ? (int) $data['confirm_changes'] : null;
             $run = app(BulkRuns::class)->start($user, 'calibration_board', $operation, array_keys($changes), [

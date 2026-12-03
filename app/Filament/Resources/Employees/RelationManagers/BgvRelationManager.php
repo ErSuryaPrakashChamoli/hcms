@@ -26,12 +26,12 @@ class BgvRelationManager extends RelationManager
         return $table
             ->columns([
                 TextColumn::make('id')->label('Case'),
-                TextColumn::make('provider')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.bgv.providers.{$state}.label", $state)),
+                TextColumn::make('provider')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.bgv.providers.{$state}.label", $state)),
                 TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => BgvCase::STATUSES[$state] ?? $state),
                 TextColumn::make('overall_result')->label('Result')->badge()->color(fn (string $state) => match ($state) {
                     'clear' => 'success', 'discrepancy' => 'warning', 'failed' => 'danger', default => 'gray',
                 })->formatStateUsing(fn (string $state) => BgvCase::RESULTS[$state] ?? $state),
-                TextColumn::make('checks')->label('Checks')->state(fn (BgvCase $record) => $record->checks()->get()->map(fn ($c) => config("peopleos.bgv.check_types.{$c->type}", $c->type).': '.$c->status)->all())->listWithLineBreaks(),
+                TextColumn::make('checks')->label('Checks')->state(fn (BgvCase $record) => $record->checks()->get()->map(fn ($c) => config("humiq.bgv.check_types.{$c->type}", $c->type).': '.$c->status)->all())->listWithLineBreaks(),
                 TextColumn::make('initiated_at')->dateTime()->sortable(),
                 TextColumn::make('completed_at')->dateTime()->placeholder('—'),
             ])

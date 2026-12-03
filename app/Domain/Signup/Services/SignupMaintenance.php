@@ -13,7 +13,7 @@ use App\Domain\Signup\Support\SignupTransitions;
 use Illuminate\Support\Facades\DB;
 
 /**
- * SaaS.10: the signup tick (`peopleos:signups:tick`, every minute, one server, no overlap). Each step is bounded per
+ * SaaS.10: the signup tick (`humiq:signups:tick`, every minute, one server, no overlap). Each step is bounded per
  * run and safe to repeat:
  * 1. expire applications whose link (email_pending) or completion window (details_pending) has passed: kept, never
  *    deleted;
@@ -64,11 +64,11 @@ final class SignupMaintenance
     public function recoverInterrupted(): int
     {
         $count = 0;
-        $lease = (int) config('peopleos.signup.provisioning.lease_minutes', 15);
+        $lease = (int) config('humiq.signup.provisioning.lease_minutes', 15);
         $stale = SignupApplication::query()->where('status', SignupStatus::Provisioning->value)->where('claimed_at', '<=', now()->subMinutes($lease))
             ->whereNull('provisioned_tenant_id')->orderBy('id')->limit(self::BATCH)->get();
         foreach ($stale as $application) {
-            $manual = $application->attempts >= (int) config('peopleos.signup.provisioning.max_attempts', 5);
+            $manual = $application->attempts >= (int) config('humiq.signup.provisioning.max_attempts', 5);
             $to = $manual ? SignupStatus::FailedManualReview : SignupStatus::FailedRetryable;
             $moved = $this->transitions->move($application, $to, ['claim_token' => null, 'failure_code' => 'INTERRUPTED', 'failed_at' => now(),
                 'failure_summary' => 'The set-up stopped before it finished; nothing of it was kept.'.($manual ? ' Attempts are exhausted: an operator decides.' : ' It is retried automatically.'),
@@ -106,7 +106,7 @@ final class SignupMaintenance
     public function retryInvitations(): int
     {
         $count = 0;
-        $max = (int) config('peopleos.signup.provisioning.invitation_attempts', 5);
+        $max = (int) config('humiq.signup.provisioning.invitation_attempts', 5);
         $pending = SignupApplication::query()->with('provisionedTenant')->where('status', SignupStatus::ActivationPending->value)->whereNull('invitation_sent_at')
             ->where('invitation_failures', '<', $max)
             ->where(fn ($q) => $q->whereNull('invitation_attempted_at')->orWhere('invitation_attempted_at', '<=', now()->subMinutes(5)))

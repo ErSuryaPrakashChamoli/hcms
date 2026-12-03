@@ -21,10 +21,10 @@ class SignupLink extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject($this->continuing ? 'Continue your PeopleOS registration' : 'Confirm your e-mail address for PeopleOS')
+            ->subject($this->continuing ? 'Continue your HumIQ registration' : 'Confirm your e-mail address for HumIQ')
             ->line($this->continuing
-                ? 'Someone asked to continue a PeopleOS registration with this e-mail address.'
-                : 'Someone asked to register an organisation on PeopleOS with this e-mail address.')
+                ? 'Someone asked to continue a HumIQ registration with this e-mail address.'
+                : 'Someone asked to register an organisation on HumIQ with this e-mail address.')
             ->action($this->continuing ? 'Continue the registration' : 'Confirm and continue', $this->url)
             ->line('The link works once and expires on '.$this->expiresAt->toDayDateTimeString().' (UTC).')
             ->line('If this was not you, ignore this e-mail: nothing happens without the link.');

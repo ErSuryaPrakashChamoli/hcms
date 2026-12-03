@@ -48,7 +48,7 @@ function openPackage(TenantExport $export): array
 
 beforeEach(function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant('Leaving Ltd');
     $this->other = provisionTenant('Other Ltd');
     [$this->operator] = exitOperators();
@@ -153,7 +153,7 @@ it('resumes a stopped export from its checkpoint, verifying what was already wri
 
 it('fails after the maximum attempts, restarts cleanly on retry, and expires a ready package', function () {
     Queue::fake();
-    config(['peopleos.offboarding.export_max_attempts' => 2]);
+    config(['humiq.offboarding.export_max_attempts' => 2]);
     $export = app(TenantExports::class)->request($this->tenant, $this->operator, 'Export');
     TenantExport::query()->withoutTenancy()->whereKey($export->id)->update(['status' => 'generating', 'attempts' => 2, 'heartbeat_at' => now()->subHour(), 'checkpoint' => json_encode(['tables' => ['x' => []]])]);
 
@@ -179,7 +179,7 @@ it('serves a package only through a short-lived link bound to the person, and re
     $export = app(TenantExports::class)->find($export->id);
     $url = app(TenantExports::class)->downloadUrl($export, $this->admin);
 
-    $this->get($url)->assertOk()->assertDownload("peopleos-export-{$export->reference}.zip");
+    $this->get($url)->assertOk()->assertDownload("humiq-export-{$export->reference}.zip");
     $export = app(TenantExports::class)->find($export->id);
     expect($export->download_count)->toBe(1)->and($export->delivered_at)->not->toBeNull();
 

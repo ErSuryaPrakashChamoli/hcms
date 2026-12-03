@@ -18,7 +18,7 @@ app/
     EffectiveDating/ HasEffectiveDates
   Filament/        Admin Control Centre resources, AuditHistoryRelationManager, TenantOverview widget
   Http/Middleware/ AssignRequestId, ResolveTenant, SetAuditSource
-config/peopleos.php   Permission catalogue, system role templates, default features and settings
+config/humiq.php   Permission catalogue, system role templates, default features and settings
 ```
 
 Models live under `App\Domain\{Module}\Models` and bind their factory with `#[UseFactory]`.
@@ -40,8 +40,8 @@ The audit module name is derived from that namespace (`organisation`, `identity`
 
 ## Identity and authorisation (§78–§80)
 
-- Permissions are `resource.action` keys defined in `config/peopleos.php` and mirrored into the
-  `permissions` table by `php artisan peopleos:sync-permissions`. Tenants cannot create keys.
+- Permissions are `resource.action` keys defined in `config/humiq.php` and mirrored into the
+  `permissions` table by `php artisan humiq:sync-permissions`. Tenants cannot create keys.
 - Roles are tenant-owned. System roles (blueprint defaults) are provisioned per tenant with
   wildcard templates (`company.*`, `*`) expanded to concrete keys at provisioning time; the sync
   command tops them up when the catalogue grows.
@@ -51,7 +51,7 @@ The audit module name is derived from that namespace (`organisation`, `identity`
   `PermissionPolicy`, which maps `viewAny/view/create/update/delete` to `{resource}.{action}`.
 - `TenantPolicy` denies every tenant user regardless of role. Platform Super Admin is a flag, not a
   configurable role, on purpose (§101 "protect: security, tenant isolation").
-- Field-level security (§80) is not yet built; `config('peopleos.audit.sensitive_attributes')` is
+- Field-level security (§80) is not yet built; `config('humiq.audit.sensitive_attributes')` is
   the first hook for it.
 
 ## Audit and change intelligence (§63–§68)
@@ -66,7 +66,7 @@ The audit module name is derived from that namespace (`organisation`, `identity`
   `AuditEventPolicy` denies those abilities. Enforcement at the database-user level (no UPDATE/DELETE
   grant on `audit_events`) is a deployment task.
 - Hash chain per tenant (and one for platform-level events): `hash = sha256(previous_hash | canonical
-  json)`. `php artisan peopleos:audit:verify` and the "Verify integrity" button on Change History
+  json)`. `php artisan humiq:audit:verify` and the "Verify integrity" button on Change History
   recompute the chain. The canonical payload format is part of the storage schema; changing it
   invalidates existing chains.
 - Security events (LOGIN, LOGOUT, LOGIN_FAILED, PASSWORD_CHANGED) come from auth event listeners.
@@ -92,9 +92,9 @@ flags), Audit (Change history), Platform (Tenants — platform admins only).
 
 | Command | Purpose |
 | --- | --- |
-| `peopleos:sync-permissions` | Mirror the catalogue into the DB and top up system roles |
-| `peopleos:audit:verify [--tenant=]` | Recompute hash chains |
-| `db:seed` | Platform admin `platform@markedge.local`, tenant `demo` with `admin@demo.local`. SaaS.2: no password is stored in the repository; accounts use `PEOPLEOS_SEED_PASSWORD`, or a password generated per run and printed once. The seeder refuses to run in production |
+| `humiq:sync-permissions` | Mirror the catalogue into the DB and top up system roles |
+| `humiq:audit:verify [--tenant=]` | Recompute hash chains |
+| `db:seed` | Platform admin `platform@markedge.local`, tenant `demo` with `admin@demo.local`. SaaS.2: no password is stored in the repository; accounts use `HUMIQ_SEED_PASSWORD`, or a password generated per run and printed once. The seeder refuses to run in production |
 
 ## Tests
 

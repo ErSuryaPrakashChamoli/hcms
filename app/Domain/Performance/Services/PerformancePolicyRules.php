@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * HROne setup parity HP-8i (SV-11; Performance → Performance → Performance policy, policy type `performance`): the
- * answers of the performance policy that applies to an employee, and what PeopleOS does with them. Every blank answer —
+ * answers of the performance policy that applies to an employee, and what HumIQ does with them. Every blank answer —
  * and no policy at all — keeps today's appraisal behaviour exactly.
  *
  * Applied: the goal window (goals of a cycle set inside it; performance administrators not limited); periodic reviews

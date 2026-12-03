@@ -1,4 +1,4 @@
-# HROne vs PeopleOS — 26 Expense, Asset and Helpdesk operations (HR Desk → Expense / Asset / Helpdesk), field by field
+# HROne vs HumIQ — 26 Expense, Asset and Helpdesk operations (HR Desk → Expense / Asset / Helpdesk), field by field
 
 Prepared 2026-10-29, analysis only (no code, no tests, no HROne access). Recruitment is out of scope (separate RMS):
 such rows are N-A. Package prefix: **XO-**. No personal data is copied: employee names, codes, amounts, counts and the
@@ -56,7 +56,7 @@ tenant's own name seen on screenshots, page text or API bodies are left out.
   `app-help-desk-request(-flyer)`; shared `app-request-workflow(-flyer)`, `app-activity-log`, `app-inbox-status`,
   `app-bulk-process-popup`, `app-bulk-request-status-popup`.
 - Page text and screenshots under the session scratchpad `hrone/deep/<id>/` for the ids above (structure only).
-- PeopleOS, checked in code: `app/Domain/Expense` (`ExpenseReceipts`, `ExpenseReports`, `ExpenseAdvances`,
+- HumIQ, checked in code: `app/Domain/Expense` (`ExpenseReceipts`, `ExpenseReports`, `ExpenseAdvances`,
   `TravelRequests`, `TravelBookings`, `ExpenseDuplicateDetector`, `ExpenseCoverLetters`, `ExpenseSettlementSource`,
   `ExpenseWorkflowBridge`, models incl. `TravelRequestPart`), `app/Domain/Payroll/Inputs/Expense*Input`,
   `app/Domain/Assets` (`Assets`, `AssetRequests`, `AssetEntitlements`, `AssetAcknowledgementTaskSource`,
@@ -67,8 +67,8 @@ tenant's own name seen on screenshots, page text or API bodies are left out.
   AssetRequests, Tickets (+ Comments / Transitions), Employees/RelationManagers/AssetsRelationManager}`,
   `Pages/{PayExpenses, DispenseAdvances, ServiceDeskAnalyticsPage}`, `Support/{AssetActions, ServiceDeskActions}`;
   `app/Domain/Employment/Imports/{ImportTypes, RowImportTypes}`; `app/Domain/Analytics/{Services/ReportLibrary,
-  Services/WorkforceMetrics, Datasets/*}`; `config/peopleos.php` (permissions `expense.*`, `asset.*`, `servicedesk.*`,
-  `peopleos.assets`, `peopleos.servicedesk`, `peopleos.expense`); docs `docs/architecture/hrone-parity.md` (EX-A … EX-G,
+  Services/WorkforceMetrics, Datasets/*}`; `config/humiq.php` (permissions `expense.*`, `asset.*`, `servicedesk.*`,
+  `humiq.assets`, `humiq.servicedesk`, `humiq.expense`); docs `docs/architecture/hrone-parity.md` (EX-A … EX-G,
   AS-A, AS-B, HD-A … HD-C, owner decisions of 2026-10-29 on asset return at exit and on trips spanning several workflow
   groups), `docs/hrone-parity/setup/00-build-status.md`, `HROne-Setup-Parity-Report.md` §8 (open expense decisions).
 
@@ -90,7 +90,7 @@ appear here once, naming the matrix and section.
 
 **Rules this matrix applies.** Every proposal is additive and its default reproduces today's behaviour. Money moves only
 through the built rails: approved reports and advances are paid, and advances recovered, by `ExpenseReportInput`,
-`ExpenseAdvancePayoutInput`, `ExpenseAdvanceRecoveryInput` (tag `peopleos.payroll_inputs`) or the
+`ExpenseAdvancePayoutInput`, `ExpenseAdvanceRecoveryInput` (tag `humiq.payroll_inputs`) or the
 `ExpenseSettlementSource`; nothing is paid twice (`PayrollCommitments`, `ExpenseCommitments`); finalized payroll is never
 reopened, so HROne's "add to a pay cycle" is rated against the open payroll months only. No one decides, pays or
 recovers their own records. Tax rates on receipts are as printed (never shipped as values). Per-group options belong in
@@ -123,12 +123,12 @@ Expense and asset desks, register depth, the expense receipt page". The counts b
 
 ---
 
-## 0. PeopleOS building blocks this matrix relies on
+## 0. HumIQ building blocks this matrix relies on
 
 | Building block | Where | Relevance |
 |---|---|---|
 | Expense & travel navigation group: Expense receipts / My expenses, Expense reports / My expense reports, Expense advances / My expense advances, Travel requests / My travel requests, Pay expenses, Dispense advances; one register per record type, scoped by `AccessScope` (`ScopedByEmployee`), employees see their own under Me | `app/Filament/Resources/{ExpenseReceipts,ExpenseReports,ExpenseAdvances,TravelRequests}`, `Pages/{PayExpenses,DispenseAdvances}` | HROne Expense panel |
-| Expense permissions `expense.view / manage / claim / approve / pay / travel_desk`; never deciding, paying or recovering one's own; `expense.approve` in scope files on someone's behalf (`ExpensePolicy::onBehalf`) | `config/peopleos.php`, `app/Domain/Expense/Policies/*` | HROne page rights, "Request on behalf" |
+| Expense permissions `expense.view / manage / claim / approve / pay / travel_desk`; never deciding, paying or recovering one's own; `expense.approve` in scope files on someone's behalf (`ExpensePolicy::onBehalf`) | `config/humiq.php`, `app/Domain/Expense/Policies/*` | HROne page rights, "Request on behalf" |
 | Receipts (`ExpenseReceipts::capture / update / withdraw`): category in the employee's policy, limits and capping (`over_limit`), exceptional, duplicates (`ExpenseDuplicateDetector`: `suspected_duplicate`, `same_invoice_number`), mileage, attendance, tax lines, travel link; statuses unreported / reported / approved / partly approved / rejected / expired / withdrawn | `app/Domain/Expense/Services/ExpenseReceipts.php` | HROne expense receipts |
 | Reports (`ExpenseReports`): draft → submit → parts by workflow group (+ exceptional) → line-by-line approval (0 rejects) / reject / return → approved / partly approved / rejected; advances settled; `net_payable`; Pay expenses (outside payment or "Pay with payroll"), payroll input, F&F; cover letter | `ExpenseReports.php`, `ExpenseReportResource`, `PayExpenses` | HROne expense reports, Pay expenses |
 | Advances (`ExpenseAdvances`): request (policy rules), approve (for less) / reject, cancel (approval when the policy says), dispense (reference, date, full approved amount), payroll payout, settle against reports, refund, write off, payroll recovery from `recovery_due_on`, F&F recovery; ledger `expense_advance_entries` | `ExpenseAdvances.php`, `ExpenseAdvanceResource` (+ `EntriesRelationManager`), `DispenseAdvances` | HROne Advances, Recover advance |
@@ -173,7 +173,7 @@ Not counted. "Rights" = the actions HROne can grant on the node. "Overall" = the
 The three panels use the Workforce shell rated in matrix 23 §23.1 (Records / Reports tabs, search, Filters flyer,
 IMPORTS, split action button, cards with SHOW MORE, Create View). Only what differs here is rated.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Rail "Expense" panel: groups Travel (Travel request, Travel bookings, Travel cancellations), Advances (Advance requests, Advance cancellations), Expense (Expense receipts, Expense reports), Reports, Expense Setup; panel search | One home for expense operations, grouped by process | Navigation group "Expense & travel": Expense receipts, Expense reports, Expense advances, Travel requests, Pay expenses, Dispense advances (+ masters and forms for `expense.manage`) | PARTIAL → built (XO-1: Expense desk (Expense & travel → Expense desk, own rail area) in HROne's process order — Travel · Advances · Expense · Payments · Reports · Expense setup — with Travel bookings, Travel cancellations, Advance requests / cancellations, Dispense advances, Suspected duplicates and Pay expenses as entries over the existing registers and pages (preset views); navigation entries unchanged) | XO-1: order the group by HROne's process (Travel · Advances · Expense · Payments · Reports) and add the preset registers of 26.2.3, 26.2.4, 26.3.2, 26.3.3 as filtered entries of the existing resources (no new screens where a resource exists) |
 | 2 | Rail "Asset" panel: Asset inventory, Employee Assets, Asset acknowledgement, Asset request, Reports, Asset Setup | Asset operations home | Navigation group "Assets": Asset register, Asset requests (+ types, sub types, models for `asset.manage`) | PARTIAL → built (XO-1: Asset desk (Assets → Asset desk, own rail area) — Asset inventory · Employee assets · Asset acknowledgement · Asset request · Reports · Asset setup — with "Assets by employee" and "Waiting for acknowledgement" as views of the asset register (new HR-side Acknowledgement filter); their own registers stay XO-9) | XO-1: add "Assets by employee" (26.5.4) and "Acknowledgements" (26.5.5) entries |
@@ -204,7 +204,7 @@ IMPORTS, split action button, cards with SHOW MORE, Create View). Only what diff
 
 ### 26.2.1 Travel request register (`/app/processes/search/travel/search`, `travel_1016`; `app-travel-search` → `app-travel-card`, `app-travel-request-flyer`; API `expense/travel/request/Admin/Search`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register scope: every trip the HR user's data access covers (`Admin/Search`) | Organisation-wide trip register | Expense & travel → Travel requests for `expense.view / approve / pay / travel_desk` holders, inside the access scope (`TravelRequestResource::oversees`) | HAVE | — |
 | 2 | Card column "Requested date" | When the trip was raised | Not shown (`created_at` kept) | PARTIAL → built (XO-1: "Requested on" (HR side, hidden until chosen; shown by the "Waiting for approval" view)) | XO-1: toggleable "Requested on" column |
@@ -218,11 +218,11 @@ IMPORTS, split action button, cards with SHOW MORE, Create View). Only what diff
 | 10 | Filter "Status" | Status filter | Status filter (multiple) | HAVE | — |
 | 11 | "Book Travel" on the card | Open the booking dialog for the trip | Travel desk records each company booking on the trip page ("Journeys and stays" → Record booking) | PARTIAL | 26.2.3 (XO-7) |
 | 12 | Card → detail flyer (`app-travel-approval-view-form`) | Read the whole trip | Trip page (`ViewTravelRequest`) | HAVE | Field depth in 26.2.2 |
-| 13 | (PeopleOS) Approve, Reject, Approve cancellation, Keep trip, Cancel trip on the register | — | `TravelRequestResource` record actions, never one's own; mixed trips decided part by part | HAVE | Extra in PeopleOS (HROne's HR register is view-only: right "View") |
+| 13 | (HumIQ) Approve, Reject, Approve cancellation, Keep trip, Cancel trip on the register | — | `TravelRequestResource` record actions, never one's own; mixed trips decided part by part | HAVE | Extra in HumIQ (HROne's HR register is view-only: right "View") |
 
 ### 26.2.2 Travel request detail as HR sees it (`app-travel-approval-details`, `app-activity-log`, `app-hrone-document-viewer`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Purpose of travel | Why | "Purpose" | HAVE | — |
 | 2 | Project | Trip's project | — | MISSING | Blocked (PM-10) |
@@ -242,11 +242,11 @@ IMPORTS, split action button, cards with SHOW MORE, Create View). Only what diff
 | 16 | "Edit" (HR edits the plan) | Change the trip before or after approval *(inferred)* | No edit after submission | MISSING | 26.2.3 #20–#22 (XO-7, owner decision D-XO3) |
 | 17 | "Confirm travel request — Please review the details below before submitting", "Confirm approve" | Review / confirm step | Approve dialog with note | HAVE | — |
 | 18 | Status badges (`app-inbox-status`: COMPLETED, REJECTED, APPROVED, IGNORED, MISSED TO RESPOND, OVERDUE, DUE: TODAY / TOMORROW) | Task state | Status badge; Approval Center due / overdue | PARTIAL → built (RQ-8: the unified inbox labels every row Due in N days / Due today / Due tomorrow / Overdue, "Missed to respond" and "Not relevant"; approved / rejected stay on the Approvals "Completed" list) | Matrix 20 RQ-8 |
-| 19 | (PeopleOS) "Approvals by workflow group" for trips spanning several groups | — | `PartsRelationManager` (owner decision 2026-10-29) | HAVE | Extra in PeopleOS |
+| 19 | (HumIQ) "Approvals by workflow group" for trips spanning several groups | — | `PartsRelationManager` (owner decision 2026-10-29) | HAVE | Extra in HumIQ |
 
 ### 26.2.3 Travel bookings — the travel desk (`/app/processes/search/booktravel/search`, `travelbooking`; booking dialog `app-book-travel-details` "BOOK TRAVEL DETAILS" with stepper, `app-book-travel-email-flyer`, `app-book-travel-itinerary-edit-drawer`, `app-book-travel-plan-edit-drawer`, `app-parse-confirm-dialog`, `app-file-uploader`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register "Travel bookings": approved trips with tickets or stays the company books (same card as 26.2.1) | The travel desk's work list | No register; company legs become helpdesk booking requests (one per trip and desk, `TravelBookings::open`) in the HR queue, and the trip list can be filtered "Approved · booking" | PARTIAL | XO-7: "Travel bookings" register over `travel_request_legs` (company-booked, status pending / booking / booked / cancelled; filters date range, kind journey / stay, category, desk, trip status) for `expense.travel_desk` holders, linking the trip and the helpdesk request |
 | 2 | Inbox task "Book travel ticket" (Inbox Insights node) | A booking task per trip for the travel agent | Booking request ticket in the travel desk's queue (category purpose `travel_booking` / `accommodation_booking`, or the category's `booking_service_id`), SLA and routing of the service | HAVE | — |
@@ -278,7 +278,7 @@ IMPORTS, split action button, cards with SHOW MORE, Create View). Only what diff
 
 ### 26.2.4 Travel cancellations (`/app/processes/search/travelcancel/search`, `travelcancel_2460`; same card)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of travel cancellation requests (pending and decided) | HR sees every cancellation | Travel requests filtered "Cancellation requested" / "Cancelled"; refused cancellations ("Keep trip") are visible only in the audit | PARTIAL → built (XO-1: "Travel cancellations" view (Cancellation filter: waiting, cancelled, refused); refusals stamp `travel_requests.cancel_refused_at` in `TravelRequests::rejectCancellation`, kept when the trip is cancelled later) | XO-1: "Travel cancellations" preset of the travel register (cancel requested, cancelled, and trips whose cancellation was refused — `cancel_refused_at` stamp) |
 | 2 | Card columns (requested / approved / travel date, status, assigned to) and filters | As 26.2.1 | As 26.2.1 | PARTIAL → built (XO-1: the 26.2.1 columns and filters apply) | 26.2.1 #2–#9 |
@@ -290,7 +290,7 @@ IMPORTS, split action button, cards with SHOW MORE, Create View). Only what diff
 
 ### 26.3.1 Advance requests (`/app/processes/search/expenseadvance/search`, `expenseadvance_496`; `app-expense-advance-search` → `app-advance-card`, `app-advance-request-flyer` → `app-advance-request`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of every advance request in data access | HR advance register | Expense & travel → Expense advances (in scope) | HAVE | — |
 | 2 | Card column "Requested date" | Raised on | Not shown | PARTIAL → built (XO-1: "Requested on") | XO-1 column |
@@ -301,11 +301,11 @@ IMPORTS, split action button, cards with SHOW MORE, Create View). Only what diff
 | 7 | Preferred mode of advance (`advanceMode`) | How the employee wants the money | Not asked | MISSING | Matrix 20 §20.1.11 #6 (RQ-7); XO-5 shows it on dispense |
 | 8 | "view ledger" → Advance Outstanding ledger (Date, Opening outstanding balance, Outstanding balance (CR/DB), Closing outstanding balance, Reason) | The employee's running outstanding across advances | Ledger per advance (Entries: dispensed, adjusted, refunded, written off, recovered) | PARTIAL → built (XO-6: "Advance ledger" page per employee — every entry of their advances by date with opening, credit / debit and closing outstanding, reason and reference (a refund's mode), read-only from the ledger; for the employee and HR in their expense scope; linked from the Advance recovery desk, Dispense advances' "Employee's outstanding" and the advance page) | XO-6: employee ledger view (all advances' entries in date order with running balance), reused by 26.3.2 and 26.3.4 |
 | 9 | "View activity log" ("Dispense expense advance request of … as expense advance to …") | History | Audit kept; no history tab | PARTIAL → built (XO-5: History tab on the advance page — `AuditHistoryRelationManager`, `audit.view`, read-only — next to the ledger) | XO-5: `AuditHistoryRelationManager` on the advance |
-| 10 | (PeopleOS) Approve (for less), Reject, Approve cancellation, Keep advance, Dispense, Record refund, Write off, Cancel on the register | — | `ExpenseAdvanceResource` record actions | HAVE | Extra in PeopleOS |
+| 10 | (HumIQ) Approve (for less), Reject, Approve cancellation, Keep advance, Dispense, Record refund, Write off, Cancel on the register | — | `ExpenseAdvanceResource` record actions | HAVE | Extra in HumIQ |
 
 ### 26.3.2 Advances — dispense (`/app/processes/search/dispenseadvance/search`, `dispenseadvance_773`, Search node "Dispense advance"; `app-dispense-advance-search` → `app-card` → `app-dis-adv-detail`, `app-dis-adv-approval`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of advances to dispense and dispensed (card columns "Requested date", "Dispense date", "Status") | Finance's dispense list with history | Dispense advances page: approved advances waiting (number, employee, purpose, needed on, to pay, "Policy says" with payroll / by bank, approved on); dispensed ones only in Expense advances (status Dispensed, "Dispensed on" on the page) | PARTIAL → built (XO-5: tabs "To dispense" (as before) and "Dispensed" (`?tab=dispensed`: dispensed, settled, recovered and written-off advances in scope — approved, paid out, outstanding, employee's outstanding, dispensed on, how (bank / with payroll / in the F&F), reference, note, settle by, status)) | XO-5: "Dispensed" tab on Dispense advances (status dispensed / settled / recovered, dispensed on, reference, channel) with dispense-date filter |
 | 2 | Filters "Status", "Requested date", "Dispense date", chips | Filter the list | — | MISSING → built (XO-5: "Requested" date range on both tabs; "Status" and "Dispensed" date range on the Dispensed tab; filter chips) | XO-5 |
@@ -316,13 +316,13 @@ IMPORTS, split action button, cards with SHOW MORE, Create View). Only what diff
 | 7 | Travel request details "View details" | The trip the advance is for | `expense_advances.travel_request_id` kept; not shown on the advance or the dispense list | PARTIAL → built (XO-5: "Trip" column on both tabs and "Trip" entry on the advance page — number and dates, linked where the viewer may open the trip) | XO-5: "Trip" column / entry linking the trip |
 | 8 | Dispense amount (`dispenseAmount`, editable) | Pay part or all of the approved amount *(inferred: may differ from approved)* | Dispense pays the approved amount in full | MISSING → built (XO-5: "Amount paid out now" behind `expense.advance.partial_dispense`, default off = the approved amount in full, as before; on (D-XO8 / EXP-14 recommended): several payouts up to the approved amount (`dispensed_amount`, ledger keys `disbursed`, `disbursed-2` …), settle-by and recovery dates from the first payout, the rest lapses (`remainder_lapsed_at`) when the advance is settled, recovered or written off, its rest cancelled ("Cancel the rest") or its trip cancelled) | XO-5 (owner decision D-XO8): optional dispense amount ≤ approved; the rest stays approved (a second dispense) or lapses, as decided; default = full amount (today) |
 | 9 | Remarks (`remarks`) on dispense | Finance's note | Payment reference and paid-on date; no note | PARTIAL → built (XO-5: optional note on "Dispense" — the ledger entry's note and `disbursement_note`, shown on the Dispensed tab and the advance page) | XO-5: optional note on dispense (ledger entry note) |
-| 10 | (PeopleOS) Payment reference and date on dispense; payroll payout (`ExpenseAdvancePayoutInput`) for policies that pay with payroll; refusal while a payroll run carries the payout | — | `ExpenseAdvances::dispense`, `PayrollCommitments` | HAVE | Extra in PeopleOS; open owner decision "advances approved for payroll may be dispensed by bank before payroll" (HROne-Setup-Parity-Report §8) applies, not re-raised |
+| 10 | (HumIQ) Payment reference and date on dispense; payroll payout (`ExpenseAdvancePayoutInput`) for policies that pay with payroll; refusal while a payroll run carries the payout | — | `ExpenseAdvances::dispense`, `PayrollCommitments` | HAVE | Extra in HumIQ; open owner decision "advances approved for payroll may be dispensed by bank before payroll" (HROne-Setup-Parity-Report §8) applies, not re-raised |
 | 11 | Inbox status "IGNORED" on the dispense task | The dispense task was ignored / archived | Dispensing is a page queue, not an inbox task | N-A | Inbox archive is matrix 20 (RQ-8) |
 | 12 | Inbox view `app-dis-adv-approval` (More / Less) | Dispense from the inbox | — | PARTIAL | Matrix 20 §20.2.2 #36 |
 
 ### 26.3.3 Advance cancellations (`/app/processes/search/expenseadvancecancel/search`, `expenseadvancecancel_2561`; same `app-advance-card`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of advance cancellation requests (pending and decided) | HR sees cancellations | Expense advances filtered "Cancellation requested" / "Cancelled"; refused cancellations only in the audit | PARTIAL → built (XO-1: "Advance cancellations" view (waiting, cancelled, refused — `expense_advances.cancel_refused_at` stamped by `ExpenseAdvances::rejectCancellation`)) | XO-1: "Advance cancellations" preset (cancel requested, cancelled, refused — `cancel_refused_at`) |
 | 2 | Card columns and filters (requested date, approved date, status) | As 26.3.1 | As 26.3.1 | PARTIAL → built (XO-1: the 26.3.1 columns and filters apply) | 26.3.1 #2–#5 |
@@ -331,7 +331,7 @@ IMPORTS, split action button, cards with SHOW MORE, Create View). Only what diff
 
 ### 26.3.4 Recover advance (global action "Recover advance", `expenseadvancerecovery_1336`, Action node "Expense recovery" (View); `app-expense-advance-recovery-grid-flyer` "Expense Recovery" → `app-expense-advance-recovery-grid`, `app-expense-recovery-flyer`, `app-bulk-process-popup`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Grid of employees with outstanding advances: Select, Employee code, Employee name, Action, recovery Month, recovery Mode, last expense submitted | Recovery desk per employee | No recovery desk; each advance shows outstanding, settle by and "Recovered through payroll from" | MISSING → built (XO-6: Expense & travel → "Advance recovery" (`expense.pay`, in scope, never one's own row): one row per employee — code, name, outstanding, advances, oldest settle-by, scheduled recovery (month and amount, flagged when its month was finalized without it), automatic recovery date, last report submitted, recovered so far; row actions Ledger / Recover through payroll / Record recovery outside payroll; saved views, Report, audited CSV) | XO-6: "Advance recovery" page (`expense.pay`): one row per employee with outstanding (dispensed advances), oldest settle-by, scheduled recovery month and mode, last report submitted on |
 | 2 | "Recovered" / "Unrecovered" | Done vs pending recoveries | Advance status Recovered vs Dispensed (filter on Expense advances) | PARTIAL → built (XO-6: tabs "Unrecovered" (money outstanding) and "Recovered" (nothing outstanding; recovered through payroll, in the F&F, paid back outside payroll, last recovered on); a saved view keeps its tab) | XO-6 tabs |
@@ -343,13 +343,13 @@ IMPORTS, split action button, cards with SHOW MORE, Create View). Only what diff
 | 8 | Payroll Recovery: Salary month (`paymentMonth`; "You can only select months in future for which payroll is not processed"), Recovery Amount (`recoveryAmount`), Comments; "You are about to proceed for payment recovery … Yes, Recover Payroll" | Schedule a payroll deduction of a chosen amount in a chosen future month | Automatic: the whole outstanding is deducted by the first payroll on or after `recovery_due_on` (policy `recovery = payroll`, `recovery_after_days`); waits while a report is undecided; no manual month or amount | PARTIAL → built (XO-6, D-XO2 / EXP-8 recommended: "Recover through payroll" wizard (salary month among the open, not finalized months — XO-4's `PayrollMonths` —, amount ≤ outstanding and not yet scheduled, comments → confirmation naming each advance); `expense_advance_recovery_schedules` read first by `ExpenseAdvanceRecoveryInput` (a scheduled advance is recovered only in its months; no schedule = the automatic date, unchanged); recovered once with the run's ledger entry; refused while a run carries the advance; a month finalized without it flagged, never moved; change / cancel until a run carries it) | XO-6 (owner decision D-XO2): "Recover through payroll" — month among open, not-finalized pay months from `PayCycle`, amount ≤ outstanding; stored as a scheduled recovery the `ExpenseAdvanceRecoveryInput` reads (scheduled rows win over the automatic date); refused when a run not yet finalized already carries the advance; never one's own |
 | 9 | Out of System Recovery: Cheque — Bank Name (`bankName`), Cheque number, Cheque Amount, Cheque date; Cash — Cash amount, Cash received date, remarks; "Save Recovery" | Record money returned outside payroll | "Record refund": amount, payment reference, received on | PARTIAL → built (XO-6: "Record recovery outside payroll" wizard — mode bank transfer / cheque (bank, number, date) / cash, amount spread oldest first, reference (blank for cheque / cash = "Cheque <no>" / "Cash <date>"), received on, remarks — through `ExpenseAdvances::refund`, kept on the ledger entry (`refund_mode`, `bank_name`, `cheque_number`, `cheque_date`), audited; the advance's "Record refund" gained the same optional mode) | XO-6: refund mode (bank transfer / cheque / cash) with bank name, cheque number and date, note; ledger entry `refunded` keeps them |
 | 10 | Bulk progress popup | Long run | — | MISSING → built (XO-6: WO-1 bulk runs — queued, typed count over 25, per-employee outcome with the reason, notification and People → Bulk runs) | XO-6 (WO-1 bulk framework) |
-| 11 | (PeopleOS) Write off (reason), recovery at exit (`EXP_ADVANCE_BALANCE` in the F&F), never twice (`PayrollCommitments`, `ExpenseCommitments`) | — | `ExpenseAdvances::writeOff`, `ExpenseSettlementSource` | HAVE | Extra in PeopleOS |
+| 11 | (HumIQ) Write off (reason), recovery at exit (`EXP_ADVANCE_BALANCE` in the F&F), never twice (`PayrollCommitments`, `ExpenseCommitments`) | — | `ExpenseAdvances::writeOff`, `ExpenseSettlementSource` | HAVE | Extra in HumIQ |
 
 ## 26.4 Expense
 
 ### 26.4.1 Expense receipts register (`/app/processes/search/expensereceiptglobal/search`, `expensereceipt_2488`; `app-expense-receipt-global-search` → `app-receipt-card`, `app-expense-receipt-flyer`, `app-emp-punches-details-flyer`; API `expense/receipt/Admin/Search`, `Expense/Card`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of every receipt in data access | HR receipt register | Expense & travel → Expense receipts (in scope) | HAVE | — |
 | 2 | Receipt code / Receipt no. | Number | Number (code series `expense_receipt`) | HAVE | — |
@@ -375,11 +375,11 @@ IMPORTS, split action button, cards with SHOW MORE, Create View). Only what diff
 | 22 | Filter "Project" | Project | — | MISSING | Blocked (PM-10) |
 | 23 | Chips "Receipt No :", "Expense date :", "Expense category :", "Amount :", "Payment status :", "Receipt status :", CLEAR ALL | Applied filters | Filament filter indicators | HAVE | — |
 | 24 | Attendance of the expense day (`app-emp-punches-details-flyer`: punches, shift, leave, overtime, trips, travel, expense of the day) | Check the claim against attendance | Attendance rule checked at capture (`ExpenseAttendance`); no day view from the receipt | MISSING | RQ-3 day drawer (matrix 20 §20.1.12 #13) opened from the receipt page |
-| 25 | (PeopleOS) "Exceptional" filter; "Change" and "Withdraw" for the owner on unreported receipts; "Add expense for an employee" | — | `ExpenseReceiptResource`, `ListExpenseReceipts` | HAVE | Extra in PeopleOS |
+| 25 | (HumIQ) "Exceptional" filter; "Change" and "Withdraw" for the owner on unreported receipts; "Add expense for an employee" | — | `ExpenseReceiptResource`, `ListExpenseReceipts` | HAVE | Extra in HumIQ |
 
 ### 26.4.2 Expense reports register (`/app/processes/search/expensereceipt/search`, `expensereport_812`; `app-expense-receipt-search` → `app-report-card`, `app-request-workflow-flyer`; API `expense/report/Admin/Search`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of every report in data access | HR report register | Expense & travel → Expense reports (in scope); navigation badge with reports waiting | HAVE | — |
 | 2 | Report name | Title | Title | HAVE | — |
@@ -391,17 +391,17 @@ IMPORTS, split action button, cards with SHOW MORE, Create View). Only what diff
 | 8 | Payment status / "Payment status :" (column and filter) | Paid, scheduled, unpaid | `paymentStatus()` on the report page and on Pay expenses; not a register column or filter | PARTIAL → built (XO-3: "Payment" column (HR side, hidden until chosen) and "Payment status" filter: waiting, scheduled for payroll, paid outside payroll, paid with payroll, paid in the F&F, nothing to pay — as `paymentStatus()` decides it; carried to "Report" as the dataset's payment status) | XO-3 column + filter (waiting, scheduled for payroll, paid outside payroll, paid with payroll, paid in F&F) |
 | 9 | Filters "Start date" / "End date" (period), "Created date" | Date filters | — | MISSING → built (XO-3: "Period" filter (reports whose first-to-last expense overlaps the dates; carried to "Report") and "Created" date range) | XO-3 date-range filters |
 | 10 | Project (filter, column) | Project | — | MISSING | Blocked (PM-10) |
-| 11 | Bulk document download: "Employee(s) selected", "Document Type" (`selectedData`), note "In order to download documents in bulk, please apply appropriate filter" | Download the receipts (and cover letters) of the filtered reports at once | One file at a time from the lines; cover letter per report | MISSING → built (XO-3: bulk "Download documents" (rows chosen) and header "Download documents" (every report matching a filter or search): receipt files and / or cover letters (while switched on) as one zip by the queued `BuildExpenseDocumentDownload`, run as the person — only reports and receipts in their scope passing `view`, only files under the tenant's own folder, each file audited; signed link for the requester only, kept 24 h, removed by `peopleos:expense:expire`) | XO-3: bulk action "Download documents" (receipt files and / or cover letters of the selected reports as one ZIP, queued, signed link, audited per file; respects `expense.view` scope) |
+| 11 | Bulk document download: "Employee(s) selected", "Document Type" (`selectedData`), note "In order to download documents in bulk, please apply appropriate filter" | Download the receipts (and cover letters) of the filtered reports at once | One file at a time from the lines; cover letter per report | MISSING → built (XO-3: bulk "Download documents" (rows chosen) and header "Download documents" (every report matching a filter or search): receipt files and / or cover letters (while switched on) as one zip by the queued `BuildExpenseDocumentDownload`, run as the person — only reports and receipts in their scope passing `view`, only files under the tenant's own folder, each file audited; signed link for the requester only, kept 24 h, removed by `humiq:expense:expire`) | XO-3: bulk action "Download documents" (receipt files and / or cover letters of the selected reports as one ZIP, queued, signed link, audited per file; respects `expense.view` scope) |
 | 12 | Claimed / approved / net payable on the card *(inferred from the payment summary)* | Amounts | Claimed, approved, net payable columns | HAVE | — |
 | 13 | Card → report view (26.4.3); "View workflow" | Read the report | Report page with lines and approvals | HAVE | Depth in 26.4.3 |
-| 14 | (PeopleOS) "Submit" for an editable report on the register; cancel and cover letter on the page | — | `ExpenseReportResource` | HAVE | Extra in PeopleOS |
+| 14 | (HumIQ) "Submit" for an editable report on the register; cancel and cover letter on the page | — | `ExpenseReportResource` | HAVE | Extra in HumIQ |
 
 ### 26.4.3 Expense report detail and review (`app-receipt-view-form`, `app-report-approval-details`, `app-receipt-carousel-content`, `app-view-report-history`, `app-trip-details-drawer`)
 
 The approver's inbox view is matrix 20 §20.2.2 #35 (HAVE); these rows rate the report as HR opens it from the register and the
 review controls HROne shows inside it.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Summary: Report name, Expense duration, Total reported amount | Header | Report section: number, employee, title, status, from, to, submitted, claimed, approved, advances settled, net payable | HAVE | — |
 | 2 | Summary: Project | Project | — | MISSING | Blocked (PM-10) |
@@ -432,7 +432,7 @@ review controls HROne shows inside it.
 
 ### 26.4.4 Pay expenses (global action "Pay expenses", `expensepayment_818`, Action node "Expense payment" (Create); `app-expense-payment-grid-flyer` "Expense payment" → `app-expense-payment-grid`, `app-expense-pay-flyer`, `app-bulk-process-popup`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Grid of employees with approved, unpaid expenses | Payment desk | Pay expenses page (`expense.pay`): approved / partly approved reports with net payable, unpaid, one row per report | HAVE | — |
 | 2 | One row per employee (all their payable reports together) | Pay an employee once | One row per report | PARTIAL → built (XO-4: "To pay, by employee" tab — one row per employee summing the payable reports that match the filters; "Pay with payroll" / "Record payment" on the row (and for the selected rows) pay each of them, refusals listed) | XO-4: "Group by employee" toggle (sum of the employee's payable reports; paying the row pays each report) |
@@ -456,7 +456,7 @@ review controls HROne shows inside it.
 | 20 | "Duplicity : View", "Expense type", trip map in the flyer | Context | Report page | PARTIAL | 26.4.3 rows |
 | 21 | Bulk progress popup | Long run | Notification with counts and refusals | HAVE | — |
 | 22 | Payment step after final approval (`isFinalApprovalPaymentRequired`) | Reports wait on this desk | `expense.payment.step_required` (default on) | HAVE | Open owner decision "payment step on by default" applies, not re-raised |
-| 23 | (PeopleOS) Refusal while a payroll run not yet finalized or an unpaid F&F carries the report; never one's own | — | `PayrollCommitments`, `ExpenseCommitments`, `ExpensePolicy` | HAVE | Extra in PeopleOS |
+| 23 | (HumIQ) Refusal while a payroll run not yet finalized or an unpaid F&F carries the report; never one's own | — | `PayrollCommitments`, `ExpenseCommitments`, `ExpensePolicy` | HAVE | Extra in HumIQ |
 
 ---
 
@@ -466,7 +466,7 @@ review controls HROne shows inside it.
 
 ### 26.5.1 Asset inventory register (`/app/processes/search/addhardwareinventory/search`, `inventory_986`, rights View, Edit; `app-add-inventory-search` → `app-hardware-inventory-card`, `app-asset-card`; APIs `Asset/InventoryStatus/1`, `Asset/Inventory/Search`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of every inventory item | Asset register | Assets → Asset register (`asset.view` / `asset.manage` / `asset.assign`; employees with `asset.own` see their own as "My assets") | HAVE | — |
 | 2 | Column "Asset name" | Name | Name (model under it) | HAVE | — |
@@ -490,11 +490,11 @@ review controls HROne shows inside it.
 | 20 | Filter "Warranty expired" | Out of warranty | Warranty date column (red when past); no filter | PARTIAL | XO-8 ternary filter |
 | 21 | Chips, CLEAR ALL, Apply | Filter chrome | Filter indicators | HAVE | — |
 | 22 | Right "Edit" (Search → Asset inventory) | Change an item | Edit for `asset.manage` (reason on edit) | HAVE | — |
-| 23 | (PeopleOS) Location, condition columns; custom fields | — | `AssetResource` | HAVE | Extra in PeopleOS |
+| 23 | (HumIQ) Location, condition columns; custom fields | — | `AssetResource` | HAVE | Extra in HumIQ |
 
 ### 26.5.2 Asset item view and activity log (`app-view-hardware-inventory`, `app-hi-form-review`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Header: Product, Asset type, Serial No., Asset code | Identity | Status, condition, category, sub type, model, serial, custodian, location, owned by, purchase, vendor, warranty, notes, custom fields | HAVE | — |
 | 2 | Product image | Picture of the product | Product documents (files) on the model; no image | PARTIAL | XO-8: optional image on the product (`asset_models.image_path`), shown on the asset |
@@ -506,7 +506,7 @@ review controls HROne shows inside it.
 
 ### 26.5.3 Add asset (inventory) (global action "Add asset (inventory)", `addhardwareinventory_733`, Action node "Add hardware inventory" (Create); `app-add-hardware-inventory` stepper Inventory details · Invoice details · Other details · Summary; `app-hi-form-step-one/two/three`, `app-hi-form-review`, `app-add-more-hardware-inventory-flyer`, `app-add-vendor-flyer`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Stepper "Add Hardware" / "Add Inventory" with Next / Previous and a Summary step | Guided entry with review | "Receive asset": one form (Asset, Procurement, custom fields) | PARTIAL | XO-8: the form as a wizard (Asset · Purchase · Other · Review), following the owner's forms-as-wizards preference and the form wizard engine |
 | 2 | Name (`assetName`) | Asset name | Name | HAVE | — |
@@ -519,7 +519,7 @@ review controls HROne shows inside it.
 | 9 | GST no. (`gServiceTNo`) | Supplier GSTIN on the invoice | — | MISSING | XO-8 `assets.supplier_gstin` (GSTIN validation of matrix 01 §1.2) |
 | 10 | Invoice number | Invoice | Invoice number | HAVE | — |
 | 11 | Invoice date | Invoice date | Purchase date | HAVE | One date covers invoice and acquisition (row 17) |
-| 12 | Payment type (`modeCode`) | How the purchase was paid *(inferred)* | — | MISSING | XO-8 `assets.payment_mode` (select from `peopleos.assets.payment_modes`) |
+| 12 | Payment type (`modeCode`) | How the purchase was paid *(inferred)* | — | MISSING | XO-8 `assets.payment_mode` (select from `humiq.assets.payment_modes`) |
 | 13 | Currency (`currencyCode`) + Cost (per item) | Cost and its currency | Purchase cost (no currency) | PARTIAL | XO-8 `purchase_currency` + base amount through `CurrencyRates` |
 | 14 | Other currency (`otherCurrencyCode`) + Other cost (`otherCost`) | Freight, installation *(inferred)* | — | MISSING | XO-8 `other_cost` (+ currency) |
 | 15 | GST amount (`gServiceTAmount`) | Tax paid | — | MISSING | XO-8 `tax_amount` (as invoiced; no rate shipped) |
@@ -541,7 +541,7 @@ review controls HROne shows inside it.
 
 ### 26.5.4 Employee Assets (`/app/processes/search/asset/search`, `assetsearch_1029`, Search node "Asset by employee" (View); `app-employee-asset-search` → `app-employee-asset-card`, `app-employee-asset-flyer` → `app-emp-assets`, `app-asset-card`; API `Asset/GetEmployeeAssetDetails`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | One card per employee holding assets, "Count of assets :", SHOW MORE | Who holds what, at a glance | No register by employee; Employee 360 → Assets per person; asset register has no custodian filter | MISSING | XO-9: "Assets by employee" register (employees with active assignments: code, name, department, count, unacknowledged count, oldest temporary return date) |
 | 2 | Search by employee | Find a holder | — | MISSING | XO-9 (WO-2 search) |
@@ -552,7 +552,7 @@ review controls HROne shows inside it.
 
 ### 26.5.5 Asset acknowledgement (`/app/processes/search/assetAcknowledgement/search`, `assetacknowledgement_2239`; `app-asset-acknowledgement`, `app-acknowledge-asset`; API `Asset/GetAssetAcknowledgementDetails`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register "ASSET ACKNOWLEDGEMENT" of handed-over assets and their acknowledgement | Who has / has not acknowledged | No register; `acknowledged_at` on custody history and Employee 360; `Assets::pendingAcknowledgements()`; My-tasks item and reminders | PARTIAL | XO-9: "Asset acknowledgements" register over active assignments needing acknowledgement (sub type `acknowledgement_required`) |
 | 2 | Columns: Product, Asset type, Asset sub type, Serial No., Asset code, Product image | Asset identity | In custody history (tag, employee, dates) | PARTIAL | XO-9 columns |
@@ -560,13 +560,13 @@ review controls HROne shows inside it.
 | 4 | Column "Request Type :" | New or return the acknowledgement relates to *(inferred)* | Assignments from requests keep the request; not shown | PARTIAL | XO-9 column (source request number) |
 | 5 | Filter "Status" (acknowledged / pending) | Pending ones | — | MISSING | XO-9 filter |
 | 6 | Filter asset type (multiple), "Search by asset name" | Narrow | — | MISSING | XO-9 filters |
-| 7 | "ACTIONS" (page actions) *(inferred: remind / export)* | Act on pending acknowledgements | Automatic reminders every `asset.acknowledgement.reminder_days` (`peopleos:assets:acknowledgement-reminders`, 08:30) | PARTIAL | XO-9 bulk "Remind now" (same event `asset.acknowledgement_due`, stamped) |
+| 7 | "ACTIONS" (page actions) *(inferred: remind / export)* | Act on pending acknowledgements | Automatic reminders every `asset.acknowledgement.reminder_days` (`humiq:assets:acknowledgement-reminders`, 08:30) | PARTIAL | XO-9 bulk "Remind now" (same event `asset.acknowledgement_due`, stamped) |
 | 8 | Acknowledgement task with signature ("I hereby acknowledge …", draw / upload signature, "Are you sure you want to sign this asset acknowledgement?") | Signed acknowledgement | "Acknowledge receipt" (click) | PARTIAL | Matrix 20 §20.2.2 #32 (signature with the letter studio's e-sign decision) |
 | 9 | Which assets need acknowledgement (sub type "Do you want to acknowledge employee when asset is received?") | Per sub type | `asset_subtypes.acknowledgement_required` (AS-A) | HAVE | — |
 
 ### 26.5.6 Asset request register and fulfilment (`/app/processes/search/assetrequest/search`, `assetrequest_1028`; `app-asset-request-search` → `app-asset-request-card`, `app-asset-view-form-flyer` → `app-product-request`; owner task `app-asset-task-owner-details`, `app-assign-asset-flyer`, `app-return-asset-flyer`, `app-view-product-details-flyer`; approval `app-asset-details`; API `Asset/GetEmployeeRequestDetails`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of every asset request in data access | HR request register | Assets → Asset requests (the asset team's queue, due and overdue) | HAVE | — |
 | 2 | Card "Requested date :" / column "Request date" | Raised on | Not shown | PARTIAL | XO-10 column |
@@ -584,13 +584,13 @@ review controls HROne shows inside it.
 | 14 | Owner task notes: "This task has been generated to acquire the expired product" / "… the temporarily assigned asset" | System return tasks when a temporary assignment or a product's life ends | No task at the expected return date or end of life | MISSING | XO-10: daily job raising a return request (source `system`, idempotent per assignment) when `expected_return_on` is reached (`asset.return.temporary_due_days`, default off) or the asset reaches end of life (`asset.return.end_of_life`, default off) |
 | 15 | Request-side and HR-side "Asset request" action (Action node, rights Create) | Raise for an employee | "Request for an employee" (asset team in scope; manager for reports) | HAVE | — |
 | 16 | Inbox Insights "Manage request" | Open fulfilment tasks | Asset requests list (approved, due, overdue; owner role) | PARTIAL | 26.9 |
-| 17 | (PeopleOS) Joiner and exit requests raised automatically (asset policy; owner decision 2026-10-29), source column, needed by / due on, overdue colour | — | `AssetRequestTriggers` | HAVE | Extra in PeopleOS |
+| 17 | (HumIQ) Joiner and exit requests raised automatically (asset policy; owner decision 2026-10-29), source column, needed by / due on, overdue colour | — | `AssetRequestTriggers` | HAVE | Extra in HumIQ |
 
 ### 26.5.7 Imports → Asset [4] ("Imports ▾" on Asset inventory — import 79 — and Asset request — imports 104, 106, 107)
 
 Template columns were not captured; each import is rated from its name.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Import "Assets" | Load inventory items (with assignments) from a sheet | No asset upload | MISSING | XO-11: `AssetImports` (RowImports): tag, name, type code, sub type code, product, serial, status (in stock / assigned / retired / disposed), custodian code + assigned on + expected return, owned by, location, purchase date / cost / currency, vendor, invoice, warranty until, managed by, custom fields; through `Assets` services (receive, assign) so history and audit are written |
 | 2 | Import "Products" | Load products | No upload (Asset models screen) | MISSING | XO-11: `AssetModelImports`: type code, sub type code, manufacturer, name, description, life months, deployment type, licence basis |
@@ -606,7 +606,7 @@ Template columns were not captured; each import is rated from its name.
 
 ### 26.6.1 Tickets register (`/app/processes/search/helpdesk/search`, `helpdesk_560`, rights View, Ticket reopen; `app-help-desk-search` → `app-help-desk-search-card`, `app-help-desk-request-flyer`; API `helpdesk/ticket/Request/Search`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Register of every ticket in data access | HR ticket register | Service Desk → HR queue (`CaseAccess::visible`: organisation scope, own, explicit access, manager-visible services); navigation badge with open unassigned / mine | HAVE | — |
 | 2 | Column "Ticked id" / chip "Ticket id :" | Number | Number (searchable, sortable) | HAVE | — |
@@ -621,11 +621,11 @@ Template columns were not captured; each import is rated from its name.
 | 11 | Filter "Status" | Status filter | Status filter (multiple, default open) | HAVE | — |
 | 12 | Right "Ticket reopen" (Search → Helpdesk) | HR may reopen | Agents who can work the case reopen resolved / closed cases (reason) | HAVE | — |
 | 13 | Card → ticket view (26.6.2) | Work a ticket | Case page | HAVE | — |
-| 14 | (PeopleOS) Priority, team, SLA due columns; filters service, category, priority, team, SLA at risk, overdue; bulk Assign / Move status / Escalate (`servicedesk.bulk`) | — | `TicketResource`, `ServiceDeskBulk` | HAVE | Extra in PeopleOS |
+| 14 | (HumIQ) Priority, team, SLA due columns; filters service, category, priority, team, SLA at risk, overdue; bulk Assign / Move status / Escalate (`servicedesk.bulk`) | — | `TicketResource`, `ServiceDeskBulk` | HAVE | Extra in HumIQ |
 
 ### 26.6.2 Ticket workspace (`app-help-desk-detail`, `app-help-desk-view-form`, `app-update-ticket-flyer`, `app-feedback`, `app-feedback-message`, `app-help-desk-approval`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Header: Ticket id, Request date, Status, Priority, Category, Subcategory, Assigned to, Description, "View details" | Ticket facts | Case header: number, subject, status, priority, service (sub-category) and category, confidentiality, employee, raised by, source, submitted, details; "Assignment and SLA" for agents (team, agent, owner, escalation level, first response due / done, resolution due, SLA) | HAVE | — |
 | 2 | Attachment ("view") | Files of the ticket | Comment attachments (signed, 15 min); service requests' attachment; "Ask HR" has none | PARTIAL | Initial attachment on "Ask HR" is matrix 20 §20.1.10 #5 (RQ-7) |
@@ -638,17 +638,17 @@ Template columns were not captured; each import is rated from its name.
 | 9 | Update flyer: Category / Subcategory | Re-categorise a misfiled ticket | Category and service fixed at intake | MISSING | XO-12: "Re-categorise" (agent; new category / service the requester could have used; resolver rules re-run, SLA replaced, audited; service-form data kept read-only) |
 | 10 | "ADD CANNED MESSAGE", "Canned Messages" picker (`app-feedback-message`: Search a message, No messages, Select a message), Subject, Message | Reuse standard replies | Reply composed each time; knowledge article can be linked at resolution | MISSING | XO-12: `service_desk_canned_replies` (title, body with `{employee.first_name}` placeholders, category scope, active) managed under Service Desk (`servicedesk.manage`); "Insert reply" in the Reply dialog |
 | 11 | Comments (`remarks`) | Note with the update | Reply with visibility "Visible to the employee", "Internal HR note", "Restricted" | HAVE | — |
-| 12 | Internal notes | Notes the employee never sees | Internal / restricted comment visibility, filtered in SQL | HAVE | HROne has no separate internal-note control; PeopleOS exceeds it |
+| 12 | Internal notes | Notes the employee never sees | Internal / restricted comment visibility, filtered in SQL | HAVE | HROne has no separate internal-note control; HumIQ exceeds it |
 | 13 | RCA, "RCA Details" | Root cause on closing | Root cause code + analysis at "Resolve" (required when the category says, HD-A); shown only to people who work the case | HAVE | — |
 | 14 | Close: "Are you sure you want to close the ticket?", RCA, Comments, "YES, CLOSE" | Close with RCA | Resolve (resolution, root cause, knowledge article) then Close (agent or requester); auto-close after `auto_close_days` | HAVE | — |
 | 15 | Reopen: "Do you want to reopen this ticket?", "Reopen Ticket" | Reopen | Reopen with reason (requester or agent) | HAVE | — |
 | 16 | Undo: "Do you want to rollback this ticket?", "Undo" | Requester withdraws the ticket | "Cancel request" (reason) | HAVE | — |
 | 17 | Satisfaction popup (`app-feedback`: "Please rate your experience with … for …", Comments, max 500) | Requester rates the help | "Close & rate" (1–5 and comment; required with `servicedesk.feedback_required`; off per category `feedback_enabled`) | HAVE | — |
 | 18 | "UPDATE" | Save the update | Each action saves on its own | HAVE | — |
-| 19 | Ticket merge | — | HROne shows no merge control; PeopleOS has none | N-A | Not in HROne |
+| 19 | Ticket merge | — | HROne shows no merge control; HumIQ has none | N-A | Not in HROne |
 | 20 | SLA policy per priority, intimation at the due day, reassignment at TAT | Service levels | SLA policies (first response and resolution targets per priority, business hours, pauses, warning, escalation role and levels), resolver rules | PARTIAL | `setup/13` HD-1, HD-2 (SV-10) |
 | 21 | Resolver inbox view (`app-help-desk-approval`: close with RCA, reopen) | Work from the inbox | My tasks (`ServiceDeskTaskSource`), HR queue | HAVE | Matrix 20 §20.2.2 #38 |
-| 22 | (PeopleOS) Confidential cases with grant access, domain changes ("Apply the change", "Restart approval"), knowledge link, transitions log | — | `ServiceDeskActions::forTicket` | HAVE | Extra in PeopleOS |
+| 22 | (HumIQ) Confidential cases with grant access, domain changes ("Apply the change", "Restart approval"), knowledge link, transitions log | — | `ServiceDeskActions::forTicket` | HAVE | Extra in HumIQ |
 
 ---
 
@@ -656,7 +656,7 @@ Template columns were not captured; each import is rated from its name.
 
 ## 26.7 HR Desk → Action → Expense [5] / Asset [2] / Helpdesk [1] and the module global actions (`globalAction`)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Action → Expense → Expense (Create) = global "Add expense" (`expense_798`) | HR files expenses for an employee | "Add expense for an employee" (`expense.approve` in scope, never one's own) on Expense receipts; no report for an employee (New expense report is own only) | PARTIAL → built (XO-5: "New report for an employee" on Expense reports (`expense.approve`, in scope, never one's own) — a wizard: employee, the employee's unreported expenses, submit now or keep as a draft; submitted on behalf, exempt from the submission windows; audited "Created on behalf of the employee", the report page names who created and submitted it) | XO-5: "New report for an employee" (pick the employee's unreported receipts; submit on behalf exempt from windows, as the service already allows) |
 | 2 | Action → Expense → Expense advance (Create) = global "Advance request" (`expenseadvance_496`) | HR requests an advance for an employee | `ExpenseAdvances::request` accepts an actor filing on behalf (`ExpensePolicy::onBehalf`); the screen offers "Request an advance" for oneself only | PARTIAL → built (XO-5: "Request an advance for an employee" on Expense advances (`expense.approve`, in scope, never one's own) — a wizard: employee (with what their policy allows), advance, who approves it; the employee's policy, limits and workflow; `filed_on_behalf`, `requested_by`, audit `on_behalf`) | XO-5: "Request an advance for an employee" header action |
@@ -669,7 +669,7 @@ Template columns were not captured; each import is rated from its name.
 
 ## 26.8 Reports — panel Reports pages, HR Desk → Reports → Expense [12] / Asset [3] / Helpdesk [2], Team → Reports → Expense [12]
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Expense → Reports page (`openReports`, module 5): tabs Favourite, All, Expense report, Expense advance, Travel plan, History; each report with ".xlsx", description, Download, Open | Module report centre with process tabs | Report library category "Expense & travel"; CSV export; no process tabs or favourites | PARTIAL | Matrix 21 §21.2.1 (AN-16 process grouping, favourites, xlsx) |
 | 2 | Asset → Reports page (module 7): tabs Favourite, All, Asset, Asset inventory, Asset acknowledgement, History | Same for assets | Category "Assets & service desk" | PARTIAL | Matrix 21 §21.2.1 |
@@ -685,10 +685,10 @@ Template columns were not captured; each import is rated from its name.
 ## 26.9 HR Desk → Inbox Insights → Expense [8] / Helpdesk [1] / Asset [2]
 
 The Inbox Insights page (organisation-wide counts of open tasks by module and task type, reminders, archive) is MISSING
-(matrix 21 §21.3, AN-30). Each node below is a task type whose items PeopleOS already produces; what is missing is the
+(matrix 21 §21.3, AN-30). Each node below is a task type whose items HumIQ already produces; what is missing is the
 organisation-wide count, so each is PARTIAL with AN-30 registering the kind under its module.
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Expense → Expense advance (View) | Open advance approvals | Approval Center `expense_advance`; workflow tasks on `expense.advance_requested` | PARTIAL | AN-30 kind (module Expense) |
 | 2 | Expense → Dispense advance (View) | Advances waiting to be paid | Dispense advances page (approved, waiting); not a task | PARTIAL → built (XO-5: navigation badge on Dispense advances — advances waiting to be dispensed in the person's access scope, never their own; the organisation-wide Inbox Insights count stays with AN-30) | AN-30 count from approved advances; XO-5 navigation badge on Dispense advances |
@@ -704,7 +704,7 @@ organisation-wide count, so each is PARTIAL with AN-30 registering the kind unde
 
 ## 26.10 HR Desk → Analytics → Expense [5] / Asset [2], dashboards and module schedulers
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Expense → Total expense advance outstanding today | KPI | Metric `expense_advances_outstanding` (`expense.view`) | HAVE | — |
 | 2 | Expense → Total reimbursable expense | KPI | Approved amounts; no reimbursable split metric | PARTIAL | Matrix 21 AN-6 (`expense_month_reimbursable`) |
@@ -716,11 +716,11 @@ organisation-wide count, so each is PARTIAL with AN-30 registering the kind unde
 | 8 | Analytics → Dashboards → Expense (View) | Expense dashboard | "Expense overview" (EX-G) | PARTIAL | Matrix 21 §21.1.5 (AN-6) |
 | 9 | Analytics → Dashboards → Helpdesk (View) | Helpdesk dashboard | Service analytics page | PARTIAL | Matrix 21 §21.1.6 (AN-7) |
 | 10 | Scheduler "Expense dashboard" / "Helpdesk dashboard" (daily refresh) | Pre-computed dashboards | Computed live | N-A | Live data, no refresh job needed |
-| 11 | Scheduler "Send Notification of intimation task and escalate task relate to helpdesk" (daily) | Intimation and escalation of tickets | `peopleos:service-desk:process` hourly (SLA warnings, breach escalation, waiting reminders, auto-close) | HAVE | — |
+| 11 | Scheduler "Send Notification of intimation task and escalate task relate to helpdesk" (daily) | Intimation and escalation of tickets | `humiq:service-desk:process` hourly (SLA warnings, breach escalation, waiting reminders, auto-close) | HAVE | — |
 
 ## 26.11 Other page-access nodes of these modules (pointer rows)
 
-| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | PeopleOS today (file or screen) | Status | Build note |
+| # | HROne element (tab / field / column / action) | What it does (inferred where unclear, mark *(inferred)*) | HumIQ today (file or screen) | Status | Build note |
 |---|---|---|---|---|---|
 | 1 | Request → New request → Expense (Create, Undo request), Expense advance (Create, Cancel request), Helpdesk ticket (Create, Ticket reopen, Undo), Travel (Create, Cancel request), Asset (Create) | Employee requests | See matrix 20 | PARTIAL | `20-requests-inbox-team.md` §20.1.10–20.1.12, §20.1.16, §20.1.17 |
 | 1a | Request → New request → Start trip | Field trip tracked by check-ins (start / end point, coordinates; `app-employee-trips`) — a time-office feature, not a travel request | Location pings stored (TO-2 tracking); no trip view | PARTIAL | `22-my-space-self-profile.md` §22.14.19 (Trips); not an expense item |
@@ -799,21 +799,21 @@ receipt OCR (external providers).
 ## Build packages (ordered)
 
 Every package is additive: new columns are nullable, new settings default to today's behaviour, money still moves only
-through the payroll-input and settlement rails (tag `peopleos.payroll_inputs`, `peopleos.settlement_sources`) with the
+through the payroll-input and settlement rails (tag `humiq.payroll_inputs`, `humiq.settlement_sources`) with the
 "never twice" guards, and nobody decides, pays or recovers their own records. No statutory value is introduced.
 
 | # | Package | Scope (rows it closes) | Files likely touched | Depends on | Size (S/M/L) |
 |---|---|---|---|---|---|
 | 1 | **XO-1 Expense and asset register depth and presets** — requested / decided / "waiting with" / decided-by columns, date-range filters, presets "Travel cancellations" and "Advance cancellations" (refused cancellations kept: `cancel_refused_at` on trips and advances), panel order by process, "Report" link per register to its library template, Assets nav entries for XO-9 | 26.1 #1, #2, #4; 26.2.1 #2, #3, #6, #7, #9; 26.2.4 #1–#2; 26.3.1 #2, #3, #5; 26.3.3 #1–#2 | `TravelRequestResource`, `ExpenseAdvanceResource`, `TravelRequests::rejectCancellation`, `ExpenseAdvances::rejectCancellation`, migration (two timestamps), navigation config | WO-1, WO-2 (shared search and filters) | M |
 | 2 | **XO-2 Expense receipt page and receipt register** — read-only receipt page (every field, custom fields, tax lines, mileage detail, flags naming the matched receipts, report, trip, payment status, audit history); columns invoice, reimbursable, updated; filters type, checks, payment status, date range; `ExpenseDuplicateDetector` keeps the matched receipt ids | 26.4.1 #6, #8–#10, #12–#14, #17–#21; 26.4.3 #14, #16 | `ExpenseReceiptResource` (+ `Pages/ViewExpenseReceipt`), `ExpenseDuplicateDetector`, migration `expense_receipts.duplicate_matches` (json), `ExpenseReceiptsDataset` (matched ids) | — | M |
-| 3 | **XO-3 Expense report review and documents** — trips, distance totals, reimbursable / non-reimbursable / rejected split, sortable type and distance columns, column picker (≤ 5, per user), next / previous receipt, all-files panel, audit tab, printable summary; register: created column, receipt-number search, payment status column and filter, period and created filters, bulk "Download documents" (queued ZIP, audited per file); approver "Suspected" behind `expense.review.suspect_button` (default off, D-XO7) | 26.4.2 #5, #6, #8, #9, #11; 26.4.3 #3–#8, #10, #17, #20, #21, #23–#25 | `ExpenseReportResource`, `LinesRelationManager`, `PartsRelationManager`, `ExpenseReports::approvePart`, new `Jobs/ExportExpenseDocuments`, `ExperiencePreferences`, `config/peopleos.php` + `peopleos_setup.php` (setting) | XO-2 | L |
+| 3 | **XO-3 Expense report review and documents** — trips, distance totals, reimbursable / non-reimbursable / rejected split, sortable type and distance columns, column picker (≤ 5, per user), next / previous receipt, all-files panel, audit tab, printable summary; register: created column, receipt-number search, payment status column and filter, period and created filters, bulk "Download documents" (queued ZIP, audited per file); approver "Suspected" behind `expense.review.suspect_button` (default off, D-XO7) | 26.4.2 #5, #6, #8, #9, #11; 26.4.3 #3–#8, #10, #17, #20, #21, #23–#25 | `ExpenseReportResource`, `LinesRelationManager`, `PartsRelationManager`, `ExpenseReports::approvePart`, new `Jobs/ExportExpenseDocuments`, `ExperiencePreferences`, `config/humiq.php` + `humiq_setup.php` (setting) | XO-2 | L |
 | 4 | **XO-4 Pay expenses depth** — group by employee, employee code / reimbursable / non-reimbursable columns, period / organisation / exceptional filters, "Paid" tab; optional pay month among open `PayCycle` months (`payment_scheduled_for`, blank = next payroll, D-XO1) read by `ExpenseReportInput`; outside payment mode (bank transfer / cheque / cash), paying account (`CompanyBankAccount`), cheque number and date, payment note | 26.4.4 #2, #3, #5, #6, #9–#12, #16, #18, #19; 26.4.3 #22 | `Pages/PayExpenses`, `ExpenseReports::markPaid / scheduleForPayroll`, `Payroll/Inputs/ExpenseReportInput`, migration (report payment columns), tests for the "never twice" guards | WO-2; BP-13 (done) | M |
 | 5 | **XO-5 Advance desk and on-behalf filing** — "Request an advance for an employee", "New report for an employee"; Dispense advances "Dispensed" tab with dispense-date filter, employee outstanding column, trip link, dispense note, optional partial dispense (D-XO8, default full amount), navigation badge; advance amount and needed-on on the trip page; audit tab on advances | 26.3.1 #9; 26.3.2 #1, #2, #5, #7–#9; 26.2.2 #8; 26.7 #1, #2; 26.9 #2 | `ListExpenseAdvances`, `ListExpenseReports`, `Pages/DispenseAdvances`, `ExpenseAdvanceResource`, `ExpenseAdvances::dispense` (+ ledger note), `TravelRequestResource` | XO-1 | M |
 | 6 | **XO-6 Advance recovery desk** — "Advance recovery" page per employee (outstanding, oldest settle-by, scheduled recovery, last report submitted), recovered / unrecovered tabs, organisation / employee-status / "no report for N days" filters, employee ledger with running balance, "Recover through payroll" (open month, amount ≤ outstanding → `expense_advance_recovery_schedules`, read first by `ExpenseAdvanceRecoveryInput`; D-XO2), refund modes bank / cheque / cash with bank name, cheque number and date, bulk with summary | 26.3.4 #1–#4, #6–#10; 26.3.1 #8; 26.7 #5 | new `Pages/AdvanceRecovery`, migration (schedules table; refund mode columns on `expense_advance_entries`), `ExpenseAdvances` (`scheduleRecovery`, `refund`), `Payroll/Inputs/ExpenseAdvanceRecoveryInput`, `PendingPayrollInputs`, `DataInventory` | WO-1 (bulk), WO-2 (filters) | L |
 | 7 | **XO-7 Travel desk workspace** — "Travel bookings" register over company legs; leg statuses not required / cancelled (with cancellation charge); booking details booked on, commission, invoice number, duration, files; optional "File as expense" (company-paid receipt on the trip, default off, D-XO4); desk edit of itinerary / plan / added legs (D-XO3); "Send booking details" mail; trip page attachments (`ParityFileController` type `travel-request`), custom fields, audit history, leg preferred time and notes | 26.2.2 #9, #13–#16; 26.2.3 #1, #3, #5, #7–#13, #16, #17, #19–#23 | new `Resources/TravelBookings`, `TravelBookings` (`markNotRequired`, `cancelLeg`, `fileAsExpense`), `TravelRequests::deskEdit`, `LegsRelationManager`, `ParityFileController`, migration (leg columns), notification template | XO-2 (receipt page for filed bookings); P16 tenant mail transport for outside mail | L |
-| 8 | **XO-8 Asset inventory depth** — managed by, sub type / assigned on / return date columns, filters assignment type, warranty expired, managed by; dispatch / receive for in-transit; status reserved (D-XO6); "Receive asset" as a wizard with review; asset code from a code series; supplier GSTIN, payment mode, cost currency, other cost, tax amount, depreciation method (straight line default), manufacturing date, last audit date + "Record audit", end-of-life entry, owning unit, documents (invoice / warranty / other), "Hand over now", "Receive several" (≤ 100 rows); movement filters; product image | 26.1 #11; 26.5.1 #6, #7, #9, #10, #13, #14, #19, #20; 26.5.2 #2, #6, #7; 26.5.3 #1, #4, #9, #12–#16, #18, #19, #21–#25, #27, #29, #30 | assets migration, `AssetResource` (wizard), `AssetActions`, `Assets` (`receiveMany`, `recordAudit`, `dispatch`, `reserve`), `AssetModel`, `ParityFileController` type `asset`, `config/peopleos.php` (`assets.statuses`, `payment_modes`, depreciation methods), `NumberSeries` type `asset`, `DataInventory` | Vendor master PR-01 only for 26.5.3 #8 | L |
+| 8 | **XO-8 Asset inventory depth** — managed by, sub type / assigned on / return date columns, filters assignment type, warranty expired, managed by; dispatch / receive for in-transit; status reserved (D-XO6); "Receive asset" as a wizard with review; asset code from a code series; supplier GSTIN, payment mode, cost currency, other cost, tax amount, depreciation method (straight line default), manufacturing date, last audit date + "Record audit", end-of-life entry, owning unit, documents (invoice / warranty / other), "Hand over now", "Receive several" (≤ 100 rows); movement filters; product image | 26.1 #11; 26.5.1 #6, #7, #9, #10, #13, #14, #19, #20; 26.5.2 #2, #6, #7; 26.5.3 #1, #4, #9, #12–#16, #18, #19, #21–#25, #27, #29, #30 | assets migration, `AssetResource` (wizard), `AssetActions`, `Assets` (`receiveMany`, `recordAudit`, `dispatch`, `reserve`), `AssetModel`, `ParityFileController` type `asset`, `config/humiq.php` (`assets.statuses`, `payment_modes`, depreciation methods), `NumberSeries` type `asset`, `DataInventory` | Vendor master PR-01 only for 26.5.3 #8 | L |
 | 9 | **XO-9 Assets by employee and acknowledgement registers** — holders register (count, unacknowledged, oldest temporary return), custodian filter on the asset register, Employee 360 take back and period / expected return / sub type / product columns, acknowledgement register (columns, status and type filters, source request) with bulk "Remind now" | 26.5.4 #1, #2, #4–#6; 26.5.5 #1, #2, #4–#7; 26.1 #2 | new `Pages/AssetHolders`, `Resources/AssetAcknowledgements` (on `AssetAssignment`), `Employees/RelationManagers/AssetsRelationManager`, `Assets::remindAcknowledgements(ids)` | XO-1 | M |
-| 10 | **XO-10 Asset request desk and return tasks** — requested / decided / decider columns and date filters; period and return date on fulfil → `expected_return_on`; files on a return; daily system return requests when a temporary assignment is due (`asset.return.temporary_due_days`) or an asset reaches end of life (`asset.return.end_of_life`), both default off | 26.5.6 #2, #4, #6, #11–#14 | `AssetRequestResource`, `AssetRequests::fulfil`, `Assets::returnAsset`, new command `peopleos:assets:return-due` (daily), `AssetRequest::SOURCES` (`system`), `config/peopleos.php` + `peopleos_setup.php` | RQ-7 (multi-line requests) for #12 | M |
+| 10 | **XO-10 Asset request desk and return tasks** — requested / decided / decider columns and date filters; period and return date on fulfil → `expected_return_on`; files on a return; daily system return requests when a temporary assignment is due (`asset.return.temporary_due_days`) or an asset reaches end of life (`asset.return.end_of_life`), both default off | 26.5.6 #2, #4, #6, #11–#14 | `AssetRequestResource`, `AssetRequests::fulfil`, `Assets::returnAsset`, new command `humiq:assets:return-due` (daily), `AssetRequest::SOURCES` (`system`), `config/humiq.php` + `humiq_setup.php` | RQ-7 (multi-line requests) for #12 | M |
 | 11 | **XO-11 Asset uploads** — asset types, sub types, products and assets (with custodian and historic disposals) through `RowImports` with P2 governance, screen `assets`, permission `asset.manage` | 26.1 #13; 26.5.7 #1–#4; 26.5.3 #28 | new `app/Domain/Assets/Imports/*`, `RowImportTypes` (screen `assets`), `ImportTypes::MODULES`, upload screen link on the asset register | XO-8 for the new columns (can ship first with today's columns) | M |
 | 12 | **XO-12 Ticket workspace depth** — subject column, agent filter, reopened count and filter, due-day and first-response-missed badges, "Change priority" (reason, SLA recomputed, D-XO5), "Re-categorise" (resolver rules re-run, SLA replaced, audited), canned replies master and "Insert reply" | 26.6.1 #3, #4, #9; 26.6.2 #5, #7, #9, #10 | `TicketResource`, `ServiceDeskActions`, `ServiceDesk` (`changePriority`, `recategorise`), `SlaClock`, `ResolverRules`, migration (`tickets.reopened_count`, `service_desk_canned_replies`), new `Resources/CannedReplies` (`servicedesk.manage`) | SV-10 (TAT rows stay there) | M |
 | 13 | **XO-13 Expense and asset tiles** — metrics `travel_tickets_to_book`, `accommodation_to_book`; template `assets_by_status`; the twelve expense templates marked `team_safe`; expense / asset / helpdesk task kinds registered for Inbox Insights | 26.10 #4–#6; 26.8 #9; 26.9 #1–#11 | `WorkforceMetrics`, `ReportLibrary`, `AnalyticsDefaults` | AN-30 (insights page), RQ-11 (team reports) | S |

@@ -263,7 +263,7 @@ These are resumable step workflows, not entity lifecycles. Each step is idempote
 
 ## 10. Payment-provider event (the `inbound_events` machine, on a platform-level store)
 
-The existing inbound event machine, `received → processing → succeeded | failed → retrying → dead_letter → reprocessed` (ADR-0012), is reused for payment-provider webhooks, with one addition: `ignored`, for events PeopleOS does not act on (recorded, never retried).
+The existing inbound event machine, `received → processing → succeeded | failed → retrying → dead_letter → reprocessed` (ADR-0012), is reused for payment-provider webhooks, with one addition: `ignored`, for events HumIQ does not act on (recorded, never retried).
 
 The **table is not reused.** `inbound_events` is tenant-owned and authenticated by a tenant's API key bound to an integration system. Provider webhooks arrive at Markedge's merchant account, platform-wide, before any tenant is known. The tenant is found only after the signature is verified, through the provider customer → billing account mapping.
 

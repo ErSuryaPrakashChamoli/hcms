@@ -52,9 +52,9 @@ class SsoConnectionResource extends Resource
             Section::make('Connection')->columns(3)->schema([
                 TextInput::make('name')->required()->maxLength(255),
                 TextInput::make('slug')->maxLength(64)->helperText('Login URL: /sso/{slug}/redirect'),
-                Select::make('provider')->options(config('peopleos.enterprise.sso_providers'))->default('oidc')->required()->live()
+                Select::make('provider')->options(config('humiq.enterprise.sso_providers'))->default('oidc')->required()->live()
                     ->afterStateUpdated(function (Set $set, ?string $state) {
-                        $preset = config("peopleos.enterprise.sso_presets.{$state}");
+                        $preset = config("humiq.enterprise.sso_presets.{$state}");
                         if ($preset) {
                             $set('authorization_url', $preset['authorization']);
                             $set('token_url', $preset['token']);
@@ -94,7 +94,7 @@ class SsoConnectionResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')->searchable(),
-                TextColumn::make('provider')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.enterprise.sso_providers.{$state}", $state)),
+                TextColumn::make('provider')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.enterprise.sso_providers.{$state}", $state)),
                 TextColumn::make('login_url')->label('Login URL')->state(fn (SsoConnection $record) => url('/sso/'.$record->slug.'/redirect'))->copyable(),
                 TextColumn::make('allowed_domains')->label('Domains')->state(fn (SsoConnection $record) => implode(', ', $record->allowed_domains ?? []) ?: 'Any'),
                 IconColumn::make('auto_provision')->label('Auto-provision')->boolean(),

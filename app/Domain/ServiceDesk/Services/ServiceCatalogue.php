@@ -13,6 +13,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\ServiceDesk\Exceptions\ServiceDeskRuleViolation;
 use App\Domain\ServiceDesk\Models\ServiceDefinition;
 use App\Domain\ServiceDesk\Models\ServiceDefinitionVersion;
@@ -289,13 +290,13 @@ final class ServiceCatalogue
         if ($v->sla_policy_id !== null && ! ServiceSlaPolicy::query()->whereKey($v->sla_policy_id)->where('status', 'active')->exists()) {
             throw new ServiceDeskRuleViolation('The SLA policy is not active.');
         }
-        foreach ([['confidentiality', 'peopleos.servicedesk.confidentiality'], ['attachment_rule', 'peopleos.servicedesk.attachment_rules'], ['default_priority', 'peopleos.servicedesk.priorities']] as [$field, $config]) {
+        foreach ([['confidentiality', 'humiq.servicedesk.confidentiality'], ['attachment_rule', 'humiq.servicedesk.attachment_rules'], ['default_priority', 'humiq.servicedesk.priorities']] as [$field, $config]) {
             if (! array_key_exists((string) $v->{$field}, config($config))) {
                 throw new ServiceDeskRuleViolation("Unknown {$field} [{$v->{$field}}].");
             }
         }
         foreach ((array) ($v->field_security ?? []) as $key => $rule) {
-            if (! array_key_exists((string) ($rule['class'] ?? 'standard'), config('peopleos.servicedesk.field_classes'))) {
+            if (! array_key_exists((string) ($rule['class'] ?? 'standard'), config('humiq.servicedesk.field_classes'))) {
                 throw new ServiceDeskRuleViolation("Unknown classification for field [{$key}].");
             }
         }
@@ -350,7 +351,7 @@ final class ServiceCatalogue
     private function authorise(User $actor, string $permission): void
     {
         if (! $actor->hasPermission($permission)) {
-            throw new ServiceDeskRuleViolation("This needs {$permission}.");
+            throw new ServiceDeskRuleViolation('This needs '.PermissionName::phrase($permission).'.');
         }
     }
 }

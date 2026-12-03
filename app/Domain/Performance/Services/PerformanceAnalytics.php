@@ -11,14 +11,14 @@ use Illuminate\Support\Collection;
 
 /**
  * Phase 7 aggregated performance analytics. Every group smaller than
- * `peopleos.performance.analytics_min_group` is suppressed (counts and ratings hidden) so no
+ * `humiq.performance.analytics_min_group` is suppressed (counts and ratings hidden) so no
  * individual's rating can be inferred. Descriptive only: no ranking, scoring or recommendations.
  */
 final class PerformanceAnalytics
 {
     public function minGroup(): int
     {
-        return max(1, (int) config('peopleos.performance.analytics_min_group', 5));
+        return max(1, (int) config('humiq.performance.analytics_min_group', 5));
     }
 
     /** @return array{cycle: ?string, min_group: int, overall: array<string, mixed>, groups: list<array<string, mixed>>} */

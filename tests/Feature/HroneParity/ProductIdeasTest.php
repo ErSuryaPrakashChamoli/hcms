@@ -36,7 +36,7 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant('Acme Ideas');
     $this->other = provisionTenant('Globex Ideas');
     $this->hr = tenantUser($this->tenant, ['product.feedback', 'employee.view', 'employee.create'], ['name' => 'Priya Admin', 'email' => 'priya@acme.test']);
@@ -125,7 +125,7 @@ it('gates the organisation side with product.feedback and refuses platform opera
     $this->actingAs($this->hr);
     expect(ProductIdeaResource::canAccess())->toBeTrue()->and(ProductIdeaResource::canCreate())->toBeTrue()
         ->and(fn () => app(ProductIdeas::class)->submit($this->hr, productIdeaData(['module' => 'Recruitment'])))->toThrow(RuntimeException::class, 'Choose the module the idea is about.')
-        ->and(fn () => app(ProductIdeas::class)->submit($this->hr, productIdeaData(['kind' => 'wish'])))->toThrow(RuntimeException::class, 'Say whether PeopleOS lacks the feature')
+        ->and(fn () => app(ProductIdeas::class)->submit($this->hr, productIdeaData(['kind' => 'wish'])))->toThrow(RuntimeException::class, 'Say whether HumIQ lacks the feature')
         ->and(fn () => app(ProductIdeas::class)->submit($this->hr, productIdeaData(['challenge' => 'short'])))->toThrow(RuntimeException::class, 'the challenge you face in a few more words')
         ->and(fn () => app(ProductIdeas::class)->submit($this->hr, productIdeaData(['attachments' => ['elsewhere/secret.pdf']])))->toThrow(RuntimeException::class, 'An attached file was not found.');
 
@@ -136,10 +136,10 @@ it('gates the organisation side with product.feedback and refuses platform opera
     expect(ProductIdea::query()->count())->toBe(0);
 
     // Role templates: the account owner and the HR admin hold the key (the super admin through *), nobody else by default.
-    expect(config('peopleos.roles.account-owner.permissions'))->toContain('product.feedback')
-        ->and(config('peopleos.roles.tenant-hr-admin.permissions'))->toContain('product.feedback')
-        ->and(config('peopleos.roles.hr-manager.permissions'))->not->toContain('product.feedback')
-        ->and(config('peopleos.roles.employee.permissions'))->not->toContain('product.feedback')
+    expect(config('humiq.roles.account-owner.permissions'))->toContain('product.feedback')
+        ->and(config('humiq.roles.tenant-hr-admin.permissions'))->toContain('product.feedback')
+        ->and(config('humiq.roles.hr-manager.permissions'))->not->toContain('product.feedback')
+        ->and(config('humiq.roles.employee.permissions'))->not->toContain('product.feedback')
         ->and(Role::query()->where('slug', 'account-owner')->sole()->permissions()->pluck('key')->all())->toContain('product.feedback')
         ->and(Role::query()->where('slug', 'tenant-hr-admin')->sole()->permissions()->pluck('key')->all())->toContain('product.feedback');
 });
@@ -240,13 +240,13 @@ it('lets an operator open an idea\'s files, audited on both chains', function ()
 it('puts the screens on the Lifecycle desk for those who may send ideas', function () {
     actAsTenant($this->tenant);
     $this->actingAs($this->hr);
-    $section = collect(Livewire::test(WorkforceDesk::class)->instance()->deskSections())->firstWhere('label', 'Ideas for PeopleOS');
+    $section = collect(Livewire::test(WorkforceDesk::class)->instance()->deskSections())->firstWhere('label', 'Ideas for HumIQ');
     expect(collect($section['items'])->pluck('url', 'label')->all())->toBe([
         'Suggest an improvement' => ProductIdeaResource::suggestUrl(), 'Product ideas' => ProductIdeaResource::getUrl('index'),
     ]);
 
     $this->actingAs($this->viewer);
-    expect(collect(Livewire::test(WorkforceDesk::class)->instance()->deskSections())->firstWhere('label', 'Ideas for PeopleOS'))->toBeNull();
+    expect(collect(Livewire::test(WorkforceDesk::class)->instance()->deskSections())->firstWhere('label', 'Ideas for HumIQ'))->toBeNull();
 });
 
 it('classifies product ideas as the organisation\'s data for export and deletion', function () {

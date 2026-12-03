@@ -16,6 +16,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Experience\Services\ExperienceNavigation;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Notifications\Models\NotificationDelivery;
 use App\Domain\Offboarding\Support\DataInventory;
@@ -312,7 +313,7 @@ it('narrows the population by organisation filters and pasted codes and lists ev
     expect($rows[0])->toBe(['Employee code', 'Employee', 'Reason'])->and(count($rows))->toBe(7)
         ->and(collect($rows)->pluck(0))->toContain('NOPE-1')->toContain($unpaid->employee_code)
         ->and(AuditEvent::query()->withoutGlobalScopes()->where('action', 'EXPORT')->where('metadata->export', 'increment_errors')->exists())->toBeTrue()
-        ->and(fn () => app(IncrementCalculator::class)->errorCsv($cycle, tenantUser($this->tenant, ['compensation.view'])))->toThrow(RuntimeException::class, 'compensation.cycles');
+        ->and(fn () => app(IncrementCalculator::class)->errorCsv($cycle, tenantUser($this->tenant, ['compensation.view'])))->toThrow(RuntimeException::class, PermissionName::of('compensation.cycles'));
 
     $this->actingAs($this->planner);
     Livewire::test(IncrementCalculatorPage::class)->callTableAction('errorFile', $cycle)->assertFileDownloaded('increment-plan-'.strtolower($cycle->code).'-skipped.csv');
@@ -338,10 +339,10 @@ it('shows a manager only their own team\'s lines of a shared plan and takes thei
     // Sharing: only managers with compensation.team who manage someone in the plan; never the preparer.
     expect(TeamIncrements::canAccess())->toBeFalse();
     $results = $sharing->share($cycle, [$manager->user_id, $noRight->user_id, $this->planner->id], $this->planner);
-    expect($results[$manager->user_id])->toBeTrue()->and($results[$noRight->user_id])->toContain('compensation.team')->and($results[$this->planner->id])->toContain('own preparer')
+    expect($results[$manager->user_id])->toBeTrue()->and($results[$noRight->user_id])->toContain(PermissionName::of('compensation.team'))->and($results[$this->planner->id])->toContain('own preparer')
         ->and($sharing->managersFor($cycle)->pluck('id')->all())->toContain($manager->user_id)->toContain($otherManager->user_id)->not->toContain($noRight->user_id)
         ->and(NotificationDelivery::query()->where('user_id', $manager->user_id)->where('event', 'compensation.cycle.shared')->exists())->toBeTrue()
-        ->and(fn () => $sharing->share($cycle, [$manager->user_id], tenantUser($this->tenant, ['compensation.view'])))->toThrow(RuntimeException::class, 'compensation.cycles');
+        ->and(fn () => $sharing->share($cycle, [$manager->user_id], tenantUser($this->tenant, ['compensation.view'])))->toThrow(RuntimeException::class, PermissionName::of('compensation.cycles'));
 
     // What the manager sees: their two reports, never their own line or anyone else's.
     $this->actingAs($manager->user->fresh());
@@ -425,7 +426,7 @@ it('clones a plan as the starting point of a new draft, with its rules and none 
     expect($later->effective_from->toDateString())->toBe('2028-04-01');
 
     expect(fn () => $cycles->clone($source, ['code' => 'COPY1', 'name' => 'Again'], $this->planner))->toThrow(RuntimeException::class, 'already exists')
-        ->and(fn () => $cycles->clone($source, ['code' => 'COPY3', 'name' => 'X'], tenantUser($this->tenant, ['compensation.view'])))->toThrow(RuntimeException::class, 'compensation.cycles');
+        ->and(fn () => $cycles->clone($source, ['code' => 'COPY3', 'name' => 'X'], tenantUser($this->tenant, ['compensation.view'])))->toThrow(RuntimeException::class, PermissionName::of('compensation.cycles'));
     $upload = CompensationCycle::query()->create(['code' => 'UPLOAD-1', 'name' => 'Upload', 'cycle_type' => CompensationCycle::UPLOAD, 'company_id' => $this->company->id, 'effective_from' => '2026-10-01', 'prepared_by' => $this->planner->id]);
     expect(fn () => $cycles->clone($upload, ['code' => 'COPY4', 'name' => 'X'], $this->planner))->toThrow(RuntimeException::class, 'not cloned');
 

@@ -30,7 +30,7 @@ beforeEach(function () {
 });
 
 it('ships the official S3 adapter with a private, failure-raising s3 disk and offline pre-signed URLs', function () {
-    config(['filesystems.disks.s3' => array_merge(config('filesystems.disks.s3'), ['key' => 'AKIATESTKEY', 'secret' => 'test-secret', 'region' => 'ap-south-1', 'bucket' => 'peopleos-private'])]);
+    config(['filesystems.disks.s3' => array_merge(config('filesystems.disks.s3'), ['key' => 'AKIATESTKEY', 'secret' => 'test-secret', 'region' => 'ap-south-1', 'bucket' => 'humiq-private'])]);
     expect(class_exists(AwsS3V3Adapter::class))->toBeTrue()
         ->and(config('filesystems.disks.s3.visibility'))->toBe('private')
         ->and(config('filesystems.disks.s3.throw'))->toBeTrue();
@@ -45,7 +45,7 @@ it('ships the official S3 adapter with a private, failure-raising s3 disk and of
 it('fails loudly, and records nothing, when the object store is unreachable', function () {
     config(['filesystems.disks.s3-down' => ['driver' => 's3', 'key' => 'k', 'secret' => 's', 'region' => 'ap-south-1', 'bucket' => 'b', 'endpoint' => 'http://127.0.0.1:1',
         'use_path_style_endpoint' => true, 'visibility' => 'private', 'throw' => true, 'retries' => 0, 'http' => ['connect_timeout' => 1, 'timeout' => 2]],
-        'peopleos.documents.disk' => 's3-down']);
+        'humiq.documents.disk' => 's3-down']);
 
     expect(fn () => app(Documents::class)->store($this->employee, UploadedFile::fake()->create('pan.pdf', 10, 'application/pdf')))->toThrow(UnableToWriteFile::class);
     expect(EmployeeDocument::query()->count())->toBe(0);
@@ -53,7 +53,7 @@ it('fails loudly, and records nothing, when the object store is unreachable', fu
 
 it('runs every storage role on object storage: staged upload, tenant-prefixed private object, signed and audited download', function () {
     Storage::fake('s3');
-    config(['peopleos.documents.disk' => 's3', 'peopleos.storage.staging_disk' => 's3', 'peopleos.storage.compliance_disk' => 's3']);
+    config(['humiq.documents.disk' => 's3', 'humiq.storage.staging_disk' => 's3', 'humiq.storage.compliance_disk' => 's3']);
     $type = DocumentType::query()->where('code', 'PAN')->first();
 
     $staged = UploadedFile::fake()->createWithContent('pan.pdf', "%PDF-1.4\n%closure test\n")->store('tmp-uploads', 's3');
@@ -79,7 +79,7 @@ it('runs every storage role on object storage: staged upload, tenant-prefixed pr
 
 it('uploads from the employee page through the staging disk without any local path', function () {
     Storage::fake('s3');
-    config(['peopleos.documents.disk' => 's3', 'peopleos.storage.staging_disk' => 's3']);
+    config(['humiq.documents.disk' => 's3', 'humiq.storage.staging_disk' => 's3']);
     Livewire::test(DocumentsRelationManager::class, ['ownerRecord' => $this->employee, 'pageClass' => ViewEmployee::class])
         ->callTableAction('upload', data: ['document_type_id' => DocumentType::query()->where('code', 'PAN')->value('id'), 'file' => UploadedFile::fake()->createWithContent('pan.pdf', "%PDF-1.4\n%closure test\n")])
         ->assertHasNoTableActionErrors();

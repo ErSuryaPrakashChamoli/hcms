@@ -47,7 +47,7 @@ final class Feedback
     {
         Guard::authorise($user, 'engagement.participate');
         $employee = AccessScope::withoutScoping(fn () => Employee::query()->where('user_id', $user->id)->first()) ?? throw new EngagementRuleViolation('Feedback is given by employees.');
-        if (! array_key_exists($mode, config('peopleos.engagement.feedback_modes')) || ! array_key_exists($category, config('peopleos.engagement.feedback_categories'))) {
+        if (! array_key_exists($mode, config('humiq.engagement.feedback_modes')) || ! array_key_exists($category, config('humiq.engagement.feedback_categories'))) {
             throw new EngagementRuleViolation('Choose how to send your feedback and what it is about.');
         }
         $body = trim($body);
@@ -69,7 +69,7 @@ final class Feedback
 
             return $feedback;
         });
-        EngagementEvent::dispatch('feedback.submitted', $feedback, ['category' => config("peopleos.engagement.feedback_categories.{$category}"), 'mode' => $mode], Guard::holders('engagement.feedback', [$user->id]));
+        EngagementEvent::dispatch('feedback.submitted', $feedback, ['category' => config("humiq.engagement.feedback_categories.{$category}"), 'mode' => $mode], Guard::holders('engagement.feedback', [$user->id]));
 
         return ['status' => 'submitted', 'id' => $mode === 'identified' ? $feedback->id : null];
     }
@@ -117,7 +117,7 @@ final class Feedback
         };
 
         return DB::transaction(function () use ($feedback, $category, $actor, $employee) {
-            $ticket = app(ServiceRequests::class)->openGeneric($employee, $category, 'Feedback: '.config("peopleos.engagement.feedback_categories.{$feedback->category}", $feedback->category),
+            $ticket = app(ServiceRequests::class)->openGeneric($employee, $category, 'Feedback: '.config("humiq.engagement.feedback_categories.{$feedback->category}", $feedback->category),
                 $feedback->body, raiser: $actor, idempotencyKey: 'feedback-'.$feedback->id, source: 'hr');
             $this->markReferred($feedback, 'ticket', (int) $ticket->id, $actor);
 
@@ -134,7 +134,7 @@ final class Feedback
         }
 
         return DB::transaction(function () use ($feedback, $category, $actor) {
-            $grievance = app(Grievances::class)->raise($category, null, 'Anonymous feedback: '.config("peopleos.engagement.feedback_categories.{$feedback->category}", $feedback->category), $feedback->body, 'medium', anonymous: true, raiser: $actor);
+            $grievance = app(Grievances::class)->raise($category, null, 'Anonymous feedback: '.config("humiq.engagement.feedback_categories.{$feedback->category}", $feedback->category), $feedback->body, 'medium', anonymous: true, raiser: $actor);
             $this->markReferred($feedback, 'grievance', (int) $grievance->id, $actor);
 
             return $grievance;

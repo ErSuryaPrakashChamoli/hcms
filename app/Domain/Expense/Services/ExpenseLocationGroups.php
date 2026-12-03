@@ -116,7 +116,7 @@ final class ExpenseLocationGroups
     /** @return array<string, array{country_code: string, state_code: string, city: ?string}> */
     private function placeRows(array $places): array
     {
-        $states = (array) config('peopleos.compliance.states', []);
+        $states = (array) config('humiq.compliance.states', []);
         $rows = [];
         foreach ($places as $entry) {
             $country = strtoupper(trim((string) ($entry['country_code'] ?? 'IN'))) ?: 'IN';
@@ -151,7 +151,7 @@ final class ExpenseLocationGroups
 
     private static function placeLabel(array $row): string
     {
-        $state = $row['country_code'] === 'IN' ? (config('peopleos.compliance.states')[$row['state_code']] ?? $row['state_code']) : $row['state_code'];
+        $state = $row['country_code'] === 'IN' ? (config('humiq.compliance.states')[$row['state_code']] ?? $row['state_code']) : $row['state_code'];
 
         return $row['city'] !== null ? "{$row['city']} ({$state})" : "{$state} (whole state)";
     }

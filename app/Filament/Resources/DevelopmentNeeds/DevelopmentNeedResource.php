@@ -65,7 +65,7 @@ class DevelopmentNeedResource extends Resource
                     })->default(fn () => PerformanceActions::me()?->id),
                     TextInput::make('title')->required()->maxLength(255),
                     Select::make('competency_id')->label('Competency')->placeholder('—')->options(fn () => Competency::query()->where('status', 'active')->pluck('name', 'id')->all()),
-                    Select::make('priority')->options(config('peopleos.performance.development_need_priorities'))->default('medium')->required(),
+                    Select::make('priority')->options(config('humiq.performance.development_need_priorities'))->default('medium')->required(),
                     Select::make('source_type')->label('Identified in')->options(array_combine(DevelopmentNeed::SOURCES, array_map(fn ($s) => ucfirst(str_replace('_', ' ', $s)), DevelopmentNeed::SOURCES)))->default('manual')->required(),
                     Textarea::make('description')->rows(2),
                 ])
@@ -88,11 +88,11 @@ class DevelopmentNeedResource extends Resource
                 TextColumn::make('created_at')->since(),
             ])
             ->defaultSort('id', 'desc')
-            ->filters([SelectFilter::make('status')->options(config('peopleos.performance.development_need_statuses'))])
+            ->filters([SelectFilter::make('status')->options(config('humiq.performance.development_need_statuses'))])
             ->recordActions([
                 Action::make('status')->label('Update status')->icon(Heroicon::OutlinedArrowPath)->color('gray')
                     ->visible(fn (DevelopmentNeed $record) => auth()->user()->can('update', $record))
-                    ->schema([Select::make('status')->options(config('peopleos.performance.development_need_statuses'))->required()])
+                    ->schema([Select::make('status')->options(config('humiq.performance.development_need_statuses'))->required()])
                     ->action(fn (DevelopmentNeed $record, array $data) => PerformanceActions::run(fn () => app(DevelopmentNeeds::class)->setStatus($record, $data['status']), 'Updated')),
             ]);
     }

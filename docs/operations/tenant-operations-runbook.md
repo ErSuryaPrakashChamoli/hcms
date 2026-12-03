@@ -1,6 +1,6 @@
 # Tenant operations runbook
 
-How Markedge operators run tenants in PeopleOS without database access (SaaS.8). Every action below requires:
+How Markedge operators run tenants in HumIQ without database access (SaaS.8). Every action below requires:
 - a platform operator account (no tenant, MFA);
 - a reason, recorded with who and when on the tenant's audit chain and on the platform chain.
 
@@ -21,7 +21,7 @@ Export, offboarding and deletion are not available yet (WS7, decision D-8).
    - name, slug, tier, data region, trial end (metadata), locale defaults;
    - the first administrator's name and e-mail;
    - a **reason** (required), e.g. the signed order form reference.
-2. PeopleOS creates the tenant with its system roles, features, settings and organisation defaults in one transaction, then e-mails the administrator an invitation. The administrator chooses their own password; no operator ever sets or sees it.
+2. HumIQ creates the tenant with its system roles, features, settings and organisation defaults in one transaction, then e-mails the administrator an invitation. The administrator chooses their own password; no operator ever sets or sees it.
 3. **If the page says "Tenant created, but the invitation e-mail was not sent":** the tenant exists, so do not create it again. Once mail works, use **Send invitation** (section 2). The failure is in the platform audit trail as *Invitation Failed*.
 
 ## 2. Send (or re-send) the first administrator's invitation
@@ -33,7 +33,7 @@ Export, offboarding and deletion are not available yet (WS7, decision D-8).
   - an invitation was sent less than a minute ago (two operators clicking at once send one);
   - the tenant is suspended;
   - the administrator has already accepted.
-- The invitation is valid for `PEOPLEOS_INVITATION_HOURS` (72).
+- The invitation is valid for `HUMIQ_INVITATION_HOURS` (72).
 
 **Operations** flags tenants whose first administrator holds no invitation they can still accept: *Invitation not sent*.
 
@@ -44,7 +44,7 @@ Export, offboarding and deletion are not available yet (WS7, decision D-8).
 - **Scheduled work** for the tenant pauses.
 - **Queued work** that reaches a worker is **kept** (deferred), not run and not lost.
 - **Payment-provider reconciliation** still runs.
-- PeopleOS records the status the suspension interrupted (*trial* or *active*), shown on **Operations** as "since <date> (was trial)".
+- HumIQ records the status the suspension interrupted (*trial* or *active*), shown on **Operations** as "since <date> (was trial)".
 - Two operators suspending at once produce one suspension and one audit record.
 
 To look inside a suspended tenant (support, investigation), use **Enter tenant**: time-boxed, with a reason and audited.
@@ -71,12 +71,12 @@ To look inside a suspended tenant (support, investigation), use **Enter tenant**
 | Failing webhooks | The tenant's endpoints with consecutive failures | Ask the tenant to fix the endpoint; deliveries retry, then dead-letter |
 | Dead letters | Inbound integration events that exhausted their retries | The tenant reprocesses them from the Integration Hub |
 | First admin | *Invitation not sent* | Section 2 |
-| Audit chain | Latest verification of the tenant's chain | *Broken*: section 8. *Not verified*: run `php artisan peopleos:audit:verify --tenant=<slug>` |
+| Audit chain | Latest verification of the tenant's chain | *Broken*: section 8. *Not verified*: run `php artisan humiq:audit:verify --tenant=<slug>` |
 
 **Platform-wide:**
 - runtime health (database, cache, queue backlog, failed jobs, scheduler heartbeat, integrations);
 - the platform chain's verification;
-- failed jobs by job class. Inspect them with `php artisan queue:failed` and retry with `php artisan queue:retry <id>` once the cause is fixed. They are pruned after `PEOPLEOS_FAILED_JOBS_RETENTION_HOURS` (30 days).
+- failed jobs by job class. Inspect them with `php artisan queue:failed` and retry with `php artisan queue:retry <id>` once the cause is fixed. They are pruned after `HUMIQ_FAILED_JOBS_RETENTION_HOURS` (30 days).
 
 ## 7. Platform audit trail
 
@@ -88,7 +88,7 @@ You can filter by action, tenant concerned and dates. Select an event for its re
 
 ## 8. Audit integrity
 
-- `peopleos:audit:verify --scheduled` runs daily at 02:30 and records one result per chain.
+- `humiq:audit:verify --scheduled` runs daily at 02:30 and records one result per chain.
 - **Platform readiness** shows them:
   - *PASS*: every chain intact within 48 hours;
   - *FAIL*: a chain broken;
@@ -98,7 +98,7 @@ You can filter by action, tenant concerned and dates. Select an event for its re
 1. Do not modify audit rows.
 2. Note the tenant and the event id from Operations or Platform readiness.
 3. Preserve the database (snapshot) before anything else.
-4. Run `php artisan peopleos:audit:verify --tenant=<slug>` to confirm.
+4. Run `php artisan humiq:audit:verify --tenant=<slug>` to confirm.
 5. Follow the incident process in `docs/production/disaster-recovery.md` (restore comparison from backup).
 
 ## 9. Tenant administrators: what changed for them
@@ -116,7 +116,7 @@ You can filter by action, tenant concerned and dates. Select an event for its re
 ## 10. Deploying this release
 
 1. Run `php artisan migrate --force` before the new code serves requests or works the queue. The audit recorder reads through `audit_events_chain_head_index`; without it every audited write fails.
-2. Run `php artisan peopleos:sync-permissions` (adds `notification.resend`).
+2. Run `php artisan humiq:sync-permissions` (adds `notification.resend`).
 3. Restart the queue workers.
 
 To roll back, revert the code first, then `php artisan migrate:rollback --step=4`.
@@ -125,9 +125,9 @@ To roll back, revert the code first, then `php artisan migrate:rollback --step=4
 
 | Setting | Default | Where |
 |---|---|---|
-| `PEOPLEOS_NOTIFICATIONS_SENDING_LEASE_MINUTES` | 15 | Stuck `sending` threshold |
-| `PEOPLEOS_NOTIFICATIONS_REQUEUE_AFTER_MINUTES` | 60 | Lost `queued` threshold |
-| `PEOPLEOS_INVITATION_RESEND_SECONDS` | 60 | Invitation throttle |
-| `PEOPLEOS_AUDIT_VERIFICATION_MAX_AGE_HOURS` | 48 | Readiness STALE |
-| `PEOPLEOS_FAILED_JOBS_RETENTION_HOURS` | 720 | Failed job and batch pruning |
-| `PEOPLEOS_HSTS_MAX_AGE` | 31536000 | HSTS on HTTPS (0 = off) |
+| `HUMIQ_NOTIFICATIONS_SENDING_LEASE_MINUTES` | 15 | Stuck `sending` threshold |
+| `HUMIQ_NOTIFICATIONS_REQUEUE_AFTER_MINUTES` | 60 | Lost `queued` threshold |
+| `HUMIQ_INVITATION_RESEND_SECONDS` | 60 | Invitation throttle |
+| `HUMIQ_AUDIT_VERIFICATION_MAX_AGE_HOURS` | 48 | Readiness STALE |
+| `HUMIQ_FAILED_JOBS_RETENTION_HOURS` | 720 | Failed job and batch pruning |
+| `HUMIQ_HSTS_MAX_AGE` | 31536000 | HSTS on HTTPS (0 = off) |

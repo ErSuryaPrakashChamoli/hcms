@@ -73,7 +73,7 @@ class KpiRatingFormulaResource extends Resource
             ->columns([
                 TextColumn::make('name')->label('Formula')->searchable()->sortable(),
                 TextColumn::make('code'),
-                TextColumn::make('based_on')->label('Based on')->formatStateUsing(fn (string $state) => config("peopleos.performance.kpi_formula_bases.{$state}", $state)),
+                TextColumn::make('based_on')->label('Based on')->formatStateUsing(fn (string $state) => config("humiq.performance.kpi_formula_bases.{$state}", $state)),
                 TextColumn::make('bands')->label('Bands')->wrap()->state(fn (KpiRatingFormula $record) => collect($record->bands)->map(fn ($b) => rtrim(rtrim(number_format($b['from_pct'], 2, '.', ''), '0'), '.').($b['to_pct'] === null ? '%+' : '–'.rtrim(rtrim(number_format($b['to_pct'], 2, '.', ''), '0'), '.').'%').' → '.rtrim(rtrim(number_format($b['rating'], 2, '.', ''), '0'), '.'))->implode(' · ')),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),
             ])

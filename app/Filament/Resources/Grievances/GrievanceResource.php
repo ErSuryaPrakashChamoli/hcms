@@ -76,7 +76,7 @@ class GrievanceResource extends Resource
     {
         return $schema->components([
             Section::make(fn (Grievance $record) => "{$record->number} · {$record->subject}")->columns(4)->schema([
-                TextEntry::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.grievance.statuses.{$state}", $state)),
+                TextEntry::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.grievance.statuses.{$state}", $state)),
                 TextEntry::make('severity')->badge()->color(fn (string $state) => match ($state) {
                     'critical' => 'danger', 'high' => 'warning', default => 'gray'
                 }),
@@ -103,12 +103,12 @@ class GrievanceResource extends Resource
                 TextColumn::make('severity')->badge()->color(fn (string $state) => match ($state) {
                     'critical' => 'danger', 'high' => 'warning', default => 'gray'
                 }),
-                TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.grievance.statuses.{$state}", $state)),
+                TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.grievance.statuses.{$state}", $state)),
                 TextColumn::make('assignee.name')->label('Handler')->placeholder('Unassigned'),
                 TextColumn::make('due_on')->date()->placeholder('—')->color(fn (Grievance $record) => $record->isOpen() && $record->due_on?->isPast() ? 'danger' : null),
             ])
             ->defaultSort('id', 'desc')
-            ->filters([SelectFilter::make('status')->options(config('peopleos.grievance.statuses'))->multiple(), SelectFilter::make('grievance_category_id')->label('Category')->relationship('category', 'name')])
+            ->filters([SelectFilter::make('status')->options(config('humiq.grievance.statuses'))->multiple(), SelectFilter::make('grievance_category_id')->label('Category')->relationship('category', 'name')])
             ->recordActions([ViewAction::make()->label('Open')]);
     }
 

@@ -132,8 +132,8 @@ it('validates the 360 policy and gives it HROne\'s sections as wizard steps, lis
     expect(fn () => app(Policies::class)->publish($policy, '2020-01-01'))->toThrow(ConfigurationException::class);
 
     expect(array_column(PolicySettingsSchema::steps('feedback_360'), 'label'))->toBe(['Frequency & duration', 'Manager feedback', 'Peer feedback', 'Subordinate feedback', 'Client feedback', 'Nomination settings', 'Results and privacy'])
-        ->and(config('peopleos_setup.modules.performance.policy_types'))->toContain('feedback_360', 'performance')
-        ->and(config('peopleos.feedback.processes'))->toHaveKeys(['feedback_360', 'performance_review'])
+        ->and(config('humiq_setup.modules.performance.policy_types'))->toContain('feedback_360', 'performance')
+        ->and(config('humiq.feedback.processes'))->toHaveKeys(['feedback_360', 'performance_review'])
         ->and(DataInventory::categoryOf('feedback_responses'))->toBe('performance')
         ->and(DataInventory::categoryOf('feedback_nominations'))->toBe('performance')
         ->and(app(SetupCatalogue::class))->not->toBeNull();

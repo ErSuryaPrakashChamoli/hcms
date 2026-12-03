@@ -49,7 +49,7 @@ class CompensationChangesRelationManager extends RelationManager
                     ->color(fn (string $state) => match ($state) {
                         'effective' => 'success', 'scheduled', 'approved' => 'info', 'rejected', 'cancelled' => 'danger', default => 'warning'
                     }),
-                TextColumn::make('change_type')->label('Type')->formatStateUsing(fn (string $state) => config("peopleos.compensation.change_types.{$state}", $state)),
+                TextColumn::make('change_type')->label('Type')->formatStateUsing(fn (string $state) => config("humiq.compensation.change_types.{$state}", $state)),
                 TextColumn::make('effective_from')->label('Effective')->date()->sortable(),
                 TextColumn::make('previous_ctc_annual')->label('From CTC')->numeric(2)->placeholder('—'),
                 TextColumn::make('ctc_annual')->label('Proposed CTC')->numeric(2)->description(fn (CompensationChange $record) => $record->currency),

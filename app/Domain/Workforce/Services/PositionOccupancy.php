@@ -109,7 +109,7 @@ final class PositionOccupancy
         if ($current === null) {
             throw new PositionUnavailableException("Position {$position->code} is not in force on {$day}.");
         }
-        if (! in_array($current->status, config('peopleos.workforce.assignable_statuses', ['open']), true)) {
+        if (! in_array($current->status, config('humiq.workforce.assignable_statuses', ['open']), true)) {
             throw new PositionUnavailableException("Position {$position->code} is {$current->status} on {$day} and cannot take a new assignment.");
         }
         if ($versions->contains(fn (PositionVersion $v) => in_array($v->status, ['abolished', 'closed'], true))) {

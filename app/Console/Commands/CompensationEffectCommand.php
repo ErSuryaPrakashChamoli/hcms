@@ -13,7 +13,7 @@ use Illuminate\Console\Command;
 /** Phase 11: make scheduled compensation changes effective on their date (each exactly once). */
 class CompensationEffectCommand extends Command
 {
-    protected $signature = 'peopleos:compensation:effect {--tenant=} {--on= : Process as of this date (default today)} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
+    protected $signature = 'humiq:compensation:effect {--tenant=} {--on= : Process as of this date (default today)} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
 
     protected $description = 'Make scheduled compensation changes and structure versions effective when their date arrives';
 

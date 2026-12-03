@@ -164,7 +164,7 @@ final class DeletionPlanner
         if ($case === null || $case->status !== OffboardingStatus::Closed || $tenant->status !== TenantStatus::Closed) {
             $gates[] = ['code' => 'TENANT_NOT_CLOSED', 'detail' => 'Only a closed tenant (offboarding closed) is deleted'];
         }
-        if ($case !== null && (bool) config('peopleos.offboarding.export_required_before_deletion', true) && $case->export_waived_at === null) {
+        if ($case !== null && (bool) config('humiq.offboarding.export_required_before_deletion', true) && $case->export_waived_at === null) {
             $delivered = $this->tenants->bypass(fn () => TenantExport::query()->where('tenant_id', $tenant->getKey())
                 ->whereIn('status', [ExportStatus::Ready->value, ExportStatus::Expired->value])->whereNotNull('delivered_at')->exists());
             if (! $delivered) {

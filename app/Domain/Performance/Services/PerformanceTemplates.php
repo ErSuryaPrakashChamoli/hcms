@@ -29,10 +29,10 @@ final class PerformanceTemplates
             throw new RuntimeException('Unknown template section(s): '.implode(', ', array_diff($sections, PerformanceTemplateVersion::SECTIONS)).'.');
         }
         $stages = array_column($content['workflow'] ?? [], 'key');
-        if ($stages === [] || array_diff($stages, array_keys(config('peopleos.performance.stages'))) !== []) {
-            throw new RuntimeException('The workflow needs known stages ('.implode(', ', array_keys(config('peopleos.performance.stages'))).').');
+        if ($stages === [] || array_diff($stages, array_keys(config('humiq.performance.stages'))) !== []) {
+            throw new RuntimeException('The workflow needs known stages ('.implode(', ', array_keys(config('humiq.performance.stages'))).').');
         }
-        $weights = $content['weights'] ?? config('peopleos.performance.default_weights');
+        $weights = $content['weights'] ?? config('humiq.performance.default_weights');
         foreach ($weights as $weight) {
             if ((float) $weight < 0) {
                 throw new RuntimeException('Weights cannot be negative.');
@@ -83,7 +83,7 @@ final class PerformanceTemplates
             'competency_rating_scale_id' => $version->competency_rating_scale_id,
             'competency_ids' => array_column($version->competency_snapshot, 'id'),
             'weights' => $version->weights,
-            'stages' => collect($keys)->map(fn ($k) => $windows[$k] ?? ['key' => $k, 'name' => config("peopleos.performance.stages.{$k}")])->values()->all(),
+            'stages' => collect($keys)->map(fn ($k) => $windows[$k] ?? ['key' => $k, 'name' => config("humiq.performance.stages.{$k}")])->values()->all(),
         ]);
 
         return $cycle->refresh();
@@ -134,7 +134,7 @@ final class PerformanceTemplates
             'competency_rating_scale_id' => $cycle->competency_rating_scale_id,
             'competency_ids' => $cycle->competency_ids ?? [],
             'workflow' => $cycle->stages ?? [],
-            'weights' => $cycle->weights ?: config('peopleos.performance.default_weights'),
+            'weights' => $cycle->weights ?: config('humiq.performance.default_weights'),
             'goal_rules' => ['required_total_weight' => $cycle->setting('required_goal_weight')],
         ], $actor);
     }

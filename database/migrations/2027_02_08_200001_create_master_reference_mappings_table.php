@@ -23,7 +23,7 @@ return new class extends Migration
         Schema::create('master_reference_mappings', function (Blueprint $table) {
             $table->id();
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
-            $table->string('master', 64)->comment('config(peopleos.configuration_types) key, or company / employee');
+            $table->string('master', 64)->comment('config(humiq.configuration_types) key, or company / employee');
             $table->foreignId('company_id')->nullable()->constrained()->cascadeOnDelete();
             $table->string('value', 191)->comment('as typed in the file');
             $table->string('value_key', 191)->comment('normalised: NFKC, spaces collapsed, quotes and dashes unified, case-folded');

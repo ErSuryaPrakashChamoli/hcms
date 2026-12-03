@@ -61,7 +61,7 @@ final class WebsiteTeam
             throw new InvalidArgumentException('Give the member at least one permission.');
         }
         if (User::query()->where('email', $email)->exists()) {
-            throw new InvalidArgumentException('That e-mail address already has a PeopleOS account. Use another address for the website team.');
+            throw new InvalidArgumentException('That e-mail address already has a HumIQ account. Use another address for the website team.');
         }
 
         $user = DB::transaction(function () use ($name, $email, $capabilities) {

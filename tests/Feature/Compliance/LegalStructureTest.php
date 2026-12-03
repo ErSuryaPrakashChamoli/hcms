@@ -42,8 +42,8 @@ it('backfills existing companies from the legacy statutory profile, attaches loc
     CompanyStatutoryProfile::query()->create(['company_id' => $company->id, 'pt_state' => 'MH'] + CompanyStatutoryProfile::defaults());
     $location = Location::factory()->create(['company_id' => $company->id]);
 
-    $this->artisan('peopleos:legal-entities:backfill', ['--tenant' => $this->tenant->slug])->assertSuccessful();
-    $this->artisan('peopleos:legal-entities:backfill', ['--tenant' => $this->tenant->slug])->assertSuccessful();
+    $this->artisan('humiq:legal-entities:backfill', ['--tenant' => $this->tenant->slug])->assertSuccessful();
+    $this->artisan('humiq:legal-entities:backfill', ['--tenant' => $this->tenant->slug])->assertSuccessful();
 
     $establishment = Establishment::query()->where('company_id', $company->id)->sole();
     expect($establishment->state)->toBe('MH')

@@ -1,6 +1,6 @@
 {
-  "name": "peopleos-organisation-admin-training",
+  "name": "humiq-organisation-admin-training",
   "private": true,
-  "description": "Builds the PeopleOS Organisation Administrator training from genuine screens of a disposable training database. Uses pptxgenjs and sharp from docs/presentations/peopleos/tools.",
+  "description": "Builds the HumIQ Organisation Administrator training from genuine screens of a disposable training database. Uses pptxgenjs and sharp from docs/presentations/humiq/tools.",
   "type": "commonjs"
 }

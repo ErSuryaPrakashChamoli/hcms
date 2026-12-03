@@ -27,6 +27,7 @@ use App\Domain\Platform\Services\SettingsRepository;
 use App\Domain\ServiceDesk\Events\ServiceDeskEvent;
 use App\Domain\Workflow\Models\Workflow;
 use App\Domain\Workflow\Services\WorkflowEngine;
+use App\Support\Database\RunMemo;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Events\Dispatcher;
 
@@ -72,7 +73,7 @@ final class WorkflowTrigger
     /** HROne parity MS-3: a self-service profile change waiting for its route (section in the context). Other employment events start nothing (as before). */
     public function onEmployment(EmploymentEvent $event): void
     {
-        if ($event->name === 'profile.change_requested' && array_key_exists($event->name, (array) config('peopleos.workflows.trigger_events'))) {
+        if ($event->name === 'profile.change_requested' && array_key_exists($event->name, (array) config('humiq.workflows.trigger_events'))) {
             $this->fire($event->name, $event->subject, $event->context + ['employee_id' => $event->employee->id]);
         }
     }
@@ -85,7 +86,7 @@ final class WorkflowTrigger
     {
         $starts = in_array($event->name, ['performance.pip.requested', 'performance.pip.evaluation_requested'], true)
             || ($event->name === 'performance.goal_plan.submitted' && ($event->context['approval'] ?? null) === 'workflow');
-        if ($starts && array_key_exists($event->name, (array) config('peopleos.workflows.trigger_events'))) {
+        if ($starts && array_key_exists($event->name, (array) config('humiq.workflows.trigger_events'))) {
             $this->fire($event->name, $event->subject, $event->context + ['employee_id' => $event->employee?->id]);
         }
     }
@@ -93,7 +94,7 @@ final class WorkflowTrigger
     /** HROne setup parity P5: a loan, reimbursement claim, variable pay request or tax declaration waiting for approval. */
     public function onPayroll(PayrollEvent $event): void
     {
-        if (in_array($event->name, self::PAYROLL_TRIGGERS, true) && array_key_exists($event->name, (array) config('peopleos.workflows.trigger_events'))) {
+        if (in_array($event->name, self::PAYROLL_TRIGGERS, true) && array_key_exists($event->name, (array) config('humiq.workflows.trigger_events'))) {
             $this->fire($event->name, $event->subject, $event->context);
         }
     }
@@ -101,7 +102,7 @@ final class WorkflowTrigger
     /** HROne setup parity P5: a compensation change submitted (waiting for review) or reviewed (waiting for approval). */
     public function onCompensation(CompensationEvent $event): void
     {
-        if (in_array($event->name, ['compensation.change.submitted', 'compensation.change.reviewed'], true) && array_key_exists($event->name, (array) config('peopleos.workflows.trigger_events'))) {
+        if (in_array($event->name, ['compensation.change.submitted', 'compensation.change.reviewed'], true) && array_key_exists($event->name, (array) config('humiq.workflows.trigger_events'))) {
             $this->fire($event->name, $event->subject, $event->context + ['employee_id' => $event->employee?->id]);
         }
     }
@@ -118,7 +119,7 @@ final class WorkflowTrigger
     /** HROne setup parity EX-C/EX-D: each submitted report part, the exceptional part, advance requests and cancellations. */
     public function onExpense(ExpenseEvent $event): void
     {
-        if (array_key_exists($event->name, (array) config('peopleos.workflows.trigger_events'))) {
+        if (array_key_exists($event->name, (array) config('humiq.workflows.trigger_events'))) {
             $this->fire($event->name, $event->subject, $event->context + ['employee_id' => $event->employee->id]);
         }
     }
@@ -127,7 +128,7 @@ final class WorkflowTrigger
     public function onAsset(AssetEvent $event): void
     {
         if ($event->employee !== null && in_array($event->name, ['asset.requested', 'asset.return_requested'], true)
-            && array_key_exists($event->name, (array) config('peopleos.workflows.trigger_events'))) {
+            && array_key_exists($event->name, (array) config('humiq.workflows.trigger_events'))) {
             $this->fire($event->name, $event->subject, $event->context + ['employee_id' => $event->employee->id]);
         }
     }
@@ -135,7 +136,7 @@ final class WorkflowTrigger
     /** HROne setup parity P2: an upload under workflow approval was validated (subject: the upload). */
     public function onImport(ImportEvent $event): void
     {
-        if ($event->startsWorkflow && array_key_exists($event->name, (array) config('peopleos.workflows.trigger_events'))) {
+        if ($event->startsWorkflow && array_key_exists($event->name, (array) config('humiq.workflows.trigger_events'))) {
             $this->fire($event->name, $event->import, $event->context);
         }
     }
@@ -201,14 +202,15 @@ final class WorkflowTrigger
     {
         $firstOnly = (bool) app(SettingsRepository::class)->get('workflow.first_match_only', false);
 
-        Workflow::query()
+        // The workflows listening for the trigger are read once per bulk run (RunMemo), not once per event.
+        RunMemo::remember('workflows.listening:'.$trigger.':'.$subject::class.':'.($firstOnly ? 'first' : 'all'), fn () => Workflow::query()
             ->where('trigger_event', $trigger)
             ->where('status', 'active')
             ->whereHas('published')
             ->where(fn ($q) => $q->whereNull('subject_type')->orWhere('subject_type', $subject::class))
             ->when($firstOnly, fn ($q) => $q->orderBy('priority'))
             ->orderBy('id')
-            ->get()
+            ->get())
             ->each(function (Workflow $workflow) use ($subject, $context, $trigger, $firstOnly) {
                 if (! empty($workflow->start_conditions) && ! $this->rules->matches($workflow->start_conditions, $this->contextFor($subject, $context), 'all')) {
                     return true;

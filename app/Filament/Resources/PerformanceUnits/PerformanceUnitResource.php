@@ -60,7 +60,7 @@ class PerformanceUnitResource extends Resource
                     ->disabled(fn (?PerformanceUnit $record) => $record?->is_system ?? false)->dehydrated()
                     ->unique(ignoreRecord: true, modifyRuleUsing: TenantUnique::rule()),
                 TextInput::make('default_target')->label('Default '.mb_strtolower(PerformanceLabels::get('target')).' value')->numeric(),
-                Select::make('measure_type')->label('Progress is calculated as')->options(config('peopleos.performance.measure_types'))->placeholder('None (the goal chooses)')->native(false),
+                Select::make('measure_type')->label('Progress is calculated as')->options(config('humiq.performance.measure_types'))->placeholder('None (the goal chooses)')->native(false),
                 Select::make('kpi_rating_formula_id')->label('KPI rating formula')->placeholder('None')->native(false)
                     ->options(fn (?PerformanceUnit $record) => KpiRatingFormula::query()->where(fn ($q) => $q->where('status', 'active')->orWhere('id', $record?->kpi_rating_formula_id ?? 0))->orderBy('name')->pluck('name', 'id')->all()),
                 Toggle::make('is_default')->label('Default unit (pre-selected on new goals)')->inline(false),
@@ -82,7 +82,7 @@ class PerformanceUnitResource extends Resource
                 TextColumn::make('name')->label('Label')->searchable()->sortable(),
                 TextColumn::make('code'),
                 TextColumn::make('default_target')->label('Default value')->placeholder('None'),
-                TextColumn::make('measure_type')->label('Progress is calculated as')->placeholder('None')->formatStateUsing(fn (?string $state) => config("peopleos.performance.measure_types.{$state}", $state)),
+                TextColumn::make('measure_type')->label('Progress is calculated as')->placeholder('None')->formatStateUsing(fn (?string $state) => config("humiq.performance.measure_types.{$state}", $state)),
                 IconColumn::make('is_default')->label('Default')->boolean(),
                 TextColumn::make('applicability')->label('Applies to')->state(fn (PerformanceUnit $record) => empty($record->applicability) ? 'Everyone' : count($record->applicability).' condition(s)'),
                 TextColumn::make('is_admin')->label('Added by')->badge()->color('gray')->formatStateUsing(fn ($state, PerformanceUnit $record) => $state ? 'Organisation' : 'Employee: '.($record->creator?->name ?? '—')),

@@ -19,7 +19,7 @@ use RuntimeException;
 /**
  * A registration with a statutory authority (Phase 5 Part B): EPFO establishment code and
  * exemptions, ESIC employer code, TAN, PT and LWF registrations, and any future type declared in
- * `peopleos.compliance.registration_types`. The number is encrypted, hashed for uniqueness and
+ * `humiq.compliance.registration_types`. The number is encrypted, hashed for uniqueness and
  * shown masked. `establishment_id` null means an entity-level registration (PAN, TAN).
  */
 #[Fillable(['tenant_id', 'company_id', 'legal_entity_id', 'establishment_id', 'statutory_authority', 'registration_type', 'registration_number', 'registration_name', 'jurisdiction', 'state_code', 'effective_from', 'effective_to', 'status', 'metadata', 'verification_status', 'verified_at', 'verified_by', 'source_reference', 'notes', 'created_by'])]
@@ -33,7 +33,7 @@ class StatutoryRegistration extends Model
     protected static function booted(): void
     {
         static::saving(function (StatutoryRegistration $registration) {
-            $type = config("peopleos.compliance.registration_types.{$registration->registration_type}");
+            $type = config("humiq.compliance.registration_types.{$registration->registration_type}");
 
             if ($type === null) {
                 throw new RuntimeException("Unknown statutory registration type [{$registration->registration_type}].");
@@ -101,7 +101,7 @@ class StatutoryRegistration extends Model
 
     public function typeLabel(): string
     {
-        return config("peopleos.compliance.registration_types.{$this->registration_type}.label", $this->registration_type);
+        return config("humiq.compliance.registration_types.{$this->registration_type}.label", $this->registration_type);
     }
 
     public function auditModule(): string
@@ -116,7 +116,7 @@ class StatutoryRegistration extends Model
 
     public function auditSensitiveAttributes(): array
     {
-        return [...config('peopleos.audit.sensitive_attributes', []), 'registration_number', 'registration_number_hash'];
+        return [...config('humiq.audit.sensitive_attributes', []), 'registration_number', 'registration_number_hash'];
     }
 
     public function legalEntity(): BelongsTo

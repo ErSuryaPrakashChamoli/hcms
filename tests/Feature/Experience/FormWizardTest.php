@@ -48,7 +48,7 @@ beforeEach(function () {
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->actingAs(tenantUser($this->tenant, ['*']));
-    Filament::getPanel('admin')->boot(); // as a request does: the panel's PeopleOS defaults (drawers, wizard actions)
+    Filament::getPanel('admin')->boot(); // as a request does: the panel's HumIQ defaults (drawers, wizard actions)
 });
 
 /** The page's (or mounted drawer's) wizard. */
@@ -243,7 +243,7 @@ it('goes back to the section\'s list once a record page creates or saves, with t
         ->assertHasNoFormErrors()
         ->assertRedirect(ShiftResource::getUrl('index'));
     $shift = Shift::query()->where('code', 'NIGHT')->firstOrFail();
-    $notice = collect(session('filament.notifications'))->last();
+    $notice = collect(waitingNotices())->last();
     expect($notice['title'])->toBe('Created')
         ->and(collect($notice['actions'])->pluck('url')->all())->toBe([ShiftResource::getUrl('edit', ['record' => $shift])]);
 

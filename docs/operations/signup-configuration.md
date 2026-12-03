@@ -12,19 +12,19 @@ signup refuses with a stated reason instead of assuming one.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `PEOPLEOS_PUBLIC_SIGNUP_ENABLED` | `false` | **D10-1.** Off: each signup page shows a notice and every signup action is refused. Turn on only with the owner's written authorisation after a security review, and only in the environment that authorisation names |
-| `PEOPLEOS_SIGNUP_LINK_HOURS` | 24 | Lifetime of a confirmation or continue link (single use) |
-| `PEOPLEOS_SIGNUP_COMPLETION_DAYS` | 14 | A confirmed application not completed in this time expires (kept, not deleted) |
-| `PEOPLEOS_SIGNUP_START_PER_IP` | 10 per hour | Visible limit per network |
-| `PEOPLEOS_SIGNUP_START_PER_ADDRESS` | 3 per hour | Silent limit per e-mail address |
-| `PEOPLEOS_SIGNUP_CONFIRM_PER_IP` | 10 per minute | Link confirmations per network |
-| `PEOPLEOS_SIGNUP_ACTIVATION_RESEND_SECONDS` | 300 | Minimum time between the applicant's activation e-mail requests |
-| `PEOPLEOS_SIGNUP_PROVISIONING_ATTEMPTS` | 5 | Automatic set-up attempts before an operator decides |
-| `PEOPLEOS_SIGNUP_LEASE_MINUTES` | 15 | A set-up not committed after this long is treated as interrupted |
-| `PEOPLEOS_SIGNUP_PROVISIONING_WAIT_SECONDS` | 30 | Set-ups run one at a time (a lock in the application cache): how long one waits for the one before it before leaving the application to the next tick. The cache store must be shared by every server (Redis or database) |
-| `PEOPLEOS_INVITATION_HOURS` | 72 | Lifetime of the activation (invitation) link, shared with all invitations |
+| `HUMIQ_PUBLIC_SIGNUP_ENABLED` | `false` | **D10-1.** Off: each signup page shows a notice and every signup action is refused. Turn on only with the owner's written authorisation after a security review, and only in the environment that authorisation names |
+| `HUMIQ_SIGNUP_LINK_HOURS` | 24 | Lifetime of a confirmation or continue link (single use) |
+| `HUMIQ_SIGNUP_COMPLETION_DAYS` | 14 | A confirmed application not completed in this time expires (kept, not deleted) |
+| `HUMIQ_SIGNUP_START_PER_IP` | 10 per hour | Visible limit per network |
+| `HUMIQ_SIGNUP_START_PER_ADDRESS` | 3 per hour | Silent limit per e-mail address |
+| `HUMIQ_SIGNUP_CONFIRM_PER_IP` | 10 per minute | Link confirmations per network |
+| `HUMIQ_SIGNUP_ACTIVATION_RESEND_SECONDS` | 300 | Minimum time between the applicant's activation e-mail requests |
+| `HUMIQ_SIGNUP_PROVISIONING_ATTEMPTS` | 5 | Automatic set-up attempts before an operator decides |
+| `HUMIQ_SIGNUP_LEASE_MINUTES` | 15 | A set-up not committed after this long is treated as interrupted |
+| `HUMIQ_SIGNUP_PROVISIONING_WAIT_SECONDS` | 30 | Set-ups run one at a time (a lock in the application cache): how long one waits for the one before it before leaving the application to the next tick. The cache store must be shared by every server (Redis or database) |
+| `HUMIQ_INVITATION_HOURS` | 72 | Lifetime of the activation (invitation) link, shared with all invitations |
 
-The scheduler must run `peopleos:signups:tick` every minute on one server (`docs/operations/queue-and-scheduler.md`).
+The scheduler must run `humiq:signups:tick` every minute on one server (`docs/operations/queue-and-scheduler.md`).
 Mail must be a real transport in production. The `log` mailer delivers nothing, and the audit records only what the
 transport accepted.
 
@@ -54,6 +54,6 @@ transport accepted.
 - [ ] Offers approved (D10-2), with prices published for each offered country's market
 - [ ] Review policy confirmed (D10-3); `all` is recommended until the money path is proven (D-9)
 - [ ] Production mail transport, SPF/DKIM, and a monitored bounce address
-- [ ] Scheduler running `peopleos:signups:tick`; queue and cache shared across web servers (rate limits)
+- [ ] Scheduler running `humiq:signups:tick`; queue and cache shared across web servers (rate limits)
 - [ ] Decisions D10-6 (retention of unconverted applications), D10-8 (owner MFA), D10-9 (CAPTCHA) recorded
 - [ ] The inherited release blockers resolved (SaaS.9 closure report §18)

@@ -273,7 +273,7 @@ it('gates partners and vendors by partner.view and partner.manage, and the sign-
 
     // The keys are declared, and the HR admin template holds them.
     $hrAdmin = Role::query()->where('slug', 'tenant-hr-admin')->firstOrFail();
-    expect(config('peopleos.permissions.partner'))->toHaveKeys(['partner.view', 'partner.manage'])
+    expect(config('humiq.permissions.partner'))->toHaveKeys(['partner.view', 'partner.manage'])
         ->and($hrAdmin->permissions()->pluck('key')->all())->toContain('partner.view', 'partner.manage');
 });
 
@@ -364,8 +364,8 @@ it('puts partners on the lifecycle desk, in Setup and in the report library; cla
     $items = collect($sections->firstWhere('label', 'Business partners')['items'])->keyBy('label');
     expect($items->keys()->all())->toContain('Business partners', 'Add business partner', 'Not invited yet', 'Vendors')
         ->and($items['Add business partner']['url'])->toBe(BusinessPartnerResource::getUrl('index', ['action' => 'create']));
-    expect(collect(config('peopleos_setup.modules.core.links'))->pluck('target'))->toContain(VendorResource::class)
-        ->and(collect(config('peopleos_setup.modules.workforce.links'))->pluck('target'))->toContain(BusinessPartnerResource::class);
+    expect(collect(config('humiq_setup.modules.core.links'))->pluck('target'))->toContain(VendorResource::class)
+        ->and(collect(config('humiq_setup.modules.workforce.links'))->pluck('target'))->toContain(BusinessPartnerResource::class);
 
     $partner = $this->partners->create(($this->partnerData)(['date_of_birth' => '1990-05-04']), $this->hr);
     $this->partners->invite($partner, $this->hr);
@@ -378,5 +378,5 @@ it('puts partners on the lifecycle desk, in Setup and in the report library; cla
 
     expect(DataInventory::categoryOf('business_partners'))->toBe('identity')
         ->and(DataInventory::categoryOf('vendors'))->toBe('organisation')
-        ->and(config('peopleos.data_classification.highly_sensitive')[Vendor::class])->toBe(['pan']);
+        ->and(config('humiq.data_classification.highly_sensitive')[Vendor::class])->toBe(['pan']);
 });

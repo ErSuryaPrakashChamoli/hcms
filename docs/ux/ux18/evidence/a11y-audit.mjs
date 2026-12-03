@@ -1,6 +1,6 @@
 // UX.18 accessibility audit (automated part). For every page × viewport × theme: axe-core (WCAG 2.0/2.1/2.2 A and AA,
 // best-practice rules reported separately), landmarks, the heading outline, unnamed controls, and touch targets under
-// 24 px (WCAG 2.5.8, with the spacing exception approximated) split into PeopleOS-owned (pos-*) and standard Filament
+// 24 px (WCAG 2.5.8, with the spacing exception approximated) split into HumIQ-owned (pos-*) and standard Filament
 // (fi-*) controls. Open states are part of the page list (palette, sheets, modals, menus, drawers, assistant).
 //   BASE=<url> [VPS=phone,tablet,desktop] [THEMES=light,dark] node a11y-audit.mjs <out.json>
 import { chromium, firefox, webkit } from 'playwright';
@@ -59,7 +59,7 @@ const structure = () => {
         // Spacing exception: a 24 px circle centred on the target must not overlap another target's circle.
         const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
         return inter.some((o) => { if (o === el || o.contains(el) || el.contains(o)) return false; const q = o.getBoundingClientRect(); const ox = q.left + q.width / 2, oy = q.top + q.height / 2; return Math.hypot(cx - ox, cy - oy) < 24; }); })
-        .map((el) => { const cls = String(el.className); const r = el.getBoundingClientRect(); return { owner: /\bpos-/.test(cls) || el.closest('[class*="pos-"]') && !/\bfi-/.test(cls) ? 'peopleos' : 'filament', size: `${Math.round(r.width)}×${Math.round(r.height)}`, name: (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || cls).trim().replace(/\s+/g, ' ').slice(0, 40), cls: cls.split(' ').slice(0, 3).join('.') }; });
+        .map((el) => { const cls = String(el.className); const r = el.getBoundingClientRect(); return { owner: /\bpos-/.test(cls) || el.closest('[class*="pos-"]') && !/\bfi-/.test(cls) ? 'humiq' : 'filament', size: `${Math.round(r.width)}×${Math.round(r.height)}`, name: (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || cls).trim().replace(/\s+/g, ' ').slice(0, 40), cls: cls.split(' ').slice(0, 3).join('.') }; });
     return { title: document.title, lang: document.documentElement.lang, landmarks: [...new Set(landmarks)], h1: headings.filter((h) => h.level === 1).length, headingSkips: skips, smallTargets: small, overflow: document.documentElement.scrollWidth - innerWidth };
 };
 

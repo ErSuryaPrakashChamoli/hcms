@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use RuntimeException;
 
 /**
- * HROne setup parity HP-8a: a performance master value of one kind (config peopleos.performance.lookup_kinds):
+ * HROne setup parity HP-8a: a performance master value of one kind (config humiq.performance.lookup_kinds):
  * perspectives (on KRAs and goals), initiative types (for initiatives) and PIP reasons (on improvement plans). The
  * standard rows are system rows: they can be renamed or deactivated, never deleted and never re-coded.
  */
@@ -24,7 +24,7 @@ class PerformanceLookup extends Model
     protected static function booted(): void
     {
         static::saving(function (self $lookup): void {
-            if (! array_key_exists((string) $lookup->kind, (array) config('peopleos.performance.lookup_kinds', []))) {
+            if (! array_key_exists((string) $lookup->kind, (array) config('humiq.performance.lookup_kinds', []))) {
                 throw new RuntimeException("Unknown performance master kind [{$lookup->kind}].");
             }
             $lookup->code = strtoupper(trim((string) $lookup->code));
@@ -51,7 +51,7 @@ class PerformanceLookup extends Model
 
     public function auditLabel(): string
     {
-        return config("peopleos.performance.lookup_kinds.{$this->kind}", $this->kind).": {$this->name}";
+        return config("humiq.performance.lookup_kinds.{$this->kind}", $this->kind).": {$this->name}";
     }
 
     public function scopeOfKind(Builder $query, string $kind): Builder

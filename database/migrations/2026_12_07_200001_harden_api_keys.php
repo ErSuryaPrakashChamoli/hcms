@@ -18,7 +18,7 @@ return new class extends Migration
         Schema::table('api_keys', function (Blueprint $table) {
             $table->string('description', 255)->nullable()->after('name');
             $table->json('allowed_ips')->nullable()->after('scopes')->comment('IPs or CIDR blocks; null / empty = any address');
-            $table->unsignedInteger('rate_limit_per_minute')->nullable()->after('allowed_ips')->comment('null = peopleos.api.rate_limit_per_minute');
+            $table->unsignedInteger('rate_limit_per_minute')->nullable()->after('allowed_ips')->comment('null = humiq.api.rate_limit_per_minute');
             $table->foreignId('regenerated_from_id')->nullable()->after('created_by')->constrained('api_keys')->nullOnDelete();
         });
 

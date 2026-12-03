@@ -30,7 +30,7 @@ class AttendanceArrearsDataset extends Dataset
 
     public function fields(): array
     {
-        $status = fn (string $s) => config("peopleos.attendance.statuses.{$s}", $s);
+        $status = fn (string $s) => config("humiq.attendance.statuses.{$s}", $s);
 
         return [
             'date' => ['label' => 'Date', 'type' => 'date', 'value' => fn ($r) => $r->date],

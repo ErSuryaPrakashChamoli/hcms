@@ -65,7 +65,7 @@ class KraResource extends Resource
                 Textarea::make('description')->rows(2)->columnSpanFull(),
             ]),
             Section::make(PerformanceLabels::plural('kpi', 'KPIs'))->columns(2)->schema([
-                Repeater::make('kpis')->label('Suggested '.PerformanceLabels::plural('kpi'))->columnSpanFull()->columns(3)->schema([
+                Repeater::make('kpis')->label('Suggested '.PerformanceLabels::plural('kpi'))->addActionLabel('Add '.PerformanceLabels::get('kpi'))->columnSpanFull()->columns(3)->schema([
                     TextInput::make('name')->required(),
                     TextInput::make('measure')->placeholder('e.g. % on-time delivery'),
                     TextInput::make('target')->label(PerformanceLabels::get('target'))->placeholder('e.g. 95'),

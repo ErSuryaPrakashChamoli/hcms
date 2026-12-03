@@ -63,7 +63,7 @@ class ApiKeyResource extends Resource
                 DatePicker::make('expires_at')->native(false)->placeholder('Never'),
             ]),
             Section::make('Scopes')->schema([
-                CheckboxList::make('scopes')->options(config('peopleos.api.scopes'))->required()->columns(1)->searchable()->bulkToggleable(),
+                CheckboxList::make('scopes')->options(config('humiq.api.scopes'))->required()->columns(1)->searchable()->bulkToggleable(),
             ]),
             Section::make('Access limits')->schema([
                 Textarea::make('allowed_ips')->label('Allowed IP addresses')->rows(3)
@@ -78,8 +78,8 @@ class ApiKeyResource extends Resource
                         }
                     }),
                 TextInput::make('rate_limit_per_minute')->label('Requests per minute')->integer()->minValue(1)->maxValue(ApiKeys::MAX_RATE_LIMIT)
-                    ->placeholder(fn () => (string) config('peopleos.api.rate_limit_per_minute'))
-                    ->helperText(fn () => 'Empty = the API-wide limit ('.config('peopleos.api.rate_limit_per_minute').' a minute).'),
+                    ->placeholder(fn () => (string) config('humiq.api.rate_limit_per_minute'))
+                    ->helperText(fn () => 'Empty = the API-wide limit ('.config('humiq.api.rate_limit_per_minute').' a minute).'),
             ]),
             AuditReasonField::make()->visibleOn('edit'),
         ]);
@@ -102,7 +102,7 @@ class ApiKeyResource extends Resource
             Section::make('Auth')->columns(2)->schema([
                 TextEntry::make('scopes')->badge()->separator(',')->columnSpanFull(),
                 TextEntry::make('secret_note')->label('Secret')->state('Shown once, when the key was issued')
-                    ->helperText('PeopleOS keeps only a hash. Regenerate to replace it: the current key stops working at once.'),
+                    ->helperText('HumIQ keeps only a hash. Regenerate to replace it: the current key stops working at once.'),
             ]),
             Section::make('IP addresses and rate limit')->columns(2)->schema([
                 TextEntry::make('allowed_ips')->label('Allowed IP addresses')->state(fn (ApiKey $record) => $record->ipAllowlist() === [] ? null : $record->ipAllowlist())

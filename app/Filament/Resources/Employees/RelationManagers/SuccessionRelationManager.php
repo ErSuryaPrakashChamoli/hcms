@@ -28,7 +28,7 @@ class SuccessionRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('plan.position.title')->label('Critical position'),
                 TextColumn::make('current_readiness')->label('Readiness')
-                    ->formatStateUsing(fn (?string $state) => config("peopleos.talent.readiness_levels.{$state}", $state))->placeholder('Not assessed'),
+                    ->formatStateUsing(fn (?string $state) => config("humiq.talent.readiness_levels.{$state}", $state))->placeholder('Not assessed'),
                 TextColumn::make('added_at')->date(),
                 TextColumn::make('removed_at')->date()->placeholder('—'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),

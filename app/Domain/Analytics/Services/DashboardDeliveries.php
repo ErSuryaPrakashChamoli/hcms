@@ -18,7 +18,7 @@ use RuntimeException;
  * view under their own rights and access scope. A recipient who could not open the view (inactive, no analytics.view, not
  * listed for it) is skipped. Sent through the notification path (in-app at once; e-mail by the tenant-bound delivery job
  * when the tenant's setting analytics.views.email allows it), each send audited; run with the report schedules
- * (peopleos:reports:run-due) or by an analytics manager ("Send now").
+ * (humiq:reports:run-due) or by an analytics manager ("Send now").
  */
 final class DashboardDeliveries
 {
@@ -67,7 +67,7 @@ final class DashboardDeliveries
 
         if ($eligible->isNotEmpty()) {
             $this->notifier->send($eligible, $email ? ['in_app', 'email'] : ['in_app'], 'Dashboard view: '.$view->name,
-                "Open \"{$view->name}\" in PeopleOS: ".DashboardViewer::getUrl(['dashboard' => $view->slug])."\nThe figures follow your own access; nothing is attached to this message.",
+                "Open \"{$view->name}\" in HumIQ: ".DashboardViewer::getUrl(['dashboard' => $view->slug])."\nThe figures follow your own access; nothing is attached to this message.",
                 self::EVENT, $view);
         }
         $this->audit->record(AuditAction::Export, 'analytics', $view, [], $scheduled ? 'Scheduled view notice (link only)' : 'View notice sent (link only)', actor: $actor,

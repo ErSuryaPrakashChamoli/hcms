@@ -11,6 +11,7 @@ use App\Domain\Compliance\Services\VerifiedThresholds;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Payroll\Contracts\PaidPayReader;
 use App\Domain\Payroll\Inputs\BonusInput;
@@ -245,7 +246,7 @@ final class BonusRuns
 
     /**
      * HROne's "Pay rate" edit: the monthly wage the bonus is calculated as if — only where the BONUS rule raises the
-     * calculation ceiling to the applicable minimum wage (which PeopleOS does not hold), never below the ceiling. Null
+     * calculation ceiling to the applicable minimum wage (which HumIQ does not hold), never below the ceiling. Null
      * clears the override. Audited with the reason.
      */
     public function overridePayRate(BonusRunLine $line, ?float $payRate, string $reason, User $user): BonusRunLine
@@ -611,7 +612,7 @@ final class BonusRuns
     private function authorize(User $user, string $permission): void
     {
         if (! $user->hasPermission($permission)) {
-            throw new AuthorizationException("Processing bonus needs the {$permission} permission.");
+            throw new AuthorizationException('Processing bonus needs '.PermissionName::phrase($permission).'.');
         }
     }
 

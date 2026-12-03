@@ -1,6 +1,6 @@
 # Statutory evidence copies
 
-Copies of official documents attached to statutory rule versions by `peopleos:compliance:sync`
+Copies of official documents attached to statutory rule versions by `humiq:compliance:sync`
 (`evidence_documents` in the rule packs). Each is stored again privately with its SHA-256 when
 attached. Retrieved 28 September 2026 unless stated.
 

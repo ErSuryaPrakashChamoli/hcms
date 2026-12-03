@@ -26,7 +26,7 @@ final class PerformancePeriods
     {
         $type = (string) app(SettingsRepository::class)->get('performance.cycle.default_type', 'annual');
 
-        return array_key_exists($type, (array) config('peopleos.performance.cycle_types')) ? $type : 'annual';
+        return array_key_exists($type, (array) config('humiq.performance.cycle_types')) ? $type : 'annual';
     }
 
     /** @return array{0: CarbonInterface, 1: CarbonInterface}|null start and end of the period, or null (not set / not a calendar type) */

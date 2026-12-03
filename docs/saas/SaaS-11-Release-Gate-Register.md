@@ -24,20 +24,20 @@ Each capability is released separately; a later scope needs every gate of the ea
 
 | Gate | Requirement | Evidence required to pass | Evidence today | Owner | Status |
 |---|---|---|---|---|---|
-| G1 | **Credential exposure closed** | Owner's confirmation that the leaked value is rotated everywhere it was used. A decision on repository visibility. The value removed from `feature/sep_28_phase_1`'s tree; history cleaned or the decision not to clean it recorded | Inactive in every PeopleOS database here; repository public; value in a public branch's tree and in history | Owner | **BLOCKED** |
+| G1 | **Credential exposure closed** | Owner's confirmation that the leaked value is rotated everywhere it was used. A decision on repository visibility. The value removed from `feature/sep_28_phase_1`'s tree; history cleaned or the decision not to clean it recorded | Inactive in every HumIQ database here; repository public; value in a public branch's tree and in history | Owner | **BLOCKED** |
 | G2 | **Independent security review** | Signed checklist (`SaaS-11-External-Security-Review-Checklist.md` §6); no open critical or high finding | Not started; internal reviews only | Owner → external reviewer | **BLOCKED** |
 | G3 | **Statutory verification** | Each of the 24 rules verified by a second operator against official sources, with a specialist's sign-off; 0 open notices | 0 of 24 verified; 5 open notices. Package ready (`SaaS-11-Statutory-Verification-Evidence-Package.md`) | Owner → statutory specialist | **BLOCKED** |
-| G4 | **Production environment exists and is configured** | `peopleos:config:validate --as-production` exits 0 in the target; `peopleos:readiness` has no FAIL | No environment; 11 errors on the development `.env` (expected) | Infrastructure | **BLOCKED** |
+| G4 | **Production environment exists and is configured** | `humiq:config:validate --as-production` exits 0 in the target; `humiq:readiness` has no FAIL | No environment; 11 errors on the development `.env` (expected) | Infrastructure | **BLOCKED** |
 | G5 | **Backup restore and DR verified in the target** | The DR report §4 plan executed and signed; measured RTO and RPO within targets | Local rehearsal only (14 of 14, mechanics) | Infrastructure | **BLOCKED** |
-| G6 | **Operations running** | Supervised worker; scheduler on one server with a fresh heartbeat; monitoring of `/health/ready`, failed jobs and audit verification, with alerting to someone on call | None running for PeopleOS | Infrastructure | **BLOCKED** |
+| G6 | **Operations running** | Supervised worker; scheduler on one server with a fresh heartbeat; monitoring of `/health/ready`, failed jobs and audit verification, with alerting to someone on call | None running for HumIQ | Infrastructure | **BLOCKED** |
 | G7 | **Operators' MFA enrolled** | Readiness check "Every platform operator has MFA enrolled" PASS in the target | Gate exists (`62f2603`); 0 of 1 enrolled locally | Operators | **BLOCKED** |
 | G8 | **Mail delivery** | Real transport with SPF, DKIM and DMARC; a delivery test to a monitored mailbox; bounce handling | `log` mailer here | Infrastructure | **BLOCKED** |
 | G9 | **Engineering validation of the release candidate** | Full SQLite and MySQL suites pass; mutation, browser, accessibility and visual results recorded; skipped tests reported separately | See the final report §5 | Engineering | **PASS for this phase's scope** (not a release decision) |
 | G10 | **Owner decisions for registration** | D10-1 to D10-11 decided and recorded (§3) | All 11 open | Owner | **BLOCKED** |
-| G11 | **Registration-specific evidence** | Legal-approved terms and privacy notice published and approved (D10-4); offers approved with prices (D10-2, B-4); `PEOPLEOS_PUBLIC_SIGNUP_AUTHORISATION` set to the D10-1 decision reference | None | Owner, legal | **BLOCKED** |
+| G11 | **Registration-specific evidence** | Legal-approved terms and privacy notice published and approved (D10-4); offers approved with prices (D10-2, B-4); `HUMIQ_PUBLIC_SIGNUP_AUTHORISATION` set to the D10-1 decision reference | None | Owner, legal | **BLOCKED** |
 | G12 | **Retention decisions** | D8-1 to D8-8 decided with counsel; policies proposed and approved by two operators | 0 policies; all D8 open | Owner, counsel | **BLOCKED** |
 | G13 | **Deletion recoverability** | Out-of-database deletion register and the reconciliation after restore (S11-5); backup ageing evidence (D8-5) | Procedure written; neither built | Engineering, infrastructure | **BLOCKED** |
-| G14 | **Production-copy offboarding rehearsal** | `production-copy-rehearsal.md` executed on an approved copy and signed; then `PEOPLEOS_TENANT_DELETION_AUTHORISATION` set | Not executed | Infrastructure, owner | **BLOCKED** |
+| G14 | **Production-copy offboarding rehearsal** | `production-copy-rehearsal.md` executed on an approved copy and signed; then `HUMIQ_TENANT_DELETION_AUTHORISATION` set | Not executed | Infrastructure, owner | **BLOCKED** |
 | G15 | **Commercial inputs** | B-4 prices, B-7 selling entity and registrations, B-8 SAC, B-9 registrations abroad; live provider credentials in the secret store; a payment rehearsal | None entered (no value invented) | Owner, finance, tax | **BLOCKED** |
 
 ## 3. Owner decision register: D10-1 to D10-11
@@ -73,7 +73,7 @@ does today. Every default is safe, but each has a cost.
 
 | Switch | State here | Production rule |
 |---|---|---|
-| `PEOPLEOS_PUBLIC_SIGNUP_ENABLED` | unset (false) in `.env` and the 8090 server | refused without `PEOPLEOS_PUBLIC_SIGNUP_AUTHORISATION` |
-| `PEOPLEOS_TENANT_DELETION_ENABLED` | unset (false) | refused without `PEOPLEOS_TENANT_DELETION_AUTHORISATION` |
-| `PEOPLEOS_RAZORPAY_ENABLED` | unset (false) | refused while on; live keys refused |
+| `HUMIQ_PUBLIC_SIGNUP_ENABLED` | unset (false) in `.env` and the 8090 server | refused without `HUMIQ_PUBLIC_SIGNUP_AUTHORISATION` |
+| `HUMIQ_TENANT_DELETION_ENABLED` | unset (false) | refused without `HUMIQ_TENANT_DELETION_AUTHORISATION` |
+| `HUMIQ_RAZORPAY_ENABLED` | unset (false) | refused while on; live keys refused |
 | Statutory enforcement | always on in production | not switchable in production |

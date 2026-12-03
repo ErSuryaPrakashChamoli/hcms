@@ -7,6 +7,7 @@ use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Talent\Events\TalentEvent;
 use App\Domain\Talent\Models\TalentProfile;
 use App\Domain\Talent\Models\TalentReviewItem;
@@ -87,7 +88,7 @@ final class TalentReviews
 
     public function recordDecision(TalentReviewItem $item, string $decision, string $reason, User $actor): TalentReviewItem
     {
-        if (! array_key_exists($decision, config('peopleos.talent.review_decisions'))) {
+        if (! array_key_exists($decision, config('humiq.talent.review_decisions'))) {
             throw new RuntimeException("Unknown review decision '{$decision}'.");
         }
         if (trim($reason) === '') {
@@ -104,7 +105,7 @@ final class TalentReviews
             }
             $participant = in_array((int) $actor->id, array_map('intval', $session->participants ?? []), true);
             if (! ($actor->hasPermission('talent.manage') || ($participant && $actor->hasPermission('talent.review'))) || ! $this->access->inScope($actor, $item->employee_id)) {
-                throw new RuntimeException('Only review participants (talent.review) or talent administrators record decisions, within scope.');
+                throw new RuntimeException(('Only review participants ('.PermissionName::phrase('talent.review').') or talent administrators record decisions, within scope.'));
             }
             $current = TalentReviewItem::query()->withoutGlobalScope(AccessScope::class)->whereKey($item->id)->lockForUpdate()->firstOrFail();
             if ($current->status === 'decided') {
@@ -136,7 +137,7 @@ final class TalentReviews
             $session->setRawAttributes($current->getAttributes(), true);
             $session->update(['decision_summary' => $summary]);
 
-            $key = config('peopleos.talent.review_workflow_key');
+            $key = config('humiq.talent.review_workflow_key');
             $workflow = $key ? Workflow::query()->where('key', $key)->where('status', 'active')->first() : null;
             if ($workflow && $workflow->published()->exists()) {
                 $instance = $this->workflows->start($workflow, $session, ['talent_review' => ['name' => $session->name]], $actor);
@@ -175,7 +176,7 @@ final class TalentReviews
     private function assertManager(User $actor): void
     {
         if (! $actor->hasPermission('talent.manage')) {
-            throw new RuntimeException('Talent reviews are run with talent.manage.');
+            throw new RuntimeException(('Talent reviews are run with '.PermissionName::phrase('talent.manage').'.'));
         }
     }
 }

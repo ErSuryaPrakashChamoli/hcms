@@ -48,8 +48,10 @@ class TenantFeatureResource extends Resource
             ->columns([
                 TextColumn::make('feature')->searchable()->sortable(),
                 TextColumn::make('description')
-                    ->state(fn (TenantFeature $record) => (config('peopleos.features')[$record->feature]['description'] ?? '').(FeatureFlags::platformControlled($record->feature) ? ' (set by Markedge; ask your account manager to change it)' : ''))
-                    ->placeholder('—'),
+                    ->state(fn (TenantFeature $record) => (config('humiq.features')[$record->feature]['description'] ?? '').(FeatureFlags::platformControlled($record->feature) ? ' (set by Markedge; ask your account manager to change it)' : ''))
+                    ->placeholder('—')
+                    // Long descriptions wrap, so Enabled and Updated at stay in view (2026-12-02).
+                    ->wrap(),
                 IconColumn::make('enabled')->boolean()->sortable(),
                 TextColumn::make('updated_at')->dateTime()->sortable(),
             ])

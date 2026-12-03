@@ -273,9 +273,9 @@ class CreateEmployee extends PeopleCreateRecord
                         ->options(fn () => self::managerOptions())
                         ->searchable(),
                     // HROne parity WO-3 (§23.2.3 #16): the other reporting lines, from the joining date (as "Change manager").
-                    Select::make('functional_manager_id')->label(config('peopleos.people.reporting_types.functional'))
+                    Select::make('functional_manager_id')->label(config('humiq.people.reporting_types.functional'))
                         ->options(fn () => self::managerOptions())->searchable(),
-                    Select::make('hrbp_id')->label(config('peopleos.people.reporting_types.hrbp'))
+                    Select::make('hrbp_id')->label(config('humiq.people.reporting_types.hrbp'))
                         ->options(fn () => self::managerOptions())->searchable(),
                     AuditReasonField::make(),
                 ]),
@@ -580,7 +580,7 @@ class CreateEmployee extends PeopleCreateRecord
 
     private static function completionKey(int $employeeId): string
     {
-        return 'peopleos.hire_completion.'.$employeeId;
+        return 'humiq.hire_completion.'.$employeeId;
     }
 
     /** @return array<string, mixed>|null the summary of the hire just made by this person (once; a forged id finds nothing) */

@@ -108,7 +108,7 @@ How every limit's value is represented (ADR-0035): a whole number of the unit, a
 - **Vocabulary unchanged.** No new outcome and no new reason. `NOT_IN_PLAN` and `NO_PLAN_IN_FORCE` are preserved; shadow mode is still the only mode; `Decision::enforced()` is false.
 - **No core limit changes its answer** (the six core limits are never gated).
 - **AI and API request limits** change only while their module is denied, and nothing observes them in HCM code.
-- **One vocabulary for the screens.** `Support\PlanValues` gives the Plans page, the Entitlements page ("In the plan" and "Value / limit") and `peopleos:entitlements:explain` the engine's terms. Explanations now say "not set (no agreed limit)" or "not included (ai not in plan)" where they used to say "not in plan", and show limits in their unit.
+- **One vocabulary for the screens.** `Support\PlanValues` gives the Plans page, the Entitlements page ("In the plan" and "Value / limit") and `humiq:entitlements:explain` the engine's terms. Explanations now say "not set (no agreed limit)" or "not included (ai not in plan)" where they used to say "not in plan", and show limits in their unit.
 
 ## 7. AUTHORIZATION BOUNDARY
 
@@ -232,7 +232,7 @@ No packaging content and no limit value were created.
 
 **SaaS.5 COMPLETE.**
 
-**PeopleOS is not production-ready.** Overall production readiness remains governed by the master roadmap:
+**HumIQ is not production-ready.** Overall production readiness remains governed by the master roadmap:
 - statutory verification (0 / 24);
 - DR and staging verification, operator sign-off;
 - rotating the leaked credential;

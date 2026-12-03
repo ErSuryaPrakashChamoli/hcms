@@ -128,7 +128,7 @@ it('changes nothing while paid-day adjustments are off: AttendanceOutput is byte
     PaidDayAdjustment::create(['employee_id' => $this->asha->id, 'company_id' => $this->company->id, 'year' => 2026, 'month' => 10, 'start_date' => '2026-10-01',
         'end_date' => '2026-10-31', 'mode' => 'reduce', 'categories' => ['weekly_off' => ['how' => 'full']], 'reason' => 'Left behind', 'created_by' => $this->hr->id]);
 
-    expect(config('peopleos.settings')['attendance.paid_day_adjustments.enabled'])->toBeFalse()
+    expect(config('humiq.settings')['attendance.paid_day_adjustments.enabled'])->toBeFalse()
         ->and($output->summary($this->asha, '2026-10-01', '2026-10-31'))->toBe($before)
         ->and(array_keys($before))->toBe(['days', 'paid_days', 'half_days', 'absent_days', 'worked_minutes', 'scheduled_minutes', 'late_minutes', 'early_minutes', 'approved_overtime_minutes', 'unprocessed_days', 'penalty_days'])
         ->and($output->forEmployee($this->asha, '2026-10-01', '2026-10-31')->map->toArray()->all())->toBe($days)
@@ -286,7 +286,7 @@ it('lets payroll read the adjustment as loss-of-pay days through the contract an
     expect($both->lopDays)->toBe(3.0)->and($both->inputs['manual_lop'])->toBe(1.0)
         ->and($warning['message'])->toContain('Loss of pay was adjusted in payroll (1 day)')->toContain('Oct 2026')->toContain('Both count')
         ->and($warning)->not->toHaveKey('blocking')
-        ->and(config('peopleos.payroll.exception_types.'.AttendancePaidDayBasis::EXCEPTION))->not->toBeNull();
+        ->and(config('humiq.payroll.exception_types.'.AttendancePaidDayBasis::EXCEPTION))->not->toBeNull();
 
     // Payroll reads attendance only through the contract.
     $source = file_get_contents(app_path('Domain/Payroll/Services/AttendancePaidDayBasis.php'));
@@ -440,8 +440,8 @@ it('keeps the register, the breakdown and adjustments inside the viewer\'s acces
     $this->actingAs($this->hr);
     $this->get(PaidDays::getUrl())->assertOk()->assertSee('Paid days');
     expect(collect((new TimeOfficeDesk)->deskSections())->flatMap(fn (array $s) => array_column($s['items'], 'label')))->toContain('Paid days')
-        ->and(collect(config('peopleos_setup.modules.time_office.settings'))->pluck('key'))->toContain('attendance.paid_day_adjustments.enabled')
-        ->and(collect(config('peopleos_setup.modules.time_office.links'))->pluck('target'))->toContain(PaidDays::class);
+        ->and(collect(config('humiq_setup.modules.time_office.settings'))->pluck('key'))->toContain('attendance.paid_day_adjustments.enabled')
+        ->and(collect(config('humiq_setup.modules.time_office.links'))->pluck('target'))->toContain(PaidDays::class);
 });
 
 it('adds hours by kind of day, arrear days and the paid days to Run attendance\'s employee review', function () {
@@ -461,7 +461,7 @@ it('reports paid days per employee and attendance month in the attendance_paid_d
     $dataset = $registry->get('attendance_paid_days');
 
     expect($dataset->category())->toBe('Attendance')->and($dataset->permissions())->toBe(['attendance.view'])
-        ->and(config('peopleos.analytics.unattended_datasets.attendance_paid_days'))->toBeNull();
+        ->and(config('humiq.analytics.unattended_datasets.attendance_paid_days'))->toBeNull();
 
     $fields = ['employee_code', 'month', 'month_company', 'present_days', 'paid_leave_days', 'unpaid_leave_days', 'holidays', 'weekly_offs', 'absent_days', 'penalty_days', 'arrear_days', 'adjustment_days', 'paid_days_processed', 'paid_days', 'working_hours', 'adjusted'];
     $rows = collect($runner->execute('attendance_paid_days', ['fields' => $fields], $this->hr)->rows)->keyBy('employee_code');

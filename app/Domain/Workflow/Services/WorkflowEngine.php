@@ -9,6 +9,7 @@ use App\Domain\Configuration\Services\RuleEngine;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Support\PayloadGuard;
 use App\Domain\Letters\Models\LetterTemplate;
 use App\Domain\Letters\Services\Letters;
@@ -191,7 +192,7 @@ final class WorkflowEngine
                     $this->renderer->render($config['url'], $vars),
                     $config['method'] ?? 'POST',
                     $config['headers'] ?? [],
-                    // SaaS.8: cleaned like every payload that leaves PeopleOS (the run context can hold anything a form collected).
+                    // SaaS.8: cleaned like every payload that leaves HumIQ (the run context can hold anything a form collected).
                     PayloadGuard::clean(['event' => 'workflow.'.$node['id'], 'instance_id' => $instance->id, 'subject' => Arr::get($vars, 'subject'), 'employee' => Arr::get($vars, 'employee'), 'context' => $instance->context]),
                 );
                 $this->log($instance, $node['id'], 'webhook.dispatched', ['url' => $config['url']]);
@@ -436,7 +437,7 @@ final class WorkflowEngine
     {
         $actor ??= auth()->user();
         if ($actor === null || ! $actor->hasPermission('task.reassign')) {
-            throw new WorkflowException('Reassigning tasks needs the task.reassign permission.');
+            throw new WorkflowException(('Reassigning tasks needs the '.PermissionName::of('task.reassign').' permission.'));
         }
         if ($task->status !== TaskStatus::Pending) {
             throw new WorkflowException('This task has already been handled.');
@@ -563,7 +564,7 @@ final class WorkflowEngine
             throw new WorkflowException("Could not find an assignee for node [{$node['id']}] (".($spec['type'] ?? 'no type').').');
         }
 
-        $sla = (float) ($node['config']['sla_hours'] ?? config('peopleos.workflows.default_sla_hours'));
+        $sla = (float) ($node['config']['sla_hours'] ?? config('humiq.workflows.default_sla_hours'));
         $vars = $this->templateContext($instance);
 
         $task = WorkflowTask::create([

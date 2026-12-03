@@ -12,7 +12,7 @@ the validator and readiness (§3) and documentation (`.env.example`, `docs/opera
 
 ## 1. Evidence: the validator run as production on this machine
 
-`php artisan peopleos:config:validate --as-production --json`, on the development `.env`, at `62f2603`:
+`php artisan humiq:config:validate --as-production --json`, on the development `.env`, at `62f2603`:
 **11 errors, 2 warnings.** All are expected on a development machine, and each must be cleared in the target.
 
 | Variable | Category | Severity | What production needs |
@@ -25,10 +25,10 @@ the validator and readiness (§3) and documentation (`.env.example`, `docs/opera
 | `MAIL_MAILER` | incompatible | error | a real transport (`log` delivers nothing) |
 | `MAIL_FROM_ADDRESS` | missing | error | a monitored address on the platform's domain |
 | `LOG_LEVEL` | insecure | error | `info` or above |
-| `PEOPLEOS_HEALTH_TOKEN` | missing | error | at least 24 random characters, in the secret store |
-| `PEOPLEOS_SEED_PASSWORD` | insecure | error (**new in SaaS.11**) | unset |
+| `HUMIQ_HEALTH_TOKEN` | missing | error | at least 24 random characters, in the secret store |
+| `HUMIQ_SEED_PASSWORD` | insecure | error (**new in SaaS.11**) | unset |
 | `SESSION_ENCRYPT` | advisory | warning | `true` recommended |
-| `PEOPLEOS_TRUSTED_PROXIES` | advisory | warning | the load balancer's addresses |
+| `HUMIQ_TRUSTED_PROXIES` | advisory | warning | the load balancer's addresses |
 
 ## 2. Assessment by area
 
@@ -44,7 +44,7 @@ the validator and readiness (§3) and documentation (`.env.example`, `docs/opera
 | Database | MySQL (the concurrency guarantees were proven on MySQL 8.4); not `root` | MySQL suite (see the final report) | NOT VERIFIED: a managed MySQL with backups and binary logs |
 | Redis | optional. If cache, queue or sessions use it: the client must be installed, a host set, and Redis must require authentication. TLS is not checked | detection tested; no Redis exists here, so never against a live Redis | NOT VERIFIED |
 | Queues | not `sync`; `retry_after` above the longest job timeout | tested; the restore rehearsal drained restored jobs | NOT VERIFIED: needs a supervised worker |
-| Scheduler | one server runs `schedule:run` every minute; the heartbeat is read by `/health/ready` and readiness | the restore rehearsal read the heartbeat back on the restored copy | **NOT RUNNING anywhere for PeopleOS** (the crontab and workers here belong to another project) |
+| Scheduler | one server runs `schedule:run` every minute; the heartbeat is read by `/health/ready` and readiness | the restore rehearsal read the heartbeat back on the restored copy | **NOT RUNNING anywhere for HumIQ** (the crontab and workers here belong to another project) |
 | Storage | the documents disk is private; the local disk never serves files; S3 needs its adapter | tested | NOT VERIFIED: object storage with versioning and server-side encryption |
 | Secret management | values never printed; the repository holds only `.env.example` | history scan of 284 commits (security findings §2) | NOT VERIFIED: no secret store exists. One credential leaked in the past (F1) |
 | Logging and monitoring | every channel carries the redaction tap; liveness and readiness probes; slow-query logging; audit verification daily | tested | NOT VERIFIED: no alerting is wired |
@@ -56,10 +56,10 @@ the validator and readiness (§3) and documentation (`.env.example`, `docs/opera
 
 | Rule | Where | Why |
 |---|---|---|
-| `PEOPLEOS_PUBLIC_SIGNUP_ENABLED` needs `PEOPLEOS_PUBLIC_SIGNUP_AUTHORISATION` | validator, error | D10-1: switching registration on is the owner's decision. A switch flipped without a recorded decision must not pass the gate |
-| `PEOPLEOS_TENANT_DELETION_ENABLED` needs `PEOPLEOS_TENANT_DELETION_AUTHORISATION` | validator, error | D-8 and F11 are open; deletion is irreversible |
+| `HUMIQ_PUBLIC_SIGNUP_ENABLED` needs `HUMIQ_PUBLIC_SIGNUP_AUTHORISATION` | validator, error | D10-1: switching registration on is the owner's decision. A switch flipped without a recorded decision must not pass the gate |
+| `HUMIQ_TENANT_DELETION_ENABLED` needs `HUMIQ_TENANT_DELETION_AUTHORISATION` | validator, error | D-8 and F11 are open; deletion is irreversible |
 | Razorpay disabled; no `rzp_live_` key | validator, errors | Live payments are not released (SaaS.7 B-gates) |
-| `PEOPLEOS_SEED_PASSWORD` unset | validator, error | A demo password must never reach production (F13) |
+| `HUMIQ_SEED_PASSWORD` unset | validator, error | A demo password must never reach production (F13) |
 | HSTS at least one year | validator, error | Below a year weakens HTTPS pinning |
 | `X-Robots-Tag` present | validator, warning; middleware sends it | Private platform; tokens in links |
 | Operators' MFA enrolled | readiness, FAIL in production | F8 |
@@ -69,8 +69,8 @@ Whether it is genuine is for the people reviewing the deployment.
 
 ## 4. What the target environment must show (before the gate can pass)
 
-1. `peopleos:config:validate --as-production` exits 0 **in the target**, with output kept as release evidence.
-2. `peopleos:readiness` shows no FAIL. Statutory stays BLOCKED until §5 of the release-gate register is met.
+1. `humiq:config:validate --as-production` exits 0 **in the target**, with output kept as release evidence.
+2. `humiq:readiness` shows no FAIL. Statutory stays BLOCKED until §5 of the release-gate register is met.
 3. Secrets are delivered from a secret store; the `.env` is not edited by hand on the server; the leaked credential
    (F1) is not reused anywhere.
 4. A worker is supervised, and the scheduler runs on exactly one server; the heartbeat is under three minutes old.

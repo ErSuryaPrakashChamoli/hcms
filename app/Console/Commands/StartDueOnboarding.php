@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
  */
 class StartDueOnboarding extends Command
 {
-    protected $signature = 'peopleos:onboarding:start-due {--date=} {--tenant=}';
+    protected $signature = 'humiq:onboarding:start-due {--date=} {--tenant=}';
 
     protected $description = 'Start onboarding and induction plans that begin a set number of days before joining';
 

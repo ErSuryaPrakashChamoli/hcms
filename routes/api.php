@@ -184,7 +184,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('api.idempotent')->group(functi
     });
 
     // Phase 11 compensation API: read-only. Definitions with compensation.read; employee amounts also
-    // need compensation.sensitive (audited). No writes: changes need the approval chain in PeopleOS.
+    // need compensation.sensitive (audited). No writes: changes need the approval chain in HumIQ.
     Route::middleware('api.key:compensation.read')->prefix('compensation')->name('compensation.')->group(function () {
         Route::get('structures', [CompensationController::class, 'structures'])->name('structures');
         Route::get('grades', [CompensationController::class, 'grades'])->name('grades');

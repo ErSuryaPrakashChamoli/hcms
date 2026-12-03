@@ -10,7 +10,7 @@ use App\Domain\Platform\Services\SettingsRepository;
 /**
  * HROne setup parity CA-6 (Core HR → Employee → Profile access): which sections of a person's profile each audience sees.
  *
- * The tenant setting `profile.section_visibility` is a matrix of profile sections (peopleos.profile.sections) × audiences:
+ * The tenant setting `profile.section_visibility` is a matrix of profile sections (humiq.profile.sections) × audiences:
  * - employee: the person themselves (their own Employee 360, My profile, My HR documents);
  * - manager: someone who manages them (the configured manager relationship types, as Employee360 uses);
  * - others: anyone else who may open the profile.
@@ -36,7 +36,7 @@ final class ProfileSectionVisibility
     /** @return array<string, string> section key => label */
     public static function sections(): array
     {
-        return (array) config('peopleos.profile.sections', []);
+        return (array) config('humiq.profile.sections', []);
     }
 
     /** The viewer's audience for this employee's profile; null for people who maintain employee records (not governed). */
@@ -78,7 +78,7 @@ final class ProfileSectionVisibility
         $stored = (array) $this->settings->get('profile.section_visibility', []);
         $row = (array) ($stored[$section] ?? []);
         if (! array_key_exists($audience, $row)) {
-            $defaults = (array) (config('peopleos.settings')['profile.section_visibility'] ?? []);
+            $defaults = (array) (config('humiq.settings')['profile.section_visibility'] ?? []);
             $row = (array) ($defaults[$section] ?? []);
         }
 

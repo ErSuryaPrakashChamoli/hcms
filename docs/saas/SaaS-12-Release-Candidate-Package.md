@@ -35,12 +35,12 @@ Variable **names** only, never values. Values come from the secret store.
 | Database | `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` (not root), `DB_PASSWORD` |
 | Cache, sessions, queue | `CACHE_STORE`, `SESSION_DRIVER`, `SESSION_SECURE_COOKIE=true`, `SESSION_ENCRYPT`, `QUEUE_CONNECTION`, `DB_QUEUE_RETRY_AFTER` / `REDIS_QUEUE_RETRY_AFTER`, `REDIS_*` if used |
 | Mail | `MAIL_MAILER` (real), `MAIL_HOST`, `MAIL_FROM_ADDRESS` |
-| Storage | `PEOPLEOS_DOCUMENTS_DISK`, `AWS_*` or the provider's equivalents, `PEOPLEOS_DELETION_REGISTER_DISK` (before deletion is ever enabled) |
-| Security and HTTP | `PEOPLEOS_TRUSTED_PROXIES`, `PEOPLEOS_HSTS_MAX_AGE` (at least 31536000), `PEOPLEOS_ROBOTS_TAG` (default), `PEOPLEOS_HEALTH_TOKEN`, `PEOPLEOS_PLATFORM_MFA_REQUIRED=true`, `PEOPLEOS_OUTBOUND_*` |
-| Release switches (off) | `PEOPLEOS_PUBLIC_SIGNUP_ENABLED`, `PEOPLEOS_TENANT_DELETION_ENABLED`, `PEOPLEOS_RAZORPAY_ENABLED`, with their authorisation references only when approved |
-| Must be unset | `PEOPLEOS_SEED_PASSWORD` |
+| Storage | `HUMIQ_DOCUMENTS_DISK`, `AWS_*` or the provider's equivalents, `HUMIQ_DELETION_REGISTER_DISK` (before deletion is ever enabled) |
+| Security and HTTP | `HUMIQ_TRUSTED_PROXIES`, `HUMIQ_HSTS_MAX_AGE` (at least 31536000), `HUMIQ_ROBOTS_TAG` (default), `HUMIQ_HEALTH_TOKEN`, `HUMIQ_PLATFORM_MFA_REQUIRED=true`, `HUMIQ_OUTBOUND_*` |
+| Release switches (off) | `HUMIQ_PUBLIC_SIGNUP_ENABLED`, `HUMIQ_TENANT_DELETION_ENABLED`, `HUMIQ_RAZORPAY_ENABLED`, with their authorisation references only when approved |
+| Must be unset | `HUMIQ_SEED_PASSWORD` |
 
-Gate: `peopleos:config:validate --as-production` exits 0 in the target.
+Gate: `humiq:config:validate --as-production` exits 0 in the target.
 
 ## 4. Release notes (since the last pushed state, `36a9292`)
 
@@ -98,7 +98,7 @@ That evidence is from this workstation. It is **not** staging or production evid
 
 | Topic | Document |
 |---|---|
-| Architecture | `docs/architecture/*` (one file per phase), `docs/peopleos-blueprint.md` |
+| Architecture | `docs/architecture/*` (one file per phase), `docs/humiq-blueprint.md` |
 | Environment inventory | **To be written** when the environment exists |
 | Secret-management references | **To be written** (names only, in the secret store) |
 | Deployment and rollback | `SaaS-12-Deployment-and-Migration-Plan.md`, `docs/operations/production-configuration.md` |

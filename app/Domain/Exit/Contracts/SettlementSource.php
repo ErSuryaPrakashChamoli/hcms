@@ -7,7 +7,7 @@ use App\Domain\Exit\Models\FinalSettlement;
 
 /**
  * Money a system of record settles at exit (HROne parity: outstanding loans, expense advances …). Sources are tagged
- * `peopleos.settlement_sources`; full and final settlement adds their lines when it calculates and tells them when
+ * `humiq.settlement_sources`; full and final settlement adds their lines when it calculates and tells them when
  * the settlement is paid.
  */
 interface SettlementSource

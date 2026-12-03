@@ -205,7 +205,7 @@ final class VendorImports extends RowImports
             $gst = strtoupper(preg_replace('/\s+/', '', $r['gstin']));
             $country = strtoupper($r['country'] ?? ($existing?->country ?? 'IN'));
             try {
-                RegistrationNumberFormat::assertValid(['label' => 'GST number'] + (array) (config('peopleos.compliance.registration_types')['gstin'] ?? []), $gst,
+                RegistrationNumberFormat::assertValid(['label' => 'GST number'] + (array) (config('humiq.compliance.registration_types')['gstin'] ?? []), $gst,
                     $country === 'IN' ? (isset($r['state']) ? strtoupper($r['state']) : $existing?->state) : null);
             } catch (RuntimeException $e) {
                 $errors[] = $e->getMessage();

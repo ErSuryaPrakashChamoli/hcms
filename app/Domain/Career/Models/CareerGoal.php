@@ -30,7 +30,7 @@ class CareerGoal extends Model
     protected static function booted(): void
     {
         static::saving(function (self $g) {
-            if (! array_key_exists($g->goal_type, config('peopleos.career.goal_types'))) {
+            if (! array_key_exists($g->goal_type, config('humiq.career.goal_types'))) {
                 throw new \RuntimeException("Unknown career goal type '{$g->goal_type}'.");
             }
         });

@@ -43,23 +43,23 @@ require_once __DIR__.'/../Feature/Workflow/WorkflowTestHelpers.php';
  */
 
 beforeEach(function () {
-    $database = (string) env('PEOPLEOS_MYSQL_CONCURRENCY_DB', '');
+    $database = (string) env('HUMIQ_MYSQL_CONCURRENCY_DB', '');
     if ($database === '' || ! str_contains($database, 'concurrency') || ! function_exists('pcntl_fork')) {
-        $this->markTestSkipped('Set PEOPLEOS_MYSQL_CONCURRENCY_DB to a disposable MySQL database (name containing "concurrency") and enable pcntl.');
+        $this->markTestSkipped('Set HUMIQ_MYSQL_CONCURRENCY_DB to a disposable MySQL database (name containing "concurrency") and enable pcntl.');
     }
     config(['database.connections.concurrency' => array_merge(config('database.connections.mysql'), ['database' => $database]), 'database.default' => 'concurrency',
-        'queue.default' => 'sync', 'mail.default' => 'array', 'peopleos.offboarding.deletion_enabled' => true]);
+        'queue.default' => 'sync', 'mail.default' => 'array', 'humiq.offboarding.deletion_enabled' => true]);
     DB::purge('concurrency');
-    if (! ($GLOBALS['peopleos_concurrency_migrated'] ?? false)) {
+    if (! ($GLOBALS['humiq_concurrency_migrated'] ?? false)) {
         Artisan::call('migrate:fresh', ['--database' => 'concurrency', '--force' => true]);
-        $GLOBALS['peopleos_concurrency_migrated'] = true;
+        $GLOBALS['humiq_concurrency_migrated'] = true;
     }
     Storage::fake('local');
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     [$this->maker, $this->checker] = exitOperators();
-    if (! ($GLOBALS['peopleos_exit_retention'] ?? false)) {
+    if (! ($GLOBALS['humiq_exit_retention'] ?? false)) {
         retentionFor(null, 0, $this->maker, $this->checker); // fictional: every deletable category may go at once
-        $GLOBALS['peopleos_exit_retention'] = true;
+        $GLOBALS['humiq_exit_retention'] = true;
     }
     $this->tenant = exitRaceTenant();
     $this->platformEvents = fn (string $action, Tenant $tenant) => AuditEvent::query()->withoutTenancy()->whereNull('tenant_id')->where('action', $action)
@@ -248,7 +248,7 @@ it('3. never queues an export and approves a deletion together: an export commit
 });
 
 it('4. stops a running deletion at the next batch when a hold arrives, and deletes nothing after it', function () {
-    config(['peopleos.offboarding.batch_size' => 2]);
+    config(['humiq.offboarding.batch_size' => 2]);
     $deletion = dueDeletion(closedWithExportWaived($this->tenant, $this->maker), $this->maker, $this->checker);
     $snapshot = tempnam(sys_get_temp_dir(), 'hold');
 
@@ -490,7 +490,7 @@ it('9. plans a deletion only once the export is delivered, while it completes', 
 });
 
 it('10. keeps external records consistent while the deletion runs: a confirmation is final and audited once', function () {
-    config(['peopleos.offboarding.batch_size' => 2]);
+    config(['humiq.offboarding.batch_size' => 2]);
     $deletion = dueDeletion(closedWithExportWaived($this->tenant, $this->maker), $this->maker, $this->checker);
     $backup = TenantDeletionStep::query()->withoutTenancy()->where('tenant_deletion_id', $deletion->id)->where('target', 'database backups')->firstOrFail();
 
@@ -524,7 +524,7 @@ it('10. keeps external records consistent while the deletion runs: a confirmatio
 });
 
 it('11. resumes a partial deletion once when two operators retry and the scheduler fires at once', function () {
-    config(['peopleos.offboarding.batch_size' => 2]);
+    config(['humiq.offboarding.batch_size' => 2]);
     $deletion = dueDeletion(closedWithExportWaived($this->tenant, $this->maker), $this->maker, $this->checker);
     $crash = true;
     Event::listen(QueryExecuted::class, function (QueryExecuted $q) use (&$crash) {

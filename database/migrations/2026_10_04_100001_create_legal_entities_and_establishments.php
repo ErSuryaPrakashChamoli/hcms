@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /*
  | Phase 5.1 — ADR-0001: Company › LegalEntity › Establishment (› Location).
- | Additive only. Existing companies are transitioned by `peopleos:legal-entities:backfill`
+ | Additive only. Existing companies are transitioned by `humiq:legal-entities:backfill`
  | (audited, idempotent); new companies get a primary legal entity and establishment on creation.
  */
 return new class extends Migration

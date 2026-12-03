@@ -54,7 +54,7 @@ class IntegrationSystemResource extends Resource
             Section::make('Integration')->columns(2)->schema([
                 TextInput::make('code')->required()->maxLength(40)->disabledOn('edit')->helperText('Used in the inbound URL: /api/v1/integrations/{code}/events'),
                 TextInput::make('name')->required()->maxLength(255),
-                Select::make('kind')->options(config('peopleos.integration.kinds'))->default('other')->required()->disabledOn('edit'),
+                Select::make('kind')->options(config('humiq.integration.kinds'))->default('other')->required()->disabledOn('edit'),
                 Select::make('status')->options(['active' => 'Active', 'paused' => 'Paused', 'retired' => 'Retired'])->default('active')->visibleOn('edit'),
             ]),
             Section::make('Inbound security')->columns(2)->schema([
@@ -63,7 +63,7 @@ class IntegrationSystemResource extends Resource
                 Select::make('api_key_id')->label('Only this API key may post (optional)')->placeholder('Any key with integrations.write')
                     ->options(fn () => ApiKey::query()->orderBy('name')->get()->mapWithKeys(fn (ApiKey $k) => [$k->id => $k->auditLabel()])->all()),
                 TagsInput::make('allowed_event_types')->label('Accepted event types (empty = every registered handler)')
-                    ->suggestions(array_keys(config('peopleos.integration.handlers', []))),
+                    ->suggestions(array_keys(config('humiq.integration.handlers', []))),
             ]),
         ]);
     }
@@ -74,7 +74,7 @@ class IntegrationSystemResource extends Resource
             ->columns([
                 TextColumn::make('code')->searchable(),
                 TextColumn::make('name')->searchable(),
-                TextColumn::make('kind')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.integration.kinds.{$state}", $state)),
+                TextColumn::make('kind')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.integration.kinds.{$state}", $state)),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),
                 IconColumn::make('require_signature')->label('Signed')->boolean(),
                 TextColumn::make('secret_rotated_at')->label('Secret rotated')->since(),

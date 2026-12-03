@@ -27,7 +27,7 @@ final class ApiRequestLogs
     public function record(ApiKey $key, Request $request, Response $response): void
     {
         rescue(function () use ($key, $request, $response) {
-            $started = $request->attributes->get('peopleos.api_started_at') ?? $request->server('REQUEST_TIME_FLOAT');
+            $started = $request->attributes->get('humiq.api_started_at') ?? $request->server('REQUEST_TIME_FLOAT');
             $duration = is_numeric($started) ? (int) max(0, round((microtime(true) - (float) $started) * 1000)) : 0;
             $agent = (string) $request->userAgent();
             // Written quietly with the key's own tenant: the request may have ended before the key bound its tenant

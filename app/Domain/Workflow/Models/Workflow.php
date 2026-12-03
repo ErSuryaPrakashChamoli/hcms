@@ -35,7 +35,7 @@ class Workflow extends Model
     /** @return list<string> */
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'webhook_signing_secret'];
+        return [...config('humiq.audit.ignored_attributes', []), 'webhook_signing_secret'];
     }
 
     public function auditModule(): string

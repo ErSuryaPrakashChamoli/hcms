@@ -18,7 +18,7 @@ use Carbon\CarbonImmutable;
  *
  * Each employee gets one status, with the reason:
  *  ELIGIBLE / INELIGIBLE         — decided under a VERIFIED, active rule version;
- *  PENDING_DETERMINATION         — the facts PeopleOS holds do not settle it (wages crossed the eligibility ceiling
+ *  PENDING_DETERMINATION         — the facts HumIQ holds do not settle it (wages crossed the eligibility ceiling
  *                                  during the year; the minimum wage that may raise the calculation ceiling is not held);
  *  INSUFFICIENT_DATA             — no finalized payroll, or no basic / DA classified, for the year;
  *  LEGALLY_UNVERIFIED            — the rule version is proposed or not verified: the determination is shown as provisional.
@@ -119,7 +119,7 @@ final class BonusRegister extends Builder
             'notes' => [
                 $ruleNote,
                 ...(count($monthRules) > 1 ? ['The year straddles a change of law: each month was measured under the version in force at its end ('.collect($monthRules)->map(fn ($r) => $r->label().' from '.$r->effective_from->toDateString())->implode('; ').'). Which law governs the year\'s bonus needs legal review.'] : []),
-                'Days paid stand in for days worked (the Code counts lay-off, leave with wages and maternity leave as worked). Wages are the components classified basic and DA in payroll; check that the 50% wage rule of the Code does not add other components. Disqualification (s.29), adjustments (ss.37–38), the allocable surplus and set-on / set-off are not in PeopleOS.',
+                'Days paid stand in for days worked (the Code counts lay-off, leave with wages and maternity leave as worked). Wages are the components classified basic and DA in payroll; check that the 50% wage rule of the Code does not add other components. Disqualification (s.29), adjustments (ss.37–38), the allocable surplus and set-on / set-off are not in HumIQ.',
                 "Bonus paid includes bonus-classified earnings paid in the year and in the {$paymentMonths} months after it.",
             ],
         ])];

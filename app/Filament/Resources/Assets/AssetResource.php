@@ -102,7 +102,7 @@ class AssetResource extends Resource
                 TextInput::make('asset_tag')->label('Asset tag')->required()->maxLength(64)->disabled(fn (string $operation) => $operation === 'edit')->dehydrated()->unique(ignoreRecord: true, modifyRuleUsing: TenantUnique::rule()),
                 TextInput::make('name')->required()->maxLength(255)->columnSpan(2),
                 TextInput::make('serial_number')->maxLength(128)->required(fn (Get $get) => (bool) AssetCategory::query()->whereKey($get('asset_category_id'))->value('requires_serial')),
-                Select::make('condition')->options(config('peopleos.assets.conditions'))->default('new')->required(),
+                Select::make('condition')->options(config('humiq.assets.conditions'))->default('new')->required(),
                 Select::make('company_id')->label('Owned by')->placeholder('—')->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all()),
                 Select::make('location_id')->label('Location')->placeholder('—')->options(fn () => Location::query()->orderBy('name')->pluck('name', 'id')->all()),
             ]),
@@ -123,8 +123,8 @@ class AssetResource extends Resource
     {
         return $schema->components([
             Section::make(fn (Asset $record) => "{$record->name} [{$record->asset_tag}]")->columns(4)->schema([
-                TextEntry::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.assets.statuses.{$state}", $state)),
-                TextEntry::make('condition')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.assets.conditions.{$state}", $state)),
+                TextEntry::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.assets.statuses.{$state}", $state)),
+                TextEntry::make('condition')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.assets.conditions.{$state}", $state)),
                 TextEntry::make('category.name')->label('Category'),
                 TextEntry::make('subtype.name')->label('Sub type')->placeholder('—'),
                 TextEntry::make('model')->label('Model')->state(fn (Asset $record) => $record->model?->auditLabel())->placeholder('—'),
@@ -150,7 +150,7 @@ class AssetResource extends Resource
                 TextColumn::make('name')->searchable()->description(fn (Asset $record) => $record->model?->auditLabel()),
                 TextColumn::make('category.name')->label('Category')->sortable(),
                 TextColumn::make('serial_number')->label('Serial')->searchable()->placeholder('—')->toggleable(),
-                TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.assets.statuses.{$state}", $state)),
+                TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.assets.statuses.{$state}", $state)),
                 TextColumn::make('custodian.person.full_name')->label('Custodian')->placeholder('—'),
                 TextColumn::make('location.name')->label('Location')->placeholder('—')->toggleable(),
                 TextColumn::make('condition')->badge()->color('gray')->toggleable(),
@@ -158,7 +158,7 @@ class AssetResource extends Resource
             ])
             ->defaultSort('id', 'desc')
             ->filters([
-                SelectFilter::make('status')->options(config('peopleos.assets.statuses')),
+                SelectFilter::make('status')->options(config('humiq.assets.statuses')),
                 SelectFilter::make('asset_category_id')->label('Category')->relationship('category', 'name'),
                 SelectFilter::make('asset_subtype_id')->label('Sub type')->relationship('subtype', 'name'),
                 // HROne parity XO-1 (matrix 26 §26.1 #2, the Asset acknowledgement entry): assets in use whose custodian has

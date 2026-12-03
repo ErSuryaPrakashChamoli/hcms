@@ -9,6 +9,7 @@ use App\Domain\Compensation\Support\PlainEnglishRules;
 use App\Domain\Compensation\Support\StructureRules;
 use App\Domain\Enterprise\Services\CurrencyRates;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Payroll\Contracts\PayrollClosureReader;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Services\FormulaEngine;
@@ -495,7 +496,7 @@ final class StructureBuilder
     public function save(array $state, ?SalaryStructure $structure, User $actor, bool $submit = false): SalaryStructureVersion
     {
         if (! $actor->hasPermission('compensation.configure')) {
-            throw new CompensationRuleViolation('Building salary structures needs compensation.configure.');
+            throw new CompensationRuleViolation(('Building salary structures needs '.PermissionName::phrase('compensation.configure').'.'));
         }
         $name = trim((string) ($state['name'] ?? ''));
         if ($name === '') {
@@ -525,7 +526,7 @@ final class StructureBuilder
             $rows = collect($compiled['lines'])->map(fn (array $line) => [
                 'salary_component_id' => $line['component']->id, 'formula_override' => $line['formula_override'], 'sort_order' => $line['sort_order'],
                 'pay_nature' => ($compiled['rows'][$line['key']]['nature'] ?? 'fixed') === 'variable' ? 'variable' : 'fixed',
-                'frequency' => array_key_exists((string) ($compiled['rows'][$line['key']]['frequency'] ?? ''), (array) config('peopleos.compensation.component_frequencies')) ? $compiled['rows'][$line['key']]['frequency'] : 'monthly',
+                'frequency' => array_key_exists((string) ($compiled['rows'][$line['key']]['frequency'] ?? ''), (array) config('humiq.compensation.component_frequencies')) ? $compiled['rows'][$line['key']]['frequency'] : 'monthly',
             ])->all();
             $data = self::applicability($state) + [
                 'effective_from' => $state['effective_from'] ?? now()->toDateString(), 'currency' => $state['currency'] ?? $this->currencies->baseCurrency(), 'pay_frequency' => 'monthly',

@@ -54,7 +54,7 @@ class DocumentUploadBatch extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'source_disk', 'sources'];
+        return [...config('humiq.audit.ignored_attributes', []), 'source_disk', 'sources'];
     }
 
     public function creator(): BelongsTo

@@ -19,7 +19,7 @@ use Throwable;
 final class ExperienceNavigation
 {
     /**
-     * The rail's sections. Each has its own icon, drawn for its name (resources/svg/peopleos/rail-*.svg: a house, a
+     * The rail's sections. Each has its own icon, drawn for its name (resources/svg/humiq/rail-*.svg: a house, a
      * clipboard of ticked tasks, two people, an org chart, rising bars with a spark, a flow whose routes meet, a help-desk
      * headset, two speech bubbles, a gear), and its own wayfinding hue (--pos-rail-hue-*) for its tile, toggle and areas.
      */

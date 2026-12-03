@@ -44,6 +44,8 @@ enum AuditAction: string
     case TenantProvisioned = 'TENANT_PROVISIONED';
     case TenantSuspended = 'TENANT_SUSPENDED';
     case TenantReactivated = 'TENANT_REACTIVATED';
+    // 2026-12-02: the demo organisation emptied and built again (humiq:demo:reset), on the platform chain.
+    case DemoOrganisationReset = 'DEMO_ORGANISATION_RESET';
     case FeatureChanged = 'FEATURE_CHANGED';
     case SettingChanged = 'SETTING_CHANGED';
     case PolicyCreated = 'POLICY_CREATED';
@@ -195,7 +197,7 @@ enum AuditAction: string
     case AudienceUsed = 'AUDIENCE_USED';
     case CommunicationPreferenceChanged = 'COMMUNICATION_PREFERENCE_CHANGED';
     // Phase 14: Integration Hub (inbound events, references, signing) and outbound webhook dead letters.
-    // Phase 14: an AI request left PeopleOS for an external provider (counts only; never content).
+    // Phase 14: an AI request left HumIQ for an external provider (counts only; never content).
     case AiExternalRequest = 'AI_EXTERNAL_REQUEST';
     // Production readiness closure: an outbound request to a tenant-configured destination was refused by the SSRF guard.
     case OutboundDestinationBlocked = 'OUTBOUND_DESTINATION_BLOCKED';

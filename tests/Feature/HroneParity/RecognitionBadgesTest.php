@@ -124,7 +124,7 @@ it('applies custom badge rules: givers, receivers, reason, attachment and receiv
         ->and(fn () => $this->recognitions->give($strict, $this->asha, $this->other->user, 'Great demo'))->toThrow(RuntimeException::class, 'Attach a file')
         ->and(fn () => $this->recognitions->give($strict, $this->asha, $this->other->user, 'Great demo', ['elsewhere/proof.pdf']))->toThrow(RuntimeException::class, 'could not be found');
 
-    $disk = Storage::disk(config('peopleos.documents.disk', 'local'));
+    $disk = Storage::disk(config('humiq.documents.disk', 'local'));
     $path = Recognitions::directory().'/proof.pdf';
     $disk->put($path, '%PDF-1.4 proof');
     $given = $this->recognitions->give($strict, $this->asha, $this->other->user, 'Great demo', [$path]);
@@ -234,8 +234,8 @@ it('reports the badges ledger to HR and is configured from Setup → Engage', fu
         ->and($registry->get('badges_ledger')->allowedFor($this->hr))->toBeTrue()
         ->and($registry->get('badges_ledger')->allowedFor($this->asha->user))->toBeFalse()
         ->and(Capability::Engagement->permissionPrefixes())->toContain('recognition')
-        ->and(config('peopleos.roles.employee.permissions'))->toContain('recognition.view', 'recognition.give')
-        ->and(config('peopleos.roles.tenant-hr-admin.permissions'))->toContain('recognition.*');
+        ->and(config('humiq.roles.employee.permissions'))->toContain('recognition.view', 'recognition.give')
+        ->and(config('humiq.roles.tenant-hr-admin.permissions'))->toContain('recognition.*');
     $template = app(ReportLibrary::class)->find('badges_ledger_this_month');
     $result = app(ReportRunner::class)->execute('badges_ledger', $template['definition'], $this->hr);
     expect(collect($result->rows)->pluck('badge')->sort()->values()->all())->toHaveCount(2)

@@ -120,6 +120,6 @@ class Announcement extends Model
 
     public function isMandatory(): bool
     {
-        return in_array($this->type, config('peopleos.communication.mandatory_types'), true);
+        return in_array($this->type, config('humiq.communication.mandatory_types'), true);
     }
 }

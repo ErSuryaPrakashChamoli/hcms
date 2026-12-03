@@ -73,7 +73,7 @@ function dalDelegate(array $types = [], string $from = '2026-09-21', string $to 
 }
 
 it('keeps today\'s inbox by default: no delegation, no archive, no lock', function () {
-    $defaults = config('peopleos.settings');
+    $defaults = config('humiq.settings');
     expect($defaults['inbox.delegation.types'])->toBe([])->and($defaults['inbox.archive.types'])->toBe([])->and($defaults['inbox.archive.enabled'])->toBeFalse()
         ->and($defaults['inbox.ess_lock.enabled'])->toBeFalse()->and(TaskDelegations::switchedOn())->toBeFalse()->and(app(InboxArchives::class)->active())->toBeFalse();
 
@@ -216,19 +216,19 @@ it('archives items waiting too long every night (except the excluded types), and
     $reg = app(Regularisations::class)->request($this->employee, '2026-09-18', 'missed_punch', 'Forgot', '2026-09-18 09:30', '2026-09-18 18:30', $this->employee->user);
     $manager = $this->manager->user;
 
-    $this->artisan('peopleos:inbox:archive', ['--tenant' => $this->tenant->id])->assertSuccessful();
+    $this->artisan('humiq:inbox:archive', ['--tenant' => $this->tenant->id])->assertSuccessful();
     expect(InboxArchive::query()->count())->toBe(0);
 
     $this->travel(4)->days();
     actAsTenant($this->tenant);
-    $this->artisan('peopleos:inbox:archive', ['--tenant' => $this->tenant->id])->assertSuccessful();
+    $this->artisan('humiq:inbox:archive', ['--tenant' => $this->tenant->id])->assertSuccessful();
     actAsTenant($this->tenant);
     expect(InboxArchive::query()->where('user_id', $manager->id)->pluck('item_id')->all())->toBe(['leave:'.$this->leave->id])
         ->and(InboxArchive::query()->where('user_id', $manager->id)->sole()->archived_by)->toBeNull()
         ->and(($this->center)()->pending($manager)->pluck('id'))->toContain('regularisation:'.$reg->id)->not->toContain('leave:'.$this->leave->id);
 
     app(InboxArchives::class)->restore($manager, 'leave:'.$this->leave->id, 'leave');
-    $this->artisan('peopleos:inbox:archive', ['--tenant' => $this->tenant->id])->assertSuccessful();
+    $this->artisan('humiq:inbox:archive', ['--tenant' => $this->tenant->id])->assertSuccessful();
     actAsTenant($this->tenant);
     expect(($this->center)()->pending($manager)->pluck('id'))->toContain('leave:'.$this->leave->id);
 });
@@ -239,7 +239,7 @@ it('lets the person archive what waits too long themselves in manual mode; the c
     $this->travel(2)->days();
     $manager = $this->manager->user;
 
-    $this->artisan('peopleos:inbox:archive', ['--tenant' => $this->tenant->id])->assertSuccessful();
+    $this->artisan('humiq:inbox:archive', ['--tenant' => $this->tenant->id])->assertSuccessful();
     actAsTenant($this->tenant);
     expect(InboxArchive::query()->count())->toBe(0);
 

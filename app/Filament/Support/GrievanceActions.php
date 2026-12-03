@@ -29,7 +29,7 @@ final class GrievanceActions
                 Toggle::make('is_anonymous')->label('Raise anonymously')->visible(fn (Get $get) => (bool) GrievanceCategory::query()->whereKey($get('grievance_category_id'))->value('allow_anonymous')),
                 TextInput::make('subject')->required()->maxLength(255),
                 Textarea::make('details')->required()->rows(6)->maxLength(8000)->helperText('What happened, when, where, who was involved, any witnesses.'),
-                Select::make('severity')->options(config('peopleos.grievance.severities'))->default('medium')->required(),
+                Select::make('severity')->options(config('humiq.grievance.severities'))->default('medium')->required(),
             ])
             ->action(fn (array $data) => ServiceDeskActions::run(function () use ($data) {
                 $case = app(Grievances::class)->raise(GrievanceCategory::query()->findOrFail($data['grievance_category_id']), ServiceDeskActions::me(), $data['subject'], $data['details'], $data['severity'], (bool) ($data['is_anonymous'] ?? false), auth()->user());
@@ -43,21 +43,21 @@ final class GrievanceActions
     {
         $handler = fn (Grievance $record) => auth()->user()->can('update', $record);
         $employee = fn (Grievance $record) => ! $record->is_anonymous && $record->employee_id && Employee::query()->where('user_id', auth()->id())->where('id', $record->employee_id)->exists();
-        $disk = config('peopleos.documents.disk', 'local');
+        $disk = config('humiq.documents.disk', 'local');
 
         return [
             Action::make('note')->label(fn (Grievance $record) => $employee($record) && ! $handler($record) ? 'Add information' : 'Add to case file')->icon(Heroicon::OutlinedDocumentPlus)->color('primary')
                 ->visible(fn (Grievance $record) => $record->status !== 'closed' && ($handler($record) || $employee($record)))
                 ->schema(fn (Grievance $record) => array_filter([
-                    $handler($record) ? Select::make('type')->options(config('peopleos.grievance.note_types'))->default('note')->required() : null,
+                    $handler($record) ? Select::make('type')->options(config('humiq.grievance.note_types'))->default('note')->required() : null,
                     Textarea::make('body')->required()->rows(5)->maxLength(8000),
-                    FileUpload::make('attachment')->label('Evidence')->disk($disk)->directory('grievances')->maxSize(config('peopleos.documents.max_kb')),
+                    FileUpload::make('attachment')->label('Evidence')->disk($disk)->directory('grievances')->maxSize(config('humiq.documents.max_kb')),
                     $handler($record) && ! $record->is_anonymous ? Toggle::make('visible_to_employee')->label('Visible to the employee') : null,
                 ]))
                 ->action(fn (Grievance $record, array $data) => ServiceDeskActions::run(fn () => app(Grievances::class)->addNote($record, auth()->user(), $handler($record) ? ($data['type'] ?? 'note') : 'employee', $data['body'], (bool) ($data['visible_to_employee'] ?? false), $data['attachment'] ?? null, isset($data['attachment']) ? basename($data['attachment']) : null), 'Added to the case file')),
             Action::make('status')->label('Update status')->icon(Heroicon::OutlinedArrowPath)->color('gray')
                 ->visible(fn (Grievance $record) => $record->isOpen() && $handler($record))
-                ->schema([Select::make('status')->options(collect(config('peopleos.grievance.statuses'))->only(['under_review', 'investigating', 'action_taken'])->all())->required(), Textarea::make('note')->maxLength(500)])
+                ->schema([Select::make('status')->options(collect(config('humiq.grievance.statuses'))->only(['under_review', 'investigating', 'action_taken'])->all())->required(), Textarea::make('note')->maxLength(500)])
                 ->action(fn (Grievance $record, array $data) => ServiceDeskActions::run(fn () => app(Grievances::class)->setStatus($record, $data['status'], auth()->user(), $data['note'] ?? null), 'Status updated')),
             Action::make('assign')->label('Assign')->icon(Heroicon::OutlinedUserPlus)->color('gray')
                 ->visible(fn (Grievance $record) => $record->isOpen() && (auth()->user()->can('grievance.manage') || $record->assignee_id === auth()->id()))

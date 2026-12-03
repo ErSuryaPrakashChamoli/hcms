@@ -1,5 +1,5 @@
 /*
- * PeopleOS public website behaviour (resources/views/website): the header's scrolled state, mega menus (hover with
+ * HumIQ public website behaviour (resources/views/website): the header's scrolled state, mega menus (hover with
  * intent on a mouse, click and keyboard everywhere, Escape and outside clicks close), the phone menu sheet, the
  * dismissible announcement and gentle reveals. Everything works without it: links stay links and nothing is hidden.
  */
@@ -38,8 +38,17 @@ function close(item, { focus = false } = {}) {
     if (!openItem) {
         header?.classList.remove('is-open');
         scrim?.classList.remove('is-on');
+        document.body.classList.remove('is-menu-open');
     }
     if (focus) triggerOf(item)?.focus();
+}
+
+// The open panel fits between the header and the bottom of the window and scrolls inside itself when taller; the
+// page behind it stays still (body.is-menu-open), for every menu.
+function fitPanel() {
+    if (!openItem || !header) return;
+    const room = window.innerHeight - Math.max(0, header.getBoundingClientRect().bottom) - 24;
+    header.style.setProperty('--ps-mega-room', `${Math.max(200, Math.round(room))}px`);
 }
 
 function open(item) {
@@ -50,6 +59,8 @@ function open(item) {
     openItem = item;
     header?.classList.add('is-open');
     if (!item.classList.contains('has-compact')) scrim?.classList.add('is-on');
+    document.body.classList.add('is-menu-open');
+    fitPanel();
 }
 
 items.forEach((item) => {
@@ -105,6 +116,9 @@ document.addEventListener('click', (event) => {
     if (openItem && !openItem.contains(event.target)) close(openItem);
 });
 scrim?.addEventListener('click', () => openItem && close(openItem));
+window.addEventListener('resize', fitPanel, { passive: true });
+// Below 1081px the panels give way to the phone sheet: a menu left open there would keep the page locked.
+window.matchMedia('(max-width: 1080px)').addEventListener('change', (e) => e.matches && openItem && close(openItem));
 
 /* Phone menu sheet */
 const sheet = document.querySelector('[data-ps-sheet]');
@@ -600,7 +614,7 @@ document.querySelectorAll('[data-ps-calc]').forEach((box) => {
             if (lwfEmployer) rows.push(['Employer LWF over and above CTC', inr(lwfEmployer)]);
             rows.push(gratuityInCtc ? [`Gratuity in CTC (${pct(r.gratuity)} of wages)`, inr(gratuity)] : [`Gratuity over and above CTC (${pct(r.gratuity)} of wages)`, inr(gratuity)]);
             rows.push(['Monthly CTC', inr(monthly), true]);
-            show(state ? 'Monthly take-home before income tax (a typical month)' : 'Monthly take-home before income tax, PT and LWF', inr(inHand), rows);
+            show(state ? 'Estimated regular monthly take-home, before income tax' : 'Estimated regular monthly take-home, before income tax, PT and LWF', inr(inHand), rows);
         },
         leave_encashment() {
             const divisor = Number(field('divisor')?.value || 30);

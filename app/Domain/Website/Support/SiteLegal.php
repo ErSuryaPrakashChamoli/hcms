@@ -491,7 +491,7 @@ For questions about these Terms, or to report content or conduct that breaches t
 Complaints about the Services or about personal data can be made to our Grievance Officer, whose details are below. They are handled as described under [Grievance redressal](/privacy-policy#grievances) in our Privacy Policy: we acknowledge a complaint within 24 hours and resolve it within 7 days of receiving it.
 MD, true],
             ],
-            'The terms that govern PeopleOS, the HR, payroll and people operations platform by Markedge Technologies, and the use of this website and its free tools.');
+            'The terms that govern HumIQ, the HR, payroll and people operations platform by Markedge Technologies, and the use of this website and its free tools.');
     }
 
     private static function privacyPage(): array
@@ -746,11 +746,11 @@ This website and {site} use a small number of cookies and similar browser storag
 | Session cookie | Keeps your visit or signed-in session working, and protects forms | 2 hours after your last activity | Strictly necessary |
 | XSRF-TOKEN | Protects forms against cross-site request forgery | As for the session | Strictly necessary |
 | remember_web_… | Keeps you signed in, if you tick "remember me" | Up to about 400 days, or until you sign out | Strictly necessary (your choice) |
-| peopleos_workspace | Remembers which organisation's sign-in page to show (it holds an encrypted organisation reference only) | 1 year | Preference |
+| humiq_workspace | Remembers which organisation's sign-in page to show (it holds an encrypted organisation reference only) | 1 year | Preference |
 | ps-consent (browser storage) | Remembers your cookie choice | Until you clear it | Strictly necessary |
 | ps-attribution (browser storage) | Remembers where your visit came from, such as campaign tags, so that it can be sent with the contact form | For the visit; kept longer only if you accept cookies | Analytics (consent for longer storage) |
 | ps-announce:… (browser storage) | Remembers that you dismissed an announcement | Until you clear it | Preference |
-| peopleos.device (browser storage) | Identifies the device used for web check-in, where the employer uses it | Until you clear it | Strictly necessary for that feature |
+| humiq.device (browser storage) | Identifies the device used for web check-in, where the employer uses it | Until you clear it | Strictly necessary for that feature |
 | pos-… (browser storage) | Remembers interface choices in the workspace, such as an open panel | Until you clear it, or for the visit | Preference |
 
 - **Third-party content.** Website fonts are delivered by Bunny Fonts, which receives your IP address to deliver the font files. It does not set cookies. Videos are loaded from YouTube (in its privacy-enhanced mode) or Vimeo (with "do not track"), and only when you press play.
@@ -780,6 +780,6 @@ For privacy questions, to exercise your rights or to make a complaint, write to 
 Our Grievance Officer, who also answers questions about our processing of personal data on Markedge's behalf, can be reached using the details below.
 MD, true],
             ],
-            'How Markedge Technologies collects, uses, shares and protects personal data on this website and in PeopleOS, and how to exercise your privacy rights.');
+            'How Markedge Technologies collects, uses, shares and protects personal data on this website and in HumIQ, and how to exercise your privacy rights.');
     }
 }

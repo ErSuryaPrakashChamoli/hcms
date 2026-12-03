@@ -1,4 +1,4 @@
-# PeopleOS streamline programme — independent review and acceptance (2026-11-10)
+# HumIQ streamline programme — independent review and acceptance (2026-11-10)
 
 Second, evidence-based review of the 2026-11-05 programme (`Streamline-Plan.md`, `Findings.md`, `Streamline-Report.md`),
 against the owner's review brief of 2026-11-10. The brief arrived cut off in section 8D ("Provide employee-level drill…");

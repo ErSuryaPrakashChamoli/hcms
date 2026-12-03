@@ -1,14 +1,14 @@
 {
     "openapi": "3.1.0",
     "info": {
-        "title": "PeopleOS API",
+        "title": "HumIQ API",
         "version": "v1",
-        "description": "Tenant-bound integration API of Markedge PeopleOS. Generated from the route table by `php artisan peopleos:openapi`; do not edit by hand.\n\nAuthentication: a tenant API key in `X-Api-Key` (or `Authorization: Bearer`). The key binds the tenant before any lookup. Each operation needs the scope named in `x-scope`. Records of another tenant are 404.\n\nConventions (ADR-0014): lists return `{data, meta}` with `page` / `per_page` (≤200); errors return `{message, code, request_id, errors?}`; writes honour an `Idempotency-Key` header (24 h replay); `X-Correlation-Id` / `X-Request-Id` are accepted and echoed; 120 requests per minute per verified key unless the key sets its own limit; requests with a missing, invalid or unverified key share a per-IP limit (SaaS.8). A key may be limited to IP addresses or CIDR blocks: from anywhere else it is refused with 403 `ip_not_allowed` (CA-11).\n\nAudiences: every operation here is an integration (machine-to-machine) API (`x-audience: integration`). Employee self-service, manager, HR and administrator user APIs are NOT part of this contract. People act in the PeopleOS application, where the full security chain (tenant → permission → organisation scope → relationship scope → field security) applies. A user-token API is deferred surface.\n\nSensitive data appears only behind the sensitive scopes listed in `x-data-classification: sensitive` operations and is audited."
+        "description": "Tenant-bound integration API of Markedge HumIQ. Generated from the route table by `php artisan humiq:openapi`; do not edit by hand.\n\nAuthentication: a tenant API key in `X-Api-Key` (or `Authorization: Bearer`). The key binds the tenant before any lookup. Each operation needs the scope named in `x-scope`. Records of another tenant are 404.\n\nConventions (ADR-0014): lists return `{data, meta}` with `page` / `per_page` (≤200); errors return `{message, code, request_id, errors?}`; writes honour an `Idempotency-Key` header (24 h replay); `X-Correlation-Id` / `X-Request-Id` are accepted and echoed; 120 requests per minute per verified key unless the key sets its own limit; requests with a missing, invalid or unverified key share a per-IP limit (SaaS.8). A key may be limited to IP addresses or CIDR blocks: from anywhere else it is refused with 403 `ip_not_allowed` (CA-11).\n\nAudiences: every operation here is an integration (machine-to-machine) API (`x-audience: integration`). Employee self-service, manager, HR and administrator user APIs are NOT part of this contract. People act in the HumIQ application, where the full security chain (tenant → permission → organisation scope → relationship scope → field security) applies. A user-token API is deferred surface.\n\nSensitive data appears only behind the sensitive scopes listed in `x-data-classification: sensitive` operations and is audited."
     },
     "servers": [
         {
             "url": "/",
-            "description": "This PeopleOS installation"
+            "description": "This HumIQ installation"
         }
     ],
     "security": [
@@ -1730,7 +1730,7 @@
                         "$ref": "#/components/parameters/CorrelationId"
                     },
                     {
-                        "name": "X-PeopleOS-Timestamp",
+                        "name": "X-HumIQ-Timestamp",
                         "in": "header",
                         "required": true,
                         "schema": {
@@ -1739,7 +1739,7 @@
                         "description": "Unix seconds; must be within the bound bgv integration's window (default ±300 s)."
                     },
                     {
-                        "name": "X-PeopleOS-Signature",
+                        "name": "X-HumIQ-Signature",
                         "in": "header",
                         "required": true,
                         "schema": {
@@ -1755,7 +1755,7 @@
                             "type": "string",
                             "maxLength": 191
                         },
-                        "description": "Else X-PeopleOS-Event-Id, else a digest of the signed timestamp and body. A repeat returns the stored outcome (Idempotent-Replayed: true)."
+                        "description": "Else X-HumIQ-Event-Id, else a digest of the signed timestamp and body. A repeat returns the stored outcome (Idempotent-Replayed: true)."
                     }
                 ],
                 "responses": {
@@ -4990,7 +4990,7 @@
                         "$ref": "#/components/parameters/CorrelationId"
                     },
                     {
-                        "name": "X-PeopleOS-Timestamp",
+                        "name": "X-HumIQ-Timestamp",
                         "in": "header",
                         "required": true,
                         "schema": {
@@ -4999,7 +4999,7 @@
                         "description": "Unix seconds; must be within the integration's window (default ±300 s)."
                     },
                     {
-                        "name": "X-PeopleOS-Signature",
+                        "name": "X-HumIQ-Signature",
                         "in": "header",
                         "required": true,
                         "schema": {
@@ -5193,7 +5193,7 @@
                 "tags": [
                     "integrations"
                 ],
-                "summary": "Resolve this integration's external id to the PeopleOS record",
+                "summary": "Resolve this integration's external id to the HumIQ record",
                 "x-scope": "integrations.read",
                 "x-audience": "integration",
                 "x-data-classification": "internal",
@@ -11756,10 +11756,10 @@
         }
     },
     "webhooks": {
-        "peopleosEvent": {
+        "humiqEvent": {
             "post": {
                 "summary": "Outbound webhook (signed, retried with backoff, dead-lettered after the maximum attempts)",
-                "description": "Headers: X-PeopleOS-Event, X-PeopleOS-Delivery (event id; dedupe on it), X-PeopleOS-Timestamp, X-PeopleOS-Signature (sha256=HMAC(secret, \"timestamp.body\")), X-Correlation-Id. Reject stale timestamps; expect retries. While a rotated secret is in its grace period, X-PeopleOS-Signature-Previous carries the same signature made with the previous secret; accept either.",
+                "description": "Headers: X-HumIQ-Event, X-HumIQ-Delivery (event id; dedupe on it), X-HumIQ-Timestamp, X-HumIQ-Signature (sha256=HMAC(secret, \"timestamp.body\")), X-Correlation-Id. Reject stale timestamps; expect retries. While a rotated secret is in its grace period, X-HumIQ-Signature-Previous carries the same signature made with the previous secret; accept either.",
                 "requestBody": {
                     "content": {
                         "application/json": {

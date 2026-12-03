@@ -9,7 +9,7 @@ Technologies, FynnEdge Advisory). It covers:
 
 Details live in the documents linked from each section; this page is the map.
 
-| Part | Document | Commits (branch `feature/peopleos-enterprise-configuration-imports`) |
+| Part | Document | Commits (branch `feature/humiq-enterprise-configuration-imports`) |
 | --- | --- | --- |
 | Applicability, shared configuration, overrides, cloning | [configuration-applicability.md](configuration-applicability.md), [configuration-cloning.md](configuration-cloning.md) | `dd552c0b`, R3 additions `02f6f8be` |
 | Name-based resolution | [name-resolution.md](name-resolution.md) | `b56f47d4` |
@@ -119,7 +119,7 @@ write into `storage/app`: neither its disks nor the working folders of jobs and 
 `App\Support\Storage\ScratchSpace` (I.10), the deployment checklist covers the new job and settings (I.11), OD-4 is
 verified (I.12) and large pre-flights run on the queue (I.13). What remains:
 
-- **Operational:** a queue worker must listen on `PEOPLEOS_PREFLIGHT_QUEUE`, or a large organisation's pre-flight stays
+- **Operational:** a queue worker must listen on `HUMIQ_PREFLIGHT_QUEUE`, or a large organisation's pre-flight stays
   pending (it never authorises Block while pending).
 - **By decision:** new tenants start with the OD-4 requirements on Warn; placement readiness items stay review items
   (OD-3).

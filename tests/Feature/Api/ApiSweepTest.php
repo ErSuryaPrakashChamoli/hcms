@@ -55,11 +55,11 @@ function apiRouteMethods(Route $route): array
 
 function everyApiScope(): array
 {
-    return array_keys(config('peopleos.api.scopes'));
+    return array_keys(config('humiq.api.scopes'));
 }
 
 // A sweep sends a few hundred calls from one address and key: lift the per-minute limit, keep the limiter itself.
-beforeEach(fn () => config(['peopleos.api.rate_limit_per_minute' => 100000]));
+beforeEach(fn () => config(['humiq.api.rate_limit_per_minute' => 100000]));
 
 it('refuses every API route without a key or with a malformed one', function () {
     $routes = apiRoutes();

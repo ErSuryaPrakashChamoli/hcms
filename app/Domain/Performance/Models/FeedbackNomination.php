@@ -95,11 +95,11 @@ class FeedbackNomination extends Model
 
     public function relationLabel(): string
     {
-        return (string) config("peopleos.performance.feedback_360.relations.{$this->relation}", $this->relation);
+        return (string) config("humiq.performance.feedback_360.relations.{$this->relation}", $this->relation);
     }
 
     public function statusLabel(): string
     {
-        return (string) config("peopleos.performance.feedback_360.nomination_statuses.{$this->status}", $this->status);
+        return (string) config("humiq.performance.feedback_360.nomination_statuses.{$this->status}", $this->status);
     }
 }

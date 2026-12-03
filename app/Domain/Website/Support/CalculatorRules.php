@@ -330,7 +330,7 @@ final class CalculatorRules
 
     /**
      * Every state and union territory for the calculator: its name, and its professional tax and labour welfare fund —
-     * false where the state has none, null where it has one but PeopleOS holds no rule version for it yet, else the
+     * false where the state has none, null where it has one but HumIQ holds no rule version for it yet, else the
      * parameters of the version in force today.
      *
      * @return array<string, array{name: string, pt: array<string, mixed>|false|null, lwf: array<string, mixed>|false|null}>
@@ -342,7 +342,7 @@ final class CalculatorRules
             $rules = app(ComplianceRules::class);
             $on = today();
             $out = [];
-            foreach ((array) config('peopleos.compliance.states') as $code => $name) {
+            foreach ((array) config('humiq.compliance.states') as $code => $name) {
                 $out[$code] = ['name' => (string) $name, 'pt' => self::levy($levies->pt($code, $on), fn () => $rules->resolve('PT', $on, $code), self::PT_KEYS),
                     'lwf' => self::levy($levies->lwf($code, $on), fn () => $rules->resolve('LWF', $on, $code), self::LWF_KEYS)];
             }

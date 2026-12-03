@@ -74,7 +74,7 @@ class FeedbackRequestResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('status')->options(FeedbackRequest::STATUSES),
-                SelectFilter::make('process')->label('Process')->options(collect(config('peopleos.feedback.processes'))->map(fn (array $p) => $p['label'])->all()),
+                SelectFilter::make('process')->label('Process')->options(collect(config('humiq.feedback.processes'))->map(fn (array $p) => $p['label'])->all()),
             ])
             ->defaultSort('due_on')
             ->recordActions([
@@ -123,7 +123,7 @@ class FeedbackRequestResource extends Resource
                 'single_choice' => Radio::make($name)->options($options),
                 'multiple_choice' => CheckboxList::make($name)->options($options)->columns(2),
                 'rating' => Radio::make($name)->options(array_combine(range(1, (int) ($q['scale_max'] ?? 5)), array_map('strval', range(1, (int) ($q['scale_max'] ?? 5)))))->inline(),
-                'likert' => Radio::make($name)->options(config('peopleos.engagement.likert_options'))->inline(),
+                'likert' => Radio::make($name)->options(config('humiq.engagement.likert_options'))->inline(),
                 'yes_no' => Radio::make($name)->options(['yes' => 'Yes', 'no' => 'No'])->inline(),
                 'number' => TextInput::make($name)->numeric(),
                 'date' => DatePicker::make($name)->native(false),

@@ -58,7 +58,7 @@
                                 @endfor
                                 @break
                             @case('likert')
-                                @foreach (config('peopleos.engagement.likert_options', []) as $value => $label)
+                                @foreach (config('humiq.engagement.likert_options', []) as $value => $label)
                                     <label class="option"><input type="radio" name="answers[{{ $key }}]" value="{{ $value }}" @checked((string) $prev === (string) $value)> {{ $label }}</label>
                                 @endforeach
                                 @break

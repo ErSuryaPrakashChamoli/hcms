@@ -350,7 +350,7 @@ final class HolidayLibrary
     {
         return implode(' · ', array_filter([
             $entry->libraryList?->regionLabel(),
-            config("peopleos.attendance.holiday_types.{$entry->type}", $entry->type),
+            config("humiq.attendance.holiday_types.{$entry->type}", $entry->type),
             $entry->is_half_day ? 'Half day' : null,
         ]));
     }

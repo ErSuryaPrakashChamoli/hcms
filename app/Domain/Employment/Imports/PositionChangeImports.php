@@ -13,6 +13,7 @@ use App\Domain\Employment\Requirements\PositionRequirements;
 use App\Domain\Employment\Services\ProfileChangeGuard;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Resolution\ResolutionStatus;
 use App\Domain\Organisation\Services\OrganisationCodes;
@@ -187,7 +188,7 @@ final class PositionChangeImports extends RowImports
         try {
             if ($positionChanges !== []) {
                 $position = app(AssignPositionAction::class)->handle($employee, $dimensions, $type, $from, $reason);
-                $done[] = (string) config("peopleos.people.position_change_types.{$type}", ucfirst($type)).' ('.implode(', ', $positionChanges).')'
+                $done[] = (string) config("humiq.people.position_change_types.{$type}", ucfirst($type)).' ('.implode(', ', $positionChanges).')'
                     .($position->requirementWarnings === [] ? '' : ' — warning: '.implode(' ', $position->requirementWarnings));
             }
             if ($managerChange) {
@@ -203,7 +204,7 @@ final class PositionChangeImports extends RowImports
 
     public function format(): array
     {
-        $types = array_diff_key((array) config('peopleos.people.position_change_types', []), ['hire' => true]);
+        $types = array_diff_key((array) config('humiq.people.position_change_types', []), ['hire' => true]);
         $columns = [
             ['Employee code', 'Yes', "The employee's code.", 'EMP0001'],
             ['Effective date', 'Yes', 'The day the change starts: YYYY-MM-DD, DD-MM-YYYY or DD/MM/YYYY. After the start of the employee\'s current position; one employee\'s rows in date order.', now()->startOfMonth()->toDateString()],
@@ -227,7 +228,7 @@ final class PositionChangeImports extends RowImports
                 'Each row opens a new position from its effective date with only the given values changed, as "Transfer / promote" on the Employee 360 does; the current position ends the day before. History is never edited.',
                 'A row whose values (and manager) are already the employee\'s on that date is skipped.',
                 'The effective date must be after the start of the employee\'s current position, and no later position may be on file.',
-                'Needs employee.position within your organisation scope (the manager too). Each change is audited and shown on the employee\'s timeline.',
+                ('Needs '.PermissionName::phrase('employee.position').' within your organisation scope (the manager too). Each change is audited and shown on the employee\'s timeline.'),
                 ReferenceGuide::NOTE,
             ],
         ];
@@ -278,7 +279,7 @@ final class PositionChangeImports extends RowImports
         if (! isset($r['effective_from'])) {
             $errors[] = 'Effective date is required.';
         }
-        $types = array_diff_key((array) config('peopleos.people.position_change_types', []), ['hire' => true]);
+        $types = array_diff_key((array) config('humiq.people.position_change_types', []), ['hire' => true]);
         $type = 'transfer';
         if (isset($r['change_type'])) {
             $type = self::codeIn($types, $r['change_type']) ?? '';
@@ -312,9 +313,14 @@ final class PositionChangeImports extends RowImports
                 }
                 $id = (int) $resolution->id;
             } elseif ($forCompany !== null && ! $references->appliesTo($model, $id, $forCompany)) {
-                $errors[] = "{$label} '{$r[$field]}' is not available to {$references->companyName($forCompany)}. Extend where it applies, or use one that applies to that company.";
+                // The code of another company's record: this company's own record of that name (or the review's choice) is meant.
+                $resolution = $references->resolve($model, $r[$field], $forCompany, null, null, $label);
+                if ($resolution === null || ! $resolution->ok() || (int) $resolution->id <= 0) {
+                    $errors[] = $resolution?->error() ?? "{$label} '{$r[$field]}' is not available to {$references->companyName($forCompany)}. Extend where it applies, or use one that applies to that company.";
 
-                continue;
+                    continue;
+                }
+                $id = (int) $resolution->id;
             }
             $dimensions[$column] = $id;
             if ($model === Company::class) {

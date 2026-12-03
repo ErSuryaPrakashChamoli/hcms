@@ -12,7 +12,7 @@ there are changes in the labour law, how can I modify it". Rates, ceilings, slab
 | A rate, ceiling, slab, month or amount of PF, ESI, PT, LWF, gratuity, income tax or the Labour Code wage definition | **People → Pay → Compliance rules** (`/admin/compliance-rules`) → the law on the left → the rule's row → **Manage → Law change** | A new version from the date the change takes effect. The version in force is not touched: earlier months keep it. |
 | A version's own figures were wrong from the start | same row → **Manage → Correct this version** | A corrected draft version (same date). |
 | A proposed version (prepared for review, not used by payroll) should apply now, e.g. a Labour Code version | same row → **Manage → Put in force** (with the reason) | Payroll uses it from its start date; earlier months keep the version that applied then. It still needs a second platform administrator's verification (owner, 2026-11-29; gratuity v2 and v3 were put in force this way through the pack). |
-| A state brings in PT or LWF, or PeopleOS holds no rule for it yet | **Compliance rules** or **State PT & LWF** → **Add rule for a state** | The state's first rule, its values copied from another state's rule for you to change. Switches the state on from the date. |
+| A state brings in PT or LWF, or HumIQ holds no rule for it yet | **Compliance rules** or **State PT & LWF** → **Add rule for a state** | The state's first rule, its values copied from another state's rule for you to change. Switches the state on from the date. |
 | A state starts or stops charging PT or LWF (e.g. Odisha's PT repeal) | **People → Pay → State PT & LWF** (`/admin/state-pt-lwf`) → the state's row → **Change** | Whether the state charges each levy, from a date. |
 
 Search "State PT & LWF" or "Statutory rules" in the Admin Centre finder or the command bar (Ctrl K) to jump there.
@@ -64,11 +64,11 @@ ever edited or deleted; every step is in the audit trail.
 - State switches: `compliance_state_levies` (`StateLevyChange`, append-only) recorded by `StateLevyChanges`, read by
   `StateLevies` on top of the catalogue `database/data/compliance/reports/in.php`.
 - Labour Code wages: the `CODE_WAGES` rule (core classifications basic / DA / retaining allowance, share 50%) read by
-  `App\Domain\Payroll\Support\CodeWages` for PF wages, ESI and gratuity; `peopleos.payroll.code_wages` is only the
+  `App\Domain\Payroll\Support\CodeWages` for PF wages, ESI and gratuity; `humiq.payroll.code_wages` is only the
   default before the packs are loaded.
 - Website calculator: `App\Domain\Website\Support\CalculatorRules::ctc()` reads EPF, ESI, GRATUITY and CODE_WAGES in force
   today (cached an hour; cleared when a version or a state changes).
-- The packs (`database/data/compliance/*.php`, `php artisan peopleos:compliance:sync`) still ship versions with
+- The packs (`database/data/compliance/*.php`, `php artisan humiq:compliance:sync`) still ship versions with
   releases. A pack entry must take the **next free version number**: sync refuses one that reuses a number already
   published on screen, and says which number to use.
 

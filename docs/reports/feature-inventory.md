@@ -1,6 +1,6 @@
 # Feature inventory
 
-**Product:** Markedge PeopleOS ("PeopleOS") · **Build:** `1844ce6` · **Inventoried:** 19 October 2026
+**Product:** Markedge HumIQ ("HumIQ") · **Build:** `1844ce6` · **Inventoried:** 19 October 2026
 
 **For:** the product owner and documentation maintainers. Every customer-facing module (Filament resource or page) that
 a tenant user can open, where it sits in the navigation, which system roles can open it, and the handbook chapter that

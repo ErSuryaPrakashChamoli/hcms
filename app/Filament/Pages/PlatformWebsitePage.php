@@ -401,7 +401,7 @@ class PlatformWebsitePage extends Page
             ->action(fn (array $data) => $this->guard(fn () => $this->website()->savePage(null, $this->pageData($data, []), auth()->user()), 'Page added to the draft'));
     }
 
-    /** Owner, 2026-11-29: pages PeopleOS ships with that this site lacks (new tools such as the income tax calculator). */
+    /** Owner, 2026-11-29: pages HumIQ ships with that this site lacks (new tools such as the income tax calculator). */
     public function addFromLibraryAction(): Action
     {
         return Action::make('addFromLibrary')->label('Add from library')->icon(Heroicon::OutlinedSquaresPlus)->color('gray')
@@ -409,7 +409,7 @@ class PlatformWebsitePage extends Page
             ->visible(fn () => $this->website()->libraryPages() !== [])
             ->badge(fn () => count(array_intersect(SiteDefaults::NEW_IN_LIBRARY, array_keys($this->website()->libraryPages()))) ?: null)
             ->modalHeading('Add pages from the library')->modalWidth(Width::TwoExtraLarge)
-            ->modalDescription('Pages PeopleOS ships with that this site does not have: tools added in a release since the site was set up, or default pages removed earlier. They go into the draft; Publish puts them live.')
+            ->modalDescription('Pages HumIQ ships with that this site does not have: tools added in a release since the site was set up, or default pages removed earlier. They go into the draft; Publish puts them live.')
             ->fillForm(fn () => ['slugs' => array_values(array_intersect(SiteDefaults::NEW_IN_LIBRARY, array_keys($this->website()->libraryPages()))), 'links' => true])
             ->schema(fn () => [
                 CheckboxList::make('slugs')->label('Pages')->required()->bulkToggleable()->columns(1)

@@ -121,7 +121,7 @@ it('ships a designed dark theme, reduced-motion handling and keyboard shortcuts'
     expect(Filament::getPanel('admin')->hasDarkMode())->toBeTrue()
         ->and($css)->toContain('@media (prefers-reduced-motion: reduce)')->toContain('animation-duration: 1ms !important');
 
-    $js = file_get_contents(resource_path('js/peopleos.js'));
+    $js = file_get_contents(resource_path('js/humiq.js'));
     expect($js)->toContain('prefers-reduced-motion: reduce')->toContain("e.key.toLowerCase() === 'k'")->toContain("key === 'j'")->toContain('isTyping(e)');
 });
 

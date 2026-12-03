@@ -57,7 +57,7 @@ final class PerformanceReviewTaskSource implements ExperienceTaskSource
         return $reviews->map(function (AppraisalReview $review) use ($due) {
             $appraisal = $review->appraisal;
             $cycle = $appraisal->cycle->name;
-            $type = (string) config("peopleos.performance.review_types.{$review->type}", $review->type);
+            $type = (string) config("humiq.performance.review_types.{$review->type}", $review->type);
             $title = $review->type === 'self'
                 ? "Self review for {$cycle}"
                 : $type.' review of '.($appraisal->employee?->person?->full_name ?? 'an employee')." ({$cycle})";

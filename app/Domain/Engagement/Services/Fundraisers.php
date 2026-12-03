@@ -635,7 +635,7 @@ final class Fundraisers
             return null;
         }
         $path = (string) (is_array($path) ? (array_values($path)[0] ?? '') : $path);
-        if (! str_starts_with($path, self::directory().'/') || str_contains($path, '..') || ! Storage::disk(config('peopleos.documents.disk', 'local'))->exists($path)) {
+        if (! str_starts_with($path, self::directory().'/') || str_contains($path, '..') || ! Storage::disk(config('humiq.documents.disk', 'local'))->exists($path)) {
             throw new EngagementRuleViolation('Attach the document again: it could not be found.');
         }
 

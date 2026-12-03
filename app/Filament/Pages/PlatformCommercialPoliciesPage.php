@@ -77,7 +77,7 @@ class PlatformCommercialPoliciesPage extends Page
                 $resolved = $scope === '' && $key->scoped() ? ['value' => null, 'source' => 'not_configured', 'version' => null] : $configuration->resolve($key, $scope);
                 $rows[] = ['key' => $key, 'scope' => $scope, 'value' => $resolved['value'] === null ? 'NOT CONFIGURED' : $key->describe($resolved['value']),
                     'source' => match ($resolved['source']) {
-                        'approved' => 'approved version v'.$resolved['version']->version, 'shipped_default' => 'shipped default (config/peopleos.php)', default => 'not configured',
+                        'approved' => 'approved version v'.$resolved['version']->version, 'shipped_default' => 'shipped default (config/humiq.php)', default => 'not configured',
                     },
                     'versions' => $scope === '' && $key->scoped() ? [] : $configuration->history($key, $scope)
                         ->map(fn (ConfigurationVersion $v) => ['version' => $v, 'state' => $configuration->state($v)])->all()];

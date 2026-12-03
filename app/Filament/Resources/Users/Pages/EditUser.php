@@ -10,6 +10,7 @@ use App\Domain\Identity\Services\RoleGrants;
 use App\Domain\Identity\Services\SessionSecurity;
 use App\Domain\Identity\Services\TemporaryPasswords;
 use App\Domain\Identity\Services\UserInvitations;
+use App\Domain\Platform\Support\DemoOrganisation;
 use App\Filament\Resources\Users\Concerns\SavesAccessScope;
 use App\Filament\Resources\Users\UserResource;
 use App\Filament\Support\GovernedEdit;
@@ -18,6 +19,7 @@ use App\Filament\Support\SignInActions;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
+use Filament\Support\Enums\Width;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use RuntimeException;
@@ -93,7 +95,7 @@ class EditUser extends PeopleEditRecord
                 Action::make('sendPasswordReset')
                     ->label('Send password reset link')
                     ->icon('heroicon-o-key')
-                    ->visible(fn (User $record) => $record->status === UserStatus::Active)
+                    ->visible(fn (User $record) => $record->status === UserStatus::Active && ! DemoOrganisation::isSharedAccount($record))
                     ->authorize($can('update'))
                     ->requiresConfirmation()
                     ->modalDescription('The person receives a link to choose a new password. You never see it.')
@@ -116,8 +118,8 @@ class EditUser extends PeopleEditRecord
                     ->requiresConfirmation()
                     ->schema([$reason()])
                     ->action(fn (User $record, array $data) => $this->attempt(fn () => app(SessionSecurity::class)->revokeUser($record, $data['reason'], auth()->user()), 'Signed out on every device.')),
-            ])->label('Account')->icon('heroicon-o-shield-check')->button(),
-            DeleteAction::make(),
+            ])->label('Account')->icon('heroicon-o-shield-check')->button()->dropdownWidth(Width::ExtraSmall),
+            DeleteAction::make()->hidden(fn (User $record) => DemoOrganisation::isSharedAccount($record)),
         ];
     }
 

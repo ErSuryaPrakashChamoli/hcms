@@ -140,7 +140,7 @@ class InitiativeResource extends Resource
                 TextEntry::make('goal.title')->label('Linked goal')->placeholder('Not mapped'),
                 TextEntry::make('start_date')->date()->placeholder('—'),
                 TextEntry::make('due_date')->label('Due date')->date()->placeholder('—'),
-                TextEntry::make('status')->badge()->formatStateUsing(fn (string $state) => config("peopleos.performance.initiative_statuses.{$state}", $state)),
+                TextEntry::make('status')->badge()->formatStateUsing(fn (string $state) => config("humiq.performance.initiative_statuses.{$state}", $state)),
                 TextEntry::make('progress')->label('Completion')->suffix('%'),
                 TextEntry::make('completed_at')->label('Completed on')->date()->placeholder('—'),
                 TextEntry::make('description')->columnSpanFull()->placeholder('—'),
@@ -164,7 +164,7 @@ class InitiativeResource extends Resource
 
         return new HtmlString($rows->map(function (InitiativeFeedback $f) {
             $who = e($f->reviewer?->person?->full_name ?? 'A colleague');
-            $status = e(config("peopleos.performance.initiative_feedback_statuses.{$f->status}", $f->status));
+            $status = e(config("humiq.performance.initiative_feedback_statuses.{$f->status}", $f->status));
             $when = $f->responded_at?->toDateString() ?? $f->requested_at?->toDateString();
             $text = $f->status === 'given' ? '<div class="text-sm" style="white-space: pre-line">'.e((string) $f->feedback).'</div>' : '';
 
@@ -189,13 +189,13 @@ class InitiativeResource extends Resource
                     ->color(fn (string $state) => match ($state) {
                         'in_progress' => 'warning', 'completed' => 'success', 'cancelled' => 'gray', default => 'info'
                     })
-                    ->formatStateUsing(fn (string $state) => config("peopleos.performance.initiative_statuses.{$state}", $state)),
+                    ->formatStateUsing(fn (string $state) => config("humiq.performance.initiative_statuses.{$state}", $state)),
                 TextColumn::make('owner.person.full_name')->label('Assigned by')->placeholder('Self')->toggleable(),
                 TextColumn::make('feedback_given_count')->label('Feedback')->toggleable(),
             ])
             ->defaultSort('id', 'desc')
             ->filters([
-                SelectFilter::make('status')->options(config('peopleos.performance.initiative_statuses')),
+                SelectFilter::make('status')->options(config('humiq.performance.initiative_statuses')),
                 SelectFilter::make('initiative_type_id')->label('Initiative type')->options(fn () => PerformanceLookup::query()->ofKind('initiative_type')->orderBy('sort_order')->pluck('name', 'id')->all()),
             ])
             ->emptyStateHeading('No initiatives yet')

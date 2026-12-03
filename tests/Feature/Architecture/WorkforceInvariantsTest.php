@@ -89,8 +89,8 @@ it('keeps a position distinct from an employee', function () {
         // The one link is the employee's own assignment row.
         ->and(Schema::hasColumn('employee_positions', 'position_id'))->toBeTrue()
         // Occupancy is never a typed lifecycle status.
-        ->and(array_keys(config('peopleos.workforce.position_statuses')))->not->toContain('occupied')
-        ->and(collect(config('peopleos.workforce.position_transitions'))->flatten()->all())->not->toContain('occupied');
+        ->and(array_keys(config('humiq.workforce.position_statuses')))->not->toContain('occupied')
+        ->and(collect(config('humiq.workforce.position_transitions'))->flatten()->all())->not->toContain('occupied');
 });
 
 it('keeps scenarios and plans away from live workforce data except the explicit propose-position action', function () {
@@ -130,6 +130,6 @@ it('keeps costs out of the API without the costs scope and out of webhooks', fun
     $workforce = workforceSource(app_path('Http/Controllers/Api/V1/WorkforceController.php'));
     $gated = collect(explode("\n", $workforce))->filter(fn ($line) => str_contains($line, '$costs ?'))->implode("\n");
     expect(preg_match_all('~planned_cost~', $workforce))->toBe(preg_match_all('~planned_cost~', $gated))->and($gated)->not->toBe('')
-        ->and(collect(config('peopleos.enterprise.webhook_events'))->filter(fn ($e) => str_starts_with($e, 'workforce.'))->every(fn ($e) => str_starts_with($e, 'workforce.position.')))->toBeTrue()
-        ->and(config('peopleos.enterprise.webhook_events'))->not->toContain('workforce.position.occupied', 'workforce.budget.approved', 'workforce.plan.published');
+        ->and(collect(config('humiq.enterprise.webhook_events'))->filter(fn ($e) => str_starts_with($e, 'workforce.'))->every(fn ($e) => str_starts_with($e, 'workforce.position.')))->toBeTrue()
+        ->and(config('humiq.enterprise.webhook_events'))->not->toContain('workforce.position.occupied', 'workforce.budget.approved', 'workforce.plan.published');
 });

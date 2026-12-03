@@ -123,7 +123,7 @@ final class Campaigns
 
             return ['prepared_by' => $actor->id, 'submitted_at' => now(), 'decision_note' => null];
         }, AuditAction::Submitted, 'campaign.review_requested', function (EngagementCampaign $submitted) use ($actor) {
-            $key = config('peopleos.engagement.approval_workflows.campaign');
+            $key = config('humiq.engagement.approval_workflows.campaign');
             $workflow = $key ? Workflow::query()->where('key', $key)->where('status', 'active')->first() : null;
             if ($workflow && $workflow->published()->exists()) {
                 $instance = $this->workflows->start($workflow, $submitted, ['campaign' => ['code' => $submitted->code]], $actor);

@@ -10,6 +10,7 @@ use App\Domain\Analytics\Services\Dashboards;
 use App\Domain\Analytics\Services\DashboardViews;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Services\AccessScopeGroups;
+use App\Domain\Identity\Support\PermissionName;
 use App\Filament\Pages\DashboardViewer;
 use App\Filament\RelationManagers\AuditHistoryRelationManager;
 use App\Filament\Resources\Dashboards\Pages\CreateDashboard;
@@ -66,7 +67,7 @@ class DashboardResource extends Resource
             Section::make('Dashboard')->columns(3)->schema([
                 TextInput::make('name')->required()->maxLength(255),
                 TextInput::make('slug')->maxLength(64)->helperText('Leave empty to derive from the name'),
-                Select::make('role_ids')->label('Visible to roles')->multiple()->placeholder('Everyone with analytics.view')->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all()),
+                Select::make('role_ids')->label('Visible to roles')->multiple()->placeholder(('Everyone with '.PermissionName::phrase('analytics.view')))->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all()),
                 Toggle::make('is_default')->label('Default dashboard'),
                 TextInput::make('sort_order')->numeric()->default(0),
                 Select::make('status')->options(Dashboard::STATUSES)->default('active')->required(),
@@ -98,13 +99,13 @@ class DashboardResource extends Resource
             ]),
             Section::make('Widgets')->schema([
                 Repeater::make('widgets')->hiddenLabel()->columns(4)->reorderable()->default([])->schema([
-                    Select::make('type')->options(config('peopleos.analytics.widget_types'))->default('kpi')->required()->live(),
+                    Select::make('type')->options(config('humiq.analytics.widget_types'))->default('kpi')->required()->live(),
                     TextInput::make('title')->required()->maxLength(64),
-                    Select::make('metric')->options(config('peopleos.analytics.metrics'))->visible(fn (Get $get) => in_array($get('type'), ['kpi', 'trend'], true))->required(fn (Get $get) => in_array($get('type'), ['kpi', 'trend'], true))
-                        ->options(fn (Get $get) => $get('type') === 'trend' ? ['headcount' => 'Headcount', 'joiners' => 'Joiners', 'exits' => 'Exits', 'people_cost' => 'People cost', 'absenteeism' => 'Absenteeism %'] : config('peopleos.analytics.metrics')),
+                    Select::make('metric')->options(config('humiq.analytics.metrics'))->visible(fn (Get $get) => in_array($get('type'), ['kpi', 'trend'], true))->required(fn (Get $get) => in_array($get('type'), ['kpi', 'trend'], true))
+                        ->options(fn (Get $get) => $get('type') === 'trend' ? ['headcount' => 'Headcount', 'joiners' => 'Joiners', 'exits' => 'Exits', 'people_cost' => 'People cost', 'absenteeism' => 'Absenteeism %'] : config('humiq.analytics.metrics')),
                     Select::make('report_id')->label('Report')->options(fn () => Report::query()->where('is_shared', true)->orderBy('name')->pluck('name', 'id')->all())->visible(fn (Get $get) => in_array($get('type'), ['chart', 'table', 'leaderboard'], true))->required(fn (Get $get) => in_array($get('type'), ['chart', 'table', 'leaderboard'], true)),
-                    Select::make('survey_kind')->label('Surveys')->options(config('peopleos.analytics.survey_widget_kinds'))->default('survey')->visible(fn (Get $get) => $get('type') === 'survey'),
-                    Select::make('size')->options(config('peopleos.analytics.widget_sizes'))->default('1')->required(),
+                    Select::make('survey_kind')->label('Surveys')->options(config('humiq.analytics.survey_widget_kinds'))->default('survey')->visible(fn (Get $get) => $get('type') === 'survey'),
+                    Select::make('size')->options(config('humiq.analytics.widget_sizes'))->default('1')->required(),
                     TextInput::make('limit')->numeric()->minValue(1)->placeholder('5')->visible(fn (Get $get) => in_array($get('type'), ['leaderboard', 'table'], true)),
                     Toggle::make('suppress')->label('Hide groups below the privacy threshold')->visible(fn (Get $get) => in_array($get('type'), ['chart', 'table'], true)),
                 ]),

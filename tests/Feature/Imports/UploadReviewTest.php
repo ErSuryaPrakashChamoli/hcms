@@ -20,7 +20,7 @@ use Livewire\Livewire;
 require_once __DIR__.'/../Leave/LeaveTestHelpers.php';
 
 /*
-| After an upload (owner request 2026-11-26): every column of the file with the field it is read as — a heading PeopleOS
+| After an upload (owner request 2026-11-26): every column of the file with the field it is read as — a heading HumIQ
 | does not recognise is flagged so the person chooses its field or leaves it out — and every name the file gives that is
 | not available, with a choice of an existing record, adding it as new, or setting it up on its own screen.
 */
@@ -28,7 +28,7 @@ require_once __DIR__.'/../Leave/LeaveTestHelpers.php';
 beforeEach(function () {
     $this->travelTo('2026-11-26 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['*']);
@@ -107,10 +107,9 @@ it('adds a value that is not available as a new record of a simple list, with th
     $report = $session->report();
     $key = fn (string $master) => collect($report->entries(ResolutionStatus::Unmatched))->firstWhere('master', $master)['key'];
     $review = Livewire::test(ReferenceReview::class, ['report' => $report->toArray(), 'scope' => 'employee_imports:7'])
-        ->assertSee('Add Customer delight as new')->assertSee('Add Sustainability as new');
+        ->assertSee('Customer delight')->assertSee('Sustainability')->assertSee('Add all 2 not found as new');
 
-    $review->call('createMissing', $key('kra'))->assertDispatched('references-resolved');
-    $review->call('createMissing', $key('perspective'));
+    $review->call('decideAll', '*', 'new')->call('apply')->assertDispatched('references-resolved', applied: true);
 
     expect(Kra::query()->where('name', 'Customer delight')->value('code'))->toBe('CUSTOMER_DELIGHT')
         ->and(PerformanceLookup::query()->where('name', 'Sustainability')->value('kind'))->toBe('perspective');
@@ -121,8 +120,8 @@ it('links a list that carries rules to its own screen instead of adding it from 
     $session->resolve('leave_type', 'Zebra time', sheet: null, row: 2, column: 'Leave type');
 
     Livewire::test(ReferenceReview::class, ['report' => $session->report()->toArray(), 'scope' => 'employee_imports:8'])
-        ->assertSee('Not available')->assertSee('Choose an existing leave type')
-        ->assertSee('Set up a new leave type')->assertDontSee('Add Zebra time as new')
+        ->assertSee('Not available')->assertSee('Set up a new leave type')->assertDontSee('Add as new')
+        ->call('pick', collect($session->report()->entries())->first()['key'])->assertSee('Choose an existing leave type')
         ->assertSee('Check the file again')
         ->call('checkAgain')->assertDispatched('references-resolved', scope: 'employee_imports:8');
 });
@@ -131,7 +130,8 @@ it('does not offer to add a person, and says where people come from', function (
     $session = app(MasterResolver::class)->session($this->hr, 'employee_imports:9');
     $session->resolve('employee', 'EMP404', sheet: null, row: 2, column: 'Manager');
 
+    $key = collect($session->report()->entries())->first()['key'];
     Livewire::test(ReferenceReview::class, ['report' => $session->report()->toArray(), 'scope' => 'employee_imports:9'])
-        ->assertSee('Not available')->assertSee('People are added by the employee upload')
-        ->assertDontSee('Add EMP404 as new')->assertDontSee('Set up a new employee');
+        ->assertSee('Not available')->assertSee('People are added by the employee upload')->assertDontSee('Add as new')->assertDontSee('Set up a new employee')
+        ->call('decide', $key, ReferenceReview::NEW)->assertSet('decision', []);
 });

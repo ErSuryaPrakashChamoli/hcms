@@ -10,6 +10,7 @@ use App\Domain\Career\Services\CareerMovements;
 use App\Domain\Career\Services\CareerProfiles;
 use App\Domain\Career\Services\RoleGaps;
 use App\Domain\Employment\Models\ReportingRelationship;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Learning\Services\Learning;
 use App\Domain\Organisation\Models\Designation;
 use App\Domain\People\Models\Skill;
@@ -47,7 +48,7 @@ it('publishes immutable career path versions on configurable tracks', function (
     $path->steps()->create(['designation_id' => $caller->id, 'sort_order' => 10]);
     $path->steps()->create(['designation_id' => $this->lead->id, 'sort_order' => 20, 'typical_years' => 2]);
 
-    expect(fn () => $this->architecture->publishPath($path, null, $this->employee->user))->toThrow(RuntimeException::class, 'career.manage');
+    expect(fn () => $this->architecture->publishPath($path, null, $this->employee->user))->toThrow(RuntimeException::class, PermissionName::of('career.manage'));
     $v1 = $this->architecture->publishPath($path, '2026-10-01', $this->admin);
     expect($v1->version)->toBe(1)->and(array_column($v1->steps, 'designation'))->toBe(['Caller', 'Team Leader'])
         ->and($v1->scope['career_track_id'])->toBe($track->id)

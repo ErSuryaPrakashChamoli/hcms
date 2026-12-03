@@ -1,6 +1,6 @@
 @props(['id' => null, 'name', 'sub' => null, 'size' => 'xs', 'avatar' => true])
 {{--
-    PeoplePerson: how a person is shown anywhere in PeopleOS. Hover or keyboard focus shows the peek
+    PeoplePerson: how a person is shown anywhere in HumIQ. Hover or keyboard focus shows the peek
     (directory fields); click or Enter opens the person drawer; the drawer and peek link to the Employee 360.
     Without an id (someone the viewer may not open) it is plain text.
 --}}

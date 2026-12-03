@@ -98,7 +98,7 @@ class ManageTaxDeclarations extends PeopleManageRecords
                 ]),
                 Step::make('Proof')->description('Files and the amount they show')->schema([
                     FileUpload::make('files')->label('Proof (image or PDF)')->multiple()->required()->disk(EmployeeImports::disk())->directory('investment-proofs')->visibility('private')
-                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('peopleos.documents.max_kb', 10240)),
+                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('humiq.documents.max_kb', 10240)),
                     TextInput::make('amount')->label('Amount the proof shows')->prefix('₹')->numeric()->minValue(1)->required(),
                 ]),
                 Step::make('Review')->description('Who verifies it')->schema([

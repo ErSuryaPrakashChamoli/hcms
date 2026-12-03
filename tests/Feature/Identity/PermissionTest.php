@@ -74,7 +74,7 @@ it('scopes company-specific role grants', function () {
 it('provisions the blueprint system roles for every tenant', function () {
     $slugs = Role::query()->where('is_system', true)->pluck('slug')->all();
 
-    expect($slugs)->toEqualCanonicalizing(array_keys(config('peopleos.roles')));
+    expect($slugs)->toEqualCanonicalizing(array_keys(config('humiq.roles')));
 
     $superAdmin = Role::query()->where('slug', 'tenant-super-admin')->first();
     expect($superAdmin->permissions()->count())->toBe(count(app(PermissionRegistry::class)->catalogue()));

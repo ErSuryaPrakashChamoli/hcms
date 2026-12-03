@@ -57,6 +57,6 @@
                 </div>
             @endif
         @endif
-        <p class="pos-home-foot"><x-filament::icon icon="heroicon-m-shield-check" class="size-4" aria-hidden="true" /> Counts from PeopleOS records you are allowed to see. Nothing here is estimated or predicted.</p>
+        <p class="pos-home-foot"><x-filament::icon icon="heroicon-m-shield-check" class="size-4" aria-hidden="true" /> Counts from HumIQ records you are allowed to see. Nothing here is estimated or predicted.</p>
     </div>
 </x-pos.section>

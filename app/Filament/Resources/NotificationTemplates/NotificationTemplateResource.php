@@ -6,9 +6,8 @@ use App\Domain\Notifications\Models\NotificationTemplate;
 use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Filament\Resources\NotificationTemplates\Pages\ManageNotificationTemplates;
 use App\Filament\Support\AuditReasonField;
+use App\Filament\Support\NotificationSetupActions;
 use BackedEnum;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -57,12 +56,8 @@ class NotificationTemplateResource extends Resource
             ])
             ->defaultSort('name')
             ->recordActions([
-                EditAction::make()->modalWidth('3xl')->using(function (NotificationTemplate $record, array $data) {
-                    $record->withAuditReason(AuditReasonField::extract($data))->update($data);
-
-                    return $record;
-                }),
-                DeleteAction::make(),
+                NotificationSetupActions::edit()->modalWidth('3xl'),
+                NotificationSetupActions::delete(),
             ]);
     }
 

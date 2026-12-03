@@ -4,7 +4,7 @@ namespace App\Domain\Integration\Support;
 
 /**
  * Phase 14: strips secrets and highly sensitive personal / financial fields from any payload that
- * leaves PeopleOS (outbound webhooks) or is stored as integration metadata, recursively, by key
+ * leaves HumIQ (outbound webhooks) or is stored as integration metadata, recursively, by key
  * name. A key-name guard, not the primary control: payloads are built from allow-listed references
  * in the first place (WebhookEventBridge).
  */

@@ -22,7 +22,7 @@ use RuntimeException;
  * pay month, arrear month and pay item per row, recorded as payroll adjustments of type arrear — the same record the
  * Adjustments screen creates, under its model guards: never in a closed payroll month, never where the employee's pay
  * for the month is finalised, and pending until someone other than the uploader approves it when the organisation
- * requires approval of adjustments. The arrear month is kept as the adjustment's reference period when PeopleOS has it.
+ * requires approval of adjustments. The arrear month is kept as the adjustment's reference period when HumIQ has it.
  * A pay item's own tax, PF and ESI treatment applies (an ad hoc arrear is taxable unless the row says no, and is not PF
  * wages). Rows only add arrears; the same arrear already recorded is skipped.
  */

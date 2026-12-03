@@ -124,11 +124,11 @@ it('greets the employee, reminds their team and gives HR the day’s list, once 
     bornOn($this->ravi, '1990-11-14', shared: false);
 
     atTenantTime('2026-11-14 05:30');
-    $this->artisan('peopleos:birthdays:send')->assertSuccessful();
+    $this->artisan('humiq:birthdays:send')->assertSuccessful();
     expect(NotificationDelivery::query()->where('event', 'like', 'celebration.%')->count())->toBe(0);
 
     atTenantTime('2026-11-14 06:10');
-    $this->artisan('peopleos:birthdays:send')->assertSuccessful();
+    $this->artisan('humiq:birthdays:send')->assertSuccessful();
 
     $to = fn (string $event, Employee|int $who) => NotificationDelivery::query()->where('event', $event)->where('user_id', $who instanceof Employee ? $who->user_id : $who);
     expect($to('celebration.birthday.greeting', $this->asha)->where('channel', 'in_app')->value('subject'))->toBe('Happy birthday, '.$this->asha->person->first_name.'!')
@@ -145,7 +145,7 @@ it('greets the employee, reminds their team and gives HR the day’s list, once 
 
     $before = NotificationDelivery::query()->count();
     atTenantTime('2026-11-14 09:00');
-    $this->artisan('peopleos:birthdays:send')->assertSuccessful();
+    $this->artisan('humiq:birthdays:send')->assertSuccessful();
     expect(NotificationDelivery::query()->count())->toBe($before);
 });
 
@@ -155,7 +155,7 @@ it('fires employee.birthday for the tenant’s own notification rules', function
     NotificationRule::create(['name' => 'Birthday', 'event' => 'employee.birthday', 'audience' => [['type' => 'user', 'user_id' => $this->hr->id]], 'channels' => ['in_app'], 'notification_template_id' => $template->id]);
 
     atTenantTime('2026-11-14 07:00');
-    $this->artisan('peopleos:birthdays:send')->assertSuccessful();
+    $this->artisan('humiq:birthdays:send')->assertSuccessful();
 
     expect(NotificationDelivery::query()->where('event', 'employee.birthday')->where('user_id', $this->hr->id)->value('subject'))->toBe('Cake for '.$this->asha->person->display_name);
 });
@@ -168,11 +168,11 @@ it('sends HR the month’s list on the 1st, or the configured days before', func
 
     // Mid-month: nothing (the list for November went out on the 1st; a new deployment does not send a stale one).
     atTenantTime('2026-11-20 07:00');
-    $this->artisan('peopleos:birthdays:send')->assertSuccessful();
+    $this->artisan('humiq:birthdays:send')->assertSuccessful();
     expect($list()->count())->toBe(0);
 
     atTenantTime('2026-12-01 07:00');
-    $this->artisan('peopleos:birthdays:send')->assertSuccessful();
+    $this->artisan('humiq:birthdays:send')->assertSuccessful();
     expect($list()->value('subject'))->toBe('Birthdays in December 2026: 2 people')
         ->and($list()->value('body'))->toContain('Thu 3 Dec — '.$this->asha->person->display_name)->toContain('Fri 25 Dec — '.$this->ravi->person->display_name)
         ->and($list()->value('body'))->not->toContain($this->other->person->display_name)
@@ -186,9 +186,9 @@ it('sends HR the month’s list on the 1st, or the configured days before', func
     app(SettingsRepository::class)->set('celebration.birthdays.digest_lead_days', 5);
     bornOn($this->asha, '1994-01-09');
     atTenantTime('2026-12-27 07:00');
-    $this->artisan('peopleos:birthdays:send')->assertSuccessful();
+    $this->artisan('humiq:birthdays:send')->assertSuccessful();
     atTenantTime('2026-12-28 07:00');
-    $this->artisan('peopleos:birthdays:send')->assertSuccessful();
+    $this->artisan('humiq:birthdays:send')->assertSuccessful();
     expect($list()->where('subject', 'like', 'Birthdays in January 2027%')->count())->toBe(1);
 });
 

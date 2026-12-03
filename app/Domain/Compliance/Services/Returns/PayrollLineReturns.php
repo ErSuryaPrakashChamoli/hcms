@@ -187,7 +187,7 @@ abstract class PayrollLineReturns implements StatutoryReturnGenerator
         $enforced = ComplianceRules::enforced();
 
         if ($run->statutory_registration_id === null) {
-            $label = config('peopleos.compliance.registration_types.'.$this->registrationType().'.label');
+            $label = config('humiq.compliance.registration_types.'.$this->registrationType().'.label');
             $add('missing_registration', 'blocking', "{$establishment->name} has no {$label} effective in {$return->period_key}.");
         }
         if ($return->period_start->copy()->startOfMonth()->gt(now())) {

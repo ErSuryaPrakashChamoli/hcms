@@ -28,8 +28,8 @@ if ($tenant->subscription->plan === 'enterprise') … // never: HCM never sees p
 
 | Today (verified) | What it is | Target role |
 |---|---|---|
-| Permissions (`config/peopleos.php` catalogue, roles, `User::hasPermission`, `Gate::before`, `PermissionPolicy`) | **Who** inside a tenant may do what | Unchanged. Entitlements sit **under** permissions: a missing entitlement removes the permission's effect (§6.1) |
-| Feature flags: 8 keys in `peopleos.features`; `tenant_features` rows; `FeatureFlags` (per-tenant cache, request memo); toggled by `features.update` holders | Tenant-toggleable switches. Two (`organisation.designer`, `security.mfa`) are never read (Threat Model W13). Not commercial: they "exist but are not commercial entitlements" (UX.19 report §31) | Become the **operational layer**: a tenant may switch **off** an entitled capability, never **on** an unentitled one. A new platform-level kill switch can force a capability off for a tenant (incident response); today the platform cannot lock a flag |
+| Permissions (`config/humiq.php` catalogue, roles, `User::hasPermission`, `Gate::before`, `PermissionPolicy`) | **Who** inside a tenant may do what | Unchanged. Entitlements sit **under** permissions: a missing entitlement removes the permission's effect (§6.1) |
+| Feature flags: 8 keys in `humiq.features`; `tenant_features` rows; `FeatureFlags` (per-tenant cache, request memo); toggled by `features.update` holders | Tenant-toggleable switches. Two (`organisation.designer`, `security.mfa`) are never read (Threat Model W13). Not commercial: they "exist but are not commercial entitlements" (UX.19 report §31) | Become the **operational layer**: a tenant may switch **off** an entitled capability, never **on** an unentitled one. A new platform-level kill switch can force a capability off for a tenant (incident response); today the platform cannot lock a flag |
 | `tenants.status` (`trial` / `active` / `suspended`); `allowsAccess()` = not suspended; checked by `canAccessPanel`, API keys, `BindTenantContext`, `TenantRunner` | A coarse on/off for the whole tenant | Replaced as input by the derived **access mode** (State Machines §5) |
 | `tenants.tier`, `region`, `trial_ends_at` | Stored metadata, never read for behaviour (and dropped on create, Threat Model W14) | Superseded by subscription and residency models; read-only, then deprecated (Gap Analysis §20) |
 | Rate limits: API 120/min per key (config key undefined, fallback used); AI 20/min per user in `AiGateway`; an unused `ai` limiter | Abuse protection | Stays as abuse protection. Plan quotas are a separate concept (§8), enforced by the entitlement gate, not the throttle |
@@ -37,12 +37,12 @@ if ($tenant->subscription->plan === 'enterprise') … // never: HCM never sees p
 
 ## 3. The capability catalogue (code-owned, like permissions)
 
-Capabilities are declared in `config/peopleos.php` under a new `capabilities` key, beside `permissions`. They are validated by tests, and plans reference them by key. The catalogue is code, not a table, for three reasons:
+Capabilities are declared in `config/humiq.php` under a new `capabilities` key, beside `permissions`. They are validated by tests, and plans reference them by key. The catalogue is code, not a table, for three reasons:
 - capabilities are what the code can enforce;
 - a capability nobody enforces must not be sellable;
 - the existing permission catalogue made the same choice.
 
-**Modules.** A module is a group of permission groups, API scopes, navigation, jobs and schedules. The groups below are the permission groups that exist today (`config/peopleos.php:140-497`).
+**Modules.** A module is a group of permission groups, API scopes, navigation, jobs and schedules. The groups below are the permission groups that exist today (`config/humiq.php:140-497`).
 
 | Capability | Permission groups it governs | API scopes | Always on? |
 |---|---|---|---|
@@ -246,7 +246,7 @@ UX.18 measured every role surface at 10,585 employees, and UX.19 proved it did n
 
 ### 8.1 What counts
 
-| Term | Definition in PeopleOS | Counts toward |
+| Term | Definition in HumIQ | Counts toward |
 |---|---|---|
 | **User** | A login (`users` row with this `tenant_id`) | `users.active` if status active, excluding alumni-only users (exit → alumni activates a user with the `alumni` role, `Exits.php:289-295`). Platform administrators (`tenant_id` null) never count. API keys never count |
 | **Seat** | A commercial unit of access. **Recommendation:** do not sell generic seats; sell **active employees** and, where needed, **admin seats** | `users.admin` if the plan limits admins |

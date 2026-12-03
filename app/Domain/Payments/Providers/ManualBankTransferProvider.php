@@ -15,7 +15,7 @@ use App\Domain\Payments\Support\VerifiedProviderEvent;
 use App\Support\Money\Currency;
 
 /**
- * SaaS.7: bank transfers (NEFT, RTGS, SWIFT, SEPA …) received outside PeopleOS and recorded by an operator with the
+ * SaaS.7: bank transfers (NEFT, RTGS, SWIFT, SEPA …) received outside HumIQ and recorded by an operator with the
  * bank reference: controlled operator reconciliation. Nothing is started, fetched or received by webhook.
  */
 final class ManualBankTransferProvider implements PaymentProvider
@@ -52,7 +52,7 @@ final class ManualBankTransferProvider implements PaymentProvider
 
     public function start(PaymentStart $start): ProviderCheckout
     {
-        throw new PaymentProviderException('Bank transfers are not started by PeopleOS: record the transfer once it is received.');
+        throw new PaymentProviderException('Bank transfers are not started by HumIQ: record the transfer once it is received.');
     }
 
     public function fetch(string $providerReference): ?ProviderPaymentUpdate
@@ -77,7 +77,7 @@ final class ManualBankTransferProvider implements PaymentProvider
 
     public function refund(RefundStart $refund): ProviderRefund
     {
-        throw new PaymentProviderException('A bank transfer is refunded by a transfer made outside PeopleOS: record it when it is sent.');
+        throw new PaymentProviderException('A bank transfer is refunded by a transfer made outside HumIQ: record it when it is sent.');
     }
 
     public function fetchRefund(string $paymentReference, ?string $transactionReference, string $providerRefundReference): ?ProviderRefund

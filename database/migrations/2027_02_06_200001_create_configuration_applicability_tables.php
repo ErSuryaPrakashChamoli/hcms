@@ -24,7 +24,7 @@ return new class extends Migration
         Schema::create('configuration_applicability', function (Blueprint $table) {
             $table->id();
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
-            $table->string('configuration_type', 64)->comment('config(peopleos.configuration_types) key');
+            $table->string('configuration_type', 64)->comment('config(humiq.configuration_types) key');
             $table->unsignedBigInteger('configuration_id');
             $table->string('mode', 16)->comment('all | selected | single');
             $table->boolean('include_future')->default(false)->comment('companies created later join automatically');

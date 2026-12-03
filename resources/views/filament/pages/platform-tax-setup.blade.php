@@ -1,9 +1,9 @@
 <x-filament-panels::page>
     <x-filament::section>
-        <p class="text-sm text-gray-600 dark:text-gray-300 max-w-4xl">Technical support is not legal compliance. A jurisdiction is at most <strong>configured</strong> here (determination built and a verified rule in force); "supported" needs a tax and legal approval outside PeopleOS. An invoice is refused whenever its tax cannot be determined safely, with the reason (TAX_CONFIGURATION_MISSING, TAX_RULE_UNVERIFIED, PLACE_OF_SUPPLY_UNRESOLVED, CUSTOMER_TAX_STATUS_UNRESOLVED, REGISTRATION_REQUIRED, EXPORT_CONDITIONS_NOT_SATISFIED, TAX_CLASSIFICATION_PENDING): no default tax, and never 0 % for missing configuration. Statutory values are versioned data with their sources: a change of law is a new rule version, verified by a second operator, from its effective date; issued invoices keep the rule they were issued under.</p>
+        <p class="text-sm text-gray-600 dark:text-gray-300 max-w-4xl">Technical support is not legal compliance. A jurisdiction is at most <strong>configured</strong> here (determination built and a verified rule in force); "supported" needs a tax and legal approval outside HumIQ. An invoice is refused whenever its tax cannot be determined safely, with the reason (TAX_CONFIGURATION_MISSING, TAX_RULE_UNVERIFIED, PLACE_OF_SUPPLY_UNRESOLVED, CUSTOMER_TAX_STATUS_UNRESOLVED, REGISTRATION_REQUIRED, EXPORT_CONDITIONS_NOT_SATISFIED, TAX_CLASSIFICATION_PENDING): no default tax, and never 0 % for missing configuration. Statutory values are versioned data with their sources: a change of law is a new rule version, verified by a second operator, from its effective date; issued invoices keep the rule they were issued under.</p>
     </x-filament::section>
 
-    <x-filament::section heading="Jurisdiction support" description="What PeopleOS can say about each jurisdiction it describes. Countries not listed have no regime here and are not supported.">
+    <x-filament::section heading="Jurisdiction support" description="What HumIQ can say about each jurisdiction it describes. Countries not listed have no regime here and are not supported.">
         <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Jurisdiction support">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-gray-500 dark:text-gray-400"><th scope="col" class="py-1 pe-4">Jurisdiction</th><th scope="col" class="pe-4">Currency</th><th scope="col" class="pe-4">Tax regime</th><th scope="col" class="pe-4">Registration</th><th scope="col" class="pe-4">Customers (B2B / B2C)</th><th scope="col" class="pe-4">Determination</th><th scope="col" class="pe-4">Invoice requirements</th><th scope="col" class="pe-4">Payments</th><th scope="col">Status</th></tr></thead>
@@ -38,7 +38,7 @@
         </div>
     </x-filament::section>
 
-    <x-filament::section heading="Statutory dataset" description="The current statutory values shipped with PeopleOS, researched against official sources. Loading is not a claim of legal compliance: Markedge's tax advisers remain responsible (B-8, B-9).">
+    <x-filament::section heading="Statutory dataset" description="The current statutory values shipped with HumIQ, researched against official sources. Loading is not a claim of legal compliance: Markedge's tax advisers remain responsible (B-8, B-9).">
         <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Statutory dataset">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-gray-500 dark:text-gray-400"><th scope="col" class="py-1 pe-4">Dataset</th><th scope="col" class="pe-4">Researched on</th><th scope="col" class="pe-4">Rules shipped / loaded / verified / pending</th><th scope="col" class="pe-4">Parameters shipped / approved</th><th scope="col">Pending verification</th></tr></thead>

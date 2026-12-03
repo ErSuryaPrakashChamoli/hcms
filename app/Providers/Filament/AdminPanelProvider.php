@@ -6,6 +6,7 @@ use App\Domain\Experience\Contracts\MySpaceItem;
 use App\Domain\Experience\Services\ExperienceNavigation;
 use App\Domain\Experience\Services\ExperiencePreferences;
 use App\Domain\Experience\Services\MySpace as MySpaceRegistry;
+use App\Domain\Identity\Services\MultiFactor;
 use App\Domain\Platform\Services\PlatformTenantAccess;
 use App\Filament\Auth\AcceptInvitation;
 use App\Filament\Auth\ChangeExpiredPassword;
@@ -27,10 +28,10 @@ use App\Filament\Pages\Preferences;
 use App\Filament\Signup\SignupApplicationPage;
 use App\Filament\Signup\SignupConfirm;
 use App\Filament\Signup\SignupStart;
+use App\Filament\Support\HumIqText;
+use App\Filament\Support\HumIqUi;
 use App\Filament\Support\Pages\PeopleCreateRecord;
 use App\Filament\Support\Pages\PeopleEditRecord;
-use App\Filament\Support\PeopleOsText;
-use App\Filament\Support\PeopleOsUi;
 use App\Filament\Support\TenantBranding;
 use App\Filament\Widgets\PeopleControlCentre;
 use App\Filament\Widgets\TenantOverview;
@@ -67,8 +68,8 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Livewire\Livewire;
 
 /**
- * The PeopleOS workspace (blueprint §6, §102). Experience Transformation: Filament keeps forms, tables,
- * resources, authorisation and actions; the PeopleOS presentation layer (theme, nine-section role-adaptive
+ * The HumIQ workspace (blueprint §6, §102). Experience Transformation: Filament keeps forms, tables,
+ * resources, authorisation and actions; the HumIQ presentation layer (theme, nine-section role-adaptive
  * navigation, command center, drawers, home) sits on top through the theme and render hooks.
  */
 class AdminPanelProvider extends PanelProvider
@@ -88,7 +89,7 @@ class AdminPanelProvider extends PanelProvider
             ->profile(EditProfile::class, isSimple: false)
             ->routes(function (): void {
                 Route::get('invitation/{token}', AcceptInvitation::class)->middleware('throttle:30,1')->name('auth.invitation.accept');
-                // SaaS.10: self-service signup (guest). Off unless PEOPLEOS_PUBLIC_SIGNUP_ENABLED: then each page shows a notice
+                // SaaS.10: self-service signup (guest). Off unless HUMIQ_PUBLIC_SIGNUP_ENABLED: then each page shows a notice
                 // and every action is refused.
                 Route::get('signup', SignupStart::class)->middleware('throttle:60,1')->name('signup.start');
                 Route::get('signup/confirm/{token}', SignupConfirm::class)->middleware('throttle:30,1')->where('token', '[A-Za-z0-9]{64}')->name('signup.confirm');
@@ -106,7 +107,7 @@ class AdminPanelProvider extends PanelProvider
             })
             ->livewireComponents([SetUpRequiredMultiFactorAuthentication::class, ConfirmMultiFactorAuthentication::class, ChangeExpiredPassword::class, ConfirmPayPassword::class, AcceptInvitation::class,
                 SignupStart::class, SignupConfirm::class, SignupApplicationPage::class])
-            ->brandName('PeopleOS')
+            ->brandName('HumIQ')
             ->brandLogo(fn () => view('filament.shell.brand'))
             ->brandLogoHeight('1.75rem')
             // The brand monogram (filament.shell.brand); public/favicon.ico is the same mark for pages outside the panel.
@@ -120,7 +121,7 @@ class AdminPanelProvider extends PanelProvider
             // an aborted call with a plain object). Measured cost: firefox-repro.mjs and perf-measure.php.
             ->databaseNotifications(isLazy: false)
             ->colors([
-                // Hand-tuned so Filament's 600 (buttons, active states) is exactly the PeopleOS iris #574bc4 and 700
+                // Hand-tuned so Filament's 600 (buttons, active states) is exactly the HumIQ iris #574bc4 and 700
                 // its hover #463ba6; generated palettes are too saturated for an elegant interface.
                 'primary' => [
                     50 => 'oklch(0.975 0.010 290)', 100 => 'oklch(0.955 0.019 292)', 200 => 'oklch(0.905 0.042 290)',
@@ -163,7 +164,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.shell.rail-footer'))
             ->renderHook(PanelsRenderHook::PAGE_START, fn () => view('filament.shell.space-bar'))
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.shell.body-end'))
-            // UX.15 closure: the PeopleOS module experience. Lists get their context and lens above the table; record
+            // UX.15 closure: the HumIQ module experience. Lists get their context and lens above the table; record
             // forms get the review step. Both render inside the page component, from the page's own state.
             // On a module's own page the area bar names it, so the header's buttons sit in the table's toolbar, between the
             // search and the filters (CSS hides them in the header once they are there).
@@ -173,11 +174,11 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_BEFORE, fn () => ($page = Livewire::current()) !== null && method_exists($page, 'moduleContextView') ? $page->moduleContextView() : '')
             // A record form followed as a wizard has the review as its last step instead.
             ->renderHook(PanelsRenderHook::PAGE_END, fn () => (($page = Livewire::current()) instanceof PeopleEditRecord || $page instanceof PeopleCreateRecord) && ! $page->isFormWizard()
-                ? view('filament.shell.form-review', ['mode' => $page instanceof PeopleCreateRecord ? 'create' : 'edit', 'createLabel' => 'Create '.PeopleOsText::inline((string) $page::getResource()::getTitleCaseModelLabel())])
+                ? view('filament.shell.form-review', ['mode' => $page instanceof PeopleCreateRecord ? 'create' : 'edit', 'createLabel' => 'Create '.HumIqText::inline((string) $page::getResource()::getTitleCaseModelLabel())])
                 : '')
             // HROne setup parity CA-2: the organisation's colour is read lazily, once the tenant is known.
             ->bootUsing(function (): void {
-                PeopleOsUi::register();
+                HumIqUi::register();
                 TenantBranding::register();
             })
             ->navigationGroups([
@@ -282,7 +283,7 @@ class AdminPanelProvider extends PanelProvider
             // SaaS.2: "required" is decided per request (tenant policy, or the platform policy for operators) by
             // EnforceAccountSecurity. Filament's own flag is evaluated once when routes are registered, with no
             // tenant bound, which is why the tenant setting never took effect.
-            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()]);
+            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()->brandName(MultiFactor::authenticatorIssuer('HumIQ'))]);
     }
 
     /**

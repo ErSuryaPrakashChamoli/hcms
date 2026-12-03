@@ -24,7 +24,7 @@ use Illuminate\Console\Command;
  */
 class BackfillLegalEntities extends Command
 {
-    protected $signature = 'peopleos:legal-entities:backfill {--tenant=}';
+    protected $signature = 'humiq:legal-entities:backfill {--tenant=}';
 
     protected $description = 'Give every company an explicit legal entity and principal establishment (ADR-0001)';
 

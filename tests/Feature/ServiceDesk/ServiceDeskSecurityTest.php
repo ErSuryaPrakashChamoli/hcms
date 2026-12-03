@@ -10,6 +10,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Experience\Services\NeedsAttention;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Services\ApiKeys;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Location;
@@ -36,7 +37,7 @@ function sdHireAt(Company $company, Location $location, string $first, ?Employee
 beforeEach(function () {
     $this->travelTo('2026-09-21 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant('Tenant A');
     $this->tenantB = provisionTenant('Tenant B');
     actAsTenant($this->tenant);
@@ -141,7 +142,7 @@ it('opens restricted cases only to explicit access, hides them from the subject,
 
     app(ServiceDesk::class)->revokeAccess($case, $otherHr, 'Done', $investigator);
     expect($access->canView($otherHr, $case))->toBeFalse()
-        ->and(fn () => app(ServiceDesk::class)->grantAccess($case, $this->hr, 'x', $investigator))->toThrow(ServiceDeskRuleViolation::class, 'servicedesk.confidential');
+        ->and(fn () => app(ServiceDesk::class)->grantAccess($case, $this->hr, 'x', $investigator))->toThrow(ServiceDeskRuleViolation::class, PermissionName::of('servicedesk.confidential'));
 });
 
 it('never gives integrations internal notes, restricted cases, sensitive fields, free text or attachments', function () {

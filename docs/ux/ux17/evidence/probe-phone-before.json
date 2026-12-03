@@ -9,7 +9,7 @@
     "screens": 3.7,
     "firstScreen": [
       "Good evening, Priya.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "For you2",
       "Need attention3"
     ],
@@ -19,7 +19,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 334
       },
       {
@@ -43,7 +43,7 @@
         "y": 1768
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1981
       },
       {
@@ -372,7 +372,7 @@
     "screens": 5.1,
     "firstScreen": [
       "Good evening, Amit.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Decisions waiting for you6"
     ],
     "heads": [
@@ -381,7 +381,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 406
       },
       {
@@ -405,7 +405,7 @@
         "y": 2702
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 2893
       },
       {
@@ -546,7 +546,7 @@
     "screens": 1.4,
     "firstScreen": [
       "6 decisions need you",
-      "PeopleOS Intelligence",
+      "HumIQ Intelligence",
       "Urgent1",
       "This week2"
     ],
@@ -556,7 +556,7 @@
         "y": 104
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 295
       },
       {
@@ -747,7 +747,7 @@
         "y": 1083
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1365
       },
       {
@@ -868,7 +868,7 @@
     "screens": 4.3,
     "firstScreen": [
       "Good evening, Neha.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "People operations4"
     ],
     "heads": [
@@ -877,7 +877,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 382
       },
       {
@@ -897,7 +897,7 @@
         "y": 2453
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 2588
       },
       {
@@ -1235,7 +1235,7 @@
         "y": 1114
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1396
       },
       {
@@ -1356,7 +1356,7 @@
     "screens": 3.1,
     "firstScreen": [
       "Good evening, Meera.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Workforce pulse"
     ],
     "heads": [
@@ -1365,7 +1365,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 382
       },
       {
@@ -1381,7 +1381,7 @@
         "y": 1467
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1714
       },
       {
@@ -1706,7 +1706,7 @@
     "screens": 3.5,
     "firstScreen": [
       "Good evening, Kavya.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Governance2"
     ],
     "heads": [
@@ -1715,7 +1715,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 478
       },
       {
@@ -1735,7 +1735,7 @@
         "y": 1863
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1998
       },
       {
@@ -2183,7 +2183,7 @@
         "y": 1179
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1482
       },
       {
@@ -2304,7 +2304,7 @@
     "screens": 2.8,
     "firstScreen": [
       "Good evening, Arjun.",
-      "Welcome to PeopleOS. Your work comes to you here.",
+      "Welcome to HumIQ. Your work comes to you here.",
       "Payroll"
     ],
     "heads": [
@@ -2313,7 +2313,7 @@
         "y": 128
       },
       {
-        "t": "Welcome to PeopleOS. Your work comes to you here.",
+        "t": "Welcome to HumIQ. Your work comes to you here.",
         "y": 382
       },
       {
@@ -2329,7 +2329,7 @@
         "y": 1515
       },
       {
-        "t": "PeopleOS Intelligence",
+        "t": "HumIQ Intelligence",
         "y": 1762
       },
       {

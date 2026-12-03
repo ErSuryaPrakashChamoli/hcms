@@ -93,9 +93,9 @@ final class BillingProfiles
     private function validated(BillingMarket $market, array $data): array
     {
         $type = CustomerType::tryFrom((string) ($data['customer_type'] ?? '')) ?? throw new RuntimeException('Say whether the customer is a business (B2B) or a consumer (B2C).');
-        // B-5 (approved): PeopleOS is sold to businesses only at launch. B2C stays representable for a later decision.
+        // B-5 (approved): HumIQ is sold to businesses only at launch. B2C stays representable for a later decision.
         if ($type === CustomerType::Consumer && app(CommercialConfiguration::class)->required(ConfigurationKey::B2bOnly) === true) {
-            throw new RuntimeException('PeopleOS is sold to businesses only (B2B): a consumer billing profile cannot be recorded.');
+            throw new RuntimeException('HumIQ is sold to businesses only (B2B): a consumer billing profile cannot be recorded.');
         }
         $registration = TaxRegistration::tryFrom((string) ($data['tax_registration'] ?? '')) ?? throw new RuntimeException('Say whether the customer is registered for tax.');
         $email = trim((string) ($data['billing_email'] ?? ''));

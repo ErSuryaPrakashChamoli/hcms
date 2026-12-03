@@ -29,7 +29,15 @@
             </header>
 
             @if ($this->upload === null)
-                {{-- Step 2: template and upload --}}
+                {{-- Step 2: template and upload. A workbook of this kind still being checked is pointed at first, so it is not uploaded twice. --}}
+                @foreach ($this->inProgress() as $pending)
+                    <div class="pos-di-note" data-tone="warning" wire:key="mu-pending-{{ $pending->id }}">
+                        <x-filament::icon icon="heroicon-m-arrow-path" />
+                        <span><strong>Still being checked:</strong> {{ $pending->original_name }}, uploaded at {{ $pending->created_at?->copy()->setTimezone(\App\Domain\Employment\Imports\Workbooks\CheckProgress::zone())->format('H:i') }}
+                            ({{ \App\Domain\Employment\Imports\Workbooks\CheckProgress::line($pending) }}).
+                            <a class="pos-link" href="{{ $this->urlFor($pending) }}" wire:navigate>See its live status</a> rather than uploading the same file again.</span>
+                    </div>
+                @endforeach
                 <div class="pos-di-prep">
                     <form class="pos-di-card pos-di-drop" aria-labelledby="mu-upload-title" wire:submit="uploadAndCheck"
                         x-data="{ processing: false }" x-on:form-processing-started="processing = true" x-on:form-processing-finished="processing = false">
@@ -68,7 +76,7 @@
                         </button>
                         <ul class="pos-di-tips">
                             <li><x-filament::icon icon="heroicon-m-check-circle" />Name other records as they appear on screen (Markedge Technologies, Finance); codes work too.</li>
-                            <li><x-filament::icon icon="heroicon-m-check-circle" />Leave a master's Code blank and one is made from its name. A record added in one worksheet can be named in later ones: PeopleOS works out the order.</li>
+                            <li><x-filament::icon icon="heroicon-m-check-circle" />Leave a master's Code blank and one is made from its name. A record added in one worksheet can be named in later ones: HumIQ works out the order.</li>
                             <li><x-filament::icon icon="heroicon-m-check-circle" />Dates as YYYY-MM-DD or DD-MM-YYYY; Excel dates are read as dates.</li>
                         </ul>
                     </aside>
@@ -106,12 +114,23 @@
                 @php($import = $r['import'])
                 <div class="pos-mu" @if ($r['active']) wire:poll.3s="refreshStatus" @endif>
                     @if ($r['checking'])
-                        <x-pos.step-wait icon="heroicon-o-arrow-path" title="Checking your workbook"
-                            text="Each worksheet is read and every row is checked, in the order the worksheets run. This page updates by itself; you can also leave and come back from Recent uploads." />
+                        @include('filament.imports.workbook-check-live', ['live' => $r['live'], 'import' => $import])
                     @elseif ($import->status === 'failed' && $import->imported_at === null)
                         <x-pos.step-banner tone="blocked" title="The workbook could not be checked" :sub="$import->error">
                             <x-slot name="aside"><x-filament::button icon="heroicon-m-arrow-path" wire:click="uploadAgain">Upload a corrected workbook</x-filament::button></x-slot>
                         </x-pos.step-banner>
+                    @elseif ($r['names']['first'])
+                        {{-- Step 3: names first. Every name the workbook uses that is not in HumIQ, once each, decided in bulk; then the rows are checked again once. --}}
+                        <x-pos.step-banner tone="warning"
+                            title="{{ $r['names']['decide'] }} {{ $r['names']['decide'] === 1 ? 'name' : 'names' }} in your workbook {{ $r['names']['decide'] === 1 ? 'is' : 'are' }} not in HumIQ yet"
+                            sub="{{ number_format($r['names']['decide_rows']) }} {{ $r['names']['decide_rows'] === 1 ? 'row uses' : 'rows use' }} them. Match each name once (to a record you have, or add it as new) instead of correcting rows one by one. Then the rows are checked again in one go, and only real errors are left." />
+                        <section class="pos-di-card" aria-label="Match the names">
+                            @livewire(\App\Livewire\Resolution\ReferenceReview::class, ['report' => $r['references'], 'scope' => 'employee_imports:'.$import->id, 'namesFirst' => true], key('names-'.$import->id.'-'.$this->referencesRevision))
+                        </section>
+                        <div class="pos-di-actions">
+                            <x-filament::button color="gray" icon="heroicon-m-arrow-path" wire:click="uploadAgain">Upload a corrected workbook</x-filament::button>
+                            <x-filament::button color="gray" icon="heroicon-m-document-arrow-down" wire:click="downloadErrors">Download error workbook</x-filament::button>
+                        </div>
                     @else
                         @php($running = in_array($import->status, ['importing', 'imported', 'failed'], true))
                         @php($errorRows = (int) $import->error_count)
@@ -168,16 +187,66 @@
                             <div class="pos-di-note"><x-filament::icon icon="heroicon-m-user-group" /><span>{{ $r['waiting_for'] }} ({{ $r['approval'] }} approval: a workbook takes the strictest rule of the uploads it holds.)</span></div>
                         @endif
 
-                        @if (! empty($r['references']['entries'] ?? []))
+                        @if (! $running && ! empty($r['references']['entries'] ?? []))
+                            @php($n = $r['names'])
                             <section class="pos-di-card" aria-labelledby="mu-names-title">
                                 <div class="pos-di-card-head">
                                     <span class="pos-di-step" aria-hidden="true"><x-filament::icon icon="heroicon-m-magnifying-glass" class="size-4" /></span>
                                     <div>
                                         <h3 class="pos-di-card-title" id="mu-names-title">Names in the workbook</h3>
-                                        <p class="pos-di-card-sub">Matches are listed for a glance. Choose what each unclear name means (several records, a near miss, or a name and code that disagree): nothing is ever picked for you, and the workbook is checked again after each choice.</p>
+                                        <p class="pos-di-card-sub">{{ collect([
+                                            $n['matched'] ? number_format($n['matched']).' matched' : null,
+                                            $n['settled'] ? $n['settled'].' settled by you' : null,
+                                            $n['decide'] ? $n['decide'].' left to decide ('.number_format($n['decide_rows']).' rows keep an error until then)' : null,
+                                            $n['fix'] ? $n['fix'].' to correct in the file' : null,
+                                        ])->filter()->implode(' · ') ?: 'Every name matched.' }}</p>
                                     </div>
                                 </div>
-                                @livewire(\App\Livewire\Resolution\ReferenceReview::class, ['report' => $r['references'], 'scope' => 'employee_imports:'.$import->id], key('refs-'.$import->id.'-'.$this->referencesRevision))
+                                <div class="pos-di-actions">
+                                    @if ($n['decide'] > 0 && $import->status === 'validated')
+                                        <x-filament::button icon="heroicon-m-check" wire:click="matchNames">Match the {{ $n['decide'] }} {{ $n['decide'] === 1 ? 'name' : 'names' }} left</x-filament::button>
+                                    @endif
+                                    <x-filament::button color="gray" :icon="$this->namesOpen ? 'heroicon-m-chevron-up' : 'heroicon-m-chevron-down'" wire:click="toggleNames">{{ $this->namesOpen ? 'Hide the names' : 'Show the names' }}</x-filament::button>
+                                </div>
+                                @if ($this->namesOpen)
+                                    @livewire(\App\Livewire\Resolution\ReferenceReview::class, ['report' => $r['references'], 'scope' => 'employee_imports:'.$import->id], key('refs-'.$import->id.'-'.$this->referencesRevision))
+                                @endif
+                            </section>
+                        @endif
+
+                        @if (! $running && $r['error_kinds'] !== [])
+                            <section class="pos-di-card" aria-labelledby="mu-kinds-title">
+                                <div class="pos-di-card-head">
+                                    <span class="pos-di-step" aria-hidden="true"><x-filament::icon icon="heroicon-m-list-bullet" class="size-4" /></span>
+                                    <div>
+                                        <h3 class="pos-di-card-title" id="mu-kinds-title">What to fix, most common first</h3>
+                                        <p class="pos-di-card-sub">Rows with the same problem are counted together, so one fix covers them all. The error workbook lists every row with what to fix: correct them there (filter its "What to fix" column), then upload the corrected workbook. Or import the rest now and fix these in a later upload.</p>
+                                    </div>
+                                </div>
+                                <div class="pos-step-table-wrap" tabindex="0" role="region" aria-label="Problems, most common first">
+                                    <table class="pos-step-table pos-mu-kinds">
+                                        <thead><tr><th scope="col">Problem</th><th scope="col" class="is-num">Rows</th><th scope="col">Where (first rows)</th></tr></thead>
+                                        <tbody>
+                                            @foreach ($r['error_kinds'] as $kind)
+                                                <tr>
+                                                    <td>{{ $kind['problem'] }}</td>
+                                                    <td class="is-num pos-mu-bad">{{ number_format((int) $kind['rows']) }}</td>
+                                                    <td class="is-quiet">
+                                                        @foreach ((array) $kind['sheets'] as $sheetTitle => $sheetRows)
+                                                            <span class="pos-mu-kind-rows">{{ $sheetTitle }}: {{ $sheetRows === [] ? '' : 'row'.(count($sheetRows) === 1 ? ' ' : 's ').implode(', ', $sheetRows) }}{{ count($sheetRows) >= 8 ? ' …' : '' }}</span>
+                                                        @endforeach
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="pos-di-actions">
+                                    <x-filament::button color="gray" icon="heroicon-m-document-arrow-down" wire:click="downloadErrors">Download error workbook</x-filament::button>
+                                    @if (count($r['error_kinds']) >= \App\Domain\Employment\Imports\Workbooks\WorkbookImports::ERROR_KINDS)
+                                        <span class="pos-di-card-sub">The {{ count($r['error_kinds']) }} most common problems are listed; the error workbook has every one.</span>
+                                    @endif
+                                </div>
                             </section>
                         @endif
 

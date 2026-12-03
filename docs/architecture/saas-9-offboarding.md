@@ -1,13 +1,13 @@
 # SaaS.9: tenant data exit (offboarding, export, retention, legal hold, deletion)
 
 Status: implemented on `feature/oct_1_phase_1` (SaaS.9, October 2026). Deletion is **off** in every environment
-(`PEOPLEOS_TENANT_DELETION_ENABLED=false`) until the validation gate in the SaaS.9 final report is passed for production.
+(`HUMIQ_TENANT_DELETION_ENABLED=false`) until the validation gate in the SaaS.9 final report is passed for production.
 Scope and discovery: `docs/saas/SaaS-9-Discovery-and-Scope.md`. Operator procedures: `docs/operations/runbooks/`.
 Decisions: ADR-0081 to ADR-0096 in `decision-register.md`. Invariants 88 to 101 in `security-invariants.md`.
 
 ## 1. What this adds
 
-A customer that leaves PeopleOS is taken out in four separate, audited steps:
+A customer that leaves HumIQ is taken out in four separate, audited steps:
 
 1. **Close.** The service ends: nobody signs in, API keys stop, queued work waits, the warehouse feed stops.
 2. **Export.** The customer gets a complete, encrypted, signed copy of their data.
@@ -26,7 +26,7 @@ not stored as one status, for three reasons:
 - Exports, holds and deletions overlap in time. One field would lose information.
 - Eligibility is a computed fact, not a stored one. It changes when a hold, a policy or a payment changes.
 
-| Prompt state | Where it lives in PeopleOS | Stored or derived |
+| Prompt state | Where it lives in HumIQ | Stored or derived |
 |---|---|---|
 | ACTIVE / SUSPENDED | `tenants.status` = `trial` / `active` / `suspended` (unchanged, SaaS.8) | stored |
 | OFFBOARDING_REQUESTED | `tenant_offboardings.status = requested` (the tenant keeps working) | stored |
@@ -77,7 +77,7 @@ Every transition goes through a service (`TenantOffboardings`, `TenantExports`, 
 | `Services/DeletionExecutor` + `Jobs/ExecuteTenantDeletion` | The worker: claim, start under the lock, batches, verification, certificate |
 | `Payments/Services/FinancialStanding` | Read-only facade: the open financial items that block deletion |
 | `Subscriptions/Services/SubscriptionDirectory::continuing` | Read-only: subscriptions that still entitle the tenant (block closure) |
-| `Console/Commands/OffboardingTick` | `peopleos:offboarding:tick`, every 15 minutes: export sweep, due deletions, stalled deletions |
+| `Console/Commands/OffboardingTick` | `humiq:offboarding:tick`, every 15 minutes: export sweep, due deletions, stalled deletions |
 | Pages | `PlatformOffboardingPage` (operators), `PlatformRetentionPoliciesPage` (operators), `DataExportPage` (tenant users holding `data.export`) |
 | Route | `GET /offboarding/exports/{reference}/download`: signed, session-protected, rate-limited |
 
@@ -279,7 +279,7 @@ An operator records `REQUESTED` or `CONFIRMED` with a reason. The update is cond
 ## 10. Certificate
 
 SaaS.9 closure additions:
-- **`deletion_scope`:** PeopleOS's database and file storage.
+- **`deletion_scope`:** HumIQ's database and file storage.
 - **`external_copies_outstanding`:** every external copy not confirmed.
 - **`complete_including_external_copies`:** true only when every external copy is confirmed.
 - **`export_packages_removed`:** a deletion removes the tenant's export package files; the export records stay.
@@ -372,20 +372,20 @@ Each pause waits on a file, never on a query inside the paused transaction, beca
 
 No API route reaches offboarding, exports, holds, retention or deletion (`OffboardingPagesTest`).
 
-## 14. Configuration (`config/peopleos.php` → `offboarding`)
+## 14. Configuration (`config/humiq.php` → `offboarding`)
 
 | Key | Env | Default |
 |---|---|---|
-| `deletion_enabled` | `PEOPLEOS_TENANT_DELETION_ENABLED` | `false` |
-| `cooling_off_days` | `PEOPLEOS_DELETION_COOLING_OFF_DAYS` | 14 |
-| `export_required_before_deletion` | `PEOPLEOS_EXPORT_REQUIRED_BEFORE_DELETION` | `true` |
-| `export_expiry_days` | `PEOPLEOS_EXPORT_EXPIRY_DAYS` | 7 |
-| `download_link_minutes` | `PEOPLEOS_EXPORT_DOWNLOAD_LINK_MINUTES` | 5 |
-| `export_lease_minutes` / `export_max_attempts` | `PEOPLEOS_EXPORT_LEASE_MINUTES` / `PEOPLEOS_EXPORT_MAX_ATTEMPTS` | 30 / 5 |
-| `export_disk` | `PEOPLEOS_EXPORT_DISK` | `local` (private) |
-| `batch_size` / `deletion_lease_minutes` | `PEOPLEOS_DELETION_BATCH_SIZE` / `PEOPLEOS_DELETION_LEASE_MINUTES` | 1000 / 30 |
+| `deletion_enabled` | `HUMIQ_TENANT_DELETION_ENABLED` | `false` |
+| `cooling_off_days` | `HUMIQ_DELETION_COOLING_OFF_DAYS` | 14 |
+| `export_required_before_deletion` | `HUMIQ_EXPORT_REQUIRED_BEFORE_DELETION` | `true` |
+| `export_expiry_days` | `HUMIQ_EXPORT_EXPIRY_DAYS` | 7 |
+| `download_link_minutes` | `HUMIQ_EXPORT_DOWNLOAD_LINK_MINUTES` | 5 |
+| `export_lease_minutes` / `export_max_attempts` | `HUMIQ_EXPORT_LEASE_MINUTES` / `HUMIQ_EXPORT_MAX_ATTEMPTS` | 30 / 5 |
+| `export_disk` | `HUMIQ_EXPORT_DISK` | `local` (private) |
+| `batch_size` / `deletion_lease_minutes` | `HUMIQ_DELETION_BATCH_SIZE` / `HUMIQ_DELETION_LEASE_MINUTES` | 1000 / 30 |
 
-Permission: `data.export` (run `php artisan peopleos:sync-permissions`). Schedule: `peopleos:offboarding:tick` every
+Permission: `data.export` (run `php artisan humiq:sync-permissions`). Schedule: `humiq:offboarding:tick` every
 15 minutes.
 
 ## 15. Data model

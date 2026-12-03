@@ -6,7 +6,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /**
- * The days an expense limit or claim frequency counts over (peopleos.expense.periods), around an expense date. Weeks run
+ * The days an expense limit or claim frequency counts over (humiq.expense.periods), around an expense date. Weeks run
  * Monday to Sunday; months are calendar months; quarters, half-years and years count from expense.year_start_month. A
  * per-claim limit has no window (each claim on its own); a per-trip one is the trip's dates (EX-F), else per claim.
  */

@@ -3,6 +3,7 @@
 .env
 .env.backup
 .env.production
+.env.before-humiq
 .phpactor.json
 .phpunit.result.cache
 /.codex
@@ -31,3 +32,7 @@ Thumbs.db
 /tests/visual/.auth
 /tests/visual/results
 /tests/browser/results
+
+# LibreOffice / office lock files (left behind when a deck or sheet is open)
+.~lock.*#
+~$*

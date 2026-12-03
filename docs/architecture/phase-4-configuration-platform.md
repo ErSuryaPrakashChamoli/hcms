@@ -7,7 +7,7 @@ scheduled publishing and rollback, configuration packs and blueprints. Domain:
 
 ## Custom Field Engine (§41)
 
-- `custom_fields` defines a field per entity (`config('peopleos.custom_fields.entities')`:
+- `custom_fields` defines a field per entity (`config('humiq.custom_fields.entities')`:
   employee, company, department, location, designation) with type, options, required flag,
   audience visibility flags, searchable/reportable flags, sort order, status, effective dates and
   optional extra Laravel validation rules.
@@ -35,11 +35,11 @@ published version so HR can fill a form on someone's behalf; the employee portal
 - `RuleEngine::matches($conditions, $context, all|any)` with operators equals, not_equals, in,
   not_in, greater_than, less_than, gte, lte, is_empty, is_not_empty. Pure and side-effect free.
 - `EmployeeRuleContext` flattens an employee as of a date: every position dimension, lifecycle
-  state, gender, tenure in months. Testable fields are declared in `config('peopleos.rules.fields')`.
+  state, gender, tenure in months. Testable fields are declared in `config('humiq.rules.fields')`.
 - `policies` are typed bundles of settings; `policy_versions` are effective-dated and immutable
   once published (the previous version ends the day before the new one starts). Restoring an
   old version creates a new draft. Policy types and their settings forms live in
-  `config('peopleos.policies.types')` (leave, attendance, overtime, working hours, exit, general);
+  `config('humiq.policies.types')` (leave, attendance, overtime, working hours, exit, general);
   later modules read settings from the resolved version instead of hard-coding them.
 - `policy_assignment_rules`: IF conditions THEN policy, with priority (lower wins) and effective
   dates. `PolicyResolver::resolve($type, $employee, $date)` returns the applicable version;
@@ -49,13 +49,13 @@ published version so HR can fill a form on someone's behalf; the employee portal
 
 - `configuration_changes` records every governed edit: subject, risk, status, before snapshot,
   payload, impact preview, effective date, requester, reviewer, notes, rollback link.
-- Risk per subject class is configuration (`config('peopleos.configuration.risk')`). When the
+- Risk per subject class is configuration (`config('humiq.configuration.risk')`). When the
   tenant enables the `configuration.approval` feature, changes at or above the
   `configuration.approval.minimum_risk` setting wait for approval; otherwise they publish at once
   and still leave a published change row, so history is complete either way.
 - Publishing writes through the subject model with the change's reason and `CHANGE-{id}` as the
   audit approval reference. Future-dated approvals become *scheduled* and are published by
-  `peopleos:configuration:publish-due` (scheduled daily at 00:05).
+  `humiq:configuration:publish-due` (scheduled daily at 00:05).
 - Rollback proposes a new change carrying the before snapshot, links it to the original, and
   marks the original rolled back. Nothing is deleted.
 - `ImpactPreview` answers "what will this affect?": employees in the unit for organisation
@@ -69,11 +69,11 @@ published version so HR can fill a form on someone's behalf; the employee portal
 ## Packs and blueprints (§76, §77)
 
 `Services\Blueprints` exports configuration only (settings, features, roles, people setup,
-skills, custom fields, forms, policies with rules) as `peopleos.blueprint/1` JSON and imports it
+skills, custom fields, forms, policies with rules) as `humiq.blueprint/1` JSON and imports it
 additively, matching by code or key, so repeated imports are idempotent. Seven packs ship in
 `resources/packs` (startup, it-company, bpo, manufacturing, retail, consulting, enterprise); the
 enterprise pack switches approval on. The Packs & Blueprints page and
-`peopleos:blueprint:export` / `peopleos:blueprint:import` expose the same service.
+`humiq:blueprint:export` / `humiq:blueprint:import` expose the same service.
 
 ## Tests
 

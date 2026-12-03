@@ -1,7 +1,7 @@
 @php
     $available = $this->assistants;
 @endphp
-{{-- UX.18: the open panel marks <html> so the Back button can close it (pos-ai-close, overlayBack in peopleos.js) --}}
+{{-- UX.18: the open panel marks <html> so the Back button can close it (pos-ai-close, overlayBack in humiq.js) --}}
 <div @if (! $embedded) x-data="{ open: false, lastFocus: null }" x-on:pos-ai-open.window="lastFocus = document.activeElement; open = true; $nextTick(() => $refs.ask?.focus())"
     x-on:pos-ai-close.window="if (open) { open = false; $nextTick(() => lastFocus?.focus?.()) }" x-effect="document.documentElement.classList.toggle('pos-ai-open', open)" @endif>
     @if (! $embedded)
@@ -11,7 +11,7 @@
         aria-labelledby="pos-ai-title-{{ $embedded ? 'card' : 'panel' }}" class="{{ $embedded ? 'pos-card pos-ai-card' : 'pos-drawer pos-ai-panel' }}">
         <header class="pos-ai-head">
             <span class="pos-ai-orb" aria-hidden="true"></span>
-            <h2 id="pos-ai-title-{{ $embedded ? 'card' : 'panel' }}" class="pos-h3 flex-1">PeopleOS Assistant</h2>
+            <h2 id="pos-ai-title-{{ $embedded ? 'card' : 'panel' }}" class="pos-h3 flex-1">HumIQ Assistant</h2>
             @if ($thread !== [])<button type="button" class="pos-link pos-caption" wire:click="clear">New</button>@endif
             @if (! $embedded)
                 <button type="button" class="pos-icon-btn" x-on:click="open = false; $nextTick(() => lastFocus?.focus?.())" aria-label="Close assistant"><x-filament::icon icon="heroicon-m-x-mark" class="size-5" /></button>

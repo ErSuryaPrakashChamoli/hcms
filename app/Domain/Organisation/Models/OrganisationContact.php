@@ -27,7 +27,7 @@ class OrganisationContact extends Model
 
     public function auditLabel(): string
     {
-        return config("peopleos.organisation.contact_types.{$this->type}", $this->type).' '.$this->name;
+        return config("humiq.organisation.contact_types.{$this->type}", $this->type).' '.$this->name;
     }
 
     public function company(): BelongsTo

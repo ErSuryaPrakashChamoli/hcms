@@ -1,8 +1,8 @@
-// Builds the PeopleOS Customer Handbook from docs/customer-guide/*.md:
+// Builds the HumIQ Customer Handbook from docs/customer-guide/*.md:
 //   docs/assets/diagrams/*.svg            Mermaid flowcharts rendered to SVG (also inlined in the handbook)
 //   docs/customer-guide/08-workflow-diagrams.md   generated index of every flowchart (with its Mermaid source)
-//   docs/handbook/PeopleOS-Customer-Handbook.html  full HTML handbook (images from ../assets/screenshots)
-//   docs/handbook/PeopleOS-Customer-Handbook.pdf   A4 PDF (optimised images, numbered TOC, bookmarks, page footers)
+//   docs/handbook/HumIQ-Customer-Handbook.html  full HTML handbook (images from ../assets/screenshots)
+//   docs/handbook/HumIQ-Customer-Handbook.pdf   A4 PDF (optimised images, numbered TOC, bookmarks, page footers)
 //   <scratch>/artifact/handbook.html + img/        variant for publishing as a shareable page
 // Usage (from docs/handbook/tools): npm ci && node build.mjs [--no-pdf] [--tagged]   — see ../README.md
 import { marked } from 'marked';
@@ -23,7 +23,7 @@ const SCRATCH = WORK;
 const OPT = `${WORK}/opt`;
 const ART = `${WORK}/artifact`;
 const MERMAID_JS = join(HERE, 'node_modules/mermaid/dist/mermaid.min.js');
-const EDITION = { date: '19 October 2026', build: '1844ce6' };
+const EDITION = { date: '2 December 2026', build: 'f541b4f6' };
 const NO_PDF = process.argv.includes('--no-pdf');
 // --tagged also writes an accessibility-tagged PDF (screen-reader structure; about 40 % larger).
 const TAGGED = process.argv.includes('--tagged');
@@ -70,10 +70,10 @@ const flowcharts = diagrams.filter((d) => d.kind === 'Flowchart');
 {
     const lines = ['# 8. Workflow diagrams', '',
         '> **In this chapter:** every flowchart in this handbook in one place, with the roles involved and where the workflow',
-        '> is explained. **Who should read it:** anyone who wants the big picture of how work flows through PeopleOS.', '',
+        '> is explained. **Who should read it:** anyone who wants the big picture of how work flows through HumIQ.', '',
         '> **Note.** This file is generated from the flowcharts in the other chapters (the source of truth). The diagrams',
         '> follow the business rules implemented in the application; each chapter explains the steps in detail.', '',
-        `PeopleOS documentation contains **${flowcharts.length} flowcharts**.`, '',
+        `HumIQ documentation contains **${flowcharts.length} flowcharts**.`, '',
         '| # | Flowchart | Chapter |', '|---|---|---|'];
     flowcharts.forEach((d, i) => lines.push(`| ${i + 1} | ${d.title} | [${chapterTitle(d.chapter)}](${relFromGuide(d.chapter)}) |`));
     lines.push('');
@@ -100,7 +100,8 @@ function chapterTitle(c) { return ((c.src.match(/^#\s+(.+)$/m) ?? [])[1] ?? c.fi
 function relFromGuide(c) { return c.module ? `modules/${c.file}` : c.file; }
 
 // ---------------------------------------------------------------- render Mermaid to SVG
-const browser = await chromium.launch();
+// The application's Playwright Chromium when installed, otherwise the system (snap) Chromium, as the capture scripts do.
+const browser = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { executablePath: '/snap/bin/chromium' });
 {
     const page = await browser.newPage();
     await page.setContent('<!doctype html><html><body><div id="x"></div></body></html>');
@@ -226,7 +227,7 @@ function tocHtml(withPages) {
 }
 function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function sideNav() {
-    return `<nav class="sidenav" aria-label="Chapters"><a class="brand" href="#top">${BRAND_SVG()}<span>People<b>OS</b></span></a><ol>${toc.filter((t) => t.level === 1).map((t) => `<li${t.chapter.module ? ' class="mod"' : ''}><a href="#${t.id}"><span>${t.chapter.num}</span>${esc(t.text.replace(/^\d+(\.\d+)*\.?\s+/, ''))}</a></li>`).join('')}</ol></nav>`;
+    return `<nav class="sidenav" aria-label="Chapters"><a class="brand" href="#top">${BRAND_SVG()}<span>Hum<b>IQ</b></span></a><ol>${toc.filter((t) => t.level === 1).map((t) => `<li${t.chapter.module ? ' class="mod"' : ''}><a href="#${t.id}"><span>${t.chapter.num}</span>${esc(t.text.replace(/^\d+(\.\d+)*\.?\s+/, ''))}</a></li>`).join('')}</ol></nav>`;
 }
 const css = readFileSync(new URL('./handbook.css', import.meta.url), 'utf8');
 function body(pages) {
@@ -235,8 +236,8 @@ function body(pages) {
 ${sideNav()}
 <main class="doc">
 <section class="cover">
-  <div class="cover-brand">${BRAND_SVG()}<span class="word">People<b>OS</b></span></div>
-  <p class="cover-kicker">Markedge PeopleOS</p>
+  <div class="cover-brand">${BRAND_SVG()}<span class="word">Hum<b>IQ</b></span></div>
+  <p class="cover-kicker">Markedge HumIQ</p>
   <h1 class="cover-title">Customer Handbook</h1>
   <p class="cover-sub">Product overview, buyer's guide and user manual for the employee operating system — from first hello to lifelong connection.</p>
   <dl class="cover-meta">
@@ -244,7 +245,7 @@ ${sideNav()}
     <div><dt>Application build</dt><dd>${EDITION.build}</dd></div>
     <div><dt>Contents</dt><dd>${chapters.filter((c) => c.html).length} chapters · ${flowcharts.length} flowcharts · ${shotCount} screenshots</dd></div>
   </dl>
-  <p class="cover-note">Every screenshot is a genuine capture of the PeopleOS application in a demonstration environment with fictional people and companies. Commercial terms are not part of this handbook; they are marked "To be confirmed with the SaaS provider".</p>
+  <p class="cover-note">Every screenshot is a genuine capture of the HumIQ application in a demonstration environment with fictional people and companies. Commercial terms are not part of this handbook; they are marked "To be confirmed with the SaaS provider".</p>
 </section>
 <section class="front">
   <h2 class="front-title" id="contents">Contents</h2>
@@ -253,7 +254,7 @@ ${sideNav()}
 <section class="front how">
   <h2 class="front-title" id="how-to-use">How to use this handbook</h2>
   <div class="how-grid">
-    <div><h3>Evaluating PeopleOS?</h3><p>Read chapter 1 (five-minute overview and fit check) and chapter 2 (buyer's guide, checklists and questions for the demonstration).</p></div>
+    <div><h3>Evaluating HumIQ?</h3><p>Read chapter 1 (five-minute overview and fit check) and chapter 2 (buyer's guide, checklists and questions for the demonstration).</p></div>
     <div><h3>New user?</h3><p>Start with chapter 3: a 30-minute quick start. Chapter 11 is a one-page quick reference.</p></div>
     <div><h3>Manager or HR?</h3><p>Find your role in chapter 6, then the module chapters 5.1–5.9 for step-by-step tasks.</p></div>
     <div><h3>Administrator?</h3><p>Chapter 7 is your set-up manual; chapter 5.9 covers users, roles, settings, security and integrations.</p></div>
@@ -261,13 +262,13 @@ ${sideNav()}
   <p class="legend"><span class="badge badge-ok">Available</span> ready to use · <span class="badge badge-warn">Available with limitations</span> usable, with limits explained · <span class="badge badge-prov">Set up by Markedge</span> done by the provider · <span class="badge badge-no">Not available</span> not in the product today</p>
 </section>
 ${chapters.filter((c) => c.html).map((c) => `<section class="chapter${c.module ? ' module' : ''}" data-chapter="${c.num}">\n${c.html}\n</section>`).join('\n')}
-<footer class="colophon"><p>Markedge PeopleOS Customer Handbook · Edition ${EDITION.date} · build ${EDITION.build}. Generated from the Markdown sources in <code>docs/customer-guide</code>.</p></footer>
+<footer class="colophon"><p>Markedge HumIQ Customer Handbook · Edition ${EDITION.date} · build ${EDITION.build}. Generated from the Markdown sources in <code>docs/customer-guide</code>.</p></footer>
 </main>
 </div>`;
 }
-const head = (extra = '') => `<title>PeopleOS Customer Handbook</title>
+const head = (extra = '') => `<title>HumIQ Customer Handbook</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Product overview, buyer's guide and user manual for Markedge PeopleOS.">
+<meta name="description" content="Product overview, buyer's guide and user manual for Markedge HumIQ.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>${css}${extra}</style>`;
@@ -289,7 +290,7 @@ if (missing.length) console.log('MISSING IMAGES:', missing.join(', '));
 
 // repository HTML (full document)
 const repoHtml = `<!doctype html>\n<html lang="en-GB">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n${head()}\n</head>\n<body>\n${withImages(body(null), (f) => `../assets/screenshots/${f}`)}\n</body>\n</html>\n`;
-writeFileSync(`${OUTDIR}/PeopleOS-Customer-Handbook.html`, repoHtml);
+writeFileSync(`${OUTDIR}/HumIQ-Customer-Handbook.html`, repoHtml);
 
 // optimised images (PDF + artifact)
 const toOptimise = [...imagesUsed].filter((f) => existsSync(`${SHOTS}/${f}`) && (!existsSync(`${OPT}/${f.replace(/\.png$/, '.jpg')}`) || statSync(`${OPT}/${f}`).mtimeMs < statSync(`${SHOTS}/${f}`).mtimeMs));
@@ -318,7 +319,7 @@ if (!NO_PDF) {
     const pdfOpts = (path, tagged = false) => ({
         path, format: 'A4', printBackground: true, outline: true, tagged, preferCSSPageSize: true,
         displayHeaderFooter: true, headerTemplate: '<span></span>',
-        footerTemplate: `<div style="width:100%;font:8px 'Instrument Sans',Helvetica,Arial,sans-serif;color:#646a77;padding:0 16mm;display:flex;justify-content:space-between"><span>Markedge PeopleOS · Customer Handbook · ${EDITION.date}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+        footerTemplate: `<div style="width:100%;font:8px 'Instrument Sans',Helvetica,Arial,sans-serif;color:#646a77;padding:0 16mm;display:flex;justify-content:space-between"><span>Markedge HumIQ · Customer Handbook · ${EDITION.date}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
         margin: { top: '16mm', bottom: '16mm', left: '0', right: '0' },
     });
     const page = await browser.newPage();
@@ -331,12 +332,12 @@ if (!NO_PDF) {
     writeFileSync(tmp, printDoc(pages));
     await page.goto(`file://${tmp}`, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
-    await page.pdf(pdfOpts(`${OUTDIR}/PeopleOS-Customer-Handbook.pdf`));
-    if (TAGGED) await page.pdf(pdfOpts(`${OUTDIR}/PeopleOS-Customer-Handbook-accessible.pdf`, true));
+    await page.pdf(pdfOpts(`${OUTDIR}/HumIQ-Customer-Handbook.pdf`));
+    if (TAGGED) await page.pdf(pdfOpts(`${OUTDIR}/HumIQ-Customer-Handbook-accessible.pdf`, true));
     const shown = (tocHtml(pages).match(/data-for="[^"]+"><\/span>/g) ?? []).length;
     const found = Object.keys(pages).length;
     console.log(`contents entries shown without a page number: ${shown}`);
-    console.log(`pdf: written; toc page numbers found for ${found}/${toc.length} entries; size ${(statSync(`${OUTDIR}/PeopleOS-Customer-Handbook.pdf`).size / 1e6).toFixed(1)} MB`);
+    console.log(`pdf: written; toc page numbers found for ${found}/${toc.length} entries; size ${(statSync(`${OUTDIR}/HumIQ-Customer-Handbook.pdf`).size / 1e6).toFixed(1)} MB`);
 }
 await browser.close();
 

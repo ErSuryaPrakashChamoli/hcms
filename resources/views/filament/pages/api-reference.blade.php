@@ -1,6 +1,6 @@
 <x-filament-panels::page>
     @php($spec = $this->openApi())
-    <x-filament::section :heading="($spec['info']['title'] ?? 'API') . ' ' . ($spec['info']['version'] ?? '')" description="Base URL: this PeopleOS address. Authenticate with a tenant API key in X-Api-Key (or Authorization: Bearer)." collapsible>
+    <x-filament::section :heading="($spec['info']['title'] ?? 'API') . ' ' . ($spec['info']['version'] ?? '')" description="Base URL: this HumIQ address. Authenticate with a tenant API key in X-Api-Key (or Authorization: Bearer)." collapsible>
         <div class="space-y-4 text-sm">
             @foreach ($this->introduction() as $paragraph)
                 <p>{{ $paragraph }}</p>

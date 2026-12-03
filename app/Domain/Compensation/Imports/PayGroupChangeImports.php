@@ -76,7 +76,7 @@ final class PayGroupChangeImports extends CompensationRowImports
         }
         $changeType = isset($r['change_type']) ? $this->changeType($r['change_type']) : 'revision';
         if ($changeType === null) {
-            $errors[] = "Change type '{$r['change_type']}' is not one of: ".implode(', ', array_keys((array) config('peopleos.compensation.change_types'))).'.';
+            $errors[] = "Change type '{$r['change_type']}' is not one of: ".implode(', ', array_keys((array) config('humiq.compensation.change_types'))).'.';
         }
         [$given, $valueErrors] = $this->componentValues($r);
         $errors = [...$errors, ...$valueErrors];
@@ -114,7 +114,7 @@ final class PayGroupChangeImports extends CompensationRowImports
             'structure_code' => [ReferenceGuide::name('new salary structure', 'Compensation → Salary structures', 'The active salary structure (pay group) to move to.'), $structure],
             'effective_from' => ['YYYY-MM-DD; after any finalized payroll of the employee.', now()->addMonthNoOverflow()->startOfMonth()->toDateString()],
             'ctc_annual' => ['Blank keeps the CTC in force on the date; commas are fine (6,00,000).', ''],
-            'change_type' => ['One of: '.implode(', ', array_keys((array) config('peopleos.compensation.change_types', []))).'; blank = revision.', ''],
+            'change_type' => ['One of: '.implode(', ', array_keys((array) config('humiq.compensation.change_types', []))).'; blank = revision.', ''],
             'reason' => ['Shown on the change; blank uses the file name.', 'Moved to the sales pay group'],
         ];
         $columns = [];

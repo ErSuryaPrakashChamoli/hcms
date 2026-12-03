@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 
 class PublishDueConfigurationChanges extends Command
 {
-    protected $signature = 'peopleos:configuration:publish-due';
+    protected $signature = 'humiq:configuration:publish-due';
 
     protected $description = 'Publish approved configuration changes whose effective date has arrived (all tenants)';
 

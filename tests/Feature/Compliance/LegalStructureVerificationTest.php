@@ -6,6 +6,7 @@ use App\Domain\Compliance\Models\StatutoryRegistration;
 use App\Domain\Compliance\Services\RecordVerifications;
 use App\Domain\Compliance\Services\StatutoryRegistrations;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Establishment;
 use App\Domain\Organisation\Models\LegalEntity;
@@ -40,7 +41,7 @@ it('starts every legal entity and establishment as configured, not verified', fu
 it('verifies an establishment with maker-checker against its certificate, and resets on identity changes', function () {
     Event::fake([ComplianceEvent::class]);
 
-    expect(fn () => $this->verifications->submit($this->establishment, $this->checker, 'S&E cert 123'))->toThrow(RuntimeException::class, 'establishment.update');
+    expect(fn () => $this->verifications->submit($this->establishment, $this->checker, 'S&E cert 123'))->toThrow(RuntimeException::class, PermissionName::of('establishment.update'));
     expect(fn () => $this->verifications->submit($this->establishment, $this->maker, ' '))->toThrow(RuntimeException::class, 'certificate');
 
     $this->verifications->submit($this->establishment, $this->maker, 'Shops & Establishments certificate KA/BLR/2020/001', '%PDF certificate', 'cert.pdf');
@@ -51,7 +52,7 @@ it('verifies an establishment with maker-checker against its certificate, and re
     $both = tenantUser($this->tenant, ['establishment.view', 'establishment.update', 'establishment.verify']);
     $this->verifications->submit(Establishment::query()->create(['legal_entity_id' => $this->entity->id, 'code' => 'MYS', 'name' => 'Mysuru', 'state' => 'KA', 'effective_from' => '2020-01-01']), $both, 'cert 9');
     expect(fn () => $this->verifications->verify(Establishment::query()->where('code', 'MYS')->sole(), $both, 'self'))->toThrow(RuntimeException::class, 'submitted the details');
-    expect(fn () => $this->verifications->verify($establishment, $this->maker, 'x'))->toThrow(RuntimeException::class, 'establishment.verify');
+    expect(fn () => $this->verifications->verify($establishment, $this->maker, 'x'))->toThrow(RuntimeException::class, PermissionName::of('establishment.verify'));
 
     $this->verifications->verify($establishment, $this->checker, 'Name, state and address match the certificate');
     expect($establishment->fresh()->verification_status)->toBe('verified')
@@ -86,7 +87,7 @@ it('distinguishes configured and verified registrations and resets a verificatio
     $registration = $registrations->register(['legal_entity_id' => $this->entity->id, 'establishment_id' => $this->establishment->id, 'registration_type' => 'epf_establishment_code', 'registration_number' => 'KABNG0012345000', 'effective_from' => '2020-01-01'], 'Configured', $this->maker);
     expect($registration->verification_status)->toBe('unverified');
 
-    expect(fn () => $registrations->verify($registration, tenantUser($this->tenant, ['compliance.registrations.view']), 'EPFO allotment letter'))->toThrow(RuntimeException::class, 'compliance.registrations.manage');
+    expect(fn () => $registrations->verify($registration, tenantUser($this->tenant, ['compliance.registrations.view']), 'EPFO allotment letter'))->toThrow(RuntimeException::class, PermissionName::of('compliance.registrations.manage'));
     $registrations->verify($registration, tenantUser($this->tenant, ['compliance.registrations.manage']), 'EPFO code allotment letter dated 01-01-2020');
     expect($registration->fresh()->verification_status)->toBe('verified')
         ->and(AuditEvent::query()->where('action', 'REGISTRATION_VERIFIED')->exists())->toBeTrue();

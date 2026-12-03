@@ -8,13 +8,13 @@ nothing pushed). Written before any SaaS.10 code.
 | Condition | State on 9 October 2026 |
 |---|---|
 | GitHub repository visibility | Public (SaaS.9 closure). No owner decision recorded |
-| Leaked credential in Git history | Still in history. Rotated in every local PeopleOS database (SaaS.9 closure); history not rewritten |
-| Statutory verification | 24 rules, 0 verified (`peopleos:readiness`) |
+| Leaked credential in Git history | Still in history. Rotated in every local HumIQ database (SaaS.9 closure); history not rewritten |
+| Statutory verification | 24 rules, 0 verified (`humiq:readiness`) |
 | Backup restore and DR | Unverified |
 | Production configuration | Not validated |
 | Production-copy offboarding rehearsal | Not run |
 | Retention D8-1 to D8-8 | Pending; no retention policy configured in any database |
-| Tenant deletion | Off (`PEOPLEOS_TENANT_DELETION_ENABLED` unset) |
+| Tenant deletion | Off (`HUMIQ_TENANT_DELETION_ENABLED` unset) |
 | Commercial catalogue | `hcm` and `hcm_ux_showcase` have no plans, markets, prices or approved policy versions |
 | Entitlement engine | `shadow` mode: evaluated and recorded, never blocking (D-16 open) |
 | D-9 (self-service at launch) | SaaS.1 recommendation "sales-led first", never approved |
@@ -34,7 +34,7 @@ nothing pushed). Written before any SaaS.10 code.
 | Markets and prices | `BillingMarket` (countries, currency, selling entity), `BillingCatalog::versionOnSale()` | Country eligibility; a price on sale is required |
 | Effective-dated commercial policy with maker-checker | `CommercialConfiguration` + `ConfigurationKey` + Approvals page | New keys: signup offers, review policy, terms and privacy-notice versions. No parallel configuration store |
 | Audit | `AuditRecorder` (tenant and platform hash chains) | Every transition. The platform chain carries the application reference, never the e-mail or name |
-| Scheduled work | `routes/console.php` with `withoutOverlapping()->onOneServer()` (invariant 26), `docs/operations/queue-and-scheduler.md` | `peopleos:signups:tick` |
+| Scheduled work | `routes/console.php` with `withoutOverlapping()->onOneServer()` (invariant 26), `docs/operations/queue-and-scheduler.md` | `humiq:signups:tick` |
 | Platform pages | `PlatformOffboardingPage` pattern (list, selection, reasoned actions, service-level guards) | `PlatformSignupsPage` |
 | Links that respect access | `ScreenAccess` (UX.19) | Getting-started checklist links only to screens the person can open |
 | Data classification | `DataInventory` (every table classified; architecture test) | The new table is classified |
@@ -157,7 +157,7 @@ Why a scheduled tick and not a queued job:
 
 | Boundary | Control |
 |---|---|
-| Public registration | `PEOPLEOS_PUBLIC_SIGNUP_ENABLED`, default **false**. When off, every signup page shows a non-sensitive message and every action refuses. Existing tenants and the operator page are unaffected |
+| Public registration | `HUMIQ_PUBLIC_SIGNUP_ENABLED`, default **false**. When off, every signup page shows a non-sensitive message and every action refuses. Existing tenants and the operator page are unaffected |
 | E-mail ownership | Single-use, expiring link: 64 random characters, only the SHA-256 stored. Consuming it is a POST (link scanners cannot), and the session is regenerated |
 | Enumeration | One answer and one timing (Timebox) for "start" and "resend", whether or not the address has an account or an application. The e-mail, not the page, tells an existing account holder to sign in |
 | Abuse | Rate limits per IP and per address hash; a honeypot field; nothing provisioned before verification; review by default |
@@ -197,7 +197,7 @@ The tenant link is named `provisioned_tenant_id`, not `tenant_id`, because invar
 ownership.
 
 No change to existing tables. New permission keys: none. A new system role template `account-owner` reaches existing
-tenants through `peopleos:sync-permissions`.
+tenants through `humiq:sync-permissions`.
 
 ## 8. Migration and rollback
 
@@ -258,7 +258,7 @@ tenants through `peopleos:sync-permissions`.
 
 | ID | Decision | Default until decided |
 |---|---|---|
-| D10-1 | Authorise public registration (after security review) | Off (`PEOPLEOS_PUBLIC_SIGNUP_ENABLED=false`) |
+| D10-1 | Authorise public registration (after security review) | Off (`HUMIQ_PUBLIC_SIGNUP_ENABLED=false`) |
 | D10-2 | Self-service offers: plans, trial length (D-4), countries (`signup.offers`) | None configured, so no plan is offered |
 | D10-3 | Review policy (`signup.review`): every application, or flagged only (D-9) | `all`: every application is reviewed |
 | D10-4 | Terms of Service and Privacy Notice documents and versions (`signup.terms`, `signup.privacy_notice`) | None, so signup cannot complete |

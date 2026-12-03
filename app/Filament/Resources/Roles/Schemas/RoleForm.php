@@ -51,7 +51,7 @@ class RoleForm
                     ]),
                 // Owner 2026-11-19: permissions by area and module, each explained, with a live "what this role can do".
                 Section::make('Permissions')
-                    ->description('What people with this role may see and do, grouped by area of PeopleOS and then by module. Open an area, read what it covers and tick what the job needs.')
+                    ->description('What people with this role may see and do, grouped by area of HumIQ and then by module. Open an area, read what it covers and tick what the job needs.')
                     ->schema([
                         GroupedCheckboxList::make('permissions')
                             ->label('What this role allows')

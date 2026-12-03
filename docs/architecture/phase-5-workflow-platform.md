@@ -39,7 +39,7 @@ Notifier with template variables.
 
 ## Escalation (§46)
 
-`EscalationEngine` runs from `peopleos:workflows:tick` (every five minutes): per node,
+`EscalationEngine` runs from `humiq:workflows:tick` (every five minutes): per node,
 `escalation` steps `[{after_hours, action: remind | escalate_to_manager | escalate_to_role}]`
 measured from task creation; without steps, overdue tasks get a daily reminder. Reassignment is
 audited as ESCALATED.
@@ -57,7 +57,7 @@ Event → `notification_rules` (event, audience specs, channels, template, optio
 `AudienceResolver` (subject, manager, initiator, role, user, assignee) → `TemplateRenderer`
 (`{{ employee.name }}` style variables from `NotificationContext`) → `Notifier` →
 `notification_deliveries` (one row per person per channel with status and error). Channels are
-drivers in `config('peopleos.notifications.channels')`: in-app (Filament database notifications,
+drivers in `config('humiq.notifications.channels')`: in-app (Filament database notifications,
 the bell in the panel), email (Mailable), and log placeholders for SMS, WhatsApp and push until the
 Integration Hub adds providers. `NotificationEventBridge` feeds domain and workflow events into the
 engine, and always sends an in-app message for task assignments, reminders and escalations so the

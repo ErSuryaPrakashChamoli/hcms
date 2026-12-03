@@ -16,7 +16,7 @@ use Illuminate\Console\Command;
  */
 class ExplainEntitlements extends Command
 {
-    protected $signature = 'peopleos:entitlements:explain {tenant : Tenant id or slug} {capability? : One capability key (all when omitted)} {--at= : Business date YYYY-MM-DD (default today, UTC)}';
+    protected $signature = 'humiq:entitlements:explain {tenant : Tenant id or slug} {capability? : One capability key (all when omitted)} {--at= : Business date YYYY-MM-DD (default today, UTC)}';
 
     protected $description = 'Explain a tenant\'s commercial entitlement decisions (shadow mode; changes nothing)';
 

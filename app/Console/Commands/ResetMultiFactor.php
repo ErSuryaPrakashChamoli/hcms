@@ -14,7 +14,7 @@ use RuntimeException;
  */
 class ResetMultiFactor extends Command
 {
-    protected $signature = 'peopleos:mfa:reset {email} {--reason= : Why the authenticator is being removed (required)}';
+    protected $signature = 'humiq:mfa:reset {email} {--reason= : Why the authenticator is being removed (required)}';
 
     protected $description = 'Remove a person\'s authenticator and recovery codes after identity has been confirmed out of band (audited)';
 

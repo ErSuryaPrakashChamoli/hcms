@@ -27,8 +27,8 @@ They are listed so that a `php artisan migrate` run is not mistaken for running 
 
 ### 1.2 Permission sync
 
-`php artisan peopleos:sync-permissions` (`app/Console/Commands/SyncPermissions.php`):
-1. **Creates or updates** every permission in `config/peopleos.php`. The compliance work adds four:
+`php artisan humiq:sync-permissions` (`app/Console/Commands/SyncPermissions.php`):
+1. **Creates or updates** every permission in `config/humiq.php`. The compliance work adds four:
    - `compliance.reports.view`;
    - `compliance.reports.generate`;
    - `compliance.reports.review`;
@@ -46,14 +46,14 @@ They are listed so that a `php artisan migrate` run is not mistaken for running 
    matches the approval. On the development database (2026-10-28), M4 and M5 are pending; M1–M3 are applied.
 4. **Pruning preview** for the permission sync. List the permission keys in the database that are not in the config,
    and confirm none is still needed. For example, compare `SELECT key FROM permissions` with the config keys.
-5. **Layouts:** run `php artisan peopleos:compliance:layout-checksums` before M4 and keep the output. It is
+5. **Layouts:** run `php artisan humiq:compliance:layout-checksums` before M4 and keep the output. It is
    read-only.
 6. **Backups:**
    - a full database backup (or snapshot) taken and verified restorable before any step;
    - at minimum, `permissions`, `permission_role`, `roles`, `role_user`, `establishments` and
      `statutory_export_layouts`.
 7. **Integrations (2026-10-28 change, no migration):** an API key that runs shared reports now needs the data scopes
-   listed for the report's dataset in `peopleos.analytics.unattended_datasets`, besides `reports.run`. Exits reports no
+   listed for the report's dataset in `humiq.analytics.unattended_datasets`, besides `reports.run`. Exits reports no
    longer run through the API. List the keys holding `reports.run`, and agree any scope changes with their owners
    before the deploy.
 8. **Window:** M2 and M3 alter `establishments`. On MySQL that rebuilds the table; on a large tenant base, run it
@@ -68,8 +68,8 @@ section 4.
    migration.
 2. `php artisan migrate --force` (`--force` is needed only outside local). This applies whatever is pending: M1–M5
    plus any approved migrations from other work.
-3. `php artisan peopleos:sync-permissions`. Run it only after confirming the pruning preview.
-4. `php artisan peopleos:compliance:layout-checksums`. Expect `intact` or `intact_against_pack` for every layout, and
+3. `php artisan humiq:sync-permissions`. Run it only after confirming the pruning preview.
+4. `php artisan humiq:compliance:layout-checksums`. Expect `intact` or `intact_against_pack` for every layout, and
    exit 0.
 5. Leave maintenance mode, and resume workers.
 

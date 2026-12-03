@@ -146,7 +146,7 @@ it('reminds employees with a balance to claim in the reminder months, once a mon
         'taxable' => false, 'include_in_ctc' => true, 'include_in_gross' => false, 'is_recurring' => true, 'is_proratable' => false, 'pay_on_claim' => true, 'sort_order' => 50, 'status' => 'active']);
     app(ReimbursementClaims::class)->opening($this->employee, $fuel, 2026, 3000, 'Go-live balance');
     $user = $this->employee->user;
-    $run = fn (string $date) => $this->artisan('peopleos:payroll:claim-reminders', ['--date' => $date, '--tenant' => $this->tenant->slug])->assertSuccessful();
+    $run = fn (string $date) => $this->artisan('humiq:payroll:claim-reminders', ['--date' => $date, '--tenant' => $this->tenant->slug])->assertSuccessful();
 
     $run('2026-09-05');
     expect($user->notifications()->count())->toBe(0); // off by default
@@ -171,10 +171,10 @@ it('plans variable pay, asks the manager on the task day and turns the payout in
     expect(array_keys($plan->targets()))->toBe(['2026-09', '2026-12']);
 
     $this->settings->set('payroll.variable.task_day', 5);
-    $this->artisan('peopleos:payroll:variable-pay-tasks', ['--date' => '2026-09-04', '--tenant' => $this->tenant->slug])->assertSuccessful();
+    $this->artisan('humiq:payroll:variable-pay-tasks', ['--date' => '2026-09-04', '--tenant' => $this->tenant->slug])->assertSuccessful();
     expect($manager->user->notifications()->count())->toBe(0);
-    $this->artisan('peopleos:payroll:variable-pay-tasks', ['--date' => '2026-09-05', '--tenant' => $this->tenant->slug])->assertSuccessful();
-    $this->artisan('peopleos:payroll:variable-pay-tasks', ['--date' => '2026-09-05', '--tenant' => $this->tenant->slug])->assertSuccessful();
+    $this->artisan('humiq:payroll:variable-pay-tasks', ['--date' => '2026-09-05', '--tenant' => $this->tenant->slug])->assertSuccessful();
+    $this->artisan('humiq:payroll:variable-pay-tasks', ['--date' => '2026-09-05', '--tenant' => $this->tenant->slug])->assertSuccessful();
     expect($manager->user->notifications()->count())->toBe(1);
 
     expect(fn () => $plans->enterPayout($plan, '2026-09', 9000, 'Q2 sales', $employee->user))->toThrow(RuntimeException::class, 'Only the employee\'s manager or payroll');

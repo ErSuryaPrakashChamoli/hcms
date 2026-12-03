@@ -1,6 +1,6 @@
 # SaaS.10 — Self-service signup and tenant provisioning
 
-Status: built, switched off. Public registration stays disabled (`PEOPLEOS_PUBLIC_SIGNUP_ENABLED=false`) until the
+Status: built, switched off. Public registration stays disabled (`HUMIQ_PUBLIC_SIGNUP_ENABLED=false`) until the
 owner authorises it after a security review (D10-1). Discovery and owner decisions are in
 `docs/saas/SaaS-10-Discovery-and-Architecture.md`; threats are in `docs/saas/SaaS-10-Threat-Model.md`.
 
@@ -31,7 +31,7 @@ effective-dated commercial configuration (§6). Missing configuration is a state
 | `Signup\Services\SignupApplications` | The applicant: start, confirm (POST), submit, cancel, request a new activation e-mail |
 | `Signup\Services\SignupProvisioning` | Claim with a fencing token, then one transaction for tenant, owner and trial, then the invitation after commit. Records failures safely |
 | `Signup\Services\SignupReview` | Operators: approve (then provision as the operator), reject, hold for review, retry, cancel, resend activation |
-| `Signup\Services\SignupMaintenance` + `peopleos:signups:tick` | Every minute, on one server: expiry, interrupted-run recovery, due provisioning, invitation retries, activation reconciliation |
+| `Signup\Services\SignupMaintenance` + `humiq:signups:tick` | Every minute, on one server: expiry, interrupted-run recovery, due provisioning, invitation retries, activation reconciliation |
 | `Signup\Support\SignupAudit`, `SignupMailer` | Audit on the platform chain (and on the tenant chain once it exists). E-mails are sent directly and record what the mail transport did |
 | `Signup\Services\TenantSetupProgress` + `Filament\Pages\GettingStarted` | The first-run checklist and the Home banner (signup tenants only) |
 | `Filament\Signup\SignupStart`, `SignupConfirm`, `SignupApplicationPage` | The guest pages: `/admin/signup`, `/admin/signup/confirm/{token}` and `/admin/signup/application` |
@@ -127,14 +127,14 @@ sequenceDiagram
 
 | What | Where | Default |
 |---|---|---|
-| Public registration | `PEOPLEOS_PUBLIC_SIGNUP_ENABLED` | **false** |
+| Public registration | `HUMIQ_PUBLIC_SIGNUP_ENABLED` | **false** |
 | Offers: plan, trial days, countries | Commercial policy `signup.offers` (`core:30:IN\|AE, growth:0:IN`), maker-checker | none, so nothing is offered |
 | Review policy | `signup.review`: `all` or `flagged` | `all` (shipped default) |
 | Terms of Service and Privacy Notice | `signup.terms`, `signup.privacy_notice` (`VERSION https-address`) | none, so signup cannot start |
-| Link lifetime | `PEOPLEOS_SIGNUP_LINK_HOURS` | 24 |
-| Completion window after confirming | `PEOPLEOS_SIGNUP_COMPLETION_DAYS` | 14 (the application expires and is kept) |
-| Rate limits | `PEOPLEOS_SIGNUP_START_PER_IP` (10/h), `_START_PER_ADDRESS` (3/h), `_CONFIRM_PER_IP` (10/min), `_ACTIVATION_RESEND_SECONDS` (300) | as shown |
-| Provisioning | `PEOPLEOS_SIGNUP_PROVISIONING_ATTEMPTS` (5), backoff 1/5/15/60 min, `PEOPLEOS_SIGNUP_LEASE_MINUTES` (15), `PEOPLEOS_SIGNUP_PROVISIONING_WAIT_SECONDS` (30, the wait for the one-at-a-time lock) | as shown |
+| Link lifetime | `HUMIQ_SIGNUP_LINK_HOURS` | 24 |
+| Completion window after confirming | `HUMIQ_SIGNUP_COMPLETION_DAYS` | 14 (the application expires and is kept) |
+| Rate limits | `HUMIQ_SIGNUP_START_PER_IP` (10/h), `_START_PER_ADDRESS` (3/h), `_CONFIRM_PER_IP` (10/min), `_ACTIVATION_RESEND_SECONDS` (300) | as shown |
+| Provisioning | `HUMIQ_SIGNUP_PROVISIONING_ATTEMPTS` (5), backoff 1/5/15/60 min, `HUMIQ_SIGNUP_LEASE_MINUTES` (15), `HUMIQ_SIGNUP_PROVISIONING_WAIT_SECONDS` (30, the wait for the one-at-a-time lock) | as shown |
 
 A plan is offered in a country only when all of these hold:
 - it is in the approved offers for that country;
@@ -149,7 +149,7 @@ Each failure has a code: `NOT_OFFERED`, `PLAN_VERSION_NOT_ON_SALE`, `ENTITLEMENT
 ## 7. Provisioning guarantees
 
 - **One provisioning at a time.** A run takes an atomic lock in the application cache (shared by every server) before
-  it claims. It waits up to `PEOPLEOS_SIGNUP_PROVISIONING_WAIT_SECONDS` (30), and otherwise claims nothing (the tick
+  it claims. It waits up to `HUMIQ_SIGNUP_PROVISIONING_WAIT_SECONDS` (30), and otherwise claims nothing (the tick
   retries a minute later). Concurrent provisionings of new tenants deadlocked in the audit chain's head index: gap
   locks between new chains, found by the MySQL performance probe and proven by race 7 (InnoDB's deadlock counter stays
   at zero; without the lock it rose by 4). The core transaction also retries a deadlock in place, under the same claim.
@@ -203,7 +203,7 @@ All are sent directly (never queued, so links never sit in the jobs table):
 | E-mail | When |
 |---|---|
 | Link (confirm or continue) | Start, or a new start for an open application |
-| You already have an account | Start with an address that signs in to PeopleOS |
+| You already have an account | Start with an address that signs in to HumIQ |
 | In review / being set up | Submission |
 | Not approved | Rejection. Neutral; the operator's reason is not copied |
 | Set-up delayed | Manual review after a failure |
@@ -214,11 +214,11 @@ Each attempt is audited as `SIGNUP_EMAIL_SENT` (accepted by the mail transport, 
 
 ## 11. Migration and rollback
 
-- **Up:** `2026_11_01_100001_saas10_signup_applications` creates one table. Run `php artisan peopleos:sync-permissions`
+- **Up:** `2026_11_01_100001_saas10_signup_applications` creates one table. Run `php artisan humiq:sync-permissions`
   so existing tenants receive the new `account-owner` system role (unassigned).
 - **Down:** drops the table. Tenants already provisioned through signup stay ordinary tenants, without their
   application record.
-- **Code rollback:** with the switch off nothing is accepted. The scheduler line `peopleos:signups:tick` is removed with
+- **Code rollback:** with the switch off nothing is accepted. The scheduler line `humiq:signups:tick` is removed with
   the code.
 
 ## 12. Known limitations

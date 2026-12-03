@@ -110,7 +110,7 @@ class DataImport extends Page implements HasSchemas
         }
     }
 
-    /** The chosen process, when this person may run it (or it is one PeopleOS does not take from a file: it says why). */
+    /** The chosen process, when this person may run it (or it is one HumIQ does not take from a file: it says why). */
     public function current(): ?array
     {
         $process = ImportCatalogue::find($this->process);
@@ -418,7 +418,7 @@ class DataImport extends Page implements HasSchemas
      * so the decision counts; only this page's own upload, and only while it is checked and not yet approved.
      */
     #[On('references-resolved')]
-    public function referencesResolved(string $scope, string $key = ''): void
+    public function referencesResolved(string $scope, string $key = '', bool $applied = false): void
     {
         if ($this->importId === null || $scope !== 'employee_imports:'.$this->importId) {
             return;

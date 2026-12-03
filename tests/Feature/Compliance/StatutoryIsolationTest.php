@@ -11,6 +11,7 @@ use App\Domain\Compliance\Services\Returns\StatutoryReturns;
 use App\Domain\Compliance\Services\RuleVerifications;
 use App\Domain\Compliance\Services\StatutoryRegistrations;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Services\ApiKeys;
 use App\Domain\Organisation\Models\Establishment;
 use App\Support\Tenancy\TenantContext;
@@ -70,7 +71,7 @@ it('does not let anyone bypass maker-checker for rules, layouts or returns', fun
     expect(fn () => $returns->approve($own, $all))->toThrow(RuntimeException::class, 'Separation of duties');
     $approved = $returns->export($returns->approve($own, $this->approver), $all);
     expect(fn () => $returns->recordSubmission($approved, $all, 'TRRN-1', now()))->toThrow(RuntimeException::class, 'Separation of duties');
-    expect(fn () => $returns->recordSubmission($approved, $this->generator, 'TRRN-1', now()))->toThrow(RuntimeException::class, 'compliance.returns.file');
+    expect(fn () => $returns->recordSubmission($approved, $this->generator, 'TRRN-1', now()))->toThrow(RuntimeException::class, PermissionName::of('compliance.returns.file'));
     expect($returns->recordSubmission($approved, $this->filer, 'TRRN-1', now()->subMinute())->status)->toBe('submitted');
 });
 

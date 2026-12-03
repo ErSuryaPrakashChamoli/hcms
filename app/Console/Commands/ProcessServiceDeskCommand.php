@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 
 class ProcessServiceDeskCommand extends Command
 {
-    protected $signature = 'peopleos:service-desk:process {--tenant=} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
+    protected $signature = 'humiq:service-desk:process {--tenant=} {--queue : Dispatch one tenant-bound job per tenant instead of running inline}';
 
     protected $description = 'Service desk: promote due catalogue versions, warn and escalate SLAs, remind waiting requests, auto-close, escalate overdue grievances, remind policy acknowledgements (idempotent)';
 

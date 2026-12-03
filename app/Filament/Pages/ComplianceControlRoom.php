@@ -150,15 +150,15 @@ class ComplianceControlRoom extends Page implements HasTable
                 TextColumn::make('form_code')->label('Form')->formatStateUsing(fn (string $state, StatutoryReturn $record) => $state.($record->legacy_form_code ? " ({$record->legacy_form_code})" : '')),
                 TextColumn::make('period_key')->label('Period')->sortable(),
                 TextColumn::make('establishment.name')->label('Establishment')->placeholder('Legal entity'),
-                TextColumn::make('status')->badge()->color(fn (string $state) => StatutoryReturnResourceBase::statusColor($state))->formatStateUsing(fn (string $state) => config("peopleos.compliance.return_statuses.{$state}", $state)),
+                TextColumn::make('status')->badge()->color(fn (string $state) => StatutoryReturnResourceBase::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.compliance.return_statuses.{$state}", $state)),
                 TextColumn::make('blocking_count')->label('Blocking')->badge()->color(fn ($state) => $state > 0 ? 'danger' : 'gray'),
                 TextColumn::make('reconciliation_status')->label('Reconciliation')->placeholder('—'),
                 IconColumn::make('ready')->label('Production gate')->boolean()->state(fn (StatutoryReturn $record) => app(ComplianceReadiness::class)->forReturn($record)['ready'])
                     ->tooltip(fn (StatutoryReturn $record) => collect(app(ComplianceReadiness::class)->forReturn($record)['checks'])->reject(fn ($c) => $c['passed'])->pluck('check')->implode(', ') ?: 'All controls satisfied'),
             ])
             ->filters([
-                SelectFilter::make('return_type')->label('Type')->options(collect(config('peopleos.compliance.return_types'))->map(fn ($t) => $t['label'])->all()),
-                SelectFilter::make('status')->options(config('peopleos.compliance.return_statuses')),
+                SelectFilter::make('return_type')->label('Type')->options(collect(config('humiq.compliance.return_types'))->map(fn ($t) => $t['label'])->all()),
+                SelectFilter::make('status')->options(config('humiq.compliance.return_statuses')),
             ])
             ->defaultSort('id', 'desc')
             ->paginated([10, 25, 50])

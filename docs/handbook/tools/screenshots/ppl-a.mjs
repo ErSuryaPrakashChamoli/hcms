@@ -1,9 +1,12 @@
+// People chapter (modules/02), part A, read-only: directory, register, hire wizard (filled, not saved), Employee 360.
+// Writes the handbook's final names: ppl-01 … ppl-07. Usage: node ppl-a.mjs [01,02,…]
 import { start, open, annotate, clearCallouts, shot, record, finish, settle } from './lib.mjs';
 const s = await start('ppl');
 const only = process.argv[2] ? process.argv[2].split(',') : null;
 const want = (n) => !only || only.includes(n);
 async function step(name, fn) { if (!want(name)) return; try { await fn(); console.log('OK', name); } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); } }
 const rec = (name, persona, path, caption) => record(s, { name, persona, path, caption });
+const view = async (p, label) => { await p.locator('.pos-360-nav').getByText(label, { exact: true }).first().click(); await settle(p, 2500); };
 
 await step('01', async () => {
   const p = await open(s, 'hr', '/admin/people');
@@ -39,15 +42,18 @@ await step('02', async () => {
 
 await step('03', async () => {
   const p = await open(s, 'hr', '/admin/employees');
+  await p.setViewportSize({ width: 1920, height: 900 }); // wide enough for every column, Status and Joining date included
+  await settle(p, 1000);
   const m = await annotate(p, [
     { loc: p.locator('.pos-spacebar'), n: 1 },
-    { loc: p.getByRole('button', { name: 'Hire employee' }).or(p.getByRole('link', { name: 'Hire employee' })).first(), n: 2 },
+    { loc: p.locator('main').getByRole('button', { name: 'Hire employee' }).or(p.locator('main').getByRole('link', { name: 'Hire employee' })).locator('visible=true').first(), n: 2 },
     { loc: p.locator('.fi-ta-search-field input, input[type=search]').first(), n: 3 },
-    { loc: p.locator('button[aria-label=Filter]').first(), n: 4 },
+    { loc: p.locator('main .fi-ta-filters-trigger-action-ctn, main button[title=Filter], main button[aria-label=Filter]').first(), n: 4, badge: 'tr' },
     { loc: p.locator('th', { hasText: 'Status' }).first(), n: 5 },
-    { loc: p.locator('a', { hasText: 'View' }).first(), n: 6 },
+    { loc: p.locator('main .fi-ta-row .fi-ta-actions').first(), n: 6 },
   ]);
   if (m.length) console.log('MISSING', m);
+  console.log('TOOLBAR', (await p.locator('main .fi-ta-header-toolbar').first().innerText().catch(() => '')).replace(/\n+/g, ' | '));
   await shot(p, 'ppl-03-employees-register');
   rec('ppl-03-employees-register', 'hr', '/admin/employees', 'Employees register with Hire employee, search and filters');
   await p.close();
@@ -58,13 +64,14 @@ await step('04', async () => {
   await p.getByLabel('First name').fill('Docs');
   await p.getByLabel('Last name').fill('Example');
   await p.getByLabel('Personal email').fill('docs.example@example.test');
+  await p.locator('main h1').first().click().catch(() => {});
+  await p.evaluate(() => window.scrollTo(0, 0));
   await p.waitForTimeout(800);
+  const main = p.locator('main');
   const m = await annotate(p, [
-    { loc: p.locator('ol:has-text("Who is joining")').first(), n: 1 },
-    { loc: p.getByText('Existing person (re-use instead of creating a new one)'), n: 2 },
+    { loc: main.locator('.fi-sc-wizard-header, .fi-fo-wizard-header').first(), n: 1 },
+    { loc: main.locator('.fi-fo-field', { hasText: 'Existing person (re-use instead of creating a new one)' }).first(), n: 2 },
     { loc: p.getByLabel('First name'), n: 3 },
-    { loc: p.getByText('Review before creating').first(), n: 4 },
-    { loc: p.locator('.pos-form-review-head button'), n: 5 },
   ]);
   if (m.length) console.log('MISSING', m);
   await shot(p, 'ppl-04-hire-wizard');
@@ -84,49 +91,37 @@ await step('05', async () => {
   ]);
   if (m.length) console.log('MISSING', m);
   await shot(p, 'ppl-05-employee-360-hr');
-  rec('ppl-05-employee-360-hr', 'hr', '/admin/employees/3', 'Employee 360 (Rahul Sharma) as HR: header, actions, sections, Now');
+  rec('ppl-05-employee-360-hr', 'hr', '/admin/employees/3', 'Employee 360 (Rahul Sharma) as HR: header, actions, views, Now');
   await p.close();
 });
 
 await step('06', async () => {
   const p = await open(s, 'hr', '/admin/employees/3');
-  await p.locator('.pos-360-actions').getByRole('button', { name: 'Action', exact: true }).click();
-  await p.waitForTimeout(700);
-  const panel = p.locator('.fi-dropdown-panel:visible').first();
-  const box = await panel.boundingBox();
-  const m = await annotate(p, [{ loc: p.locator('.pos-360-actions').getByRole('button', { name: 'Action', exact: true }), n: 1 }]);
-  if (m.length) console.log('MISSING', m);
-  const clip = { x: Math.max(0, box.x - 420), y: Math.max(0, box.y - 90), width: Math.min(1440 - Math.max(0, box.x - 420), box.width + 470), height: box.height + 110 };
-  await shot(p, 'ppl-06-360-action-menu', { clip });
-  rec('ppl-06-360-action-menu', 'hr', '/admin/employees/3', 'The Action menu on the Employee 360 (HR Manager)');
+  await view(p, 'Journey');
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await settle(p, 600);
+  await shot(p, 'ppl-06-360-journey');
+  rec('ppl-06-360-journey', 'hr', '/admin/employees/3#journey', 'Journey view: lifecycle stages and what happened in the current stage');
   await p.close();
 });
 
+// The old Records view (record tabs and Timeline) is gone; every detail now lives in the Profile view, by area.
 await step('07', async () => {
-  const p = await open(s, 'hr', '/admin/employees/3#journey');
-  await p.waitForTimeout(1200);
-  await shot(p, 'ppl-07-360-journey', { element: '#journey' });
-  rec('ppl-07-360-journey', 'hr', '/admin/employees/3#journey', 'Journey view: lifecycle stages and what changed');
-  await p.close();
-});
-
-await step('08', async () => {
-  const p = await open(s, 'hr', '/admin/employees/3#records');
-  await p.waitForTimeout(2500);
-  const tl = p.locator('.fi-tabs-item', { hasText: 'Timeline' }).last();
-  await tl.click(); await p.waitForTimeout(2500);
-  const tabs = p.locator('.fi-tabs').last();
-  const y = await tabs.evaluate(e => e.getBoundingClientRect().top + window.scrollY);
-  await p.evaluate((y) => window.scrollTo(0, y - 110), y);
-  await p.waitForTimeout(800);
+  const p = await open(s, 'hr', '/admin/employees/3');
+  await p.setViewportSize({ width: 1440, height: 1000 });
+  await view(p, 'Profile');
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await settle(p, 800);
+  const main = p.locator('main');
   const m = await annotate(p, [
-    { loc: tabs, n: 1 },
-    { loc: p.locator('th', { hasText: 'Kind' }).first(), n: 2 },
-    { loc: p.locator('button[aria-label=Filter]').last(), n: 3 },
+    { loc: main.getByText('key details are not recorded yet', { exact: false }).first().locator('xpath=ancestor::*[2]'), n: 1 },
+    { loc: main.locator('.pos-browse-head', { hasText: 'Contact & addresses' }).first(), n: 2 },
+    { loc: main.getByRole('button', { name: 'Edit personal details' }).or(main.getByRole('link', { name: 'Edit personal details' })).first(), n: 3 },
+    { loc: main.getByText('Not recorded', { exact: true }).first(), n: 4 },
   ]);
   if (m.length) console.log('MISSING', m);
-  await shot(p, 'ppl-08-360-records-timeline');
-  rec('ppl-08-360-records-timeline', 'hr', '/admin/employees/3#records', 'Records view: tab groups and the Timeline tab');
+  await shot(p, 'ppl-07-360-records-timeline');
+  rec('ppl-07-360-records-timeline', 'hr', '/admin/employees/3#profile', 'Profile view: every detail of the person by area, with an Edit button per area');
   await p.close();
 });
 await finish(s);

@@ -10,6 +10,7 @@ use App\Domain\Employment\Imports\EmployeeImportRow;
 use App\Domain\Employment\Imports\RowImports;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\People\Actions\ChangeNominationsAction;
 use App\Domain\People\Models\PersonFamilyMember;
 use App\Domain\People\Models\PersonNomination;
@@ -159,7 +160,7 @@ final class NominationImports extends RowImports
                 'The rows of one employee and benefit are a set, saved together as "Set nominees" on the Employee 360 does: they replace that benefit\'s nominations, so a nominee on file but not in the file is removed (the check names them).',
                 'A set whose shares do not total 100%, with a nominee twice, or with a minor nominee without a guardian is refused as a whole.',
                 'A nominee already on file keeps the address, remarks and guardian on file when those cells are blank.',
-                'Changes need employee.update within your organisation scope; they are audited and shown on the employee\'s timeline.',
+                ('Changes need '.PermissionName::phrase('employee.update').' within your organisation scope; they are audited and shown on the employee\'s timeline.'),
             ],
         ];
     }

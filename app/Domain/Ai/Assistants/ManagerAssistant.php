@@ -123,13 +123,13 @@ final class ManagerAssistant implements Assistant
     }
 
     /**
-     * Phase 14: PeopleOS does not score or predict whether anyone will leave, be promoted, or be let go,
+     * Phase 14: HumIQ does not score or predict whether anyone will leave, be promoted, or be let go,
      * and the assistant does not guess. It points the manager to facts they can act on themselves.
      */
     private function noPrediction(): AiAnswer
     {
-        return AiAnswer::text('PeopleOS does not score, rank or predict whether someone will leave, be promoted or be let go, and I will not guess. I can tell you factual things you can act on: who has had no one-on-one recently, who is on leave today, what is pending for you, and how goals are going.',
-            'no_prediction', [['label' => 'PeopleOS AI policy', 'detail' => 'No employee scoring or prediction']], [['label' => 'One-on-ones', 'url' => url('/admin/one-on-ones')]]);
+        return AiAnswer::text('HumIQ does not score, rank or predict whether someone will leave, be promoted or be let go, and I will not guess. I can tell you factual things you can act on: who has had no one-on-one recently, who is on leave today, what is pending for you, and how goals are going.',
+            'no_prediction', [['label' => 'HumIQ AI policy', 'detail' => 'No employee scoring or prediction']], [['label' => 'One-on-ones', 'url' => url('/admin/one-on-ones')]]);
     }
 
     private function oneOnOnes($reports): AiAnswer

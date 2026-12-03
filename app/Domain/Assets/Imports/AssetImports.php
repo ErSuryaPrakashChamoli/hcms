@@ -163,7 +163,7 @@ final class AssetImports extends RowImports
             default => null,
         };
 
-        return "Created {$tag}".($plan['status'] === 'in_stock' ? ' in stock' : ', '.config("peopleos.assets.statuses.{$plan['status']}", $plan['status']));
+        return "Created {$tag}".($plan['status'] === 'in_stock' ? ' in stock' : ', '.config("humiq.assets.statuses.{$plan['status']}", $plan['status']));
     }
 
     /**
@@ -277,8 +277,8 @@ final class AssetImports extends RowImports
         }
         if (isset($r['condition'])) {
             $condition = mb_strtolower(str_replace(' ', '_', trim($r['condition'])));
-            array_key_exists($condition, (array) config('peopleos.assets.conditions', [])) ? $attributes['condition'] = $condition
-                : $errors[] = 'Condition must be one of: '.implode(', ', array_keys((array) config('peopleos.assets.conditions', []))).'.';
+            array_key_exists($condition, (array) config('humiq.assets.conditions', [])) ? $attributes['condition'] = $condition
+                : $errors[] = 'Condition must be one of: '.implode(', ', array_keys((array) config('humiq.assets.conditions', []))).'.';
         }
 
         // Status and custodian: set for a new asset through the service; never changed from a file once on file.
@@ -307,7 +307,7 @@ final class AssetImports extends RowImports
             }
         } else {
             if (isset($r['status']) && $status !== $existing->status) {
-                $errors[] = 'The asset is '.config("peopleos.assets.statuses.{$existing->status}", $existing->status).': change its status with the asset\'s actions (assign, take back, repair, retire …).';
+                $errors[] = 'The asset is '.config("humiq.assets.statuses.{$existing->status}", $existing->status).': change its status with the asset\'s actions (assign, take back, repair, retire …).';
             }
             if ($custodian !== null && (int) $existing->custodian_id !== $custodian) {
                 $errors[] = 'Assign, transfer or take back the asset on its page; an upload does not change the custodian.';
@@ -367,7 +367,7 @@ final class AssetImports extends RowImports
                 ['Company', 'No', ReferenceGuide::name('company', 'Organisation → Companies', 'The company that owns the asset; blank takes the location\'s company.'), ''],
                 ['Location', 'No', ReferenceGuide::name('location', 'Organisation → Locations', 'Where the asset is; a new location on file is recorded as a move.'), 'Head office'],
                 ['Status', 'No', 'For a new asset: '.implode(', ', self::LOAD_STATUSES).' (blank: assigned when a custodian is given, else in stock). Never changed for an asset on file.', 'assigned'],
-                ['Condition', 'No', 'One of: '.implode(', ', array_keys((array) config('peopleos.assets.conditions', []))).'.', 'good'],
+                ['Condition', 'No', 'One of: '.implode(', ', array_keys((array) config('humiq.assets.conditions', []))).'.', 'good'],
                 ['Custodian', 'No', ReferenceGuide::person('custodian', 'For an assigned asset: who holds it (a current employee).'), 'EMP0001'],
                 ['Assigned on', 'No', 'The date the custodian received it (YYYY-MM-DD); blank is today.', now()->subMonths(3)->toDateString()],
                 ['Purchase date', 'No', 'YYYY-MM-DD, not in the future.', now()->subYear()->toDateString()],

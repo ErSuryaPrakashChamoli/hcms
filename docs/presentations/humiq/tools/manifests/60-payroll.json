@@ -1,0 +1,834 @@
+[
+  {
+    "name": "hr-admin/60-pay-01-control-room",
+    "file": "screenshots/hr-admin/60-pay-01-control-room.png",
+    "captured_at": "2026-12-01T00:25:47.984Z",
+    "url": "/admin/payroll-control-room",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      9,
+      11
+    ],
+    "workflow": "Payroll run and controls (payroll admin)",
+    "screen": "People › Pay › Payroll overview",
+    "action": "Open the payroll control room",
+    "expected": "Employees without a salary, primary bank account or PAN; statutory rules in force; the company card (Payroll for Dec 2026: not started); read-only checks before you run payroll",
+    "prereq": "Payroll Admin role (payroll.*); salary assigned to employees",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [
+      "1:Unverified rules warning",
+      "2:Open payroll run",
+      "3:Open run"
+    ],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-pay-02-runs-list",
+    "file": "screenshots/hr-admin/60-pay-02-runs-list.png",
+    "captured_at": "2026-12-01T00:25:58.207Z",
+    "url": "/admin/payroll-runs",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      11
+    ],
+    "workflow": "Payroll run and controls (payroll admin)",
+    "screen": "People › Pay › Payroll runs",
+    "action": "Open Payroll runs",
+    "expected": "One run per company and month with status, employees, net pay",
+    "prereq": "Payroll Admin role (payroll.*); salary assigned to employees",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [
+      "1:Oct 2026 run",
+      "2:Open payroll run"
+    ],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-pay-03-open-run-form",
+    "file": "screenshots/hr-admin/60-pay-03-open-run-form.png",
+    "captured_at": "2026-12-01T00:26:05.499Z",
+    "url": "/admin/run-payroll?step=attendance",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      11
+    ],
+    "workflow": "Payroll run and controls (payroll admin)",
+    "screen": "People › Pay › Run payroll (1 Pay month)",
+    "action": "Open Run payroll: choose the company and the pay month",
+    "expected": "The eight steps of a payroll month down the left; Start the month creates its run (not pressed here)",
+    "prereq": "Payroll Admin role (payroll.*); salary assigned to employees",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Company",
+        "x": 450,
+        "y": 281,
+        "w": 357,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "The steps",
+        "x": 524,
+        "y": 646,
+        "w": 192,
+        "h": 44
+      }
+    ],
+    "missing_callouts": [
+      "2:Pay month"
+    ],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-pay-04-run-view",
+    "file": "screenshots/hr-admin/60-pay-04-run-view.png",
+    "captured_at": "2026-12-01T00:26:09.103Z",
+    "url": "/admin/payroll-runs/1",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      9,
+      11
+    ],
+    "workflow": "Payroll run and controls (payroll admin)",
+    "screen": "Payroll run (Nov 2026, Demo Technologies)",
+    "action": "Open the run",
+    "expected": "Status Calculated; run cockpit Inputs, Calculate, Verify, Approve, Finalize and publish, Pay; actions Recalculate, Recalculate in background, Validate, More",
+    "prereq": "Payroll Admin role (payroll.*); salary assigned to employees",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Run status",
+        "x": 426,
+        "y": 329,
+        "w": 355,
+        "h": 44
+      },
+      {
+        "n": "2",
+        "label": "Recalculate",
+        "x": 1244,
+        "y": 265,
+        "w": 202,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Validate",
+        "x": 1806,
+        "y": 265,
+        "w": 168,
+        "h": 66
+      },
+      {
+        "n": "4",
+        "label": "Totals",
+        "x": 1844,
+        "y": 2712,
+        "w": 86,
+        "h": 42
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-pay-05-employee-issues",
+    "file": "screenshots/hr-admin/60-pay-05-employee-issues.png",
+    "captured_at": "2026-12-01T00:26:10.050Z",
+    "url": "/admin/payroll-runs/1",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      7,
+      11
+    ],
+    "workflow": "Payroll run and controls (payroll admin)",
+    "screen": "Payroll run › Employees tab",
+    "action": "Read the Issues column for each employee",
+    "expected": "Each employee with paid days, gross, deductions, net and status (exception); Mark as checked and Breakdown per row",
+    "prereq": "Payroll Admin role (payroll.*); salary assigned to employees",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "The Issues column of earlier builds is not shown; the Breakdown lists each exception.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Raw issue codes (F12)",
+        "x": 1698,
+        "y": -292,
+        "w": 306,
+        "h": 528
+      },
+      {
+        "n": "2",
+        "label": "Line status",
+        "x": 1582,
+        "y": -48,
+        "w": 110,
+        "h": 42
+      },
+      {
+        "n": "3",
+        "label": "Breakdown",
+        "x": 1931,
+        "y": -52,
+        "w": 152,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-pay-06-breakdown",
+    "file": "screenshots/hr-admin/60-pay-06-breakdown.png",
+    "captured_at": "2026-12-01T00:26:12.861Z",
+    "url": "/admin/payroll-runs/1",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      10,
+      11
+    ],
+    "workflow": "Payroll run and controls (payroll admin)",
+    "screen": "Payroll run › Breakdown (dialog)",
+    "action": "Breakdown on one employee",
+    "expected": "Earnings, deductions and employer contributions line by line, with the basis of each statutory line and its exception",
+    "prereq": "Payroll Admin role (payroll.*); salary assigned to employees",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Viewport capture of the open dialog (the breakdown scrolls).",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-pay-07-recalculate-confirm",
+    "file": "screenshots/hr-admin/60-pay-07-recalculate-confirm.png",
+    "captured_at": "2026-12-01T00:26:19.247Z",
+    "url": "/admin/payroll-runs/1",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      11
+    ],
+    "workflow": "Payroll run and controls (payroll admin)",
+    "screen": "Recalculate (confirmation)",
+    "action": "Recalculate",
+    "expected": "Confirmation before the run is recalculated",
+    "prereq": "Payroll Admin role (payroll.*); salary assigned to employees",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-pay-08-recalculated",
+    "file": "screenshots/hr-admin/60-pay-08-recalculated.png",
+    "captured_at": "2026-12-01T00:26:23.216Z",
+    "url": "/admin/payroll-runs/1",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      11
+    ],
+    "workflow": "Payroll run and controls (payroll admin)",
+    "screen": "Payroll run (Recalculate refused)",
+    "action": "Recalculate (executed)",
+    "expected": "Refused: \"Finish the steps before the run in Run payroll first: Attendance: 20 of 20 people have days without processed attendance (551 days). New joiners: not checked yet. Transfers and moves: not checked yet. Employment data: not checked yet. (and 4 more)\"",
+    "prereq": "Payroll Admin role (payroll.*); salary assigned to employees",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Result",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 279
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-pay-09-validate-blocked",
+    "file": "screenshots/hr-admin/60-pay-09-validate-blocked.png",
+    "captured_at": "2026-12-01T00:26:25.757Z",
+    "url": "/admin/payroll-runs/1",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      7,
+      9,
+      11
+    ],
+    "workflow": "Payroll run and controls (payroll admin)",
+    "screen": "Payroll run › Validate",
+    "action": "Validate (executed)",
+    "expected": "Refused: \"Not allowed — 5 employee(s) have blocking exceptions. Fix the inputs and recalculate.\" Approve and Finalize never appear while blocking exceptions remain",
+    "prereq": "Run payroll steps finished; statutory rules verified (none verified today); PAN, bank account and attendance inputs complete",
+    "status": "DISABLED BY SAFETY OR COMMERCIAL GATES",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Blocking message",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 159
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-pay-10-run-history",
+    "file": "screenshots/hr-admin/60-pay-10-run-history.png",
+    "captured_at": "2026-12-01T00:26:28.945Z",
+    "url": "/admin/payroll-runs/1?relation=1",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      8,
+      10
+    ],
+    "workflow": "Payroll run and controls (payroll admin)",
+    "screen": "Payroll run › History tab",
+    "action": "Open History",
+    "expected": "Audited events for the run (calculated, recalculated) with who and when",
+    "prereq": "Payroll Admin role (payroll.*); salary assigned to employees",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-pay-11-payroll-auditor",
+    "file": "screenshots/hr-admin/60-pay-11-payroll-auditor.png",
+    "captured_at": "2026-12-01T00:26:31.437Z",
+    "url": "/admin/payroll-auditor",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      9,
+      12
+    ],
+    "workflow": "Payroll run and controls (payroll admin)",
+    "screen": "People › Pay › Payroll Auditor",
+    "action": "Open the Payroll Auditor for the October run",
+    "expected": "Findings with severity and evidence (deterministic rules; read only)",
+    "prereq": "Payroll Admin role (payroll.*); salary assigned to employees",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Labelled \"AI Payroll Auditor\" but the checks are deterministic rules.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Choose run",
+        "x": 1917,
+        "y": 224,
+        "w": 201,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Findings",
+        "x": 426,
+        "y": 599,
+        "w": 151,
+        "h": 39
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-pay-12-salary-components",
+    "file": "screenshots/hr-admin/60-pay-12-salary-components.png",
+    "captured_at": "2026-12-01T00:26:33.882Z",
+    "url": "/admin/salary-components",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Payroll components and structures",
+    "screen": "People › Pay › Salary components",
+    "action": "Open Salary components",
+    "expected": "Earnings and deductions with formula (e.g. Basic = ctc_monthly * 0.40); statutory lines are not configured here",
+    "prereq": "Payroll Admin or Tenant HR Admin",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Formula component",
+        "x": 426,
+        "y": 364,
+        "w": 2316,
+        "h": 110
+      },
+      {
+        "n": "2",
+        "label": "New salary component",
+        "x": 1724,
+        "y": 218,
+        "w": 274,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-pay-13-new-component-form",
+    "file": "screenshots/hr-admin/60-pay-13-new-component-form.png",
+    "captured_at": "2026-12-01T00:26:35.792Z",
+    "url": "/admin/salary-components/create",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Payroll components and structures",
+    "screen": "New salary component",
+    "action": "Open the New salary component form (not saved)",
+    "expected": "Name, code, type, calculation (fixed / formula), taxable, order; formulas are validated on save",
+    "prereq": "Payroll Admin or Tenant HR Admin",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-pay-14-salary-structures",
+    "file": "screenshots/hr-admin/60-pay-14-salary-structures.png",
+    "captured_at": "2026-12-01T00:26:38.577Z",
+    "url": "/admin/salary-structures",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Payroll components and structures",
+    "screen": "People › Pay › Salary structures",
+    "action": "Open Salary structures (Tenant HR Admin)",
+    "expected": "Structures with versions; New salary structure is offered to the Tenant HR Admin only",
+    "prereq": "Payroll Admin or Tenant HR Admin",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "New salary structure",
+        "x": 1708,
+        "y": 218,
+        "w": 290,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-pay-15-structure-versions",
+    "file": "screenshots/hr-admin/60-pay-15-structure-versions.png",
+    "captured_at": "2026-12-01T00:26:40.583Z",
+    "url": "/admin/salary-structure-builder?structure=1",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Payroll components and structures",
+    "screen": "Salary structures › Change Standard structure",
+    "action": "Open the Standard structure (edit page) and its Versions tab",
+    "expected": "Five steps: Name and company, How pay is set, Components, Check, Save; the change starts from a date",
+    "prereq": "Payroll Admin or Tenant HR Admin",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/60-pay-16-new-adjustment",
+    "file": "screenshots/hr-admin/60-pay-16-new-adjustment.png",
+    "captured_at": "2026-12-01T00:27:14.635Z",
+    "url": "/admin/payroll-adjustments",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      11
+    ],
+    "workflow": "Payroll adjustments",
+    "screen": "New payroll adjustment",
+    "action": "Open the New payroll adjustment form (cancelled)",
+    "expected": "Employee, period, type, component, amount or days, taxable, note; approval only when the tenant setting requires it",
+    "prereq": "Payroll Admin role (payroll.*); salary assigned to employees",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-pay-17-tax-declarations",
+    "file": "screenshots/hr-admin/60-pay-17-tax-declarations.png",
+    "captured_at": "2026-12-01T00:27:22.095Z",
+    "url": "/admin/tax-declarations",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      11
+    ],
+    "workflow": "Tax declarations (payroll view)",
+    "screen": "People › Pay › Tax declarations",
+    "action": "Open Tax declarations",
+    "expected": "Employee declarations per financial year (here Priya's 2026-27 draft) with Open, Form 12BB and Verify; Declare investments and Submit proof for an employee",
+    "prereq": "Payroll Admin role (payroll.*); salary assigned to employees",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [
+      "1:New declaration"
+    ],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-stat-01-compliance-control-room",
+    "file": "screenshots/hr-admin/60-stat-01-compliance-control-room.png",
+    "captured_at": "2026-12-01T00:27:24.708Z",
+    "url": "/admin/compliance-control-room",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      4,
+      8,
+      9
+    ],
+    "workflow": "Statutory configuration and verification",
+    "screen": "People › Pay › Control room (Compliance control room)",
+    "action": "Open the compliance control room",
+    "expected": "Rules this tenant needs and their verification state, establishments, returns; nothing can be exported while rules are unverified",
+    "prereq": "Tenant HR Admin or Payroll Admin; statutory rules verified by two platform administrators",
+    "status": "DISABLED BY SAFETY OR COMMERCIAL GATES",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Rules needed",
+        "x": 462,
+        "y": 734,
+        "w": 1620,
+        "h": 36
+      },
+      {
+        "n": "2",
+        "label": "Returns",
+        "x": 1115,
+        "y": 2250,
+        "w": 313,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-stat-02-compliance-rules",
+    "file": "screenshots/hr-admin/60-stat-02-compliance-rules.png",
+    "captured_at": "2026-12-01T00:27:28.694Z",
+    "url": "/admin/compliance-rules",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      4,
+      8,
+      10
+    ],
+    "workflow": "Statutory configuration and verification",
+    "screen": "People › Pay › Compliance rules",
+    "action": "Open Compliance rules (read only for tenants)",
+    "expected": "Statutory rule versions (EPF, ESI, PT, LWF, TDS, gratuity…) with verification status; tenants cannot edit them",
+    "prereq": "Tenant HR Admin or Payroll Admin; statutory rules verified by two platform administrators",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Verification status",
+        "x": 1943,
+        "y": 882,
+        "w": 185,
+        "h": 85
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-stat-03-rule-verifications",
+    "file": "screenshots/hr-admin/60-stat-03-rule-verifications.png",
+    "captured_at": "2026-12-01T00:27:31.160Z",
+    "url": "/admin/rule-verifications",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      4,
+      8
+    ],
+    "workflow": "Statutory configuration and verification",
+    "screen": "People › Pay › Rule verification",
+    "action": "Open Rule verification",
+    "expected": "Verification records: rules move draft → review → verified only with official evidence and two platform administrators; none verified yet",
+    "prereq": "Tenant HR Admin or Payroll Admin; statutory rules verified by two platform administrators",
+    "status": "DISABLED BY SAFETY OR COMMERCIAL GATES",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-stat-04-rule-notices",
+    "file": "screenshots/hr-admin/60-stat-04-rule-notices.png",
+    "captured_at": "2026-12-01T00:27:33.625Z",
+    "url": "/admin/rule-notices",
+    "http_status": 200,
+    "persona": "payroll",
+    "user": "Arjun Bose",
+    "role": "Payroll Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Statutory configuration and verification",
+    "screen": "People › Pay › Regulatory notices",
+    "action": "Open Regulatory notices",
+    "expected": "Open notices of statutory changes that block finalisation until reviewed",
+    "prereq": "Tenant HR Admin or Payroll Admin; statutory rules verified by two platform administrators",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Notice",
+        "x": 426,
+        "y": 364,
+        "w": 1692,
+        "h": 134
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-stat-05-statutory-registrations",
+    "file": "screenshots/hr-admin/60-stat-05-statutory-registrations.png",
+    "captured_at": "2026-12-01T00:27:36.140Z",
+    "url": "/admin/statutory-registrations",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Statutory configuration and verification",
+    "screen": "People › Pay › Statutory registrations",
+    "action": "Open Statutory registrations (Tenant HR Admin)",
+    "expected": "Registration numbers per establishment (PF, ESI, PT, LWF, TAN…) with Verify / Correct / New number",
+    "prereq": "Tenant HR Admin or Payroll Admin; statutory rules verified by two platform administrators",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "New registration",
+        "x": 462,
+        "y": 218,
+        "w": 211,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Verify",
+        "x": 1686,
+        "y": 389,
+        "w": 100,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-stat-06-establishment-profiles",
+    "file": "screenshots/hr-admin/60-stat-06-establishment-profiles.png",
+    "captured_at": "2026-12-01T00:27:38.598Z",
+    "url": "/admin/establishment-statutory-profiles",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Statutory configuration and verification",
+    "screen": "People › Pay › Statutory profiles",
+    "action": "Open establishment Statutory profiles",
+    "expected": "Which statutory schemes apply to each establishment and from when",
+    "prereq": "Tenant HR Admin or Payroll Admin; statutory rules verified by two platform administrators",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "New profile",
+        "x": 462,
+        "y": 218,
+        "w": 160,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/60-stat-07-epf-returns-empty",
+    "file": "screenshots/hr-admin/60-stat-07-epf-returns-empty.png",
+    "captured_at": "2026-12-01T00:27:41.166Z",
+    "url": "/admin/compliance/epf-returns",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Statutory configuration and verification",
+    "screen": "People › Pay › EPF returns (ECR)",
+    "action": "Open EPF returns",
+    "expected": "No returns: returns are generated from a finalised payroll, which is blocked until the rules are verified",
+    "prereq": "Tenant HR Admin or Payroll Admin; statutory rules verified by two platform administrators",
+    "status": "DISABLED BY SAFETY OR COMMERCIAL GATES",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Generate ECR",
+        "x": 462,
+        "y": 218,
+        "w": 186,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  }
+]

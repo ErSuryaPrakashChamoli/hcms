@@ -58,8 +58,8 @@ final class InitiateBgvOperation extends BaseBulkOperation
     public function schema(): array
     {
         return [
-            Select::make('provider')->options(collect(config('peopleos.bgv.providers'))->map(fn ($p) => $p['label'])->all())->default('manual')->required(),
-            CheckboxList::make('checks')->options(config('peopleos.bgv.check_types'))->default(config('peopleos.bgv.default_checks'))->columns(2)->required(),
+            Select::make('provider')->options(collect(config('humiq.bgv.providers'))->map(fn ($p) => $p['label'])->all())->default('manual')->required(),
+            CheckboxList::make('checks')->options(config('humiq.bgv.check_types'))->default(config('humiq.bgv.default_checks'))->columns(2)->required(),
             Select::make('consent_document_type_id')->label('Consent document type')->required()
                 ->options(fn () => DocumentType::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all())
                 ->helperText('Each employee\'s own document of this type is attached as their consent.'),
@@ -70,10 +70,10 @@ final class InitiateBgvOperation extends BaseBulkOperation
     public function prepare(array $data, User $actor): array
     {
         $provider = (string) ($data['provider'] ?? 'manual');
-        if (! array_key_exists($provider, config('peopleos.bgv.providers'))) {
+        if (! array_key_exists($provider, config('humiq.bgv.providers'))) {
             throw new RuntimeException('Choose a verification provider.');
         }
-        $checks = array_values(array_intersect(array_keys(config('peopleos.bgv.check_types')), (array) ($data['checks'] ?? [])));
+        $checks = array_values(array_intersect(array_keys(config('humiq.bgv.check_types')), (array) ($data['checks'] ?? [])));
         if ($checks === []) {
             throw new RuntimeException('Choose at least one check.');
         }

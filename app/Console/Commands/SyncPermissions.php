@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 
 class SyncPermissions extends Command
 {
-    protected $signature = 'peopleos:sync-permissions {--no-roles : Only sync the catalogue, do not top up system roles}';
+    protected $signature = 'humiq:sync-permissions {--no-roles : Only sync the catalogue, do not top up system roles}';
 
     protected $description = 'Sync the permission catalogue from config and top up every tenant\'s system roles';
 

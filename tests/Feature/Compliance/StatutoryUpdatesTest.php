@@ -88,7 +88,7 @@ it('blocks EPF verification: carried-forward parameters are not confirmed and th
         ->and(ComplianceRuleNotice::query()->where('code', 'EPF')->where('status', 'open')->count())->toBe(4);
     expect(fn () => app(RuleVerifications::class)->verify($v2, platformAdmin(), 'Looks right'))->toThrow(RuntimeException::class, 'Parameter coverage is incomplete');
 
-    config(['peopleos.payroll.enforce_verified_rules' => true]);
+    config(['humiq.payroll.enforce_verified_rules' => true]);
     $this->rules->forget();
     expect(($this->calc)(2026, 9)->blocking())->toBeTrue();
 });
@@ -144,7 +144,7 @@ it('keeps historical TDS reproducible and corrects the tax rule only by a new ve
     expect($april->status)->toBe('draft')->and($april->period->payment_date->toDateString())->toBe('2026-05-02');
 
     // The unverified tax rule blocks production finalization.
-    config(['peopleos.payroll.enforce_verified_rules' => true]);
+    config(['humiq.payroll.enforce_verified_rules' => true]);
     $this->rules->forget();
     expect(($this->calc)(2026, 4, '2026-04-30')->blocking())->toBeTrue();
 });

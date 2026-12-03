@@ -11,7 +11,7 @@ use RuntimeException;
 
 /**
  * HROne parity GO-3 (matrix 27 §27.3.4 #4, HROne "Normalize performance rating"): a large normalise grid of the calibration
- * board (more rows changed than `peopleos.bulk.confirm_over`) runs as a WO-1 bulk run — one reason for the run, the rating
+ * board (more rows changed than `humiq.bulk.confirm_over`) runs as a WO-1 bulk run — one reason for the run, the rating
  * entered for each appraisal (and the rating the person saw), each appraisal through RatingNormalisation::normalise and so
  * Appraisals::calibrate: finalized, locked, withdrawn, one's own and out-of-scope appraisals are refused per row with the
  * reason. performance.calibrate (and bulk.run). Started only from the grid (it carries the ratings); not offered on

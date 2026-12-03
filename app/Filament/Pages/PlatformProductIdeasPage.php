@@ -70,7 +70,7 @@ class PlatformProductIdeasPage extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Ideas organisations sent to improve PeopleOS, by module and status.';
+        return 'Ideas organisations sent to improve HumIQ, by module and status.';
     }
 
     public static function canAccess(): bool

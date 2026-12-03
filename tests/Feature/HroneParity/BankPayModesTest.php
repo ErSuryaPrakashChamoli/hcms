@@ -9,6 +9,7 @@ use App\Domain\Employment\Imports\BankAccountImports;
 use App\Domain\Employment\Imports\EmployeeImports;
 use App\Domain\Employment\Models\BankAccountRule;
 use App\Domain\Employment\Models\EmployeeBankAccount;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Payroll\Models\BankFileLayout;
 use App\Domain\Payroll\Models\CompanyBankAccount;
 use App\Domain\Payroll\Models\PayrollEntry;
@@ -157,7 +158,7 @@ it('groups transfers by paying account and writes an account\'s file in its bank
 
 it('checks employees\' account numbers against their bank\'s rule, on screen and in uploads', function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     BankAccountRule::create(['bank_name' => 'HDFC Bank', 'ifsc_prefix' => 'hdfc', 'min_length' => 14, 'max_length' => 14, 'allow_digits' => true, 'allow_letters' => false, 'allow_special' => false]);
     $employee = salariedEmployee(600000, from: '2026-01-01');
     $action = app(ChangeBankAccountAction::class);
@@ -195,7 +196,7 @@ it('keeps the bank and pay mode screens to payroll', function () {
     foreach ([CompanyBankAccountResource::class, BankFileLayoutResource::class, EmployeePaymentModeResource::class, BankAccountRuleResource::class] as $resource) {
         $this->get($resource::getUrl('index'))->assertForbidden();
     }
-    expect(fn () => app(BankFileLayouts::class)->create(['code' => 'X1', 'name' => 'X', 'specification' => ['columns' => [['field' => 'amount']]]], auth()->user()))->toThrow(RuntimeException::class, 'payroll.manage');
+    expect(fn () => app(BankFileLayouts::class)->create(['code' => 'X1', 'name' => 'X', 'specification' => ['columns' => [['field' => 'amount']]]], auth()->user()))->toThrow(RuntimeException::class, PermissionName::of('payroll.manage'));
 });
 
 it('keeps paying accounts, account number rules, layouts and payment modes on their screens', function () {

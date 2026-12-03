@@ -8,6 +8,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Experience\BulkOperations\ChangeAttendanceStatusOperation;
 use App\Domain\Experience\Services\BulkOperations;
 use App\Domain\Experience\Services\BulkRuns;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Filament\Resources\AttendanceOverrides\AttendanceOverrideResource;
 use App\Filament\Resources\BulkRuns\BulkRunResource;
@@ -42,7 +43,7 @@ use UnitEnum;
  * joining, pending resignation) inside the viewer's access scope, then "Change attendance status" on the selected ones —
  * a date range and a status for the whole day or for each half, with a reason — through AttendanceOverrides::setRange
  * (each day through AttendanceOverrides::set, audited and recalculated). The result lists each employee done and each
- * refused employee or day with the reason. Selections above `peopleos.bulk.confirm_over` run as a WO-1 bulk run (bulk.run,
+ * refused employee or day with the reason. Selections above `humiq.bulk.confirm_over` run as a WO-1 bulk run (bulk.run,
  * typed count). attendance.view with attendance.override (TX-2; attendance.manage still grants it) opens the page.
  */
 class AttendanceStatusChange extends RegisterTablePage
@@ -219,7 +220,7 @@ class AttendanceStatusChange extends RegisterTablePage
 
         return app(BulkOperations::class)->allows(auth()->user(), ChangeAttendanceStatusOperation::KEY)
             ? 'More than '.BulkRuns::confirmOver().' employees: it runs as a bulk run in the background (People → Bulk runs lists each employee).'
-            : 'More than '.BulkRuns::confirmOver().' employees need the bulk run right (bulk.run): select fewer employees.';
+            : 'More than '.BulkRuns::confirmOver().(' employees need the bulk run right ('.PermissionName::phrase('bulk.run').'): select fewer employees.');
     }
 
     private function dateLabel(mixed $date): string

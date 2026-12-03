@@ -4,7 +4,7 @@ namespace App\Filament\Support\Pages\Concerns;
 
 use App\Domain\Experience\Services\ModuleContext;
 use App\Filament\Support\Applicability\ApplicabilityUi;
-use App\Filament\Support\PeopleOsText;
+use App\Filament\Support\HumIqText;
 use Closure;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
@@ -14,7 +14,7 @@ use Livewire\Attributes\Url;
 use ReflectionFunction;
 
 /**
- * UX.15 closure: the PeopleOS list experience for every resource list (ListRecords and ManageRecords).
+ * UX.15 closure: the HumIQ list experience for every resource list (ListRecords and ManageRecords).
  * Context first ("214 leave requests you can see · 4 waiting for a decision"), what matters as a lens,
  * then search and results. The lens only narrows the table's own query (Filament accumulates query
  * scopes), and the counts come from that same query, so nothing here can widen what a viewer sees.
@@ -33,7 +33,7 @@ trait InteractsWithModuleContext
     public function table(Table $table): Table
     {
         $table = parent::table($table);
-        $this->applyPeopleOsTableDefaults($table);
+        $this->applyHumIqTableDefaults($table);
         // Configuration applicability: "Applies to" / "Company values" columns, entity filters and the Companies actions.
         ApplicabilityUi::decorateTable($table, static::getResource()::getModel());
 
@@ -59,7 +59,7 @@ trait InteractsWithModuleContext
             $this->posLensSuspended = false;
         }
         $resource = static::getResource();
-        $this->posContext = app(ModuleContext::class)->forList($query, PeopleOsText::inline((string) $resource::getTitleCaseModelLabel()), PeopleOsText::inline((string) $resource::getTitleCasePluralModelLabel()), auth()->user());
+        $this->posContext = app(ModuleContext::class)->forList($query, HumIqText::inline((string) $resource::getTitleCaseModelLabel()), HumIqText::inline((string) $resource::getTitleCasePluralModelLabel()), auth()->user());
         // A lens only ever names a status this viewer can see here.
         if ($this->posLens !== null && ! collect($this->posContext['lenses'])->contains('key', $this->posLens)) {
             $this->posLens = null;
@@ -73,10 +73,10 @@ trait InteractsWithModuleContext
         return $this->moduleContext()['sentence'];
     }
 
-    /** Sentence case, as everywhere in PeopleOS ("Leave requests", not "Leave Requests"). */
+    /** Sentence case, as everywhere in HumIQ ("Leave requests", not "Leave Requests"). */
     public function getTitle(): string|Htmlable
     {
-        return static::$title ?? PeopleOsText::sentence((string) static::getResource()::getTitleCasePluralModelLabel());
+        return static::$title ?? HumIqText::sentence((string) static::getResource()::getTitleCasePluralModelLabel());
     }
 
     /** The area bar already says where you are; "Leave requests › List" said nothing more. */
@@ -93,12 +93,12 @@ trait InteractsWithModuleContext
 
     public function moduleContextView(): View
     {
-        return view('filament.shell.module-context', ['ctx' => $this->moduleContext(), 'lens' => $this->posLens, 'plural' => PeopleOsText::inline((string) static::getResource()::getTitleCasePluralModelLabel())]);
+        return view('filament.shell.module-context', ['ctx' => $this->moduleContext(), 'lens' => $this->posLens, 'plural' => HumIqText::inline((string) static::getResource()::getTitleCasePluralModelLabel())]);
     }
 
-    protected function applyPeopleOsTableDefaults(Table $table): void
+    protected function applyHumIqTableDefaults(Table $table): void
     {
-        $plural = PeopleOsText::inline((string) static::getResource()::getTitleCasePluralModelLabel());
+        $plural = HumIqText::inline((string) static::getResource()::getTitleCasePluralModelLabel());
         // Not customised by the resource: still null, or Filament's own default closure (Table::setUp()).
         $unset = function (string $property) use ($table): bool {
             $value = (fn () => $this->{$property})->call($table);

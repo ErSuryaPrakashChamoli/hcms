@@ -11,7 +11,7 @@ use App\Domain\Integration\Services\ExternalReferences;
 
 /**
  * Phase 14 built-in handler for `reference.retire`: the external system retires its own id (the
- * PeopleOS record is untouched). data: {external_entity_type, external_entity_id, reason}
+ * HumIQ record is untouched). data: {external_entity_type, external_entity_id, reason}
  */
 final class RetireReferenceHandler implements InboundEventHandler
 {

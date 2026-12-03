@@ -46,7 +46,7 @@ class MissionStatementResource extends Resource
 
     protected static ?int $navigationSort = 60;
 
-    /** Icons offered for a core value (heroicons already used across PeopleOS). */
+    /** Icons offered for a core value (heroicons already used across HumIQ). */
     public const ICONS = [
         'heroicon-o-star' => 'Star', 'heroicon-o-heart' => 'Heart', 'heroicon-o-light-bulb' => 'Light bulb', 'heroicon-o-users' => 'People',
         'heroicon-o-shield-check' => 'Shield', 'heroicon-o-rocket-launch' => 'Rocket', 'heroicon-o-hand-thumb-up' => 'Thumbs up', 'heroicon-o-sparkles' => 'Sparkles',

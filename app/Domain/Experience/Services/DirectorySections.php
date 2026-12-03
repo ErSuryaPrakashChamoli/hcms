@@ -41,7 +41,7 @@ final class DirectorySections
     /** @return array<string, string> section key => label */
     public static function options(): array
     {
-        return (array) config('peopleos.directory.sections', []);
+        return (array) config('humiq.directory.sections', []);
     }
 
     /** @return list<string> the sections the organisation shows on directory cards, in catalogue order */

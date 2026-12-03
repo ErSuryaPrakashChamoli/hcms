@@ -44,7 +44,7 @@ it('keeps account, organisation, set-up, subscription and sensitive modules apar
     $states = collect(app(TenantSetupProgress::class)->for($this->owner)['states'])->keyBy('label');
 
     expect($states['Your account']['state'])->toBe('Active')
-        ->and($states['Organisation in PeopleOS']['state'])->toBe('Trial')
+        ->and($states['Organisation in HumIQ']['state'])->toBe('Trial')
         ->and($states['Organisation set-up']['state'])->toContain('of 9 steps')
         ->and($states['Subscription']['state'])->toBe('Trial')->and($states['Subscription']['detail'])->toContain('up to 500 active employees')
         ->and($states['Payroll and statutory calculations']['state'])->toBe('Not active')

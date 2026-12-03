@@ -15,7 +15,7 @@ use Illuminate\Console\Command;
  */
 class SettleSubscriptions extends Command
 {
-    protected $signature = 'peopleos:subscriptions:settle {--tenant= : Tenant id or slug (all when omitted)}';
+    protected $signature = 'humiq:subscriptions:settle {--tenant= : Tenant id or slug (all when omitted)}';
 
     protected $description = 'Record commercial subscription expiries whose dates have passed (no money, no enforcement)';
 

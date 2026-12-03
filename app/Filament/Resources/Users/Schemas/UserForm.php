@@ -19,6 +19,7 @@ use App\Domain\Organisation\Models\Grade;
 use App\Domain\Organisation\Models\Level;
 use App\Domain\Organisation\Models\Location;
 use App\Domain\Organisation\Models\Team;
+use App\Domain\Platform\Support\DemoOrganisation;
 use App\Filament\Support\AuditReasonField;
 use App\Filament\Support\TimezoneFields;
 use Closure;
@@ -43,7 +44,10 @@ class UserForm
                             ->email()
                             ->required()
                             ->maxLength(255)
-                            ->unique(ignoreRecord: true),
+                            ->unique(ignoreRecord: true)
+                            // The demo organisation's shared sign-ins keep their address (DemoOrganisation).
+                            ->disabled(fn (?User $record) => $record !== null && DemoOrganisation::isSharedAccount($record))
+                            ->helperText(fn (?User $record) => $record !== null && DemoOrganisation::isSharedAccount($record) ? 'A shared demo sign-in: its address stays as it is.' : null),
                         // SaaS.2: administrators never choose a password. A new user is e-mailed a temporary password
                         // (TemporaryPasswords) and chooses their own at the first sign-in; a forgotten password is reset by
                         // its owner (or a reset link or a new temporary password is sent).

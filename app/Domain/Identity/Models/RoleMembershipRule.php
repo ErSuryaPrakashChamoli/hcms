@@ -41,7 +41,7 @@ class RoleMembershipRule extends Model
     /** last_synced_at is bookkeeping, not a change of the rule. */
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'last_synced_at'];
+        return [...config('humiq.audit.ignored_attributes', []), 'last_synced_at'];
     }
 
     public function role(): BelongsTo

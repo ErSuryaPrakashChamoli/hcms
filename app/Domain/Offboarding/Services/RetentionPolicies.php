@@ -17,7 +17,7 @@ use InvalidArgumentException;
 /**
  * SaaS.9 (decision D-8 as configuration): how long each category of a tenant's data is kept after the tenant closes, per
  * jurisdiction. Nothing here is a legal value: every period is entered by an operator with its basis, and approved by a
- * second operator before it applies. PeopleOS ships with no policy, so nothing is deletable until Markedge decides.
+ * second operator before it applies. HumIQ ships with no policy, so nothing is deletable until Markedge decides.
  *
  * - A version has an optional legal minimum (with its legal reference) and a company policy period that may never be
  *   below it. Without a legal minimum the version says LEGAL_MINIMUM_NOT_CONFIGURED: none is assumed. An entered minimum

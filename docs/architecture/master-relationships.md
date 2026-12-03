@@ -1,6 +1,6 @@
 # Master relationships: independent masters, optional links and placement safety
 
-Programme approved by the owner on 2026-11-23, after the audit "PeopleOS: Independent Masters, Optional Relationships & Entity Applicability" (exported outside the repo to `~/Documents/hrms/peopleos-master-relationships-audit/`). It extends the existing frameworks and does not replace them:
+Programme approved by the owner on 2026-11-23, after the audit "HumIQ: Independent Masters, Optional Relationships & Entity Applicability" (exported outside the repo to `~/Documents/hrms/humiq-master-relationships-audit/`). It extends the existing frameworks and does not replace them:
 
 - configuration applicability, company overrides and cloning (`configuration-applicability.md`, `configuration-cloning.md`);
 - master uploads and workbooks (`master-data-import.md`);
@@ -49,7 +49,7 @@ Conditions the owner attached, held for every phase:
 
 **Ownership.** Since 2026-11-23 evening one session owns the whole programme (applicability, workbooks, name
 resolution and R1–R5); the earlier sessions named below were dissolved and their work kept as it was in the tree.
-R1 was built in a sandbox copy (`~/peopleos-r1-sandbox-new`) and applied to the tree as one patch whose 50 files match
+R1 was built in a sandbox copy (`~/humiq-r1-sandbox-new`) and applied to the tree as one patch whose 50 files match
 the R1 checksum register. The resolver treats `(none)` as blank (`ResolutionSession::CLEAR`).
 
 ## 3. R1: safety fixes
@@ -228,7 +228,7 @@ The form reads "Usual department (information only)" with a one-line explanation
   - The page keeps the last pre-flight between requests; "Run the pre-flight again" refreshes it.
   - It reads people in batches of 500: positions, rule contexts and salary assignments take one query each per
     batch, not one per person (`PositionRequirements::primeSalaryAssignments`).
-  - **Queued above a threshold (remediation I.13).** Above `PEOPLEOS_PREFLIGHT_QUEUE_THRESHOLD` employed people
+  - **Queued above a threshold (remediation I.13).** Above `HUMIQ_PREFLIGHT_QUEUE_THRESHOLD` employed people
     (default 30,000) the pre-flight is a run (`employment_requirement_preflights`) handled by
     `RunEmploymentRequirementsPreflight` as the person who asked: pending → running (progress per batch) →
     completed, failed, superseded or cancelled. Asking again while one is open returns it; a newer request of the
@@ -236,7 +236,7 @@ The form reads "Usual department (information only)" with a one-line explanation
     failed attempt is retried and the last marks it failed. It completes only if the policy, who it reaches
     (`applicability_fingerprint`) and the companies' own values (`overrides_fingerprint`) did not change while it ran.
     "Switch to Block" then needs a completed run of those rules (Warn or Block read alike: `evidence_fingerprint`),
-    current and at most `PEOPLEOS_PREFLIGHT_EVIDENCE_HOURS` old (default 24, never past the 30 days); a pending,
+    current and at most `HUMIQ_PREFLIGHT_EVIDENCE_HOURS` old (default 24, never past the 30 days); a pending,
     failed, superseded or cancelled run never counts. The version's record names the run. Below the threshold it runs
     in the request as before, and a switch records its run too.
   - **Hardening after the independent review (25 Nov).** "Switch to Block" needs its run completed and still current
@@ -253,7 +253,7 @@ The form reads "Usual department (information only)" with a one-line explanation
   `meta.requirement_warning_details` ({rule, field, mode, message}); no `meta` without warnings. Described in
   `docs/api/openapi.json` (`RecordWithRequirementWarnings`, `RequirementsRefusal`, `RequirementProblem`).
 - **Defaults (OD-4).** A new tenant gets a policy for everyone requiring Location, Department, Designation and
-  Employment type, on Warn (`peopleos.employment_requirements.seed_new_tenants`; off in `phpunit.xml`). Existing
+  Employment type, on Warn (`humiq.employment_requirements.seed_new_tenants`; off in `phpunit.xml`). Existing
   tenants get nothing.
 - **Uploads.** Rows are checked before approval:
   - a later row of the same person is checked against what the earlier row leaves;

@@ -47,7 +47,7 @@ final class StartClearanceOperation extends BaseBulkOperation
 
     public function refusal(Model $record, User $actor): ?string
     {
-        return in_array($record->getAttribute('status'), ['initiated', 'notice'], true) ? null : 'Clearance starts only on an exit serving its notice (this one is '.config('peopleos.exit.statuses.'.$record->getAttribute('status'), $record->getAttribute('status')).').';
+        return in_array($record->getAttribute('status'), ['initiated', 'notice'], true) ? null : 'Clearance starts only on an exit serving its notice (this one is '.config('humiq.exit.statuses.'.$record->getAttribute('status'), $record->getAttribute('status')).').';
     }
 
     public function handle(Model $record, array $input, User $actor): string

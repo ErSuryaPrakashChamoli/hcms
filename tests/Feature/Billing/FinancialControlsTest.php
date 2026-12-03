@@ -34,7 +34,7 @@ require_once __DIR__.'/BillingTestHelpers.php';
 
 beforeEach(function () {
     $this->travelTo('2027-04-01 09:00:00');
-    config(['peopleos.billing.sandbox.enabled' => true, 'peopleos.billing.sandbox.webhook_secret' => 'sandbox-test-secret-0123456789']);
+    config(['humiq.billing.sandbox.enabled' => true, 'humiq.billing.sandbox.webhook_secret' => 'sandbox-test-secret-0123456789']);
     $this->setup = indiaBilling();
     [$this->maker, $this->checker] = [$this->setup['operator'], $this->setup['verifier']];
     app(InvoiceSeries::class)->create('MARKEDGE-IN-TEST', 'CN/', '2027-04-01', '2028-03-31', 6, 'Credit note series', $this->maker, 'credit_note');

@@ -31,9 +31,9 @@ require_once __DIR__.'/../Feature/Signup/SignupTestHelpers.php';
  */
 
 beforeEach(function () {
-    $database = (string) env('PEOPLEOS_MYSQL_CONCURRENCY_DB', '');
+    $database = (string) env('HUMIQ_MYSQL_CONCURRENCY_DB', '');
     if ($database === '' || ! str_contains($database, 'concurrency') || ! function_exists('pcntl_fork')) {
-        $this->markTestSkipped('Set PEOPLEOS_MYSQL_CONCURRENCY_DB to a disposable MySQL database (name containing "concurrency") and enable pcntl.');
+        $this->markTestSkipped('Set HUMIQ_MYSQL_CONCURRENCY_DB to a disposable MySQL database (name containing "concurrency") and enable pcntl.');
     }
     config(['database.connections.concurrency' => array_merge(config('database.connections.mysql'), ['database' => $database]), 'database.default' => 'concurrency',
         'queue.default' => 'sync', 'mail.default' => 'array', 'cache.default' => 'database']);
@@ -135,7 +135,7 @@ it('5. gives two organisations with the same name two addresses, even when they 
 });
 
 it('6. never undoes a run that is still committing when its lease expires meanwhile', function () {
-    config(['peopleos.signup.provisioning.lease_minutes' => 0]);
+    config(['humiq.signup.provisioning.lease_minutes' => 0]);
     $application = submittedFor('slow@acme-race.test');
     $flag = tempnam(sys_get_temp_dir(), 'lease');
     unlink($flag);

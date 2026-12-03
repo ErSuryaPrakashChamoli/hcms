@@ -23,6 +23,7 @@ use App\Domain\Onboarding\Models\OnboardingTask;
 use App\Domain\Onboarding\Models\OnboardingTemplate;
 use App\Domain\Onboarding\Models\OnboardingTemplateItem;
 use App\Domain\Onboarding\Support\ProfileSections;
+use App\Support\Database\RunMemo;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -48,15 +49,19 @@ final class Onboarding
     /** The best matching active template of a kind (onboarding checklist or induction programme) by priority, or null. */
     public function templateFor(Employee $employee, string $kind = 'onboarding'): ?OnboardingTemplate
     {
-        $context = $this->context->build($employee);
-
-        return OnboardingTemplate::query()
+        // The templates first (once per bulk run, RunMemo); the employee's rule context only when there is one to match.
+        $templates = RunMemo::remember('onboarding.templates:'.$kind, fn () => OnboardingTemplate::query()
             ->where('status', 'active')
             ->where('kind', $kind)
             ->orderBy('priority')->orderBy('id')
-            ->get()
-            // Configuration applicability: a template limited to some companies is never picked for another company.
-            ->first(fn (OnboardingTemplate $t) => app(EntityApplicability::class)->allowsContext($t, $context) && $this->rules->matches($t->conditions ?? [], $context, 'all'));
+            ->get());
+        if ($templates->isEmpty()) {
+            return null;
+        }
+        $context = $this->context->build($employee);
+
+        // Configuration applicability: a template limited to some companies is never picked for another company.
+        return $templates->first(fn (OnboardingTemplate $t) => app(EntityApplicability::class)->allowsContext($t, $context) && $this->rules->matches($t->conditions ?? [], $context, 'all'));
     }
 
     public function start(Employee $employee, ?OnboardingTemplate $template = null, ?string $reason = null): OnboardingPlan
@@ -94,7 +99,7 @@ final class Onboarding
 
     /**
      * HROne setup parity 08.2: whether a template should start for the employee today. A template that starts N days
-     * before joining waits until then (peopleos:onboarding:start-due starts it); without N it starts at once, as before.
+     * before joining waits until then (humiq:onboarding:start-due starts it); without N it starts at once, as before.
      */
     public function startsNow(OnboardingTemplate $template, Employee $employee, ?CarbonInterface $today = null): bool
     {
@@ -121,7 +126,7 @@ final class Onboarding
         Employee::query()->whereIn('lifecycle_state', [LifecycleState::Preboarding->value, LifecycleState::Onboarding->value, LifecycleState::Joined->value])->orderBy('id')->pluck('id')
             ->each(function ($id) use ($today, &$started) {
                 $employee = Employee::query()->find($id);
-                foreach (array_keys((array) config('peopleos.onboarding.kinds')) as $kind) {
+                foreach (array_keys((array) config('humiq.onboarding.kinds')) as $kind) {
                     if ($employee->onboardingPlans()->where('kind', $kind)->exists()) {
                         continue;
                     }
@@ -315,7 +320,7 @@ final class Onboarding
     private function createTask(OnboardingPlan $plan, Employee $employee, OnboardingTemplateItem $item, ?OnboardingTemplate $template = null, bool $fromToday = false): OnboardingTask
     {
         [$userId, $roleId] = $this->owner($employee, $item);
-        $offset = $item->due_offset_days ?? config("peopleos.onboarding.phases.{$item->phase}.offset", 0);
+        $offset = $item->due_offset_days ?? config("humiq.onboarding.phases.{$item->phase}.offset", 0);
         // HROne setup parity 08.2: a template that starts N days before joining has its preboarding items due then.
         if ($item->due_offset_days === null && $item->phase === 'preboarding' && $template?->starts_days_before_joining !== null) {
             $offset = -1 * (int) $template->starts_days_before_joining;

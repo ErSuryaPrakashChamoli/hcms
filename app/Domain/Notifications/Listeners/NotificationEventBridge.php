@@ -652,7 +652,7 @@ final class NotificationEventBridge
 
     public function onEmployment(EmploymentEvent $event): void
     {
-        $this->engine->fire($event->name, $this->context->build($event->employee, ['employment' => $event->context]), $event->subject);
+        $this->engine->fire($event->name, fn () => $this->context->build($event->employee, ['employment' => $event->context]), $event->subject);
     }
 
     public function onLeave(LeaveEvent $event): void
@@ -691,7 +691,7 @@ final class NotificationEventBridge
 
     public function onLifecycle(EmployeeLifecycleChanged $event): void
     {
-        $this->engine->fire($event->name(), $this->context->build($event->employee, ['lifecycle' => ['from' => $event->from?->getLabel(), 'to' => $event->to->getLabel(), 'reason' => $event->reason, 'effective_date' => $event->effectiveDate]]), $event->employee);
+        $this->engine->fire($event->name(), fn () => $this->context->build($event->employee, ['lifecycle' => ['from' => $event->from?->getLabel(), 'to' => $event->to->getLabel(), 'reason' => $event->reason, 'effective_date' => $event->effectiveDate]]), $event->employee);
     }
 
     public function onFormSubmitted(FormSubmitted $event): void

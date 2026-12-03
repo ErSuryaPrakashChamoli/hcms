@@ -29,8 +29,8 @@ use Throwable;
  * - The job runs as that person (ScreenAccess::as): only documents their access returns and the document's `view` policy
  *   allows go in (archived ones never); each document put in the zip is audited as a DOWNLOAD (purpose joiner_download_all,
  *   Documents::bundle); documents left out are counted as skipped.
- * - The zip is kept on the documents disk under the tenant's employees folder for `peopleos.lifecycle.joiners.download_hours`,
- *   fetched only by the person who asked, through a signed link (audited); `peopleos:onboarding:start-due` removes expired
+ * - The zip is kept on the documents disk under the tenant's employees folder for `humiq.lifecycle.joiners.download_hours`,
+ *   fetched only by the person who asked, through a signed link (audited); `humiq:onboarding:start-due` removes expired
  *   zips daily (the row stays as the record of the download).
  */
 final class EmployeeDocumentDownloads
@@ -97,7 +97,7 @@ final class EmployeeDocumentDownloads
             }
             try {
                 $path = 'tenants/'.$download->tenant_id.'/employees/downloads/'.Str::ulid().'.zip';
-                $disk = (string) config('peopleos.documents.disk');
+                $disk = (string) config('humiq.documents.disk');
                 $stream = fopen($bundle['path'], 'rb');
                 Storage::disk($disk)->put($path, $stream);
                 is_resource($stream) && fclose($stream);
@@ -108,7 +108,7 @@ final class EmployeeDocumentDownloads
             $download = $this->finish($download, 'ready', $bundle['count'], max(0, $download->total - $bundle['count']), disk: $disk, path: $path);
         } catch (Throwable $e) {
             if ($path !== null) {
-                Storage::disk((string) config('peopleos.documents.disk'))->delete($path);
+                Storage::disk((string) config('humiq.documents.disk'))->delete($path);
             }
             throw $e;
         }
@@ -130,7 +130,7 @@ final class EmployeeDocumentDownloads
         if (! $download->isReady()) {
             throw new RuntimeException('This download is not ready or has expired.');
         }
-        $disk = Storage::disk($download->file_disk ?: (string) config('peopleos.documents.disk'));
+        $disk = Storage::disk($download->file_disk ?: (string) config('humiq.documents.disk'));
         if (! $disk->exists((string) $download->file_path)) {
             throw new RuntimeException('This download has expired.');
         }
@@ -151,7 +151,7 @@ final class EmployeeDocumentDownloads
         $count = 0;
         EmployeeDocumentDownload::query()->where('status', 'ready')->where('expires_at', '<', now())->each(function (EmployeeDocumentDownload $download) use (&$count) {
             if (filled($download->file_path)) {
-                Storage::disk($download->file_disk ?: (string) config('peopleos.documents.disk'))->delete($download->file_path);
+                Storage::disk($download->file_disk ?: (string) config('humiq.documents.disk'))->delete($download->file_path);
             }
             $download->withoutAuditing()->update(['status' => 'expired', 'file_path' => null]);
             $count++;
@@ -169,7 +169,7 @@ final class EmployeeDocumentDownloads
     private function finish(EmployeeDocumentDownload $download, string $status, int $included = 0, int $skipped = 0, ?string $disk = null, ?string $path = null, ?string $error = null): EmployeeDocumentDownload
     {
         $download->withoutAuditing()->update(['status' => $status, 'included' => $included, 'skipped' => $skipped, 'file_disk' => $disk, 'file_path' => $path, 'error' => $error,
-            'expires_at' => $status === 'ready' ? now()->addHours(max(1, (int) config('peopleos.lifecycle.joiners.download_hours', 24))) : null]);
+            'expires_at' => $status === 'ready' ? now()->addHours(max(1, (int) config('humiq.lifecycle.joiners.download_hours', 24))) : null]);
 
         return $download;
     }

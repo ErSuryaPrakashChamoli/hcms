@@ -41,7 +41,7 @@ thresholds below). `2026-10-27b` has one more entry, Telangana's integrated regi
 | Thresholds: primary / partial / secondary / legal review | 0 / 35 / 15 / 0 | 17 / 25 / 8 / 12 |
 
 A primary label means the source text was read; it does not mean the obligation is legally settled or that the
-PeopleOS layout matches the printed form. Entries with an open legal review are never "legal source verified".
+HumIQ layout matches the printed form. Entries with an open legal review are never "legal source verified".
 
 Two classification errors in `2026-10-27a`, corrected in `2026-10-27b`:
 - **26 entries labelled "secondary source only" cited no source at all.** With nothing cited, the honest label is

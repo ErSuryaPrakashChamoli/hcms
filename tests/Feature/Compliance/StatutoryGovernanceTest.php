@@ -139,7 +139,7 @@ it('changes nothing when a form is opened or cancelled, and lets no one but a pl
 });
 
 it('keeps verified-rule enforcement on in production whatever the configuration says', function () {
-    config(['peopleos.payroll.enforce_verified_rules' => false]);
+    config(['humiq.payroll.enforce_verified_rules' => false]);
     expect(ComplianceRules::enforced())->toBeFalse();
     app()->detectEnvironment(fn () => 'production');
     try {
@@ -169,7 +169,7 @@ it('refreshes the website calculator on every change: correction, rejection, ver
 });
 
 it('lets the release default of the wage definition apply only until the rule packs are loaded', function () {
-    config(['peopleos.payroll.code_wages.share' => 40, 'peopleos.payroll.code_wages.core' => ['basic']]);
+    config(['humiq.payroll.code_wages.share' => 40, 'humiq.payroll.code_wages.core' => ['basic']]);
     app(ComplianceRules::class)->forget();
 
     expect(CodeWages::share('2026-11-29'))->toBe(0.5)

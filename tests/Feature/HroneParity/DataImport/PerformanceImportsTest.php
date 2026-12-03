@@ -45,7 +45,7 @@ require_once __DIR__.'/../../Performance/PerformanceTestHelpers.php';
 beforeEach(function () {
     $this->travelTo('2026-09-21 09:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['*']);
@@ -269,7 +269,7 @@ it('sets the total achievement of objectives only while the achievement override
     $csv = "Employee code,Objective,Total achievement (%),Reason\n{$a},Delight our customers,92,Year-end panel\n";
 
     $off = di35Stage(OkrTotalImports::TYPE, $csv);
-    expect($off->error_count)->toBe(1)->and(di35Errors($off)[1][0])->toContain('performance.goals.achievement_override');
+    expect($off->error_count)->toBe(1)->and(di35Errors($off)[1][0])->toContain('"Override achievement"');
 
     app(SettingsRepository::class)->set('performance.goals.achievement_override', true, 'test');
     $on = di35Stage(OkrTotalImports::TYPE, $csv."{$a},Delight our customers,95,Twice\n{$a},No such goal,50,x\n{$this->b->employee_code},Anything,1200,x\n");

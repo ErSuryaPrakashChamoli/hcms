@@ -4,6 +4,7 @@ use App\Domain\Employment\Actions\AssignPositionAction;
 use App\Domain\Employment\Exceptions\PositionUnavailableException;
 use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Employment\Models\ReportingRelationship;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Lifecycle\Models\EmployeeLifecycleTransition;
 use App\Domain\Lifecycle\Services\LifecycleEngine;
@@ -49,7 +50,7 @@ it('keeps a position as capacity that exists, is approved by a second person and
         ->and(fn () => $this->positions->transition($position, 'occupied', null, $this->planner))->toThrow(RuntimeException::class, 'derived from employee assignments');
 
     $this->positions->transition($position, 'proposed', null, $this->planner);
-    expect(fn () => $this->positions->transition($position, 'approved', null, $this->planner))->toThrow(RuntimeException::class, 'workforce.approve');
+    expect(fn () => $this->positions->transition($position, 'approved', null, $this->planner))->toThrow(RuntimeException::class, PermissionName::of('workforce.approve'));
     $selfApprover = tenantUser($this->tenant, ['workforce.manage', 'workforce.approve']);
     $this->positions->transition($position, 'draft', 'Rework', $this->planner);
     $this->positions->transition($position, 'proposed', null, $selfApprover);
@@ -145,7 +146,7 @@ it('guards the position hierarchy: no self parent, no cycle, no cross-company pa
     $ceo = openPosition(['code' => 'CEO', 'title' => 'CEO', 'company_id' => $this->org['company']->id], $this->planner, $this->approver);
     $head = openPosition(['code' => 'HEAD', 'title' => 'Business head', 'company_id' => $this->org['company']->id, 'parent_position_id' => $ceo->id], $this->planner, $this->approver);
     $config = ['workforce.change_approval.organisation' => false];
-    config(array_combine(array_map(fn ($k) => "peopleos.{$k}", array_keys($config)), $config));
+    config(array_combine(array_map(fn ($k) => "humiq.{$k}", array_keys($config)), $config));
 
     expect(fn () => $this->positions->change($ceo, ['parent_position_id' => $ceo->id], null, 'Loop', $this->planner))->toThrow(RuntimeException::class, 'own parent')
         ->and(fn () => $this->positions->change($ceo, ['parent_position_id' => $head->id], null, 'Loop', $this->planner))->toThrow(RuntimeException::class, 'circular');
@@ -181,7 +182,7 @@ it('routes configured changes through a second person and refuses capacity below
     $request = $this->positions->change($pool, ['headcount' => 3], '2026-11-01', 'Growth', $this->planner);
     expect($request)->toBeInstanceOf(PositionChangeRequest::class)->and($request->categories)->toBe(['headcount'])
         ->and($pool->refresh()->currentVersion->headcount)->toBe(2)
-        ->and(fn () => $this->positions->decide($request, true, null, $this->planner))->toThrow(RuntimeException::class, 'workforce.approve');
+        ->and(fn () => $this->positions->decide($request, true, null, $this->planner))->toThrow(RuntimeException::class, PermissionName::of('workforce.approve'));
 
     $this->positions->decide($request, true, 'Agreed', $this->approver);
     expect($request->refresh()->status)->toBe('approved')->and($pool->refresh()->currentVersion->headcount)->toBe(3)

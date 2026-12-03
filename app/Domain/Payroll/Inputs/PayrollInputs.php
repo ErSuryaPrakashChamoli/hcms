@@ -18,7 +18,7 @@ final class PayrollInputs
     /** @return list<PayrollInputSource> */
     public static function sources(): array
     {
-        return array_values(iterator_to_array(app()->tagged('peopleos.payroll_inputs'), false));
+        return array_values(iterator_to_array(app()->tagged('humiq.payroll_inputs'), false));
     }
 
     /**

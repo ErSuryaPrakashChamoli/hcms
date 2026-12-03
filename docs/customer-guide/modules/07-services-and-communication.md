@@ -2,25 +2,26 @@
 
 > **In this chapter:** how employees ask HR for help and stay informed, and how HR answers requests, handles grievances, publishes policies and announcements, and runs surveys. **Who should read it:** every employee (My HR, announcements), HR teams (service desk, grievances, knowledge, surveys) and administrators (notification rules and templates).
 
-Most HR work starts with a question or a request: "Can I have an experience letter?", "My bank account has changed", "Something happened at work that I need to report". PeopleOS gives every employee one front door for this, **My HR**. Behind it, HR works a shared queue with clear ownership and response times. Confidential complaints go to a separate, locked-down grievance area. Policies live in a versioned knowledge base, and employees confirm they have read them. Announcements and surveys reach the right people, with privacy built in: anonymous survey answers can never be traced back to a person.
+Most HR work starts with a question or a request: "Can I have an experience letter?", "My bank account has changed", "Something happened at work that I need to report". HumIQ gives every employee one front door for this, **My HR**. Behind it, HR works a shared queue with clear ownership and response times. Confidential complaints go to a separate, locked-down grievance area. Policies live in a versioned knowledge base, and employees confirm they have read them. Announcements and surveys reach the right people, with privacy built in: anonymous survey answers can never be traced back to a person.
 
 | Module | What it is for | Where to find it | Who uses it | Status |
 |---|---|---|---|---|
 | My HR | Employee front door: requests, tasks, policies, surveys, feedback, communications, preferences | **Services** (employees) or **Services › My HR**; also the avatar menu | Every person with an employee record | Available with limitations |
-| My requests / HR queue | One list of HR requests: the employee's own, or the HR team's working queue | Employees: **You / Your pages › My requests**. HR: **Services › Service Desk › HR queue** | Employees; HR Manager, Tenant HR Admin; Auditor (read only) | Available |
+| My requests / HR queue | One list of HR requests: the employee's own, or the HR team's working queue | Employees: **You / Your pages › My HR tickets**. HR: **Services › Service Desk › HR queue** | Employees; HR Manager, Tenant HR Admin; Auditor (read only) | Available |
 | Service catalogue | The menu of HR services employees can request, with versions and approval | **Services › Service Desk › Service catalogue** | HR Manager, Tenant HR Admin; Auditor (read only) | Available with limitations |
 | Categories & SLAs | Request categories, default response times and routing | **Services › Service Desk › Categories & SLAs** | HR Manager, Tenant HR Admin | Available |
 | SLA policies | Response and resolution targets per priority, in business or calendar hours | **Services › Service Desk › SLA policies** | HR Manager, Tenant HR Admin; Auditor (read only) | Available |
+| Resolver rules | Which role works which requests, who is told, and the SLA that applies | **Services › Service Desk › All in Service Desk › Resolver rules** | HR Manager, Tenant HR Admin; Auditor (read only) | Available |
 | Service analytics | Request volumes, backlog and response times, with small groups hidden | **Services › Service Desk › Service analytics** | HR Manager, Tenant HR Admin | Available |
 | Team HR requests | Status of your team's requests (managers) | **My work › Team HR requests** — see [Your workspace](01-workspace-and-self-service.md#team-hr-requests) | Managers, HR | Covered in the workspace chapter |
 | Cases (grievances) | Confidential complaints, handled case by case | Employees: **You / Your pages › My grievances**. HR: **Services › Grievances › Cases** | Employees; handlers; HR Manager, Tenant HR Admin | Available with limitations |
 | Categories & handlers | Grievance categories, who handles them, anonymity and deadlines | **Services › Grievances › Categories & handlers** | HR Manager, Tenant HR Admin | Available |
 | Knowledge base / Articles | Policies and guides, reviewed and versioned, with read-and-acknowledge | Employees: **You / Your pages › Knowledge base**. Authors: **Services › Knowledge › Articles** | Everyone reads; HR writes and reviews | Available with limitations |
 | Announcements (feed) | The employee's reading list of announcements | **Communication › Announcements** | Every person with an employee record | Available |
-| Announcements (management) | Prepare, approve and publish announcements | **Communication › Communication › Announcements** | HR Manager, Tenant HR Admin | Available |
-| Notification rules | Which event sends which message to whom, on which channel | **Communication › Communication › Notification rules** | Tenant HR Admin (edit); HR Manager, Account Owner, Auditor (view) | Available with limitations |
-| Notification templates | The wording of automatic messages | **Communication › Communication › Notification templates** | Tenant HR Admin (edit); HR Manager, Account Owner, Auditor (view) | Available with limitations |
-| Delivery log | Every message PeopleOS sent, and whether it went out | **Communication › Communication › Delivery log** | Tenant HR Admin, HR Manager, Auditor | Available |
+| Announcements (management) | Prepare, approve and publish announcements | **Communication › Messaging › Announcements** | HR Manager, Tenant HR Admin | Available |
+| Notification rules | Which event sends which message to whom, on which channel | **Communication › Messaging › Notification rules** | Tenant HR Admin (edit); HR Manager, Account Owner, Auditor (view) | Available with limitations |
+| Notification templates | The wording of automatic messages | **Communication › Messaging › Notification templates** | Tenant HR Admin (edit); HR Manager, Account Owner, Auditor (view) | Available with limitations |
+| Delivery log | Every message HumIQ sent, and whether it went out | **Communication › Messaging › Delivery log** | Tenant HR Admin, HR Manager, Auditor | Available |
 | Surveys and Survey results | Engagement and pulse surveys with built-in anonymity | **Communication › Engagement › Surveys** | HR Manager, Tenant HR Admin; Auditor (view) | Available with limitations |
 | Campaigns | Group surveys, announcements, articles and services into one timed campaign | **Communication › Engagement › Campaigns** | HR Manager, Tenant HR Admin; Auditor (view) | Available |
 | Audiences | Saved "who should receive this" definitions | **Communication › Engagement › Audiences** | HR Manager, Tenant HR Admin; Auditor (view) | Available |
@@ -28,13 +29,13 @@ Most HR work starts with a question or a request: "Can I have an experience lett
 
 > **Note:** Personal pages such as My HR and the Announcements feed need a user who is linked to an employee record. An administrator account with no employee record (for example a set-up account) does not see them.
 
-> **Note:** PeopleOS is not yet generally released. The screens below come from a demonstration environment with fictional people and companies (Demo Group, Demo Technologies, Demo Services).
+> **Note:** HumIQ is not yet generally released. The screens below come from a demonstration environment with fictional people and companies (Demo Group, Demo Technologies, Demo Services).
 
 ---
 
 ## My HR (employee self-service)
 
-**Status:** Available with limitations — a new organisation's service catalogue starts with draft services only, so employees see **No services are open to you yet.** until HR approves at least one service (see [Service catalogue](#service-catalogue)). Until then, employees use **Ask HR**. See also the known issue under [Give feedback](#feedback-and-the-feedback-inbox).
+**Status:** Available with limitations — a new organisation's service catalogue starts with draft services only, so employees see **No services are open to you yet.** until HR approves at least one service (see [Service catalogue](#service-catalogue)). Until then, employees use **Ask HR**.
 
 ### Overview
 
@@ -67,7 +68,7 @@ Who can access it: every person whose user account is linked to an employee reco
 |---|---|
 | **Overview** | The front door shown above. |
 | **Requests** | **My requests**: Number, Service, Status, Raised, and **Open** to read the request and its conversation. |
-| **Tasks** | **My tasks**: everything waiting for you in PeopleOS (workflow tasks, requests waiting for you, policies and announcements to acknowledge, open surveys), each with **Open**. Below it, **Needs attention** counts such as "Policies to acknowledge" or "Tax declaration". |
+| **Tasks** | **My tasks**: everything waiting for you in HumIQ (workflow tasks, requests waiting for you, policies and announcements to acknowledge, open surveys), each with **Open**. Below it, **Needs attention** counts such as "Policies to acknowledge" or "Tax declaration". |
 | **Approvals** | **My approvals**: approvals assigned to you, each with **Decide**. |
 | **Documents** | **My documents** (Document, Category, Status, Version, Expires, **Download**) and your **Letters** with their status. Downloads use a short-lived private link and are recorded. |
 | **Policies** | **Policies and articles**: the published version of each article that applies to you, with **Acknowledge** where your organisation asks for it, or an **Acknowledged** badge. |
@@ -87,18 +88,18 @@ Who can access it: every person whose user account is linked to an employee reco
 
 1. Open **Services** (or **avatar menu › My HR**).
 2. Click **Ask HR**.
-3. Fill in the form (all fields are required):
+3. The form has three steps: **Details**, **Who approves this** and **Review**. On **Details**, fill in (all fields are required):
    - **What is it about?** — choose a category, for example **Letters & certificates** or **Payroll & tax query**.
    - **Subject** — one line.
    - **Description** — what you need.
    - **Priority** — **Low**, **Normal** (default), **High** or **Urgent**.
-4. Click **Submit**.
-5. PeopleOS shows "Request TKT-2026-00012 raised" (your own number). The request starts as **Submitted**, or **Assigned** when the category sends it straight to a named HR person. The person it is assigned to is notified, and the response-time clock starts.
+4. Click **Next**. **Who approves this** shows who handles the request. Click **Next** again, check **Review** and click **Submit**.
+5. HumIQ shows "Request TKT-2026-00012 raised" (your own number). The request starts as **Submitted**, or **Assigned** when the category sends it straight to a named HR person. The person it is assigned to is notified, and the response-time clock starts.
 
 ![Ask HR form](../../assets/screenshots/svc-02-ask-hr-form.png)
-*Figure 7.2 — The Ask HR form, filled with example text and then cancelled. Demonstration data (fictional).*
+*Figure 7.2 — The Ask HR form at its first step, **Details**, filled with example text and then cancelled. Demonstration data (fictional).*
 
-1. **What is it about?** 2. **Subject** 3. **Description** 4. **Priority** 5. **Submit**.
+1. **What is it about?** 2. **Subject** 3. **Description** 4. **Priority** 5. **Next** — on to **Who approves this** and **Review**, where you click **Submit**.
 
 **Expected result:** the request appears under **My requests** with its number and status.
 **How to verify:** open the **Requests** tab and click **Open** on the request.
@@ -114,7 +115,7 @@ Who can access it: every person whose user account is linked to an employee reco
 2. Click **Request** next to the service.
 3. Fill in the form. It always has **Short summary** (optional; the service name is used otherwise) and **Anything else HR should know**. Each service adds its own fields, for example the new bank details. Fields marked **Protected** hold sensitive values; they are encrypted and shown only to people allowed to see them. Some services also ask for an **Attachment** (optional or required).
 4. Click **Submit**.
-5. PeopleOS confirms "Request TKT-… submitted". What happens next depends on the service:
+5. HumIQ confirms "Request TKT-… submitted". What happens next depends on the service:
    - **A question or document request** — HR picks it up in the HR queue.
    - **A leave application, attendance correction or letter** — it is passed at once to the Leave, Attendance or Letters module, which runs its own approval. The request follows that decision.
    - **A change to your own records** (bank account, PAN / UAN, address, emergency contact, family member) — the request waits for approval if the service needs it. After approval, a third person in HR applies the change to your record. You can never approve or apply your own change.
@@ -132,7 +133,7 @@ Who can access it: every person whose user account is linked to an employee reco
 4. Not happy with the answer? Click **Reopen** and give a reason. The request goes back to **In progress** and its resolution clock restarts.
 5. Changed your mind before it is done? Click **Cancel request** (under **More**) and give a reason.
 
-> **Note:** If you do not close a resolved request yourself, PeopleOS closes it automatically after five days (the default set by Markedge).
+> **Note:** If you do not close a resolved request yourself, HumIQ closes it automatically after five days (the default set by Markedge).
 
 #### Task: Acknowledge a policy or an announcement
 
@@ -186,8 +187,8 @@ Response times are measured in **service hours**: by default Monday to Friday, 0
 
 ### Where to find it
 
-- **Menu path:** **Services › Service Desk › HR queue**. Employees: **You / Your pages › My requests** (the area bar at the top of My day and other personal pages), or the Requests tab of My HR.
-- **Who can open it:** HR Manager, Tenant HR Admin and Tenant Super Admin (work requests); Auditor (read only). Employees and managers see **My requests** only.
+- **Menu path:** **Services › Service Desk › HR queue**. Employees: **You / Your pages › My HR tickets** (the area bar at the top of My day and other personal pages), or the Requests tab of My HR.
+- **Who can open it:** HR Manager, Tenant HR Admin and Tenant Super Admin (work requests); Auditor (read only). Employees and managers see their own requests only (**My HR tickets**).
 - **Set-up needed first:** [Categories & SLAs](#categories--slas-and-sla-policies); for services, the [Service catalogue](#service-catalogue).
 
 ### The screen at a glance
@@ -229,7 +230,7 @@ Tabs at the bottom: **Conversation** (messages and attachments), **Status histor
 2. Click **Open** on the request.
 3. Click **Take it** (or **More › Assign** to give it to a colleague).
 4. Click **Reply** to answer the employee, or **More › Start work**.
-5. If you need something from the employee, click **More › Wait for employee**. The clock pauses; PeopleOS reminds the employee every three days, up to three times. Their reply restarts the work.
+5. If you need something from the employee, click **More › Wait for employee**. The clock pauses; HumIQ reminds the employee every three days, up to three times. Their reply restarts the work.
 6. When done, click **More › Resolve**. Enter the **Resolution** (required). Optionally choose **Link a knowledge article**. Click **Submit**.
 7. The employee is notified and can **Close & rate** or **Reopen**.
 
@@ -353,28 +354,31 @@ Click **New service** to add a service, or **Open** to manage one. Columns: **Na
 **Purpose:** open a service to employees.
 **Before you start:** decide who may use the service and whether it needs approval.
 
-1. Open **Services › Service Desk › Service catalogue** and click **Open** on the service (or **New service**: enter **Name**, **Code**, **Category**, optional **Subcategory** and **Sort order**, then **Create service**; PeopleOS creates draft version 1 for you).
+1. Open **Services › Service Desk › Service catalogue** and click **Open** on the service (or **New service**: enter **Name**, **Code**, **Category**, optional **Subcategory** and **Sort order**, then **Create service**; HumIQ creates draft version 1 for you).
 2. On the **Versions** tab, open the **⋮** menu of the draft and click **Edit draft**.
-3. Complete the sections:
+3. Work through the steps of the **Edit draft** window:
    - **Service:** **Effective from** (required), **Default priority** (required), **Description**, **Request form (published Configuration Form version)**, **Hands off to (domain action)** — the record change the service performs, or "None — a case HR resolves" — **Attachment rule** (required) and **Confidentiality** (required).
    - **Who may use it:** **Available to** (required: **Employees, for themselves**, **Managers, for their team**, **HR, on someone's behalf**), **Shown in the catalogue**, **The employee concerned can see the request**, **Managers see its status for their team (standard cases only)**, and optional limits by **Lifecycle states**, **Companies**, **Departments** and **Locations** (empty = all).
    - **Approval, SLA and assignment:** **Needs approval (existing workflow engine)** with the **Approval workflow**, **SLA policy** (empty = "Category hours"), **Team (role)**.
    - **Field classification:** for each form field, a class (**Standard**, **Sensitive**, **Restricted**) and whether the **Employee sees it**.
-   - **What changes and why** — a note for the approver.
-4. Click **Submit** to save the draft.
+   - **More details:** **What changes and why** — a note for the approver.
+   - **Review:** every detail, step by step.
+4. On **Review**, click **Submit** to save the draft.
 5. Open the **⋮** menu again and click **Submit for approval**. The version becomes **Pending approval** and can no longer be edited.
 6. A second person (another HR Manager or a Tenant HR Admin) opens the same menu and clicks **Approve** (optional **Note**) or **Return to draft** (note required).
-7. If the effective date has come, the version becomes **Active** at once; otherwise it is **Approved — scheduled** and turns **Active** on its effective date (PeopleOS checks this every hour). It then appears in My HR for the people it is available to.
+7. If the effective date has come, the version becomes **Active** at once; otherwise it is **Approved — scheduled** and turns **Active** on its effective date (HumIQ checks this every hour). It then appears in My HR for the people it is available to.
 
 ![Edit draft form, top part](../../assets/screenshots/svc-08-service-draft-form.png)
-*Figure 7.8 — Edit draft, Service and Who may use it sections (not saved). Demonstration data (fictional).*
+*Figure 7.8 — The Edit draft window at its first step, **Service** (not saved). Demonstration data (fictional).*
 
-1. **Hands off to (domain action)** 2. **Confidentiality** 3. **Available to** 4. **The employee concerned can see the request**.
+The window has six steps: **Service**, **Who may use it**, **Approval, SLA and assignment**, **Field classification**, **More details** and **Review**.
+
+1. **Hands off to (domain action)** 2. **Confidentiality** 3. **Who may use it** step — **Available to** and **The employee concerned can see the request**, among others 4. **Review** step.
 
 ![Edit draft form, approval part](../../assets/screenshots/svc-09-service-draft-approval.png)
-*Figure 7.9 — Edit draft, approval, SLA and field classification (not saved). Demonstration data (fictional).*
+*Figure 7.9 — Edit draft at its third step, **Approval, SLA and assignment** (not saved). Demonstration data (fictional).*
 
-5. **Needs approval (existing workflow engine)** 6. **SLA policy** 7. **Team (role)** 8. **Field classification**.
+5. **Needs approval (existing workflow engine)**, with the **Approval workflow** next to it 6. **SLA policy** 7. **Team (role)** 8. **Field classification** step.
 
 **Expected result:** **Version in force** shows "v1 since …" in the catalogue list.
 **How to verify:** sign in as an employee (or ask one) and check **Start a request** in My HR.
@@ -391,31 +395,81 @@ Click **New service** to add a service, or **Open** to manage one. Columns: **Na
 
 ### Overview
 
-**Categories** group requests ("What is it about?" in Ask HR) and route them: a default agent or role, an escalation role, and simple response times in hours. **SLA policies** (service-level agreements — the response and resolution targets you commit to) are the fuller version used by catalogue services: targets per priority, in business hours or calendar hours, with warnings, repeated escalation and pause rules.
+**Categories** group requests ("What is it about?" in Ask HR) and route them: a default agent or role, an escalation role, and simple response times in hours. A matching [resolver rule](#resolver-rules) comes before the category's own routing. **SLA policies** (service-level agreements — the response and resolution targets you commit to) are the fuller version used by catalogue services: targets per priority, in business hours or calendar hours, with warnings, repeated escalation and pause rules.
 
-PeopleOS starts every organisation with seven categories (Letters & certificates, Payroll & tax query, Attendance & leave query, Profile / data correction, IT & assets, Policy question, Something else) and one SLA policy, **Standard HR service** (business hours; Normal priority: 4 hours to first response, 18 hours to resolution). These are examples you can change.
+HumIQ starts every organisation with seven categories (Letters & certificates, Payroll & tax query, Attendance & leave query, Profile / data correction, IT & assets, Policy question, Something else) and one SLA policy, **Standard HR service** (business hours; Normal priority: 4 hours to first response, 18 hours to resolution). These are examples you can change.
 
 | Screen | What you store there | Path | Who |
 |---|---|---|---|
 | Categories & SLAs | **Name**, **Code**, **Sort order**, **Resolution SLA** (hours), **First response** (hours), **Status**, **Default agent**, **or agents with role**, **Escalate breaches to role**, **Start workflow** (optional automation, "e.g. an approval flow for letter requests"), **Description**; a **Reason for change** when editing | **Services › Service Desk › Categories & SLAs** | HR Manager, Tenant HR Admin |
-| SLA policies | **Name**, **Code**, **Calendar** (**Business hours (service days, holidays, location timezone)** or **Calendar hours (24 × 7)**), **Effective from**, **Warn when this share of the time is used (%)**, **Escalate to (role)**, **Escalate again every (hours)**, **Highest escalation level**, **SLA paused while (empty = defaults)**, **Status**, and **Targets per priority** (**First response (hours)** and **Resolution (hours)** for Low, Normal, High and Urgent) | **Services › Service Desk › SLA policies** | HR Manager, Tenant HR Admin; Auditor (read only) |
+| SLA policies | A six-step form. **Policy:** **Name**, **Code**, **Calendar** (**Business hours (service days, holidays, location timezone)** or **Calendar hours (24 × 7)**), **Effective from**, **Status**. **Warnings, escalation and pauses:** **Warn when this share of the time is used (%)**, **Escalate to (role)**, **Escalate again every (hours)**, **Highest escalation level**, **SLA paused while (empty = defaults)**. **Service days and working hours:** **Resolvers work on** (days), **Start time**, **End time** (blank = the organisation default, Monday to Friday 09:00–18:00). **Targets per priority:** **First response (hours)** and **Resolution (hours)**, **or due days**, for Low, Normal, High and Urgent. **Applies to:** which companies use the policy. **Review** | **Services › Service Desk › SLA policies** | HR Manager, Tenant HR Admin; Auditor (read only) |
 
 ![SLA policy](../../assets/screenshots/svc-10-sla-policy.png)
-*Figure 7.10 — The starter SLA policy, viewed and not changed. Demonstration data (fictional).*
+*Figure 7.10 — The starter SLA policy at its second step, **Warnings, escalation and pauses**, viewed and not changed. Demonstration data (fictional).*
 
-1. **Calendar** 2. **Warn when this share of the time is used (%)** 3. **Escalate to (role)** 4. **SLA paused while (empty = defaults)** — by default the clock pauses while **Waiting for employee** and **Awaiting approval**.
+1. **Policy** step — **Name**, **Code**, **Calendar**, **Effective from** and **Status** 2. **Warn when this share of the time is used (%)** 3. **Escalate to (role)** 4. **SLA paused while (empty = defaults)** — by default the clock pauses while **Waiting for employee** and **Awaiting approval**.
 
 #### Task: Add a new category or SLA policy
 
 1. Open **Categories & SLAs** and click **New ticket category**, or open **SLA policies** and click **New SLA policy**.
-2. Fill in the required fields (marked with a red asterisk) and save.
+2. Fill in the required fields (marked with a red asterisk), step by step, and save from the last step.
 3. For an SLA policy, choose it in a service version's **SLA policy** field ([Service catalogue](#service-catalogue)).
 
 > **Important:** An SLA policy used by an approved service version cannot be edited. To change targets, create a new policy from a later date and point a new service version at it.
 
-What PeopleOS does with these targets, every hour: it warns the assignee once when the warning share is reached ("SLA approaching: HR request TKT-…"), escalates breached requests one level per repeat interval up to the highest level (notifying the escalation role and the assignee), reminds employees who have not replied, and closes resolved requests after five days.
+What HumIQ does with these targets, every hour: it warns the assignee once when the warning share is reached ("SLA approaching: HR request TKT-…"), escalates breached requests one level per repeat interval up to the highest level (notifying the escalation role and the assignee), reminds employees who have not replied, and closes resolved requests after five days.
 
-> **Note:** Category hours (used by Ask HR requests and by services without an SLA policy) are counted around the clock, and the priority adjusts them: **High** halves the resolution target (at least 8 hours), **Urgent** quarters it (at least 4 hours) and **Low** doubles it. Business hours use one standard service week for everyone; separate calendars per HR team are not available.
+> **Note:** Category hours (used by Ask HR requests and by services without an SLA policy) are counted around the clock, and the priority adjusts them: **High** halves the resolution target (at least 8 hours), **Urgent** quarters it (at least 4 hours) and **Low** doubles it. Business hours follow the SLA policy's **Service days and working hours** (blank means Monday to Friday, 09:00–18:00); holidays come from the employee's holiday calendar.
+
+---
+
+## Resolver rules
+
+**Status:** Available.
+
+### Overview
+
+A **resolver rule** decides who works a new request, and which response times apply, for a group of requests: for example "payroll questions from employees in Bangalore go to the HR Manager role, and the payroll team lead is told". A rule matches on up to four things — the request **category**, the **service** (shown as "subcategory"), and the employee's current **company** and **location** — and each one left empty means "any". When a request is raised, HumIQ tries the active rules in force that day: the lowest **Priority** number first; among rules with the same priority, the most specific one (a service beats a category, which beats "any"; then location, then company); among equals, the oldest. The first match wins:
+
+- the request goes to the rule's **Assigned to (role)** — to its **Default resolver** if you named one, otherwise to the least-loaded member of the role who may work the request;
+- the members of the **Intimate this role** role who may see the request are told when it is assigned (at most 25 people, never the employee the request is about);
+- the rule's **SLA policy** sets the response and resolution targets, service days and working hours.
+
+When no rule matches, routing stays as before: the service version's team and SLA, then the category's default agent or role and hours.
+
+### Where to find it
+
+- **Menu path:** **Services › Service Desk › All in Service Desk › Resolver rules**
+- **Who can open it:** HR Manager and Tenant HR Admin (create and change); Auditor (read only)
+- **Set-up needed first:** [request categories](#categories--slas-and-sla-policies), the roles that will work requests, and optionally an [SLA policy](#categories--slas-and-sla-policies).
+
+The list shows **Priority**, **Rule**, **Categories** and **Subcategories** ("Any" or how many are selected), **Assigned to**, **Intimates**, **SLA** ("Service / category" when the rule has none) and **Status**, in priority order, with **Add rule** at the top. Open a rule to read it in full: its scope, who it is assigned to, and the SLA it brings — the days resolvers do not work ("Resolver will not resolve tickets on", for example "Saturday, Sunday, and holidays"), the working hours, and the first-response and resolution hours for each priority. The **History** tab lists every change.
+
+### The screen at a glance
+
+![New resolver rule, Resolver details step](../../assets/screenshots/svc-25-resolver-rule-form.png)
+*Figure 7.11 — A new resolver rule at its first step, **Resolver details**, filled with example values for Neha Kapoor (HR Manager) and not saved. Demonstration data (fictional).*
+
+The wizard has three steps: **Resolver details**, **Define SLA** and **Review**. The **Rule name** (required) says what the rule is for.
+
+1. **Priority** (required; 100 by default) — "Lower numbers are tried first; among equals, the most specific rule wins."
+2. **Applicable categories** — empty for any category. **Applicable subcategories (services)** works the same way for catalogue services.
+3. **Only for employees of these companies** — empty for any company. **Only for employees at these locations** does the same for locations (here Bangalore).
+4. **Assigned to (role)** (required) — "Requests go to the least-loaded member who may work them."
+5. **Default resolver (optional)** — one HR agent who gets every matching request; leave it on "Least loaded member of the role" to share the work.
+6. **Intimate this role when a request is assigned** — "No one" by default.
+7. **Define SLA** step — **SLA policy** (empty: "The service's or category's SLA"), **Status** (**Active** or **Inactive**), **Effective from** (today by default) and **Effective to** (empty: open-ended).
+
+#### Task: Route a group of requests to a team
+
+1. Open **Services › Service Desk › All in Service Desk › Resolver rules** and click **Add rule**.
+2. On **Resolver details**, enter the **Rule name** and **Priority**, choose the categories, services, companies and locations it covers (leave a box empty for "any"), and choose **Assigned to (role)**. Optionally name a **Default resolver** and a role to **Intimate**. Click **Next**.
+3. On **Define SLA**, choose an **SLA policy** if this group of requests has its own targets, and check **Status** and the dates. Click **Next**.
+4. On **Review**, check every detail and save.
+
+**Expected result:** the rule appears in the list in priority order. New requests that match it are assigned by it; requests already raised keep their assignment.
+**Common mistakes:** two rules that both match with the same priority and the same scope — the older one always wins; give the one you want first a lower number. When you change a rule later, the **Reason for change** you give is kept in its history.
+**If it fails:** "Choose the role the requests are assigned to." or "A resolver rule cannot end before it starts."
 
 ---
 
@@ -454,9 +508,11 @@ There is no blanket access for HR, managers or administrators. Every time someon
 ### Raising a grievance (employee)
 
 ![Raise a grievance](../../assets/screenshots/svc-11-raise-grievance-form.png)
-*Figure 7.11 — The Raise a grievance form, filled with example text and then cancelled. Demonstration data (fictional).*
+*Figure 7.12 — The Raise a grievance form at its first step, **Details**, filled with example text and then cancelled. Demonstration data (fictional).*
 
-1. The form explains: "Grievances are handled confidentially by the people responsible for the category. Anonymous cases cannot be followed up with you."
+The form explains: "Grievances are handled confidentially by the people responsible for the category. Anonymous cases cannot be followed up with you." It has two steps, **Details** and **Review**.
+
+1. **Category** — required.
 2. **Raise anonymously** — appears only for categories that allow anonymous cases.
 3. **Subject** 4. **Details** ("What happened, when, where, who was involved, any witnesses.") 5. **Severity** (**Low**, **Medium**, **High**, **Critical**).
 
@@ -466,7 +522,7 @@ There is no blanket access for HR, managers or administrators. Every time someon
 2. Click **Raise a grievance**.
 3. Choose the **Category** (required). Switch on **Raise anonymously** if you wish and the category allows it.
 4. Enter **Subject**, **Details** and **Severity** (all required).
-5. Click **Submit**. PeopleOS shows "Case GRV-… raised".
+5. Click **Next**, check **Review** and click **Submit**. HumIQ shows "Case GRV-… raised".
 6. If the category has handler roles, the least busy handler is assigned and the case becomes **Under review**. Otherwise it stays **Submitted** until a grievance manager assigns it. The due date is set from the category's deadline (for example 30 days).
 
 **Expected result:** a named case appears in **My grievances**. An anonymous case does not — nobody, including you, can link it to you.
@@ -482,7 +538,7 @@ On the **Cases** list (columns **Number**, **Subject**, **Category**, **Raised b
 
 Actions on an open case: **Add to case file** (choose the **Type** — **Note**, **Evidence**, **Action taken**, **Decision** — write it, attach **Evidence**, and tick **Visible to the employee** if the employee should see it), **Update status** (**Under review**, **Investigating**, **Action taken**), **Assign** (choose a **Handler**), **Grant access** (a **User** and a required **Reason**; only active people allowed to view grievances can be granted), **Resolve** (a **Resolution** is required) and, once resolved or withdrawn, **Close case**.
 
-Every evidence file is stored privately with a fingerprint that is checked on each download, and every download is recorded. PeopleOS reminds the handler once a day about a case past its due date.
+Every evidence file is stored privately with a fingerprint that is checked on each download, and every download is recorded. HumIQ reminds the handler once a day about a case past its due date.
 
 ### Statuses explained
 
@@ -524,7 +580,7 @@ flowchart TD
 ### Categories & handlers
 
 ![Grievance categories](../../assets/screenshots/svc-12-grievance-categories.png)
-*Figure 7.12 — Grievance categories as delivered. Demonstration data (fictional).*
+*Figure 7.13 — Grievance categories as delivered. Demonstration data (fictional).*
 
 1. **New grievance category** 2. **Confidential** (handlers only) 3. **Anonymous** (allowed or not) 4. **Handlers** — "Not set — assign manually" until you choose roles 5. **SLA** — days to resolve.
 
@@ -547,7 +603,7 @@ flowchart TD
 
 ## Knowledge base (policies and articles)
 
-**Status:** Available with limitations — search is basic text matching, and PeopleOS does not yet suggest articles while an employee types a request.
+**Status:** Available with limitations — search is basic text matching, and HumIQ does not yet suggest articles while an employee types a request.
 
 ### Overview
 
@@ -564,13 +620,13 @@ An article can require acknowledgement. Each acknowledgement is recorded per ver
 ### The screen at a glance
 
 ![Article as a reader sees it](../../assets/screenshots/svc-13-article-reader.png)
-*Figure 7.13 — A published policy article as an employee sees it. Demonstration data (fictional).*
+*Figure 7.14 — A published policy article as an employee sees it. Demonstration data (fictional).*
 
 1. **I have read and understood** — records your acknowledgement of this version (shown only when acknowledgement is required and you have not yet acknowledged this version).
-2. The version line, for example "PoSH · Version 1 · published 2026-10-19".
+2. The version line, for example "PoSH · Version 1 · published 2026-11-30".
 
 ![Articles for authors](../../assets/screenshots/svc-14-articles-writer.png)
-*Figure 7.14 — Knowledge articles as an author sees them. Demonstration data (fictional).*
+*Figure 7.15 — Knowledge articles as an author sees them. Demonstration data (fictional).*
 
 1. **New article** 2. **Published** — the published version number 3. **Read / ack** — how many readers have read and acknowledged, out of the audience ("1 / 0 of 19") 4. **Start a revision** — begin changing a published article.
 
@@ -585,7 +641,7 @@ Other columns: **Title**, **Category**, **Ack**, **Mandatory**, **Status**, **Pu
 3. In **Audience & acknowledgement**, switch on **Employees must acknowledge** and/or **Mandatory reading (shows in Needs Attention)**, and add **Audience (empty = everyone)** conditions if needed. Save.
 4. Click **Submit for review** and confirm ("A reviewer (not you) approves or returns it before it can be published."). Reviewers are notified.
 5. A reviewer (another HR Manager or a Tenant HR Admin) clicks **Review**, keeps **Approve for publication** on (or switches it off and writes a **Note (required to return)**), and submits.
-6. The author clicks **Publish** and confirms. PeopleOS shows "Published v1". Employees who must acknowledge are asked to do so; weekly reminders go to people who have not.
+6. The author clicks **Publish** and confirms. HumIQ shows "Published v1". Employees who must acknowledge are asked to do so; weekly reminders go to people who have not.
 
 **Expected result:** status **Published**, **Published** column "v1".
 **How to verify:** the article appears in readers' **Knowledge base** and My HR › **Policies**.
@@ -616,18 +672,18 @@ Other columns: **Title**, **Category**, **Ack**, **Mandatory**, **Status**, **Pu
 
 Announcements are intentional messages from the organisation: holiday notices, circulars, newsletters, policy publications, instructions. An announcement is prepared by one person and **approved by another**, who must cover the whole audience within their own scope. From submission on, its content and audience are frozen; a correction is a new version, and publishing the new version archives the old one.
 
-When an announcement is published, PeopleOS takes a **snapshot** of its audience — the list of people it was sent to is fixed at that moment and does not change if the organisation changes later. An empty audience means "everyone employed within the preparer's scope", never the whole company by default. Messages go out in-app and by email, following each employee's [preferences](#task-choose-how-optional-messages-reach-you) for optional types. The notification carries only the title and a pointer; the full text is read in PeopleOS.
+When an announcement is published, HumIQ takes a **snapshot** of its audience — the list of people it was sent to is fixed at that moment and does not change if the organisation changes later. An empty audience means "everyone employed within the preparer's scope", never the whole company by default. Messages go out in-app and by email, following each employee's [preferences](#task-choose-how-optional-messages-reach-you) for optional types. The notification carries only the title and a pointer; the full text is read in HumIQ.
 
 ### Where to find it
 
-- **Menu path:** readers: **Communication › Announcements** (for employees, clicking **Communication** opens it), or My HR › **Communications**. HR: **Communication › Communication › Announcements**.
+- **Menu path:** readers: **Communication › Announcements** (for employees, clicking **Communication** opens it), or My HR › **Communications**. HR: **Communication › Messaging › Announcements**.
 - **Who can open it:** the feed: anyone with an employee record. Management: HR Manager, Tenant HR Admin, Tenant Super Admin.
 - **Set-up needed first:** optionally saved [audiences](#campaigns-and-audiences).
 
 ### The employee's feed
 
 ![Announcements feed](../../assets/screenshots/svc-15-announcements-feed.png)
-*Figure 7.15 — The Announcements feed for Priya Nair. Demonstration data (fictional).*
+*Figure 7.16 — The Announcements feed for Priya Nair. Demonstration data (fictional).*
 
 1. **Communication** — opens the feed.
 2. Type, age, **pinned** and **unread** markers. Pinned items come first; read items are collapsed.
@@ -637,7 +693,7 @@ When an announcement is published, PeopleOS takes a **snapshot** of its audience
 ### Managing announcements
 
 ![Announcements management](../../assets/screenshots/svc-16-announcements-admin.png)
-*Figure 7.16 — The announcements list for HR. Demonstration data (fictional).*
+*Figure 7.17 — The announcements list for HR. Demonstration data (fictional).*
 
 1. **Compose** — start a new announcement.
 2. **Audience** — the number of recipients once published, or a description of the criteria before.
@@ -648,25 +704,25 @@ Other columns: **Title**, **Type**, **Priority**, **Ack**, **Status**, **Publish
 
 #### Task: Compose and publish an announcement that needs acknowledgement
 
-1. Open **Communication › Communication › Announcements** and click **Compose**.
-2. In **Message**, enter **Title**, **Type** (**Announcement**, **Circular**, **Newsletter**, **Policy publication**, **Instruction**), **Body** and **Priority** (**Normal**, **High**, **Critical**) — all required. Optionally choose **Link a knowledge article**, a **Campaign**, **Publish at** (empty = "Immediately on publish"), **Expires at** (empty = "Never") and one **Attachment (private)**.
-3. In **Audience & options**, switch on **Employees must acknowledge** (and **Pin to the top** if needed). Choose a **Saved audience**, or fill **Audience criteria** (Companies, Locations, Business units, Departments, Teams, Designations, Grades, Employment types, Establishments, Lifecycle states, Reports of (managers), Named employees). Every dimension you fill must match.
-4. Check the **Review before creating** panel and click **Create announcement**. It is saved as a **Draft**.
+1. Open **Communication › Messaging › Announcements** and click **Compose**.
+2. The form is a wizard: **Message**, **Audience & options**, **Audience criteria** and **Review**. On **Message**, enter **Title**, **Type** (**Announcement**, **Circular**, **Newsletter**, **Policy publication**, **Instruction**), **Body** and **Priority** (**Normal**, **High**, **Critical**) — all required. Optionally choose **Link a knowledge article**, a **Campaign**, **Publish at** (empty = "Immediately on publish"), **Expires at** (empty = "Never") and one **Attachment (private)**.
+3. On **Audience & options**, switch on **Employees must acknowledge** (and **Pin to the top** if needed). Choose a **Saved audience**, or fill the **Audience criteria** step (Companies, Locations, Business units, Departments, Teams, Designations, Grades, Employment types, Establishments, Lifecycle states, Reports of (managers), Named employees). Every dimension you fill must match.
+4. Check the **Review** step and click **Create announcement**. It is saved as a **Draft**.
 5. In the list, open the **⋮** menu and click **Submit for approval**. Confirm: "The message and its audience are frozen from now on; a correction is a new version."
 6. A different person with approval rights opens the **⋮** menu and clicks **Approve** (optional **Note**) or **Return to draft** (note required).
 7. Click **Publish** and confirm. If **Publish at** is in the future the announcement is **Scheduled** and released automatically within minutes of that time; otherwise it is **Published** at once, the audience snapshot is taken and delivery starts.
 
 ![Compose an announcement](../../assets/screenshots/svc-17-compose-announcement.png)
-*Figure 7.17 — The New announcement form with example text and the review panel (not created). Demonstration data (fictional).*
+*Figure 7.18 — The New announcement wizard at its first step, **Message**, with example text (not created). Demonstration data (fictional).*
 
-1. **Title** 2. **Type** — "Policy publications and instructions are mandatory: preferences cannot switch them off." 3. **Body** — "Never include salary, bank, PAN, tax, case or performance details. Link a Knowledge Base article for policy content." 4. **Employees must acknowledge** 5. **Saved audience**.
+1. **Title** 2. **Type** — "Policy publications and instructions are mandatory: preferences cannot switch them off." 3. **Body** — "Never include salary, bank, PAN, tax, case or performance details. Link a Knowledge Base article for policy content." 4. **Audience & options** step — **Employees must acknowledge**, **Pin to the top** and the **Saved audience** 5. **Audience criteria** step.
 
 **Expected result:** status **Published**; the **Audience** column shows "N recipients".
 **How to verify:** watch **Sent / failed / read / ack** fill in as people read and acknowledge.
 **Common mistakes:** expecting to edit a submitted announcement — use **New version** instead.
 **If it fails:** "The audience names people or organisation units outside your scope.", "The audience is outside your scope; an approver who covers it must decide.", "The person who prepared it cannot approve it.", "The announcement would expire before it is published.", "That file type is not accepted (…)." / "The attachment is too large."
 
-> **Note:** "Sent" means the in-app inbox entry was written or the email was accepted by the mail system. PeopleOS never claims an email was *delivered*. Failed deliveries are retried up to three times. A recipient is **Skipped** if they have no active account or switched off every channel for an optional type.
+> **Note:** "Sent" means the in-app inbox entry was written or the email was accepted by the mail system. HumIQ never claims an email was *delivered*. Failed deliveries are retried up to three times. A recipient is **Skipped** if they have no active account or switched off every channel for an optional type.
 
 ### Statuses explained
 
@@ -718,20 +774,20 @@ flowchart TD
 
 ### Overview
 
-Many PeopleOS events send automatic notifications — a request assigned, a leave approved, a document about to expire. Most modules notify the right people by themselves. **Notification rules** let your organisation add messages for chosen events: *when this event happens, send this template to these people on these channels, only when these conditions are true*. **Notification templates** hold the wording, with placeholders such as `{{ employee.first_name }}`. The **Delivery log** records every message PeopleOS sent, so you can check whether someone was told.
+Many HumIQ events send automatic notifications — a request assigned, a leave approved, a document about to expire. Most modules notify the right people by themselves. **Notification rules** let your organisation add messages for chosen events: *when this event happens, send this template to these people on these channels, only when these conditions are true*. **Notification templates** hold the wording, with placeholders such as `{{ employee.first_name }}`. The **Delivery log** records every message HumIQ sent, so you can check whether someone was told.
 
 Service-desk, grievance and survey notifications carry references only (a number, a service name, a status), never the text of a request, a comment, a grievance or a survey answer.
 
 ### Where to find it
 
-- **Menu path:** **Communication › Communication › Notification rules**, **Notification templates**, **Delivery log**.
+- **Menu path:** **Communication › Messaging › Notification rules**, **Notification templates**, **Delivery log**.
 - **Who can open it:** rules and templates: Tenant HR Admin and Tenant Super Admin (edit); HR Manager, Account Owner and Auditor (view only). Delivery log: Tenant HR Admin, Tenant Super Admin, HR Manager and Auditor; **Send again** is for Tenant HR Admin and Tenant Super Admin.
 - **Set-up needed first:** none; the demonstration includes one rule, "Welcome every joiner".
 
 ### The screen at a glance
 
 ![Notification rules](../../assets/screenshots/svc-18-notification-rules.png)
-*Figure 7.18 — Notification rules as Kavya Menon (Tenant HR Admin) sees them. Demonstration data (fictional).*
+*Figure 7.19 — Notification rules as Kavya Menon (Tenant HR Admin) sees them. Demonstration data (fictional).*
 
 1. **Event** — what triggers the rule, for example `employee.joined`.
 2. **Audience** — who receives it.
@@ -741,18 +797,17 @@ Service-desk, grievance and survey notifications carry references only (a number
 
 #### Task: Change who receives an automatic message
 
-1. Open **Communication › Communication › Notification rules** and click **Edit** on the rule.
-2. Adjust the fields:
-   - **Name**, **Event**, **Template** and **Status** (all required).
-   - **Audience** — one or more entries, each with a **Type**: **The subject employee**, **Subject's line manager**, **Who started it**, **Everyone with a role** (choose the role), **A specific user** (choose the user) or **Task assignee**. Use **Add to audience** for more.
-   - **Channels** (required) — tick **In-app** and/or **Email**.
-   - **Only when** — optional conditions, each with a field (for example `employee.department`), an operator and a value.
-3. Enter a **Reason for change** and click **Save changes**. The before and after values and your reason are recorded.
+1. Open **Communication › Messaging › Notification rules** and click **Edit** on the rule.
+2. Work through the steps:
+   - **Rule:** **Name**, **Event**, **Template** and **Status** (all required).
+   - **Who is told, and how:** **Audience** — one or more entries, each with a **Type**: **The subject employee**, **Subject's line manager**, **Who started it**, **Everyone with a role** (choose the role), **A specific user** (choose the user) or **Task assignee**. Use **Add to audience** for more. Then tick the **Channels** (required): **In-app** and/or **Email**.
+   - **Conditions:** **Only when** — optional conditions, each with a field (for example `employee.department`), an operator and a value.
+3. On **Review**, enter a **Reason for change** and click **Save changes**. The before and after values and your reason are recorded.
 
 ![Edit notification rule](../../assets/screenshots/svc-19-notification-rule-edit.png)
-*Figure 7.19 — A notification rule opened for editing (not saved). Demonstration data (fictional).*
+*Figure 7.20 — A notification rule opened for editing, at its first step, **Rule** (not saved). Demonstration data (fictional).*
 
-1. **Event** 2. **Template** 3. **Audience** 4. **Channels** 5. **Only when**.
+1. **Event** 2. **Template** 3. **Who is told, and how** step — **Audience** and **Channels** 4. **Conditions** step — **Only when** 5. **Review** step.
 
 **Common mistakes:** ticking SMS, WhatsApp or Push and expecting a text message — those channels are not connected.
 
@@ -764,17 +819,17 @@ Service-desk, grievance and survey notifications carry references only (a number
 
 #### Task: Check whether a message went out, and send it again
 
-1. Open **Communication › Communication › Delivery log**.
+1. Open **Communication › Messaging › Delivery log**.
 2. Search by recipient (**To**) or **Subject**, or filter by **Channel** and **Status** (**Queued**, **Sending**, **Sent**, **Failed**, **Read**).
 3. Click **View** to see the recipient, channel, event, status, subject, body, sent time and any error.
 4. For a **Failed** delivery, a Tenant HR Admin can click **Send again**, enter a **Reason** (at least five characters) and confirm. It is sent once, even if two people click at the same time.
 
 ![Delivery log](../../assets/screenshots/svc-20-delivery-log.png)
-*Figure 7.20 — The delivery log. Demonstration data (fictional).*
+*Figure 7.21 — The delivery log. Demonstration data (fictional).*
 
 1. **Channel** 2. **Event** 3. **Status** 4. **View**.
 
-> **Note:** If a delivery stopped while it was being sent, PeopleOS marks it failed with an unknown outcome and never resends it automatically, because the person may have received it. Send it again only if the recipient confirms they did not get it.
+> **Note:** If a delivery stopped while it was being sent, HumIQ marks it failed with an unknown outcome and never resends it automatically, because the person may have received it. Send it again only if the recipient confirms they did not get it.
 
 ---
 
@@ -784,13 +839,13 @@ Service-desk, grievance and survey notifications carry references only (a number
 
 ### Overview
 
-PeopleOS runs engagement, pulse, culture, onboarding, exit, event and custom surveys with one approach. Privacy is part of the design, not a setting you can forget:
+HumIQ runs engagement, pulse, culture, onboarding, exit, event and custom surveys with one approach. Privacy is part of the design, not a setting you can forget:
 
-- **Anonymous** — PeopleOS stores no link at all between who took part and what they answered. Nobody can ever see who said what: not HR, not managers, not administrators, not Markedge through the application.
+- **Anonymous** — HumIQ stores no link at all between who took part and what they answered. Nobody can ever see who said what: not HR, not managers, not administrators, not Markedge through the application.
 - **Confidential** — the person is stored apart from the answers and can be identified only by someone with special rights (Tenant HR Admin or Tenant Super Admin), one response at a time, with a written reason that is recorded.
 - **Identified** — HR can see answers with names.
 
-Results are shown only as totals and averages. No result is shown for fewer than **five** respondents; a group (for example one department) is shown only with five or more, and smaller groups are merged or hidden so that nobody can work out a hidden group by subtraction. Free-text comments are shown only overall (never per group), only when there are at least **ten** respondents and ten comments, shuffled and without names or dates. **Anonymous and confidential results appear only after the survey closes**; identified results can be viewed while it is open. PeopleOS calculates no engagement score, no sentiment and no attrition prediction.
+Results are shown only as totals and averages. No result is shown for fewer than **five** respondents; a group (for example one department) is shown only with five or more, and smaller groups are merged or hidden so that nobody can work out a hidden group by subtraction. Free-text comments are shown only overall (never per group), only when there are at least **ten** respondents and ten comments, shuffled and without names or dates. **Anonymous and confidential results appear only after the survey closes**; identified results can be viewed while it is open. HumIQ calculates no engagement score, no sentiment and no attrition prediction.
 
 A survey is prepared by one person and **approved by another** (or, if Markedge has configured it, by an approval workflow). Its questions, audience and privacy settings are frozen from submission. A change is a new version; responses stay with the version they answered.
 
@@ -803,7 +858,7 @@ A survey is prepared by one person and **approved by another** (or, if Markedge 
 ### The screen at a glance
 
 ![Survey versions](../../assets/screenshots/svc-21-survey-versions.png)
-*Figure 7.21 — The Versions tab of a draft example survey created for this guide. Demonstration data (fictional).*
+*Figure 7.22 — The Versions tab of a draft example survey created for this guide. Demonstration data (fictional).*
 
 1. **New version** — copies the latest version (settings and questions) into a new draft.
 2. **Status** — **Draft**, **In review**, **Approved**, **Scheduled**, **Open**, **Closed**, **Archived**.
@@ -814,22 +869,22 @@ A survey is prepared by one person and **approved by another** (or, if Markedge 
 Other columns: **Responses** (the privacy mode), **Questions**, **Audience**, **Opens**, **Closes**. The survey list shows **Code**, **Name**, **Type**, **Latest version**, **Responses** and **Closes**, with **Manage** on each row.
 
 ![Survey settings](../../assets/screenshots/svc-22-survey-settings.png)
-*Figure 7.22 — Edit settings of a draft survey version (not saved). Demonstration data (fictional).*
+*Figure 7.23 — Edit settings of a draft survey version, at its first step, **Responses and privacy** (not saved). Demonstration data (fictional).*
 
-1. **Anonymity mode** 2. **Response rule** — **One response**, **Several responses (identified only)**, **One response per period (identified only)** 3. **Results breakdown (one dimension, pinned)** — Overall only, Company, Location, Department, Business unit, Grade or Line manager 4. **Results visible to** — **HR analysts (in scope)**, **Managers — own team (needs the line-manager breakdown)**, **Participants — overall only** 5. **Closes at** 6. **Saved audience** (or the **Audience criteria** below it).
+1. **Anonymity mode** 2. **Response rule** — **One response**, **Several responses (identified only)**, **One response per period (identified only)** 3. **Results breakdown (one dimension, pinned)** — Overall only, Company, Location, Department, Business unit, Grade or Line manager 4. **Results visible to** — **HR analysts (in scope)**, **Managers — own team (needs the line-manager breakdown)**, **Participants — overall only** 5. **Dates and reminders** step — **Opens at**, **Closes at** and the reminders 6. **Audience** step — the **Saved audience** (or the **Audience criteria** step after it).
 
 ### Tasks
 
 #### Task: Create and launch a survey
 
 1. Open **Communication › Engagement › Surveys** and click **New survey**.
-2. Enter **Code**, **Name**, **Survey type** and **Category** (required) and an optional **Description**. In **First version**, choose the **Anonymity mode** ("This is fixed per version") and **Closes at**. Click **Create survey**. Version 1 is created as a **Draft**.
+2. On the **Survey** step, enter **Code**, **Name**, **Survey type** and **Category** (required) and an optional **Description**. On **First version**, choose the **Anonymity mode** ("This is fixed per version") and **Closes at**. Check **Review** and click **Create survey**. Version 1 is created as a **Draft**.
 3. On the **Versions** tab, open the **⋮** menu and click **Questions**. For each question enter a **Key** (a short stable name; trends follow it across versions), **Type** (**Single choice**, **Multiple choice**, **Rating**, **Agreement scale (5 points)**, **Yes / No**, **Free text**, **Number**, **Date**), **Prompt**, optional **Help**, **Required**, and the options or scale. **Administrator metadata** and **Analysis tags** are never shown to employees. Click **Submit**.
-4. Click **Edit settings** and choose the privacy, results and reminder options (**Opens at** — empty means "On publication" — **Remind after (days)**, **Closing reminder (days before)**, **Maximum reminders**, up to 3), the audience and an **Introduction shown to employees**. Click **Submit**.
+4. Click **Edit settings** and work through its steps: **Responses and privacy**, **Dates and reminders** (**Opens at** — empty means "On publication" — **Closes at**, **Remind after (days)**, **Closing reminder (days before)**, **Maximum reminders**, up to 3), **Audience** and **Audience criteria**, and an **Introduction shown to employees**. On **Review**, click **Submit**.
 5. Click **Submit for approval** and confirm: "Content, audience and privacy settings are frozen from now on; a change needs a new version."
 6. A different person clicks **Approve** (optional **Note**) or **Return to draft** (note required).
-7. Click **Publish**. The survey is **Scheduled** for its opening time, or opens at once if that time has come. On opening, PeopleOS takes a snapshot of who is invited and sends invitations; each invitee sees **Take survey** in My HR › **Surveys** and in their tasks.
-8. The survey closes on its closing date (PeopleOS checks every 15 minutes) or when you click **Close now**. Unanswered invitations become **Expired**.
+7. Click **Publish**. The survey is **Scheduled** for its opening time, or opens at once if that time has come. On opening, HumIQ takes a snapshot of who is invited and sends invitations; each invitee sees **Take survey** in My HR › **Surveys** and in their tasks.
+8. The survey closes on its closing date (HumIQ checks every 15 minutes) or when you click **Close now**. Unanswered invitations become **Expired**.
 
 **Expected result:** **Eligible** shows the number invited; once closed, **Results** shows the totals.
 **How to verify:** open **Results** and check **Participation** (Eligible, Opened, Submitted, Expired, Response rate).
@@ -841,7 +896,7 @@ Other columns: **Responses** (the privacy mode), **Questions**, **Audience**, **
 1. Open My HR and click the **Surveys** tab (or the survey task under **Needs you**).
 2. Click **Take survey**. The form explains the privacy mode, for example "Anonymous: your answers are stored without any link to you, and results are shown only for groups of at least 5 people. Anonymous responses cannot be changed after you submit."
 3. Answer the questions (required ones are marked) and click **Submit my response**.
-4. PeopleOS shows "Thank you — your response was recorded." Nothing is saved before you submit, so there are no drafts that could link you to your answers.
+4. HumIQ shows "Thank you — your response was recorded." Nothing is saved before you submit, so there are no drafts that could link you to your answers.
 
 > **Note:** Reminders for anonymous and confidential surveys go to everyone invited ("if you have already responded, thank you"), so even the reminder list reveals nothing about who took part.
 
@@ -907,7 +962,7 @@ flowchart TD
 
 An **audience** is a saved description of who should receive something — for example "all employees in Bengaluru in the Engineering department". It is checked against the organisation as it is on the day it is used, and only within the preparer's scope. Previewing an audience shows a **count**, never a list of names. Surveys and announcements copy the audience criteria when they are submitted, so later edits to a saved audience do not change anything already approved.
 
-A **campaign** groups surveys, announcements, knowledge articles and HR services under one name and timetable, for example a "Wellbeing month". A campaign is approved by a second person. On its start date, PeopleOS publishes every **approved** item through its own module and reports anything not ready as skipped; it never forces an unapproved item out. Articles and services are included as references.
+A **campaign** groups surveys, announcements, knowledge articles and HR services under one name and timetable, for example a "Wellbeing month". A campaign is approved by a second person. On its start date, HumIQ publishes every **approved** item through its own module and reports anything not ready as skipped; it never forces an unapproved item out. Articles and services are included as references.
 
 | Screen | What you store there | Path | Who |
 |---|---|---|---|
@@ -932,7 +987,7 @@ Campaign statuses: **Draft**, **In review**, **Approved**, **Scheduled**, **Acti
 
 ## Feedback and the feedback inbox
 
-**Status:** Available with limitations — anonymous feedback cannot be answered (there is nobody to reply to), and see the known issue below.
+**Status:** Available with limitations — anonymous feedback cannot be answered (there is nobody to reply to).
 
 ### Overview
 
@@ -953,12 +1008,12 @@ Feedback is stored with the same privacy protections as survey answers: anonymou
 ### The screen at a glance
 
 ![Give feedback form](../../assets/screenshots/svc-23-give-feedback-form.png)
-*Figure 7.23 — The Give feedback form, filled and then cancelled. Demonstration data (fictional).*
+*Figure 7.24 — The Give feedback form, filled and then cancelled. Demonstration data (fictional).*
 
 1. **How do you want to send it?** — **Identified**, **Confidential** or **Anonymous**. 2. **Category** — **Workplace**, **Processes & tools**, **Wellbeing**, **Communication**, **Idea / suggestion**, **Other**. 3. **Your feedback** — 5 to 5,000 characters ("For a complaint that needs investigation, raise a grievance; for a request, use Services.").
 
 ![Feedback inbox](../../assets/screenshots/svc-24-feedback-inbox.png)
-*Figure 7.24 — The feedback inbox with one anonymous example item submitted for this guide. Demonstration data (fictional).*
+*Figure 7.25 — The feedback inbox with one anonymous example item submitted for this guide. Demonstration data (fictional).*
 
 1. **Mode** — identified, confidential or anonymous. 2. **From** — "— (not identified)" for confidential and anonymous items. 3. **Read** — the full text, the **Handling note** and where it was **Referred to**. 4. **⋮ menu** — **Mark in review**, **Close** (with a **Handling note**), **Refer to HR service desk** (identified or confidential), **Refer as anonymous grievance** (anonymous only).
 
@@ -971,8 +1026,6 @@ Feedback is stored with the same privacy protections as survey answers: anonymou
 3. Click **Submit**. The confirmation reads "Thank you — your feedback was sent."
 4. Identified feedback appears in your **Feedback** tab with its status. Confidential and anonymous feedback is not listed back, by design.
 
-> **Important — known issue:** in the version documented here, clicking **Submit** can show a "Not allowed" message with a technical error, although the feedback **has** been received and appears in HR's Feedback inbox. Do not submit the same feedback again; if unsure, ask HR. This issue has been reported to Markedge.
-
 #### Task: Handle feedback (HR)
 
 1. Open **Communication › Engagement › Feedback inbox**. Filter by **Status** (**New**, **In review**, **Referred to HR service desk**, **Closed**) or **Category**.
@@ -980,8 +1033,8 @@ Feedback is stored with the same privacy protections as survey answers: anonymou
 3. Open the **⋮** menu and choose:
    - **Mark in review** — you are looking at it.
    - **Close** — optionally add a **Handling note**.
-   - **Refer to HR service desk** — choose a **Request category**. PeopleOS opens an HR request for the employee (source "Raised by HR"). For confidential feedback you must also explain **Why the author must be identified (audited)** (at least ten characters); only a Tenant HR Admin or Tenant Super Admin may identify the author.
-   - **Refer as anonymous grievance** — choose a **Grievance category** (only categories that accept anonymous cases are listed). PeopleOS raises an anonymous grievance.
+   - **Refer to HR service desk** — choose a **Request category**. HumIQ opens an HR request for the employee (source "Raised by HR"). For confidential feedback you must also explain **Why the author must be identified (audited)** (at least ten characters); only a Tenant HR Admin or Tenant Super Admin may identify the author.
+   - **Refer as anonymous grievance** — choose a **Grievance category** (only categories that accept anonymous cases are listed). HumIQ raises an anonymous grievance.
 4. The item's status becomes **Referred to HR service desk** (for both routes) or **Closed**.
 
 **If it fails:** "This feedback was already referred.", "Anonymous feedback has nobody to open a request for; refer it as an anonymous grievance.", "That feedback is outside your scope."
@@ -999,7 +1052,7 @@ Feedback is stored with the same privacy protections as survey answers: anonymou
 
 ## Questions people often ask
 
-**Can HR see who answered an anonymous survey?** No. PeopleOS stores no link between the person and the answers, keeps no time of submission, and shows results only for groups of five or more. There is no administrator override.
+**Can HR see who answered an anonymous survey?** No. HumIQ stores no link between the person and the answers, keeps no time of submission, and shows results only for groups of five or more. There is no administrator override.
 
 **Can my manager see my HR requests?** Managers see only the *status* of standard requests for services that allow it, for people they manage — never the content, comments or form values, and never sensitive or confidential requests. See [Team HR requests](01-workspace-and-self-service.md#team-hr-requests).
 
@@ -1007,6 +1060,6 @@ Feedback is stored with the same privacy protections as survey answers: anonymou
 
 **Can I switch off policy announcements?** No. **Policy publication** and **Instruction** are always delivered. You can choose channels for announcements, circulars, newsletters and survey invitations.
 
-**Is there a mobile app or text-message service?** PeopleOS works in the web browser on phones (tested at phone width with the WebKit engine). SMS, WhatsApp and push messages are not available.
+**Is there a mobile app or text-message service?** HumIQ works in the web browser on phones (tested at phone width with the WebKit engine). SMS, WhatsApp and push messages are not available.
 
 **What are the service-level commitments of Markedge itself?** To be confirmed with the SaaS provider. The SLA policies in this chapter are the targets *your HR team* sets for answering employees.

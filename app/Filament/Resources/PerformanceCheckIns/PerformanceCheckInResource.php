@@ -71,7 +71,7 @@ class PerformanceCheckInResource extends Resource
             Action::make('checkIn')->label('My check-in')->icon(Heroicon::OutlinedPencilSquare)->color('primary')
                 ->visible(fn () => PerformanceActions::me() !== null && (auth()->user()->can('performance.checkins') || auth()->user()->can('performance.goals')))
                 ->schema([
-                    Select::make('cadence')->options(config('peopleos.performance.check_in_cadences'))->default('weekly')->required(),
+                    Select::make('cadence')->options(config('humiq.performance.check_in_cadences'))->default('weekly')->required(),
                     DatePicker::make('date')->native(false)->default(now())->required(),
                     Textarea::make('went_well')->label('What went well')->rows(2),
                     Textarea::make('blockers')->rows(2),
@@ -95,7 +95,7 @@ class PerformanceCheckInResource extends Resource
             ->columns([
                 TextColumn::make('period_date')->label('Period')->date()->sortable(),
                 TextColumn::make('employee.person.full_name')->label('Employee')->searchable(),
-                TextColumn::make('cadence')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.performance.check_in_cadences.{$state}", $state)),
+                TextColumn::make('cadence')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.performance.check_in_cadences.{$state}", $state)),
                 TextColumn::make('manager.person.full_name')->label('Manager')->placeholder('—'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'reviewed' => 'success', 'submitted' => 'warning', default => 'gray'
@@ -103,7 +103,7 @@ class PerformanceCheckInResource extends Resource
                 TextColumn::make('submitted_at')->since()->placeholder('—'),
             ])
             ->defaultSort('period_date', 'desc')
-            ->filters([SelectFilter::make('status')->options(config('peopleos.performance.check_in_statuses'))])
+            ->filters([SelectFilter::make('status')->options(config('humiq.performance.check_in_statuses'))])
             ->recordActions([
                 ViewAction::make(),
                 Action::make('respond')->label('Respond')->icon(Heroicon::OutlinedChatBubbleBottomCenterText)->color('primary')

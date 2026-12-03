@@ -57,7 +57,7 @@ class LegalEntityResource extends Resource
                 TextInput::make('trade_name')->maxLength(255),
             ]),
             Section::make('Registration')->columns(2)->schema([
-                Select::make('legal_form')->options(config('peopleos.organisation.legal_forms')),
+                Select::make('legal_form')->options(config('humiq.organisation.legal_forms')),
                 TextInput::make('country')->required()->length(2)->default('IN')->helperText('ISO 3166-1 alpha-2'),
                 TextInput::make('incorporation_identifier')->label('Incorporation identifier (e.g. CIN / LLPIN)')->maxLength(64),
             ]),

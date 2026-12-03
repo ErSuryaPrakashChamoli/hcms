@@ -190,7 +190,7 @@ it('checks integrity repeatedly without writing anything', function () {
                 ->and($layout->isVerified())->toBeFalse();
         }
     }
-    $this->artisan('peopleos:compliance:layout-checksums')->assertExitCode(0);
+    $this->artisan('humiq:compliance:layout-checksums')->assertExitCode(0);
 
     expect($writes)->toBe(0)->and($snapshot())->toBe($before);
 });
@@ -208,13 +208,13 @@ it('reports each layout\'s algorithm and integrity, failing only on a real misma
     ($this->originalRow)('EPF_ECR', ($this->resorted)($this->pack['EPF_ECR']['specification']), $this->pack['EPF_ECR']['specification']);
     ($this->sync)();
 
-    $this->artisan('peopleos:compliance:layout-checksums')
+    $this->artisan('humiq:compliance:layout-checksums')
         ->expectsOutputToContain('Integrity: intact_against_pack 1, intact '.($this->pack->count() - 1))
         ->expectsOutputToContain('Nothing was rewritten')
         ->assertExitCode(0);
 
     DB::table('statutory_export_layouts')->where('code', 'PT_RETURN')->update(['checksum' => str_repeat('0', 64)]);
-    $this->artisan('peopleos:compliance:layout-checksums')->expectsOutputToContain('mismatch 1')->assertExitCode(1);
+    $this->artisan('humiq:compliance:layout-checksums')->expectsOutputToContain('mismatch 1')->assertExitCode(1);
 });
 
 it('reads a row whose algorithm was not retrieved as sealed with the original algorithm, failing closed for a canonical seal', function () {

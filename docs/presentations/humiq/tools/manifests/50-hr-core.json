@@ -1,0 +1,1871 @@
+[
+  {
+    "name": "hr-admin/50-360-01-header-now",
+    "file": "screenshots/hr-admin/50-360-01-header-now.png",
+    "captured_at": "2026-11-30T23:48:49.515Z",
+    "url": "/admin/employees/4",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      9
+    ],
+    "workflow": "Employee 360 (HR view)",
+    "screen": "Employee 360 › Now",
+    "action": "Open a person from the Directory or register",
+    "expected": "Header with status, tenure and manager; Summarise, Message, Request, Action, Sign-in, More; views Now, Profile, Journey, Work, Time, Growth, Rewards, Documents, Activity",
+    "prereq": "employee.view; sensitive tabs need their own permissions",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "One lifetime record",
+        "x": 705,
+        "y": 299,
+        "w": 226,
+        "h": 48
+      },
+      {
+        "n": "2",
+        "label": "Request",
+        "x": 791,
+        "y": 360,
+        "w": 169,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Action",
+        "x": 966,
+        "y": 360,
+        "w": 153,
+        "h": 66
+      },
+      {
+        "n": "4",
+        "label": "More",
+        "x": 1289,
+        "y": 360,
+        "w": 138,
+        "h": 66
+      },
+      {
+        "n": "5",
+        "label": "Profile",
+        "x": 512,
+        "y": 486,
+        "w": 112,
+        "h": 80
+      },
+      {
+        "n": "6",
+        "label": "Identity and access",
+        "x": 1578,
+        "y": 602,
+        "w": 236,
+        "h": 36
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-360-02-action-menu",
+    "file": "screenshots/hr-admin/50-360-02-action-menu.png",
+    "captured_at": "2026-11-30T23:48:50.979Z",
+    "url": "/admin/employees/4",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Employee 360 (HR view)",
+    "screen": "Employee 360 › Action menu",
+    "action": "Open Action",
+    "expected": "Transfer / promote, Change manager, Change lifecycle state, Start onboarding, Initiate background check, Assign work schedule, Start workflow",
+    "prereq": "employee.view; sensitive tabs need their own permissions",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Guided changes",
+        "x": 770,
+        "y": 426,
+        "w": 348,
+        "h": 522
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-360-03-more-menu",
+    "file": "screenshots/hr-admin/50-360-03-more-menu.png",
+    "captured_at": "2026-11-30T23:48:52.788Z",
+    "url": "/admin/employees/4",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Employee 360 (HR view)",
+    "screen": "Employee 360 › More menu",
+    "action": "Open More",
+    "expected": "Edit profile, All changes, Statutory details, Edit statutory details",
+    "prereq": "employee.view; sensitive tabs need their own permissions",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "More",
+        "x": 1079,
+        "y": 426,
+        "w": 348,
+        "h": 189
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-360-04-journey",
+    "file": "screenshots/hr-admin/50-360-04-journey.png",
+    "captured_at": "2026-11-30T23:48:55.177Z",
+    "url": "/admin/employees/4#journey",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Employee 360 (HR view)",
+    "screen": "Employee 360 › Journey",
+    "action": "Open the Journey view",
+    "expected": "Effective-dated history of the person: joining, changes, lifecycle",
+    "prereq": "employee.view; sensitive tabs need their own permissions",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Journey",
+        "x": 618,
+        "y": 486,
+        "w": 126,
+        "h": 80
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-360-05-profile-employment",
+    "file": "screenshots/hr-admin/50-360-05-profile-employment.png",
+    "captured_at": "2026-11-30T23:48:59.977Z",
+    "url": "/admin/employees/4#profile",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Employee 360 (HR view)",
+    "screen": "Employee 360 › Profile › Employment",
+    "action": "Profile › Employment",
+    "expected": "Code, status, dates, company, unit, department, team, designation, grade, location and reporting as they stand today; Edit employment details, Transfer / promote, Change manager",
+    "prereq": "employee.view; sensitive tabs need their own permissions",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Employment",
+        "x": 940,
+        "y": 740,
+        "w": 204,
+        "h": 54
+      },
+      {
+        "n": "2",
+        "label": "Transfer / promote",
+        "x": 1596,
+        "y": 880,
+        "w": 253,
+        "h": 60
+      },
+      {
+        "n": "3",
+        "label": "Change manager",
+        "x": 1849,
+        "y": 880,
+        "w": 239,
+        "h": 60
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-360-06-time",
+    "file": "screenshots/hr-admin/50-360-06-time.png",
+    "captured_at": "2026-11-30T23:49:02.970Z",
+    "url": "/admin/employees/4#time",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Employee 360 (HR view)",
+    "screen": "Employee 360 › Time",
+    "action": "Open the Time view",
+    "expected": "Attendance and leave for this person",
+    "prereq": "employee.view; sensitive tabs need their own permissions",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Time",
+        "x": 833,
+        "y": 486,
+        "w": 99,
+        "h": 80
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-360-07-rewards",
+    "file": "screenshots/hr-admin/50-360-07-rewards.png",
+    "captured_at": "2026-11-30T23:49:06.806Z",
+    "url": "/admin/employees/4#rewards",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Employee 360 (HR view)",
+    "screen": "Employee 360 › Rewards",
+    "action": "Open the Rewards view",
+    "expected": "Current salary and compensation (visible only with the matching permission)",
+    "prereq": "employee.view; sensitive tabs need their own permissions",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Rewards",
+        "x": 1041,
+        "y": 486,
+        "w": 132,
+        "h": 80
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-360-08-documents",
+    "file": "screenshots/hr-admin/50-360-08-documents.png",
+    "captured_at": "2026-11-30T23:49:10.000Z",
+    "url": "/admin/employees/4#documents",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Employee 360 (HR view)",
+    "screen": "Employee 360 › Documents",
+    "action": "Open the Documents view",
+    "expected": "Documents and letters by category, with upload and generate per type",
+    "prereq": "employee.view; sensitive tabs need their own permissions",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Documents",
+        "x": 1166,
+        "y": 486,
+        "w": 163,
+        "h": 80
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-360-09-profile-bank",
+    "file": "screenshots/hr-admin/50-360-09-profile-bank.png",
+    "captured_at": "2026-11-30T23:49:14.731Z",
+    "url": "/admin/employees/4#profile",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      8
+    ],
+    "workflow": "Employee 360 (HR view)",
+    "screen": "Employee 360 › Profile › Bank & payment",
+    "action": "Profile › Bank & payment",
+    "expected": "Bank accounts and payment details, masked (sensitive; permission-controlled)",
+    "prereq": "employee.view; sensitive tabs need their own permissions",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Bank & payment",
+        "x": 1317,
+        "y": 740,
+        "w": 236,
+        "h": 54
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-360-10-activity",
+    "file": "screenshots/hr-admin/50-360-10-activity.png",
+    "captured_at": "2026-11-30T23:49:17.889Z",
+    "url": "/admin/employees/4#activity",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      7,
+      8
+    ],
+    "workflow": "Employee 360 (HR view)",
+    "screen": "Employee 360 › Activity",
+    "action": "Open the Activity view",
+    "expected": "Audited changes to this record: who, when, before and after",
+    "prereq": "employee.view; sensitive tabs need their own permissions",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Activity",
+        "x": 1322,
+        "y": 486,
+        "w": 124,
+        "h": 80
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-hire-01-duplicate-refused",
+    "file": "screenshots/hr-admin/50-hire-01-duplicate-refused.png",
+    "captured_at": "2026-11-30T23:56:20.386Z",
+    "url": "/admin/employees/create",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      7,
+      8,
+      11
+    ],
+    "workflow": "Person matching and duplicate prevention",
+    "screen": "Hire employee › Person",
+    "action": "Enter a person whose personal e-mail already exists and press Next",
+    "expected": "\"This person already exists — Priya Nair (EMP00004) — same personal email.\" The wizard does not move on",
+    "prereq": "employee.create (Tenant HR Admin, HR Manager, HR Executive, Account Owner)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Duplicate refused",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 249
+      },
+      {
+        "n": "2",
+        "label": "Matching field",
+        "x": 1690,
+        "y": 1461,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Re-use existing person",
+        "x": 438,
+        "y": 284,
+        "w": 348,
+        "h": 96
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-hire-02-person-step",
+    "file": "screenshots/hr-admin/50-hire-02-person-step.png",
+    "captured_at": "2026-11-30T23:56:22.890Z",
+    "url": "/admin/employees/create",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Hire an employee (with duplicate check)",
+    "screen": "Hire employee › 01 Person",
+    "action": "Enter the new joiner’s personal details (fictional)",
+    "expected": "Name, personal e-mail and phone; no duplicate found",
+    "prereq": "employee.create (Tenant HR Admin, HR Manager, HR Executive, Account Owner)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "First name (required)",
+        "x": 1274,
+        "y": 426,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Personal e-mail (matched)",
+        "x": 1690,
+        "y": 1461,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Next",
+        "x": 1984,
+        "y": 1767,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-hire-03-employment-step",
+    "file": "screenshots/hr-admin/50-hire-03-employment-step.png",
+    "captured_at": "2026-11-30T23:56:33.481Z",
+    "url": "/admin/employees/create",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Hire an employee (with duplicate check)",
+    "screen": "Hire employee › 03 Employment",
+    "action": "Company (required), joining date, probation end (blank = the company default), employee code, work e-mail",
+    "expected": "Employment details completed",
+    "prereq": "employee.create (Tenant HR Admin, HR Manager, HR Executive, Account Owner)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Company (required)",
+        "x": 858,
+        "y": 584,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Joining date",
+        "x": 1274,
+        "y": 584,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Employee code",
+        "x": 516,
+        "y": 644,
+        "w": 252,
+        "h": 60
+      },
+      {
+        "n": "4",
+        "label": "Work e-mail",
+        "x": 1690,
+        "y": 992,
+        "w": 392,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-hire-04-position-step",
+    "file": "screenshots/hr-admin/50-hire-04-position-step.png",
+    "captured_at": "2026-11-30T23:56:50.950Z",
+    "url": "/admin/employees/create",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Hire an employee (with duplicate check)",
+    "screen": "Hire employee › 04 Position",
+    "action": "Place the person: location, department, team, designation …",
+    "expected": "Organisation placement chosen from the configured structure",
+    "prereq": "employee.create (Tenant HR Admin, HR Manager, HR Executive, Account Owner)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Department",
+        "x": 858,
+        "y": 716,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Team",
+        "x": 1274,
+        "y": 716,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Designation",
+        "x": 1690,
+        "y": 716,
+        "w": 392,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-hire-05-manager-step",
+    "file": "screenshots/hr-admin/50-hire-05-manager-step.png",
+    "captured_at": "2026-11-30T23:56:57.207Z",
+    "url": "/admin/employees/create",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Hire an employee (with duplicate check)",
+    "screen": "Hire employee › 05 Manager",
+    "action": "Choose the line manager",
+    "expected": "Manager chosen; the next steps (address, family, bank, previous employment, other details, sign-in) are optional",
+    "prereq": "employee.create (Tenant HR Admin, HR Manager, HR Executive, Account Owner)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Line manager",
+        "x": 858,
+        "y": 584,
+        "w": 1224,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-hire-06-review",
+    "file": "screenshots/hr-admin/50-hire-06-review.png",
+    "captured_at": "2026-11-30T23:57:14.140Z",
+    "url": "/admin/employees/create",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Hire an employee (with duplicate check)",
+    "screen": "Hire employee › Review",
+    "action": "Check every detail, give a reason, then create",
+    "expected": "Every detail listed by step with Edit; nothing is saved until Create",
+    "prereq": "employee.create (Tenant HR Admin, HR Manager, HR Executive, Account Owner)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "2",
+        "label": "Create",
+        "x": 1902,
+        "y": 4589,
+        "w": 216,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [
+      "1:Reason (audited)"
+    ],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-hire-07-created-record",
+    "file": "screenshots/hr-admin/50-hire-07-created-record.png",
+    "captured_at": "2026-11-30T23:57:18.637Z",
+    "url": "/admin/employees/create?hired=23",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      9,
+      11
+    ],
+    "workflow": "Hire an employee (with duplicate check)",
+    "screen": "Employee hired (outcome page)",
+    "action": "Create employee",
+    "expected": "What the hire created (employee code generated, line manager), what was left for later, and next steps such as Open the Employee 360; a warning names employment data still required",
+    "prereq": "employee.create (Tenant HR Admin, HR Manager, HR Executive, Account Owner)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Created",
+        "x": 1554,
+        "y": 165,
+        "w": 588,
+        "h": 249
+      },
+      {
+        "n": "2",
+        "label": "New record",
+        "x": 516,
+        "y": 724,
+        "w": 708,
+        "h": 44
+      },
+      {
+        "n": "3",
+        "label": "Left for later",
+        "x": 426,
+        "y": 329,
+        "w": 649,
+        "h": 44
+      },
+      {
+        "n": "4",
+        "label": "Next steps",
+        "x": 1368,
+        "y": 498,
+        "w": 708,
+        "h": 44
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/50-chg-04-transfer-refused-same-day",
+    "file": "screenshots/hr-admin/50-chg-04-transfer-refused-same-day.png",
+    "captured_at": "2026-11-30T23:58:35.381Z",
+    "url": "/admin/employees/23",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      7,
+      11
+    ],
+    "workflow": "Transfer / promote (guided change)",
+    "screen": "Employee 360 (after Confirm change)",
+    "action": "Confirm a transfer effective on the same day the current position started",
+    "expected": "Refused: \"Not allowed — The new position must start after the current one (2026-11-30).\" Nothing is changed.",
+    "prereq": "employee.position (Tenant HR Admin, HR Manager)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Effective-dated rule: a new assignment must start after the current one (Tanvi Joshi's position started on 30 Nov 2026). The retry with 22 Oct 2026 was refused too (next shot).",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Refused",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 159
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-chg-05-manager-context",
+    "file": "screenshots/hr-admin/50-chg-05-manager-context.png",
+    "captured_at": "2026-11-30T23:59:06.782Z",
+    "url": "/admin/employees/23",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Change manager (reporting relationship)",
+    "screen": "Employee 360 › Action › Change manager › 01 Context",
+    "action": "Choose which relationship changes (line, functional, dotted line, HR business partner, mentor …)",
+    "expected": "Relationship type chosen",
+    "prereq": "employee.position (Tenant HR Admin, HR Manager)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Change manager is partly hidden under the sticky section bar when the Action menu opens (F27); the menu item still works.",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Relationship",
+        "x": 30,
+        "y": 623,
+        "w": 1284,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-chg-06-manager-change",
+    "file": "screenshots/hr-admin/50-chg-06-manager-change.png",
+    "captured_at": "2026-11-30T23:59:11.633Z",
+    "url": "/admin/employees/23",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Change manager (reporting relationship)",
+    "screen": "Change manager › 02 Change",
+    "action": "Choose the new manager and the date",
+    "expected": "New line manager Ravi Kumar",
+    "prereq": "employee.position (Tenant HR Admin, HR Manager)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "New manager",
+        "x": 30,
+        "y": 348,
+        "w": 1284,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-chg-07-manager-review",
+    "file": "screenshots/hr-admin/50-chg-07-manager-review.png",
+    "captured_at": "2026-11-30T23:59:13.437Z",
+    "url": "/admin/employees/23",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Change manager (reporting relationship)",
+    "screen": "Change manager › 03 Review",
+    "action": "Review Before → After and give a reason",
+    "expected": "Amit Verma → Ravi Kumar, with the reason",
+    "prereq": "employee.position (Tenant HR Admin, HR Manager)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Reason (audited)",
+        "x": 30,
+        "y": 1065,
+        "w": 1284,
+        "h": 102
+      },
+      {
+        "n": "2",
+        "label": "Confirm",
+        "x": 1009,
+        "y": 1251,
+        "w": 305,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-chg-08-manager-done",
+    "file": "screenshots/hr-admin/50-chg-08-manager-done.png",
+    "captured_at": "2026-11-30T23:59:18.983Z",
+    "url": "/admin/employees/23",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4,
+      11
+    ],
+    "workflow": "Change manager (reporting relationship)",
+    "screen": "Employee 360 (after the change)",
+    "action": "Confirm reporting change",
+    "expected": "Header: Reports to Ravi Kumar; the change is on the Journey and in History",
+    "prereq": "employee.position (Tenant HR Admin, HR Manager)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "New manager",
+        "x": 1294,
+        "y": 303,
+        "w": 105,
+        "h": 39
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-chg-09-lifecycle-modal",
+    "file": "screenshots/hr-admin/50-chg-09-lifecycle-modal.png",
+    "captured_at": "2026-11-30T23:59:27.574Z",
+    "url": "/admin/employees/23",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Change lifecycle state",
+    "screen": "Employee 360 › Action › Change lifecycle state",
+    "action": "Choose the new state (only allowed next states are offered), the effective date and a reason",
+    "expected": "Opened and filled; cancelled in this demonstration",
+    "prereq": "employee.lifecycle (Tenant HR Admin, HR Manager)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Allowed next states",
+        "x": 30,
+        "y": 144,
+        "w": 1284,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Effective date",
+        "x": 30,
+        "y": 276,
+        "w": 1284,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Reason (required)",
+        "x": 30,
+        "y": 408,
+        "w": 1284,
+        "h": 102
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-aud-01-change-history",
+    "file": "screenshots/hr-admin/50-aud-01-change-history.png",
+    "captured_at": "2026-12-01T00:01:19.846Z",
+    "url": "/admin/audit-events",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      8,
+      12
+    ],
+    "workflow": "Change history (audit trail)",
+    "screen": "Insights › Audit › Change history (Audit events)",
+    "action": "Open Change history",
+    "expected": "Every audited event: when, action, module, record, who, reason; newest first; filters",
+    "prereq": "audit.view (Tenant HR Admin, HR Manager, Payroll Admin, Auditor, Account Owner)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "When",
+        "x": 426,
+        "y": 291,
+        "w": 274,
+        "h": 85
+      },
+      {
+        "n": "2",
+        "label": "Event",
+        "x": 426,
+        "y": 364,
+        "w": 1949,
+        "h": 98
+      },
+      {
+        "n": "3",
+        "label": "Filters",
+        "x": 1986,
+        "y": 218,
+        "w": 66,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-aud-03-all-changes-person",
+    "file": "screenshots/hr-admin/50-aud-03-all-changes-person.png",
+    "captured_at": "2026-12-01T00:01:28.974Z",
+    "url": "/admin/change-intelligence?employee=23",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      8,
+      12
+    ],
+    "workflow": "Change history (audit trail)",
+    "screen": "Employee 360 › More › All changes (opens Change intelligence)",
+    "action": "Open All changes for one person",
+    "expected": "Change intelligence filtered to this person: hire, documents, transfer, reporting change, onboarding task …, each with who, why and Explain; sensitive values are masked unless you may see them",
+    "prereq": "audit.view (Tenant HR Admin, HR Manager, Payroll Admin, Auditor, Account Owner)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/50-chg-01-transfer-context",
+    "file": "screenshots/hr-admin/50-chg-01-transfer-context.png",
+    "captured_at": "2026-12-01T00:02:12.300Z",
+    "url": "/admin/employees/23",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      11
+    ],
+    "workflow": "Transfer / promote (guided change)",
+    "screen": "Employee 360 › Action › Transfer or promote › 01 Context",
+    "action": "Choose the kind of change and the effective date",
+    "expected": "Today’s position is shown; three guided steps: Context, Change, Review",
+    "prereq": "employee.position (Tenant HR Admin, HR Manager)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Kind of change",
+        "x": 30,
+        "y": 666,
+        "w": 412,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Effective from",
+        "x": 466,
+        "y": 666,
+        "w": 412,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Next",
+        "x": 1180,
+        "y": 774,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-chg-02-transfer-change",
+    "file": "screenshots/hr-admin/50-chg-02-transfer-change.png",
+    "captured_at": "2026-12-01T00:02:17.484Z",
+    "url": "/admin/employees/23",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      11
+    ],
+    "workflow": "Transfer / promote (guided change)",
+    "screen": "Transfer or promote › 02 Change",
+    "action": "Change only what is different: team Platform → Mobile",
+    "expected": "Only the changed field is edited",
+    "prereq": "employee.position (Tenant HR Admin, HR Manager)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "New team",
+        "x": 902,
+        "y": 480,
+        "w": 412,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-chg-03-transfer-review",
+    "file": "screenshots/hr-admin/50-chg-03-transfer-review.png",
+    "captured_at": "2026-12-01T00:02:21.987Z",
+    "url": "/admin/employees/23",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      8,
+      11
+    ],
+    "workflow": "Transfer / promote (guided change)",
+    "screen": "Transfer or promote › 03 Review",
+    "action": "Review Before → After and give a reason",
+    "expected": "Before → After comparison and the effective date; the reason is stored in the audit trail",
+    "prereq": "employee.position (Tenant HR Admin, HR Manager)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Before → After",
+        "x": 30,
+        "y": 78,
+        "w": 1015,
+        "h": 42
+      },
+      {
+        "n": "2",
+        "label": "Reason (audited)",
+        "x": 30,
+        "y": 1983,
+        "w": 1284,
+        "h": 102
+      },
+      {
+        "n": "3",
+        "label": "Confirm",
+        "x": 1107,
+        "y": 2169,
+        "w": 207,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-onb-01-plans",
+    "file": "screenshots/hr-admin/50-onb-01-plans.png",
+    "captured_at": "2026-12-01T00:03:57.195Z",
+    "url": "/admin/onboarding-plans",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Onboarding plan and tasks",
+    "screen": "People › Lifecycle › Onboarding",
+    "action": "Open Onboarding",
+    "expected": "Plans in progress with joining date, progress, open and overdue tasks; the new hire’s plan started automatically",
+    "prereq": "onboarding.view / onboarding.manage; plans start automatically on hire (template conditions)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Auto-started plan",
+        "x": 426,
+        "y": 419,
+        "w": 1735,
+        "h": 104
+      },
+      {
+        "n": "2",
+        "label": "Progress",
+        "x": 1401,
+        "y": 347,
+        "w": 190,
+        "h": 85
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-onb-02-template",
+    "file": "screenshots/hr-admin/50-onb-02-template.png",
+    "captured_at": "2026-12-01T00:04:02.360Z",
+    "url": "/admin/onboarding-templates/1/edit",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Onboarding template",
+    "screen": "People › Lifecycle › Onboarding templates › Edit Standard onboarding",
+    "action": "Open the template",
+    "expected": "Name, key, description, priority (lower wins), status, Applies to conditions, reason for change; Checklist items and History tabs below",
+    "prereq": "onboarding.view / onboarding.manage; plans start automatically on hire (template conditions)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "The Checklist items list below raised a lazy-loading error in this non-production environment (see support/50-onb-err-01).",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Priority",
+        "x": 858,
+        "y": 923,
+        "w": 84,
+        "h": 42
+      },
+      {
+        "n": "2",
+        "label": "Applies to",
+        "x": 516,
+        "y": 542,
+        "w": 110,
+        "h": 42
+      },
+      {
+        "n": "3",
+        "label": "Checklist items",
+        "x": 426,
+        "y": 1451,
+        "w": 201,
+        "h": 78
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/50-onb-03-plan-tasks",
+    "file": "screenshots/hr-admin/50-onb-03-plan-tasks.png",
+    "captured_at": "2026-12-01T00:04:13.708Z",
+    "url": "/admin/employees/23#work",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Onboarding plan and tasks",
+    "screen": "Employee 360 › Work › Onboarding",
+    "action": "Open the new hire’s onboarding plan",
+    "expected": "Tasks by phase (Preboarding, Day 1, First week, 30 days), type, owner, due date, status; Done / Skip per task",
+    "prereq": "onboarding.view / onboarding.manage; plans start automatically on hire (template conditions)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "Tasks assigned to the line manager at hire stay with that person after a manager change (Amit Verma here).",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Task",
+        "x": 426,
+        "y": 971,
+        "w": 1692,
+        "h": 98
+      },
+      {
+        "n": "2",
+        "label": "Done",
+        "x": 1897,
+        "y": 996,
+        "w": 95,
+        "h": 48
+      },
+      {
+        "n": "3",
+        "label": "Skip (note required)",
+        "x": 1997,
+        "y": 996,
+        "w": 85,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/50-onb-04-task-done-confirm",
+    "file": "screenshots/hr-admin/50-onb-04-task-done-confirm.png",
+    "captured_at": "2026-12-01T00:04:16.091Z",
+    "url": "/admin/employees/23#work",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Onboarding plan and tasks",
+    "screen": "Onboarding task › Done",
+    "action": "Done",
+    "expected": "Confirm completion (a document is required for document tasks)",
+    "prereq": "onboarding.view / onboarding.manage; plans start automatically on hire (template conditions)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "hr-admin/50-onb-05-task-completed",
+    "file": "screenshots/hr-admin/50-onb-05-task-completed.png",
+    "captured_at": "2026-12-01T00:04:21.930Z",
+    "url": "/admin/employees/23#work",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Onboarding plan and tasks",
+    "screen": "Employee 360 › Work › Onboarding (after Done)",
+    "action": "Mark the task done",
+    "expected": "Task status done, who and when; plan progress moves up",
+    "prereq": "onboarding.view / onboarding.manage; plans start automatically on hire (template conditions)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Completed task",
+        "x": 426,
+        "y": 1151,
+        "w": 1692,
+        "h": 278
+      },
+      {
+        "n": "2",
+        "label": "Progress",
+        "x": 462,
+        "y": 318,
+        "w": 1620,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "manager/50-onb-06-manager-onboarding-tasks",
+    "file": "screenshots/manager/50-onb-06-manager-onboarding-tasks.png",
+    "captured_at": "2026-12-01T00:04:30.473Z",
+    "url": "/admin/task-inbox",
+    "http_status": 200,
+    "persona": "manager",
+    "user": "Amit Verma",
+    "role": "Manager + Employee",
+    "deck": [
+      2,
+      3
+    ],
+    "workflow": "Onboarding tasks for the manager",
+    "screen": "My work › Task inbox › Onboarding tasks",
+    "action": "The manager opens Task inbox › Onboarding tasks",
+    "expected": "Tasks the onboarding template assigned to the manager (meet the team, 30-day goals, check-in), with Done / Skip",
+    "prereq": "onboarding.view / onboarding.manage; plans start automatically on hire (template conditions)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Onboarding tasks",
+        "x": 612,
+        "y": 207,
+        "w": 223,
+        "h": 78
+      },
+      {
+        "n": "2",
+        "label": "Task for the new hire",
+        "x": 426,
+        "y": 394,
+        "w": 1692,
+        "h": 98
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-doc-01-upload-form",
+    "file": "screenshots/hr-admin/50-doc-01-upload-form.png",
+    "captured_at": "2026-12-01T00:06:11.910Z",
+    "url": "/admin/employees/23#documents",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      8
+    ],
+    "workflow": "Employee documents: upload and verify (two people)",
+    "screen": "Employee 360 › Documents › Upload",
+    "action": "Upload a document for the employee: type, title, file (PDF/JPEG/PNG/Word, max 10 MB), dates, reason",
+    "expected": "File attached; the reason is asked on a later step, and Submit on the Review step saves it as Pending verification",
+    "prereq": "document.upload (Tenant HR Admin, HR Manager, HR Executive); document.verify (Tenant HR Admin, HR Manager); the uploader cannot verify",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Document type",
+        "x": 66,
+        "y": 416,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Title",
+        "x": 684,
+        "y": 416,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "File",
+        "x": 66,
+        "y": 590,
+        "w": 594,
+        "h": 113
+      },
+      {
+        "n": "4",
+        "label": "Next",
+        "x": 1180,
+        "y": 912,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-doc-02-uploaded-pending",
+    "file": "screenshots/hr-admin/50-doc-02-uploaded-pending.png",
+    "captured_at": "2026-12-01T00:06:20.325Z",
+    "url": "/admin/employees/23#documents",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      8
+    ],
+    "workflow": "Employee documents: upload and verify (two people)",
+    "screen": "Employee 360 › Documents",
+    "action": "Submit",
+    "expected": "The document is listed as Pending verification with Download, Verify and Reject",
+    "prereq": "document.upload (Tenant HR Admin, HR Manager, HR Executive); document.verify (Tenant HR Admin, HR Manager); the uploader cannot verify",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Uploaded document",
+        "x": 426,
+        "y": 1516,
+        "w": 2605,
+        "h": 133
+      },
+      {
+        "n": "2",
+        "label": "Pending verification",
+        "x": 1235,
+        "y": 1563,
+        "w": 112,
+        "h": 42
+      },
+      {
+        "n": "3",
+        "label": "Verify",
+        "x": 1760,
+        "y": 1559,
+        "w": 100,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-doc-04-verify-confirm",
+    "file": "screenshots/hr-admin/50-doc-04-verify-confirm.png",
+    "captured_at": "2026-12-01T00:06:33.524Z",
+    "url": "/admin/employees/23#documents",
+    "http_status": 200,
+    "persona": "hr",
+    "user": "Neha Kapoor",
+    "role": "HR Manager + Employee",
+    "deck": [
+      3,
+      8
+    ],
+    "workflow": "Employee documents: upload and verify (two people)",
+    "screen": "Documents › Verify (second HR person)",
+    "action": "A different HR person verifies",
+    "expected": "Verify dialog",
+    "prereq": "document.upload (Tenant HR Admin, HR Manager, HR Executive); document.verify (Tenant HR Admin, HR Manager); the uploader cannot verify",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-doc-05-verified",
+    "file": "screenshots/hr-admin/50-doc-05-verified.png",
+    "captured_at": "2026-12-01T00:06:39.036Z",
+    "url": "/admin/employees/23#documents",
+    "http_status": 200,
+    "persona": "hr",
+    "user": "Neha Kapoor",
+    "role": "HR Manager + Employee",
+    "deck": [
+      3,
+      8
+    ],
+    "workflow": "Employee documents: upload and verify (two people)",
+    "screen": "Employee 360 › Documents (after Verify)",
+    "action": "Verify",
+    "expected": "Status Verified, with who verified it",
+    "prereq": "document.upload (Tenant HR Admin, HR Manager, HR Executive); document.verify (Tenant HR Admin, HR Manager); the uploader cannot verify",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Verified",
+        "x": 426,
+        "y": 1432,
+        "w": 2179,
+        "h": 133
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "security-compliance/50-sec-01-360-profile-tenant-hr-admin",
+    "file": "screenshots/security-compliance/50-sec-01-360-profile-tenant-hr-admin.png",
+    "captured_at": "2026-12-01T00:07:12.732Z",
+    "url": "/admin/employees/4#profile",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      8,
+      3
+    ],
+    "workflow": "Field-level protection on the Employee 360",
+    "screen": "Employee 360 › Profile (as Tenant HR Admin (Kavya))",
+    "action": "Open the same person’s Profile as Tenant HR Admin (Kavya)",
+    "expected": "Areas offered: Personal, Contact & addresses, Employment, Statutory, Bank & payment, Government IDs, Family & nominees, Education & experience, Other details",
+    "prereq": "employee.bank / sensitive-field permissions differ by role",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Profile areas for this role",
+        "x": 498,
+        "y": 740,
+        "w": 166,
+        "h": 54
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "security-compliance/50-sec-02-360-profile-hr-manager",
+    "file": "screenshots/security-compliance/50-sec-02-360-profile-hr-manager.png",
+    "captured_at": "2026-12-01T00:07:19.598Z",
+    "url": "/admin/employees/4#profile",
+    "http_status": 200,
+    "persona": "hr",
+    "user": "Neha Kapoor",
+    "role": "HR Manager + Employee",
+    "deck": [
+      8,
+      3
+    ],
+    "workflow": "Field-level protection on the Employee 360",
+    "screen": "Employee 360 › Profile (as HR Manager (Neha))",
+    "action": "Open the same person’s Profile as HR Manager (Neha)",
+    "expected": "Areas offered: Personal, Contact & addresses, Employment, Family & nominees, Education & experience, Other details",
+    "prereq": "employee.bank / sensitive-field permissions differ by role",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Profile areas for this role",
+        "x": 498,
+        "y": 740,
+        "w": 166,
+        "h": 54
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-chg-04b-transfer-done",
+    "file": "screenshots/hr-admin/50-chg-04b-transfer-done.png",
+    "captured_at": "2026-12-01T03:54:13.870Z",
+    "url": "/admin/employees/23",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      11
+    ],
+    "workflow": "Transfer / promote (guided change)",
+    "screen": "Employee 360 (after the transfer)",
+    "action": "Confirm change, effective 14 Dec 2026",
+    "expected": "Confirmation; the change is scheduled for its effective date and appears on the Journey",
+    "prereq": "employee.position (Tenant HR Admin, HR Manager)",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Recorded",
+        "x": 1554,
+        "y": 303,
+        "w": 588,
+        "h": 93
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-dir-01-directory-cards",
+    "file": "screenshots/hr-admin/50-dir-01-directory-cards.png",
+    "captured_at": "2026-12-01T03:55:20.192Z",
+    "url": "/admin/people?view=grid",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      9
+    ],
+    "workflow": "Find people: Directory and register",
+    "screen": "People › Directory (Cards)",
+    "action": "Open People › Directory",
+    "expected": "Everyone the HR user can see, with search, department, location, status and grouping filters",
+    "prereq": "employee.view (HR roles); scope applies",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Search",
+        "x": 480,
+        "y": 337,
+        "w": 570,
+        "h": 44
+      },
+      {
+        "n": "2",
+        "label": "Filters",
+        "x": 1068,
+        "y": 324,
+        "w": 261,
+        "h": 69
+      },
+      {
+        "n": "3",
+        "label": "Cards / Table",
+        "x": 1544,
+        "y": 398,
+        "w": 66,
+        "h": 57
+      },
+      {
+        "n": "4",
+        "label": "Employee register",
+        "x": 1903,
+        "y": 396,
+        "w": 215,
+        "h": 60
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-dir-02-person-preview",
+    "file": "screenshots/hr-admin/50-dir-02-person-preview.png",
+    "captured_at": "2026-12-01T03:55:23.345Z",
+    "url": "/admin/people?view=grid&q=Priya",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3
+    ],
+    "workflow": "Find people: Directory and register",
+    "screen": "People › Directory › person preview",
+    "action": "Search for a name and select the person",
+    "expected": "A preview drawer with role, manager and quick actions (Open profile, Message, Org map, Start a change)",
+    "prereq": "employee.view (HR roles); scope applies",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Open profile",
+        "x": 1344,
+        "y": 265,
+        "w": 162,
+        "h": 60
+      },
+      {
+        "n": "2",
+        "label": "Start a change",
+        "x": 1344,
+        "y": 572,
+        "w": 792,
+        "h": 74
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "hr-admin/50-dir-03-employee-register",
+    "file": "screenshots/hr-admin/50-dir-03-employee-register.png",
+    "captured_at": "2026-12-01T03:55:27.868Z",
+    "url": "/admin/employees",
+    "http_status": 200,
+    "persona": "admin",
+    "user": "Kavya Menon",
+    "role": "Tenant HR Admin + Employee",
+    "deck": [
+      3,
+      4
+    ],
+    "workflow": "Find people: Directory and register",
+    "screen": "People › Lifecycle › Employees",
+    "action": "Open the Employee register",
+    "expected": "Table with ID, name, designation, department, manager, status, joining date; Hire employee; View and Edit per row",
+    "prereq": "employee.view (HR roles); scope applies",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Hire employee",
+        "x": 1850,
+        "y": 297,
+        "w": 190,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Search",
+        "x": 540,
+        "y": 297,
+        "w": 368,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Filters",
+        "x": 2040,
+        "y": 224,
+        "w": 42,
+        "h": 42
+      },
+      {
+        "n": "4",
+        "label": "View",
+        "x": 1905,
+        "y": 477,
+        "w": 90,
+        "h": 48
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  }
+]

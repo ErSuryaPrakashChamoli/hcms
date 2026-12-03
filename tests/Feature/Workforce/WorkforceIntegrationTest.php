@@ -107,6 +107,6 @@ it('reminds plan owners and position owners, throttled, and runs as a tenant-bou
         ->and($events)->not->toContain('workforce.position.occupied', 'workforce.plan.submitted', 'workforce.reminder.vacancy');
 
     Queue::fake();
-    $this->artisan('peopleos:workforce:send-reminders', ['--queue' => true])->assertSuccessful();
+    $this->artisan('humiq:workforce:send-reminders', ['--queue' => true])->assertSuccessful();
     Queue::assertPushed(SendWorkforceReminders::class, fn ($job) => $job->tenantId() === $this->tenant->id);
 });

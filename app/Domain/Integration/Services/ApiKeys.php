@@ -5,6 +5,7 @@ namespace App\Domain\Integration\Services;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Models\ApiKey;
 use App\Domain\Integration\Support\IpAllowlist;
 use App\Domain\Organisation\Enums\ActiveStatus;
@@ -132,13 +133,13 @@ final class ApiKeys
     public function resolveFor(Request $request): ?ApiKey
     {
         $token = $request->header('X-Api-Key') ?? $request->bearerToken();
-        $memo = $request->attributes->get('peopleos.api_key_resolution');
+        $memo = $request->attributes->get('humiq.api_key_resolution');
         $fingerprint = hash('sha256', (string) $token);
         if (is_array($memo) && $memo['token'] === $fingerprint) {
             return $memo['key'];
         }
         $key = $this->resolve($token);
-        $request->attributes->set('peopleos.api_key_resolution', ['token' => $fingerprint, 'key' => $key]);
+        $request->attributes->set('humiq.api_key_resolution', ['token' => $fingerprint, 'key' => $key]);
 
         return $key;
     }
@@ -210,7 +211,7 @@ final class ApiKeys
     private function authorise(User $actor): void
     {
         if (! $actor->hasPermission('api_key.manage')) {
-            throw new RuntimeException('This needs api_key.manage.');
+            throw new RuntimeException(('This needs '.PermissionName::phrase('api_key.manage').'.'));
         }
     }
 }

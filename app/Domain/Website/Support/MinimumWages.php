@@ -80,7 +80,7 @@ final class MinimumWages
     /** The name shown for each code (states and union territories from config, then the Central sphere). */
     public static function names(): array
     {
-        return self::CENTRAL_AREAS + (array) config('peopleos.compliance.states');
+        return self::CENTRAL_AREAS + (array) config('humiq.compliance.states');
     }
 
     /**
@@ -109,7 +109,7 @@ final class MinimumWages
      */
     public static function forBlock(array $data): array
     {
-        if (($data['wages'] ?? 'peopleos') !== 'page' || ! is_array($data['minimum_wages'] ?? null)) {
+        if (($data['wages'] ?? 'humiq') !== 'page' || ! is_array($data['minimum_wages'] ?? null)) {
             return self::table();
         }
         $names = self::names();

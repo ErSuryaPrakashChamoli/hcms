@@ -6,6 +6,7 @@ use App\Domain\Employment\Actions\HireEmployeeAction;
 use App\Domain\Employment\Actions\TransferEmployeeAction;
 use App\Domain\Employment\Imports\ImportTypes;
 use App\Domain\Employment\Models\EmployeePosition;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Services\JvCodes;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Organisation\Models\Company;
@@ -37,7 +38,7 @@ require_once __DIR__.'/Di1Helpers.php';
 beforeEach(function () {
     $this->travelTo('2026-09-25 10:00:00');
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->hr = tenantUser($this->tenant, ['*']);
@@ -98,7 +99,7 @@ it('D2: posts a finalized payroll run as one balanced journal voucher by pay com
     $ravi = di1Hire($this->acme, 'EMP2', 'Ravi');
     app(TransferEmployeeAction::class)->handle($asha, ['department_id' => $this->eng->id, 'dimension_value_id' => $this->bfsi->id], '2026-01-01', null, 'Placed');
     app(TransferEmployeeAction::class)->handle($ravi, ['department_id' => $this->finAp->id], '2026-01-01', null, 'Placed');
-    $adv = collect(config('peopleos.payroll.defaults'))->firstWhere('code', 'ADV');
+    $adv = collect(config('humiq.payroll.defaults'))->firstWhere('code', 'ADV');
     $gratuity = SalaryComponent::query()->create(array_merge($adv, ['code' => 'GRAT_ER', 'name' => 'Gratuity (employer)', 'type' => 'employer_contribution', 'status' => 'active']));
     $jv = app(JvCodes::class);
     $jv->set('department', $this->eng, 'CC-ENG');
@@ -144,11 +145,11 @@ it('D3: lets an uploader with only the create permission add masters, but not ch
     $this->actingAs(tenantUser($this->tenant, ['employee.import', 'organisation.create']));
     $import = di1Stage('regions', "Code,Name\nSOUTH,South\nNORTH,North zone\n");
     expect(di1Rows($import)[1]['action'])->toBe('create')
-        ->and(di1Rows($import)[2]['errors'])->toBe(['This row changes a record on file, which needs the organisation.update permission; you may only add new records.']);
+        ->and(di1Rows($import)[2]['errors'])->toBe(['This row changes a record on file, which needs the '.PermissionName::of('organisation.update').' permission; you may only add new records.']);
 
     $this->actingAs(tenantUser($this->tenant, ['employee.import', 'people_setup.create']));
     $levels = di1Stage('levels', "Code,Name,Rank\nL1,Associate,1\nM1,Manager,7\n");
-    expect(di1Rows($levels)[1]['errors'][0])->toContain('people_setup.update')->and(di1Rows($levels)[2]['action'])->toBe('create');
+    expect(di1Rows($levels)[1]['errors'][0])->toContain(PermissionName::of('people_setup.update'))->and(di1Rows($levels)[2]['action'])->toBe('create');
 
     $this->actingAs(tenantUser($this->tenant, ['employee.import', 'organisation.create', 'organisation.update']));
     $both = di1Stage('regions', "Code,Name\nNORTH,North zone\n");

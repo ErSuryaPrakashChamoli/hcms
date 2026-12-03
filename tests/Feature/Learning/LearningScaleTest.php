@@ -44,7 +44,7 @@ beforeEach(function () {
 
 it('assigns a population of 240 employees in chunks as one audited bulk operation', function () {
     Employee::factory()->count(240)->create();
-    config(['peopleos.learning.assignment_chunk' => 50]);
+    config(['humiq.learning.assignment_chunk' => 50]);
     $course = publishedCourse(['code' => 'CONDUCT', 'title' => 'Code of conduct'], false);
 
     $queries = ($this->count)(fn () => $this->assignment = app(Learning::class)->assign(['name' => 'Everyone', 'course_id' => $course->id, 'target_type' => 'population', 'is_mandatory' => true], $this->admin));

@@ -70,7 +70,7 @@ final class LeaveBalanceImports extends RowImports
             $errors[] = "Leave type '".($r['leave_code'] ?? '')."' does not exist.";
         }
         // Data import DI-35 (decision D35-7): a process for one kind of leave (Restricted holiday balance) takes only that kind.
-        $categories = (array) config('peopleos.leave.categories', []);
+        $categories = (array) config('humiq.leave.categories', []);
         if (isset($r['category'])) {
             if (! array_key_exists(mb_strtolower($r['category']), $categories)) {
                 $errors[] = 'Leave category must be one of: '.implode(', ', array_keys($categories)).'.';
@@ -138,7 +138,7 @@ final class LeaveBalanceImports extends RowImports
                 ['Kind (opening/adjustment)', 'No', 'opening (default): the balance at the start of the year, posted once. adjustment: a change to the balance.', 'opening'],
                 ['Leave year', 'No', 'The leave year; blank is the current one.', (string) app(LeaveYear::class)->periodFor(now())],
                 ['Note', 'No', 'Why the balance is set or changed.', 'Balance carried from the previous system'],
-                ['Leave category', 'No', 'Only leave types of this category: '.implode(', ', array_keys((array) config('peopleos.leave.categories', []))).' (blank: any).', ''],
+                ['Leave category', 'No', 'Only leave types of this category: '.implode(', ', array_keys((array) config('humiq.leave.categories', []))).' (blank: any).', ''],
             ],
             'notes' => [
                 'Balances change only through the leave ledger: each row posts an opening or an adjustment entry, which the leave balance screens show.',

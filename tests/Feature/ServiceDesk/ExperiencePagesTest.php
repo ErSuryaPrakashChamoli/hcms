@@ -3,6 +3,7 @@
 use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Experience\Contracts\SurveyTaskProvider;
 use App\Domain\Experience\Services\ExperienceTasks;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Knowledge\Models\Article;
 use App\Domain\ServiceDesk\Exceptions\ServiceDeskRuleViolation;
 use App\Domain\ServiceDesk\Models\Ticket;
@@ -92,7 +93,7 @@ it('runs bulk operations with one operation id, per-case authorisation, idempote
     $other = sdAgent();
     $bulk = app(ServiceDeskBulk::class);
 
-    expect(fn () => $bulk->assign([$a->id], $other, sdAgent()))->toThrow(ServiceDeskRuleViolation::class, 'servicedesk.bulk');
+    expect(fn () => $bulk->assign([$a->id], $other, sdAgent()))->toThrow(ServiceDeskRuleViolation::class, PermissionName::of('servicedesk.bulk'));
     $result = $bulk->assign([$a->id, $b->id, 999999], $other, $this->agent, 'Rebalance');
     expect($result['results'])->toBe([$a->id => 'done', $b->id => 'done', 999999 => 'refused: not found'])
         ->and(AuditEvent::query()->where('operation_id', $result['operation_id'])->where('action', 'REQUEST_REASSIGNED')->count())->toBe(2)
@@ -104,7 +105,7 @@ it('runs bulk operations with one operation id, per-case authorisation, idempote
 });
 
 it('reports service analytics with small groups suppressed and confidential cases hidden', function () {
-    config(['peopleos.servicedesk.analytics_min_group' => 3]);
+    config(['humiq.servicedesk.analytics_min_group' => 3]);
     $analyst = tenantUser($this->tenant, ['servicedesk.analytics']);
     expect(app(ServiceDeskAnalytics::class)->summary($analyst)['suppressed'])->toBeTrue();
     foreach (range(1, 4) as $i) {

@@ -59,7 +59,7 @@ class PersonFamilyMember extends Model
     {
         $dob = $this->getAttributes()['date_of_birth'] ?? null;
 
-        return $dob !== null && Carbon::parse($dob)->diffInYears($on ?? now()) < (int) config('peopleos.people.nominee_majority_age', 18);
+        return $dob !== null && Carbon::parse($dob)->diffInYears($on ?? now()) < (int) config('humiq.people.nominee_majority_age', 18);
     }
 
     public function nominations(): HasMany

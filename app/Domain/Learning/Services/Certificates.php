@@ -7,6 +7,7 @@ use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Learning\Events\LearningEvent;
 use App\Domain\Learning\Jobs\GenerateCertificateDocument;
 use App\Domain\Learning\Models\Course;
@@ -34,7 +35,7 @@ final class Certificates
     /** Phase 14: the certificate store follows the document disk (configurable), not a hard-coded disk. */
     public static function disk(): string
     {
-        return (string) config('peopleos.documents.disk', 'local');
+        return (string) config('humiq.documents.disk', 'local');
     }
 
     public function __construct(private readonly AuditRecorder $audit) {}
@@ -57,7 +58,7 @@ final class Certificates
             ->get()->each(fn (LearningCertificate $old) => $old->update(['renewed_by_certificate_id' => $certificate->id]));
 
         $this->audit->record(AuditAction::Create, 'learning', $certificate, [], null, actor: $actor, metadata: ['event' => 'certificate_issued', 'course_version_id' => $version->id]);
-        if (config('peopleos.learning.generate_certificate_documents', true)) {
+        if (config('humiq.learning.generate_certificate_documents', true)) {
             DB::afterCommit(fn () => GenerateCertificateDocument::dispatch($certificate->id));
         }
         LearningEvent::dispatch('learning.certificate.issued', $employee, $certificate, ['course' => $version->title, 'expires_on' => $expires?->toDateString()]);
@@ -116,7 +117,7 @@ final class Certificates
     public function verify(LearningCertificate $certificate, User $actor, ?string $note = null): LearningCertificate
     {
         if (! $actor->hasPermission('learning.certificates')) {
-            throw new RuntimeException('Verifying certificates needs learning.certificates.');
+            throw new RuntimeException(('Verifying certificates needs '.PermissionName::phrase('learning.certificates').'.'));
         }
         if (Employee::query()->withoutGlobalScope(AccessScope::class)->whereKey($certificate->employee_id)->value('user_id') === $actor->id) {
             throw new RuntimeException('A certificate holder cannot verify their own certificate.');
@@ -129,7 +130,7 @@ final class Certificates
     public function revoke(LearningCertificate $certificate, string $reason, User $actor): LearningCertificate
     {
         if (! $actor->hasPermission('learning.certificates')) {
-            throw new RuntimeException('Revoking certificates needs learning.certificates.');
+            throw new RuntimeException(('Revoking certificates needs '.PermissionName::phrase('learning.certificates').'.'));
         }
         if (trim($reason) === '') {
             throw new RuntimeException('A reason is required to revoke a certificate.');
@@ -186,7 +187,7 @@ final class Certificates
     public function tick(?CarbonInterface $today = null): array
     {
         $today = Carbon::parse($today ?? now())->startOfDay();
-        $notice = (int) config('peopleos.learning.certificate_expiry_notice_days', 30);
+        $notice = (int) config('humiq.learning.certificate_expiry_notice_days', 30);
         $result = ['expiring' => 0, 'expired' => 0, 'recertification' => 0];
 
         LearningCertificate::query()->with(['employee.person', 'course'])->where('status', 'valid')->whereNotNull('expires_on')
@@ -209,7 +210,7 @@ final class Certificates
                 }
             });
 
-        $lead = (int) config('peopleos.learning.recertification_lead_days', 60);
+        $lead = (int) config('humiq.learning.recertification_lead_days', 60);
         LearningCertificate::query()->with(['employee', 'course'])->whereNotNull('recertification_due_on')->whereNull('renewed_by_certificate_id')
             ->whereIn('status', ['valid', 'expiring', 'expired'])->whereDate('recertification_due_on', '<=', $today->copy()->addDays($lead))
             ->chunkById(500, function ($certificates) use (&$result) {
@@ -231,7 +232,7 @@ final class Certificates
 
     private function number(string $code, Employee $employee): string
     {
-        $prefix = config('peopleos.learning.certificate_prefix', 'CERT');
+        $prefix = config('humiq.learning.certificate_prefix', 'CERT');
         $base = sprintf('%s-%s-%s-%s', $prefix, $code, now()->format('Ym'), $employee->employee_code);
         $number = $base;
         $i = 1;

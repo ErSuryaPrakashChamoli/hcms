@@ -28,6 +28,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
 /** Document collection (§39): private storage, verification, signed downloads. */
 class DocumentsRelationManager extends RelationManager
@@ -84,7 +85,7 @@ class DocumentsRelationManager extends RelationManager
                             ->orderBy('name')->get()))->searchable()->live(),
                         DocumentUploadHint::make(),
                         TextInput::make('title')->maxLength(255)->helperText('Defaults to the document type name.'),
-                        FileUpload::make('file')->required()->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(config('peopleos.documents.max_kb'))
+                        FileUpload::make('file')->required()->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(config('humiq.documents.max_kb'))
                             ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
                             // The file keeps the name it had on the uploader's computer (not the staging name).
                             ->storeFileNamesIn('file_name'),
@@ -111,15 +112,39 @@ class DocumentsRelationManager extends RelationManager
                 Action::make('download')->label('Download')->icon('heroicon-m-arrow-down-tray')->color('gray')
                     ->url(fn (EmployeeDocument $record) => app(Documents::class)->downloadUrl($record))
                     ->openUrlInNewTab(),
+                // Phase 12 separation of duties: whoever uploaded a document does not verify or reject it. The actions stay
+                // in place for them, switched off with the reason, instead of failing after the click.
                 Action::make('verify')->label('Verify')->icon('heroicon-m-check-badge')->color('success')
                     ->visible(fn (EmployeeDocument $record) => $record->status === 'pending' && auth()->user()->can('verify', $record))
+                    ->disabled(fn (EmployeeDocument $record) => self::uploadedByMe($record))
+                    ->tooltip(fn (EmployeeDocument $record) => self::uploadedByMe($record) ? self::OWN_UPLOAD : null)
                     ->schema([Textarea::make('note')->maxLength(255)])
-                    ->action(fn (EmployeeDocument $record, array $data) => app(Documents::class)->review($record, true, $data['note'] ?? null)),
+                    ->action(fn (EmployeeDocument $record, array $data) => self::review($record, true, $data['note'] ?? null)),
                 Action::make('reject')->label('Reject')->icon('heroicon-m-x-mark')->color('danger')
                     ->visible(fn (EmployeeDocument $record) => $record->status === 'pending' && auth()->user()->can('verify', $record))
+                    ->disabled(fn (EmployeeDocument $record) => self::uploadedByMe($record))
+                    ->tooltip(fn (EmployeeDocument $record) => self::uploadedByMe($record) ? self::OWN_UPLOAD : null)
                     ->schema([Textarea::make('note')->required()->maxLength(255)])
-                    ->action(fn (EmployeeDocument $record, array $data) => app(Documents::class)->review($record, false, $data['note'])),
+                    ->action(fn (EmployeeDocument $record, array $data) => self::review($record, false, $data['note'])),
                 DeleteAction::make()->using(fn (EmployeeDocument $record) => app(Documents::class)->delete($record, 'Deleted from Employee 360')),
             ]);
+    }
+
+    private const OWN_UPLOAD = 'You uploaded this document, so someone else verifies it.';
+
+    private static function uploadedByMe(EmployeeDocument $record): bool
+    {
+        return $record->uploaded_by !== null && (int) $record->uploaded_by === (int) auth()->id();
+    }
+
+    /** Verify or reject; a refusal (the uploader, a document already decided) is a notice, never the server-error page. */
+    private static function review(EmployeeDocument $record, bool $verified, ?string $note): void
+    {
+        try {
+            app(Documents::class)->review($record, $verified, $note);
+            Notification::make()->success()->title($verified ? 'Document verified' : 'Document rejected')->send();
+        } catch (RuntimeException $e) {
+            Notification::make()->danger()->title($e->getMessage())->send();
+        }
     }
 }

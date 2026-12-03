@@ -14,7 +14,7 @@ use Illuminate\Console\Command;
  */
 class RemindAssetAcknowledgements extends Command
 {
-    protected $signature = 'peopleos:assets:acknowledgement-reminders {--tenant=}';
+    protected $signature = 'humiq:assets:acknowledgement-reminders {--tenant=}';
 
     protected $description = 'Remind employees to acknowledge assets that need an acknowledgement';
 

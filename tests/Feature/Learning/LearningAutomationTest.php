@@ -53,13 +53,13 @@ it('reminds plan owners of development milestones and runs as a tenant-bound que
         ->and($this->employee->user->notifications()->where('data->title', 'like', 'Development milestone due%')->exists())->toBeTrue();
 
     Queue::fake();
-    $this->artisan('peopleos:learning:send-reminders', ['--queue' => true])->assertSuccessful();
+    $this->artisan('humiq:learning:send-reminders', ['--queue' => true])->assertSuccessful();
     Queue::assertPushed(SendLearningReminders::class, fn ($job) => $job->tenantId() === $this->tenant->id);
 });
 
 it('generates a private certificate document once per certificate through the queued job', function () {
     Storage::fake('local');
-    config(['peopleos.learning.generate_certificate_documents' => true]);
+    config(['humiq.learning.generate_certificate_documents' => true]);
     $enrolment = $this->learning->enrol($this->employee, publishedCourse(['code' => 'FIRSTAID', 'title' => 'First aid', 'validity_months' => 24], false));
     $this->learning->complete($enrolment); // sync queue: the job runs after commit
 

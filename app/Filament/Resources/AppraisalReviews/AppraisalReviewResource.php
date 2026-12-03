@@ -109,7 +109,7 @@ class AppraisalReviewResource extends Resource
                     ->searchable(query: EmployeeFilters::search('appraisal.employee')),
                 TextColumn::make('appraisal.cycle.name')->label('Performance cycle'),
                 TextColumn::make('type')->label('Review level')->badge()->color('gray')
-                    ->formatStateUsing(fn (string $state) => config("peopleos.performance.review_types.{$state}", $state)),
+                    ->formatStateUsing(fn (string $state) => config("humiq.performance.review_types.{$state}", $state)),
                 TextColumn::make('reviewer.person.full_name')->label('Reviewer')->placeholder('—'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'submitted' => 'success', 'withdrawn' => 'gray', default => 'warning'
@@ -122,16 +122,16 @@ class AppraisalReviewResource extends Resource
                     // The performance policy's per-level visibility (HP-8i) still decides, as on the Reviews tab.
                     ->state(fn (AppraisalReview $record) => $record->appraisal !== null && AppraisalVisibility::reviewVisible($record->appraisal, $record, $user()) ? $record->overall_rating : null),
                 TextColumn::make('appraisal.status')->label('Appraisal')->badge()->color(fn (?string $state) => AppraisalResource::statusColor((string) $state))
-                    ->formatStateUsing(fn (?string $state) => config("peopleos.performance.appraisal_statuses.{$state}", $state))->toggleable(),
+                    ->formatStateUsing(fn (?string $state) => config("humiq.performance.appraisal_statuses.{$state}", $state))->toggleable(),
             ])
             ->defaultSort('id', 'desc')
             ->filters([
                 SelectFilter::make('performance_cycle_id')->label('Performance cycle')
                     ->options(fn () => PerformanceCycle::query()->orderByDesc('period_start')->pluck('name', 'id')->all())
                     ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('appraisal', fn (Builder $a) => $a->where('performance_cycle_id', (int) $data['value'])) : $query),
-                SelectFilter::make('type')->label('Review level')->multiple()->options(fn () => config('peopleos.performance.review_types')),
+                SelectFilter::make('type')->label('Review level')->multiple()->options(fn () => config('humiq.performance.review_types')),
                 SelectFilter::make('status')->multiple()->options(self::STATUSES),
-                SelectFilter::make('appraisal_status')->label('Appraisal status')->multiple()->options(fn () => config('peopleos.performance.appraisal_statuses'))
+                SelectFilter::make('appraisal_status')->label('Appraisal status')->multiple()->options(fn () => config('humiq.performance.appraisal_statuses'))
                     ->query(fn (Builder $query, array $data) => ($data['values'] ?? []) !== [] ? $query->whereHas('appraisal', fn (Builder $a) => $a->whereIn('status', (array) $data['values'])) : $query),
                 EmployeeFilters::dateRange('created_dates', 'Created', 'created_at'),
                 EmployeeFilters::dateRange('submitted_dates', 'Submitted', 'submitted_at'),

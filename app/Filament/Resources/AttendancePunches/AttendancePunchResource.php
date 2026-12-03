@@ -61,7 +61,7 @@ class AttendancePunchResource extends Resource
                 TextColumn::make('direction')->badge()->color(fn (string $state) => match ($state) {
                     'in' => 'success', 'out' => 'warning', default => 'gray'
                 }),
-                TextColumn::make('source_type')->label('Source')->badge()->formatStateUsing(fn (string $state) => config("peopleos.attendance.source_types.{$state}", $state)),
+                TextColumn::make('source_type')->label('Source')->badge()->formatStateUsing(fn (string $state) => config("humiq.attendance.source_types.{$state}", $state)),
                 TextColumn::make('device.code')->label('Device')->placeholder('—')->toggleable(),
                 TextColumn::make('processing_status')->label('Processing')->badge()->color(fn (string $state) => match ($state) {
                     'processed' => 'success', 'failed' => 'danger', 'ignored' => 'gray', 'excluded' => 'warning', default => 'info'
@@ -76,7 +76,7 @@ class AttendancePunchResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('processing_status')->label('Processing')->options(array_combine(AttendancePunch::STATUSES, array_map('ucfirst', AttendancePunch::STATUSES))),
-                SelectFilter::make('source_type')->label('Source')->options(config('peopleos.attendance.source_types')),
+                SelectFilter::make('source_type')->label('Source')->options(config('humiq.attendance.source_types')),
                 Filter::make('date')->schema([DatePicker::make('from')->native(false), DatePicker::make('until')->native(false)])
                     ->query(fn (Builder $query, array $data) => $query
                         ->when($data['from'] ?? null, fn (Builder $q, $d) => $q->whereDate('punched_at', '>=', $d))

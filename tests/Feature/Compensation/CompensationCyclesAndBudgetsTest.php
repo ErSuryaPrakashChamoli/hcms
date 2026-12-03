@@ -11,6 +11,7 @@ use App\Domain\Compensation\Services\CompensationPlanning;
 use App\Domain\Compensation\Services\CompensationRanges;
 use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Organisation\Models\Grade;
 use App\Domain\Performance\Contracts\PerformanceOutcomesReader;
@@ -77,7 +78,7 @@ it('charges approvals to a budget on one declared basis and refuses an increase 
     expect(fn () => $this->changes->approve(($this->charged)(700000, $usd->id, salariedEmployee(300000, ['task.view'], '2026-04-01')), $this->actors['approver']))->toThrow(RuntimeException::class, 'cannot be charged');
     $draft = $this->budgets->create(['code' => 'DRAFT', 'name' => 'Draft', 'company_id' => $this->company->id, 'period_start' => '2026-04-01', 'period_end' => '2027-03-31', 'currency' => 'INR', 'amount' => 1], $this->planner);
     expect(fn () => $this->changes->approve(($this->charged)(700000, $draft->id, salariedEmployee(300000, ['task.view'], '2026-04-01')), $this->actors['approver']))->toThrow(RuntimeException::class, 'is not approved')
-        ->and(fn () => $this->budgets->approve($draft, $this->planner))->toThrow(RuntimeException::class, 'compensation.approve');
+        ->and(fn () => $this->budgets->approve($draft, $this->planner))->toThrow(RuntimeException::class, PermissionName::of('compensation.approve'));
 });
 
 it('populates a cycle deterministically from the compensation in force and finalized ratings, never deciding anything itself', function () {

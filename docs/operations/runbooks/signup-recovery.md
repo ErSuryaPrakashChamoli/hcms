@@ -21,7 +21,7 @@ would bypass both.
 | Address taken meanwhile | `EMAIL_IN_USE` | Reject or cancel; ask the applicant for another address |
 | Worker or server stopped mid-run | `Setting up` for longer than the lease (15 min) | The tick recovers it (`INTERRUPTED`) and retries. Nothing of the stopped run was committed |
 | Several approvals at once | Approved applications are set up one after another (one at a time, about 2 s each); an approval that finds another set-up running leaves the application `Approved` for the tick | None: it is set up within a minute |
-| Tick not running | Approved applications stay `Approved`; nothing expires | Check the scheduler (`schedule:run` every minute, one server). Run `php artisan peopleos:signups:tick` once by hand to confirm it works |
+| Tick not running | Approved applications stay `Approved`; nothing expires | Check the scheduler (`schedule:run` every minute, one server). Run `php artisan humiq:signups:tick` once by hand to confirm it works |
 | Invitation refused by the mail transport | `Waiting for activation`; activation e-mail shows "not sent (n refused)" | Fix mail; the tick retries (5 times, every 5 minutes); or **Send a new activation e-mail** |
 | Invitation sent but expired | The applicant says the link does not work | **Send a new activation e-mail**, or the applicant uses "E-mail me a new activation link" on their registration page |
 | Owner never activates | `Waiting for activation` for a long time | Nothing automatic (D10-10). Contact the applicant; the tenant can be offboarded through the normal SaaS.9 flow |
@@ -46,7 +46,7 @@ If the first query returns rows, stop and escalate: it would mean a manual chang
 
 ## 4. Switching registration off during an incident
 
-Set `PEOPLEOS_PUBLIC_SIGNUP_ENABLED=false` and reload the configuration (`php artisan config:cache` where it is
+Set `HUMIQ_PUBLIC_SIGNUP_ENABLED=false` and reload the configuration (`php artisan config:cache` where it is
 cached). New signups are refused at once:
 - applications already submitted still finish or expire through the tick;
 - existing tenants are unaffected.

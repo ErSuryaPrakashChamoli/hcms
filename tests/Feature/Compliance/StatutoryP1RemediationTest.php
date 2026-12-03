@@ -61,7 +61,7 @@ it('records and checks the wage definition and the gratuity rate inside CTC like
     expect(collect($inCtc->inputs['rules_consulted'])->firstWhere('rule_code', 'GRATUITY')['rule_version'])->toBe(app(ComplianceRules::class)->resolve('GRATUITY', '2026-12-31')->version);
 
     // Under enforcement (always in production) the unverified wage definition blocks finalisation.
-    config(['peopleos.payroll.enforce_verified_rules' => true]);
+    config(['humiq.payroll.enforce_verified_rules' => true]);
     app(ComplianceRules::class)->forget();
     expect(collect(($this->calc)($employee, 2026, 12)->exceptions)->first(fn ($e) => str_contains($e['message'], 'Wages under the Labour Codes'))['blocking'] ?? false)->toBeTrue();
 });

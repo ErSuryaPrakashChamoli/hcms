@@ -114,7 +114,7 @@ it('flags payroll anomalies with evidence and never changes the run', function (
 
 it('never scores attrition risk, answers attrition as an aggregate fact, and searches the configuration map', function () {
     // Phase 14: the per-employee attrition-risk score is retired.
-    expect(class_exists('App\\Domain\\Ai\\Services\\AttritionRisk'))->toBeFalse()->and(config('peopleos.ai.attrition_risk'))->toBeNull();
+    expect(class_exists('App\\Domain\\Ai\\Services\\AttritionRisk'))->toBeFalse()->and(config('humiq.ai.attrition_risk'))->toBeNull();
     Grievance::create(['number' => 'GRV-1', 'grievance_category_id' => GrievanceCategory::query()->value('id'), 'employee_id' => $this->employee->id, 'subject' => 'x', 'details' => 'y', 'status' => 'under_review']);
     $leaving = $this->gateway->ask($this->hr, 'workforce', 'who is at risk of leaving?');
     expect($leaving->intent)->toBe('attrition')->and($leaving->is_inference)->toBeFalse()->and($leaving->answer)->toContain('does not score or predict')
@@ -130,11 +130,11 @@ it('never scores attrition risk, answers attrition as an aggregate fact, and sea
 });
 
 it('uses the language model only when enabled and falls back when it fails', function () {
-    config(['peopleos.ai.provider' => 'anthropic', 'peopleos.ai.anthropic.key' => 'test-key']);
+    config(['humiq.ai.provider' => 'anthropic', 'humiq.ai.anthropic.key' => 'test-key']);
     app()->forgetInstance(AiProvider::class);
     TenantFeature::query()->updateOrCreate(['feature' => 'ai.llm'], ['enabled' => true]);
     app(FeatureFlags::class)->forget();
-    Http::fakeSequence(config('peopleos.ai.anthropic.endpoint'))
+    Http::fakeSequence(config('humiq.ai.anthropic.endpoint'))
         ->push(['model' => 'claude-sonnet-5', 'content' => [['type' => 'text', 'text' => 'You have 24 days of earned leave available.']], 'usage' => ['input_tokens' => 120, 'output_tokens' => 15]])
         ->push(['error' => 'overloaded'], 529);
 

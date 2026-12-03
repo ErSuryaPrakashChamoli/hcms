@@ -88,10 +88,10 @@ function po4Run(): PayrollRun
 
 it('keeps every default as it was: no automatic calculation, no notice from the job, entries unchecked, finalize unaffected', function () {
     expect(app(SettingsRepository::class)->get('payroll.auto_calculate_day'))->toBe(0)
-        ->and(collect(config('peopleos_setup.modules.payroll.settings'))->firstWhere('key', 'payroll.auto_calculate_day'))->toMatchArray(['min' => 0, 'max' => 31]);
+        ->and(collect(config('humiq_setup.modules.payroll.settings'))->firstWhere('key', 'payroll.auto_calculate_day'))->toMatchArray(['min' => 0, 'max' => 31]);
 
     $run = $this->runs->open($this->company, 2026, 9, $this->hr);
-    Artisan::call('peopleos:payroll:auto-calculate', ['--date' => '2026-09-05', '--tenant' => $this->tenant->slug]);
+    Artisan::call('humiq:payroll:auto-calculate', ['--date' => '2026-09-05', '--tenant' => $this->tenant->slug]);
     expect(Artisan::output())->toContain('not the payroll calculation day')
         ->and($run->refresh()->status)->toBe('draft')
         ->and(AuditEvent::query()->where('action', 'SCHEDULED')->where('entity_type', PayrollRun::class)->exists())->toBeFalse();
@@ -269,7 +269,8 @@ it('keeps the cockpit, its tables and its CSV inside the reader\'s access scope 
     $this->actingAs($viewer);
     expect(RunCockpit::canView())->toBeFalse()
         ->and(fn () => app(PayrollRunCockpit::class)->csv($run, 'entries', $viewer))->toThrow(RuntimeException::class, 'cannot export payroll');
-    Livewire::test(RunCockpit::class, ['runId' => $run->id])->assertSee('Not available')->assertDontSee($this->b->employee_code);
+    // Filament 5.12 refuses a widget the person may not see, instead of drawing its empty shell.
+    Livewire::test(RunCockpit::class, ['runId' => $run->id])->assertForbidden()->assertDontSee($this->b->employee_code);
 });
 
 it('calculates in the background: queued for the run and the tenant, told when done, refused when the run cannot be calculated', function () {
@@ -333,7 +334,7 @@ it('recalculates only open runs on payroll.auto_calculate_day, once a month, nev
     $before = $snapshot();
 
     // Day 0 (the default): nothing on any day.
-    Artisan::call('peopleos:payroll:auto-calculate', ['--date' => '2026-09-05', '--tenant' => $this->tenant->slug]);
+    Artisan::call('humiq:payroll:auto-calculate', ['--date' => '2026-09-05', '--tenant' => $this->tenant->slug]);
     expect($snapshot())->toBe($before);
 
     app(SettingsRepository::class)->set('payroll.auto_calculate_day', 5);
@@ -341,10 +342,10 @@ it('recalculates only open runs on payroll.auto_calculate_day, once a month, nev
     // this test is about which runs it touches.
     app(SettingsRepository::class)->set('payroll.run.attendance_first', false);
     app(SettingsRepository::class)->set('payroll.run.checklist_required', false);
-    Artisan::call('peopleos:payroll:auto-calculate', ['--date' => '2026-09-04', '--tenant' => $this->tenant->slug]);
+    Artisan::call('humiq:payroll:auto-calculate', ['--date' => '2026-09-04', '--tenant' => $this->tenant->slug]);
     expect($snapshot())->toBe($before);
 
-    expect(Artisan::call('peopleos:payroll:auto-calculate', ['--date' => '2026-09-05', '--tenant' => $this->tenant->slug]))->toBe(0);
+    expect(Artisan::call('humiq:payroll:auto-calculate', ['--date' => '2026-09-05', '--tenant' => $this->tenant->slug]))->toBe(0);
     expect(Artisan::output())->toContain('1 open payroll run(s) queued')
         ->and($october->refresh()->status)->toBe('calculated')
         ->and($september->refresh()->status)->toBe('approved')->and($august->refresh()->status)->toBe('finalized')
@@ -352,13 +353,13 @@ it('recalculates only open runs on payroll.auto_calculate_day, once a month, nev
         ->and(AuditEvent::query()->where('action', 'SCHEDULED')->where('entity_type', PayrollRun::class)->get()->map(fn ($e) => [$e->entity_id, $e->metadata])->all())->toBe([[(string) $october->id, ['calculation' => 'automatic', 'day' => 5]]]);
 
     // Once a month: running again the same month does nothing more.
-    Artisan::call('peopleos:payroll:auto-calculate', ['--date' => '2026-09-05', '--tenant' => $this->tenant->slug]);
+    Artisan::call('humiq:payroll:auto-calculate', ['--date' => '2026-09-05', '--tenant' => $this->tenant->slug]);
     expect(AuditEvent::query()->where('action', 'SCHEDULED')->where('entity_type', PayrollRun::class)->count())->toBe(1);
 
     // Scheduled like every sweep: daily, overlap- and server-guarded; no digits in its name.
-    $event = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains($e->command, 'peopleos:payroll:auto-calculate'));
+    $event = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains($e->command, 'humiq:payroll:auto-calculate'));
     expect($event)->not->toBeNull()->and($event->withoutOverlapping)->toBeTrue()->and($event->onOneServer)->toBeTrue()
-        ->and(preg_match('/\d/', 'peopleos:payroll:auto-calculate'))->toBe(0);
+        ->and(preg_match('/\d/', 'humiq:payroll:auto-calculate'))->toBe(0);
 });
 
 it('ticks salaries as checked (audited), clears the tick on recalculation, and never blocks approval or finalization', function () {

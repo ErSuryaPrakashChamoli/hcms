@@ -149,7 +149,7 @@ final class AssetProductImports extends RowImports
         if (isset($r['life_months'])) {
             ctype_digit($r['life_months']) && (int) $r['life_months'] >= 1 ? $attributes['life_months'] = (int) $r['life_months'] : $errors[] = 'Useful life is a whole number of months, at least 1.';
         }
-        foreach (['deployment_type' => ['Deployment type', 'peopleos.assets.deployment_types'], 'licence_basis' => ['Licence basis', 'peopleos.assets.licence_bases']] as $field => [$label, $list]) {
+        foreach (['deployment_type' => ['Deployment type', 'humiq.assets.deployment_types'], 'licence_basis' => ['Licence basis', 'humiq.assets.licence_bases']] as $field => [$label, $list]) {
             if (! isset($r[$field])) {
                 continue;
             }
@@ -209,8 +209,8 @@ final class AssetProductImports extends RowImports
                 ['Sub type', 'No', ReferenceGuide::name('sub type', 'Assets → Asset sub types', 'A sub type of the same asset type.'), 'Standard'],
                 ['Description', 'No', 'Free text.', '14-inch, 32 GB, 1 TB'],
                 ['Useful life (months)', 'No', 'Overrides the asset type\'s useful life.', '48'],
-                ['Deployment type', 'No', 'One of: '.implode(', ', array_keys((array) config('peopleos.assets.deployment_types', []))).'.', 'hardware'],
-                ['Licence basis', 'No', 'For software: one of '.implode(', ', array_keys((array) config('peopleos.assets.licence_bases', []))).'.', ''],
+                ['Deployment type', 'No', 'One of: '.implode(', ', array_keys((array) config('humiq.assets.deployment_types', []))).'.', 'hardware'],
+                ['Licence basis', 'No', 'For software: one of '.implode(', ', array_keys((array) config('humiq.assets.licence_bases', []))).'.', ''],
                 ['Status', 'No', 'active or inactive; a new product is active.', 'active'],
             ],
             'notes' => [

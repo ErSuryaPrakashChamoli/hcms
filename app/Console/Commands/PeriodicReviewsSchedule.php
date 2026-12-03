@@ -14,7 +14,7 @@ use Illuminate\Console\Command;
  */
 class PeriodicReviewsSchedule extends Command
 {
-    protected $signature = 'peopleos:performance:periodic-reviews {--tenant=}';
+    protected $signature = 'humiq:performance:periodic-reviews {--tenant=}';
 
     protected $description = 'Open periodic reviews whose window has started and mark missed ones (performance policy)';
 

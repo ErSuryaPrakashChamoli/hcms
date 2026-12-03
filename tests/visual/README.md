@@ -1,4 +1,4 @@
-# PeopleOS visual regression (UX.18)
+# HumIQ visual regression (UX.18)
 
 Automated screenshot comparison of the role experiences at phone, tablet and desktop, in light and dark, against reviewed baselines in `__screenshots__/`. Playwright's `toHaveScreenshot` drives it, with `@playwright/test` pinned in `package.json`.
 
@@ -6,7 +6,7 @@ Automated screenshot comparison of the role experiences at phone, tablet and des
 
 A difference should mean the product changed. Four things keep the rendering identical from run to run:
 
-- **Frozen, fresh data.** `prepare.sh` rebuilds the disposable `hcm_ux_visual_showcase` database (fictional showcase only) with `PEOPLEOS_VISUAL_FROZEN_NOW` set. The clock hook in `AppServiceProvider::freezeVisualClock()` is inert unless three things hold:
+- **Frozen, fresh data.** `prepare.sh` rebuilds the disposable `hcm_ux_visual_showcase` database (fictional showcase only) with `HUMIQ_VISUAL_FROZEN_NOW` set. The clock hook in `AppServiceProvider::freezeVisualClock()` is inert unless three things hold:
   - the variable is set;
   - the app is not in production;
   - the database name ends in `_visual_showcase`.

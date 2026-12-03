@@ -73,7 +73,7 @@ final class OkrTotalImports extends RowImports
     protected function check(array $r, array &$context, EmployeeImportRow $row, EmployeeImport $import): array
     {
         if (! GoalVisibility::overrideEnabled()) {
-            return ['action' => 'error', 'errors' => ['Overriding the calculated achievement is switched off (Setup → Performance → "Override achievement", performance.goals.achievement_override).']];
+            return ['action' => 'error', 'errors' => ['Overriding the calculated achievement is switched off (Setup → Performance → "Override achievement").']];
         }
         $errors = [];
         $employeeId = null;

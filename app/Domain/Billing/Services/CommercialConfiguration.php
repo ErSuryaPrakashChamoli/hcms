@@ -18,7 +18,7 @@ use RuntimeException;
  * SaaS.7 configuration: the values behind Markedge's commercial policy and the statutory parameters billing reads,
  * as approved, effective-dated versions. Reading: the approved version in force on the day (latest start, then
  * version; an expired version never falls back to an older one), else, for a company policy only, the shipped
- * default in config/peopleos.php; a statutory parameter has no default. Changing: an operator proposes a version
+ * default in config/humiq.php; a statutory parameter has no default. Changing: an operator proposes a version
  * from today or later with a reason (and, for a statutory value, its source); another operator approves it on the
  * Approvals page (maker-checker); it never changes afterwards. Statutory values shipped in the dataset are loaded
  * pending and activated by a second operator together with the dataset's tax rules.
@@ -48,7 +48,7 @@ final class CommercialConfiguration
         if ($latest !== null && ($latest->effective_to === null || $latest->effective_to->toDateString() >= $day)) {
             return ['value' => $latest->typedValue(), 'source' => 'approved', 'version' => $latest];
         }
-        if ($latest === null && $key->domain() === ConfigurationKey::POLICY && ($default = ((array) config('peopleos.commercial.policy_defaults', []))[$key->value] ?? null) !== null) {
+        if ($latest === null && $key->domain() === ConfigurationKey::POLICY && ($default = ((array) config('humiq.commercial.policy_defaults', []))[$key->value] ?? null) !== null) {
             return ['value' => $key->validate($default), 'source' => 'shipped_default', 'version' => null];
         }
 

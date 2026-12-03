@@ -1,0 +1,351 @@
+[
+  {
+    "name": "client-onboarding/90-onb-38-hire-person",
+    "file": "screenshots/client-onboarding/90-onb-38-hire-person.png",
+    "captured_at": "2026-12-01T02:15:31.430Z",
+    "url": "/admin/employees/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      3
+    ],
+    "workflow": "Employee data: hire with the wizard",
+    "screen": "Hire employee › 01 Person",
+    "action": "Name, date of birth, personal details and personal e-mail",
+    "expected": "The person is checked against existing people before you continue",
+    "prereq": "Organisation, designations and levels configured; employee.create permission",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Step 1 of 12",
+        "x": 438,
+        "y": 452,
+        "w": 348,
+        "h": 96
+      },
+      {
+        "n": "2",
+        "label": "Name",
+        "x": 1274,
+        "y": 788,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Personal e-mail",
+        "x": 1690,
+        "y": 1823,
+        "w": 392,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-39-hire-employment",
+    "file": "screenshots/client-onboarding/90-onb-39-hire-employment.png",
+    "captured_at": "2026-12-01T02:15:41.627Z",
+    "url": "/admin/employees/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      3
+    ],
+    "workflow": "Employee data: hire with the wizard",
+    "screen": "Hire employee › 03 Employment",
+    "action": "Company, joining date, probation end, employee code, work e-mail and phone",
+    "expected": "Employee code is generated when left blank",
+    "prereq": "Organisation, designations and levels configured; employee.create permission",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Company",
+        "x": 858,
+        "y": 584,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Joining date",
+        "x": 1274,
+        "y": 584,
+        "w": 392,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Work e-mail",
+        "x": 1690,
+        "y": 992,
+        "w": 392,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-40-hire-position",
+    "file": "screenshots/client-onboarding/90-onb-40-hire-position.png",
+    "captured_at": "2026-12-01T02:16:09.604Z",
+    "url": "/admin/employees/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      3
+    ],
+    "workflow": "Employee data: hire with the wizard",
+    "screen": "Hire employee › 04 Position",
+    "action": "Location, business unit, department, team, designation, level, employment type, category and work mode",
+    "expected": "Places the person in the structure built earlier",
+    "prereq": "Organisation, designations and levels configured; employee.create permission",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Department",
+        "x": 858,
+        "y": 674,
+        "w": 392,
+        "h": 108
+      },
+      {
+        "n": "2",
+        "label": "Designation",
+        "x": 1690,
+        "y": 674,
+        "w": 392,
+        "h": 108
+      },
+      {
+        "n": "3",
+        "label": "Level",
+        "x": 858,
+        "y": 806,
+        "w": 392,
+        "h": 108
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-41-hire-manager",
+    "file": "screenshots/client-onboarding/90-onb-41-hire-manager.png",
+    "captured_at": "2026-12-01T02:16:12.429Z",
+    "url": "/admin/employees/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      3
+    ],
+    "workflow": "Employee data: hire with the wizard",
+    "screen": "Hire employee › 05 Manager",
+    "action": "Reporting line (none for the first hire)",
+    "expected": "The line manager decides approvals for this person",
+    "prereq": "Organisation, designations and levels configured; employee.create permission",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Line manager",
+        "x": 858,
+        "y": 542,
+        "w": 1224,
+        "h": 108
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-42-hire-review",
+    "file": "screenshots/client-onboarding/90-onb-42-hire-review.png",
+    "captured_at": "2026-12-01T02:16:23.185Z",
+    "url": "/admin/employees/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      3
+    ],
+    "workflow": "Employee data: hire with the wizard",
+    "screen": "Hire employee › 12 Review",
+    "action": "Check every detail, then Create employee",
+    "expected": "Every detail listed by step with Edit; nothing is saved until Create employee",
+    "prereq": "Organisation, designations and levels configured; employee.create permission",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Create employee",
+        "x": 1902,
+        "y": 4496,
+        "w": 216,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-43-hire-created",
+    "file": "screenshots/client-onboarding/90-onb-43-hire-created.png",
+    "captured_at": "2026-12-01T02:16:26.934Z",
+    "url": "/admin/employees/create?hired=27",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      3
+    ],
+    "workflow": "Employee data: hire with the wizard",
+    "screen": "Employee hired (outcome page)",
+    "action": "Create employee",
+    "expected": "What the hire created, what was left for later and the next steps (Open the Employee 360 …); record, reports to",
+    "prereq": "Organisation, designations and levels configured; employee.create permission",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Confirmation",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 141
+      },
+      {
+        "n": "2",
+        "label": "Next steps",
+        "x": 1368,
+        "y": 498,
+        "w": 708,
+        "h": 44
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-44-hire-with-manager",
+    "file": "screenshots/client-onboarding/90-onb-44-hire-with-manager.png",
+    "captured_at": "2026-12-01T02:17:23.087Z",
+    "url": "/admin/employees/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      3
+    ],
+    "workflow": "Employee data: hire with the wizard",
+    "screen": "Hire employee › 05 Manager",
+    "action": "Reporting line: Vivek Rao",
+    "expected": "The line manager decides approvals for this person",
+    "prereq": "Organisation, designations and levels configured; employee.create permission",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Line manager",
+        "x": 858,
+        "y": 542,
+        "w": 1224,
+        "h": 108
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-45-duplicate-person",
+    "file": "screenshots/client-onboarding/90-onb-45-duplicate-person.png",
+    "captured_at": "2026-12-01T02:18:49.864Z",
+    "url": "/admin/employees/create",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4,
+      3,
+      7
+    ],
+    "workflow": "Person matching and duplicate prevention",
+    "screen": "Hire employee › 01 Person (duplicate check)",
+    "action": "Enter a person who already exists (same name, date of birth and personal e-mail) and press Next",
+    "expected": "HumIQ matches the existing person and stops or warns before a duplicate is created",
+    "prereq": "Organisation, designations and levels configured; employee.create permission",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "This person already exists",
+        "x": 1554,
+        "y": 18,
+        "w": 588,
+        "h": 279
+      },
+      {
+        "n": "2",
+        "label": "Re-use the existing person",
+        "x": 858,
+        "y": 542,
+        "w": 1224,
+        "h": 180
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')",
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  }
+]

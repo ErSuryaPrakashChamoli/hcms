@@ -21,10 +21,10 @@ final class PhoneNumbers
     /** E.164: at most 15 digits including the country code; at least 7 in practice. */
     public const PATTERN = '/^\+[1-9]\d{6,14}$/';
 
-    /** @return array<string, string> code => label (config peopleos.people.phone_country_codes) */
+    /** @return array<string, string> code => label (config humiq.people.phone_country_codes) */
     public static function codes(): array
     {
-        return (array) config('peopleos.people.phone_country_codes', []);
+        return (array) config('humiq.people.phone_country_codes', []);
     }
 
     public static function validCode(?string $code): bool

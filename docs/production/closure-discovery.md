@@ -27,7 +27,7 @@ code.
 
 | Area | Evidence |
 |---|---|
-| Health endpoints | `/health/live` (process only) and `/health/ready` (database, cache, storage critical; queue, failed jobs, heartbeat, dead letters, Redis warn). No session, no tenant data, details only with `PEOPLEOS_HEALTH_TOKEN`. **Gap:** readiness does not include configuration safety (added in PR.5) |
+| Health endpoints | `/health/live` (process only) and `/health/ready` (database, cache, storage critical; queue, failed jobs, heartbeat, dead letters, Redis warn). No session, no tenant data, details only with `HUMIQ_HEALTH_TOKEN`. **Gap:** readiness does not include configuration safety (added in PR.5) |
 | Queue bounds | `retry_after` 3900 s > longest job timeout 3600 s; every job declares a timeout (and a backoff when retried), test-enforced; tenant-aware jobs refuse a missing tenant; suspended tenants skipped |
 | Scheduler | 23 entries, all `withoutOverlapping()->onOneServer()`; every tenant-iterating command uses `TenantRunner`; heartbeat; claims. Inventory tested against the live schedule |
 | Integration Hub | Signed (HMAC-SHA256 over `timestamp.body`, constant-time compare, tolerance window), idempotent, audited inbound events. `bgv` already exists as an integration kind. **This is the existing secure-callback boundary that the BGV callback will reuse** |
@@ -42,6 +42,6 @@ code.
 | PR.2 | BGV callback: require an active `bgv` integration bound to the API key, the Integration Hub signature (timestamp window, constant-time), replay / duplicate protection and an audit record through `inbound_events`, all before any processing; a `bgv.results` hub handler. Provider-specific signature schemes stay **pending** (no vendor contract available) |
 | PR.3 | Outbound HTTP guard for every tenant-controlled destination (webhooks, workflow webhook node, SSO endpoints): scheme / port / credentials rules, DNS resolution with every address checked against private, loopback, link-local, metadata, reserved and multicast ranges (IPv4 and IPv6, including mapped forms), connection pinned to the validated address (anti-rebinding), redirects disabled. Encrypted `SendWebhook` payload; secret-safety tests |
 | PR.4 | S3 capability: install the official Laravel S3 adapter; a private `s3` disk; configurable stores for compliance evidence, statutory exports and learning evidence (default unchanged); a configurable staging disk for uploads; no `->path()` dependency |
-| PR.5 | Production configuration validator (`peopleos:config:validate`, used by readiness and by `/health/ready` in production), trusted proxies from configuration, production debug neutralised, Redis / S3 credential checks |
+| PR.5 | Production configuration validator (`humiq:config:validate`, used by readiness and by `/health/ready` in production), trusted proxies from configuration, production debug neutralised, Redis / S3 credential checks |
 | PR.6 | `docs/production/disaster-recovery.md`, smoke-test checklist, go-live checklist, local restore rehearsal (target DR stays NOT VERIFIED) |
 | PR.7 / PR.8 | Final regression evidence, readiness matrix, closure report |

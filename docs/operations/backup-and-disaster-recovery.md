@@ -15,7 +15,7 @@ verified only after the §9 exercise succeeds in the target environment and its 
 | Asset | Where | Recovery source |
 |---|---|---|
 | Relational data (all tenants, audit hash chains, effective-dated history) | MySQL schema (one per environment) | Database backups (§2) |
-| Documents, letters, certificates, grievance evidence, announcement attachments, report exports, warehouse feed | `PEOPLEOS_DOCUMENTS_DISK` (local private disk today; S3-compatible object storage for multi-node, see the blocker in `production-configuration.md`) | File / object backups (§3) |
+| Documents, letters, certificates, grievance evidence, announcement attachments, report exports, warehouse feed | `HUMIQ_DOCUMENTS_DISK` (local private disk today; S3-compatible object storage for multi-node, see the blocker in `production-configuration.md`) | File / object backups (§3) |
 | Encryption key (`APP_KEY`, plus `APP_PREVIOUS_KEYS` during a rotation) | Secret store | Secret-store backup (§4). **Without it, encrypted columns (bank accounts, statutory identifiers, integration secrets, idempotency responses, inbound payloads) cannot be read** |
 | Configuration (`.env` values, not the file) | Secret store / deployment configuration | Infrastructure as code / secret store |
 | Queue contents | Redis or `jobs` table | Not backed up: rebuildable (§6) |
@@ -50,21 +50,21 @@ verified only after the §9 exercise succeeds in the target environment and its 
 5. Restore secrets (`APP_KEY` from the time of the dump, database / mail / storage credentials).
    - **Keep the restored copy inert until step 8 (SaaS.12):**
      - `MAIL_MAILER=array` (or `log`);
-     - `PEOPLEOS_RAZORPAY_ENABLED=false`;
-     - `PEOPLEOS_TENANT_DELETION_ENABLED=false`;
+     - `HUMIQ_RAZORPAY_ENABLED=false`;
+     - `HUMIQ_TENANT_DELETION_ENABLED=false`;
      - integrations and webhooks pointed at sinks or left without workers;
      - no worker or scheduler running.
    - A restore into a non-production target also gets its own `APP_KEY` only if no encrypted data must be read. Otherwise it gets the dump's key, held in the secret store.
-6. `php artisan migrate --force` (only if the code is newer than the dump; migrations are additive), then `php artisan peopleos:sync-permissions`.
+6. `php artisan migrate --force` (only if the code is newer than the dump; migrations are additive), then `php artisan humiq:sync-permissions`.
    - The sync gives system roles only permissions a release introduced; tenants' removals stay removed (SaaS.12).
-6a. **Deletion reconciliation (SaaS.12), before anything serves traffic:** `php artisan peopleos:deletions:reconcile --contain`.
+6a. **Deletion reconciliation (SaaS.12), before anything serves traffic:** `php artisan humiq:deletions:reconcile --contain`.
    - It compares the deletion register (its own disk, **not** restored with the database) with the restored data.
    - Every tenant the restore brought back past a certified deletion is suspended, and the re-application is recorded. Nothing is deleted automatically.
    - Re-apply each one through the ordinary deletion workflow: `docs/operations/runbooks/recovery.md` (restore from backup).
    - An identity mismatch or an invalid entry is never acted on; investigate it before go-live.
 7. Verify:
-   - `php artisan peopleos:audit:verify` passes for every chain;
-   - `php artisan peopleos:readiness` shows no FAIL;
+   - `php artisan humiq:audit:verify` passes for every chain;
+   - `php artisan humiq:readiness` shows no FAIL;
    - row counts are consistent with the last known report;
    - downloading a sample document passes its fingerprint check.
 8. Bring workers and cron back, then `php artisan up`.
@@ -75,12 +75,12 @@ verified only after the §9 exercise succeeds in the target environment and its 
 ## 6. Queues, integrations and webhooks after a restore
 
 - **Queued jobs:** not restored. Scheduled sweeps are idempotent (claims, reminder logs, leased claims) and simply run again. Undelivered email deliveries stay `queued` / `failed` in `notification_deliveries` and can be retried.
-- **Inbound integration events:** events received after the restore point are lost from PeopleOS. Ask each source system to resend from that time. The idempotency key per system makes resending safe (same key ⇒ recorded once; same key with a different body ⇒ 409).
+- **Inbound integration events:** events received after the restore point are lost from HumIQ. Ask each source system to resend from that time. The idempotency key per system makes resending safe (same key ⇒ recorded once; same key with a different body ⇒ 409).
 - **Outbound webhooks:** deliveries created after the restore point are lost. Consumers dedupe on the delivery id; replay dead letters from the Integration Hub if needed.
 
 ## 7. Tenant-level recovery
 
-PeopleOS keeps every tenant in one schema, keyed by `tenant_id`. Restoring one tenant without
+HumIQ keeps every tenant in one schema, keyed by `tenant_id`. Restoring one tenant without
 touching others goes like this:
 
 1. Restore the backup to a **separate, disposable** schema.
@@ -100,7 +100,7 @@ an engineering-led operation with sign-off.
 | Restore | `gunzip -c … \| mysql hcm_p14_restore`: 12 s, exit 0 |
 | Schema comparison | Identical: 295 tables, columns, indexes, foreign keys, CHECK constraints |
 | Row counts | Identical in all 296 tables (5,301 rows) |
-| Audit chains on the restored copy | `peopleos:audit:verify`: platform 40 events, demo tenant 587 events, all verified |
+| Audit chains on the restored copy | `humiq:audit:verify`: platform 40 events, demo tenant 587 events, all verified |
 | Credentials | Passed through a temporary 0600 client file; never printed |
 
 **What this proves:** the dump format restores cleanly and completely on the same MySQL version, and

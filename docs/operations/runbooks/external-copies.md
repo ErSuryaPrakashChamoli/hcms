@@ -3,15 +3,15 @@
 Audience: Markedge platform operators and the infrastructure owner. Page: **Platform → Offboarding → Deletion →
 Steps and external dependencies**.
 
-A tenant deletion removes the tenant's data from PeopleOS's own database and file storage. Copies elsewhere are not
-deleted by PeopleOS, and the certificate never claims they are:
+A tenant deletion removes the tenant's data from HumIQ's own database and file storage. Copies elsewhere are not
+deleted by HumIQ, and the certificate never claims they are:
 - it states its scope;
 - it lists every external copy that is not confirmed deleted (`external_copies_outstanding`);
 - `complete_including_external_copies` is true only when every external copy is `CONFIRMED`.
 
 The page shows the same, live.
 
-## What PeopleOS deletes itself
+## What HumIQ deletes itself
 
 | Copy | How |
 |---|---|
@@ -20,7 +20,7 @@ The page shows the same, live.
 | Warehouse snapshots (`warehouse/{slug}`) | `stored` step of `warehouse_exports` |
 | Export packages still stored | Removed when the deletion finishes; the export record, checksums and manifest stay |
 
-## What PeopleOS cannot delete (external copies)
+## What HumIQ cannot delete (external copies)
 
 | Entry | Starts as | Who acts | Typical evidence |
 |---|---|---|---|
@@ -65,7 +65,7 @@ The page shows the same, live.
 - **Re-application is deliberate, not automatic.** A restored tenant is detected and contained automatically, and its
   deletion is re-applied through the ordinary workflow (holds, retention, maker-checker, cooling-off). See `recovery.md`.
 - **Deletion register (SaaS.12, closes S11-5).** Each completed deletion's signed certificate is written to the
-  deletion register (`PEOPLEOS_DELETION_REGISTER_DISK`), outside the database, and `peopleos:deletions:reconcile` finds
+  deletion register (`HUMIQ_DELETION_REGISTER_DISK`), outside the database, and `humiq:deletions:reconcile` finds
   and contains a tenant a restore brought back. See `recovery.md` (restore from backup). Production refuses deletion
   until the register disk is configured; that disk must be private, versioned and backed up separately from the
   database.

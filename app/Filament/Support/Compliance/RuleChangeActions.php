@@ -119,7 +119,7 @@ final class RuleChangeActions
         return Action::make('addStateRule')->label('Add rule for a state')->icon(Heroicon::OutlinedPlusCircle)
             ->visible(fn () => self::platformAdmin())
             ->modalHeading('Add a professional tax or labour welfare fund rule for a state')
-            ->modalDescription('For a state that brings in a levy, or one PeopleOS does not hold a rule for yet. The values start from another state’s rule of your choice: change every one to the state’s own.')
+            ->modalDescription('For a state that brings in a levy, or one HumIQ does not hold a rule for yet. The values start from another state’s rule of your choice: change every one to the state’s own.')
             ->modalWidth(Width::FourExtraLarge)->modalSubmitActionLabel('Publish the rule')
             ->fillForm(fn () => ['code' => 'PT', 'timing' => 'now', 'template' => self::defaultTemplate('PT'), 'params' => self::templateState(self::defaultTemplate('PT'))])
             ->steps([
@@ -133,7 +133,7 @@ final class RuleChangeActions
                     Select::make('state')->label('State or union territory')->required()->searchable()->live()
                         ->options(fn (Get $get) => self::statesWithoutRule((string) $get('code')))
                         ->helperText('Only states without a rule for this levy. A state that has one changes through Law change.')
-                        ->afterStateUpdated(fn (Set $set, Get $get, ?string $state) => $set('name', $state ? (($get('code') === 'LWF' ? 'Labour welfare fund' : 'Professional tax').' – '.config("peopleos.compliance.states.{$state}")) : null)),
+                        ->afterStateUpdated(fn (Set $set, Get $get, ?string $state) => $set('name', $state ? (($get('code') === 'LWF' ? 'Labour welfare fund' : 'Professional tax').' – '.config("humiq.compliance.states.{$state}")) : null)),
                     Select::make('template')->label('Start from the values of')->required()->live()->searchable()
                         ->options(fn (Get $get) => self::templates((string) $get('code')))
                         ->helperText('Its layout (slabs, months, amounts) is copied into the next step for you to change.')
@@ -202,7 +202,7 @@ final class RuleChangeActions
         $changes = RuleParameters::diff($code, $before, $after);
         $from = filled($get('effective_from')) ? Carbon::parse($get('effective_from')) : null;
         $name = $kind === 'correction' ? $of?->name : (string) ($get('name') ?: $of?->name);
-        $state = $kind === 'state' && filled($get('state')) ? (string) config('peopleos.compliance.states.'.$get('state')) : null;
+        $state = $kind === 'state' && filled($get('state')) ? (string) config('humiq.compliance.states.'.$get('state')) : null;
         $waits = ($get('timing') ?? 'now') === 'verified' && $kind !== 'correction';
 
         $outcome->headline(
@@ -258,7 +258,7 @@ final class RuleChangeActions
             ->whereNotIn('verification_status', [ComplianceRule::SUPERSEDED, ComplianceRule::REJECTED])->pluck('state')->unique()->all();
         $levies = app(StateLevies::class);
         $out = [];
-        foreach ((array) config('peopleos.compliance.states') as $state => $name) {
+        foreach ((array) config('humiq.compliance.states') as $state => $name) {
             if (! in_array($state, $taken, true)) {
                 $out[$state] = $name.' — '.($levies->{strtolower($code)}($state) ? 'charged, no rule held yet' : 'not charged now');
             }
@@ -274,7 +274,7 @@ final class RuleChangeActions
         return ComplianceRule::query()->where('jurisdiction', 'IN')->where('code', $code)->whereNotNull('state')
             ->whereNotIn('verification_status', [ComplianceRule::SUPERSEDED, ComplianceRule::REJECTED])->where('status', ComplianceRule::ACTIVE)
             ->orderBy('state')->orderByDesc('effective_from')->orderByDesc('version')->get()->groupBy('state')->map->first()
-            ->mapWithKeys(fn (ComplianceRule $r) => [$r->getKey() => config("peopleos.compliance.states.{$r->state}", $r->state).' — '.$r->label().' ('.Str::limit((string) (RuleParameters::rows($r->code, $r->payload())[0]['text'] ?? ''), 90).')'])
+            ->mapWithKeys(fn (ComplianceRule $r) => [$r->getKey() => config("humiq.compliance.states.{$r->state}", $r->state).' — '.$r->label().' ('.Str::limit((string) (RuleParameters::rows($r->code, $r->payload())[0]['text'] ?? ''), 90).')'])
             ->sort()->all();
     }
 
@@ -303,7 +303,7 @@ final class RuleChangeActions
     {
         $rule = $id > 0 ? ComplianceRule::query()->find($id) : null;
 
-        return $rule ? config("peopleos.compliance.states.{$rule->state}", $rule->state).' ('.$rule->label().')' : null;
+        return $rule ? config("humiq.compliance.states.{$rule->state}", $rule->state).' ('.$rule->label().')' : null;
     }
 
     private static function platformAdmin(): bool

@@ -27,7 +27,7 @@ class LinesRelationManager extends RelationManager
                 TextColumn::make('employee_code')->label('Employee')->placeholder('—')->searchable(),
                 TextColumn::make('scope')->placeholder('—'),
                 TextColumn::make('component'),
-                TextColumn::make('peopleos_value')->label('PeopleOS')->numeric(2)->placeholder('—'),
+                TextColumn::make('humiq_value')->label('HumIQ')->numeric(2)->placeholder('—'),
                 TextColumn::make('reference_value')->label('Reference')->numeric(2)->placeholder('—'),
                 TextColumn::make('difference')->numeric(2)->placeholder('—'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
@@ -35,7 +35,7 @@ class LinesRelationManager extends RelationManager
                 }),
                 TextColumn::make('reason')->limit(30)->placeholder('—')->toggleable(),
             ])
-            ->filters([SelectFilter::make('status')->options(['matched' => 'Matched', 'difference' => 'Difference', 'missing_reference' => 'Missing reference', 'missing_peopleos' => 'Missing in PeopleOS', 'resolved' => 'Resolved'])])
+            ->filters([SelectFilter::make('status')->options(['matched' => 'Matched', 'difference' => 'Difference', 'missing_reference' => 'Missing reference', 'missing_humiq' => 'Missing in HumIQ', 'resolved' => 'Resolved'])])
             ->recordActions([
                 Action::make('review')->icon('heroicon-m-chat-bubble-left-ellipsis')
                     ->visible(fn (ParallelPayrollLine $record) => in_array($record->status, ParallelPayrollLine::OPEN, true) && StatutoryReturnActions::user()->hasPermission('compliance.parallel.manage'))

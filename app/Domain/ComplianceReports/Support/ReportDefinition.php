@@ -8,7 +8,7 @@ use Carbon\CarbonImmutable;
 /**
  * One obligation of the compliance report catalogue (database/data/compliance/reports/in.php): what it is, the law and
  * form behind it, how often it falls due and when, where and when it applies, how firmly that is sourced, and which
- * builder produces it. An obligation without a builder is listed as a checklist item kept outside PeopleOS.
+ * builder produces it. An obligation without a builder is listed as a checklist item kept outside HumIQ.
  *
  * The form and legal basis can differ by the establishment's appropriate government and by period (variants): the
  * central rules under the Labour Codes apply from 8 May 2026 where the Central Government is the appropriate
@@ -22,7 +22,7 @@ final class ReportDefinition
         'return' => 'Returns & statements',
         'payroll' => 'Payroll checks',
         'annual' => 'Annual registers & returns',
-        'checklist' => 'Kept outside PeopleOS',
+        'checklist' => 'Kept outside HumIQ',
     ];
 
     /** "register" = maintained continuously: generated for exactly the period asked for. */
@@ -41,13 +41,13 @@ final class ReportDefinition
     /** Legacy labels of the first catalogue revision. */
     private const LEGACY_CONFIDENCE = ['official' => 'OFFICIAL_SOURCE_PARTIALLY_VERIFIED', 'secondary' => 'SECONDARY_SOURCE_ONLY', 'unverified' => 'UNVERIFIED'];
 
-    /** What PeopleOS produces. None of it is a filing: returns and challans are filed by the employer on the portal. */
+    /** What HumIQ produces. None of it is a filing: returns and challans are filed by the employer on the portal. */
     public const OUTPUTS = [
-        'register' => 'Statutory register (PeopleOS layout carrying the prescribed particulars)',
+        'register' => 'Statutory register (HumIQ layout carrying the prescribed particulars)',
         'working_sheet' => 'Working sheet for a return or challan (not a filing)',
         'statement' => 'Statement supporting a payment (not a filing)',
         'check' => 'Internal control (not a statutory obligation)',
-        'checklist' => 'Kept outside PeopleOS',
+        'checklist' => 'Kept outside HumIQ',
     ];
 
     /**

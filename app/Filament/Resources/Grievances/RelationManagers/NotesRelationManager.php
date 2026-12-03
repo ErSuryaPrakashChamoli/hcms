@@ -29,7 +29,7 @@ class NotesRelationManager extends RelationManager
             ->modifyQueryUsing(fn ($query) => $query->with('author')->when(! $handler, fn ($q) => $q->where('visible_to_employee', true)))
             ->columns([
                 TextColumn::make('created_at')->label('When')->dateTime(),
-                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.grievance.note_types.{$state}", $state)),
+                TextColumn::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.grievance.note_types.{$state}", $state)),
                 TextColumn::make('author.name')->label('By')->placeholder('—'),
                 TextColumn::make('body')->wrap(),
                 TextColumn::make('attachment_name')->label('Attachment')->placeholder('—')->url(fn (GrievanceNote $record) => app(Grievances::class)->attachmentUrl($record))->openUrlInNewTab(),

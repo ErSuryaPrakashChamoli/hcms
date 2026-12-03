@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Throwable;
 
 /**
- * HROne parity RQ-1: the request types registered under the `peopleos.request_types` tag, by key, and what the signed-in
+ * HROne parity RQ-1: the request types registered under the `humiq.request_types` tag, by key, and what the signed-in
  * person may raise now. Read only: every entry links to the module's own request form.
  *
  * Availability is answered only for the signed-in person (the destinations' canAccess() reads them) and fails closed: a
@@ -44,7 +44,7 @@ final class RequestRegistry
     {
         if ($this->types === null) {
             $this->types = [];
-            foreach ($this->app->tagged('peopleos.request_types') as $type) {
+            foreach ($this->app->tagged('humiq.request_types') as $type) {
                 $this->types[$type->key()] = $type;
             }
         }

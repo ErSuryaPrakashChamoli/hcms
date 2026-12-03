@@ -65,7 +65,7 @@ class InsuredMember extends Model
 
     public function genderLabel(): ?string
     {
-        return $this->gender === null ? null : (string) config('peopleos.people.genders.'.$this->gender, $this->gender);
+        return $this->gender === null ? null : (string) config('humiq.people.genders.'.$this->gender, $this->gender);
     }
 
     /** "••••1234", or null when no member id is on file. */
@@ -90,7 +90,7 @@ class InsuredMember extends Model
     /** @return list<string> */
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'member_id_last4'];
+        return [...config('humiq.audit.ignored_attributes', []), 'member_id_last4'];
     }
 
     public function policy(): BelongsTo

@@ -287,7 +287,7 @@ final class SeparationDesk
     public function attachEvidence(ExitClearance $stage, string $upload, ?string $originalName, User $actor): ExitClearance
     {
         $this->assertActsOn($stage, $actor);
-        $disk = Storage::disk(config('peopleos.documents.disk', 'local'));
+        $disk = Storage::disk(config('humiq.documents.disk', 'local'));
         $source = ltrim(str_replace(['\\', '..'], ['/', ''], $upload), '/');
         if (! str_starts_with($source, 'exit-clearances/') || ! $disk->exists($source)) {
             throw new RuntimeException('The evidence upload was not found.');

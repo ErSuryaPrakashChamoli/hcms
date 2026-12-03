@@ -365,7 +365,7 @@ class EmployeeDocumentUpload extends Page implements HasTable
      */
     public static function typeOptions(iterable $types): array
     {
-        $categories = (array) config('peopleos.documents.categories', []);
+        $categories = (array) config('humiq.documents.categories', []);
         $groups = [];
         foreach ($types as $type) {
             $groups[(string) ($categories[$type->category] ?? ucfirst((string) ($type->category ?: 'other')))][(int) $type->id] = (string) $type->name;

@@ -36,7 +36,7 @@ class ServiceSlaPolicy extends Model
                 throw new RuntimeException('An SLA policy counts business or calendar hours.');
             }
             foreach ((array) $policy->targets as $priority => $target) {
-                if (! array_key_exists($priority, config('peopleos.servicedesk.priorities')) || (float) ($target['resolution_hours'] ?? 0) <= 0) {
+                if (! array_key_exists($priority, config('humiq.servicedesk.priorities')) || (float) ($target['resolution_hours'] ?? 0) <= 0) {
                     throw new RuntimeException("SLA target for [{$priority}] needs a known priority and positive resolution hours.");
                 }
             }
@@ -84,7 +84,7 @@ class ServiceSlaPolicy extends Model
 
     /**
      * HROne setup parity HD-B: the policy's own service days and working hours (the resolver's weekly offs and hours).
-     * Blank means the organisation default (peopleos.servicedesk.business_hours); otherwise at least one ISO weekday
+     * Blank means the organisation default (humiq.servicedesk.business_hours); otherwise at least one ISO weekday
      * (1 = Monday … 7 = Sunday) and an end after the start, kept as {days, start, end}.
      *
      * @return array{days: list<int>, start: string, end: string}|null
@@ -99,7 +99,7 @@ class ServiceSlaPolicy extends Model
             return null;
         }
         sort($days);
-        $default = (array) config('peopleos.servicedesk.business_hours');
+        $default = (array) config('humiq.servicedesk.business_hours');
         $start ??= (string) ($default['start'] ?? '09:00');
         $end ??= (string) ($default['end'] ?? '18:00');
         if ($days === [] || array_diff($days, [1, 2, 3, 4, 5, 6, 7]) !== []) {
@@ -115,6 +115,6 @@ class ServiceSlaPolicy extends Model
     /** @return list<string> */
     public function pauseStatuses(): array
     {
-        return $this->pause_statuses ?: config('peopleos.servicedesk.sla_pause_statuses', []);
+        return $this->pause_statuses ?: config('humiq.servicedesk.sla_pause_statuses', []);
     }
 }

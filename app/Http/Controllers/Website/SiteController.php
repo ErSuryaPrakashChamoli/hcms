@@ -104,7 +104,7 @@ final class SiteController extends Controller
     {
         $site = $this->website->published();
         if (! $this->website->isLive() || ! $site->allowsIndexing()) {
-            $body = "# PeopleOS is a private HR platform: nothing here is for search engines (SaaS.11).\nUser-agent: *\nDisallow: /\n";
+            $body = "# HumIQ is a private HR platform: nothing here is for search engines (SaaS.11).\nUser-agent: *\nDisallow: /\n";
         } else {
             $lines = ['# The public website may be indexed (Platform → Public website → Search engines); the workspace never is.', 'User-agent: *'];
             foreach ($this->website->reservedSlugs() as $segment) {

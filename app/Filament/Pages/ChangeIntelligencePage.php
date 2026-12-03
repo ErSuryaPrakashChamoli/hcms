@@ -63,7 +63,9 @@ class ChangeIntelligencePage extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(fn () => app(ChangeIntelligence::class)->query(auth()->user(), ['employee_id' => $this->employee]))
+            // ?employee= (Employee 360 → All changes) fills the Employee filter, which does the filtering: the filter shows who
+            // it is, and clearing it shows every change (2026-12-02: the rows were filtered while the filter said "Select an option").
+            ->query(fn () => app(ChangeIntelligence::class)->query(auth()->user()))
             ->columns([
                 TextColumn::make('occurred_at')->label('When')->dateTime(),
                 TextColumn::make('action')->formatStateUsing(fn ($state) => $state instanceof AuditAction ? $state->label() : (string) $state)->badge()->color('gray'),
@@ -77,12 +79,18 @@ class ChangeIntelligencePage extends Page implements HasTable
             ])
             ->filters([
                 Filter::make('scope')->columns(4)->columnSpanFull()->schema([
-                    Select::make('employee_id')->label('Employee')->searchable()->getSearchResultsUsing(fn (string $search) => Employee::query()->where('employee_code', 'like', "%{$search}%")->limit(20)->pluck('employee_code', 'id')->all()),
+                    Select::make('employee_id')->label('Employee')->searchable()->default(fn () => $this->employee)
+                        ->getSearchResultsUsing(fn (string $search) => Employee::query()->where('employee_code', 'like', "%{$search}%")->limit(20)->pluck('employee_code', 'id')->all())
+                        ->getOptionLabelUsing(fn ($value) => Employee::query()->whereKey($value)->value('employee_code')),
                     Select::make('department_id')->label('Department')->options(fn () => Department::query()->orderBy('name')->pluck('name', 'id')->all()),
                     Select::make('module')->options(fn () => AuditEvent::query()->distinct()->orderBy('module')->pluck('module', 'module')->all()),
                     Select::make('action')->multiple()->options(collect(AuditAction::cases())->mapWithKeys(fn (AuditAction $a) => [$a->value => $a->label()])->all()),
                     DatePicker::make('from'), DatePicker::make('to'),
-                    TextInput::make('source')->placeholder('admin_control_centre, api:…, console'),
+                    // Where a change came from, by name (the box asked for internal values: admin_control_centre, api:…, console).
+                    Select::make('source')->label('Made through')->placeholder('Anywhere')->options([
+                        'admin_control_centre' => 'The HumIQ screens', 'web' => 'Other web pages', 'api' => 'The API (an API key)',
+                        'console' => 'Scheduled jobs and commands', 'anonymous' => 'Anonymous submissions',
+                    ]),
                     TextInput::make('correlation_id')->label('Correlation / request id'),
                     TextInput::make('operation_id'),
                     TextInput::make('entity_id')->label('Record id'),

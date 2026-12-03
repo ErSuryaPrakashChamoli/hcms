@@ -1,6 +1,6 @@
 # Configuration cloning (phase 1: engine + policies)
 
-> **2026-11-23:** the engine now also serves every type registered in `config('peopleos.configuration_types')` with a `clone` key, through `Adapters\GenericCloneAdapter` and the new `ApplicabilityKind::EntityApplicability` (a copy applies to its destination only). Shared configuration and per-company overrides sit next to it. See `docs/architecture/configuration-applicability.md`.
+> **2026-11-23:** the engine now also serves every type registered in `config('humiq.configuration_types')` with a `clone` key, through `Adapters\GenericCloneAdapter` and the new `ApplicabilityKind::EntityApplicability` (a copy applies to its destination only). Shared configuration and per-company overrides sit next to it. See `docs/architecture/configuration-applicability.md`.
 
 Built 2026-11-21 from the accepted design "Configuration Cloning & Reusability Framework: Audit, PRD Addendum & Technical Design" (owner accepted it and all ten open decisions, OD-1 to OD-10, on 2026-11-21; phase 1 authorised the same day). Phases 2a–2e (other modules) and 3 (template library) are not built.
 
@@ -8,7 +8,7 @@ Built 2026-11-21 from the accepted design "Configuration Cloning & Reusability F
 
 ## Why a copy is "new code + bounded applicability"
 
-Almost all configuration is tenant-wide: there is no `company_id` on policies. Companies are targeted through applicability rule conditions (`company_id` among `config('peopleos.rules.fields')`). So "clone to FynnEdge" means a new record with its own code whose rules are rewritten to apply to FynnEdge only. Shared masters (leave types, shifts, templates, roles, …) are reused, not copied.
+Almost all configuration is tenant-wide: there is no `company_id` on policies. Companies are targeted through applicability rule conditions (`company_id` among `config('humiq.rules.fields')`). So "clone to FynnEdge" means a new record with its own code whose rules are rewritten to apply to FynnEdge only. Shared masters (leave types, shifts, templates, roles, …) are reused, not copied.
 
 If two companies truly share the same rules, the better answer is one record whose applicability covers both (a governed edit of the source). The wizard says so on its first step.
 
@@ -17,7 +17,7 @@ If two companies truly share the same rules, the better answer is one record who
 | Piece | Job |
 |---|---|
 | `ConfigurationCloner` | `plan()` is read-only. `execute()` does the following in order: idempotency check, then re-plan and refuse on a changed source, a blocker or an unacknowledged warning. It then runs one `AuditRecorder::operation()` around one `DB::transaction()`, with the transaction inside so a failure's audit summary survives the rollback. Inside it re-reads the source under lock and compares its checksum, materialises each copy through its adapter, writes lineage and records a CLONE event. |
-| `CloneRegistry` | `config('peopleos.cloning.adapters')`, key ⇒ adapter class. Registering an adapter is all a new type needs. |
+| `CloneRegistry` | `config('humiq.cloning.adapters')`, key ⇒ adapter class. Registering an adapter is all a new type needs. |
 | `CloneAdapter` | Per type: snapshot, references, impact, own conflicts, code check, look-alikes, `materialise()` (INACTIVE, through the module's own service), and the transactional tables it must never write (`excluded()`). |
 | `Snapshot` | Deterministic JSON of identity, content and applicability. Its SHA-256 is the version stamp. |
 | `ApplicabilityRewriter` | Rewrites and proves the **boundedness invariant**. Every copied rule is `all of` and starts with `company_id is any of [destination]`. Shared values (designation, grade, level, employment type, category, work mode, gender, tenure, lifecycle state) are kept exactly. Company-owned units are mapped to the destination's own. A rule naming employees is not copied. An empty rule (everyone) gets the company condition. `any of` rules with several conditions are refused. Unknown fields are refused. Also handles a `company_id` column and a list of company ids, for later waves. |
@@ -33,7 +33,7 @@ If two companies truly share the same rules, the better answer is one record who
 
 **Audit:** every row a clone creates has its own CREATE event carrying the operation id, with the reason "Cloned from <source>: <reason>". One CLONE event, on the source, holds the manifest. The operation's BULK_OPERATION summary closes it, and is still written when the clone fails. A refused attempt has its own CLONE event (status `refused`).
 
-**Limits** (`config('peopleos.cloning.limits')`): 10 destinations. The impact count looks at up to 2000 people per destination company.
+**Limits** (`config('humiq.cloning.limits')`): 10 destinations. The impact count looks at up to 2000 people per destination company.
 
 ## Policies (all 21 types): `Adapters\PolicyCloneAdapter`
 

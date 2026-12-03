@@ -15,7 +15,7 @@ use Illuminate\Console\Command;
  */
 class ApplyLoginStatusRules extends Command
 {
-    protected $signature = 'peopleos:security:login-status {--tenant=}';
+    protected $signature = 'humiq:security:login-status {--tenant=}';
 
     protected $description = 'Turn sign-in off (or back on) for employees by the lifecycle states listed in each tenant\'s security policy';
 

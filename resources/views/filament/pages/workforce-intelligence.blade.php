@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <x-filament::section heading="Attrition and capacity" description="Aggregate facts only. PeopleOS does not score, rank or predict whether any individual will leave, be promoted or be let go.">
+    <x-filament::section heading="Attrition and capacity" description="Aggregate facts only. HumIQ does not score, rank or predict whether any individual will leave, be promoted or be let go.">
         <div class="grid gap-4 md:grid-cols-3">
             @foreach ($this->getFacts() as $fact)
                 <div>

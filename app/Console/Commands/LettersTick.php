@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
  */
 class LettersTick extends Command
 {
-    protected $signature = 'peopleos:letters:tick {--date= : Run as of this date (testing)} {--tenant=}';
+    protected $signature = 'humiq:letters:tick {--date= : Run as of this date (testing)} {--tenant=}';
 
     protected $description = 'Run due letter schedules, transfer letters on the effective date and expire bulk letter downloads';
 

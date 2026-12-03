@@ -24,9 +24,11 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Enterprise\Services\CurrencyRates;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Payroll\Contracts\PayrollClosureReader;
 use App\Domain\Payroll\Models\SalaryComponent;
+use App\Domain\Payroll\Support\RegularTakeHome;
 use App\Support\Imports\ReferenceGuide;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -70,7 +72,7 @@ final class SalaryImports
     public const AMOUNTS = ['ctc_annual' => 'Annual CTC', 'hike_percent' => 'Hike %'];
 
     /** What a hike % can be on: option => label (SalaryRevisions bases). */
-    public const HIKE_BASES = ['ctc' => 'CTC', 'gross' => 'Gross pay', 'net' => 'Net pay (take-home)'];
+    public const HIKE_BASES = ['ctc' => 'CTC', 'gross' => 'Gross pay', 'net' => RegularTakeHome::LABEL];
 
     /** A Hike on cell: value => basis. */
     private const HIKE_ON = ['ctc' => 'ctc', 'gross' => 'gross', 'gross pay' => 'gross', 'net' => 'net', 'net pay' => 'net', 'take-home' => 'net', 'take home' => 'net', 'takehome' => 'net'];
@@ -113,9 +115,9 @@ final class SalaryImports
     public function register(string $path, string $originalName, User $user, ?string $reason = null, ImportMode $mode = ImportMode::Both): EmployeeImport
     {
         if (! self::allowed($user)) {
-            throw new RuntimeException('Uploading salaries needs compensation.cycles and compensation.propose.');
+            throw new RuntimeException(('Uploading salaries needs '.PermissionName::phrase('compensation.cycles').' and '.PermissionName::phrase('compensation.propose').'.'));
         }
-        $disk = config('peopleos.documents.disk', 'local');
+        $disk = config('humiq.documents.disk', 'local');
         if (! Storage::disk($disk)->exists($path)) {
             throw new RuntimeException('The uploaded file could not be found on the private disk.');
         }
@@ -167,7 +169,7 @@ final class SalaryImports
             'effective_from' => ['YYYY-MM-DD. Leave blank to use the default date you choose when mapping.', now()->toDateString()],
             'currency' => ['Three-letter code; blank means the organisation\'s base currency.', app(CurrencyRates::class)->baseCurrency()],
             'variable_target_annual' => ['Annual variable pay at target, if any.', '60000'],
-            'change_type' => ['One of: '.implode(', ', array_keys(config('peopleos.compensation.change_types', []))).'. Blank means hire for a first CTC and revision otherwise; use correction to replace a CTC that starts on the same date.', 'annual_increment'],
+            'change_type' => ['One of: '.implode(', ', array_keys(config('humiq.compensation.change_types', []))).'. Blank means hire for a first CTC and revision otherwise; use correction to replace a CTC that starts on the same date.', 'annual_increment'],
             'reason' => ['Shown on the change; blank uses the file name.', 'FY27 increments'],
         ];
         $columns = [];
@@ -204,7 +206,7 @@ final class SalaryImports
     public function inspect(EmployeeImport $import): EmployeeImport
     {
         $this->assert($import, ['uploaded', 'inspected']);
-        $max = (int) config('peopleos.compensation.import_max_rows', 5000);
+        $max = (int) config('humiq.compensation.import_max_rows', 5000);
 
         $csv = Reader::from(Storage::disk($import->disk)->readStream($import->path));
         $csv->setHeaderOffset(0);
@@ -564,7 +566,7 @@ final class SalaryImports
 
         $changeType = null;
         if (isset($r['change_type'])) {
-            $types = config('peopleos.compensation.change_types', []);
+            $types = config('humiq.compensation.change_types', []);
             $changeType = collect($types)->search(fn ($label, $key) => in_array(mb_strtolower($r['change_type']), [mb_strtolower($key), mb_strtolower($label)], true)) ?: null;
             if ($changeType === null) {
                 $errors[] = "Change type '{$r['change_type']}' is not one of: ".implode(', ', array_keys($types)).'.';
@@ -649,7 +651,7 @@ final class SalaryImports
         return [
             'note' => 'Impact: CTC '.$money($ctcBefore).' → '.$money($ctcAfter).$pct(SalaryRevisions::percent($ctcBefore, $ctcAfter))
                 .'; gross '.$money($grossBefore).' → '.$money($grossAfter).' a month'.$pct($headline['gross'])
-                .($netBefore !== null ? '; take-home '.$money($netBefore).' → '.$money($netAfter).' a month'.$pct($headline['net']) : '').'.',
+                .($netBefore !== null ? '; '.RegularTakeHome::WORDS.' '.$money($netBefore).' → '.$money($netAfter).$pct($headline['net']) : '').'.',
             'figures' => ['ctc_before' => $ctcBefore, 'ctc_after' => $ctcAfter, 'gross_before' => $grossBefore, 'gross_after' => $grossAfter,
                 'net_before' => $netBefore, 'net_after' => $netAfter],
         ];
@@ -673,7 +675,7 @@ final class SalaryImports
         $resolved = app(SalaryRevisions::class)->resolve($employee, $state);
         $data = app(SalaryAssignments::class)->proposal($employee, $resolved['input']);
         $note = $given === 'hike_percent'
-            ? 'Hike '.($value >= 0 ? '+' : '').$value.'% on '.(['ctc' => 'the CTC', 'gross' => 'gross pay', 'net' => 'take-home'][$hikeOn] ?? 'the CTC').' → annual CTC '.(is_numeric($data['ctc_annual']) ? number_format((float) $data['ctc_annual'], 2) : '—').'.'
+            ? 'Hike '.($value >= 0 ? '+' : '').$value.'% on '.(['ctc' => 'the CTC', 'gross' => 'gross pay', 'net' => 'the '.RegularTakeHome::WORDS][$hikeOn] ?? 'the CTC').' → annual CTC '.(is_numeric($data['ctc_annual']) ? number_format((float) $data['ctc_annual'], 2) : '—').'.'
             : null;
 
         return [array_intersect_key($data, array_flip(['change_type', 'effective_from', 'salary_structure_id', 'ctc_annual', 'variable_target_annual', 'currency', 'component_values', 'reason']))
@@ -736,7 +738,7 @@ final class SalaryImports
             return;
         }
         if (! self::allowed($user)) {
-            throw new RuntimeException('Uploading salaries needs compensation.cycles and compensation.propose.');
+            throw new RuntimeException(('Uploading salaries needs '.PermissionName::phrase('compensation.cycles').' and '.PermissionName::phrase('compensation.propose').'.'));
         }
     }
 
@@ -746,7 +748,7 @@ final class SalaryImports
             throw new RuntimeException('Only the person who uploaded a salary file works on it.');
         }
         if (! self::allowed($user)) {
-            throw new RuntimeException('Uploading salaries needs compensation.cycles and compensation.propose.');
+            throw new RuntimeException(('Uploading salaries needs '.PermissionName::phrase('compensation.cycles').' and '.PermissionName::phrase('compensation.propose').'.'));
         }
     }
 

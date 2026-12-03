@@ -24,7 +24,7 @@ final class LearningAnalytics
 {
     public function minGroup(): int
     {
-        return max(1, (int) config('peopleos.learning.analytics_min_group', 5));
+        return max(1, (int) config('humiq.learning.analytics_min_group', 5));
     }
 
     /** @return array<string, mixed> */

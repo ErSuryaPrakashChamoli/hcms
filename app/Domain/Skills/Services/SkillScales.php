@@ -54,7 +54,7 @@ final class SkillScales
     /** The default scale's current version (seeded per tenant from config on first use). */
     public function defaultVersion(): SkillScaleVersion
     {
-        $config = config('peopleos.skills.default_scale');
+        $config = config('humiq.skills.default_scale');
         $scale = SkillScale::query()->firstOrCreate(['code' => $config['code']], ['name' => $config['name']]);
 
         return $scale->current_version_id ? SkillScaleVersion::query()->findOrFail($scale->current_version_id) : $this->publish($scale, $config['levels']);

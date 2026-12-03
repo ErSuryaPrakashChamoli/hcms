@@ -1,4 +1,4 @@
-# PeopleOS compliance content — legal review pack (D6)
+# HumIQ compliance content — legal review pack (D6)
 
 Prepared 2026-10-27 for a qualified Indian labour-law professional.
 
@@ -9,7 +9,7 @@ complete D6.
 
 ## 1. What we are asking
 
-PeopleOS is HR and payroll software for Indian employers. For each establishment and each month it lists the labour
+HumIQ is HR and payroll software for Indian employers. For each establishment and each month it lists the labour
 and payroll compliance obligations it believes apply, generates working papers for them, and computes statutory
 deductions from rule versions.
 
@@ -22,7 +22,7 @@ We ask you to review the **legal content** behind this:
 
 Not in scope:
 - the software itself;
-- filing on portals (PeopleOS files nothing);
+- filing on portals (HumIQ files nothing);
 - advice on an individual employee's case.
 
 Everything below is our research, labelled with how far it was verified. None of it has had professional review.
@@ -57,13 +57,13 @@ Where a fact is missing, the obligation is marked "configuration required" rathe
 
 ## 3. Documents in the pack
 
-All paths are in the PeopleOS repository unless stated otherwise.
+All paths are in the HumIQ repository unless stated otherwise.
 
 | # | Document | What it holds | What to check |
 |---|---|---|---|
 | 1 | `docs/compliance-research/state-wise-compliance-matrix.md` | Per state and union territory (36): final or draft Code rules, shops and establishments, PT, LWF, holidays, with labels | Rule status per state; forms; thresholds |
 | 2 | `docs/compliance-research/india-compliance-source-register.md` | Every source used, with label, host and date read; §0 counts; §8 the list of unresolved items | Whether each source is the right instrument and still in force |
-| 3 | The report catalogue: `india-hr-compliance-catalogue.xlsx`, downloaded from PeopleOS (Compliance reports page → "India compliance catalogue"). Source: `database/data/compliance/reports/in.php`, revision `2026-10-27b`, 188 entries | Each obligation: law, form, frequency, due date, applicability conditions, dated variants and thresholds, labels and sources | Applicability conditions, forms and due dates |
+| 3 | The report catalogue: `india-hr-compliance-catalogue.xlsx`, downloaded from HumIQ (Compliance reports page → "India compliance catalogue"). Source: `database/data/compliance/reports/in.php`, revision `2026-10-27b`, 188 entries | Each obligation: law, form, frequency, due date, applicability conditions, dated variants and thresholds, labels and sources | Applicability conditions, forms and due dates |
 | 4 | `docs/compliance-research/statutory-rule-change-register.md` | P1–P11 proposed rule versions; W1–W11 stored versions found wrong; N1–N12 proposed warnings | §5 below asks for a decision on each P |
 | 5 | `database/data/compliance/in.php` | The stored rule pack (rates, ceilings, dates) | The values behind §5 |
 | 6 | `docs/compliance-research/compliance-owner-decisions.md` §1 and §4 | A1–A11 (rule-version decisions) and B1–B13 (legal questions) | §4 below repeats the questions |
@@ -81,18 +81,18 @@ condition or exception.
 
 ### 4.1 Labour Codes: applicability and appropriate government
 
-| # | Question | What PeopleOS does today |
+| # | Question | What HumIQ does today |
 |---|---|---|
-| B4 | For each state: are its final rules under each Code notified, and so which register forms apply to establishments where the State is the appropriate government? Where only draft rules exist, do the earlier Acts' registers continue? | State registers use a PeopleOS layout with the central particulars, marked for legal review |
+| B4 | For each state: are its final rules under each Code notified, and so which register forms apply to establishments where the State is the appropriate government? Where only draft rules exist, do the earlier Acts' registers continue? | State registers use a HumIQ layout with the central particulars, marked for legal review |
 | B5 | Does the Employment Information Return (Form XXVI, SS (Central) Rules r.56) reach private establishments now? r.56(6) is unconditional; r.56(1)(b) and (5)(b) depend on notification | Pending verification |
 | B6 | Is the ESIC half-yearly return still a filing (ESIC's guide says it is generated from monthly contributions)? Do the ESI regulations continue under the Code (s.164(2)(b) is not in force)? | Kept as an internal check, not a filing |
-| B9 | Code on Social Security s.2(3)(a): does a company with branches in several states make every establishment Central for social security? | The customer sets the appropriate government; PeopleOS does not infer it |
+| B9 | Code on Social Security s.2(3)(a): does a company with branches in several states make every establishment Central for social security? | The customer sets the appropriate government; HumIQ does not infer it |
 | B12 | Do the state national and festival holidays Acts (Karnataka 1963, Tamil Nadu 1958, Kerala 1958, Andhra Pradesh 1974) survive the OSH Code, and which forms do they prescribe? | Holiday list unverified |
 | L1 | Unified annual return in Gujarat, Arunachal Pradesh, Jammu & Kashmir and Mizoram: the rule says 1 February, the form says 28/29 February. Which governs? | Shown as conflicting |
 
 ### 4.2 Bonus (Code on Wages, 2019; Payment of Bonus Act, 1965 until 20 Nov 2025)
 
-| # | Question | What PeopleOS does today |
+| # | Question | What HumIQ does today |
 |---|---|---|
 | B1 | Do the central notifications S.O. 4710(E) and 4711(E) bind establishments where the State is the appropriate government? No State notification under Code on Wages s.26 was found | Results marked legally unverified |
 | B2 | Which minimum wage sets the calculation ceiling ("₹7,000 or the minimum wage fixed by the Central Government, whichever is higher"): which category, which area, and the daily-to-monthly conversion? | Computed at ₹7,000 and marked pending determination |
@@ -101,7 +101,7 @@ condition or exception.
 
 ### 4.3 Gratuity (Code on Social Security, 2020, Ch. V; Payment of Gratuity Act, 1972 until 20 Nov 2025)
 
-| # | Question | What PeopleOS does today |
+| # | Question | What HumIQ does today |
 |---|---|---|
 | L3 | Does the ₹20 lakh ceiling (S.O. 1420(E), 29-03-2018) continue under the Code through s.164(2)(a), absent a notification under s.53(3)? | Ceiling applied provisionally; P3 and P4 not activated |
 | B10 | Do four years and 240 days in the last year count as five years? Several High Courts have held so; there is no Supreme Court ruling squarely on it | Strict five years; such cases are "pending determination" |
@@ -111,7 +111,7 @@ condition or exception.
 
 ### 4.4 Professional tax
 
-| # | Question | What PeopleOS does today |
+| # | Question | What HumIQ does today |
 |---|---|---|
 | A3 | West Bengal: the final Schedule No. 1607-F.T. (16-09-2026): employee slabs from 1 Oct 2026, and the date of Part C | Old slabs still in payroll; new version P10 waits on the official text |
 | A8 | Odisha: has the Repeal Act received assent? If not, does PT revive when Ordinance 02 of 2026 ceases (about 3 Nov 2026: six weeks after the Assembly reassembled on 22 Sep 2026, our calculation), and from when? | No Odisha PT deducted from April 2026 |
@@ -122,7 +122,7 @@ condition or exception.
 
 ### 4.5 Labour welfare fund
 
-| # | Question | What PeopleOS does today |
+| # | Question | What HumIQ does today |
 |---|---|---|
 | A1 | Karnataka: ₹50 / ₹100 from 10 Jan 2025 (Act 05 of 2025), and the "ten or more persons" coverage from 7 Jan 2026 (Act 05 of 2026) | ₹20 / ₹40 still in payroll; P5 proposed |
 | A2 / B8 | Haryana: 0.2% of wages with caps ₹25 / ₹31 / ₹34 / ₹35 and employer twice; does the ten-employee threshold apply only to shops? | Flat ₹31 still in payroll; P6–P9 proposed |
@@ -147,15 +147,15 @@ cited by any rule, PoSH report deadlines, and checklist items with no source. Pl
 | E6 | Gratuity: the Code from 21 Nov 2025, and fixed-term one year from 8 May 2026 | Primary texts; the ceiling's continuity is L3 |
 | E7 | The start dates of each state's final Code rules used for register forms | `india-compliance-source-register.md` §8 and the state matrix |
 
-### 4.8 Correcting a finalised month (added 2026-10-28; PeopleOS decision C12-D1)
+### 4.8 Correcting a finalised month (added 2026-10-28; HumIQ decision C12-D1)
 
 **The situation.** An establishment's statutory set-up was wrong for a month whose payroll is already finalised and
 whose returns may already be filed. For example:
 - EPF was deducted where the establishment was not covered;
 - ESI was not deducted where it applied.
 
-PeopleOS keeps the finalised month as issued. The owner must choose how the difference is settled; the options are a
-later-month adjustment, a supplementary run, or settlement outside PeopleOS. We ask only about the law; please answer
+HumIQ keeps the finalised month as issued. The owner must choose how the difference is settled; the options are a
+later-month adjustment, a supplementary run, or settlement outside HumIQ. We ask only about the law; please answer
 per statute and per direction (amount over-deducted or under-deducted).
 
 | # | Question |
@@ -163,11 +163,11 @@ per statute and per direction (amount over-deducted or under-deducted).
 | S1 | **EPF.** Where contributions were remitted for a wage month that was not covered, may the employee share be refunded through a later month's payroll? How is the remitted amount (employee share, employer share, charges) recovered, and is a revised return for the original wage month required instead? |
 | S2 | **EPF and ESI.** Where a contribution that was due was not paid, must it be paid against the original wage month or contribution period, rather than as a later-month adjustment? Which interest and damages apply, and can any part be recovered from the employee? |
 | S3 | **ESI.** Is excess ESI deducted from employees refundable by the employer, and how is the excess paid to ESIC treated? |
-| S4 | **Professional tax and labour welfare fund**, per state in which PeopleOS computes them. May an excess deduction be refunded through payroll? Is a revised return or a fresh challan needed? Does the answer differ by state? |
+| S4 | **Professional tax and labour welfare fund**, per state in which HumIQ computes them. May an excess deduction be refunded through payroll? Is a revised return or a fresh challan needed? Does the answer differ by state? |
 | S5 | **TDS on salary.** May an over- or under-deduction be evened out in later months of the same financial year? When is a correction statement for the quarterly return required? |
 | S6 | **Records.** What must the employer keep to show the correction, for example the original and revised returns and the communication to employees? |
 
-PeopleOS applies no settlement until the owner decides, informed by these answers.
+HumIQ applies no settlement until the owner decides, informed by these answers.
 
 ## 5. Proposed rule versions: approve or reject
 
@@ -188,7 +188,7 @@ confirm. Details are in the rule-change register, rows P1–P11.
 | P10 | PT West Bengal | v2, 2026-10-01 → | nil to ₹20,000; ₹100 / ₹140 / ₹170 / ₹208 | Partial | | |
 | P11 | PT Kerala | v2, 2024-10-01 → | 2024 half-yearly maximums as monthly equivalents | Legal review | | |
 
-Approval here does not activate a version. Each approved version is still verified in PeopleOS by two platform
+Approval here does not activate a version. Each approved version is still verified in HumIQ by two platform
 administrators, against stored official evidence.
 
 ## 6. Sign-off
@@ -223,11 +223,11 @@ administrators, against stored official evidence.
 
 Signature: ____________________ Date: ____________
 
-## 7. Delivery (for PeopleOS)
+## 7. Delivery (for HumIQ)
 
 **Status: ready to send, not sent.** The next action is the owner's:
 1. Name the reviewer: a qualified Indian labour-law professional, firm and engagement.
-2. Authorise sending. PeopleOS sends nothing outside without that.
+2. Authorise sending. HumIQ sends nothing outside without that.
 
 Then send this document with items 1–11 of §3. Download the catalogue as a spreadsheet from the Compliance reports
 page. Leave the raw downloads (item 12) for the reviewer to ask for.
@@ -253,7 +253,7 @@ The pack holds no credentials and no personal data of employees or customers.
   - E2 / A3 (West Bengal);
   - E3 (bonus, before 30 Nov 2026);
   - E4 (Haryana, before 31 Dec 2026).
-- [ ] **No conflict of interest** with PeopleOS or its customers.
+- [ ] **No conflict of interest** with HumIQ or its customers.
 - [ ] **Engagement letter** settling scope (§1), deliverables (the §6 sign-off, plus written answers to §4 and §5),
       fees, timeline, confidentiality, and that the advice may be relied on in the product's documentation.
 - [ ] **Confidentiality.** The pack holds no personal data; the catalogue and decision papers are commercially
@@ -262,11 +262,11 @@ The pack holds no credentials and no personal data of employees or customers.
 
 ### 7.2 Cover message (draft: not sent)
 
-> **Subject:** Review of Indian labour-law compliance content in PeopleOS — engagement request
+> **Subject:** Review of Indian labour-law compliance content in HumIQ — engagement request
 >
 > Dear [Name],
 >
-> PeopleOS is HR and payroll software for employers in India. It lists, for each establishment and month, the labour
+> HumIQ is HR and payroll software for employers in India. It lists, for each establishment and month, the labour
 > and payroll compliance obligations it believes apply, and prepares working papers for them. It also computes
 > statutory deductions from dated rule versions. Before we rely on any of this in production, we would like a
 > qualified labour-law professional to review the legal content behind it.
@@ -302,7 +302,7 @@ The pack holds no credentials and no personal data of employees or customers.
 Placeholders in square brackets are for the owner to fill in. **Nothing has been sent, and no reviewer has been
 contacted.** Sending needs the owner's explicit authorisation (§7).
 
-## 8. After the review (for PeopleOS)
+## 8. After the review (for HumIQ)
 
 1. File the signed review, and every document it relies on, as
    `docs/compliance-research/evidence/legal-review-<date>.md`, with the signed copy kept outside the repository.

@@ -44,7 +44,7 @@ class Feedback360StatusDataset extends Dataset
             'period_start' => ['label' => 'Period from', 'type' => 'date', 'value' => fn (FeedbackParticipant $p) => $p->round?->period_start],
             'period_end' => ['label' => 'Period to', 'type' => 'date', 'value' => fn (FeedbackParticipant $p) => $p->round?->period_end],
             'window_closes_on' => ['label' => 'Window closes on', 'type' => 'date', 'value' => fn (FeedbackParticipant $p) => $p->round?->window_closes_on],
-            'round_status' => ['label' => 'Round status', 'type' => 'string', 'value' => fn (FeedbackParticipant $p) => $p->round ? config("peopleos.performance.feedback_360.round_statuses.{$p->round->status}", $p->round->status) : null],
+            'round_status' => ['label' => 'Round status', 'type' => 'string', 'value' => fn (FeedbackParticipant $p) => $p->round ? config("humiq.performance.feedback_360.round_statuses.{$p->round->status}", $p->round->status) : null],
             ...$this->employeeFields(fn (FeedbackParticipant $p) => $p->employee),
             'nominator' => ['label' => 'Nominated by', 'type' => 'string', 'value' => fn (FeedbackParticipant $p) => match ((string) $p->nominator) {
                 'role' => $p->nominatorRole?->name ?? 'Role',

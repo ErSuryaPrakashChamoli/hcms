@@ -60,6 +60,10 @@ it('renders the workforce screens for workforce planners', function () {
     $this->get(PositionHierarchyPage::getUrl())->assertOk()->assertSee('TL-1')->assertSee('DEV-1');
     $this->get(VacanciesPage::getUrl())->assertOk()->assertSee('DEV-1');
     $this->get(WorkforcePlanResource::getUrl('index'))->assertOk()->assertSee('ENG27');
+    // The plan's line is counted (2026-12-02: the Lines column was empty).
+    actAsTenant($this->tenant);
+    expect(WorkforcePlanResource::getEloquentQuery()->whereHas('plan', fn ($q) => $q->where('code', 'ENG27'))->first()->lines_count)->toBe(1);
+    actAsTenant(null);
     $this->get(WorkforceScenarioResource::getUrl('index'))->assertOk()->assertSee('Growth 2027')->assertSee('planning assumption', false);
     $this->get(WorkforceBudgetResource::getUrl('index'))->assertOk()->assertSee('Engineering 2027');
     $this->get(WorkforceSnapshotsPage::getUrl())->assertOk()->assertSee('Approved seats');

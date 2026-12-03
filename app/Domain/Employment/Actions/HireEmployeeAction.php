@@ -101,6 +101,8 @@ final class HireEmployeeAction
                 'device_user_id' => $employee['device_user_id'] ?? null,
                 'user_id' => $employee['user_id'] ?? null,
             ]);
+            // The person just saved, known here: every audit label of the hire (about seven) names them without a query.
+            $record->setRelation('person', $personModel);
             $record->withAuditReason($reason)->save();
 
             // Master relationships R2: the employment data requirements' warnings travel back with the employee.

@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Phase 13: an employee's channel choice for one OPTIONAL communication category. Mandatory types
- * (peopleos.communication.mandatory_types) and transactional notifications never consult it.
+ * (humiq.communication.mandatory_types) and transactional notifications never consult it.
  */
 #[Fillable(['tenant_id', 'employee_id', 'category', 'in_app', 'email'])]
 class CommunicationPreference extends Model

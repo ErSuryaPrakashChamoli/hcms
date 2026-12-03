@@ -5,6 +5,7 @@ use App\Domain\Development\Models\DevelopmentPlan;
 use App\Domain\Development\Services\DevelopmentPlans;
 use App\Domain\Employment\Models\ReportingRelationship;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Services\ApiKeys;
 use App\Domain\Learning\Models\Course;
 use App\Domain\Learning\Models\LearningCertificate;
@@ -143,7 +144,7 @@ it('keeps learning analytics aggregate and suppresses small groups', function ()
         ->and($summary['costs'])->toBeNull()
         ->and(collect($summary['by_department'])->every(fn ($row) => $row['suppressed']))->toBeTrue();
 
-    config(['peopleos.learning.analytics_min_group' => 1]);
+    config(['humiq.learning.analytics_min_group' => 1]);
     expect(app(LearningAnalytics::class)->skillGaps()[0])->toMatchArray(['skill' => 'Kotlin', 'employees' => 1, 'average_gap' => 3.0]);
 });
 
@@ -177,8 +178,8 @@ it('reserves catalogue administration for learning.manage and approval for a sec
     expect($this->employee->user->can('create', Course::class))->toBeFalse()
         ->and($this->employee->user->can('update', $draft))->toBeFalse()
         ->and($this->manager->user->can('delete', $draft))->toBeFalse()
-        ->and(fn () => app(Catalogue::class)->approve($draft, $this->manager->user))->toThrow(RuntimeException::class, 'learning.publish')
-        ->and(fn () => $this->learning->assign(['name' => 'All staff', 'course_id' => $this->course->id, 'target_type' => 'population'], $this->employee->user))->toThrow(RuntimeException::class, 'learning.assign')
-        ->and(fn () => $this->learning->assign(['name' => 'Unit', 'course_id' => $this->course->id, 'target_type' => 'organisation_unit', 'target_id' => 1], $this->manager->user))->toThrow(RuntimeException::class, 'learning.manage')
+        ->and(fn () => app(Catalogue::class)->approve($draft, $this->manager->user))->toThrow(RuntimeException::class, PermissionName::of('learning.publish'))
+        ->and(fn () => $this->learning->assign(['name' => 'All staff', 'course_id' => $this->course->id, 'target_type' => 'population'], $this->employee->user))->toThrow(RuntimeException::class, PermissionName::of('learning.assign'))
+        ->and(fn () => $this->learning->assign(['name' => 'Unit', 'course_id' => $this->course->id, 'target_type' => 'organisation_unit', 'target_id' => 1], $this->manager->user))->toThrow(RuntimeException::class, PermissionName::of('learning.manage'))
         ->and($this->manager->user->can('viewAny', LearningCost::class))->toBeFalse();
 });

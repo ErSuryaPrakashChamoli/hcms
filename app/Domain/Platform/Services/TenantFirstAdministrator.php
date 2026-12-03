@@ -41,7 +41,7 @@ final class TenantFirstAdministrator
     public function invitee(Tenant $tenant): ?User
     {
         return $this->tenants->runAs($tenant, fn () => User::query()->where('tenant_id', $tenant->getKey())->where('status', UserStatus::Invited->value)
-            ->whereHas('roles', fn ($q) => $q->whereIn('slug', (array) config('peopleos.identity.first_administrator_roles', ['tenant-super-admin'])))->orderBy('id')->first());
+            ->whereHas('roles', fn ($q) => $q->whereIn('slug', (array) config('humiq.identity.first_administrator_roles', ['tenant-super-admin'])))->orderBy('id')->first());
     }
 
     /** True when the invited first administrator holds no invitation they could still accept. */
@@ -77,7 +77,7 @@ final class TenantFirstAdministrator
         if (! $tenant->fresh()?->isAccessible()) {
             throw new LifecycleRefused('Invitations cannot be sent while the tenant is suspended.');
         }
-        $throttle = max(0, (int) config('peopleos.identity.invitation_resend_seconds', 60));
+        $throttle = max(0, (int) config('humiq.identity.invitation_resend_seconds', 60));
 
         try {
             $invitation = DB::transaction(function () use ($tenant, $invitee, $actor, $reason, $throttle) {

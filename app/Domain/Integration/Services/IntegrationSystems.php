@@ -5,6 +5,7 @@ namespace App\Domain\Integration\Services;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Exceptions\IntegrationRejected;
 use App\Domain\Integration\Models\ApiKey;
 use App\Domain\Integration\Models\IntegrationSystem;
@@ -29,7 +30,7 @@ final class IntegrationSystems
             throw new IntegrationRejected('An integration needs a short code (letters, digits, - or _) and a name.');
         }
         $kind = $data['kind'] ?? 'other';
-        if (! array_key_exists($kind, config('peopleos.integration.kinds'))) {
+        if (! array_key_exists($kind, config('humiq.integration.kinds'))) {
             throw new IntegrationRejected('Unknown integration kind.');
         }
         $secret = $this->newSecret();
@@ -126,7 +127,7 @@ final class IntegrationSystems
     private function authorise(User $actor): void
     {
         if (! $actor->hasPermission('integration.manage')) {
-            throw new IntegrationRejected('This needs integration.manage.', 'forbidden', 403);
+            throw new IntegrationRejected(('This needs '.PermissionName::phrase('integration.manage').'.'), 'forbidden', 403);
         }
     }
 }

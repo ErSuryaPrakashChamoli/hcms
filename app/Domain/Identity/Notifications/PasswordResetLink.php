@@ -25,8 +25,8 @@ class PasswordResetLink extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Reset your PeopleOS password')
-            ->line('We received a request to reset the password for your PeopleOS account.')
+            ->subject('Reset your HumIQ password')
+            ->line('We received a request to reset the password for your HumIQ account.')
             ->action('Choose a new password', $this->url)
             ->line("This link expires in {$this->expiresInMinutes} minutes and can be used once.")
             ->line('If you did not ask for this, you can ignore this e-mail; your password has not changed.');

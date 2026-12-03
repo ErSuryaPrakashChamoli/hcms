@@ -51,7 +51,7 @@ class BgvCaseResource extends Resource
             Section::make('Case')->columns(4)->schema([
                 TextEntry::make('employee.person.display_name')->label('Employee'),
                 TextEntry::make('employee.employee_code')->label('ID'),
-                TextEntry::make('provider')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.bgv.providers.{$state}.label", $state)),
+                TextEntry::make('provider')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.bgv.providers.{$state}.label", $state)),
                 TextEntry::make('external_reference')->placeholder('—'),
                 TextEntry::make('status')->badge()->formatStateUsing(fn (string $state) => BgvCase::STATUSES[$state] ?? $state),
                 TextEntry::make('overall_result')->badge()->formatStateUsing(fn (string $state) => BgvCase::RESULTS[$state] ?? $state),

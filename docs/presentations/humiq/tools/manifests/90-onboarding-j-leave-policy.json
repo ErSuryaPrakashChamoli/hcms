@@ -1,0 +1,124 @@
+[
+  {
+    "name": "client-onboarding/90-onb-70-leave-entitlements",
+    "file": "screenshots/client-onboarding/90-onb-70-leave-entitlements.png",
+    "captured_at": "2026-12-01T02:29:13.250Z",
+    "url": "/admin/policies/7/edit",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Leave configuration: leave policy entitlements and publishing",
+    "screen": "Policy › Versions & settings › Edit draft",
+    "action": "For each leave type: days per year, accrual, pro-ration, eligibility, carry-forward, encashment, notice and limits",
+    "expected": "The draft version holds the rules; nothing applies until it is published",
+    "prereq": "Leave policy created (draft v1); policy.manage",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Leave type",
+        "x": 908,
+        "y": 728,
+        "w": 166,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Days per year",
+        "x": 1097,
+        "y": 728,
+        "w": 166,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Accrual",
+        "x": 1287,
+        "y": 728,
+        "w": 166,
+        "h": 66
+      },
+      {
+        "n": "4",
+        "label": "Carry-forward",
+        "x": 1287,
+        "y": 1172,
+        "w": 166,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-71-publish-policy",
+    "file": "screenshots/client-onboarding/90-onb-71-publish-policy.png",
+    "captured_at": "2026-12-01T02:29:21.646Z",
+    "url": "/admin/policies/7/edit",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Leave configuration: leave policy entitlements and publishing",
+    "screen": "Policy › Publish draft",
+    "action": "Publish the draft version",
+    "expected": "The version becomes active from its effective date; earlier versions are kept",
+    "prereq": "Leave policy created (draft v1); policy.manage",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [],
+    "missing_callouts": [],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  },
+  {
+    "name": "client-onboarding/90-onb-72-policy-published",
+    "file": "screenshots/client-onboarding/90-onb-72-policy-published.png",
+    "captured_at": "2026-12-01T03:54:36.257Z",
+    "url": "/admin/policies/7/edit",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Leave configuration: leave policy entitlements and publishing",
+    "screen": "Policy › Versions & settings (after publishing)",
+    "action": "Publish the draft, then open the policy",
+    "expected": "v1 is the version in force; Assignment rules decide who the policy applies to",
+    "prereq": "",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Published version",
+        "x": 426,
+        "y": 1481,
+        "w": 1692,
+        "h": 205
+      }
+    ],
+    "missing_callouts": [
+      "2:Assignment rules"
+    ],
+    "page_errors": [
+      "TypeError: Cannot read properties of null (reading 'style')"
+    ]
+  }
+]

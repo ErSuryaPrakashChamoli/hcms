@@ -6,6 +6,7 @@ use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\ServiceDesk\Exceptions\ServiceDeskRuleViolation;
 use App\Domain\ServiceDesk\Models\Ticket;
 use Throwable;
@@ -45,7 +46,7 @@ final class ServiceDeskBulk
     /** @param  list<int>  $ids */
     public function move(array $ids, string $to, User $actor, ?string $reason = null): array
     {
-        if (! array_key_exists($to, config('peopleos.servicedesk.statuses')) || in_array($to, ['draft', 'resolved', 'closed', 'cancelled', 'awaiting_approval'], true)) {
+        if (! array_key_exists($to, config('humiq.servicedesk.statuses')) || in_array($to, ['draft', 'resolved', 'closed', 'cancelled', 'awaiting_approval'], true)) {
             throw new ServiceDeskRuleViolation('Bulk status moves are limited to working statuses (resolve, close and cancel each case individually).');
         }
 
@@ -80,7 +81,7 @@ final class ServiceDeskBulk
     private function run(string $label, array $ids, User $actor, ?string $reason, callable $each): array
     {
         if (! $actor->hasPermission('servicedesk.bulk')) {
-            throw new ServiceDeskRuleViolation('This needs servicedesk.bulk.');
+            throw new ServiceDeskRuleViolation(('This needs '.PermissionName::phrase('servicedesk.bulk').'.'));
         }
         $ids = array_values(array_unique(array_map('intval', $ids)));
         if (count($ids) > 500) {

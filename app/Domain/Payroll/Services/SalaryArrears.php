@@ -11,6 +11,7 @@ use App\Domain\Payroll\Contracts\SalaryArrearsWriter;
 use App\Domain\Payroll\Models\PayrollAdjustment;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\PayrollPeriod;
+use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Platform\Services\SettingsRepository;
 use Carbon\CarbonInterface;
@@ -65,7 +66,7 @@ final class SalaryArrears implements SalaryArrearsWriter
 
     public function record(int $employeeId, CarbonInterface $from, array $source, ?User $actor = null): array
     {
-        $entries = $this->closedEntries($employeeId, $from);
+        $entries = $this->closedEntries($employeeId, $from, current: true);
         if ($entries->isEmpty()) {
             return ['months' => [], 'payout' => null, 'total' => 0.0, 'lines' => []];
         }
@@ -112,14 +113,30 @@ final class SalaryArrears implements SalaryArrearsWriter
     /**
      * The employee's entries of finalised or paid runs whose month ends on or after the date, oldest month first.
      *
+     * $current reads the runs' status as committed now (a locking read of rows the change's own transaction already holds,
+     * AssignmentWriter): its snapshot is older than a finalisation it has just waited for, and showed that month as still
+     * open, so the raise was written and its arrears were not (found 2026-12-03).
+     *
      * @return Collection<int, PayrollEntry>
      */
-    private function closedEntries(int $employeeId, CarbonInterface $from): Collection
+    private function closedEntries(int $employeeId, CarbonInterface $from, bool $current = false): Collection
     {
+        $periods = PayrollPeriod::query()->where('end_date', '>=', $from->toDateString())->pluck('id');
+
         return PayrollEntry::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employeeId)
-            ->whereHas('run', fn ($q) => $q->whereIn('status', ['finalized', 'paid'])->whereHas('period', fn ($p) => $p->where('end_date', '>=', $from->toDateString())))
+            ->whereIn('payroll_run_id', $this->closedRuns($periods, $current))
             ->with(['run.period', 'lines'])->get()
             ->sortBy(fn (PayrollEntry $e) => $e->run->period->start_date->toDateString())->values();
+    }
+
+    /**
+     * @param  Collection<int, int>  $periods
+     * @return list<int> the finalised or paid runs of the periods
+     */
+    private function closedRuns(Collection $periods, bool $current): array
+    {
+        return PayrollRun::query()->whereIn('payroll_period_id', $periods)->orderBy('id')->when($current, fn ($q) => $q->lockForUpdate())
+            ->get(['id', 'status'])->whereIn('status', ['finalized', 'paid'])->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
     }
 
     /**
@@ -217,8 +234,9 @@ final class SalaryArrears implements SalaryArrearsWriter
             [$year, $month] = self::next($year, $month);
             $period = PayrollPeriod::for($this->companyIn($employee, $year, $month, (int) $last->company_id), $year, $month);
             $finalised = PayrollEntry::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employee->id)
-                ->whereHas('run', fn ($q) => $q->where('payroll_period_id', $period->id)->whereIn('status', ['finalized', 'paid']))->exists();
-            if ($period->status !== 'closed' && ! $finalised) {
+                ->whereIn('payroll_run_id', $this->closedRuns(collect([(int) $period->id]), current: true))->exists();
+            $status = PayrollPeriod::query()->whereKey($period->id)->lockForUpdate()->value('status');
+            if ($status !== 'closed' && ! $finalised) {
                 return $period;
             }
         }

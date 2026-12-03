@@ -41,7 +41,7 @@ class CheckInsDataset extends Dataset
             'month' => ['label' => 'Month', 'type' => 'string', 'value' => fn (GoalCheckIn $c) => $c->created_at?->format('Y-m')],
             'cycle' => ['label' => 'Cycle', 'type' => 'string', 'value' => fn (GoalCheckIn $c) => $c->goal?->cycle?->name],
             'level' => ['label' => 'Goal level', 'type' => 'string', 'value' => fn (GoalCheckIn $c) => $c->goal?->level],
-            'level_label' => ['label' => 'Goal level (label)', 'type' => 'string', 'value' => fn (GoalCheckIn $c) => $c->goal ? config("peopleos.performance.goal_levels.{$c->goal->level}", $c->goal->level) : null],
+            'level_label' => ['label' => 'Goal level (label)', 'type' => 'string', 'value' => fn (GoalCheckIn $c) => $c->goal ? config("humiq.performance.goal_levels.{$c->goal->level}", $c->goal->level) : null],
             // Whose goal: the employee for employee goals, the organisation unit for the others.
             'owner' => ['label' => 'Goal of', 'type' => 'string', 'value' => fn (GoalCheckIn $c) => $c->goal?->employee_id !== null ? $c->goal?->employee?->person?->full_name : ($c->goal?->organisationNode?->name ?? 'Organisation')],
             ...$this->employeeFields(fn (GoalCheckIn $c) => $c->goal?->employee),

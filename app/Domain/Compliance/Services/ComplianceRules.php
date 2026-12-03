@@ -72,7 +72,7 @@ final class ComplianceRules
         return ['active' => $active, 'proposed' => $proposed];
     }
 
-    /** Whether PeopleOS holds any statutory rule for this jurisdiction (verified or not). */
+    /** Whether HumIQ holds any statutory rule for this jurisdiction (verified or not). */
     /**
      * A value worked out from the rules once per request / job (cleared with the cache by forget()), also when it is null.
      *
@@ -110,12 +110,12 @@ final class ComplianceRules
 
     /**
      * Phase 6 §33: enforcement is always on in the production environment. The
-     * PEOPLEOS_ENFORCE_VERIFIED_RULES=false override exists for development and tests only and is
+     * HUMIQ_ENFORCE_VERIFIED_RULES=false override exists for development and tests only and is
      * ignored in production; it is never a readiness mechanism.
      */
     public static function enforced(): bool
     {
-        return app()->environment('production') || (bool) config('peopleos.payroll.enforce_verified_rules', true);
+        return app()->environment('production') || (bool) config('humiq.payroll.enforce_verified_rules', true);
     }
 
     /** An open regulatory notice that makes this rule version unsafe on the given date. */
@@ -239,7 +239,7 @@ final class ComplianceRules
         $definitions = collect(glob(database_path('data/compliance/notices/*.php')) ?: [])->flatMap(fn (string $file) => require $file);
 
         foreach ($definitions as $definition) {
-            $checksum = hash('sha256', (string) json_encode(collect($definition)->only(['jurisdiction', 'code', 'state', 'affects_versions', 'effective_date', 'title', 'summary', 'references'])->all()));
+            $checksum = ComplianceRuleNotice::checksumFor($definition);
             $notice = ComplianceRuleNotice::query()->firstOrCreate(['checksum' => $checksum], collect($definition)->only(['jurisdiction', 'code', 'state', 'affects_versions', 'effective_date', 'title', 'summary', 'references', 'retrieved_at'])->all() + ['status' => ComplianceRuleNotice::OPEN]);
 
             if ($notice->wasRecentlyCreated) {

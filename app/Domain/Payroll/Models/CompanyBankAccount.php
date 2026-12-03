@@ -75,7 +75,7 @@ class CompanyBankAccount extends Model
 
     public function auditExcludedAttributes(): array
     {
-        return [...config('peopleos.audit.ignored_attributes', []), 'account_number_last4'];
+        return [...config('humiq.audit.ignored_attributes', []), 'account_number_last4'];
     }
 
     public function company(): BelongsTo

@@ -67,7 +67,7 @@ it('fires rules on domain events through every configured channel', function () 
 });
 
 it('records failed deliveries instead of breaking the business action', function () {
-    config()->set('peopleos.notifications.channels.email.driver', BrokenChannel::class);
+    config()->set('humiq.notifications.channels.email.driver', BrokenChannel::class);
     $template = NotificationTemplate::create(['key' => 't', 'name' => 'T', 'subject' => 'S', 'body' => 'B']);
     NotificationRule::create(['name' => 'r', 'event' => 'employee.confirmed', 'audience' => [['type' => 'subject']], 'channels' => ['email'], 'notification_template_id' => $template->id]);
 

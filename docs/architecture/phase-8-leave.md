@@ -29,7 +29,7 @@ year (opening, accrued, adjusted, used, pending, encashed, lapsed, closing) reco
 
 `LeaveAccrual::accrue()` credits everything due up to a date (annual at year start, monthly or
 quarterly slices, pro-rated for joiners) and is safe to repeat; `closeYear()` carries forward up
-to the limit and lapses the rest. `peopleos:leave:accrue` runs daily and auto-closes the previous
+to the limit and lapses the rest. `humiq:leave:accrue` runs daily and auto-closes the previous
 year on its first run after year end.
 
 ## Requests (§25)

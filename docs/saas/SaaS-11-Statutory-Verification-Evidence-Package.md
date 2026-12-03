@@ -29,12 +29,12 @@ For each rule version:
    - for PT, the slab basis (monthly or annual) and any gender or month special cases.
 5. **Notices:** resolve each open notice (§3), either by a new rule version or by a recorded resolution.
 
-The verification itself happens in PeopleOS, never by editing data:
+The verification itself happens in HumIQ, never by editing data:
 1. Attach the official document (`compliance_evidence_documents`, sha256 recorded).
 2. Record each parameter's review.
 3. A **second platform operator** moves the rule to `verified` (`RuleVerifications`; maker-checker, audited).
 
-PeopleOS refuses verification without official-domain evidence.
+HumIQ refuses verification without official-domain evidence.
 
 ## 2. Inventory (24 rule versions)
 
@@ -136,11 +136,11 @@ A tenant's payroll needs, for its establishments' states:
 | Rules verified / rejected / corrected (new version needed) | |
 | Notices resolved | |
 | Approval by Markedge (owner) | |
-| Second-operator verification in PeopleOS (operator, date) | |
+| Second-operator verification in HumIQ (operator, date) | |
 
 ## 6. Until then
 
-- **Readiness:** `peopleos:readiness` reports the statutory gate as **BLOCKED** (24 rules, 0 verified, 5 open
+- **Readiness:** `humiq:readiness` reports the statutory gate as **BLOCKED** (24 rules, 0 verified, 5 open
   notices).
 - **Payroll:** finalisation is refused for any run that needs an unverified rule.
 - **Release:** the release gate stays **BLOCKED** on this item (`SaaS-11-Release-Gate-Register.md`).

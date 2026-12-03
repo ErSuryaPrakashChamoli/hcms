@@ -3,7 +3,7 @@
 namespace App\Domain\Website\Support;
 
 /**
- * The starting content for the website's product, platform and solution pages: what PeopleOS actually does, module
+ * The starting content for the website's product, platform and solution pages: what HumIQ actually does, module
  * by module, written for buyers. Operators change all of it in Platform → Public website; this only seeds the first
  * draft. Claims stay to features that exist in the product (no customer names, figures or certifications).
  */
@@ -279,7 +279,7 @@ final class SiteCatalogue
             'integrations' => [
                 'title' => 'Integrations & API', 'menu' => 'REST API, webhooks, SCIM', 'icon' => 'puzzle-piece', 'hue' => 'blue', 'visual' => 'workspace',
                 'headline' => 'Plays well with', 'highlight' => 'the rest of your stack.',
-                'intro' => 'A documented REST API, webhooks and user provisioning — so PeopleOS stays the source of truth while your other systems keep up.',
+                'intro' => 'A documented REST API, webhooks and user provisioning — so HumIQ stays the source of truth while your other systems keep up.',
                 'features' => [
                     ['code-bracket', 'REST API', 'Read and write employees, attendance, leave and more with scoped API keys.'],
                     ['bolt', 'Webhooks', 'Signed events when people join, move or leave.'],
@@ -350,14 +350,14 @@ final class SiteCatalogue
         ];
     }
 
-    /** @return array<string, array<string, mixed>> AI for HR pages (what the PeopleOS assistants and intelligence actually do) */
+    /** @return array<string, array<string, mixed>> AI for HR pages (what the HumIQ assistants and intelligence actually do) */
     public static function ai(): array
     {
         return [
             'assistants' => [
                 'title' => 'HR assistants', 'menu' => 'Answers for employees, managers and HR', 'icon' => 'chat-bubble-left-right', 'hue' => 'iris', 'visual' => 'assistant',
                 'headline' => 'Ask in plain words,', 'highlight' => 'get answers with sources.',
-                'intro' => 'Assistants for employees, managers, HR and policy questions answer from your own PeopleOS data — and show the facts each answer is based on.',
+                'intro' => 'Assistants for employees, managers, HR and policy questions answer from your own HumIQ data — and show the facts each answer is based on.',
                 'features' => [
                     ['user-circle', 'Employee assistant', 'Leave balances, payslips, holidays and requests, answered for the person asking.'],
                     ['user-group', 'Manager assistant', 'Who is away, what is waiting for approval and how the team is doing.'],
@@ -385,7 +385,7 @@ final class SiteCatalogue
             'people-search' => [
                 'title' => 'Plain-English search', 'menu' => 'Find people and settings by asking', 'icon' => 'magnifying-glass', 'hue' => 'teal', 'visual' => 'assistant',
                 'headline' => 'Type the question,', 'highlight' => 'skip the filters.',
-                'intro' => '"Joiners in Pune last quarter" or "Where do I set the pay cycle?" — PeopleOS turns plain questions into the right list or the right settings page.',
+                'intro' => '"Joiners in Pune last quarter" or "Where do I set the pay cycle?" — HumIQ turns plain questions into the right list or the right settings page.',
                 'features' => [
                     ['magnifying-glass', 'People in plain English', 'Departments, locations, lifecycle words and date phrases understood.'],
                     ['presentation-chart-line', 'Workforce analyst', 'Headcount and movement questions answered from your reports.'],
@@ -399,11 +399,11 @@ final class SiteCatalogue
             'trust' => [
                 'title' => 'AI with guard-rails', 'menu' => 'Your data boundary, your choice', 'icon' => 'lock-closed', 'hue' => 'slate', 'visual' => 'security',
                 'headline' => 'Helpful AI,', 'highlight' => 'without the data risk.',
-                'intro' => 'Every question and fact is classified before anything could leave PeopleOS. Secrets never do, and each organisation decides what may.',
+                'intro' => 'Every question and fact is classified before anything could leave HumIQ. Secrets never do, and each organisation decides what may.',
                 'features' => [
                     ['lock-closed', 'Secrets never leave', 'Passwords, keys, tokens and signatures are never sent or stored in the AI log.'],
                     ['shield-check', 'Restricted data, your call', 'Bank and statutory numbers, salaries and ratings are shared only if you allow it.'],
-                    ['key', 'Switch it off', 'Choose "none" and every answer stays deterministic inside PeopleOS.'],
+                    ['key', 'Switch it off', 'Choose "none" and every answer stays deterministic inside HumIQ.'],
                     ['document-check', 'AI log', 'Every interaction is recorded for review.'],
                     ['finger-print', 'Pattern checks', 'A PAN or account number pasted into a question is caught too.'],
                     ['check-badge', 'Human in the loop', 'Assistants suggest; people decide.'],
@@ -438,7 +438,7 @@ final class SiteCatalogue
                 'template' => "{letter_date}\n\nDear {employee_name},\n\nSubject: Confirmation of employment\n\nWe are pleased to inform you that, following a review of your performance during probation, your employment as {designation} with {company_name} is confirmed with effect from {confirmation_date}.\n\nAll other terms of your employment remain unchanged. We appreciate your contribution and wish you continued success.".$sign],
             'salary-increment-letter' => ['title' => 'Salary increment letter generator', 'menu' => 'Share a raise', 'icon' => 'banknotes',
                 'intro' => 'Tell an employee about their revised salary and when it takes effect.',
-                'template' => "{letter_date}\n\nDear {employee_name},\n\nSubject: Revision of salary\n\nIn recognition of your contribution, we are pleased to revise your annual cost to company from {current_ctc} to {revised_ctc} with effect from {effective_date}.\n\nThe revised breakup of your salary is available in your payslips and on PeopleOS. All other terms of your employment remain unchanged.\n\nThank you for your commitment. We look forward to your continued success with {company_name}.".$sign],
+                'template' => "{letter_date}\n\nDear {employee_name},\n\nSubject: Revision of salary\n\nIn recognition of your contribution, we are pleased to revise your annual cost to company from {current_ctc} to {revised_ctc} with effect from {effective_date}.\n\nThe revised breakup of your salary is available in your payslips and on HumIQ. All other terms of your employment remain unchanged.\n\nThank you for your commitment. We look forward to your continued success with {company_name}.".$sign],
             'experience-letter' => ['title' => 'Experience letter generator', 'menu' => 'Certify service', 'icon' => 'identification',
                 'intro' => 'Certify an employee\'s period of service and role for their future employers.',
                 'template' => "{letter_date}\n\nTO WHOMSOEVER IT MAY CONCERN\n\nThis is to certify that {employee_name} (employee code {employee_code}) was employed with {company_name} from {joining_date} to {last_working_date}. At the time of leaving, {employee_name} held the position of {designation} in the {department} department.\n\nDuring this period we found {employee_name} sincere and diligent. We wish them every success in the future.".$sign],
@@ -649,9 +649,9 @@ final class SiteCatalogue
             ."PF is compulsory when PF wages are {$pf} a month or less, the EPFO wage ceiling from {$r['pf_from']}, and contributions may be restricted to that ceiling. "
             ."An employee can opt out only if their PF wages are above {$pf} when they join and they have never been a PF member. "
             .'ESI covers such wages of '.CalculatorRules::inr((int) $r['esi_ceiling']).' a month or less ('.CalculatorRules::inr((int) $r['esi_ceiling_disability']).' for a person with a disability): '
-            ."{$pct('esi_employee')} from the employee (nil at a daily average wage of ₹".$r['esi_exempt_daily']." or less) and {$pct('esi_employer')} from the employer, over and above CTC as PeopleOS shows it. "
+            ."{$pct('esi_employee')} from the employee (nil at a daily average wage of ₹".$r['esi_exempt_daily']." or less) and {$pct('esi_employer')} from the employer, over and above CTC as HumIQ shows it. "
             ."Gratuity is {$pct('gratuity')} a month of the same wages (15/26 of a month's wages a year), inside CTC or over and above it as the employer chooses. "
-            .'Professional tax and labour welfare fund depend on the state the employee works in: choose it to include them (a state without them deducts nothing); the take-home is a typical month, with the months the state collects them. '
+            .'Professional tax and labour welfare fund depend on the state the employee works in: choose it to include them (a state without them deducts nothing); the take-home is the estimated regular monthly one, and what is collected only in some months is listed beside it with its months. '
             .'PF administration and EDLI charges are left out. Income tax is not deducted here: it depends on the employee\'s regime and declarations.';
     }
 

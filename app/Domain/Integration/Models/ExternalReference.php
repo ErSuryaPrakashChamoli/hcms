@@ -10,10 +10,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Phase 14 (ADR-0011): one external system's identifier for one PeopleOS record.
+ * Phase 14 (ADR-0011): one external system's identifier for one HumIQ record.
  *
- * PeopleOS ids stay canonical: the reference points *to* the PeopleOS record and is never used as a
- * key. An external id belongs to exactly one PeopleOS record per system and type (unique); a record
+ * HumIQ ids stay canonical: the reference points *to* the HumIQ record and is never used as a
+ * key. An external id belongs to exactly one HumIQ record per system and type (unique); a record
  * may carry many references. References are retired, never re-pointed.
  */
 #[Fillable(['tenant_id', 'integration_system_id', 'entity_type', 'entity_id', 'external_entity_type', 'external_entity_id', 'external_reference', 'metadata', 'status', 'linked_by'])]
@@ -53,7 +53,7 @@ class ExternalReference extends Model
         return $this->belongsTo(IntegrationSystem::class, 'integration_system_id');
     }
 
-    /** The PeopleOS record (entity_type is a stable alias from LinkableEntities, never a class name). */
+    /** The HumIQ record (entity_type is a stable alias from LinkableEntities, never a class name). */
     public function entityModel(): ?Model
     {
         return app(LinkableEntities::class)->find($this->entity_type, (int) $this->entity_id);

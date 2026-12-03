@@ -27,7 +27,7 @@ require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 
 beforeEach(function () {
     Storage::fake('local');
-    config(['peopleos.documents.disk' => 'local']);
+    config(['humiq.documents.disk' => 'local']);
     $this->travelTo('2026-11-27 10:00:00');
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
@@ -84,7 +84,7 @@ it('seeds the document catalogue: 10th to doctorate, every government ID, withou
         ->and(app(DocumentDefaults::class)->seed())->toBe(0)
         ->and(DocumentType::query()->where('code', 'PAN')->value('name'))->toBe('PAN (permanent account number)');
 
-    $this->artisan('peopleos:documents:seed-types', ['--tenant' => $this->tenant->id])->assertSuccessful();
+    $this->artisan('humiq:documents:seed-types', ['--tenant' => $this->tenant->id])->assertSuccessful();
 });
 
 it('groups document types by category for the upload pickers', function () {

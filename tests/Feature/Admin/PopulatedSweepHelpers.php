@@ -24,7 +24,7 @@ use Livewire\Livewire;
 /** Seeds the demo organisation, binds its tenant and returns its tenant super admin. */
 function seedPopulatedOrganisation(): User
 {
-    config(['peopleos.demo.password' => 'Populated-Sweep-2026']);
+    config(['humiq.demo.password' => 'Populated-Sweep-2026']);
     test()->seed(DemoOrganisationSeeder::class);
     actAsTenant(DemoOrganisation::tenant());
 

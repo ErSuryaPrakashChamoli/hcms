@@ -282,11 +282,11 @@ final class ExportPackager
         $attachments = count(array_filter($files, fn (array $f) => str_starts_with($f['path'], 'files/')));
 
         return [
-            'format' => 'peopleos-tenant-export',
+            'format' => 'humiq-tenant-export',
             'schema_version' => 1,
             'export' => ['reference' => $export->reference, 'purpose' => $export->purpose, 'as_of' => $state['as_of'], 'generated_at' => now()->toIso8601String()],
             'tenant' => ['id' => $tenant->getKey(), 'slug' => $tenant->slug, 'name' => $tenant->name, 'country_code' => $tenant->country_code],
-            'application' => ['name' => (string) config('peopleos.name', 'PeopleOS'), 'schema' => (string) DB::table('migrations')->orderByDesc('id')->value('migration')],
+            'application' => ['name' => (string) config('humiq.name', 'HumIQ'), 'schema' => (string) DB::table('migrations')->orderByDesc('id')->value('migration')],
             'categories' => array_values($categories),
             'files' => $files,
             'missing_files' => $missing,
@@ -296,18 +296,18 @@ final class ExportPackager
                 'derived_columns' => DataInventory::EXCLUDED_COLUMNS,
                 'categories' => array_keys(array_filter(DataInventory::CATEGORIES, fn (array $c) => ! $c['export'])),
                 'children' => self::NOT_EXPORTED_CHILDREN,
-                'note' => 'Credentials, secrets, derived lookup hashes and PeopleOS operational state are never exported.',
+                'note' => 'Credentials, secrets, derived lookup hashes and HumIQ operational state are never exported.',
             ],
         ];
     }
 
     private function readme(TenantExport $export, Tenant $tenant): string
     {
-        return "PeopleOS data export {$export->reference} of {$tenant->name}\n\n"
+        return "HumIQ data export {$export->reference} of {$tenant->name}\n\n"
             ."data/<category>/<table>.jsonl  one JSON object per row (the same rows as .csv)\n"
             ."files/<table>/<row id>/        files the rows reference (documents, attachments, certificates, evidence)\n"
             ."manifest.json                  every file with its SHA-256 and record counts; check them with sha256sum\n"
-            ."manifest.sig                   HMAC-SHA256 of the manifest by PeopleOS (verifiable by Markedge)\n";
+            ."manifest.sig                   HMAC-SHA256 of the manifest by HumIQ (verifiable by Markedge)\n";
     }
 
     private function zip(string $work, string $passphrase, string $reference): string

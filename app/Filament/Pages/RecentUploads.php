@@ -12,6 +12,7 @@ use App\Domain\Employment\Imports\ImportCatalogue;
 use App\Domain\Employment\Imports\ImportGovernance;
 use App\Domain\Employment\Imports\ImportTypes;
 use App\Domain\Employment\Imports\RowImportTypes;
+use App\Domain\Employment\Imports\Workbooks\CheckProgress;
 use App\Domain\Employment\Imports\Workbooks\WorkbookCatalogue;
 use App\Domain\Employment\Imports\Workbooks\WorkbookImports;
 use App\Filament\Resources\AttendanceSheetImports\AttendanceSheetImportResource;
@@ -149,6 +150,50 @@ class RecentUploads extends Page implements HasTable
         }
     }
 
+    /** What each upload status is called on screen. */
+    public const STATUS_LABELS = [
+        'uploaded' => 'Uploaded', 'inspected' => 'Read', 'mapped' => 'Columns matched', 'validated' => 'Checked', 'approved' => 'Approved',
+        'importing' => 'Importing', 'imported' => 'Imported', 'failed' => 'Failed', 'discarded' => 'Discarded',
+    ];
+
+    /** An upload's status in words: a master upload being checked says so, not "uploaded". */
+    public static function statusLabel(EmployeeImport $import): string
+    {
+        if ($import->isWorkbook() && WorkbookImports::checking($import)) {
+            return match (CheckProgress::view($import)['state']) {
+                'waiting' => 'Waiting for worker',
+                'stopped' => 'Check stopped',
+                default => 'Checking',
+            };
+        }
+
+        return self::STATUS_LABELS[$import->status] ?? ucfirst((string) $import->status);
+    }
+
+    /** The line under the status: where a check or run stands right now, else the upload's message. */
+    public static function statusDetail(EmployeeImport $import): ?string
+    {
+        if ($import->isWorkbook() && WorkbookImports::checking($import)) {
+            return CheckProgress::line($import);
+        }
+        if ($import->isWorkbook() && $import->status === 'importing') {
+            $sheet = $import->options['progress']['sheet'] ?? null;
+
+            return $sheet ? "Running worksheet: {$sheet}" : 'Running';
+        }
+
+        return $import->error ? str($import->error)->limit(80)->toString() : null;
+    }
+
+    /** Whether an upload shown here is being checked or run, so the list refreshes itself. */
+    public function inProgress(): bool
+    {
+        return self::visibleUploads()->where('created_at', '>=', Carbon::now()->subDays(2))
+            ->where(fn (Builder $q) => $q->where('status', 'importing')
+                ->orWhere(fn (Builder $w) => $w->where('type', 'like', WorkbookCatalogue::TYPE_PREFIX.'%')->whereIn('status', ['uploaded', 'inspected'])))
+            ->exists();
+    }
+
     public function table(Table $table): Table
     {
         $run = fn (EmployeeImport $r) => in_array($r->status, ['imported', 'failed'], true);
@@ -156,24 +201,34 @@ class RecentUploads extends Page implements HasTable
         return $table
             ->query(fn (): Builder => self::visibleUploads())
             ->columns([
-                TextColumn::make('created_at')->label('Uploaded')->dateTime()->sortable(),
+                TextColumn::make('created_at')->label('Uploaded')->dateTime()->timezone(fn () => CheckProgress::zone())->sortable(),
                 // Data import: the process the file was uploaded for (Opening leave balance, New hire …), else the upload type.
                 TextColumn::make('type')->label('Upload')
                     ->formatStateUsing(fn (string $state, EmployeeImport $record) => ImportCatalogue::find($record->options['process'] ?? null)['label'] ?? ImportTypes::label($state))
                     ->description(fn (EmployeeImport $record) => ImportTypes::modes((string) $record->type)[ImportMode::of($record)->value][0] ?? null),
                 TextColumn::make('module')->label('Module')->state(fn (EmployeeImport $record) => ImportTypes::moduleLabel((string) $record->type))->toggleable(),
                 TextColumn::make('original_name')->label('File')->searchable()->wrap(),
+                // Next to the file, so where an upload stands is seen without scrolling; a check in progress says its stage.
+                TextColumn::make('status')->label('Status')->badge()
+                    ->formatStateUsing(fn (EmployeeImport $record) => self::statusLabel($record))
+                    ->icon(fn (EmployeeImport $record) => in_array(self::statusLabel($record), ['Checking', 'Importing'], true) ? 'heroicon-m-arrow-path' : null)
+                    ->color(fn (string $state, EmployeeImport $record) => match (true) {
+                        self::statusLabel($record) === 'Check stopped' => 'danger',
+                        self::statusLabel($record) === 'Waiting for worker' => 'warning',
+                        in_array(self::statusLabel($record), ['Checking', 'Importing'], true) => 'info',
+                        default => match ($state) {
+                            'imported' => 'success', 'approved', 'validated' => 'warning', 'failed', 'discarded' => 'danger', default => 'gray',
+                        },
+                    })
+                    ->description(fn (EmployeeImport $record) => self::statusDetail($record))->wrap(),
                 TextColumn::make('uploader.name')->label('Uploaded by')->searchable(),
-                TextColumn::make('run_started_at')->label('Run started')->dateTime()->placeholder('—')->toggleable(),
-                TextColumn::make('imported_at')->label('Run finished')->dateTime()->placeholder('—')->toggleable(),
+                TextColumn::make('run_started_at')->label('Run started')->dateTime()->timezone(fn () => CheckProgress::zone())->placeholder('—')->toggleable(),
+                TextColumn::make('imported_at')->label('Run finished')->dateTime()->timezone(fn () => CheckProgress::zone())->placeholder('—')->toggleable(),
                 TextColumn::make('row_count')->label('Rows')->numeric(),
                 TextColumn::make('processed')->label('Processed')->state(fn (EmployeeImport $r) => $run($r) ? $r->create_count + $r->update_count + $r->skip_count + $r->failure_count : null)->placeholder('—'),
                 TextColumn::make('succeeded')->label('Succeeded')->state(fn (EmployeeImport $r) => $run($r) ? $r->create_count + $r->update_count : null)->placeholder('—'),
                 TextColumn::make('failure_count')->label('Failed')->state(fn (EmployeeImport $r) => $run($r) ? $r->failure_count : null)->placeholder('—'),
                 TextColumn::make('error_count')->label('Errors')->toggleable(),
-                TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
-                    'imported' => 'success', 'approved', 'validated' => 'warning', 'failed', 'discarded' => 'danger', default => 'gray',
-                })->description(fn (EmployeeImport $record) => $record->error ? str($record->error)->limit(80)->toString() : null),
                 TextColumn::make('approver.name')->label('Approved by')->placeholder('—')
                     ->description(fn (EmployeeImport $record) => ImportGovernance::approvalLabel($record)),
                 TextColumn::make('workflow')->label('Workflow')->state(fn (EmployeeImport $record) => ImportGovernance::workflowStatus($record))->placeholder('—')->toggleable(),
@@ -189,9 +244,14 @@ class RecentUploads extends Page implements HasTable
                     ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null)
                         ? $query->whereIn('type', array_values(array_filter(array_keys(ImportTypes::labels()), fn (string $t) => ImportTypes::module($t) === $data['value'])))
                         : $query),
-                SelectFilter::make('status')->options(array_combine(EmployeeImport::STATUSES, array_map('ucfirst', EmployeeImport::STATUSES))),
+                SelectFilter::make('status')->options(array_intersect_key(self::STATUS_LABELS, array_flip(EmployeeImport::STATUSES))),
             ])
             ->defaultSort('created_at', 'desc')
+            // While a check or run is in progress the list follows it by itself; Refresh reads it again at once.
+            ->poll(fn () => $this->inProgress() ? '5s' : null)
+            ->headerActions([
+                Action::make('refresh')->label('Refresh')->icon('heroicon-m-arrow-path')->color('gray')->action(fn () => null),
+            ])
             ->recordActions([
                 Action::make('open')->label('Open')->icon('heroicon-m-arrow-top-right-on-square')->color('gray')
                     ->url(fn (EmployeeImport $record) => self::urlFor($record))->visible(fn (EmployeeImport $record) => self::urlFor($record) !== null),

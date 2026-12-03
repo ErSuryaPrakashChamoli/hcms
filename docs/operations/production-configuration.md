@@ -1,13 +1,13 @@
 # Production configuration
 
 Phase 14 (3 October 2026), extended in the production readiness closure. This is the checklist an
-operator works through before a PeopleOS environment serves real employees.
+operator works through before a HumIQ environment serves real employees.
 
-- **`php artisan peopleos:config:validate [--as-production] [--json]`** (closure) checks the
+- **`php artisan humiq:config:validate [--as-production] [--json]`** (closure) checks the
   configuration. Each finding has a key, a category (missing / insecure / invalid / incompatible /
   advisory) and a rule, **never a value**. The command exits non-zero on any error. In production the
   same validator makes `/health/ready` return 503 while an error remains.
-- **`php artisan peopleos:readiness`** combines the validator with runtime health, audit chains, the
+- **`php artisan humiq:readiness`** combines the validator with runtime health, audit chains, the
   statutory gate and operator evidence. The **Platform readiness** page shows the same report.
 - **In production `APP_DEBUG=true` is ignored at boot** (forced off and logged critical); the validator
   still reports it so it gets fixed.
@@ -56,16 +56,16 @@ operator works through before a PeopleOS environment serves real employees.
 
 | Setting | Default | Notes |
 |---|---|---|
-| `PEOPLEOS_SEED_EMPLOYMENT_REQUIREMENTS` | `true` | OD-4: a new organisation starts with Location, Department, Designation and Employment type required on Warn. Existing organisations are never given a policy. |
-| `PEOPLEOS_PREFLIGHT_QUEUE_THRESHOLD` | `30000` | Employed people above which the pre-flight runs on the queue instead of in the page request (about 0.6 s per 1,000 people on MySQL 8.4). |
-| `PEOPLEOS_PREFLIGHT_QUEUE` | `default` | The queue `RunEmploymentRequirementsPreflight` goes to: a worker must listen on it. |
-| `PEOPLEOS_PREFLIGHT_EVIDENCE_HOURS` | `24` | How long a completed queued pre-flight counts as evidence for "Switch to Block" (never past the 30-day validity of the pre-flight record). |
+| `HUMIQ_SEED_EMPLOYMENT_REQUIREMENTS` | `true` | OD-4: a new organisation starts with Location, Department, Designation and Employment type required on Warn. Existing organisations are never given a policy. |
+| `HUMIQ_PREFLIGHT_QUEUE_THRESHOLD` | `30000` | Employed people above which the pre-flight runs on the queue instead of in the page request (about 0.6 s per 1,000 people on MySQL 8.4). |
+| `HUMIQ_PREFLIGHT_QUEUE` | `default` | The queue `RunEmploymentRequirementsPreflight` goes to: a worker must listen on it. |
+| `HUMIQ_PREFLIGHT_EVIDENCE_HOURS` | `24` | How long a completed queued pre-flight counts as evidence for "Switch to Block" (never past the 30-day validity of the pre-flight record). |
 
 ## 3a. Proxies and HTTPS (closure)
 
 | Setting | Required value | Checked |
 |---|---|---|
-| `PEOPLEOS_TRUSTED_PROXIES` | The load balancer / TLS terminator addresses or CIDRs (comma-separated), or `*` only when nothing but the proxy can reach the app. `X-Forwarded-*` headers are trusted only from these | advisory when empty |
+| `HUMIQ_TRUSTED_PROXIES` | The load balancer / TLS terminator addresses or CIDRs (comma-separated), or `*` only when nothing but the proxy can reach the app. `X-Forwarded-*` headers are trusted only from these | advisory when empty |
 | HSTS | At the proxy | — |
 
 Without trusted proxies, a TLS-terminating load balancer makes the app see plain http. Secure cookies,
@@ -88,12 +88,12 @@ server or extension exists on the build workstation.
 
 | Setting | Required value | Checked |
 |---|---|---|
-| `PEOPLEOS_DOCUMENTS_DISK` | a private disk. `local` is acceptable on one node with backed-up storage; multi-node deployments need shared object storage (S3-compatible) | yes (probe write / read / delete) |
+| `HUMIQ_DOCUMENTS_DISK` | a private disk. `local` is acceptable on one node with backed-up storage; multi-node deployments need shared object storage (S3-compatible) | yes (probe write / read / delete) |
 | `filesystems.disks.local.serve` | `false` (Phase 14: files are served only through authorised, audited routes) | yes (FAIL) |
 | S3 (closure) | The `league/flysystem-aws-s3-v3` adapter **is installed**; the `s3` disk is private and throws on failure. Configure `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET` (`AWS_ENDPOINT` / `AWS_USE_PATH_STYLE_ENDPOINT` for S3-compatible stores) for a bucket with Block Public Access, default encryption and versioning | yes (missing credentials, adapter) |
-| Storage roles (closure) | `PEOPLEOS_DOCUMENTS_DISK`, `PEOPLEOS_STAGING_DISK` (form uploads), `PEOPLEOS_COMPLIANCE_DISK` (statutory evidence and returns), `PEOPLEOS_WAREHOUSE_DISK`, `FILESYSTEM_DISK` (Livewire temporary uploads). On more than one node, set all to `s3` and `PEOPLEOS_SHARED_STORAGE_REQUIRED=true` | yes (every role) |
+| Storage roles (closure) | `HUMIQ_DOCUMENTS_DISK`, `HUMIQ_STAGING_DISK` (form uploads), `HUMIQ_COMPLIANCE_DISK` (statutory evidence and returns), `HUMIQ_WAREHOUSE_DISK`, `FILESYSTEM_DISK` (Livewire temporary uploads). On more than one node, set all to `s3` and `HUMIQ_SHARED_STORAGE_REQUIRED=true` | yes (every role) |
 | Moving existing files | Changing a role's disk does not move files already stored; copy them first (paths are unchanged, under `tenants/{id}/…`) | — |
-| `PEOPLEOS_WAREHOUSE_DISK` | private; the feed carries non-sensitive fields unless a tenant enables `warehouse.include_sensitive` | — |
+| `HUMIQ_WAREHOUSE_DISK` | private; the feed carries non-sensitive fields unless a tenant enables `warehouse.include_sensitive` | — |
 
 ## 5. Mail and notifications
 
@@ -109,16 +109,16 @@ server or extension exists on the build workstation.
 |---|---|---|
 | HTTPS | enforced at the proxy; HSTS | — |
 | Trusted proxies | configured for the load balancer | — |
-| `PEOPLEOS_HEALTH_TOKEN` | set (≥ 24 random characters). Without it `/health/ready` shows statuses only. Monitoring sends it as `X-Health-Token` | yes |
-| Outbound SSRF guard (closure) | `PEOPLEOS_OUTBOUND_ALLOW_HTTP=false`; `PEOPLEOS_OUTBOUND_ALLOWED_PORTS` (default 443,80,8443,8080); `PEOPLEOS_OUTBOUND_ALLOWED_HOSTS` empty unless an on-premises receiver is approved | yes |
+| `HUMIQ_HEALTH_TOKEN` | set (≥ 24 random characters). Without it `/health/ready` shows statuses only. Monitoring sends it as `X-Health-Token` | yes |
+| Outbound SSRF guard (closure) | `HUMIQ_OUTBOUND_ALLOW_HTTP=false`; `HUMIQ_OUTBOUND_ALLOWED_PORTS` (default 443,80,8443,8080); `HUMIQ_OUTBOUND_ALLOWED_HOSTS` empty unless an on-premises receiver is approved | yes |
 | BGV callback (closure) | Each provider gets an Integration Hub system of kind `bgv` bound to its own API key; the provider signs every callback | — |
-| `PEOPLEOS_ENFORCE_VERIFIED_RULES` | leave unset or `true`. Production enforces verified statutory rules whatever this says | — |
+| `HUMIQ_ENFORCE_VERIFIED_RULES` | leave unset or `true`. Production enforces verified statutory rules whatever this says | — |
 | Tenant security policy | MFA, IP allow-list and idle timeout per tenant (Security policy page) | — |
 | API keys | issued per integration with the minimum scopes; expiry dates set | — |
 | Secrets | `APP_KEY`, DB / Redis / mail / AWS credentials, `ANTHROPIC_API_KEY` and integration secrets live in the secret store; **never committed** | the repository holds only `.env.example` |
-| `PEOPLEOS_HSTS_MAX_AGE` (SaaS.11) | at least 31536000 (one year) | yes (error below a year) |
-| `PEOPLEOS_ROBOTS_TAG` (SaaS.11) | leave the default `noindex, nofollow`: every response carries it, and `robots.txt` disallows everything. PeopleOS is a private platform, and invitation and signup links carry their token in the path | warning when empty |
-| `PEOPLEOS_SEED_PASSWORD` (SaaS.11) | **unset**. It exists only for local demo seeding | yes (error when set) |
+| `HUMIQ_HSTS_MAX_AGE` (SaaS.11) | at least 31536000 (one year) | yes (error below a year) |
+| `HUMIQ_ROBOTS_TAG` (SaaS.11) | leave the default `noindex, nofollow`: every response carries it, and `robots.txt` disallows everything. HumIQ is a private platform, and invitation and signup links carry their token in the path | warning when empty |
+| `HUMIQ_SEED_PASSWORD` (SaaS.11) | **unset**. It exists only for local demo seeding | yes (error when set) |
 | Platform operators' MFA (SaaS.11) | every operator who can sign in has an authenticator enrolled **before** production. An operator without one is asked to enrol at the next sign-in, so a leaked password alone would let someone else enrol theirs | readiness (FAIL in production) |
 | No demo or test accounts (SaaS.13) | no account that can sign in uses a reserved, undeliverable domain (`.local`, `.test`, `example.*`); every seeded, showcase and factory account does | readiness (FAIL in production) |
 
@@ -131,11 +131,11 @@ checked by the people who review the deployment.
 
 | Switch | Authorisation reference | Rule in production |
 |---|---|---|
-| `PEOPLEOS_PUBLIC_SIGNUP_ENABLED` | `PEOPLEOS_PUBLIC_SIGNUP_AUTHORISATION` | error when on without a reference (D10-1) |
-| `PEOPLEOS_TENANT_DELETION_ENABLED` | `PEOPLEOS_TENANT_DELETION_AUTHORISATION` | error when on without a reference (D-8, F11) |
-| `PEOPLEOS_RAZORPAY_ENABLED` | none: live payments are not released | error when on |
-| `PEOPLEOS_RAZORPAY_KEY_ID` | none | error for a live key (`rzp_live_…`) |
-| `PEOPLEOS_TENANT_DELETION_ENABLED` also needs `PEOPLEOS_DELETION_REGISTER_DISK` (SaaS.12) | a configured filesystem disk, private, versioned and backed up separately from the database | error when deletion is on without it, or when the disk does not exist |
+| `HUMIQ_PUBLIC_SIGNUP_ENABLED` | `HUMIQ_PUBLIC_SIGNUP_AUTHORISATION` | error when on without a reference (D10-1) |
+| `HUMIQ_TENANT_DELETION_ENABLED` | `HUMIQ_TENANT_DELETION_AUTHORISATION` | error when on without a reference (D-8, F11) |
+| `HUMIQ_RAZORPAY_ENABLED` | none: live payments are not released | error when on |
+| `HUMIQ_RAZORPAY_KEY_ID` | none | error for a live key (`rzp_live_…`) |
+| `HUMIQ_TENANT_DELETION_ENABLED` also needs `HUMIQ_DELETION_REGISTER_DISK` (SaaS.12) | a configured filesystem disk, private, versioned and backed up separately from the database | error when deletion is on without it, or when the disk does not exist |
 
 ### 6b. Files (SaaS.12)
 
@@ -148,10 +148,10 @@ checked by the people who review the deployment.
 
 | Setting | Required value | Checked |
 |---|---|---|
-| `PEOPLEOS_AI_PROVIDER` | `none` (deterministic answers only) unless the organisation approved an external provider | yes (WARN when external is on and a tenant's data policy is `restricted`) |
+| `HUMIQ_AI_PROVIDER` | `none` (deterministic answers only) unless the organisation approved an external provider | yes (WARN when external is on and a tenant's data policy is `restricted`) |
 | `ANTHROPIC_API_KEY` | only when the provider is `anthropic` | — |
 | Tenant `ai.external_data_policy` | `allowed` (default) or `none`; `restricted` only with a documented decision | per tenant |
-| `PEOPLEOS_AI_RATE_LIMIT` | 20 per user per minute (default) | — |
+| `HUMIQ_AI_RATE_LIMIT` | 20 per user per minute (default) | — |
 
 ## 8. Observability
 
@@ -159,10 +159,10 @@ checked by the people who review the deployment.
 |---|---|
 | `/health/live` | wire as the liveness probe (no dependencies) |
 | `/health/ready` | wire as the readiness probe; alert on `down` (503) and on `degraded` lasting more than 10 minutes |
-| `PEOPLEOS_SLOW_QUERY_MS` | 1000 (default); review `Slow query` log lines weekly |
+| `HUMIQ_SLOW_QUERY_MS` | 1000 (default); review `Slow query` log lines weekly |
 | Failed jobs | alert on any `Queue job failed` line or a non-zero `failed_jobs` count |
 | Dead letters | alert on `integrations` warnings (inbound or webhook dead letters) |
-| Audit chain | run `php artisan peopleos:audit:verify` daily and alert on a broken chain |
+| Audit chain | run `php artisan humiq:audit:verify` daily and alert on a broken chain |
 
 ## 9. Deploy sequence
 
@@ -177,7 +177,7 @@ local and newer pages are missing.
 2. Back up the database (see the backup runbook). **Do not proceed without a fresh backup.**
 3. `composer install --no-dev --optimize-autoloader`, then `npm ci --include=dev --ignore-scripts && npm run build`
    - The build writes `public/build`: the Filament theme (`resources/css/filament/admin/theme.css`, every `.pos-*`
-     component, the attendance and leave calendars) and `resources/js/peopleos.js`. It needs Node 20.19+ or 22.12+.
+     component, the attendance and leave calendars) and `resources/js/humiq.js`. It needs Node 20.19+ or 22.12+.
 4. `php artisan migrate --force --isolated` (migrations are additive. Each Phase 14 `down()` was replayed twice on a disposable database; see the Phase 14 report).
    - `--isolated` takes a cache lock, so a second server running the same step waits and does nothing (SaaS.12, tested).
    - It needs the cache store to exist: on a **first install** with the database cache store, run without `--isolated`, from one server only.
@@ -185,24 +185,24 @@ local and newer pages are missing.
      leaves a half-applied migration, and the re-run fails with "table already exists" (SaaS.12, tested). Recover by
      restoring the step 2 backup (or by a reviewed manual repair), never by editing the `migrations` table blindly.
 5. `php artisan db:seed --force` (the production baseline, `ProductionSeeder`; idempotent, run it on every deploy)
-   - Runs `peopleos:sync-permissions`:
+   - Runs `humiq:sync-permissions`:
      - adds new permission keys to the catalogue;
      - gives each tenant's system roles only the permissions this release introduced to their templates, recorded as
        `ROLE_CHANGED` with no actor;
      - a permission a tenant removed from a system role stays removed (SaaS.12); custom roles, role assignments and
        passwords are never touched.
-   - Runs `peopleos:compliance:sync`: statutory rule packs, regulatory notices and export layouts (insert-only; never VERIFIED).
-   - Creates the first platform operator once, when `PEOPLEOS_BOOTSTRAP_OPERATOR_EMAIL` is set (§9a).
-   - Provisions the first tenant once, when `PEOPLEOS_BOOTSTRAP_TENANT_NAME` is set (§9a).
+   - Runs `humiq:compliance:sync`: statutory rule packs, regulatory notices and export layouts (insert-only; never VERIFIED).
+   - Creates the first platform operator once, when `HUMIQ_BOOTSTRAP_OPERATOR_EMAIL` is set (§9a).
+   - Provisions the first tenant once, when `HUMIQ_BOOTSTRAP_TENANT_NAME` is set (§9a).
    - In production it seeds nothing else: no demo data, no password. The showcase seeders still refuse production.
      A demo organisation is a separate, deliberate step (§9b, `./deploy.sh --demo`).
-   - `php artisan peopleos:sync-permissions` alone remains a valid step 5 on an upgrade.
+   - `php artisan humiq:sync-permissions` alone remains a valid step 5 on an upgrade.
 6. `php artisan optimize:clear --except=cache && php artisan optimize`
    - Rebuilds the config, route, event and view caches plus Filament's component cache (`filament:optimize`) and the
      icon cache. A stale Filament component cache hides every page and resource added since it was built.
    - `--except=cache` keeps the application cache (scheduler locks, heartbeat).
 7. `php artisan queue:restart`
-8. `php artisan peopleos:readiness`: no FAIL lines.
+8. `php artisan humiq:readiness`: no FAIL lines.
 9. `php artisan up`.
 
 ### 9a. Production baseline seed (`ProductionSeeder`)
@@ -213,10 +213,10 @@ Every part is idempotent: a second run changes nothing and sends nothing.
 
 | Seeder | What it creates | Configured by |
 |---|---|---|
-| `PermissionCatalogueSeeder` | Permission catalogue; system roles of every tenant topped up (`peopleos:sync-permissions`) | `config/peopleos.php` |
-| `StatutoryPackSeeder` | Statutory rule versions, notices, export layouts (`peopleos:compliance:sync`) | `database/data/compliance` |
-| `PlatformOperatorSeeder` | The first platform operator. It is created once, never changed, and **no password** is set or shown. The operator is e-mailed a password-reset link (or uses "Forgot password") and enrols MFA at the first sign-in | `PEOPLEOS_BOOTSTRAP_OPERATOR_EMAIL`, `PEOPLEOS_BOOTSTRAP_OPERATOR_NAME` |
-| `FirstTenantSeeder` | The first tenant, provisioned once like the Tenants page does it: system roles, defaults, and an invited Tenant Super Admin. No plan or price is assigned | `PEOPLEOS_BOOTSTRAP_TENANT_NAME`, `_SLUG`, `_COUNTRY`, `_TIMEZONE`, `_CURRENCY`, `_ADMIN_NAME`, `_ADMIN_EMAIL` |
+| `PermissionCatalogueSeeder` | Permission catalogue; system roles of every tenant topped up (`humiq:sync-permissions`) | `config/humiq.php` |
+| `StatutoryPackSeeder` | Statutory rule versions, notices, export layouts (`humiq:compliance:sync`) | `database/data/compliance` |
+| `PlatformOperatorSeeder` | The first platform operator. It is created once, never changed, and **no password** is set or shown. The operator is e-mailed a password-reset link (or uses "Forgot password") and enrols MFA at the first sign-in | `HUMIQ_BOOTSTRAP_OPERATOR_EMAIL`, `HUMIQ_BOOTSTRAP_OPERATOR_NAME` |
+| `FirstTenantSeeder` | The first tenant, provisioned once like the Tenants page does it: system roles, defaults, and an invited Tenant Super Admin. No plan or price is assigned | `HUMIQ_BOOTSTRAP_TENANT_NAME`, `_SLUG`, `_COUNTRY`, `_TIMEZONE`, `_CURRENCY`, `_ADMIN_NAME`, `_ADMIN_EMAIL` |
 
 Leave a bootstrap variable empty to skip that part. The seeder stops with an error, and changes nothing, when:
 - an address uses a reserved, undeliverable domain (`.local`, `.test`, `example.*`; production only);
@@ -240,7 +240,7 @@ The seeder prints these remaining steps at the end of its run.
 
 ### 9b. Demo organisation (`DemoOrganisationSeeder`)
 
-To show PeopleOS working on a server, a fictional tenant, **Demo Group** (address `demo`), is filled through the domain
+To show HumIQ working on a server, a fictional tenant, **Demo Group** (address `demo`), is filled through the domain
 services: organisation, two dozen people, attendance, leave, payroll, performance, learning, assets, help desk,
 knowledge, announcements, exits, expenses, recognition and notifications. It runs only when asked:
 
@@ -248,12 +248,20 @@ knowledge, announcements, exits, expenses, recognition and notifications. It run
 php artisan db:seed --class='Database\Seeders\Demo\DemoOrganisationSeeder' --force   # or ./deploy.sh --demo
 ```
 
-- Idempotent: safe on every deploy; records people changed in the demo stay as they are.
-- Every account is on `demo.local` and shares `PEOPLEOS_DEMO_PASSWORD` (12+ characters; unset, each run generates one
+- Idempotent: safe on every deploy; records people changed in the demo stay as they are until the nightly reset.
+- Every account is on `demo.local` and shares `HUMIQ_DEMO_PASSWORD` (12+ characters; unset, each run generates one
   and prints it). Each run sets every demo account to that password, so changing the value rotates them.
 - Production never mails a reserved, undeliverable domain (`SuppressUndeliverableMail`), so nothing bounces.
-- `peopleos:readiness` keeps the FAIL line "No demo or test sign-in accounts" while the demo can sign in, on purpose.
+- `humiq:readiness` keeps the FAIL line "No demo or test sign-in accounts" while the demo can sign in, on purpose.
 - It refuses a tenant at the address `demo` that it did not create (`metadata.demo_organisation`).
 - It creates no platform operator.
+- **Shared sign-ins (2026-12-02).** The demo's `demo.local` accounts cannot have their password, e-mail address or
+  authenticator changed, or be deleted (`HUMIQ_DEMO_LOCK_ACCOUNTS`, default on). They are never sent to set up an
+  authenticator or replace an expired password. Only the demo seeders and the reset change them
+  (`App\Domain\Platform\Support\DemoOrganisation`).
+- **Nightly reset (2026-12-02).** `humiq:demo:reset` empties the tenant and builds it again every night at 03:00 India
+  time (`HUMIQ_DEMO_NIGHTLY_RESET`, unset = production only; `HUMIQ_DEMO_RESET_AT`, `HUMIQ_DEMO_RESET_TIMEZONE`). It
+  uses the tenant-deletion inventory, keeps the tenant row and Markedge's records, and needs `HUMIQ_DEMO_PASSWORD`. It
+  refuses an unmarked, closed or held tenant, and it stops before deleting anything a kept record still references.
 
-Sign-ins and the full command list: [deploy-commands.md](deploy-commands.md).
+Sign-ins, the reset and the full command list: [deploy-commands.md](deploy-commands.md) §3.

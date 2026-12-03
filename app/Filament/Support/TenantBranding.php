@@ -12,8 +12,8 @@ use Throwable;
 
 /**
  * HROne setup parity CA-2 (Enterprise → logo, Company → theme): the organisation's own look in the workspace, read per
- * request once the tenant is known. Without settings (the default) the workspace looks exactly as before: the PeopleOS
- * mark, the PeopleOS iris colour, and the light / dark switcher for everyone.
+ * request once the tenant is known. Without settings (the default) the workspace looks exactly as before: the HumIQ
+ * mark, the HumIQ iris colour, and the light / dark switcher for everyone.
  */
 final class TenantBranding
 {
@@ -37,7 +37,7 @@ final class TenantBranding
     }
 
     /**
-     * The organisation's workspace colour (#rrggbb), or null for the PeopleOS colour. Signed out, the colour of the
+     * The organisation's workspace colour (#rrggbb), or null for the HumIQ colour. Signed out, the colour of the
      * organisation the browser remembers (branded sign-in), if any.
      */
     public static function themeColour(): ?string

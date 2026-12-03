@@ -21,7 +21,7 @@ use SensitiveParameter;
  * the invitee chooses a password (tenant policy) → user `active`, e-mail verified → normal sign-in
  * (MFA set-up follows if the tenant requires it).
  *
- * - Tokens: 64 random characters, only the SHA-256 is stored, valid for peopleos.identity.invitation_hours.
+ * - Tokens: 64 random characters, only the SHA-256 is stored, valid for humiq.identity.invitation_hours.
  * - One-time: acceptance locks the invitation row, then the user row; a second acceptance finds it used.
  * - Revocable: issuing a new invitation, an administrator revoking it, or changing the invitee's e-mail
  *   revokes the pending one.
@@ -60,7 +60,7 @@ final class UserInvitations
                 'user_id' => $user->getKey(),
                 'token_hash' => hash('sha256', $token),
                 'invited_by' => $by?->getKey(),
-                'expires_at' => now()->addHours(max(1, (int) config('peopleos.identity.invitation_hours', 72))),
+                'expires_at' => now()->addHours(max(1, (int) config('humiq.identity.invitation_hours', 72))),
             ]);
         }));
 

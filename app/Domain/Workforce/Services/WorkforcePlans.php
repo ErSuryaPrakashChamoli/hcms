@@ -6,6 +6,7 @@ use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Workflow\Models\Workflow;
 use App\Domain\Workflow\Services\WorkflowEngine;
@@ -113,7 +114,7 @@ final class WorkforcePlans
     {
         $this->authorise($actor, 'workforce.plan');
         if ((filled($data['planned_cost'] ?? null)) && ! $actor->hasPermission('workforce.costs')) {
-            throw new RuntimeException('Planned costs are recorded with workforce.costs.');
+            throw new RuntimeException(('Planned costs are recorded with '.PermissionName::phrase('workforce.costs').'.'));
         }
         $plan = $version->plan()->withoutGlobalScope(AccessScope::class)->firstOrFail();
         $this->assertRecordInScope($actor, $plan);
@@ -152,7 +153,7 @@ final class WorkforcePlans
 
             return ['submitted_by' => $actor->id, 'submitted_at' => now(), 'reviewed_by' => null, 'reviewed_at' => null];
         }, 'plan_submitted', function (WorkforcePlanVersion $submitted) use ($actor) {
-            $key = config('peopleos.workforce.plan_workflow_key');
+            $key = config('humiq.workforce.plan_workflow_key');
             $workflow = $key ? Workflow::query()->where('key', $key)->where('status', 'active')->first() : null;
             if ($workflow && $workflow->published()->exists()) {
                 $instance = $this->workflows->start($workflow, $submitted, ['workforce_plan' => ['version' => $submitted->version]], $actor);
@@ -300,7 +301,7 @@ final class WorkforcePlans
     {
         $rows = WorkforcePlanLine::query()->where('workforce_plan_version_id', $version->id)
             ->selectRaw('movement_type, cost_basis, sum(headcount) as headcount, sum(fte) as fte, sum(planned_cost) as cost')->groupBy('movement_type', 'cost_basis')->get();
-        $sign = fn (string $type) => (int) config("peopleos.workforce.movement_types.{$type}.sign", 0);
+        $sign = fn (string $type) => (int) config("humiq.workforce.movement_types.{$type}.sign", 0);
 
         return [
             'headcount' => (int) $rows->sum(fn ($r) => $sign($r->movement_type) * (int) $r->headcount),
@@ -390,7 +391,7 @@ final class WorkforcePlans
     private function authorise(User $actor, string $permission): void
     {
         if (! $actor->hasPermission($permission)) {
-            throw new RuntimeException("This needs {$permission}.");
+            throw new RuntimeException('This needs '.PermissionName::phrase($permission).'.');
         }
     }
 
@@ -402,6 +403,6 @@ final class WorkforcePlans
                 return;
             }
         }
-        throw new RuntimeException('This needs '.implode(' or ', $permissions).'.');
+        throw new RuntimeException('This needs '.PermissionName::anyOf($permissions).'.');
     }
 }

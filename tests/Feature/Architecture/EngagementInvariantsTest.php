@@ -188,8 +188,8 @@ it('18 · binds every queued job to its tenant and runs the schedules without ov
             ->and(engagementSource((new ReflectionClass($job))->getFileName()))->toContain('new BindTenantContext');
     }
     $console = file_get_contents(base_path('routes/console.php'));
-    expect($console)->toContain("Schedule::command('peopleos:engagement:process')->everyFifteenMinutes()->withoutOverlapping()->onOneServer()")
-        ->toContain("Schedule::command('peopleos:communication:process')->everyFiveMinutes()->withoutOverlapping()->onOneServer()")
+    expect($console)->toContain("Schedule::command('humiq:engagement:process')->everyFifteenMinutes()->withoutOverlapping()->onOneServer()")
+        ->toContain("Schedule::command('humiq:communication:process')->everyFiveMinutes()->withoutOverlapping()->onOneServer()")
         ->and(BindTenantContext::class)->toBeString();
 });
 
@@ -232,7 +232,7 @@ it('22 · keeps answers, comments and feedback text out of audit records and web
     $audit = AuditEvent::query()->with('fieldChanges')->get()->toJson();
     expect($audit)->not->toContain('SECRET-ANSWER-TEXT')->not->toContain('SECRET-FEEDBACK-TEXT')
         ->and(WebhookDelivery::query()->get()->toJson())->not->toContain('SECRET')
-        ->and(collect(config('peopleos.enterprise.webhook_events'))->filter(fn ($e) => preg_match('/^(survey|engagement|feedback|campaign|communication)\..*(response|answer|feedback|comment)|^feedback\./', $e))->all())->toBe([]);
+        ->and(collect(config('humiq.enterprise.webhook_events'))->filter(fn ($e) => preg_match('/^(survey|engagement|feedback|campaign|communication)\..*(response|answer|feedback|comment)|^feedback\./', $e))->all())->toBe([]);
 });
 
 it('23 · enforces manager scope: only the manager\'s own team group, only when the survey allows it', function () {

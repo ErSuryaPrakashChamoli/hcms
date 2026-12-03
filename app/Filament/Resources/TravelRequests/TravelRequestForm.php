@@ -67,16 +67,16 @@ final class TravelRequestForm
 
                             return $person === null ? [] : app(ExpensePolicies::class)->categoriesFor($person, $get('../../start_date') ?: today()->toDateString())
                                 ->filter(fn (ExpenseCategory $c) => ($c->travel_link ?: 'none') !== 'none' && $c->travel_form !== null)
-                                ->mapWithKeys(fn (ExpenseCategory $c) => [$c->id => $c->name.' · '.config('peopleos.expense.travel_forms.'.$c->travel_form, $c->travel_form)])->all();
+                                ->mapWithKeys(fn (ExpenseCategory $c) => [$c->id => $c->name.' · '.config('humiq.expense.travel_forms.'.$c->travel_form, $c->travel_form)])->all();
                         }),
-                    Select::make('mode')->options(fn () => (array) config('peopleos.expense.travel_modes'))->native(false)
+                    Select::make('mode')->options(fn () => (array) config('humiq.expense.travel_modes'))->native(false)
                         ->visible(fn (Get $get) => $category($get('expense_category_id'))?->travel_form === 'travel')
                         ->required(fn (Get $get) => $category($get('expense_category_id'))?->travel_form === 'travel'),
                     TextInput::make('from_city')->label('From')->maxLength(120)
                         ->visible(fn (Get $get) => $category($get('expense_category_id'))?->travel_form === 'travel')
                         ->required(fn (Get $get) => $category($get('expense_category_id'))?->travel_form === 'travel'),
                     TextInput::make('to_city')->label(fn (Get $get) => $category($get('expense_category_id'))?->travel_form === 'accommodation' ? 'City of the stay' : 'To')->maxLength(120)->required(),
-                    Select::make('to_state')->label('State')->options(fn () => (array) config('peopleos.compliance.states'))->searchable()->native(false),
+                    Select::make('to_state')->label('State')->options(fn () => (array) config('humiq.compliance.states'))->searchable()->native(false),
                     DatePicker::make('starts_on')->label(fn (Get $get) => $category($get('expense_category_id'))?->travel_form === 'accommodation' ? 'Check-in' : 'Travel date')->native(false)->required(),
                     DatePicker::make('ends_on')->label(fn (Get $get) => $category($get('expense_category_id'))?->travel_form === 'accommodation' ? 'Check-out' : 'Return (optional)')->native(false)
                         ->required(fn (Get $get) => $category($get('expense_category_id'))?->travel_form === 'accommodation'),
@@ -96,8 +96,8 @@ final class TravelRequestForm
                     ->default(fn (Get $get) => self::lastPassport($employee($get)))
                     ->visible(fn (Get $get) => $shown('passport_number')() && $international($get))->required(fn (Get $get) => $needed('passport_number')() && $international($get)),
                 ...self::customFields($shown, $needed),
-                FileUpload::make('attachments')->label($label('attachment', 'Attachment'))->multiple()->disk(config('peopleos.documents.disk', 'local'))->directory(fn () => TravelRequests::directory())
-                    ->visibility('private')->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('peopleos.documents.max_kb', 10240))
+                FileUpload::make('attachments')->label($label('attachment', 'Attachment'))->multiple()->disk(config('humiq.documents.disk', 'local'))->directory(fn () => TravelRequests::directory())
+                    ->visibility('private')->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('humiq.documents.max_kb', 10240))
                     ->visible($shown('attachment'))->required($needed('attachment'))->columnSpanFull(),
             ]),
             TextInput::make('advance_amount')->label('Advance needed for the trip (in the trip currency)')->numeric()->minValue(0)

@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  * Phase 10 positions API (`/api/v1/positions/*`, scope positions.read). Positions are addressed by
  * code; occupants appear by employee code only (no names, pay or personal data); everything is read
  * as of ?on=YYYY-MM-DD (default today) from effective-dated records. Codes from another tenant
- * resolve to 404. Read-only: positions change only through the domain actions in PeopleOS.
+ * resolve to 404. Read-only: positions change only through the domain actions in HumIQ.
  */
 class PositionController extends Controller
 {

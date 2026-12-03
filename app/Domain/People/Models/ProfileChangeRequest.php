@@ -65,13 +65,13 @@ class ProfileChangeRequest extends Model
     /** The values never reach the audit trail; the employee's reason is masked there. @return list<string> */
     public function auditExcludedAttributes(): array
     {
-        return [...(array) config('peopleos.audit.ignored_attributes', []), 'payload', 'fields', 'open_key', 'operation_id', 'approver_permissions'];
+        return [...(array) config('humiq.audit.ignored_attributes', []), 'payload', 'fields', 'open_key', 'operation_id', 'approver_permissions'];
     }
 
     /** @return list<string> */
     public function auditSensitiveAttributes(): array
     {
-        return [...(array) config('peopleos.audit.sensitive_attributes', []), 'comment', 'decision_note'];
+        return [...(array) config('humiq.audit.sensitive_attributes', []), 'comment', 'decision_note'];
     }
 
     /** "PCR-000012": the reference the executed changes carry (audit approval reference, ChangeOrigin). */

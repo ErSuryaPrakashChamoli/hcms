@@ -77,7 +77,7 @@ final class InsuranceRecords
             'family_member_id' => ['nullable', 'integer'],
             'member_id' => ['nullable', 'string', 'min:2', 'max:64', 'regex:/^[A-Za-z0-9][A-Za-z0-9 \-\/._]*$/'],
             'date_of_birth' => ['nullable', 'date', 'before_or_equal:today'],
-            'gender' => ['nullable', 'in:'.implode(',', array_keys((array) config('peopleos.people.genders', [])))],
+            'gender' => ['nullable', 'in:'.implode(',', array_keys((array) config('humiq.people.genders', [])))],
             'is_parents_cover' => ['nullable', 'boolean'],
         ];
     }
@@ -200,7 +200,7 @@ final class InsuranceRecords
 
     public static function disk(): string
     {
-        return (string) config('peopleos.documents.disk', 'local');
+        return (string) config('humiq.documents.disk', 'local');
     }
 
     // -- MS-3 self-service ("Health insurance" on My profile) -------------------------------------------------------

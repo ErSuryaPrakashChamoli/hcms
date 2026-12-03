@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 
 class TickLearning extends Command
 {
-    protected $signature = 'peopleos:learning:tick {--tenant=}';
+    protected $signature = 'humiq:learning:tick {--tenant=}';
 
     protected $description = 'Apply rule-based learning assignments, mark overdue enrolments, send due-soon reminders and expire certificates';
 

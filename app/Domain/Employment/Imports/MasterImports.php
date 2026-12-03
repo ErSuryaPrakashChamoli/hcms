@@ -496,9 +496,14 @@ abstract class MasterImports extends RowImports
         $references = app(ImportReferences::class);
         $company = $class === Company::class ? null : ($context['row_company'] ?? null);
         if ($id !== null) {
-            // The code matched exactly as it always did; a row that names a company may only use what applies to it.
+            // The code matched exactly as it always did; a row that names a company may only use what applies to it. The code
+            // of another company's record does not hide this company's own record of that name (or the review's choice).
             if ($company !== null && ! $references->appliesTo($class, $id, $company)) {
-                $errors[] = "{$what} '{$code}' is not available to {$references->companyName($company)}. Extend where it applies, or use one that applies to that company.";
+                $resolution = $column === 'code' ? $references->resolve($class, $code, $company, $context['row_ref']['sheet'] ?? null, $context['row_ref']['row'] ?? null, $what) : null;
+                if ($resolution !== null && $resolution->ok() && (int) $resolution->id > 0) {
+                    return (int) $resolution->id;
+                }
+                $errors[] = $resolution?->error() ?? "{$what} '{$code}' is not available to {$references->companyName($company)}. Extend where it applies, or use one that applies to that company.";
 
                 return null;
             }

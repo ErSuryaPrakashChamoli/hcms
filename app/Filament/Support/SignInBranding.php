@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Branded sign-in (HROne-style): the look of the sign-in page (and the other signed-out pages) for the organisation this
- * browser remembers (RememberedWorkspace): its name, logo, workspace colour and sign-in picture. Null — the PeopleOS
+ * browser remembers (RememberedWorkspace): its name, logo, workspace colour and sign-in picture. Null — the HumIQ
  * page — when someone is signed in, the browser remembers no open organisation, or the organisation turned it off
  * (Setup → Core HR → Sign-in page).
  *
@@ -23,7 +23,7 @@ final class SignInBranding
     /** The images of the sign-in page and the setting (a Setup file) each comes from. */
     public const ASSETS = ['logo' => 'branding.logo_path', 'picture' => 'branding.sign_in_picture_path'];
 
-    private const MEMO = 'peopleos.sign_in_branding';
+    private const MEMO = 'humiq.sign_in_branding';
 
     /** @return array{name: string, logo: ?string, picture: ?string, colour: ?string}|null Worked out once per request. */
     public static function current(): ?array

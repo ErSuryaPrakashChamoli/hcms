@@ -29,7 +29,7 @@ class SuccessionPlan extends Model
     {
         static::creating(fn (self $p) => $p->active_key = 'plan:'.$p->critical_position_id);
         static::saving(function (self $p) {
-            if ($p->vacancy_risk !== null && ! array_key_exists($p->vacancy_risk, config('peopleos.talent.vacancy_risk_levels'))) {
+            if ($p->vacancy_risk !== null && ! array_key_exists($p->vacancy_risk, config('humiq.talent.vacancy_risk_levels'))) {
                 throw new \RuntimeException("Unknown vacancy risk '{$p->vacancy_risk}'.");
             }
         });

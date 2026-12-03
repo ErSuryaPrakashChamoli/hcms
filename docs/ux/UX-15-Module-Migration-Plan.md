@@ -1,9 +1,9 @@
 # UX.15 Module Migration Plan
 
 **Status:** written before implementation (UX.15 closure, step C.2), 4 October 2026. **Baseline:** `fcd9932` on `feature/oct_1_phase_1`.
-**Companion documents:** [PeopleOS-UX-15-Experience-Elevation-Report.md](PeopleOS-UX-15-Experience-Elevation-Report.md) (P1-01 … P1-05), [UX-15-Research-and-Audit.md](UX-15-Research-and-Audit.md).
+**Companion documents:** [HumIQ-UX-15-Experience-Elevation-Report.md](HumIQ-UX-15-Experience-Elevation-Report.md) (P1-01 … P1-05), [UX-15-Research-and-Audit.md](UX-15-Research-and-Audit.md).
 
-UX.15 left about 150 module pages that still read as standard Filament. This plan explains how they move into the PeopleOS experience by **composition**: shared page classes, one context read model and central component defaults. It does not redesign each page by hand. It also records the closure plan for the other four P1 items.
+UX.15 left about 150 module pages that still read as standard Filament. This plan explains how they move into the HumIQ experience by **composition**: shared page classes, one context read model and central component defaults. It does not redesign each page by hand. It also records the closure plan for the other four P1 items.
 
 ---
 
@@ -61,7 +61,7 @@ Families are assigned by rule (`closure/inventory.php` → `inventory-table.md`)
 
 ---
 
-## 3. The PeopleOS module experience layer
+## 3. The HumIQ module experience layer
 
 ### 3.1 Reused, not duplicated
 
@@ -76,24 +76,24 @@ These UX.15 components are reused as they are:
 
 | Piece | Where | What it does |
 |---|---|---|
-| PeopleOS base pages | `app/Filament/Support/Pages/People{List,Manage}Records`, `People{Create,Edit,View}Record` | Every resource page extends one of these. They provide the context header, lens, breadcrumbs, empty states, form review and detail context. A page that overrides a method keeps its own behaviour |
+| HumIQ base pages | `app/Filament/Support/Pages/People{List,Manage}Records`, `People{Create,Edit,View}Record` | Every resource page extends one of these. They provide the context header, lens, breadcrumbs, empty states, form review and detail context. A page that overrides a method keeps its own behaviour |
 | `ModuleContext` read model | `app/Domain/Experience/Services/ModuleContext.php` | Counts what the viewer can see from the **page's own table query**, so resource scopes and `modifyQueryUsing` constraints apply. It returns visible total, status breakdown with business phrases, effective-dated split (in effect / starting later / ended), changed this week, people involved and the viewer's pending decisions where the model is an Approval Center source. Counts only, never record data |
 | Context strip | Render hook `RESOURCE_PAGES_LIST_RECORDS_TABLE_BEFORE` → `filament/shell/module-context.blade.php` | "What matters" chips (status lens) and facts above the table |
 | Status lens | Base list page, `table()` → `modifyQueryUsing` | Narrowing only: it adds a `where` to the existing query scopes (Filament accumulates them), so it can never widen what a viewer sees |
-| Central component defaults | `PeopleOsUi::register()` in the panel provider | Table defaults (empty state wording from the model label, search placeholder, page sizes 10 / 25 / 50 / 100 without "all", 25 by default); employee name columns render as person chips (hover peek); modal create, edit and view open as side drawers (slide-overs) |
+| Central component defaults | `HumIqUi::register()` in the panel provider | Table defaults (empty state wording from the model label, search placeholder, page sizes 10 / 25 / 50 / 100 without "all", 25 by default); employee name columns render as person chips (hover peek); modal create, edit and view open as side drawers (slide-overs) |
 | Form review | `filament/shell/form-review.blade.php` (Alpine, client-side) | "Your changes": live Before → After of the fields the person has changed in this form, then the save button. It reads only what is already in the form, so it never shows anything new |
-| Theme | `theme.css` part D | Context header, strip, search-first toolbar, quieter row actions, PeopleOS chips for badges, drawers, form sections, stacked table rows on phones |
+| Theme | `theme.css` part D | Context header, strip, search-first toolbar, quieter row actions, HumIQ chips for badges, drawers, form sections, stacked table rows on phones |
 
 ### 3.3 Interaction model per family
 
-| Family | Traditional pattern removed | PeopleOS pattern |
+| Family | Traditional pattern removed | HumIQ pattern |
 |---|---|---|
 | Lists (A, B, E, G, I, J) | Title → Create → filter row → table | Context sentence ("214 leave requests you can see · 4 waiting for a decision · 3 changed this week") → lens chips → search first → results with person chips → contextual row actions; meaningful empty and filtered states |
 | E Request and approval | Approve and Reject buttons on every row of a module table | The same, plus "4 wait for your decision → Approval Center", where decisions come with their context |
 | F Configuration | Configuration table | Context of what is in effect now, what starts later and what has ended; last change; edits in a drawer; history through the audit trail where the viewer may read it |
 | D Forms | 30 fields → Save | Context (what this is and what changes affect) → grouped sections (existing) → effective date (existing where the model is effective-dated) → "Your changes" review → confirm ("Save changes" / "Create department") |
 | C, G Detail | Header → many buttons → infolist → tabs | Breadcrumb "Area › Record" (no "View"); context sentence (status, in effect from, last changed); existing tabs. The Employee 360 is not imposed on other entities |
-| Modal forms (manage pages) | Centred modal | Side drawer (slide-over), consistent with PeopleOS drawers |
+| Modal forms (manage pages) | Centred modal | Side drawer (slide-over), consistent with HumIQ drawers |
 | Phone | Sideways-scrolling table | Stacked rows with the first column as the title and actions within reach |
 
 ### 3.4 Security rules for the layer
@@ -174,8 +174,8 @@ The plan above was written before implementation. Validation added these pieces 
 | Record pages lead with up to three decisive actions; later and destructive actions move into "More" | The ticket detail showed 8 coloured buttons; the workspaces use Message · Request · Action · More | `ArrangesRecordActions` on `PeopleViewRecord` and `PeopleEditRecord`. Presentation only: actions are cached and mounted by name before it runs |
 | Tabs use the 360 section-nav underline; section headings use the panel label | Record pages still read as Filament cards with a floating pill bar | Theme part D |
 | Row actions pinned to the right edge of wide tables | Person chips pushed leave requests and leave types past 1440 px; wide tables (employees, courses) already hid their actions | Theme part D (desktop only; phones use stacked rows) |
-| Accessible date-picker trigger | Filament nests the labelled input inside a `<button>` (axe nested-interactive) | `app/Filament/Support/Forms`, bound in the container by `PeopleOsUi` |
-| WCAG AA for Filament chrome inside the layer | Closure axe audit: placeholders, dark filled buttons, select clear target, Livewire progress-bar role | Theme part D, `peopleos.js` |
+| Accessible date-picker trigger | Filament nests the labelled input inside a `<button>` (axe nested-interactive) | `app/Filament/Support/Forms`, bound in the container by `HumIqUi` |
+| WCAG AA for Filament chrome inside the layer | Closure axe audit: placeholders, dark filled buttons, select clear target, Livewire progress-bar role | Theme part D, `humiq.js` |
 | The "quiet" row-action opacity was removed | It dropped link labels below 4.5:1 | Theme part D |
 
 ## Appendix — page inventory

@@ -43,7 +43,7 @@ it('seeds only the production baseline in production, never demo accounts', func
 });
 
 it('gives seeded accounts the configured password, never a fixed one', function () {
-    config(['peopleos.seed.password' => 'Configured-Seed-Pass-77']);
+    config(['humiq.seed.password' => 'Configured-Seed-Pass-77']);
     $this->seed();
 
     $platform = User::query()->where('email', 'platform@markedge.local')->sole();
@@ -55,7 +55,7 @@ it('gives seeded accounts the configured password, never a fixed one', function 
 });
 
 it('generates a fresh password when none is configured', function () {
-    config(['peopleos.seed.password' => null]);
+    config(['humiq.seed.password' => null]);
     $this->seed();
 
     expect(Hash::check('password', User::query()->where('email', 'platform@markedge.local')->sole()->password))->toBeFalse();
@@ -64,7 +64,7 @@ it('generates a fresh password when none is configured', function () {
 it('refuses every showcase seeder in production, even on a database named like a showcase (SaaS.12)', function () {
     $connection = config('database.default');
     $name = config("database.connections.{$connection}.database");
-    config(["database.connections.{$connection}.database" => 'peopleos_showcase']);
+    config(["database.connections.{$connection}.database" => 'humiq_showcase']);
     $this->app['env'] = 'production';
     try {
         foreach ([UxShowcaseSeeder::class, UxShowcaseNotificationsSeeder::class, UxScaleShowcaseSeeder::class] as $seeder) {

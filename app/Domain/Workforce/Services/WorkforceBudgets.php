@@ -7,6 +7,7 @@ use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Payroll\Contracts\WorkforceCostReader;
 use App\Domain\Workforce\Events\WorkforceEvent;
@@ -118,7 +119,7 @@ final class WorkforceBudgets
                 $employees->when($budget->getAttribute($column), fn ($q, $id) => $q->where($column, $id));
             }
             $cost = $this->costs->employerCost((int) $budget->company_id, $budget->period_start, $budget->period_end, $employees);
-            $minGroup = max(1, (int) config('peopleos.workforce.analytics_min_group', 5));
+            $minGroup = max(1, (int) config('humiq.workforce.analytics_min_group', 5));
             if ($cost['employees'] > 0 && $cost['employees'] < $minGroup) {
                 $note = "Actual cost covers fewer than {$minGroup} employees and is suppressed (it would disclose individual pay).";
             } elseif ($cost['currency'] !== null && strtoupper($cost['currency']) !== $budget->currency) {
@@ -127,7 +128,7 @@ final class WorkforceBudgets
                 $actual = $cost['amount'];
             }
         } else {
-            $note = 'Actual cost is employer cost from finalized payroll; this budget is on another basis ('.config("peopleos.workforce.cost_bases.{$budget->cost_basis}").') and is not compared.';
+            $note = 'Actual cost is employer cost from finalized payroll; this budget is on another basis ('.config("humiq.workforce.cost_bases.{$budget->cost_basis}").') and is not compared.';
         }
 
         return [
@@ -144,7 +145,7 @@ final class WorkforceBudgets
     {
         foreach ($permissions as $permission) {
             if (! $actor->hasPermission($permission)) {
-                throw new RuntimeException("This needs {$permission}.");
+                throw new RuntimeException('This needs '.PermissionName::phrase($permission).'.');
             }
         }
     }

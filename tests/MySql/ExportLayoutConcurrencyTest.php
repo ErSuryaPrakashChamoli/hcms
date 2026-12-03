@@ -15,24 +15,24 @@ require_once __DIR__.'/ConcurrencyHelpers.php';
 /*
  | D7 on MySQL: the json column re-sorts the keys of every stored layout, yet each one verifies, because new layouts
  | are sealed canonically; and two checkers verifying the same layout at the same moment record one verification.
- | Same opt-in as the other suites (PEOPLEOS_MYSQL_CONCURRENCY_DB, name containing "concurrency").
+ | Same opt-in as the other suites (HUMIQ_MYSQL_CONCURRENCY_DB, name containing "concurrency").
  */
 
 beforeEach(function () {
-    $database = (string) env('PEOPLEOS_MYSQL_CONCURRENCY_DB', '');
+    $database = (string) env('HUMIQ_MYSQL_CONCURRENCY_DB', '');
     if ($database === '' || ! str_contains($database, 'concurrency') || ! function_exists('pcntl_fork')) {
-        $this->markTestSkipped('Set PEOPLEOS_MYSQL_CONCURRENCY_DB to a disposable MySQL database (name containing "concurrency") and enable pcntl.');
+        $this->markTestSkipped('Set HUMIQ_MYSQL_CONCURRENCY_DB to a disposable MySQL database (name containing "concurrency") and enable pcntl.');
     }
     config(['database.connections.concurrency' => array_merge(config('database.connections.mysql'), ['database' => $database]), 'database.default' => 'concurrency', 'queue.default' => 'sync']);
     DB::purge('concurrency');
-    if (! ($GLOBALS['peopleos_concurrency_migrated'] ?? false)) {
+    if (! ($GLOBALS['humiq_concurrency_migrated'] ?? false)) {
         Artisan::call('migrate:fresh', ['--database' => 'concurrency', '--force' => true]);
-        $GLOBALS['peopleos_concurrency_migrated'] = true;
+        $GLOBALS['humiq_concurrency_migrated'] = true;
     }
     $this->travelTo('2026-10-05 09:00:00');
-    if (! ($GLOBALS['peopleos_concurrency_rules'] ?? false)) {
+    if (! ($GLOBALS['humiq_concurrency_rules'] ?? false)) {
         syncComplianceRules();
-        $GLOBALS['peopleos_concurrency_rules'] = true;
+        $GLOBALS['humiq_concurrency_rules'] = true;
     }
     Storage::fake('local');
     $this->layouts = app(ExportLayouts::class);

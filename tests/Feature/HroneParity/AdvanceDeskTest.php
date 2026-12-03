@@ -168,8 +168,8 @@ function xo5Line(PayrollRun $run, string $code): ?PayrollEntryLine
 // ---- Defaults --------------------------------------------------------------------------------------------------------
 
 it('keeps today\'s behaviour by default: advances dispensed in full, one\'s own requests and reports unmarked, the dispense page as before', function () {
-    expect(config('peopleos.settings')['expense.advance.partial_dispense'])->toBeFalse()
-        ->and(collect(config('peopleos_setup.modules.expense.settings'))->pluck('key')->all())->toContain('expense.advance.partial_dispense')
+    expect(config('humiq.settings')['expense.advance.partial_dispense'])->toBeFalse()
+        ->and(collect(config('humiq_setup.modules.expense.settings'))->pluck('key')->all())->toContain('expense.advance.partial_dispense')
         ->and($this->advances->partialDispense())->toBeFalse();
 
     // The employee's own request and report: the self path, nothing marked as filed on behalf; no on-behalf actions offered.

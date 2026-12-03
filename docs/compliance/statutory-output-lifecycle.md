@@ -1,6 +1,6 @@
 # Statutory Output Lifecycle
 
-For: compliance and payroll operators who prepare, approve and file statutory returns in PeopleOS.
+For: compliance and payroll operators who prepare, approve and file statutory returns in HumIQ.
 
 Every statutory output — EPF ECR, ESI monthly contribution, professional tax, labour welfare fund
 and the TDS quarterly statement (Form No. 138) — moves through the same lifecycle, held on a
@@ -29,7 +29,7 @@ APPROVED and later ──(approved revision)──→ REVISED        before subm
 | REVISED | Approving a revision | A later approved return replaces this one |
 | CANCELLED | Cancel (reason required) | Withdrawn before submission; its uniqueness slot is freed |
 
-PeopleOS never files anything and never marks a return filed on its own. SUBMITTED needs an
+HumIQ never files anything and never marks a return filed on its own. SUBMITTED needs an
 external reference typed in by a person with `compliance.returns.file`.
 
 ## Separation of duties

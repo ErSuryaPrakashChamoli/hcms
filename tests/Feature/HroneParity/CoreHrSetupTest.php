@@ -39,7 +39,7 @@ require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 /* HROne setup parity — Core HR (CA-1 Setup plumbing, CA-2 Organisation master fields). */
 
 beforeEach(function () {
-    Storage::fake(config('peopleos.documents.disk'));
+    Storage::fake(config('humiq.documents.disk'));
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
     $this->admin = tenantUser($this->tenant, ['*']);
@@ -67,8 +67,8 @@ function coreHrStoreLogo(string $name = 'logo.png'): string
 /** Adds a matrix setting to Core HR for the test (no shipped setting uses one yet). */
 function coreHrMatrixSetting(): void
 {
-    config(['peopleos.settings' => config('peopleos.settings') + ['parity.section_matrix' => ['bank' => ['employee' => true, 'manager' => true]]]]);
-    config(['peopleos_setup.modules.core.settings' => [...config('peopleos_setup.modules.core.settings'),
+    config(['humiq.settings' => config('humiq.settings') + ['parity.section_matrix' => ['bank' => ['employee' => true, 'manager' => true]]]]);
+    config(['humiq_setup.modules.core.settings' => [...config('humiq_setup.modules.core.settings'),
         ['key' => 'parity.section_matrix', 'label' => 'Profile sections', 'type' => 'matrix', 'rows' => ['bank' => 'Bank', 'family' => 'Family'], 'columns' => ['employee' => 'Employee', 'manager' => 'Manager']]]]);
 }
 
@@ -121,12 +121,12 @@ it('keeps a logo as a Setup file: an image in the organisation\'s folder, replac
     actAsTenant($this->tenant);
 
     // A setting that is not public needs settings.view.
-    config(['peopleos_setup.modules.core.settings' => collect(config('peopleos_setup.modules.core.settings'))->map(fn ($s) => $s['key'] === 'branding.logo_path' ? ['public' => false] + $s : $s)->all()]);
+    config(['humiq_setup.modules.core.settings' => collect(config('humiq_setup.modules.core.settings'))->map(fn ($s) => $s['key'] === 'branding.logo_path' ? ['public' => false] + $s : $s)->all()]);
     $this->actingAs(tenantUser($this->tenant, ['employee.self']))->get($url)->assertForbidden();
 
     // Clearing the setting removes the file.
     $this->actingAs($this->admin);
-    $this->catalogue->save('core', [$field => null], 'Back to PeopleOS', $this->admin);
+    $this->catalogue->save('core', [$field => null], 'Back to HumIQ', $this->admin);
     $disk->assertMissing($second);
     expect(app(SettingsRepository::class)->get('branding.logo_path'))->toBeNull();
 });
@@ -196,7 +196,7 @@ it('gives companies an industry, contact details, social links and a logo; estab
 
     $contact = employeeWithUser();
     $logo = Company::logoDirectory().'/acme.png';
-    Storage::disk(config('peopleos.documents.disk'))->put($logo, coreHrPng());
+    Storage::disk(config('humiq.documents.disk'))->put($logo, coreHrPng());
     $company->update(['phone' => '+91 80 4000 1000', 'fax' => '+91 80 4000 1001', 'contact_employee_id' => $contact->id, 'social_links' => ['linkedin' => 'https://www.linkedin.com/company/acme'], 'logo_path' => $logo]);
 
     $this->get(CompanyResource::getUrl('view', ['record' => $company]))->assertOk()->assertSee('+91 80 4000 1000')->assertSee('LinkedIn');
@@ -280,7 +280,7 @@ it('places sub-departments under a parent, refuses cycles, keeps the tree in ste
     $employee = employeeWithUser();
     EmployeePosition::query()->where('employee_id', $employee->id)->update(['department_id' => $platform->id]);
     expect(app(EmployeeRuleContext::class)->build($employee->refresh())['parent_department_id'])->toBe($engineering->id)
-        ->and(config('peopleos.rules.fields.parent_department_id.label'))->toBe('Parent department');
+        ->and(config('humiq.rules.fields.parent_department_id.label'))->toBe('Parent department');
     $dataset = new EmployeesDataset;
     $row = $dataset->query()->whereKey($employee->id)->first();
     expect($dataset->value('department_parent', $row))->toBe('Engineering');

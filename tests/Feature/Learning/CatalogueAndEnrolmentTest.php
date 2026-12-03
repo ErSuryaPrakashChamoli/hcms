@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Audit\Models\AuditEvent;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Learning\Models\Course;
 use App\Domain\Learning\Models\LearningCompletion;
 use App\Domain\Learning\Models\LearningEnrolment;
@@ -45,7 +46,7 @@ it('publishes immutable course versions through second-person approval and keeps
 
     expect(fn () => $this->catalogue->publish($course, $this->admin))->toThrow(RuntimeException::class, 'approved by a second person');
     $this->catalogue->submitForApproval($course, $this->admin);
-    expect(fn () => $this->catalogue->approve($course->refresh(), $this->manager->user))->toThrow(RuntimeException::class, 'needs learning.publish');
+    expect(fn () => $this->catalogue->approve($course->refresh(), $this->manager->user))->toThrow(RuntimeException::class, 'needs '.PermissionName::phrase('learning.publish'));
 
     $submitter = tenantUser($this->tenant, ['learning.publish', 'learning.manage']);
     $other = Course::create(['title' => 'Other', 'code' => 'OTHER', 'type' => 'elearning', 'status' => 'draft']);
@@ -79,7 +80,7 @@ it('publishes immutable course versions through second-person approval and keeps
 });
 
 it('schedules future courses and refuses circular prerequisites', function () {
-    config(['peopleos.learning.require_catalogue_approval' => false]);
+    config(['humiq.learning.require_catalogue_approval' => false]);
     $a = draftCourse(['code' => 'A']);
     $b = draftCourse(['code' => 'B', 'prerequisite_course_ids' => [$a->id]]);
     $this->catalogue->publish($a, $this->admin);
@@ -159,7 +160,7 @@ it('assigns to teams as one audited operation and refuses managers outside their
     $course = publishedCourse(['code' => 'INFOSEC', 'title' => 'Information security'], false);
     $peer = activeEmployee($this->manager);
 
-    expect(fn () => $this->learning->assign(['name' => 'Org-wide', 'course_id' => $course->id, 'target_type' => 'population'], $this->manager->user))->toThrow(RuntimeException::class, 'need learning.manage')
+    expect(fn () => $this->learning->assign(['name' => 'Org-wide', 'course_id' => $course->id, 'target_type' => 'population'], $this->manager->user))->toThrow(RuntimeException::class, 'need '.PermissionName::phrase('learning.manage'))
         ->and(fn () => $this->learning->assign(['name' => 'Not mine', 'course_id' => $course->id, 'target_type' => 'team', 'target_id' => $this->stranger->id], $this->manager->user))->toThrow(RuntimeException::class, 'they manage');
 
     $assignment = $this->learning->assign(['name' => 'Team infosec', 'course_id' => $course->id, 'target_type' => 'team', 'target_id' => $this->manager->id, 'priority' => 'high', 'reason' => 'Audit finding', 'is_mandatory' => true, 'due_days' => 14], $this->manager->user);
@@ -209,7 +210,7 @@ it('keeps completions immutable and corrects them with a new record', function (
     expect(fn () => app(Completions::class)->finalize($enrolment->refresh(), 80.0, $this->admin))->toThrow(RuntimeException::class, 'already completed')
         ->and(fn () => $completion->update(['score' => 99]))->toThrow(RuntimeException::class, 'immutable')
         ->and(fn () => $completion->delete())->toThrow(RuntimeException::class, 'never deleted')
-        ->and(fn () => app(Completions::class)->correct($completion, ['score' => 82.0], 'Re-marked', $this->employee->user))->toThrow(RuntimeException::class, 'learning.manage');
+        ->and(fn () => app(Completions::class)->correct($completion, ['score' => 82.0], 'Re-marked', $this->employee->user))->toThrow(RuntimeException::class, PermissionName::of('learning.manage'));
 
     $correction = app(Completions::class)->correct($completion, ['score' => 82.0, 'grade' => 'merit'], 'Question 4 re-marked', $this->admin);
     expect($correction->sequence)->toBe(2)->and($correction->corrects_completion_id)->toBe($completion->id)

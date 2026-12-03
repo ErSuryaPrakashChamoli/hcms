@@ -1,12 +1,12 @@
 # ADR-0001 — Company, Legal Entity and Establishment
 
 - **Status:** Accepted (Phase 0.2, 27 September 2026); **implemented in Phase 5.1 (28 September 2026)** — see "Implementation (Phase 5)" at the end
-- **Deciders:** PeopleOS architecture; to be ratified in Phase 0.3 (Architecture Contract)
+- **Deciders:** HumIQ architecture; to be ratified in Phase 0.3 (Architecture Contract)
 - **Implementation phase:** Compliance / organisation hardening, not before Phase 0.3 sign-off
 
 ## Context: current implementation
 
-PeopleOS models the employing organisation as:
+HumIQ models the employing organisation as:
 
 ```
 Tenant
@@ -131,7 +131,7 @@ Implemented additively in migration `2026_10_04_100001_create_legal_entities_and
 | `legal_entities` | `company_id`, `code` (unique per tenant), `legal_name`, `trade_name`, `legal_form`, `country`, `incorporation_identifier`, `is_primary`, `status`, effective dates |
 | `establishments` | `legal_entity_id`, denormalised `company_id` (always copied from the legal entity, never from input), `code` (unique per legal entity), `name`, `address`, `country`, `state`, `district`, `postal_code`, `establishment_type`, `is_primary`, `status`, effective dates |
 | `locations.establishment_id` | nullable; the transition attaches every location to its company's principal establishment |
-| Transition | `Company::created` calls `LegalEntities::ensureFor()`; existing data via `peopleos:legal-entities:backfill` (idempotent, one audit operation per tenant; establishment state from the legacy profile `pt_state`, else the first located state) |
+| Transition | `Company::created` calls `LegalEntities::ensureFor()`; existing data via `humiq:legal-entities:backfill` (idempotent, one audit operation per tenant; establishment state from the legacy profile `pt_state`, else the first located state) |
 | Access | Both models use the `company` dimension through `company_id`; record-level checks (`AccessScopes::allows`) now apply the company constraint to any model with an organisation dimension and a `company_id` |
 | Deletion | Never: policies refuse delete; records are closed with `effective_to` / `inactive` |
 

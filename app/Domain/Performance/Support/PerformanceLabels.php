@@ -10,7 +10,7 @@ use RuntimeException;
 
 /**
  * HROne setup parity HP-8a (Performance → Goal → Performance terminology): the organisation's own name for each
- * performance term, from the settings performance.labels.<key>. A blank setting keeps PeopleOS's wording: the term's
+ * performance term, from the settings performance.labels.<key>. A blank setting keeps HumIQ's wording: the term's
  * built-in name, or the wording a screen used before (the fallback a caller passes, e.g. "Key results" for KPIs).
  */
 final class PerformanceLabels
@@ -56,10 +56,10 @@ final class PerformanceLabels
         return $value === '' ? null : $value;
     }
 
-    /** @return array<string, string> goal types (config peopleos.performance.goal_types) with the KRA / KPI terms in use */
+    /** @return array<string, string> goal types (config humiq.performance.goal_types) with the KRA / KPI terms in use */
     public static function goalTypes(): array
     {
-        $types = (array) config('peopleos.performance.goal_types', []);
+        $types = (array) config('humiq.performance.goal_types', []);
         foreach (['kra', 'kpi'] as $key) {
             if (isset($types[$key])) {
                 $types[$key] = self::get($key, $types[$key]);

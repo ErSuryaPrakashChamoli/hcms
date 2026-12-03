@@ -1,6 +1,6 @@
 # HROne configuration catalogue
 
-Captured read-only from the HROne Setup screens on 2026-10-28: the fields of each policy or setting object, and the option lists offered. Values are not reproduced. Used to design the PeopleOS Setup centre and policy types (see HROne-Gap-Register.md).
+Captured read-only from the HROne Setup screens on 2026-10-28: the fields of each policy or setting object, and the option lists offered. Values are not reproduced. Used to design the HumIQ Setup centre and policy types (see HROne-Gap-Register.md).
 
 
 ## Time office

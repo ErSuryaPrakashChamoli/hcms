@@ -129,10 +129,10 @@ class CompanyEventResource extends Resource
                 TextInput::make('meeting_url')->label('Meeting URL')->url()->maxLength(500)->visible(fn (Get $get) => $get('mode') !== 'offline')
                     ->required(fn (Get $get) => $get('mode') !== 'offline'),
                 TextInput::make('video_url')->label('Video URL')->url()->maxLength(500),
-                FileUpload::make('attachments')->label('Attachments')->multiple()->maxFiles(CompanyEvents::ATTACHMENTS_MAX)->disk(config('peopleos.documents.disk', 'local'))
+                FileUpload::make('attachments')->label('Attachments')->multiple()->maxFiles(CompanyEvents::ATTACHMENTS_MAX)->disk(config('humiq.documents.disk', 'local'))
                     ->directory(fn () => CompanyEvents::directory())->visibility('private')->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'application/msword',
                         'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/plain'])
-                    ->maxSize((int) config('peopleos.documents.max_kb', 10240))->columnSpanFull(),
+                    ->maxSize((int) config('humiq.documents.max_kb', 10240))->columnSpanFull(),
             ]),
             Section::make('Audience & feedback')->description(fn (?CompanyEvent $record) => $frozen($record) ? 'Published: the audience is fixed; add invitees from the event\'s page.' : 'Who is invited when the event is published (only people in your scope), and the feedback asked of them.')
                 ->columns(2)->schema([

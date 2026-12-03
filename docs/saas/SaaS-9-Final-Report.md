@@ -1,9 +1,9 @@
-# PEOPLEOS — SaaS.9 FINAL REPORT
+# HUMIQ — SaaS.9 FINAL REPORT
 
 Data export, offboarding and retention (WS7). Branch `feature/oct_1_phase_1`, from `ae35542`. Not pushed, merged or
 deployed.
 
-> **Update, 9 October 2026 (SaaS.9 closure).** The credential described below was rotated in every local PeopleOS
+> **Update, 9 October 2026 (SaaS.9 closure).** The credential described below was rotated in every local HumIQ
 > database, with yes/no evidence, and the GitHub repository holding its history was found to be public. Retention
 > verification, customer contract terms and external-copy statuses were added. See
 > `docs/saas/SaaS-9-Closure-and-Release-Readiness-Report.md`. The rest of this report records SaaS.9 as delivered.
@@ -38,7 +38,7 @@ Every table of the schema (340) is classified exactly once. Nothing is deleted j
 - No retention period or legal minimum is invented.
 - A category without an approved policy is never deleted.
 
-Deletion is **off** in every environment (`PEOPLEOS_TENANT_DELETION_ENABLED=false`). It was never executed against
+Deletion is **off** in every environment (`HUMIQ_TENANT_DELETION_ENABLED=false`). It was never executed against
 production, the showcase or development. Fixture tenants were deleted only in SQLite test databases, the disposable
 `*_concurrency` MySQL databases and the disposable browser fixture database.
 
@@ -356,7 +356,7 @@ Operators record `REQUESTED` or `CONFIRMED` with a reason:
 - each record is audited (`EXTERNAL_DELETION_CONFIRMED`).
 
 The certificate states the status at issue, and says later confirmations are in the audit trail. Nothing outside
-PeopleOS is claimed deleted.
+HumIQ is claimed deleted.
 
 ## 20. Audit
 
@@ -426,7 +426,7 @@ No existing column changed. `tenants.status` is a string, so the new values need
 
 A closed tenant's other jobs are deferred by the SaaS.8 infrastructure and released on reopen (tested).
 
-`peopleos:offboarding:tick` runs every 15 minutes:
+`humiq:offboarding:tick` runs every 15 minutes:
 - export sweep (resume, fail, expire);
 - dispatch of due deletions;
 - stalled runs marked failed.
@@ -465,7 +465,7 @@ All `offboarding.*` keys are env-backed, defaults in brackets:
 - `deletion_lease_minutes` (30)
 
 The new permission `data.export` is a core capability, never commercial. After deploying, run
-`php artisan peopleos:sync-permissions`.
+`php artisan humiq:sync-permissions`.
 
 ## 27. Security
 
@@ -784,6 +784,6 @@ Architecture: `docs/architecture/saas-9-offboarding.md`. Discovery: `docs/saas/S
 1. **Owner: rotate the leaked showcase credential** and confirm with the counts-only check. This is a release blocker.
 2. **Owner and legal: D-8.** Approve retention policies (and any verified legal minimums) per category and jurisdiction,
    payroll, statutory, tax, banking and the audit trail first.
-3. **Owner: deletion enablement.** Take the decision, rehearse on a production copy (`PEOPLEOS_TENANT_DELETION_ENABLED`
+3. **Owner: deletion enablement.** Take the decision, rehearse on a production copy (`HUMIQ_TENANT_DELETION_ENABLED`
    only there), and define backup expiry evidence.
 4. **Then SaaS.10** (the control plane, as re-sequenced in SaaS.8), on explicit approval.

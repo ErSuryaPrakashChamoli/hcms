@@ -123,7 +123,7 @@ it('keeps today\'s behaviour by default: the travel settings, no travel mark, re
         ->and($settings->get('expense.travel.block_overlap'))->toBeTrue()
         ->and($settings->get('expense.travel.same_day_turnaround'))->toBeTrue()
         ->and($settings->get('expense.travel.on_attendance_calendar'))->toBeFalse()
-        ->and(collect(config('peopleos_setup.modules.expense.settings'))->where('group', 'Travel')->pluck('key')->all())->toContain('expense.travel.backdated_days', 'expense.report.multiple_travel');
+        ->and(collect(config('humiq_setup.modules.expense.settings'))->where('group', 'Travel')->pluck('key')->all())->toContain('expense.travel.backdated_days', 'expense.report.multiple_travel');
 
     $receipt = app(ExpenseReceipts::class)->capture($this->employee, ['expense_category_id' => $this->cab->id, 'expense_date' => '2026-06-09', 'amount' => 300, 'travel_request_id' => 999], $this->user);
     expect($receipt->travel_request_id)->toBeNull()->and($receipt->status)->toBe('unreported');

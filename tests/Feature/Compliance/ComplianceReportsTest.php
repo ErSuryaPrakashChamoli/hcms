@@ -202,7 +202,7 @@ it('shows the page with what falls due and generates a single report from it', f
         ->assertOk()
         ->assertSee('Register of wages')
         ->assertSee('PF statement and challan (ECR working)')
-        ->assertSee('Kept outside PeopleOS')
+        ->assertSee('Kept outside HumIQ')
         ->callAction('downloadReport', arguments: ['item' => 'wage_register|establishment|'.$this->bengaluru->id])
         ->assertFileDownloaded();
 
@@ -245,7 +245,7 @@ it('adds each state\'s shops and establishments registers, with its thresholds, 
 
     expect($item('se_muster_wages:KA', $this->bengaluru->id)['applicable'])->toBeTrue()
         ->and($item('se_muster_wages:KA', $this->pune->id))->toBeNull()                       // Karnataka forms only for Karnataka
-        ->and($item('se_muster_wages:MH', $this->pune->id)['reason'])->toContain('Applies from 20 employees')->toContain('PeopleOS counts 1'); // Maharashtra's Act starts at 20 workers since 1 Oct 2025
+        ->and($item('se_muster_wages:MH', $this->pune->id)['reason'])->toContain('Applies from 20 employees')->toContain('HumIQ counts 1'); // Maharashtra's Act starts at 20 workers since 1 Oct 2025
 
     $formT = xlsxSheets($this->reports->single($this->company, ReportPeriod::month(2026, 9), 'se_muster_wages:KA|establishment|'.$this->bengaluru->id, $this->hr)['content']);
     $rows = reset($formT);

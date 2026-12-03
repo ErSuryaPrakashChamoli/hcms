@@ -65,7 +65,7 @@
                                     <div><dt>Late / early</dt><dd class="pos-num">{{ (int) $d['record']->late_minutes }} m / {{ (int) $d['record']->early_leave_minutes }} m</dd></div>
                                 @endif
                                 @if (! empty($d['record']->exceptions))
-                                    <div><dt>Exceptions</dt><dd>{{ collect($d['record']->exceptions)->map(fn ($e) => config('peopleos.attendance.exception_types.'.$e, $e))->implode(', ') }}</dd></div>
+                                    <div><dt>Exceptions</dt><dd>{{ collect($d['record']->exceptions)->map(fn ($e) => config('humiq.attendance.exception_types.'.$e, $e))->implode(', ') }}</dd></div>
                                 @endif
                             @endif
                         </dl>

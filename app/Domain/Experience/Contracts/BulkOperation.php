@@ -6,7 +6,7 @@ use App\Domain\Identity\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * HROne parity WO-1: one action a register can run on many records at once (tag: `peopleos.bulk_operations`).
+ * HROne parity WO-1: one action a register can run on many records at once (tag: `humiq.bulk_operations`).
  *
  * An operation is glue, never a second rule book: it names the permission it needs, asks its inputs once for the whole
  * run, and acts on each record through the record's owning service (Exits, Onboarding, Bgv, ConfirmationReviews …),

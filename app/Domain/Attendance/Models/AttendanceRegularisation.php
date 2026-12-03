@@ -31,7 +31,7 @@ class AttendanceRegularisation extends Model
 
     public function auditLabel(): string
     {
-        return config("peopleos.attendance.regularisation_types.{$this->type}", $this->type).' on '.$this->date?->toDateString();
+        return config("humiq.attendance.regularisation_types.{$this->type}", $this->type).' on '.$this->date?->toDateString();
     }
 
     public function employee(): BelongsTo

@@ -34,7 +34,7 @@ class GoalTemplateItem extends Model
             if ((int) $item->weight < 0 || (int) $item->weight > 100) {
                 throw new RuntimeException('A weightage is between 0 and 100.');
             }
-            if (! array_key_exists((string) $item->measure_type, (array) config('peopleos.performance.measure_types'))) {
+            if (! array_key_exists((string) $item->measure_type, (array) config('humiq.performance.measure_types'))) {
                 throw new RuntimeException("Unknown measure [{$item->measure_type}].");
             }
             if ($item->parent_item_id) {

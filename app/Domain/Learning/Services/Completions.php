@@ -6,6 +6,7 @@ use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Learning\Events\LearningEvent;
 use App\Domain\Learning\Models\LearningCompletion;
 use App\Domain\Learning\Models\LearningEnrolment;
@@ -36,7 +37,7 @@ final class Completions
     {
         $actor ??= auth()->user();
         foreach (['grade' => 'grades', 'attendance' => 'attendance'] as $field => $list) {
-            if (isset($details[$field]) && ! array_key_exists($details[$field], config("peopleos.learning.{$list}"))) {
+            if (isset($details[$field]) && ! array_key_exists($details[$field], config("humiq.learning.{$list}"))) {
                 throw new RuntimeException("Unknown {$field} '{$details[$field]}'.");
             }
         }
@@ -102,7 +103,7 @@ final class Completions
     public function correct(LearningCompletion $original, array $changes, string $reason, User $actor): LearningCompletion
     {
         if (! $actor->hasPermission('learning.manage')) {
-            throw new RuntimeException('Correcting a completion needs learning.manage.');
+            throw new RuntimeException(('Correcting a completion needs '.PermissionName::phrase('learning.manage').'.'));
         }
         if (trim($reason) === '') {
             throw new RuntimeException('A correction needs a reason.');

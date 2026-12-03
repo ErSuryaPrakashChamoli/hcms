@@ -75,7 +75,7 @@ final class WorkforceBulkWizards
     {
         return [
             self::employeeSelect('manager_id', 'New manager', true)->required()->live(),
-            Select::make('type')->label('Relationship that changes')->options(fn () => (array) config('peopleos.people.reporting_types'))->default('line')->required()->live(),
+            Select::make('type')->label('Relationship that changes')->options(fn () => (array) config('humiq.people.reporting_types'))->default('line')->required()->live(),
             DatePicker::make('effective_from')->label('Effective from')->default(fn () => now()->toDateString())->required()
                 ->helperText('The current reporting line ends the day before and stays in the history.'),
             Toggle::make('reassign_tasks')->label('Move their open approvals to the new manager')->default(false)
@@ -246,7 +246,7 @@ final class WorkforceBulkWizards
                 Toggle::make('everyone')->label('Everyone in my access (no other filter needed)')->columnSpanFull(),
             ]),
             Textarea::make('codes')->label('Employee codes')->rows(3)->placeholder('e.g. EMP001, EMP002')->visible($is('codes'))->required($is('codes'))
-                ->helperText('Up to '.max(1, (int) config('peopleos.bulk.pasted_codes_max', 1000)).' codes, separated by commas, spaces or new lines.'),
+                ->helperText('Up to '.max(1, (int) config('humiq.bulk.pasted_codes_max', 1000)).' codes, separated by commas, spaces or new lines.'),
         ];
     }
 
@@ -303,7 +303,7 @@ final class WorkforceBulkWizards
         if ($purpose === 'manager') {
             $newManager = filled($get('manager_id')) ? Employee::query()->with('person')->find((int) $get('manager_id')) : null;
             $type = (string) ($get('type') ?? 'line');
-            $typeLabel = (string) config('peopleos.people.reporting_types.'.$type, 'manager');
+            $typeLabel = (string) config('humiq.people.reporting_types.'.$type, 'manager');
             $raw = (string) $get('effective_from');
             $from = $raw === '' ? '…' : rescue(fn () => Carbon::parse($raw)->format('j M Y'), $raw, false);
 

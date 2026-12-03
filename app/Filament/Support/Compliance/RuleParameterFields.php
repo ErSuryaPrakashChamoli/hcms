@@ -157,7 +157,7 @@ final class RuleParameterFields
     /** Earning classifications for the Labour Code wage heads, with any the version names already. */
     private static function classifications(array $current): array
     {
-        $all = (array) config('peopleos.payroll.classifications');
+        $all = (array) config('humiq.payroll.classifications');
         $earning = ['basic', 'da', 'retaining', 'hra', 'allowance', 'bonus', 'incentive', 'reimbursement', 'ex_gratia', 'other'];
         $options = array_intersect_key($all, array_flip($earning));
         foreach ($current as $c) {

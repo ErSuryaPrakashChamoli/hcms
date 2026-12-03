@@ -31,7 +31,7 @@ enum Currency: string
             return $currency;
         }
 
-        return self::tryFrom($currency) ?? throw new InvalidArgumentException("{$currency} is not a currency in the PeopleOS catalogue (ISO 4217 code expected).");
+        return self::tryFrom($currency) ?? throw new InvalidArgumentException("{$currency} is not a currency in the HumIQ catalogue (ISO 4217 code expected).");
     }
 
     /** Decimal places of the currency's minor unit (ISO 4217). */

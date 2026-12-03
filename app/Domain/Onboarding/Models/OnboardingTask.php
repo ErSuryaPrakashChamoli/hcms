@@ -109,6 +109,6 @@ class OnboardingTask extends Model
 
     public function phaseLabel(): string
     {
-        return config("peopleos.onboarding.phases.{$this->phase}.label", $this->phase);
+        return config("humiq.onboarding.phases.{$this->phase}.label", $this->phase);
     }
 }

@@ -51,7 +51,7 @@ class CompetencyResource extends Resource
             Section::make(PerformanceLabels::get('competency'))->columns(2)->schema([
                 TextInput::make('name')->required()->maxLength(255),
                 TextInput::make('code')->required()->maxLength(32)->alphaDash()->disabled(fn (string $operation) => $operation === 'edit')->dehydrated(),
-                Select::make('category')->options(config('peopleos.performance.competency_categories'))->default('core')->required(),
+                Select::make('category')->options(config('humiq.performance.competency_categories'))->default('core')->required(),
                 Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
             ]),
             Section::make('Level and validity')->columns(2)->schema([
@@ -74,11 +74,11 @@ class CompetencyResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('code'),
-                TextColumn::make('category')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("peopleos.performance.competency_categories.{$state}", $state)),
+                TextColumn::make('category')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.performance.competency_categories.{$state}", $state)),
                 TextColumn::make('indicators')->state(fn (Competency $record) => count($record->indicators ?? []))->label('Indicators'),
                 TextColumn::make('status')->badge(),
             ])
-            ->filters([SelectFilter::make('category')->options(config('peopleos.performance.competency_categories'))])
+            ->filters([SelectFilter::make('category')->options(config('humiq.performance.competency_categories'))])
             ->recordActions([
                 EditAction::make()->using(function (Competency $record, array $data) {
                     $record->withAuditReason(AuditReasonField::extract($data))->update($data);

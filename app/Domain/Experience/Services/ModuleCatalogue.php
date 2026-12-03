@@ -19,7 +19,7 @@ use UnitEnum;
  */
 final class ModuleCatalogue
 {
-    /** Filament navigation group → PeopleOS space. */
+    /** Filament navigation group → HumIQ space. */
     public const SPACES = [
         'Me' => 'You',
         'People' => 'Lifecycle', 'Onboarding' => 'Lifecycle', 'Exit' => 'Lifecycle', 'Alumni' => 'Lifecycle', 'Letters' => 'Lifecycle',

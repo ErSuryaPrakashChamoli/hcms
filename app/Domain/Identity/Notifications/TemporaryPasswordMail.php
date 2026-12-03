@@ -32,8 +32,8 @@ class TemporaryPasswordMail extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject($this->invitation ? "You have been invited to {$this->organisation} on PeopleOS" : "Your temporary PeopleOS password for {$this->organisation}")
-            ->line($this->invitation ? "{$this->organisation} has invited you to PeopleOS." : "{$this->organisation} has given you a temporary password for PeopleOS. Your previous password no longer works.")
+            ->subject($this->invitation ? "You have been invited to {$this->organisation} on HumIQ" : "Your temporary HumIQ password for {$this->organisation}")
+            ->line($this->invitation ? "{$this->organisation} has invited you to HumIQ." : "{$this->organisation} has given you a temporary password for HumIQ. Your previous password no longer works.")
             ->line('E-mail address: '.$notifiable->email)
             ->line('Temporary password: '.$this->password)
             ->action('Sign in', $this->signInUrl)

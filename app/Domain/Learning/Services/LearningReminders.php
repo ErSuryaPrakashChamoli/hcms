@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  * Phase 8 learning reminders for the current tenant, throttled through learning_reminder_logs:
  * learning due soon (once), mandatory learning overdue (at most once per throttle window),
  * skill assessments left in draft, and development milestones coming up. Re-running never re-sends.
- * Expiry and overdue status changes stay in peopleos:learning:tick (no duplicate scheduler).
+ * Expiry and overdue status changes stay in humiq:learning:tick (no duplicate scheduler).
  */
 final class LearningReminders
 {
@@ -26,8 +26,8 @@ final class LearningReminders
     public function tick(): array
     {
         $today = now()->startOfDay();
-        $lead = (int) config('peopleos.learning.reminder_days_before', 3);
-        $throttle = (int) config('peopleos.learning.overdue_reminder_every_days', 7);
+        $lead = (int) config('humiq.learning.reminder_days_before', 3);
+        $throttle = (int) config('humiq.learning.overdue_reminder_every_days', 7);
         $sent = ['due' => 0, 'overdue_mandatory' => 0, 'assessments' => 0, 'milestones' => 0];
 
         LearningEnrolment::query()->with(['employee.person', 'course'])->whereIn('status', ['assigned', 'enrolled', 'approved', 'in_progress'])
@@ -65,7 +65,7 @@ final class LearningReminders
                 }
             });
 
-        $days = (int) config('peopleos.development.milestone_reminder_days', 7);
+        $days = (int) config('humiq.development.milestone_reminder_days', 7);
         DevelopmentPlanItem::query()->with('plan.employee')->whereIn('item_type', ['milestone', 'review'])->where('status', 'open')
             ->whereDate('due_on', '>=', $today)->whereDate('due_on', '<=', $today->copy()->addDays($days))
             ->chunkById(500, function ($items) use (&$sent) {

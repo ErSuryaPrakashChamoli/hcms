@@ -37,8 +37,8 @@ return new class extends Migration
             $table->foreignId('asset_subtype_id')->nullable()->after('asset_category_id')->constrained()->nullOnDelete();
             $table->text('description')->nullable()->after('name');
             $table->unsignedSmallInteger('life_months')->nullable()->after('description');
-            $table->string('deployment_type', 32)->nullable()->after('life_months')->comment('peopleos.assets.deployment_types');
-            $table->string('licence_basis', 32)->nullable()->after('deployment_type')->comment('peopleos.assets.licence_bases');
+            $table->string('deployment_type', 32)->nullable()->after('life_months')->comment('humiq.assets.deployment_types');
+            $table->string('licence_basis', 32)->nullable()->after('deployment_type')->comment('humiq.assets.licence_bases');
             $table->json('documents')->nullable()->after('specifications')->comment('paths on the private documents disk');
         });
 

@@ -126,9 +126,9 @@ class SocialWall extends Page
                 ->schema([
                     TextInput::make('title')->required()->maxLength(200),
                     Textarea::make('body')->label('Text')->rows(5)->maxLength(Wall::BODY_MAX),
-                    FileUpload::make('attachments')->label('Attachments')->multiple()->maxFiles(3)->disk(config('peopleos.documents.disk', 'local'))
+                    FileUpload::make('attachments')->label('Attachments')->multiple()->maxFiles(3)->disk(config('humiq.documents.disk', 'local'))
                         ->directory(fn () => Wall::directory())->visibility('private')->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])
-                        ->maxSize((int) config('peopleos.documents.max_kb', 10240))->visible(fn () => app(Wall::class)->attachmentsAllowed()),
+                        ->maxSize((int) config('humiq.documents.max_kb', 10240))->visible(fn () => app(Wall::class)->attachmentsAllowed()),
                     Toggle::make('pinned')->label('Pin to the top')->visible(fn () => auth()->user()?->can('wall.moderate') ?? false),
                 ])
                 ->action(fn (array $data) => $this->attempt(function () use ($data) {

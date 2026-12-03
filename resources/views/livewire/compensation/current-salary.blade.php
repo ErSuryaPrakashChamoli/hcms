@@ -24,7 +24,7 @@
     if ($pay) {
         $reimbursements = round(array_sum(array_column($pay['reimbursements'], 'amount')), 2);
         $split = array_values(array_filter([
-            ['part' => 'net', 'label' => 'Take-home', 'amount' => max(0.0, $pay['net'])],
+            ['part' => 'net', 'label' => 'Est. regular take-home', 'amount' => max(0.0, $pay['net'])],
             ['part' => 'deductions', 'label' => 'Deductions', 'amount' => $pay['deductions_total']],
             $reimbursements > 0 ? ['part' => 'reimbursements', 'label' => 'Reimbursements', 'amount' => $reimbursements] : null,
             ['part' => 'employer', 'label' => 'Employer contributions', 'amount' => $pay['employer_total']],
@@ -34,7 +34,7 @@
             $split[$i]['share'] = round($part['amount'] / $whole * 100, 1);
         }
         $equation = [
-            'net' => [['Gross pay', $pay['gross']], ['−'], ['Deductions', $pay['deductions_total']], ['='], ['Take-home', $pay['net'], true]],
+            'net' => [['Gross pay', $pay['gross']], ['−'], ['Deductions', $pay['deductions_total']], ['='], [\App\Domain\Payroll\Support\RegularTakeHome::LABEL, $pay['net'], true]],
             'ctc' => array_values(array_filter([['Gross pay', $pay['gross']], $reimbursements > 0 ? ['+'] : null, $reimbursements > 0 ? ['Reimbursements', $reimbursements] : null,
                 ['+'], ['Employer contributions', $pay['employer_total']], ['='], ['CTC a month', $pay['ctc_monthly'], true]])),
         ];
@@ -46,7 +46,7 @@
     $schemes = collect($s['figures']['estimate']['schemes'] ?? []);
     $byState = $schemes->groupBy(fn ($scheme) => $scheme['state'] === 'estimated' ? (($scheme['verified'] ?? false) ? 'estimated' : 'draft') : $scheme['state'])
         ->map(fn ($group) => $group->pluck('label')->all())->all();
-    $ownWords = $schemes->filter(fn ($scheme) => in_array($scheme['state'], ['not_levied', 'no_state', 'not_covered', 'not_due'], true))->pluck('text')->all();
+    $ownWords = $schemes->filter(fn ($scheme) => in_array($scheme['state'], ['not_levied', 'no_state', 'not_covered', 'periodic'], true))->pluck('text')->all();
     $gratuity = $pay['gratuity'] ?? null;
     $checkTitles = ['guardrail' => 'Wage share', 'wage_share' => 'Code on Wages', 'minimum_wage' => 'Minimum wage', 'salary' => 'Salary checks'];
     $checkIcon = ['attention' => 'heroicon-m-exclamation-triangle', 'ok' => 'heroicon-m-check-circle'];
@@ -243,6 +243,10 @@
                             </div>
                         @endforeach
                     </div></div>
+                    <p class="pos-caption pos-payequation-note" data-take-home-meaning>Take-home: {{ lcfirst(\App\Domain\Payroll\Support\RegularTakeHome::MEANING) }}</p>
+                    @if ($pay['some_months'] !== [])
+                        <p class="pos-caption pos-payequation-note" data-some-months>{{ \App\Domain\Payroll\Support\RegularTakeHome::SOME_MONTHS }}: {{ collect($pay['some_months'])->map(fn ($row) => \App\Domain\Payroll\Support\RegularTakeHome::sentence($row))->implode('; ') }}.</p>
+                    @endif
                     @unless ($pay['complete'])
                         <p class="pos-caption pos-payequation-note">Take-home is before the statutory deductions that could not be worked out yet (see Statutory).</p>
                     @endunless
@@ -292,7 +296,7 @@
                             @endforeach
                         </dl>
                     @else
-                        <p class="pos-caption">Statutory details need employee.sensitive.view.</p>
+                        <p class="pos-caption">Statutory details need {{ \App\Domain\Identity\Support\PermissionName::phrase('employee.sensitive.view') }}.</p>
                     @endif
                     <div class="pos-statnote" data-estimate>
                         @if (! empty($byState['estimated']))

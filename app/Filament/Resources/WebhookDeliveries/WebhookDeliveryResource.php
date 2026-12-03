@@ -84,7 +84,7 @@ class WebhookDeliveryResource extends Resource
             ->defaultSort('id', 'desc')
             ->filters([
                 SelectFilter::make('webhook_endpoint_id')->label('Webhook')->options(fn () => WebhookEndpoint::query()->orderBy('name')->pluck('name', 'id')->all()),
-                SelectFilter::make('event')->options(fn () => collect(config('peopleos.enterprise.webhook_events', []))->prepend('ping')->mapWithKeys(fn ($e) => [$e => $e])->all())->searchable(),
+                SelectFilter::make('event')->options(fn () => collect(config('humiq.enterprise.webhook_events', []))->prepend('ping')->mapWithKeys(fn ($e) => [$e => $e])->all())->searchable(),
                 SelectFilter::make('status')->options(WebhookDelivery::STATUSES),
                 TernaryFilter::make('acknowledged')->label('Acknowledged')->nullable()
                     ->queries(true: fn (Builder $q) => $q->whereNotNull('acknowledged_at'), false: fn (Builder $q) => $q->whereNull('acknowledged_at'), blank: fn (Builder $q) => $q),

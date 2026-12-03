@@ -252,7 +252,7 @@ final class ComplianceReports
     }
 
     /**
-     * Obligations in the catalogue PeopleOS does not produce (kept on the portal, in physical registers or other
+     * Obligations in the catalogue HumIQ does not produce (kept on the portal, in physical registers or other
      * systems) that fall in the period for the company's states.
      *
      * @return list<ReportDefinition>
@@ -373,12 +373,12 @@ final class ComplianceReports
         }
 
         $pack->update(['status' => 'running', 'started_at' => now(), 'error' => null]);
-        $dir = sys_get_temp_dir().'/peopleos-compliance-pack-'.Str::ulid();
+        $dir = sys_get_temp_dir().'/humiq-compliance-pack-'.Str::ulid();
         File::ensureDirectoryExists($dir, 0700);
 
         try {
             $result = $this->asUser($user, fn () => $this->write($pack, $user, $dir));
-            $disk = (string) config('peopleos.storage.compliance_disk', 'local');
+            $disk = (string) config('humiq.storage.compliance_disk', 'local');
             // Deterministic per pack: a retried build replaces its own file, never adds another.
             $path = "tenants/{$pack->tenant_id}/compliance-reports/{$pack->getKey()}-".Str::slug($pack->period()->label()).'.zip';
             $zip = $dir.'/pack.zip';
@@ -473,7 +473,7 @@ final class ComplianceReports
     {
         $reviewed = $this->catalogue->reviewed();
         $header = [['Reviewed', (string) ($reviewed['on'] ?? '')], ['Position', (string) ($reviewed['position'] ?? '')], ['Catalogue checksum', $this->catalogue->checksum()],
-            ['Read this first', 'Generating a register or working sheet in PeopleOS is not a filing. Returns and challans are filed by the employer or its authorised representative on the authority\'s portal.']];
+            ['Read this first', 'Generating a register or working sheet in HumIQ is not a filing. Returns and challans are filed by the employer or its authorised representative on the authority\'s portal.']];
         $states = $this->catalogue->states();
         $row = function (ReportDefinition $d) use ($states) {
             $threshold = collect($d->thresholds)->map(fn ($t) => ($t['min'] ?? '?').'+ ('.str_replace('_', ' ', $t['measure'] ?? 'employed_any_day').')'.(isset($t['from']) ? ' from '.$t['from'] : '').(isset($t['to']) ? ' to '.$t['to'] : ''))->implode('; ');
@@ -482,8 +482,8 @@ final class ComplianceReports
                 'state' => $d->state ? ($states[$d->state] ?? $d->state) : 'All India', 'title' => $d->title, 'obligation' => $d->obligation === 'statutory' ? 'Legal obligation' : 'Internal control',
                 'output' => $d->outputLabel(), 'law' => $d->legalBasis, 'form' => $d->form,
                 'variants' => collect($d->variants)->map(fn ($v) => ($v['sphere'] ?? 'any').(isset($v['from']) ? ' from '.$v['from'] : '').(isset($v['to']) ? ' to '.$v['to'] : '').': '.($v['form'] ?? ''))->implode(' | '),
-                'types' => $d->establishmentTypes ? implode(', ', array_map(fn ($t) => (string) config("peopleos.organisation.establishment_types.{$t}", $t), $d->establishmentTypes)) : 'All',
-                'threshold' => $threshold, 'registration' => $d->registration ? (string) config("peopleos.compliance.registration_types.{$d->registration}.label", $d->registration) : ($d->requires ?? ''),
+                'types' => $d->establishmentTypes ? implode(', ', array_map(fn ($t) => (string) config("humiq.organisation.establishment_types.{$t}", $t), $d->establishmentTypes)) : 'All',
+                'threshold' => $threshold, 'registration' => $d->registration ? (string) config("humiq.compliance.registration_types.{$d->registration}.label", $d->registration) : ($d->requires ?? ''),
                 'frequency' => $d->frequencyLabel(), 'due' => $d->dueText, 'effective' => trim(($d->effectiveFrom ? 'from '.$d->effectiveFrom : '').($d->effectiveTo ? ' to '.$d->effectiveTo : '')),
                 'sources' => collect($d->sources)->map(fn ($s) => is_array($s) ? implode(' — ', array_filter($s)) : (string) $s)->implode(' | '),
                 'confidence' => ReportDefinition::CONFIDENCE[$d->confidence] ?? $d->confidence, 'verified_on' => (string) $d->verifiedOn,
@@ -492,10 +492,10 @@ final class ComplianceReports
                 'notes' => implode(' ', $d->notes),
             ];
         };
-        $columns = ['state' => 'Where', 'title' => 'Obligation', 'obligation' => 'Kind', 'output' => 'What PeopleOS produces', 'law' => 'Applicable law', 'form' => 'Form / register / return',
+        $columns = ['state' => 'Where', 'title' => 'Obligation', 'obligation' => 'Kind', 'output' => 'What HumIQ produces', 'law' => 'Applicable law', 'form' => 'Form / register / return',
             'variants' => 'Form by appropriate government and period', 'types' => 'Establishment types', 'threshold' => 'Threshold', 'registration' => 'Registration / statute required',
             'frequency' => 'Frequency', 'due' => 'Due', 'effective' => 'In force', 'sources' => 'Sources', 'confidence' => 'Source confidence', 'verified_on' => 'Last verified',
-            'configured' => 'Configured in PeopleOS', 'filing' => 'External filing (by the employer)', 'review' => 'Outstanding legal review', 'notes' => 'Notes'];
+            'configured' => 'Configured in HumIQ', 'filing' => 'External filing (by the employer)', 'review' => 'Outstanding legal review', 'notes' => 'Notes'];
         $all = $this->catalogue->all();
         // Owner, 2026-11-29: whether a state charges PT / LWF today follows the changes recorded on State PT & LWF.
         $levies = app(StateLevies::class);
@@ -740,7 +740,7 @@ final class ComplianceReports
                 return ['CONFIGURATION_REQUIRED', 'The establishment type is not set, so whether this applies cannot be decided.', null];
             }
             if (! in_array($establishment->establishment_type, $definition->establishmentTypes, true)) {
-                return ['NOT_APPLICABLE', 'Applies to '.implode(', ', array_map(fn ($t) => config("peopleos.organisation.establishment_types.{$t}", $t), $definition->establishmentTypes)).' establishments; this one is a '.config("peopleos.organisation.establishment_types.{$establishment->establishment_type}", $establishment->establishment_type).'.', null];
+                return ['NOT_APPLICABLE', 'Applies to '.implode(', ', array_map(fn ($t) => config("humiq.organisation.establishment_types.{$t}", $t), $definition->establishmentTypes)).' establishments; this one is a '.config("humiq.organisation.establishment_types.{$establishment->establishment_type}", $establishment->establishment_type).'.', null];
             }
         }
         if ($definition->requires !== null && ! $this->applies($establishment, $definition->requires, $period)) {
@@ -767,7 +767,7 @@ final class ComplianceReports
             if ($count < (int) $threshold['min']) {
                 $source = trim(($threshold['basis'] ?? '').(isset($threshold['confidence']) ? ' ['.(ReportDefinition::CONFIDENCE[$threshold['confidence']] ?? $threshold['confidence']).']' : ''));
                 $window = (isset($threshold['from']) ? ' from '.$threshold['from'] : '').(isset($threshold['to']) ? ' to '.$threshold['to'] : '');
-                $message = "Applies from {$threshold['min']} employees ({$this->measureLabel($measure)}){$window}; PeopleOS counts {$count} here.".($source !== '' ? " Source: {$source}." : '').' Contract labour and others PeopleOS does not hold are not counted — check before relying on this.';
+                $message = "Applies from {$threshold['min']} employees ({$this->measureLabel($measure)}){$window}; HumIQ counts {$count} here.".($source !== '' ? " Source: {$source}." : '').' Contract labour and others HumIQ does not hold are not counted — check before relying on this.';
 
                 // A threshold not read in the official text never excludes an obligation by itself: the report is
                 // still produced and marked as pending verification.
@@ -848,7 +848,7 @@ final class ComplianceReports
         $statuses = ['generated' => 'Generated', 'empty' => 'No records', 'not_applicable' => 'Not applicable', 'failed' => 'Failed — no workbook'];
         $header = [['Employer', $pack->company?->legal_name ?: $pack->company?->name], ['Period', $pack->period()->label()], ['Generated', now()->format('d-m-Y H:i').' for '.$user->name],
             ['Identifiers', $unmasked ? 'In full (audited)' : 'Masked (last four characters)'], ['Catalogue', ($this->catalogue->reviewed()['on'] ?? '').' · checksum '.substr($this->catalogue->checksum(), 0, 12)],
-            ['Review', 'Not reviewed when generated — an authorised reviewer records the review in PeopleOS (Compliance → Compliance reports).'],
+            ['Review', 'Not reviewed when generated — an authorised reviewer records the review in HumIQ (Compliance → Compliance reports).'],
             ['Filing', 'Nothing in this pack has been filed. Returns and challans are filed by the employer or its authorised representative on the authority\'s portal.']];
         $reviewed = $this->catalogue->reviewed();
         $readiness = fn (?string $r) => self::READINESS[$r] ?? (string) $r;
@@ -870,14 +870,14 @@ final class ComplianceReports
                 message: 'No configuration gaps found for this period.'),
             new ReportSheet('Statutory rule versions used', ['label' => 'Rule version', 'verification_status' => 'Verification', 'status_at_calculation' => 'At calculation'], array_values($rules), $header, sheetName: 'Rules',
                 message: 'No statutory rule version was used (no statutory amounts in this period).'),
-            new ReportSheet('Kept outside PeopleOS — checklist', ['title' => 'Obligation', 'state' => 'State', 'frequency' => 'Frequency', 'form' => 'Form', 'legal_basis' => 'Legal basis', 'due' => 'Due', 'note' => 'Note'],
+            new ReportSheet('Kept outside HumIQ — checklist', ['title' => 'Obligation', 'state' => 'State', 'frequency' => 'Frequency', 'form' => 'Form', 'legal_basis' => 'Legal basis', 'due' => 'Due', 'note' => 'Note'],
                 array_map(fn (ReportDefinition $d) => ['title' => $d->title, 'state' => $d->state ? ($this->catalogue->states()[$d->state] ?? $d->state) : 'All India', 'frequency' => $d->frequencyLabel(),
                     'form' => $d->form, 'legal_basis' => $d->legalBasis, 'due' => $d->dueLabel($pack->period()), 'note' => implode(' ', $d->notes)], $checklist), $header, sheetName: 'Checklist',
                 message: 'Nothing else falls due in this period.'),
             new ReportSheet('About these reports', ['item' => 'Item', 'detail' => 'Detail'], [
                 ['item' => 'Catalogue reviewed', 'detail' => (string) ($reviewed['on'] ?? '')],
                 ['item' => 'Legal position', 'detail' => (string) ($reviewed['position'] ?? '')],
-                ['item' => 'Formats', 'detail' => 'Each workbook carries the particulars of the form named in a PeopleOS layout. None is a filing-ready return: where a portal or a state prescribes its own layout, transfer the particulars into it.'],
+                ['item' => 'Formats', 'detail' => 'Each workbook carries the particulars of the form named in a HumIQ layout. None is a filing-ready return: where a portal or a state prescribes its own layout, transfer the particulars into it.'],
                 ['item' => 'Data', 'detail' => 'Wages, deductions and contributions come from finalized payroll only (the variance check also reads unfinalized runs and says so); attendance from processed attendance; leave from approved leave.'],
                 ['item' => 'Reproducibility', 'detail' => 'The pack records the rule versions and payroll runs it read and the catalogue checksum; regenerating later can differ only if those change.'],
             ], $header, sheetName: 'About'),

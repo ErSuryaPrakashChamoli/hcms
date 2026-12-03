@@ -7,8 +7,8 @@ use RuntimeException;
 /**
  * Production readiness closure: server-side checks for every stored employee file (documents, case
  * attachments, grievance evidence), whatever the client claimed:
- * - the extension is on the document allowlist (`peopleos.documents.mimes`);
- * - the size is within `peopleos.documents.max_kb`;
+ * - the extension is on the document allowlist (`humiq.documents.mimes`);
+ * - the size is within `humiq.documents.max_kb`;
  * - the sniffed content is not active or executable content (HTML, SVG, scripts, binaries), even under
  *   an allowed extension.
  */
@@ -25,14 +25,14 @@ final class FileSafety
     public static function assertAllowed(string $originalName, int $bytes, ?string $sniffedMime): string
     {
         $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
-        $allowed = (array) config('peopleos.documents.mimes', []);
+        $allowed = (array) config('humiq.documents.mimes', []);
         if ($extension === '' || ! in_array($extension, $allowed, true)) {
             throw new RuntimeException('That file type is not accepted ('.implode(', ', $allowed).').');
         }
         if ($bytes <= 0) {
             throw new RuntimeException('The file is empty.');
         }
-        if ($bytes > 1024 * (int) config('peopleos.documents.max_kb', 10240)) {
+        if ($bytes > 1024 * (int) config('humiq.documents.max_kb', 10240)) {
             throw new RuntimeException('The file is too large.');
         }
         if ($sniffedMime !== null && in_array(strtolower($sniffedMime), self::REFUSED_CONTENT, true)) {

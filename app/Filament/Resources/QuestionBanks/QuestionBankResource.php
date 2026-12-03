@@ -47,7 +47,7 @@ class QuestionBankResource extends Resource
         return $schema->columns(2)->components([
             TextInput::make('name')->required()->maxLength(120),
             TextInput::make('code')->required()->maxLength(32)->regex('/^[A-Za-z0-9_-]+$/'),
-            Select::make('module')->options(config('peopleos.feedback.modules'))->default('workforce')->required()->native(false),
+            Select::make('module')->options(config('humiq.feedback.modules'))->default('workforce')->required()->native(false),
             Select::make('status')->options(QuestionBank::STATUSES)->default('active')->required()->native(false),
             Textarea::make('description')->maxLength(500)->columnSpanFull(),
             Repeater::make('bank_questions')->label('Questions')->columnSpanFull()->columns(3)->minItems(1)->addActionLabel('Add a question')->reorderable()->collapsible()
@@ -79,7 +79,7 @@ class QuestionBankResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable()->description(fn (QuestionBank $r) => $r->description),
                 TextColumn::make('code'),
-                TextColumn::make('module')->formatStateUsing(fn (string $state) => config("peopleos.feedback.modules.{$state}", $state)),
+                TextColumn::make('module')->formatStateUsing(fn (string $state) => config("humiq.feedback.modules.{$state}", $state)),
                 TextColumn::make('questions_count')->label('Questions'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),
             ])

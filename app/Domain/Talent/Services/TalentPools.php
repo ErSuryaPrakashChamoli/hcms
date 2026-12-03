@@ -6,6 +6,7 @@ use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Talent\Events\TalentEvent;
 use App\Domain\Talent\Models\TalentPool;
 use App\Domain\Talent\Models\TalentPoolMembership;
@@ -25,7 +26,7 @@ final class TalentPools
     public function add(TalentPool $pool, Employee $employee, string $reason, User $actor, ?string $effectiveFrom = null): TalentPoolMembership
     {
         if (! $this->access->mayManageTalent($actor, $employee->id)) {
-            throw new RuntimeException('Pool membership is managed with talent.manage, within your organisation scope, and never for yourself.');
+            throw new RuntimeException(('Pool membership is managed with '.PermissionName::phrase('talent.manage').', within your organisation scope, and never for yourself.'));
         }
         if ($pool->status !== 'active') {
             throw new RuntimeException('This talent pool is not active.');
@@ -53,7 +54,7 @@ final class TalentPools
     public function end(TalentPoolMembership $membership, string $reason, User $actor): TalentPoolMembership
     {
         if (! $this->access->mayManageTalent($actor, $membership->employee_id)) {
-            throw new RuntimeException('Pool membership is managed with talent.manage within your organisation scope.');
+            throw new RuntimeException(('Pool membership is managed with '.PermissionName::phrase('talent.manage').' within your organisation scope.'));
         }
         if (trim($reason) === '') {
             throw new RuntimeException('Ending a membership needs a reason.');

@@ -141,7 +141,7 @@ it('rolls back everything when a step fails, retries after the backoff, and then
 });
 
 it('stops for a person after the last attempt, and tells the applicant without details', function () {
-    config(['peopleos.signup.provisioning.max_attempts' => 1]);
+    config(['humiq.signup.provisioning.max_attempts' => 1]);
     $application = signupSubmitted();
     app()->instance(CommercialSubscriptions::class, Mockery::mock(app(CommercialSubscriptions::class))->makePartial()
         ->shouldReceive('startSignupTrial')->andThrow(new RuntimeException('boom'))->getMock());
@@ -312,7 +312,7 @@ it('never writes a link, token or password into the logs during the whole flow',
     Event::listen(MessageLogged::class, function (MessageLogged $e) use (&$logged) {
         $logged[] = $e->message.' '.json_encode($e->context);
     });
-    config(['peopleos.signup.provisioning.max_attempts' => 5]);
+    config(['humiq.signup.provisioning.max_attempts' => 5]);
     signupStart();
     $token = lastSignupToken();
     $application = app(SignupApplications::class)->confirm($token);
@@ -344,7 +344,7 @@ it('stops inside the transaction when the claim token is no longer current (a ne
 });
 
 it('runs one provisioning at a time: a run that cannot get the lock claims nothing and leaves it for the tick', function () {
-    config(['peopleos.signup.provisioning.wait_seconds' => 1]);
+    config(['humiq.signup.provisioning.wait_seconds' => 1]);
     $application = signupSubmitted();
     $held = Cache::lock(SignupProvisioning::LOCK, 60);
     expect($held->get())->toBeTrue();

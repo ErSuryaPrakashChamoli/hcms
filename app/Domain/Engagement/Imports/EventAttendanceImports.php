@@ -12,6 +12,7 @@ use App\Domain\Engagement\Models\CompanyEventSession;
 use App\Domain\Engagement\Services\CompanyEvents;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Support\PermissionName;
 use RuntimeException;
 
 /**
@@ -82,7 +83,7 @@ final class EventAttendanceImports extends RowImports
         $events = app(CompanyEvents::class);
         $employee = Employee::query()->find($employeeId);
         $refusal = match (true) {
-            $uploader === null || ! $events->mayRun($uploader, $event) => 'You cannot mark attendance for this event (it needs engagement.events, or being its host).',
+            $uploader === null || ! $events->mayRun($uploader, $event) => ('You cannot mark attendance for this event (it needs '.PermissionName::phrase('engagement.events').', or being its host).'),
             $event->status === 'cancelled' => 'This event was cancelled.',
             ! in_array($event->status, ['published', 'completed'], true) => 'Attendance is marked once the event is published.',
             ! $session->hasStarted() => 'This session has not started yet.',

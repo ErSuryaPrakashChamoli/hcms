@@ -17,6 +17,7 @@ use App\Domain\Experience\Services\SelfServiceLock;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Identity\Support\PermissionName;
 use App\Domain\People\Models\ProfileChangeRequest;
 use App\Domain\People\Support\ProfileEditSections;
 use App\Domain\Platform\Services\SettingsRepository;
@@ -77,7 +78,7 @@ final class ProfileChanges
             return ['editable' => (bool) $this->settings->get('profile.self_edit.legal_identity', false), 'needs_approval' => true];
         }
         $stored = (array) $this->settings->get('profile.self_edit.sections', []);
-        $row = (array) ($stored[$section] ?? (config('peopleos.settings')['profile.self_edit.sections'][$section] ?? []));
+        $row = (array) ($stored[$section] ?? (config('humiq.settings')['profile.self_edit.sections'][$section] ?? []));
 
         return ['editable' => (bool) ($row['editable'] ?? false), 'needs_approval' => ProfileEditSections::alwaysApproval($section) || (bool) ($row['needs_approval'] ?? true)];
     }
@@ -406,7 +407,7 @@ final class ProfileChanges
         return $type;
     }
 
-    /** @return list<string> CA-4 linked fields (peopleos.documents.linked_fields) the operations change */
+    /** @return list<string> CA-4 linked fields (humiq.documents.linked_fields) the operations change */
     private function linkedFields(array $operations): array
     {
         $fields = [];
@@ -524,7 +525,7 @@ final class ProfileChanges
             throw new ProfileChangeRefused('An approval workflow decides this change.');
         }
         if (! $this->mayDecide($actor, $request)) {
-            throw new ProfileChangeRefused('You cannot decide this change: it needs '.implode(', ', (array) $request->approver_permissions).' for this employee, and never your own.');
+            throw new ProfileChangeRefused('You cannot decide this change: it needs '.PermissionName::allOf((array) $request->approver_permissions).' for this employee, and never your own.');
         }
     }
 

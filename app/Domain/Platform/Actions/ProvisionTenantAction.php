@@ -86,7 +86,7 @@ final class ProvisionTenantAction
         if ($actor !== null) {
             $reason = PlatformOperator::reason($reason);
         }
-        if (! in_array($adminRole, (array) config('peopleos.identity.first_administrator_roles', []), true)) {
+        if (! in_array($adminRole, (array) config('humiq.identity.first_administrator_roles', []), true)) {
             throw new InvalidArgumentException("A first administrator cannot be given the role [{$adminRole}].");
         }
         $metadata = $this->metadata($tenantData);
@@ -111,10 +111,7 @@ final class ProvisionTenantAction
             ] + $metadata));
 
             return $this->tenants->runAs($tenant, function () use ($tenant, $adminData, $reason, $actor, $adminRole, $auditMetadata, &$invitee) {
-                $roles = $this->seedSystemRoles();
-                $this->seedFeatures();
-                $this->seedSettings();
-                $this->seedOrganisationDefaults();
+                $roles = $this->seedTenantDefaults();
 
                 if ($adminData !== null) {
                     $chosen = filled($adminData['password'] ?? null);
@@ -171,11 +168,11 @@ final class ProvisionTenantAction
     private function metadata(array $tenantData): array
     {
         $tier = (string) ($tenantData['tier'] ?? 'shared');
-        if (! array_key_exists($tier, config('peopleos.enterprise.tiers', []))) {
+        if (! array_key_exists($tier, config('humiq.enterprise.tiers', []))) {
             throw new InvalidArgumentException("Unknown tenant tier [{$tier}].");
         }
         $region = filled($tenantData['region'] ?? null) ? (string) $tenantData['region'] : null;
-        if ($region !== null && ! array_key_exists($region, config('peopleos.enterprise.regions', []))) {
+        if ($region !== null && ! array_key_exists($region, config('humiq.enterprise.regions', []))) {
             throw new InvalidArgumentException("Unknown data region [{$region}].");
         }
         $trialEnds = filled($tenantData['trial_ends_at'] ?? null) ? Carbon::parse($tenantData['trial_ends_at']) : null;
@@ -183,9 +180,26 @@ final class ProvisionTenantAction
         return ['tier' => $tier, 'region' => $region, 'trial_ends_at' => $trialEnds];
     }
 
+    /**
+     * Everything a new tenant starts with, for the current tenant: its system roles, features, settings and organisation
+     * defaults. Idempotent (each part tops up and never changes what exists), so the demo organisation also uses it to
+     * build itself again inside its own tenant after the nightly reset (DemoOrganisationReset).
+     *
+     * @return array<string, Role> the system roles by slug
+     */
+    public function seedTenantDefaults(): array
+    {
+        $roles = $this->seedSystemRoles();
+        $this->seedFeatures();
+        $this->seedSettings();
+        $this->seedOrganisationDefaults();
+
+        return $roles;
+    }
+
     /** @return array<string, Role> */
     /**
-     * Creates the system roles of the current tenant, or tops them up (`peopleos:sync-permissions`, on every deploy).
+     * Creates the system roles of the current tenant, or tops them up (`humiq:sync-permissions`, on every deploy).
      *
      * SaaS.12: a top-up gives a role only the template keys it has never been given (`template_keys`), so a
      * permission the tenant removed stays removed. Keys a release introduces are given and audited
@@ -196,7 +210,7 @@ final class ProvisionTenantAction
     {
         $roles = [];
 
-        foreach (config('peopleos.roles', []) as $slug => $template) {
+        foreach (config('humiq.roles', []) as $slug => $template) {
             $role = Role::query()->firstOrCreate(
                 ['slug' => $slug],
                 ['name' => $template['name'], 'description' => $template['description'] ?? null, 'is_system' => true],
@@ -211,10 +225,10 @@ final class ProvisionTenantAction
             $introduced = array_values(array_diff($templateKeys, $given));
             $before = $introduced === [] || $role->wasRecentlyCreated ? null : app(RoleGrants::class)->permissionKeysOf($role);
 
-            // HROne parity TX-2: a key split out of a broader one (`peopleos.permission_splits`) goes only to a role that
+            // HROne parity TX-2: a key split out of a broader one (`humiq.permission_splits`) goes only to a role that
             // holds the broader key (or is given it now), so a role the tenant took the broader key from gains nothing.
             if ($before !== null) {
-                $splits = (array) config('peopleos.permission_splits', []);
+                $splits = (array) config('humiq.permission_splits', []);
                 $introduced = array_values(array_filter($introduced, fn (string $key) => ! isset($splits[$key])
                     || in_array($splits[$key], $before, true) || in_array($splits[$key], $introduced, true)));
             }
@@ -239,7 +253,7 @@ final class ProvisionTenantAction
 
     private function seedFeatures(): void
     {
-        foreach (config('peopleos.features', []) as $feature => $definition) {
+        foreach (config('humiq.features', []) as $feature => $definition) {
             TenantFeature::query()->firstOrCreate(['feature' => $feature], ['enabled' => (bool) $definition['enabled']]);
         }
     }
@@ -255,14 +269,14 @@ final class ProvisionTenantAction
         ];
 
         foreach ($sets as $key => $model) {
-            foreach (config("peopleos.organisation.defaults.{$key}", []) as $row) {
+            foreach (config("humiq.organisation.defaults.{$key}", []) as $row) {
                 $model::query()->firstOrCreate(['code' => $row['code']], $row);
             }
         }
 
         app(DocumentDefaults::class)->seed();
 
-        foreach (config('peopleos.leave.defaults', []) as $i => $row) {
+        foreach (config('humiq.leave.defaults', []) as $i => $row) {
             LeaveType::query()->firstOrCreate(['code' => $row['code']], $row + ['sort_order' => $i]);
         }
 
@@ -279,13 +293,13 @@ final class ProvisionTenantAction
         // HROne setup parity HP-9f: HROne's fourteen mood bot reasons (the mood bot itself stays off).
         app(MoodDefaults::class)->seed();
         // Master relationships R2, OD-4: new tenants require Company, Location, Department, Designation and Employment
-        // type on Warn (peopleos.employment_requirements.seed_new_tenants). Existing tenants are never given one.
+        // type on Warn (humiq.employment_requirements.seed_new_tenants). Existing tenants are never given one.
         app(EmploymentRequirementsDefaults::class)->seed();
     }
 
     private function seedSettings(): void
     {
-        foreach (config('peopleos.settings', []) as $key => $value) {
+        foreach (config('humiq.settings', []) as $key => $value) {
             if ($value === null) {
                 continue;
             }

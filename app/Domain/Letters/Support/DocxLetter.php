@@ -266,13 +266,13 @@ final class DocxLetter
     /** The relationship id of the n-th signature image (the first keeps its original id). */
     private static function rid(int $index): string
     {
-        return $index === 1 ? 'rIdPeopleOSSignature' : 'rIdPeopleOSSignature'.$index;
+        return $index === 1 ? 'rIdHumIQSignature' : 'rIdHumIQSignature'.$index;
     }
 
     /** The n-th signature image's media part, relative to word/ (the first keeps its original name). */
     private static function media(int $index, SignatureImage $image): string
     {
-        return 'media/peopleos-signature'.($index === 1 ? '' : '-'.$index).'.'.$image->extension();
+        return 'media/humiq-signature'.($index === 1 ? '' : '-'.$index).'.'.$image->extension();
     }
 
     /** The part's relationship to the signature image. */

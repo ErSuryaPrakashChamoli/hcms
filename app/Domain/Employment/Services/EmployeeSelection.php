@@ -21,7 +21,7 @@ use Throwable;
  *   sub-departments, designation, grade, level, location), status (lifecycle state), employment type, joining date and
  *   "added on" ranges, and whether the employee already has a sign-in. At least one filter, or "everyone" ticked on
  *   purpose, so a whole organisation is never chosen by accident.
- * - `codes`: a pasted list of employee codes (at most `peopleos.bulk.pasted_codes_max`).
+ * - `codes`: a pasted list of employee codes (at most `humiq.bulk.pasted_codes_max`).
  *
  * Read only. Every query is an Employee query, so the person's access scope (AccessScope) narrows it; the bulk run then
  * checks each record again when it acts on it.
@@ -61,7 +61,7 @@ final class EmployeeSelection
     /** People who report to $manager through $type on $on (today by default), leavers left out. */
     public function team(Employee $manager, string $type = 'line', CarbonInterface|string|null $on = null): Builder
     {
-        $type = array_key_exists($type, (array) config('peopleos.people.reporting_types', [])) ? $type : 'line';
+        $type = array_key_exists($type, (array) config('humiq.people.reporting_types', [])) ? $type : 'line';
         $day = Carbon::parse($on ?? now())->toDateString();
 
         return Employee::query()
@@ -75,7 +75,7 @@ final class EmployeeSelection
         $parts = is_array($pasted) ? $pasted : (preg_split('/[\s,;]+/', (string) $pasted) ?: []);
         $codes = array_values(array_unique(array_filter(array_map(fn ($c) => trim((string) $c), $parts), fn (string $c) => $c !== '' && mb_strlen($c) <= 64)));
 
-        return array_slice($codes, 0, max(1, (int) config('peopleos.bulk.pasted_codes_max', 1000)));
+        return array_slice($codes, 0, max(1, (int) config('humiq.bulk.pasted_codes_max', 1000)));
     }
 
     /** @param  array<string, mixed>  $criteria */

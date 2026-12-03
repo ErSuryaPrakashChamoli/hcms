@@ -8,7 +8,7 @@
         <x-filament::section heading="My requests" compact>
             @forelse ($this->getRequests() as $r)
                 <div class="py-1 text-sm border-b border-gray-100 dark:border-gray-800 last:border-0">
-                    <div class="flex justify-between"><span>{{ $r->number }} · {{ config('peopleos.alumni.request_types.' . $r->type) }}</span><x-filament::badge :color="$r->status === 'delivered' ? 'success' : ($r->status === 'rejected' ? 'danger' : 'warning')">{{ config('peopleos.alumni.request_statuses.' . $r->status) }}</x-filament::badge></div>
+                    <div class="flex justify-between"><span>{{ $r->number }} · {{ config('humiq.alumni.request_types.' . $r->type) }}</span><x-filament::badge :color="$r->status === 'delivered' ? 'success' : ($r->status === 'rejected' ? 'danger' : 'warning')">{{ config('humiq.alumni.request_statuses.' . $r->status) }}</x-filament::badge></div>
                     @if ($r->response)<div class="text-xs text-gray-500">{{ $r->response }}</div>@endif
                 </div>
             @empty

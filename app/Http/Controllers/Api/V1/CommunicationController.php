@@ -55,7 +55,7 @@ class CommunicationController extends Controller
         return response()->json(['data' => [
             'employee_code' => $employee->employee_code,
             'optional' => $preferences->for($employee),
-            'mandatory' => config('peopleos.communication.mandatory_types'),
+            'mandatory' => config('humiq.communication.mandatory_types'),
         ]]);
     }
 

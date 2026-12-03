@@ -1,0 +1,158 @@
+[
+  {
+    "name": "client-onboarding/90-onb-33-seeded-employment-types",
+    "file": "screenshots/client-onboarding/90-onb-33-seeded-employment-types.png",
+    "captured_at": "2026-12-01T02:11:46.581Z",
+    "url": "/admin/employment-types",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Job architecture and positions",
+    "screen": "Admin › Setup › Employment types",
+    "action": "Review the starting values every new tenant receives",
+    "expected": "Employment types (Full-time, Part-time, Contract, Intern …), employee categories, work modes and levels L1–L6 are seeded; designations, grades and job families start empty",
+    "prereq": "Organisation set up; signed in as the tenant administrator",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Seeded value",
+        "x": 426,
+        "y": 754,
+        "w": 1692,
+        "h": 110
+      },
+      {
+        "n": "2",
+        "label": "Add your own",
+        "x": 1727,
+        "y": 218,
+        "w": 271,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-35-designations",
+    "file": "screenshots/client-onboarding/90-onb-35-designations.png",
+    "captured_at": "2026-12-01T02:12:00.160Z",
+    "url": "/admin/designations",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Job architecture and positions",
+    "screen": "Admin › Setup › Designations",
+    "action": "Back to the list",
+    "expected": "Store Manager (L4), Retail Associate (L2), HR Executive (L3)",
+    "prereq": "Organisation set up; signed in as the tenant administrator",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Designation",
+        "x": 426,
+        "y": 559,
+        "w": 2974,
+        "h": 109
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-36-new-position",
+    "file": "screenshots/client-onboarding/90-onb-36-new-position.png",
+    "captured_at": "2026-12-01T02:12:06.547Z",
+    "url": "/admin/positions",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Job architecture and positions",
+    "screen": "Organisation › Workforce › Positions › New position (wizard)",
+    "action": "Code, effective date and title; company, employment type, worker type, grade, occupancy, seats, FTE and the reason follow",
+    "expected": "A draft position; it goes through propose → approve → open before it is filled",
+    "prereq": "Organisation set up; signed in as the tenant administrator",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Code",
+        "x": 66,
+        "y": 416,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "2",
+        "label": "Title",
+        "x": 66,
+        "y": 548,
+        "w": 594,
+        "h": 66
+      },
+      {
+        "n": "3",
+        "label": "Next",
+        "x": 1180,
+        "y": 866,
+        "w": 134,
+        "h": 66
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  },
+  {
+    "name": "client-onboarding/90-onb-37-positions",
+    "file": "screenshots/client-onboarding/90-onb-37-positions.png",
+    "captured_at": "2026-12-01T02:12:51.731Z",
+    "url": "/admin/positions",
+    "http_status": 200,
+    "persona": "nwadmin",
+    "user": "Farah Khan",
+    "role": "Tenant Super Admin (Northwind Retail, first administrator)",
+    "deck": [
+      4
+    ],
+    "workflow": "Job architecture and positions",
+    "screen": "Organisation › Workforce › Positions",
+    "action": "Back to the list",
+    "expected": "POS-SM-01 in Draft",
+    "prereq": "Organisation set up; signed in as the tenant administrator",
+    "status": "VERIFIED IN RUNNING APPLICATION",
+    "note": "",
+    "environment": "Local development · disposable hcm_training_showcase (fictional data) · http://127.0.0.1:8098",
+    "callouts": [
+      {
+        "n": "1",
+        "label": "Draft position",
+        "x": 426,
+        "y": 364,
+        "w": 1692,
+        "h": 97
+      }
+    ],
+    "missing_callouts": [],
+    "page_errors": []
+  }
+]

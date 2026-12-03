@@ -407,11 +407,14 @@ use App\Domain\Workforce\Policies\PositionPolicy;
 use App\Domain\Workforce\Policies\WorkforceBudgetPolicy;
 use App\Domain\Workforce\Policies\WorkforcePlanningPolicy;
 use App\Domain\Workforce\Services\PositionSeats;
+use App\Filament\Support\DemoAccountGuard;
 use App\Filament\Support\DuplicateEntryGuard;
 use App\Filament\Support\Forms\PeopleFileUpload;
+use App\Filament\Support\StorageWriteGuard;
 use App\Filament\Support\UniqueCode;
 use App\Support\Http\DnsHostResolver;
 use App\Support\Http\HostResolver;
+use App\Support\Observability\QueueHeartbeat;
 use App\Support\Observability\SuppressUndeliverableMail;
 use App\Support\Tenancy\TenantContext;
 use Filament\Forms\Components\FileUpload;
@@ -430,6 +433,7 @@ use Illuminate\Log\Context\Repository as ContextRepository;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
@@ -509,7 +513,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(StateLevies::class);
         // One tenant context per request / job / command execution.
         $this->app->bind(FinancialYear::class, fn () => FinancialYear::make());
-        $this->app->bind(AiProvider::class, fn () => match (config('peopleos.ai.provider')) {
+        $this->app->bind(AiProvider::class, fn () => match (config('humiq.ai.provider')) {
             'anthropic' => new AnthropicProvider,
             default => new NullProvider,
         });
@@ -525,7 +529,7 @@ class AppServiceProvider extends ServiceProvider
      */
     private function freezeVisualClock(): void
     {
-        $frozen = config('peopleos.visual.frozen_now');
+        $frozen = config('humiq.visual.frozen_now');
         $database = (string) config('database.connections.'.config('database.default').'.database');
         if ($frozen && ! $this->app->isProduction() && str_ends_with($database, '_visual_showcase')) {
             Carbon::setTestNow(Carbon::parse($frozen));
@@ -555,6 +559,11 @@ class AppServiceProvider extends ServiceProvider
         // that still reaches the database becomes a message on the form instead of the server-error page.
         UniqueCode::register();
         DuplicateEntryGuard::register();
+        // 2026-11-30: a file the server cannot store (storage folder closed to the web server, full disk) becomes a
+        // notice on the page instead of the server-error page; the cause goes to the log.
+        StorageWriteGuard::register();
+        // 2026-12-02: a change refused on one of the demo organisation's shared sign-ins is a notice, never an error page.
+        DemoAccountGuard::register();
 
         // Phase 11: the salary models moved from Payroll to Compensation. Polymorphic references stored
         // before the move (timeline sources, configuration changes) keep resolving; new rows use the
@@ -600,7 +609,7 @@ class AppServiceProvider extends ServiceProvider
     private function registerRateLimits(): void
     {
         // SaaS.7: payment-provider webhooks, per IP (providers retry; a flood is cut off before any work).
-        RateLimiter::for('billing-webhooks', fn (Request $request) => Limit::perMinute((int) config('peopleos.billing.webhook_rate_per_minute', 120))->by('billing-webhooks:'.$request->ip()));
+        RateLimiter::for('billing-webhooks', fn (Request $request) => Limit::perMinute((int) config('humiq.billing.webhook_rate_per_minute', 120))->by('billing-webhooks:'.$request->ip()));
         // SaaS.8: a key's own bucket only once the key is verified. The bucket was taken from the presented prefix before any
         // check, so anyone who saw a prefix could exhaust that tenant's limit with garbage secrets, and every new random
         // token got a fresh bucket (unlimited failed attempts). Unverified, invalid or absent keys now share the caller's
@@ -614,9 +623,9 @@ class AppServiceProvider extends ServiceProvider
                 return Limit::perMinute($key->rateLimitPerMinute())->by('key:'.$key->prefix);
             }
 
-            return Limit::perMinute((int) config('peopleos.api.rate_limit_per_minute'))->by('ip:'.$request->ip());
+            return Limit::perMinute((int) config('humiq.api.rate_limit_per_minute'))->by('ip:'.$request->ip());
         });
-        // SaaS.2: AI questions are limited per user inside AiGateway (peopleos.ai.rate_limit_per_minute); the
+        // SaaS.2: AI questions are limited per user inside AiGateway (humiq.ai.rate_limit_per_minute); the
         // named `ai` limiter registered here was never attached to a route and has been removed.
     }
 
@@ -854,7 +863,7 @@ class AppServiceProvider extends ServiceProvider
      */
     private function trustConfiguredProxies(): void
     {
-        $proxies = trim((string) config('peopleos.http.trusted_proxies', ''));
+        $proxies = trim((string) config('humiq.http.trusted_proxies', ''));
         if ($proxies !== '') {
             TrustProxies::at($proxies === '*' ? '*' : array_values(array_filter(array_map('trim', explode(',', $proxies)))));
         }
@@ -875,6 +884,14 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        // A worker is alive: screens waiting on a background job (master upload checks) can say whether one is running. A
+        // job run inside a web request (the sync queue: dispatchSync, after-response work) is not a worker.
+        Event::listen([Looping::class, JobProcessing::class], function (Looping|JobProcessing $event): void {
+            if ($event->connectionName !== 'sync') {
+                QueueHeartbeat::beat();
+            }
+        });
+
         Queue::failing(function (JobFailed $event): void {
             Log::error('Queue job failed', [
                 'job' => $event->job->resolveName(), 'connection' => $event->connectionName, 'queue' => $event->job->getQueue(),
@@ -882,7 +899,7 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
-        $threshold = (int) config('peopleos.observability.slow_query_ms', 1000);
+        $threshold = (int) config('humiq.observability.slow_query_ms', 1000);
         if ($threshold > 0) {
             DB::listen(function (QueryExecuted $query) use ($threshold): void {
                 if ($query->time >= $threshold) {

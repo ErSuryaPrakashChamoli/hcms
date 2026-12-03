@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
  *   drafted them (`process`, e.g. confirmation.letter_on_extend), the letter they supersede, and who revoked them (D-WO5 /
  *   D-WO6: revoked letters stay, with their file).
  * - letter_schedules (+ letter_schedule_items, one row per employee and occurrence): letters generated later or around an
- *   employee date, run by `peopleos:letters:tick`.
+ *   employee date, run by `humiq:letters:tick`.
  * - letter_downloads: queued zips of issued letters (bulk download), kept for a few hours.
  * - letter_emails: an issued letter e-mailed to the employee (recipients and copies; the body is never kept here).
  */

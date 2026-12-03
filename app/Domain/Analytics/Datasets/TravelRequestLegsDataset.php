@@ -44,7 +44,7 @@ class TravelRequestLegsDataset extends Dataset
             'sequence' => ['label' => 'Leg', 'type' => 'number', 'value' => fn ($l) => (int) $l->sequence],
             'kind' => ['label' => 'Kind', 'type' => 'string', 'value' => fn ($l) => TravelRequestLeg::KINDS[$l->kind] ?? $l->kind],
             'category' => ['label' => 'Category', 'type' => 'string', 'value' => fn ($l) => $l->category?->name],
-            'mode' => ['label' => 'Mode', 'type' => 'string', 'value' => fn ($l) => $l->mode ? config('peopleos.expense.travel_modes.'.$l->mode, $l->mode) : null],
+            'mode' => ['label' => 'Mode', 'type' => 'string', 'value' => fn ($l) => $l->mode ? config('humiq.expense.travel_modes.'.$l->mode, $l->mode) : null],
             'from_city' => ['label' => 'From', 'type' => 'string', 'value' => fn ($l) => $l->from_city],
             'from_state' => ['label' => 'From state', 'type' => 'string', 'value' => fn ($l) => $l->from_state],
             'to_city' => ['label' => 'To / stay city', 'type' => 'string', 'value' => fn ($l) => $l->to_city],

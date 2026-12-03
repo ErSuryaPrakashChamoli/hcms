@@ -58,13 +58,13 @@ class FeedbackRoundResource extends Resource
             Section::make('Round')->columns(4)->schema([
                 TextEntry::make('name')->columnSpan(2),
                 TextEntry::make('policy.name')->label('360 policy'),
-                TextEntry::make('status')->badge()->formatStateUsing(fn (string $state) => config("peopleos.performance.feedback_360.round_statuses.{$state}", $state)),
+                TextEntry::make('status')->badge()->formatStateUsing(fn (string $state) => config("humiq.performance.feedback_360.round_statuses.{$state}", $state)),
                 TextEntry::make('period')->label('Period')->state(fn (FeedbackRound $record) => $record->period_start->format('d M Y').' – '.$record->period_end->format('d M Y')),
                 TextEntry::make('window')->label('Window')->state(fn (FeedbackRound $record) => $record->window_opens_on->format('d M Y').' – '.$record->window_closes_on->format('d M Y')),
                 TextEntry::make('extensions')->label('Extensions'),
                 TextEntry::make('cycle.name')->label('Blends into')->placeholder('—'),
                 TextEntry::make('sources')->label('Sources')->columnSpan(2)->state(fn (FeedbackRound $record) => collect(Feedback360Rules::relations((array) $record->settings))
-                    ->map(fn (string $r) => config("peopleos.performance.feedback_360.relations.{$r}").(Feedback360Rules::anonymous((array) $record->settings, $r) ? ' (anonymous)' : '').' — '.($record->templates[$r]['name'] ?? '—'))->implode(' · ')),
+                    ->map(fn (string $r) => config("humiq.performance.feedback_360.relations.{$r}").(Feedback360Rules::anonymous((array) $record->settings, $r) ? ' (anonymous)' : '').' — '.($record->templates[$r]['name'] ?? '—'))->implode(' · ')),
                 TextEntry::make('nomination')->label('Nominations')->columnSpan(2)->state(fn (FeedbackRound $record) => 'By '.Feedback360Rules::nominator((array) $record->settings)
                     .', from '.(Feedback360Rules::scope((array) $record->settings) === 'direct_reportees' ? 'direct reportees' : 'across the organisation')
                     .', approval: '.Feedback360Rules::approval((array) $record->settings)),
@@ -85,13 +85,13 @@ class FeedbackRoundResource extends Resource
                 TextColumn::make('participants_count')->label('Employees'),
                 TextColumn::make('answered')->label('Answered')->state(fn (FeedbackRound $record) => FeedbackNomination::query()->withoutGlobalScope(AccessScope::class)->where('feedback_round_id', $record->id)->where('status', 'submitted')->count()
                     .' / '.FeedbackNomination::query()->withoutGlobalScope(AccessScope::class)->where('feedback_round_id', $record->id)->whereIn('status', ['requested', 'submitted', 'declined'])->count()),
-                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("peopleos.performance.feedback_360.round_statuses.{$state}", $state))
+                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => config("humiq.performance.feedback_360.round_statuses.{$state}", $state))
                     ->color(fn (string $state) => match ($state) {
                         'open' => 'info', 'closed' => 'success', default => 'gray'
                     }),
             ])
             ->defaultSort('id', 'desc')
-            ->filters([SelectFilter::make('status')->options(config('peopleos.performance.feedback_360.round_statuses'))])
+            ->filters([SelectFilter::make('status')->options(config('humiq.performance.feedback_360.round_statuses'))])
             ->recordActions([ViewAction::make(), ...Feedback360Actions::forRound()]);
     }
 

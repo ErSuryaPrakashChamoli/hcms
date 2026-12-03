@@ -75,7 +75,7 @@ final class Feedback360Rules
         if (! in_array($relation, ['peer', 'subordinate'], true)) {
             return [];
         }
-        $allowed = array_keys((array) config('peopleos.performance.feedback_360.match_dimensions', []));
+        $allowed = array_keys((array) config('humiq.performance.feedback_360.match_dimensions', []));
 
         return array_values(array_intersect(array_map('strval', (array) ($settings[$relation.'_match'] ?? [])), $allowed));
     }
@@ -92,21 +92,21 @@ final class Feedback360Rules
     {
         $frequency = (string) ($settings['frequency'] ?? '');
 
-        return array_key_exists($frequency, (array) config('peopleos.performance.feedback_360.frequency_months')) ? $frequency : 'yearly';
+        return array_key_exists($frequency, (array) config('humiq.performance.feedback_360.frequency_months')) ? $frequency : 'yearly';
     }
 
     public static function windowDays(array $settings): int
     {
         $days = $settings['window_days'] ?? null;
 
-        return is_numeric($days) && (int) $days > 0 ? (int) $days : (int) config('peopleos.performance.feedback_360.default_window_days', 14);
+        return is_numeric($days) && (int) $days > 0 ? (int) $days : (int) config('humiq.performance.feedback_360.default_window_days', 14);
     }
 
     public static function minResponses(array $settings): int
     {
         $min = $settings['min_responses'] ?? null;
 
-        return is_numeric($min) && (int) $min >= 2 ? (int) $min : (int) config('peopleos.performance.feedback_360.default_min_responses', 3);
+        return is_numeric($min) && (int) $min >= 2 ? (int) $min : (int) config('humiq.performance.feedback_360.default_min_responses', 3);
     }
 
     public static function nominator(array $settings): string
@@ -155,7 +155,7 @@ final class Feedback360Rules
      */
     public static function periodContaining(array $settings, CarbonInterface $day): array
     {
-        $months = (int) config('peopleos.performance.feedback_360.frequency_months.'.self::frequency($settings), 12);
+        $months = (int) config('humiq.performance.feedback_360.frequency_months.'.self::frequency($settings), 12);
         $startMonth = PerformancePeriods::yearStartMonth() ?: 1;
         $day = Carbon::parse($day->toDateString());
         $yearStart = Carbon::create($day->year, $startMonth, 1);
@@ -194,7 +194,7 @@ final class Feedback360Rules
         if ($relations === []) {
             throw new ConfigurationException('Collect feedback from at least one source (manager, functional manager, peers, subordinates or clients).');
         }
-        $labels = (array) config('peopleos.performance.feedback_360.relations');
+        $labels = (array) config('humiq.performance.feedback_360.relations');
         foreach ($relations as $relation) {
             $id = self::templateId($settings, $relation);
             if ($id === null) {
@@ -227,7 +227,7 @@ final class Feedback360Rules
                 throw new ConfigurationException('The minimum number of nominations is more than the maximums allow.');
             }
         }
-        $months = (int) config('peopleos.performance.feedback_360.frequency_months.'.self::frequency($settings), 12);
+        $months = (int) config('humiq.performance.feedback_360.frequency_months.'.self::frequency($settings), 12);
         $day = $settings['window_start_day'] ?? null;
         if (is_numeric($day) && (int) $day > $months * 31) {
             throw new ConfigurationException('The window cannot start after the end of the cycle.');
