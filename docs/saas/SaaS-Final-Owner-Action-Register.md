@@ -49,6 +49,7 @@ under [Status at 2 December 2026](#status-at-2-december-2026); none of them clos
 | **O-19** (new, 2 Dec 2026) | **Update the npm packages `vite` and `ws`** | OWNER DECISION | Two build and optional packages with high-severity advisories. The fix was tried in a separate copy: 0 advisories left, `package.json` unchanged, the screens build. The 2 Dec approval covered the 17 Composer packages only | "Approved", dated | Gate 1 (dependencies) |
 | **O-20** (new, 2 Dec 2026) | **The demo organisation at release** | OWNER DECISION | It is on the server on purpose, with 9 shared sign-ins; readiness fails in production while they work | "Remove before release" or "accepted exception", dated | Gate 3 |
 | **O-21** (new, 2 Dec 2026) | **Release the security updates** | OWNER DECISION, then DEPLOYMENT AUTHORISATION | The 44 fixes exist in a local branch only. The server runs whatever was last deployed, with the affected versions | Approval to push, merge and deploy that branch, naming the commit | Gate 1; the server's exposure |
+| **O-22** (new, 3 Dec 2026) | **Depth limit of form fields** | OWNER DECISION | Livewire refuses fields more than 10 levels deep. Lines of a pricing plan and of a legal section are 11 deep, so they cannot be typed in the website editor. Raising the limit to 12 allows it and slightly loosens a protective limit | "Raise to 12" or "leave" | Nothing |
 | D8-1…D8-8 | Retention and deletion policy | OWNER DECISION (with counsel) | See `SaaS-9-Retention-Decision-Register.md` §3 | Approved policy versions | Deletion activation |
 | D10-1…D10-11 | Public registration | OWNER DECISION | See `SaaS-12-Owner-Decision-Register.md` Group B (Terms and Privacy are both D10-4) | Recorded decisions | Signup activation |
 | B-4, B-7, B-8, B-9 | Prices, selling entity and registrations, India SAC, foreign registrations | OWNER DECISION (finance, tax) | Per market (India, USA, UK, EU, UAE); entered as governed data, never code | Approved values | Billing activation |
@@ -79,7 +80,7 @@ Every item above is **open**. Checked again today:
 
 | Responsible | Items waiting on them |
 |---|---|
-| Owner | O-1, O-2, O-3, O-6, O-7, O-10, O-11, O-12, O-14, O-15, O-16, O-17, O-18, O-19, O-20, O-21; D8, D10, B for their scopes; O-8, O-9 |
+| Owner | O-1, O-2, O-3, O-6, O-7, O-10, O-11, O-12, O-14, O-15, O-16, O-17, O-18, O-19, O-20, O-21, O-22; D8, D10, B for their scopes; O-8, O-9 |
 | Independent security reviewer (once engaged) | O-4 |
 | Statutory specialist (once engaged) | O-5; advice on O-12 and O-18 |
 | Infrastructure provider (once chosen) | Everything environment-dependent |

@@ -1,6 +1,6 @@
 # Final security evidence
 
-Date: 11 October 2026, at code commit `064c262`; **updated 2 December 2026, at code commit `a7661f58`** (local branch
+Date: 11 October 2026, at code commit `064c262`; **updated 2 and 3 December 2026, at code commit `d2f695e4`** (local branch
 `fix/security-updates-f18-2026-12-02`, not pushed). **For:** the owner and the independent security reviewer.
 
 **Read first:** [Update of 2 December 2026](#update-of-2-december-2026). Sections 1 to 4 keep the October evidence; their
@@ -61,15 +61,22 @@ uploads, and where notices wait to be shown. Each is covered by the test suites.
 | F18 | Notification rules: editing was allowed by one broad key; create and delete had no key | P2 | Fixed locally: four keys, least privilege, enforced in the policy, the service, the models and the screens; audited; rules and templates in use protected | `NotificationSetupPermissionsTest` (23 tests; five deliberate breaks each caught) |
 | DEMO | Shared demo sign-ins could be locked or re-passworded by a visitor | P2 | Fixed (2 Dec) | `DemoAccountProtectionTest`, `DemoOrganisationResetTest` |
 | F1 / S11-4 | Leaked password | P1 | **Open, owner.** The commit that holds it (`d75226e`) is now in the history of all 8 remote branches | `git branch -r --contains` |
-| UI-1 | Browser error "Cannot read properties of null (reading 'style')" seen in captures | P3 | **Unresolved**: see below | Capture manifests of 1 Dec; probes of 2 Dec |
+| UI-1 | Browser error "Cannot read properties of null (reading 'style')" seen in captures | P3 | **Cause found and fixed locally** (3 Dec): see below | Same probe, 8 rounds: 8 errors in `d998d27f`, 0 in `b82cd53a` |
+| ARR-1 | A back-dated raise applied in the same moment as its month is finalised was saved without its arrears: the employee underpaid, with no error (MySQL only; in the code since 27 Nov) | **P1 (pay)** | **Fixed locally, not released** (`689b53ed`) | `CompensationConcurrencyTest` 6b: fails without the fix, passes with it |
+| WEB-1 | Website page editor: lists of lines showed "[object Object]", and typed lines were not shown on the site | P3 | Fixed locally (`b82cd53a`) | `PublicWebsiteTest` |
+| WEB-2 | Lines of a pricing plan and of a legal section cannot be typed in the editor: they are 11 levels deep and Livewire allows 10 | P3 | **Open, owner**: raising the limit to 12 loosens a protective setting (O-22) | `livewire.payload.max_nesting_depth` |
 
-### Unresolved: the browser error
+### The browser error (UI-1): cause and fix
 
-Recorded on 1 December during picture-taking, on 17 of the steps (employee records after a save, tickets, exit cases, an
-alumni profile, the directory and the organisation map). The captures kept the message but not the line of code. The probes
-of 2 December opened the same screens, tabs, menus and save steps many times in the old and the new version, and recorded
-every page error with its code trace, every failed request and the server log. Their results are in the final verification
-report of 2 December. **Nothing is claimed to be fixed.**
+- **Seen:** 1 December, on 17 capture steps. The captures kept the message, not the line of code.
+- **Reproduced:** 3 December, with the full code trace, on saving a record and returning to its list. It was in the pushed
+  version too, so the package update did not cause it.
+- **Cause:** for screen readers, HumIQ renamed the role of Livewire's loading bar. The loading bar finds itself by that role,
+  so the next time it moved it found nothing.
+- **Effect on people:** the thin loading bar stopped moving. Nothing was lost.
+- **Fix:** the box around the bar now carries the screen-reader name, and the bar keeps its role.
+- **Proof:** the same steps, 8 rounds each: 8 errors before, 0 after. No other page error, console error, failed request or
+  server error was recorded.
 
 ## 1. Findings and disposition
 
