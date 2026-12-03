@@ -219,8 +219,8 @@ it('gives the same regular take-home in every month, and lists what is deducted 
 
     // The comparison has its own section for it, with the months, apart from the monthly deductions.
     $section = collect(app(SalaryRevisions::class)->compare($employee, null, segmentFrom($segment, '2026-11-01'))['sections'])->firstWhere('key', 'some_months');
-    expect($section['title'])->toBe('Deducted only in some months (not in the take-home above)')
-        ->and(collect($section['rows'])->pluck('label')->all())->toContain('Labour welfare fund, employee in Dec');
+    expect($section['title'])->toBe('Different in some months (not in the take-home above)')
+        ->and(collect($section['rows'])->pluck('label')->all())->toContain('Labour welfare fund in Dec', 'Labour welfare fund (paid by the employer) in Dec');
 
     // Payroll deducts it in December and in no other month, whatever the estimate shows.
     $december = ($this->calc)($employee->refresh(), 2026, 12);
@@ -289,7 +289,7 @@ it('labels the estimate everywhere as the estimated regular monthly take-home', 
 
     $employee = salariedEmployee(480000);
     Livewire::test(CurrentSalary::class, ['ownerRecord' => $employee, 'pageClass' => ViewEmployee::class])->assertSee('Estimated regular monthly take-home')
-        ->assertSee('Deducted only in some months (not in the take-home above)')->assertSee('It is an estimate');
+        ->assertSee('Different in some months (not in the take-home above)')->assertSee('It is an estimate');
 });
 
 it('shows the gratuity provision over and above CTC by default, and takes it out of the balancing component when the company keeps it inside CTC', function () {

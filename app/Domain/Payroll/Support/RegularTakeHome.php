@@ -23,7 +23,7 @@ final class RegularTakeHome
 
     public const MEANING = 'Gross pay less the deductions made every month, before income tax (TDS). It is an estimate: pay is different in a month with another deduction, income tax, loss of pay or a one-off payment.';
 
-    public const SOME_MONTHS = 'Deducted only in some months (not in the take-home above)';
+    public const SOME_MONTHS = 'Different in some months (not in the take-home above)';
 
     /** "Jun, Dec". @param  iterable<int>  $months */
     public static function months(iterable $months): string
@@ -32,7 +32,7 @@ final class RegularTakeHome
     }
 
     /**
-     * One some-months deduction in words: "Labour welfare fund, employee: 50.00 in Dec" or "Professional tax: 300.00 in
+     * One some-months deduction in words: "Labour welfare fund: 50.00 in Dec" or "Professional tax: 300.00 in
      * Feb (200.00 in the other months)".
      *
      * @param  array{label: string, months: list<int>, amount: ?float, instead_of: ?float}  $row

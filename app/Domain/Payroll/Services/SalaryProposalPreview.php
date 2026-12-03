@@ -372,7 +372,7 @@ final class SalaryProposalPreview
             foreach ($due as $line) {
                 $mine = $line['type'] === 'deduction';
                 $p[$mine ? 'employee' : 'employer'] += $line['amount'];
-                $out['some_months'][] = ['scheme' => $scheme, 'code' => $line['code'], 'employer' => ! $mine, 'label' => $p['label'].($scheme === 'LWF' ? ($mine ? ', employee' : ', employer') : ''),
+                $out['some_months'][] = ['scheme' => $scheme, 'code' => $line['code'], 'employer' => ! $mine, 'label' => $p['label'].($mine ? '' : ' (paid by the employer)'),
                     'months' => $p['months'], 'amount' => $line['amount'], 'instead_of' => null];
             }
             $amounts = collect(['from the employee' => $p['employee'], 'by the employer' => $p['employer']])->filter(fn ($a) => $a > 0)
