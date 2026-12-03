@@ -283,6 +283,38 @@ it('records enquiries from the contact form, ignoring bots, and lets operators w
     expect($enquiry->fresh()->status)->toBe(EnquiryStatus::Contacted);
 });
 
+it('shows the real text of a list of lines in the page editor, and stores it in the shape the site reads', function () {
+    $this->actingAs($this->operator);
+    $page = Livewire::test(PlatformWebsitePage::class)->mountAction('editPage', ['slug' => 'pricing']);
+    $blocks = $page->instance()->mountedActions[0]['data']['blocks'];
+    $block = collect($blocks)->search(fn (array $b) => $b['type'] === 'pricing');
+    $plan = collect($blocks[$block]['data']['plans'])->keys()->first();
+    $lines = $blocks[$block]['data']['plans'][$plan]['features'];
+    expect(collect($lines)->pluck('text')->all())->toBe(['Core HR and organisation', 'Attendance and leave', 'Employee self-service', 'Holiday library', 'Data import with format guides']);
+
+    // A line added to a shallower list (the proof points), as a person does in the editor. (Livewire lets a browser set
+    // fields at most ten levels deep; a plan's lines are eleven, so they are only shown and kept here.)
+    $hero = collect($blocks)->search(fn (array $b) => $b['type'] === 'hero');
+    $page->set("mountedActions.0.data.blocks.{$hero}.data.chips.added.text", 'Typed in the editor')
+        ->callMountedAction()->assertHasNoActionErrors()->assertNotified('Page saved to the draft');
+
+    $stored = collect($this->website->draft()->page('pricing')['blocks']);
+    expect($stored->firstWhere('type', 'hero')['data']['chips'])->toBe([['text' => 'Typed in the editor']])
+        ->and(collect($stored->firstWhere('type', 'pricing')['data']['plans'])->first()['features'])
+        ->toBe([['text' => 'Core HR and organisation'], ['text' => 'Attendance and leave'], ['text' => 'Employee self-service'], ['text' => 'Holiday library'], ['text' => 'Data import with format guides']]);
+
+    // A line an older version stored as plain text is shown and put right by the next save.
+    $draft = $this->website->draft()->page('pricing');
+    foreach ($draft['blocks'] as $n => $b) {
+        if ($b['type'] === 'pricing') {
+            $draft['blocks'][$n]['data']['plans'][0]['features'] = [['text' => 'Core HR'], 'Plain text'];
+        }
+    }
+    $this->website->savePage('pricing', $draft, $this->operator);
+    Livewire::test(PlatformWebsitePage::class)->callAction('editPage', [], ['slug' => 'pricing'])->assertHasNoActionErrors();
+    expect(collect(collect($this->website->draft()->page('pricing')['blocks'])->firstWhere('type', 'pricing')['data']['plans'])->first()['features'])->toBe([['text' => 'Core HR'], ['text' => 'Plain text']]);
+});
+
 it('is a platform-only editor that saves to the draft, publishes and restores, all audited', function () {
     $tenant = provisionTenant();
     $this->actingAs(tenantUser($tenant, ['*']))->get(PlatformWebsitePage::getUrl())->assertForbidden();

@@ -269,7 +269,8 @@ it('keeps the cockpit, its tables and its CSV inside the reader\'s access scope 
     $this->actingAs($viewer);
     expect(RunCockpit::canView())->toBeFalse()
         ->and(fn () => app(PayrollRunCockpit::class)->csv($run, 'entries', $viewer))->toThrow(RuntimeException::class, 'cannot export payroll');
-    Livewire::test(RunCockpit::class, ['runId' => $run->id])->assertSee('Not available')->assertDontSee($this->b->employee_code);
+    // Filament 5.12 refuses a widget the person may not see, instead of drawing its empty shell.
+    Livewire::test(RunCockpit::class, ['runId' => $run->id])->assertForbidden()->assertDontSee($this->b->employee_code);
 });
 
 it('calculates in the background: queued for the run and the tenant, told when done, refused when the run cannot be calculated', function () {

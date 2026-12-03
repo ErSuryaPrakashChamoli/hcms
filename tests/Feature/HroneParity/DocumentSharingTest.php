@@ -311,7 +311,7 @@ it('runs from the register: the wizard (opened by ?action=shareDocuments), the b
     // ?action=shareDocuments is Filament's default action: the page mounts it on load (wire:init).
     Livewire::withQueryParams(['action' => 'shareDocuments'])->test(ListDocumentShareBatches::class)->assertSet('defaultAction', 'shareDocuments')
         ->mountAction('shareDocuments')->assertActionMounted('shareDocuments');
-    $this->get(DocumentShareBatchResource::getUrl('index', ['action' => 'shareDocuments']))->assertOk()->assertSee('wire:init="mountAction(', false);
+    $this->get(DocumentShareBatchResource::getUrl('index', ['action' => 'shareDocuments']))->assertOk()->assertSee('wire:init="mountDefaultActions"', false);
 
     Livewire::test(ListDocumentShareBatches::class)
         ->callAction('shareDocuments', [

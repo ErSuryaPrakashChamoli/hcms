@@ -130,8 +130,23 @@ final class WebsiteForms
     /** A list of short lines stored as [{text}] (chips, bullets, plan features, points). */
     public static function lines(string $name, string $label, string $add, int $max = 8): Repeater
     {
-        return Repeater::make($name)->label($label)->simple(TextInput::make('text')->hiddenLabel()->required()->maxLength(160))
-            ->addActionLabel($add)->defaultItems(0)->maxItems($max)->reorderableWithButtons();
+        return self::storedAs('text', Repeater::make($name)->label($label)->simple(TextInput::make('text')->hiddenLabel()->required()->maxLength(160))
+            ->addActionLabel($add)->defaultItems(0)->maxItems($max)->reorderableWithButtons());
+    }
+
+    /**
+     * A one-field list whose items are stored as [{key: value}], the shape the website reads. A simple repeater works on
+     * plain values: without this its boxes were filled with the whole item ("[object Object]"), a line typed in was stored
+     * as plain text and never shown on the site, and since Filament 5.12 such a page could not be saved (2026-12-03).
+     */
+    private static function storedAs(string $key, Repeater $list): Repeater
+    {
+        return $list
+            ->afterStateHydrated(function (Repeater $component) use ($key): void {
+                $component->rawState(array_map(fn ($item) => is_array($item) ? ($item[$key] ?? null) : $item, $component->getRawState() ?? []));
+                $component->hydrateItems();
+            })
+            ->mutateDehydratedStateUsing(fn (Repeater $component, ?array $state): array => array_map(fn ($value) => [$key => $value], $component->dehydrateItems($state)));
     }
 
     /** @return list<Step> */
@@ -538,8 +553,8 @@ final class WebsiteForms
                 ]),
                 Block::make('logos')->label('Customer names')->icon('heroicon-o-building-office')->schema([
                     TextInput::make('heading')->label('Heading')->maxLength(60)->placeholder('Trusted by teams at'),
-                    Repeater::make('names')->label('Names')->simple(TextInput::make('name')->required()->maxLength(40))->addActionLabel('Add name')->maxItems(24)
-                        ->helperText('Only list customers who have agreed to be named. Shown as a gently scrolling row of names.'),
+                    self::storedAs('name', Repeater::make('names')->label('Names')->simple(TextInput::make('name')->required()->maxLength(40))->addActionLabel('Add name')->maxItems(24)
+                        ->helperText('Only list customers who have agreed to be named. Shown as a gently scrolling row of names.')),
                 ]),
                 Block::make('pricing')->label('Pricing plans')->icon('heroicon-o-currency-rupee')->schema([
                     ...$heading,
