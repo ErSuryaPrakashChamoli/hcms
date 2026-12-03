@@ -1,0 +1,11 @@
+import { start, open, idle } from '../capture/lib.mjs';
+const s = await start('probeB');
+const p = await open(s, 'admin', '/admin/employees/4');
+p.on('response', r => { if (r.status() >= 500) console.log('5xx', r.url(), r.status()); });
+await p.getByRole('link', { name: 'Journey', exact: true }).first().click(); await idle(p, 1500);
+await p.getByRole('link', { name: 'Records', exact: true }).first().click(); await idle(p, 1500);
+await p.getByRole('tab', { name: 'Employment', exact: true }).click(); await idle(p, 3000);
+const html = await p.evaluate(() => [...document.body.children].slice(-3).map(e => e.tagName + '#' + e.id + '.' + e.className).join(' | '));
+console.log('last body children:', html);
+await p.screenshot({ path: '.work/probeB/emp-tab.png' });
+await s.browser.close();

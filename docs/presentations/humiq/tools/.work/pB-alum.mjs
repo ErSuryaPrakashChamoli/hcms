@@ -1,0 +1,10 @@
+import { start, context, signInPage, dump, idle, text } from '../capture/lib.mjs';
+const s = await start('probeB');
+const ctx = await context(s, 'employee2', { noAuth: true, fresh: true });
+const p = await ctx.newPage();
+await signInPage(p, 'employee2');
+await idle(p, 1500);
+console.log('URL', p.url());
+console.log((await text(p, 'body')).slice(0, 800).replace(/\n+/g, ' | '));
+await p.screenshot({ path: '.work/probeB/alumni-signin.png' });
+await s.browser.close();

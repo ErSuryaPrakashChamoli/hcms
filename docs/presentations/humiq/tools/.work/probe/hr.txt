@@ -1,0 +1,293 @@
+URL http://127.0.0.1:8098/admin
+=== NAV ===
+PeopleOS
+Search people, requests, actions…
+Ctrl K
+2
+New
+---
+Home
+My work
+6
+People
+Organisation
+Workflows
+Services
+Communication
+Insights
+Admin
+---
+PeopleOS Intelligence
+Generated
+
+17 probation decisions overdue. These people are past their probation end date without a decision.
+
+Source: People operations (your scope)
+
+Open
+→
+
+6 decisions wait for you; the oldest has waited 2 minutes.
+
+Source: Approval Center
+
+Review
+→
+
+15 joiners, 2 exits, 2 lifecycle changes and 2 moves and promotions this week.
+
+Source: Change feed (what you can see)
+
+Computed by PeopleOS from records you can see. It suggests; you decide. No employment, pay or compensation decision is made here.
+
+START SOMETHING
+Find a person
+Directory with filters and previews
+→
+Add an employee
+Hire into a position
+→
+Start a transfer or promotion
+Choose the person, then see the Before → After
+→
+Change someone’s manager
+Choose the person, then the new reporting line
+→
+Request leave
+Pick dates, see your balance, submit
+→
+Fix my attendance
+Missed punch or wrong time
+→
+All actions
+---
+
+                        
+            
+                
+                    
+  
+
+                                    
+                Home
+            
+                                
+            
+                
+                    
+  
+
+                    6                
+                Work
+            
+                                
+                
+  
+
+
+                Actions
+            
+                                
+            
+                
+                    
+  
+
+                                    
+                People
+            
+                                
+            
+                
+                    
+  
+
+                                    
+                Requests
+            
+            
+=== MAIN ===
+Main content
+
+WEDNESDAY, 21 OCTOBER · DEMO GROUP
+
+Good morning, Neha.
+
+Here’s what matters today: 4 operational items need attention, 6 decisions are waiting for you and 21 things changed this week.
+
+Review 6 decisions
+Start something
+View as
+For you
+People operations
+Welcome to PeopleOS. Your work comes to you here.
+
+What matters is ranked here with the reason for each item. Press Ctrl K to find anyone or start anything, and ? for every shortcut. Hover a name to peek; click it for more.
+
+Shortcuts
+Got it
+PEOPLE OPERATIONS
+4
+4
+Need your attention
+0
+Joining in 14 days
+0
+On leave today
+6
+Approvals pending
+1
+Open HR requests
+17
+
+Probation decisions overdue
+
+These people are past their probation end date without a decision.
+
+Open
+: Probation decisions overdue
+1
+
+Probation ends within 14 days
+
+Managers need to confirm, extend or end probation before the date passes.
+
+Open
+: Probation ends within 14 days
+204
+
+Onboarding tasks overdue
+
+New joiners are waiting on these steps.
+
+Open
+: Onboarding tasks overdue
+3
+
+Documents awaiting verification
+
+Uploaded documents stay unverified until someone in HR checks them.
+
+Open
+: Documents awaiting verification
+DECISIONS WAITING FOR YOU
+6
+Approval Center →
+
+Casual leave · 1 day
+
+RS
+Rahul Sharma
+Leave
+· from Thu 22 Oct
+Urgent
+
+Review
+
+Missed punch · Mon, 19 Oct
+
+RS
+Rahul Sharma
+Attendance
+· due 1 day from now
+
+Review
+
+Missed punch · Fri, 16 Oct
+
+LC
+Leela Chandran
+Attendance
+· due 1 day from now
+
+Review
+
+Casual leave · 1 day
+
+RP
+Rohan Pillai
+Leave
+· from Fri 30 Oct
+
+Review
+2 more in the Approval Center
+WHAT CHANGED
+21
+
+In the last seven days: 15 joiners, 2 exits, 2 lifecycle changes and 2 moves and promotions.
+
+Onboarding started (Standard onboarding)
+Joining · Leela Chandran · today
+→
+Onboarding started (Standard onboarding)
+Joining · Rohan Pillai · today
+→
+Onboarding started (Standard onboarding)
+Joining · Tenzin Norbu · today
+→
+Onboarding started (Standard onboarding)
+Joining · Ananya Das · today
+→
+Onboarding started (Standard onboarding)
+Joining · Karan Mehta · today
+→
+Onboarding started (Standard onboarding)
+Joining · Fatima Sheikh · today
+→
+All 21 changes
+FOR YOU
+2
+My work →
+
+Bank account missing
+
+Open
+: Bank account missing
+
+PAN not on file
+
+Open
+: PAN not on file
+PeopleOS Intelligence
+Generated
+
+17 probation decisions overdue. These people are past their probation end date without a decision.
+
+Source: People operations (your scope)
+
+Open
+→
+
+6 decisions wait for you; the oldest has waited 2 minutes.
+
+Source: Approval Center
+
+Review
+→
+
+15 joiners, 2 exits, 2 lifecycle changes and 2 moves and promotions this week.
+
+Source: Change feed (what you can see)
+
+Computed by PeopleOS from records you can see. It suggests; you decide. No employment, pay or compensation decision is made here.
+
+START SOMETHING
+Find a person
+Directory with filters and previews
+→
+Add an employee
+Hire into a position
+→
+Start a transfer or promotion
+Choose the person, then see the Before → After
+→
+Change someone’s manager
+Choose the person, then the new reporting line
+→
+Request leave
+Pick dates, see your balance, submit
+→
+Fix my attendance
+Missed punch or wrong time
+→
+All actions

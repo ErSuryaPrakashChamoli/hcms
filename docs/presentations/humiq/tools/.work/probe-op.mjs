@@ -1,0 +1,13 @@
+import { start, context, signInPage, text, BASE } from '../capture/lib.mjs';
+import { writeFileSync } from 'node:fs';
+const s = await start('probe-op');
+const ctx = await context(s, 'operator', { noAuth: true });
+const page = await ctx.newPage();
+await signInPage(page, 'operator');
+console.log('URL after sign-in', page.url());
+const t = await text(page);
+writeFileSync('.work/probe/operator-after-login.txt', t);
+console.log(t.slice(0, 1500));
+const buttons = await page.locator('button, a').allInnerTexts();
+console.log('BUTTONS', buttons.filter(Boolean).map(b=>b.trim()).filter(Boolean).slice(0,40).join(' | '));
+await s.browser.close();

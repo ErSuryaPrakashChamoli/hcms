@@ -1,0 +1,10 @@
+import { start, open, dump, idle } from '../capture/lib.mjs';
+const s = await start('probe');
+const page = await open(s, 'manager', '/admin/approvals');
+await page.getByRole('button', { name: /Rohan Pillai · Casual leave/ }).click();
+await idle(page, 1200);
+await page.getByRole('button', { name: 'Reject', exact: true }).last().click();
+await idle(page, 1200);
+await dump(page, 'main', 60);
+await page.screenshot({ path: '.work/probe/reject-box.png' });
+await s.browser.close();

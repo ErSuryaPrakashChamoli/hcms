@@ -1,0 +1,10 @@
+import { start, open, idle, modal } from '../capture/lib.mjs';
+import '../capture/d-accounts.mjs';
+const s = await start('probe');
+const page = await open(s, 'nwadmin', '/admin/statutory-registrations');
+await page.getByRole('button', { name: 'New registration' }).click(); await idle(page, 1500);
+for (const f of ['legal_entity_id', 'establishment_id', 'registration_type', 'state_code']) console.log(f, (await modal(page).locator(`[id="mountedActionSchema0.${f}"] option`).allInnerTexts()).map(t=>t.trim()).join(' | ').slice(0, 400));
+await page.goto(page.url().replace('statutory-registrations', 'establishment-statutory-profiles')); await idle(page, 1500);
+await page.getByRole('button', { name: 'New profile' }).click(); await idle(page, 1500);
+for (const f of ['establishment_id', 'statute', 'statutory_registration_id']) console.log(f, (await modal(page).locator(`[id="mountedActionSchema0.${f}"] option`).allInnerTexts()).map(t=>t.trim()).join(' | ').slice(0, 400));
+await s.browser.close();

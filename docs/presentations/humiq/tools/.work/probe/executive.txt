@@ -1,0 +1,204 @@
+URL http://127.0.0.1:8098/admin
+=== NAV ===
+PeopleOS
+Search people, requests, actions…
+Ctrl K
+1
+New
+---
+Home
+Insights
+People
+Organisation
+My work
+Communication
+Services
+Admin
+---
+PeopleOS Intelligence
+Generated
+
+Workforce movement is 14.3% of headcount this month, up from 0% last month: 1 internal move, 1 promotion and 1 exit.
+
+Source: Workforce pulse (positions, joiners, completed exits)
+
+Explore
+→
+
+1 joiner this week.
+
+Source: Change feed (what you can see)
+
+Computed by PeopleOS from records you can see. It suggests; you decide. No employment, pay or compensation decision is made here.
+
+START SOMETHING
+Open Workforce pulse
+What changed across the workforce, and what needs a decision
+→
+Show workforce changes
+Joiners, exits, moves and promotions this month
+→
+Organisation map
+Structure, headcount, vacancies
+→
+Request leave
+Pick dates, see your balance, submit
+→
+Fix my attendance
+Missed punch or wrong time
+→
+All actions
+---
+
+                        
+            
+                
+                    
+  
+
+                                    
+                Home
+            
+                                
+            
+                
+                    
+  
+
+                                    
+                Pulse
+            
+                                
+                
+  
+
+
+                Actions
+            
+                                
+            
+                
+                    
+  
+
+                                    
+                Org map
+            
+                                
+            
+                
+                    
+  
+
+                                    
+                Work
+            
+            
+=== MAIN ===
+Main content
+
+WEDNESDAY, 21 OCTOBER · DEMO GROUP
+
+Good morning, Meera.
+
+Workforce movement is 14.3% of headcount this month, up from 0% last month: 1 internal move, 1 promotion and 1 exit.
+
+Open Workforce pulse
+Start something
+View as
+For you
+Your team
+Company
+Welcome to PeopleOS. Your work comes to you here.
+
+What matters is ranked here with the reason for each item. Press Ctrl K to find anyone or start anything, and ? for every shortcut. Hover a name to peek; click it for more.
+
+Shortcuts
+Got it
+WORKFORCE PULSE
+Explore →
+
+Workforce movement is 14.3% of headcount this month, up from 0% last month: 1 internal move, 1 promotion and 1 exit.
+
+Joiners
+0 · 0 last month
+Exits
+1 · 0 last month
+Promotions
+1 · 0 last month
+Internal moves
+1 · 0 last month
+21
+People today
+0
+Joined in 30 days
+1
+Left in 30 days
+4.7%
+Attrition, 12 months
+0
+On leave today
+May 26
+Oct 26
+
+Counts from PeopleOS records you are allowed to see. Nothing here is estimated or predicted.
+
+WHAT CHANGED
+1
+
+In the last seven days: 1 joiner.
+
+Onboarding started (Standard onboarding)
+Joining · Meera Iyer · today
+→
+FOR YOU
+3
+My work →
+
+Bank account missing
+
+Open
+: Bank account missing
+
+PAN not on file
+
+Open
+: PAN not on file
+
+Policies to acknowledge
+
+Open
+: Policies to acknowledge
+PeopleOS Intelligence
+Generated
+
+Workforce movement is 14.3% of headcount this month, up from 0% last month: 1 internal move, 1 promotion and 1 exit.
+
+Source: Workforce pulse (positions, joiners, completed exits)
+
+Explore
+→
+
+1 joiner this week.
+
+Source: Change feed (what you can see)
+
+Computed by PeopleOS from records you can see. It suggests; you decide. No employment, pay or compensation decision is made here.
+
+START SOMETHING
+Open Workforce pulse
+What changed across the workforce, and what needs a decision
+→
+Show workforce changes
+Joiners, exits, moves and promotions this month
+→
+Organisation map
+Structure, headcount, vacancies
+→
+Request leave
+Pick dates, see your balance, submit
+→
+Fix my attendance
+Missed punch or wrong time
+→
+All actions

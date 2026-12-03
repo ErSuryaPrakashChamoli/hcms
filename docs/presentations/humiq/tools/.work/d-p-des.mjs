@@ -1,0 +1,13 @@
+import { start, open, dump, idle, modal } from '../capture/lib.mjs';
+import '../capture/d-accounts.mjs';
+const s = await start('probe');
+const page = await open(s, 'nwadmin', '/admin/organisation-designer');
+await page.getByRole('button', { name: 'Add root unit' }).click(); await idle(page, 1200);
+const m = modal(page);
+console.log('TYPES', await m.locator('[id="mountedActionSchema0.type"] option').allInnerTexts());
+await m.locator('[id="mountedActionSchema0.type"]').selectOption({ label: 'Company' }).catch(e=>console.log('no Company option'));
+await idle(page, 800);
+await m.locator('[id="mountedActionSchema0.mode-existing"]').check(); await idle(page, 1200);
+await dump(page, '.fi-modal-window:visible >> nth=-1', 40);
+await page.screenshot({ path: '.work/probe/d-des.png' });
+await s.browser.close();

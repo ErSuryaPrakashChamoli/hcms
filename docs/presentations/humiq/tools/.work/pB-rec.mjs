@@ -1,0 +1,12 @@
+import { start, open, dump, idle } from '../capture/lib.mjs';
+const s = await start('probeB');
+const page = await open(s, 'admin', '/admin/employees/4');
+await page.getByRole('link', { name: 'Records', exact: true }).click();
+await idle(page, 1500);
+console.log('URL', page.url());
+await dump(page, 'main', 80);
+await page.screenshot({ path: '.work/probeB/360-records.png', fullPage: true });
+const c = await open(s, 'admin', '/admin/employees/create');
+await dump(c, 'main', 80);
+await c.screenshot({ path: '.work/probeB/hire-1.png' });
+await s.browser.close();

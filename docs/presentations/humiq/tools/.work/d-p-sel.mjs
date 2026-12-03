@@ -1,0 +1,14 @@
+import { start, open, idle } from '../capture/lib.mjs';
+import '../capture/d-accounts.mjs';
+const [persona, path, idx] = process.argv.slice(2);
+const s = await start('probe');
+const page = await open(s, persona, path);
+const btn = page.locator('main button', { hasText: 'Select an option' }).nth(Number(idx ?? 0));
+const wrap = btn.locator('xpath=ancestor::*[contains(@class,"fi-fo-field")][1]');
+console.log('LABEL', (await wrap.innerText().catch(()=>'')).split('\n')[0]);
+await btn.click(); await idle(page, 1200);
+console.log('OPTIONS', await page.locator('[role=option]:visible, .fi-select-input-option:visible').allInnerTexts());
+await page.keyboard.type('Retail'); await idle(page, 1500);
+console.log('AFTER TYPE', await page.locator('[role=option]:visible, .fi-select-input-option:visible').allInnerTexts());
+await page.screenshot({ path: '.work/probe/d-sel.png' });
+await s.browser.close();

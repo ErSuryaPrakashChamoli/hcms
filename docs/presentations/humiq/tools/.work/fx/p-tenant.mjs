@@ -1,0 +1,10 @@
+import { start, open, go, idle, dump } from '../../capture/lib.mjs';
+const s = await start('probe-fx');
+const op = await open(s, 'operator', '/admin/tenants');
+const row = op.locator('tbody tr', { hasText: 'Markedge Technologies' }).first();
+console.log('row:', (await row.innerText()).replace(/\s+/g, ' '));
+console.log('row links:', await row.locator('a, button').evaluateAll((els) => els.map((e) => `${e.tagName}:${(e.innerText || e.getAttribute('aria-label') || '').trim()}:${e.getAttribute('href') || ''}`).join(' | ')));
+await row.locator('a[href$="/edit"]').first().click(); await idle(op, 2500);
+await dump(op, 'main', 60);
+await op.screenshot({ path: process.env.HOME + '/.cache/humiq-recapture/fixes-1202/tenant-edit.png' });
+await s.browser.close();

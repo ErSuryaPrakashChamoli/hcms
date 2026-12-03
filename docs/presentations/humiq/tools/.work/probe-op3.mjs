@@ -1,0 +1,13 @@
+import { start, context, idle, text, totp, mfaSecret, passwordFor, PERSONAS, BASE } from '../capture/lib.mjs';
+const s = await start('probe-op');
+const ctx = await context(s, 'operator', { noAuth: true });
+const page = await ctx.newPage();
+await page.goto(`${BASE}/admin/login`);
+await page.fill('input[type=email]', PERSONAS.operator.email);
+await page.fill('input[type=password]', passwordFor('operator'));
+await page.click('button[type=submit]');
+await idle(page, 1500);
+console.log('URL', page.url());
+console.log((await text(page)).slice(0, 600));
+console.log('inputs', await page.locator('input').evaluateAll(els => els.map(e => [e.type, e.id, e.getAttribute('autocomplete'), e.offsetParent!==null].join('|'))));
+await s.browser.close();

@@ -1,0 +1,13 @@
+import { start, open, idle } from '../capture/lib.mjs';
+const s = await start('probeB');
+const p = await open(s, 'admin', '/admin/employees/4');
+const log = []; p.on('response', r => { if (r.url().includes('livewire')) log.push(r.status()); });
+const step = async (name, fn) => { await fn(); await idle(p, 1500); const top = await p.evaluate(() => [...document.body.children].filter(e => getComputedStyle(e).position === 'fixed' || e.tagName==='DIALOG').map(e => e.tagName + '#' + e.id + '.' + String(e.className).slice(0,40)).join(' | ')); console.log(name, log.join(','), '||', top); log.length = 0; };
+await step('action', () => p.getByRole('button', { name: 'Action', exact: true }).click());
+await step('esc', () => p.keyboard.press('Escape'));
+await step('more', () => p.getByRole('button', { name: 'More', exact: true }).click());
+await step('esc', () => p.keyboard.press('Escape'));
+await step('journey', () => p.getByRole('link', { name: 'Journey', exact: true }).first().click());
+await step('records', () => p.getByRole('link', { name: 'Records', exact: true }).first().click());
+await step('employment', () => p.getByRole('tab', { name: 'Employment', exact: true }).click());
+await s.browser.close();

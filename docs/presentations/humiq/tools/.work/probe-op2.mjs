@@ -1,0 +1,15 @@
+import { start, context, signInPage, idle } from '../capture/lib.mjs';
+const s = await start('probe-op');
+const ctx = await context(s, 'operator', { noAuth: true });
+const page = await ctx.newPage();
+await signInPage(page, 'operator');
+await page.getByRole('button', { name: 'Set up' }).click();
+await idle(page, 1500);
+const modal = page.locator('.fi-modal-window:visible').first();
+const t = await modal.innerText();
+console.log(t.replace(/\b[A-Z2-7]{16,}\b/g, '<BASE32-SECRET>').replace(/\b\d{6,}\b/g,'<DIGITS>'));
+const html = await modal.innerHTML();
+const m = html.match(/[A-Z2-7]{16,}/g);
+console.log('secret candidates:', m ? m.length : 0, m ? m.map(x=>x.length) : '');
+console.log('inputs:', await modal.locator('input').evaluateAll(els => els.map(e => e.name + '|' + e.id + '|' + e.getAttribute('autocomplete'))));
+await s.browser.close();

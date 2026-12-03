@@ -1,0 +1,10 @@
+import { start, open, dump, idle, modal } from '../capture/lib.mjs';
+const s = await start('probeB');
+const p = await open(s, 'employee2', '/admin/my-hr');
+await p.getByRole('button', { name: 'Ask HR' }).first().click(); await idle(p, 1500);
+await dump(p, '.fi-modal-window:visible >> nth=-1', 30);
+console.log(await modal(p).locator('[id^="mountedActionSchema0."]').evaluateAll(els => els.map(x => x.tagName + ' ' + x.id)));
+for (const sel of await modal(p).locator('select').all()) console.log('OPTIONS', (await sel.locator('option').allInnerTexts()).map(x=>x.trim()).join(' / '));
+const h = await open(s, 'hr', '/admin/tickets');
+await dump(h, 'main', 40);
+await s.browser.close();

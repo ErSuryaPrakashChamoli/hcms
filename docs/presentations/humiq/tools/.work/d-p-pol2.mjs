@@ -1,0 +1,12 @@
+import { start, open, dump, idle } from '../capture/lib.mjs';
+import '../capture/d-accounts.mjs';
+const s = await start('probe');
+const page = await open(s, 'nwadmin', '/admin/policies/5/edit');
+await page.setViewportSize({ width: 1440, height: 1600 }); await idle(page, 2500);
+await page.getByRole('button', { name: 'Edit draft' }).click(); await idle(page, 2000);
+const m = page.locator('.fi-modal-window:visible').last();
+await m.getByRole('button', { name: /Add to entitlements/ }).click(); await idle(page, 1500);
+console.log((await m.innerText()).slice(0, 3000));
+console.log(await m.locator('input,select,textarea').evaluateAll(els => els.map(e => e.tagName+'['+(e.type||'')+'] '+e.id)));
+await page.screenshot({ path: '.work/probe/d-pol2.png' });
+await s.browser.close();

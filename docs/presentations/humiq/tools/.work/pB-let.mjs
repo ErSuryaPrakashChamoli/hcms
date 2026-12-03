@@ -1,0 +1,10 @@
+import { start, open, dump, idle, modal } from '../capture/lib.mjs';
+const s = await start('probeB');
+const p = await open(s, 'hr', '/admin/letters');
+await dump(p, 'main', 40);
+const b = p.getByRole('button', { name: /Generate letter/ }).or(p.getByRole('link', { name: /Generate letter/ }));
+await b.first().click(); await idle(p, 1500);
+await dump(p, '.fi-modal-window:visible >> nth=-1', 40);
+console.log(await modal(p).locator('[id^="mountedActionSchema0."]').evaluateAll(els => els.map(x => x.tagName + ' ' + x.id)));
+for (const sel of await modal(p).locator('select').all()) console.log('OPTIONS', (await sel.locator('option').allInnerTexts()).map(x=>x.trim()).join(' / '));
+await s.browser.close();

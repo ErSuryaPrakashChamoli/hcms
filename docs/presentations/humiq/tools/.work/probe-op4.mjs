@@ -1,0 +1,10 @@
+import { start, open, text } from '../capture/lib.mjs';
+import { writeFileSync } from 'node:fs';
+const s = await start('probe-op');
+const page = await open(s, 'operator', '/admin');
+console.log('URL', page.url());
+const nav = await page.locator('aside').first().innerText().catch(() => '');
+writeFileSync('.work/probe/operator.txt', `URL ${page.url()}\n=== NAV ===\n${nav}\n=== MAIN ===\n${await text(page, 'main')}`);
+await page.screenshot({ path: '.work/probe/operator-home.png' });
+console.log(nav.slice(0, 800));
+await s.browser.close();

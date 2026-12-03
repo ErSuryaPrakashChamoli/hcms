@@ -1,0 +1,14 @@
+import { start, open, dump, idle, text } from '../capture/lib.mjs';
+const s = await start('probe-c');
+const p = await open(s, 'admin', '/admin/users/create');
+console.log((await text(p, 'main')).slice(0, 1500));
+const r = await open(s, 'admin', '/admin/roles');
+await dump(r, 'main', 40);
+const w = await open(s, 'admin', '/admin/workflows');
+await w.locator('tbody tr').first().getByText('Edit').click(); await idle(w, 2000);
+await dump(w, 'main', 40);
+const d = await open(s, 'superadmin', '/admin/data-export');
+await d.getByRole('button', { name: 'Request a full export' }).click(); await idle(d, 1500);
+await dump(d, '.fi-modal-window:visible >> nth=-1', 30);
+console.log((await text(d, '.fi-modal-window:visible >> nth=-1')).slice(0, 1200));
+await s.browser.close();

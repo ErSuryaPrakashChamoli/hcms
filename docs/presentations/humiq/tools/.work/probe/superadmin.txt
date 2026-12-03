@@ -1,0 +1,227 @@
+URL http://127.0.0.1:8098/admin
+=== NAV ===
+PeopleOS
+Search people, requests, actions…
+Ctrl K
+24
+New
+---
+Home
+Admin
+Organisation
+People
+Workflows
+Insights
+My work
+6
+Services
+Communication
+---
+PeopleOS Intelligence
+Generated
+
+1 Multi-factor sign-in is not required. Anyone with a password can sign in. Require an authenticator app in the security policy.
+
+Source: Governance (screens you administer)
+
+Review
+→
+
+6 decisions wait for you; the oldest has waited 3 minutes.
+
+Source: Approval Center
+
+Review
+→
+
+Computed by PeopleOS from records you can see. It suggests; you decide. No employment, pay or compensation decision is made here.
+
+START SOMETHING
+Invite a user
+Account and roles
+→
+What do you want to configure?
+Find the right setting
+→
+All modules
+Everything you can open, by area
+→
+Manage roles and permissions
+Who can do what, and on which records
+→
+All actions
+---
+
+                        
+            
+                
+                    
+  
+
+                                    
+                Home
+            
+                                
+            
+                
+                    
+  
+  
+
+                                    
+                Admin
+            
+                                
+                
+  
+
+
+                Actions
+            
+                                
+            
+                
+                    
+  
+
+                                    
+                Users
+            
+                                
+            
+                
+                    
+  
+
+                    6                
+                Work
+            
+            
+=== MAIN ===
+Main content
+
+WEDNESDAY, 21 OCTOBER · DEMO GROUP
+
+Good morning, Demo.
+
+Here’s what matters today: 2 governance items need attention and 6 decisions are waiting for you.
+
+Open Admin Centre
+Start something
+View as
+People operations
+Administration
+Payroll
+Company
+Welcome to PeopleOS. Your work comes to you here.
+
+What matters is ranked here with the reason for each item. Press Ctrl K to find anyone or start anything, and ? for every shortcut. Hover a name to peek; click it for more.
+
+Shortcuts
+Got it
+GOVERNANCE
+2
+Admin Centre →
+1
+
+1
+Multi-factor sign-in is not required
+
+Anyone with a password can sign in. Require an authenticator app in the security policy.
+
+Review
+: Multi-factor sign-in is not required
+8
+
+8
+people approve or edit employees across the whole tenant
+
+They have no organisation scope, so the documented rule gives them every company. Scope them if that is not intended.
+
+Review
+: people approve or edit employees across the whole tenant
+AT A GLANCE
+1
+Configuration changes this week
+15
+Active users
+14
+Roles
+Optional
+Multi-factor sign-in
+892
+Audited events this week
+DECISIONS WAITING FOR YOU
+6
+Approval Center →
+
+Casual leave · 1 day
+
+RS
+Rahul Sharma
+Leave
+· from Thu 22 Oct
+Urgent
+
+Review
+
+Missed punch · Mon, 19 Oct
+
+RS
+Rahul Sharma
+Attendance
+· due 1 day from now
+
+Review
+
+Missed punch · Fri, 16 Oct
+
+LC
+Leela Chandran
+Attendance
+· due 1 day from now
+
+Review
+
+Casual leave · 1 day
+
+RP
+Rohan Pillai
+Leave
+· from Fri 30 Oct
+
+Review
+2 more in the Approval Center
+PeopleOS Intelligence
+Generated
+
+1 Multi-factor sign-in is not required. Anyone with a password can sign in. Require an authenticator app in the security policy.
+
+Source: Governance (screens you administer)
+
+Review
+→
+
+6 decisions wait for you; the oldest has waited 3 minutes.
+
+Source: Approval Center
+
+Review
+→
+
+Computed by PeopleOS from records you can see. It suggests; you decide. No employment, pay or compensation decision is made here.
+
+START SOMETHING
+Invite a user
+Account and roles
+→
+What do you want to configure?
+Find the right setting
+→
+All modules
+Everything you can open, by area
+→
+Manage roles and permissions
+Who can do what, and on which records
+→
+All actions

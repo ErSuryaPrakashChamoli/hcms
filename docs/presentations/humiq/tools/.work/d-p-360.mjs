@@ -1,0 +1,10 @@
+import { start, open, dump, idle } from '../capture/lib.mjs';
+import '../capture/d-accounts.mjs';
+const s = await start('probe');
+const page = await open(s, 'nwadmin', '/admin/employees/' + process.argv[2]);
+await page.getByRole('button', { name: 'Action', exact: true }).first().click(); await idle(page, 1000);
+console.log('ACTION MENU', await page.locator('.fi-dropdown-panel:visible, [role=menu]:visible').allInnerTexts()); await page.screenshot({ path: '.work/probe/d-360-action.png' });
+await page.keyboard.press('Escape');
+await page.getByRole('button', { name: 'More' }).first().click(); await idle(page, 1000);
+console.log('MORE MENU', await page.locator('.fi-dropdown-panel:visible').allInnerTexts());
+await s.browser.close();

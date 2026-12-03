@@ -1,0 +1,15 @@
+import { start, open, idle, modal } from '../capture/lib.mjs';
+const s = await start('probeB');
+const p = await open(s, 'admin', '/admin/leave-balances');
+const st = []; p.on('response', r => { if (r.url().includes('livewire')) st.push(r.status()); });
+await p.getByPlaceholder(/Search/).first().fill('Zoya'); await idle(p, 1500);
+console.log('after search', st.join(','), await p.locator('#livewire-error').count());
+const row = p.locator('tbody tr', { hasText: 'Casual leave' }).first();
+console.log('row', (await row.innerText()).replace(/\s+/g,' '));
+await row.getByRole('button', { name: 'Adjust' }).click(); await idle(p, 1500);
+console.log('after adjust open', st.join(','), await p.locator('#livewire-error').count());
+await modal(p).locator('[id="mountedActionSchema0.days"]').fill('1'); await idle(p, 1000);
+console.log('after days', st.join(','), await p.locator('#livewire-error').count());
+await p.evaluate(() => { const f = document.querySelector('#livewire-error iframe'); f?.contentWindow?.scrollTo(0, 0); });
+await p.screenshot({ path: '.work/probeB/adj-err.png' });
+await s.browser.close();

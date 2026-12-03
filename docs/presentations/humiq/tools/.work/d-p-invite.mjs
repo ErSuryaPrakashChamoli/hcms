@@ -1,0 +1,11 @@
+import { start, context, dump, settle } from '../capture/lib.mjs';
+import { latestLink } from '../capture/d-mail.mjs';
+const s = await start('probe');
+const link = latestLink('farah.khan@northwind.example', /\/admin\/invitation\//);
+console.log('link found:', !!link);
+const ctx = await context(s, 'guest');
+const page = await ctx.newPage();
+await page.goto(link); await settle(page);
+await dump(page, 'body', 40);
+await page.screenshot({ path: '.work/probe/d-invite.png' });
+await s.browser.close();

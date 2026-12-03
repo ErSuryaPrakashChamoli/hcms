@@ -1,0 +1,11 @@
+import { start, context, BASE } from '../capture/lib.mjs';
+const s = await start('probeA');
+const ctx = await context(s, 'employee');
+const p = await ctx.newPage();
+await p.goto(BASE + '/admin/employees/4#records'); await p.waitForTimeout(4000);
+const info = await p.evaluate(() => [...document.querySelectorAll('button, [role=tab], a')].filter(e => /^(Employment|Personal|Timeline|Records)$/.test(e.innerText.trim())).map(e => `${e.tagName} role=${e.getAttribute('role')} vis=${!!(e.offsetWidth||e.offsetHeight)} cls=${String(e.className).slice(0,80)} wire=${e.getAttribute('wire:click')||''} x-click=${e.getAttribute('x-on:click')||e.getAttribute('@click')||''}`));
+console.log(info.join('\n'));
+await p.goto(BASE + '/admin/my-hr'); await p.waitForTimeout(4000);
+const info2 = await p.evaluate(() => [...document.querySelectorAll('button, [role=tab], a')].filter(e => /^Surveys/.test(e.innerText.trim())).map(e => `${e.tagName} role=${e.getAttribute('role')} vis=${!!(e.offsetWidth||e.offsetHeight)} cls=${String(e.className).slice(0,80)} wire=${e.getAttribute('wire:click')||''} x=${e.getAttribute('x-on:click')||''}`));
+console.log(info2.join('\n'));
+await s.browser.close();

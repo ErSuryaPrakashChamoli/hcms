@@ -1,0 +1,12 @@
+import { start, open, dump, idle } from '../capture/lib.mjs';
+const s = await start('probeB');
+const p = await open(s, 'admin', '/admin/employees/create');
+await p.setViewportSize({ width: 1440, height: 1300 });
+await p.locator('[id="form.first_name"]').fill('Tanvi');
+await p.locator('[id="form.last_name"]').fill('Joshi');
+await p.getByRole('button', { name: 'Next' }).click(); await idle(p, 1200);
+await p.getByRole('button', { name: 'Next' }).click(); await idle(p, 1200);
+await p.screenshot({ path: '.work/probeB/hire-pos.png' });
+console.log(await p.locator('main label').allInnerTexts());
+console.log(await p.locator('main [id^="form."]').evaluateAll(els => els.map(e => e.tagName + ' ' + e.id + ' ' + (e.getAttribute('type')||''))));
+await s.browser.close();

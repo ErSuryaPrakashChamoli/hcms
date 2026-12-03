@@ -1,0 +1,11 @@
+import { start, context, dump, settle } from '../capture/lib.mjs';
+import { latestLink, messages } from '../capture/d-mail.mjs';
+const s = await start('probe');
+const msgs = messages().filter(m => m.to === 'rohit.menon@northwind.example');
+console.log('messages', msgs.map(m => m.subject));
+const link = latestLink('rohit.menon@northwind.example', /\/admin\/password-reset\/reset/);
+console.log('link shape', link.replace(/[A-Za-z0-9]{20,}/g, '<T>'));
+const p = await (await context(s, 'guest')).newPage();
+await p.goto(link); await settle(p);
+await dump(p, 'body', 20);
+await s.browser.close();

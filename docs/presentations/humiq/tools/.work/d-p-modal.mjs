@@ -1,0 +1,10 @@
+import { start, open, dump, idle } from '../capture/lib.mjs';
+import '../capture/d-accounts.mjs';
+const [persona, path, button] = process.argv.slice(2);
+const s = await start('probe');
+const page = await open(s, persona, path);
+await page.getByRole('button', { name: button }).first().click();
+await idle(page, 1500);
+await dump(page, '.fi-modal-window:visible >> nth=-1', 60);
+await page.screenshot({ path: `.work/probe/d-modal-${button.replace(/\W+/g,'_')}.png` });
+await s.browser.close();

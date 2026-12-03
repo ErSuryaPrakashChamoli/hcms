@@ -1,0 +1,12 @@
+import { start, open, dump, idle } from '../capture/lib.mjs';
+const s = await start('probe-c');
+const page = await open(s, 'hr', '/admin/employees/5');
+await page.getByRole('link', { name: 'Records', exact: true }).first().click();
+await idle(page, 1500);
+const t = page.locator('button', { hasText: /^\s*Rewards\s*$/ }).filter({ visible: true }); console.log('count', await t.count()); await t.first().click();
+await idle(page, 2500);
+await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+await idle(page, 2500);
+await dump(page, 'main', 80);
+await page.screenshot({ path: '.work/probe/c/emp5-rec-rewards.png' });
+await s.browser.close();

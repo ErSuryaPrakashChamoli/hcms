@@ -1,0 +1,10 @@
+import { start, open, dump, idle } from '../capture/lib.mjs';
+import '../capture/d-accounts.mjs';
+const s = await start('probe');
+const page = await open(s, 'nwadmin', '/admin/holiday-calendars/2/edit');
+await page.mouse.wheel(0, 3000); await idle(page, 2000);
+await dump(page, 'main', 60);
+const b = page.getByRole('button', { name: /New holiday/ });
+console.log('count', await b.count(), 'visible', await b.first().isVisible());
+await page.screenshot({ path: '.work/probe/d-hol.png', fullPage: true });
+await s.browser.close();

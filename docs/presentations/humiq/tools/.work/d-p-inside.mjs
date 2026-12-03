@@ -1,0 +1,14 @@
+import { start, open, dump, go, idle, modal, toasts } from '../capture/lib.mjs';
+const s = await start('probe');
+const op = await open(s, 'operator', '/admin/tenants');
+console.log('URL', op.url());
+await op.locator('tr', { hasText: 'Northwind' }).getByRole('button', { name: 'Enter' }).click(); await idle(op, 1500);
+await modal(op).locator('textarea').fill('Support ticket NW-SUP-002: check the organisation tree with the customer (training example)');
+await modal(op).locator('[id="mountedActionSchema0.reference"]').fill('NW-SUP-002');
+await modal(op).getByRole('button', { name: 'Submit' }).last().click(); await idle(op, 3000);
+console.log('after submit URL', op.url(), (await toasts(op)).join(' / '));
+await dump(op, 'body', 25);
+await op.screenshot({ path: '.work/probe/d-inside-1.png' });
+await go(op, '/admin'); console.log('home URL', op.url()); await dump(op, 'body', 25);
+await op.screenshot({ path: '.work/probe/d-inside-home.png' });
+await s.browser.close();

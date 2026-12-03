@@ -1,0 +1,10 @@
+import { start, open, dump, idle } from '../capture/lib.mjs';
+const s = await start('probe');
+const page = await open(s, 'operator', '/admin/platform-offboarding');
+await page.getByRole('button', { name: 'Northwind Retail Pvt Ltd' }).click(); await idle(page, 1500);
+await dump(page, 'main', 60);
+await page.screenshot({ path: '.work/probe/d-off.png', fullPage: true });
+const t = await open(s, 'operator', '/admin/tenants');
+await t.locator('tr', { hasText: 'Northwind' }).getByRole('button', { name: 'Suspend' }).click(); await idle(t, 1500);
+await dump(t, '.fi-modal-window:visible >> nth=-1', 30);
+await s.browser.close();

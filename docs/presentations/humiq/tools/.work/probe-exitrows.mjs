@@ -1,0 +1,10 @@
+import { start, open, idle } from '../capture/lib.mjs';
+const s = await start('probe-exitrows');
+const p = await open(s, 'hr', '/admin/exit-cases');
+await p.locator('tbody tr', { hasText: 'Rahul' }).first().getByRole('link', { name: /View|Open/ }).first().click().catch(() => {});
+await idle(p, 2500);
+console.log(p.url());
+await p.getByRole('tab', { name: 'Clearance' }).first().click().catch(() => {}); await idle(p, 1500);
+const t = await p.locator('main').innerText(); const i = t.lastIndexOf('Clearance'); console.log(t.slice(i, i + 1500).replace(/\n+/g, ' | '));
+console.log('buttons:', [...new Set((await p.locator('main button:visible').allInnerTexts()).map((x) => x.trim()).filter((x) => x && x.length < 30))].join(' | '));
+process.exit(0);

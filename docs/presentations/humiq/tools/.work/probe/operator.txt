@@ -1,0 +1,23 @@
+URL http://127.0.0.1:8098/admin
+=== NAV ===
+
+=== MAIN ===
+Main content
+Platform
+
+Choose a tenant to work in, or check platform readiness.
+
+TENANTS
+Manage tenants →
+DG
+
+Demo Group
+
+demo
+
+Active
+PLATFORM HEALTH
+
+Readiness, audit chains, queues and statutory status.
+
+Open readiness

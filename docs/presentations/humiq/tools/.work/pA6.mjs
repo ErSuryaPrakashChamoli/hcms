@@ -1,0 +1,13 @@
+import { start, context, BASE } from '../capture/lib.mjs';
+const s = await start('probeA');
+const ctx = await context(s, 'manager');
+const p = await ctx.newPage();
+let t = Date.now(); const lap = (m) => { console.log(m, ((Date.now() - t) / 1000).toFixed(1) + 's'); t = Date.now(); };
+await p.goto(BASE + '/admin/my-team', { waitUntil: 'domcontentloaded' }); lap('goto');
+try { await p.waitForLoadState('networkidle', { timeout: 4000 }); } catch {} lap('idle');
+const l = p.getByRole('link', { name: 'Team career' }).filter({ visible: true }).first();
+try { await l.waitFor({ state: 'visible', timeout: 4000 }); } catch (e) { console.log('wait err', String(e).slice(0, 80)); } lap('waitFor');
+console.log(await l.boundingBox()); lap('bbox');
+await p.screenshot({ path: '.work/probe/t.png', animations: 'disabled' }); lap('screenshot');
+await p.screenshot({ path: '.work/probe/t.png' }); lap('screenshot-noanim');
+await s.browser.close();

@@ -1,0 +1,17 @@
+import { start, open, dump, idle, toasts } from '../capture/lib.mjs';
+const s = await start('probe-c');
+const page = await open(s, 'admin', '/admin/reports');
+await page.locator('tbody tr').filter({ hasText: 'Headcount by department' }).getByRole('link', { name: 'Run' }).first().click().catch(async () => page.locator('tbody tr').filter({ hasText: 'Headcount by department' }).getByText('Run').first().click());
+await idle(page, 2500);
+console.log('URL', page.url(), await page.locator('.fi-modal-window:visible').count());
+await dump(page, 'main', 40);
+await page.screenshot({ path: '.work/probe/c/run-report.png' });
+const p2 = await open(s, 'admin', '/admin/reports/create');
+await dump(p2, 'main', 40);
+await p2.screenshot({ path: '.work/probe/c/new-report.png', fullPage: true });
+const p3 = await open(s, 'admin', '/admin');
+await p3.getByText('Ask PeopleOS').first().click();
+await idle(p3, 1500);
+await dump(p3, 'body', 40);
+await p3.screenshot({ path: '.work/probe/c/ask.png' });
+await s.browser.close();
