@@ -97,7 +97,7 @@ it('adds a name of a list shared by companies once, for every company that names
     $session->resolve('designation', 'Solution Architect', companyId: $this->fe->id, sheet: 'Employees', row: 3, column: 'Designation');
 
     Livewire::test(ReferenceReview::class, ['report' => $session->report()->toArray(), 'scope' => 'employee_imports:6'])
-        ->assertSee('Add the 2 not found as new')->call('decideAll', 'designation', 'new')->call('apply')
+        ->assertSee('Add the 1 not found as new')->call('decideAll', 'designation', 'new')->call('apply')
         ->assertDispatched('references-resolved')->assertNotified('Names settled: 1 added as new');
 
     $designations = Designation::query()->where('name', 'Solution Architect')->get();

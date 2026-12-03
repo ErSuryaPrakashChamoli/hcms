@@ -192,7 +192,8 @@ characters, null once retired) keeps one active mapping per value.
 
 **What it shows (bulk review, 2026-12-02):**
 
-- each name that needs a decision once (per master and company), grouped by master, most-used first, with its rows;
+- each name that needs a decision once, whichever companies use it ("Ask once" below), grouped by master, most-used
+  first, with its rows;
   counts: names to decide, rows that use them, matched, settled here;
 - names the review cannot settle (a name and code that disagree, another company's record) under "Correct these in
   the file"; "Show matched names too" shows everything;
@@ -219,6 +220,34 @@ characters, null once retired) keeps one active mapping per value.
   record on its own screen) dispatches it with `applied: false`.
 - With `namesFirst` (master uploads) it is the upload's own step and offers "Continue to the rows" (`references-skipped`).
 - Styles: `.pos-names-*` in the theme (before §V).
+
+## Ask once (owner request 2026-12-03)
+
+An Employee Master whose employment type was a `VLOOKUP` asked 145 questions, one per row. The rules now:
+
+| Case | What happens |
+|---|---|
+| A formula with an answer | Read as the answer Excel shows (`WorkbookReader::cell()`). |
+| A formula with no saved answer (or 0), `#N/A` and other Excel errors, `-`, `NA`, `NULL` | One question for the whole column ("No employment type given"). Choose one record for all its rows, or **Leave blank** if the column is optional. |
+| A real code or name such as `NA` | Still matched first; it is never treated as "no value". |
+| An empty cell in a required column (Company) | One question. It cannot be left blank. |
+| An empty cell in an optional column | Stays empty and is not asked. "Empty cells you can fill in one go" lets a person fill the column. |
+| The same name in several companies | One question. A shared list gets one new record; a department is added to (or matched in) each company. |
+| A choice one company does not have | The question splits; only that company is left to answer. "Answer each company separately" splits it by hand. |
+| A formula with no answer in a text column (middle name) | An error on the row. The formula is never saved as the value. |
+
+How it is built:
+
+- Report entries and mappings stay **per company**. `ResolutionReport::question()` groups them, and `ReferenceReview`
+  keeps one draft choice per entry, so Apply and its checks are unchanged.
+- Blank cells resolve through `ResolutionSession::nothing()` under the value `(blank) <column>`. Leaving them blank is a
+  mapping to `MasterReferenceMapping::LEFT_BLANK` (0). These mappings hold for one upload and are never remembered.
+- Plain empty cells are handled in the employee upload only (`ImportReferences::blank()`), and not in "Update existing"
+  mode, where a blank cell keeps what is on file. Formulas, errors and placeholders are handled in every upload.
+- In Blade, never put `@js()` inside an attribute of an `<x-…>` component: it reaches the browser unread and the button
+  does nothing. Print the value instead.
+
+Tests: `tests/Feature/Imports/AskOnceTest.php`.
 
 ## Security
 

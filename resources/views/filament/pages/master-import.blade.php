@@ -220,7 +220,7 @@
                                     <span class="pos-di-step" aria-hidden="true"><x-filament::icon icon="heroicon-m-list-bullet" class="size-4" /></span>
                                     <div>
                                         <h3 class="pos-di-card-title" id="mu-kinds-title">What to fix, most common first</h3>
-                                        <p class="pos-di-card-sub">Rows with the same problem are counted together, so one fix covers them all. The error workbook lists every row with what to fix: correct them there (filter its "What to fix" column), then upload the corrected workbook. Or import the rest now and fix these in a later upload.</p>
+                                        <p class="pos-di-card-sub">Rows with the same problem are counted together, so one fix covers them all. The error workbook lists every row, with each error in its own column: filter a column to see everyone with that error, correct the rows there (dark headers must be filled in), then upload the corrected workbook. Or import the rest now and fix these in a later upload.</p>
                                     </div>
                                 </div>
                                 <div class="pos-step-table-wrap" tabindex="0" role="region" aria-label="Problems, most common first">

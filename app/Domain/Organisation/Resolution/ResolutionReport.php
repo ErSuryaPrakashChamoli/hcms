@@ -35,7 +35,7 @@ final class ResolutionReport
 
     public function record(Resolution $r, ?string $value, ?string $name, ?string $code, ?string $company, ?string $sheet, ?int $row, ?string $column): void
     {
-        if ($r->status === ResolutionStatus::Blank) {
+        if ($r->status === ResolutionStatus::Blank && ! $r->blank) {
             return;
         }
         $key = self::key($r->master, $r->companyId, $value, $name, $code);
@@ -50,7 +50,10 @@ final class ResolutionReport
                 'value' => $value, 'name' => $name, 'code' => $code, 'supplied' => $r->supplied,
                 'status' => $r->status->value, 'id' => $r->id, 'via' => $r->via, 'record' => $r->record, 'message' => $r->error(), 'warnings' => $r->warnings,
                 'candidates' => array_map(fn (Candidate $c) => $c->toArray(), $r->candidates), 'count' => 0, 'at' => [],
-            ];
+            ] + ($r->blank ? ['blank' => true, 'required' => $r->required] : []);
+        } elseif ($r->blank && $r->status === ResolutionStatus::Unmatched && $this->entries[$key]['status'] === ResolutionStatus::Blank->value) {
+            // Empty cells first, then one that needs a decision (an Excel error): the column is one question, and it is asked.
+            $this->entries[$key] = ['status' => $r->status->value, 'via' => null, 'record' => null, 'message' => $r->error(), 'at' => []] + $this->entries[$key];
         }
         $this->entries[$key]['count']++;
         if (($sheet !== null || $row !== null) && count($this->entries[$key]['at']) < self::OCCURRENCES) {
@@ -62,6 +65,17 @@ final class ResolutionReport
     public static function key(string $master, ?int $companyId, ?string $value, ?string $name, ?string $code): string
     {
         return sha1(implode("\x1F", [$master, $companyId ?? '', NameKey::key($value), NameKey::key($name), NameKey::key($code)]));
+    }
+
+    /**
+     * The question an entry is part of (ask once, 2026-12-03): the same thing typed for the same master, whichever company
+     * the rows are of. The review asks it once; the answer is kept per company.
+     *
+     * @param  array<string, mixed>  $entry
+     */
+    public static function question(array $entry): string
+    {
+        return sha1(implode("\x1F", [$entry['master'], NameKey::key($entry['value'] ?? null), NameKey::key($entry['name'] ?? null), NameKey::key($entry['code'] ?? null)]));
     }
 
     /** @return list<array<string, mixed>> */
@@ -145,7 +159,7 @@ final class ResolutionReport
         $review->hidden = $this->hidden;
         $kept = ['attention' => 0, 'matched' => 0];
         foreach ($this->entries as $key => $entry) {
-            $kind = ResolutionStatus::from($entry['status'])->ok() && ! in_array($entry['via'] ?? null, ['mapping', 'created'], true) ? 'matched' : 'attention';
+            $kind = ResolutionStatus::from($entry['status'])->ok() && ! in_array($entry['via'] ?? null, ['mapping', 'created', Resolution::VIA_EMPTY], true) ? 'matched' : 'attention';
             if ($kept[$kind]++ >= ($kind === 'matched' ? self::REVIEW_MATCHED : self::REVIEW_ATTENTION)) {
                 $review->hidden[$kind]++;
                 $review->hidden[$kind.'_count'] += (int) $entry['count'];

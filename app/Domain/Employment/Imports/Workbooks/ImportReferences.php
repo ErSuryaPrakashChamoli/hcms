@@ -82,16 +82,39 @@ final class ImportReferences
         return $this->session !== null && app(MasterCatalogue::class)->has($class);
     }
 
+    /** What people (and Excel) write where there is no value. Only when it is no record's code or name. */
+    private const PLACEHOLDERS = ['-', '--', '---', '.', '?', '0', 'na', 'n/a', 'n.a', 'n.a.', 'nil', 'null', 'none', 'blank', '(blank)', 'not available', 'not applicable'];
+
+    /**
+     * Whether a cell's text says there is no value: a formula whose answer was not saved (or shows 0: nothing found), an
+     * Excel error (#N/A, #REF! …), or a placeholder people type (-, NA, NULL). Ask once (2026-12-03): such cells are one
+     * question per column, never one name per row.
+     */
+    public static function saysNothing(string $value): bool
+    {
+        $value = trim($value);
+
+        return str_starts_with($value, '=') || preg_match('/^#(N\/A|[A-Z]+(\/0)?[!?]|GETTING_DATA)$/i', $value) === 1
+            || in_array(NameKey::key($value), self::PLACEHOLDERS, true);
+    }
+
     /**
      * Resolve a cell that is not a code on file: a name, "Name (CODE)", or a confirmed mapping. Null when name
-     * resolution does not apply (no session, or not a registered master): the caller keeps its own message.
+     * resolution does not apply (no session, or not a registered master): the caller keeps its own message. A cell that
+     * says there is no value is answered for the whole column at once (Resolution::$blank); it may be left blank only
+     * when the column is not `$required`, and then the answer is ok() with no id.
      */
-    public function resolve(string $class, string $value, ?int $companyId = null, ?string $sheet = null, ?int $row = null, ?string $column = null): ?Resolution
+    public function resolve(string $class, string $value, ?int $companyId = null, ?string $sheet = null, ?int $row = null, ?string $column = null, bool $required = true): ?Resolution
     {
         if (! $this->resolvable($class)) {
             return null;
         }
         $value = trim($value);
+        // The person a row is about is never "the same for all blank rows".
+        $person = app(MasterCatalogue::class)->for($class)->isEmployee();
+        if (! ($person && $required) && self::saysNothing($value) && ! $this->session->knows($class, $value, $companyId)) {
+            return $this->session->nothing($class, (string) $column, $companyId, $required, true, $sheet, $row);
+        }
         // "Finance (FIN)": the name and the code must be the same record. A name that itself ends in brackets wins.
         if (preg_match('/^(.*\S)\s*\(([^()]+)\)$/u', $value, $pair) === 1
             && $this->session->index($class)->byName(NameKey::key($value), $value) === []) {
@@ -99,6 +122,15 @@ final class ImportReferences
         }
 
         return $this->session->resolve($class, value: $value, companyId: $companyId, sheet: $sheet, row: $row, column: $column);
+    }
+
+    /**
+     * An empty cell: what the review decided for the column's blank cells. A required column is asked (once); in an
+     * optional one the cell stays empty unless the person fills them all. Null when name resolution does not apply.
+     */
+    public function blank(string $class, string $column, ?int $companyId, bool $required, ?int $row = null): ?Resolution
+    {
+        return $this->resolvable($class) ? $this->session->nothing($class, $column, $companyId, $required, $required, null, $row) : null;
     }
 
     /**

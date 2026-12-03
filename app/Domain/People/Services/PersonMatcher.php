@@ -6,6 +6,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
+use App\Domain\Organisation\Resolution\NameKey;
 use App\Domain\People\Models\Person;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -72,12 +73,19 @@ final class PersonMatcher
         $first = trim((string) ($person['first_name'] ?? ''));
         $last = trim((string) ($person['last_name'] ?? ''));
         $dob = $person['date_of_birth'] ?? null;
-        if ($first !== '' && $last !== '' && $dob) {
+        if ($first !== '' && $dob) {
+            // A last name is optional (owner, 2026-12-03). Where one side has none, the whole name may be in the first name,
+            // so the two are compared as full names: "Sachin Mishra" | "" is the same person as "Sachin" | "Mishra".
+            $typed = array_unique([NameKey::key("{$first} {$last}"), NameKey::key("{$first} ".trim((string) ($person['middle_name'] ?? ''))." {$last}")]);
+            $fullName = fn (Person $p): bool => array_intersect($typed, [NameKey::key("{$p->first_name} {$p->last_name}"), NameKey::key("{$p->first_name} {$p->middle_name} {$p->last_name}")]) !== [];
             Person::query()->with('employee')
-                ->whereRaw('lower(first_name) = ?', [mb_strtolower($first)])
-                ->whereRaw('lower(last_name) = ?', [mb_strtolower($last)])
                 ->whereDate('date_of_birth', Carbon::parse($dob)->toDateString())
-                ->get()->each(fn (Person $p) => $add($p, 'name and date of birth', false));
+                ->when($last !== '', fn ($q) => $q->where(fn ($q) => $q
+                    ->where(fn ($q) => $q->whereRaw('lower(first_name) = ?', [mb_strtolower($first)])->whereRaw('lower(last_name) = ?', [mb_strtolower($last)]))
+                    ->orWhereNull('last_name')->orWhere('last_name', '')))
+                ->get()
+                ->filter(fn (Person $p) => ($last !== '' && filled($p->last_name)) || $fullName($p))
+                ->each(fn (Person $p) => $add($p, 'name and date of birth', false));
         }
 
         return collect(array_values($hits));

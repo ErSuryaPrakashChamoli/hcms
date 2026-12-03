@@ -11,7 +11,8 @@ use Illuminate\Database\Query\Builder;
 
 /**
  * Employees, fetched only for the values asked (an organisation may have tens of thousands): by employee code, by work
- * e-mail, or by full name ("first last", "first middle last", "preferred last"). The company is the one of the
+ * e-mail, or by full name ("first last", "first middle last", "preferred last"; a person without a last name by the
+ * first name, when that is two words or more). The company is the one of the
  * position in force on the session's date. No suggestions: guessing between people is never safe.
  */
 final class EmployeeIndex implements ReferenceIndex
@@ -85,9 +86,15 @@ final class EmployeeIndex implements ReferenceIndex
             }
             $first = self::variants($words[0]);
             $last = self::variants($words[count($words) - 1]);
-            $found = $this->fetch(fn (Builder $q) => $q
-                ->where(fn (Builder $w) => $w->whereIn('people.first_name', $first)->orWhereIn('people.preferred_name', $first))
-                ->whereIn('people.last_name', $last));
+            $whole = self::variants(implode(' ', $words));
+            $found = $this->fetch(fn (Builder $q) => $q->where(fn (Builder $any) => $any
+                ->where(fn (Builder $two) => $two
+                    ->where(fn (Builder $w) => $w->whereIn('people.first_name', $first)->orWhereIn('people.preferred_name', $first))
+                    ->whereIn('people.last_name', $last))
+                // No last name on file: the whole name is the first name (or first and middle). The keys below decide.
+                ->orWhere(fn (Builder $one) => $one
+                    ->where(fn (Builder $w) => $w->whereNull('people.last_name')->orWhere('people.last_name', ''))
+                    ->where(fn (Builder $w) => $w->whereIn('people.first_name', [...$whole, ...$first])->orWhereIn('people.preferred_name', $whole)))));
             $this->names[$key] = array_values(array_map(fn (array $r) => $r['id'], array_filter($found, fn (array $r) => in_array($key, $r['keys'], true))));
         }
 

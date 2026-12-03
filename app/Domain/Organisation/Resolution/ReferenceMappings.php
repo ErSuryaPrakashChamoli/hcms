@@ -33,6 +33,8 @@ final class ReferenceMappings
      * Confirm that `$value` (as typed in a file) means record `$recordId`. `$scope` is the upload (required unless the
      * mapping is remembered); `$remember` keeps it for every later upload and needs the right to manage that master.
      * `$companyId` limits the mapping to rows of that company (null = any company the record applies to).
+     * Cells with nothing usable (ResolutionSession::NOTHING) may be left blank: record MasterReferenceMapping::LEFT_BLANK.
+     * They are settled for one upload only: what is missing from this file says nothing about the next one.
      */
     public function map(User $actor, string $master, string $value, int $recordId, ?int $companyId, ?string $scope, bool $remember = false, ?string $reason = null): MasterReferenceMapping
     {
@@ -41,6 +43,10 @@ final class ReferenceMappings
         $key = NameKey::key($value);
         if ($key === '' || mb_strlen($value) > 191) {
             throw new ResolutionRefusedException('Give the value as typed in the file (up to 191 characters).');
+        }
+        $nothing = ResolutionSession::isNothing($value);
+        if ($nothing && $remember) {
+            throw new ResolutionRefusedException('What blank cells mean is settled for one upload, never remembered.');
         }
         if ($remember && $spec->isEmployee()) {
             throw new ResolutionRefusedException('A name is never remembered for a person: names change and repeat. Use the employee code in files.');
@@ -54,11 +60,12 @@ final class ReferenceMappings
 
         $session = $this->resolver->session($actor, $remember ? null : $scope);
         $index = $session->index($spec);
-        $row = $index->find($recordId);
+        $leftBlank = $nothing && $recordId === MasterReferenceMapping::LEFT_BLANK;
+        $row = $leftBlank ? ['name' => 'nothing (left blank)'] : $index->find($recordId);
         if ($row === null) {
             throw new ResolutionRefusedException("That is not a {$spec->lower()} you can use.");
         }
-        if ($companyId !== null && ! $spec->isEmployee() && ! $index->appliesTo($recordId, $companyId)) {
+        if (! $leftBlank && $companyId !== null && ! $spec->isEmployee() && ! $index->appliesTo($recordId, $companyId)) {
             throw new ResolutionRefusedException("{$row['name']} does not apply to {$session->companyName($companyId)}.");
         }
         $exact = $session->resolve($spec->key, name: $value, companyId: $companyId);

@@ -135,11 +135,11 @@ trait ReadsMasterRows
         // A parent named rather than coded (or "Name (CODE)"), when the list is a registered master and the parent is
         // not narrowed further ($constrain, e.g. places of one kind, keeps codes only).
         $resolution = $constrain === null && $column === 'code'
-            ? app(ImportReferences::class)->resolve($class, $code, null, $context['row_ref']['sheet'] ?? null, $context['row_ref']['row'] ?? null, $what) : null;
+            ? app(ImportReferences::class)->resolve($class, $code, null, $context['row_ref']['sheet'] ?? null, $context['row_ref']['row'] ?? null, $what, self::requires($what)) : null;
         if ($resolution !== null && $resolution->ok()) {
-            return (int) $resolution->id;
+            return $resolution->id === null ? null : (int) $resolution->id;
         }
-        $errors[] = $resolution !== null && $resolution->status !== ResolutionStatus::Unmatched && $resolution->error() !== null
+        $errors[] = $resolution !== null && ($resolution->blank || $resolution->status !== ResolutionStatus::Unmatched) && $resolution->error() !== null
             ? $resolution->error() : "{$what} '{$code}' does not exist (list a parent before the rows under it).";
 
         return null;

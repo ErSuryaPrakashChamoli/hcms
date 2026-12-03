@@ -46,7 +46,7 @@ final class ReferenceCells
         $company = null;
         foreach ($references as $field => $reference) {
             if (self::master($reference) === MasterCatalogue::COMPANY && filled($r[$field] ?? null)) {
-                [$r[$field], $problem, $id] = self::one($resolver, MasterCatalogue::COMPANY, $r[$field], null, $fields[$field][0] ?? $field, $sheet, $row);
+                [$r[$field], $problem, $id] = self::one($resolver, MasterCatalogue::COMPANY, $r[$field], null, $fields[$field][0] ?? $field, $sheet, $row, (bool) ($fields[$field][1] ?? true));
                 $company ??= $id;
                 if ($problem !== null) {
                     $refused[] = $problem;
@@ -90,7 +90,7 @@ final class ReferenceCells
 
                 continue;
             }
-            [$r[$field], $problem] = self::one($resolver, $master, $value, $companyFor, $label, $sheet, $row);
+            [$r[$field], $problem] = self::one($resolver, $master, $value, $companyFor, $label, $sheet, $row, (bool) ($fields[$field][1] ?? true));
             if ($problem !== null) {
                 $refused[] = $problem;
                 $values[] = $value;
@@ -132,7 +132,7 @@ final class ReferenceCells
      *
      * @return array{0: string, 1: ?string, 2: ?int}
      */
-    private static function one(ImportReferences $resolver, string $master, string $value, ?callable $company, string $label, ?string $sheet, ?int $row): array
+    private static function one(ImportReferences $resolver, string $master, string $value, ?callable $company, string $label, ?string $sheet, ?int $row, bool $required = true): array
     {
         $value = trim($value);
         // `(none)` and codes on file are passed on as typed: the upload decides what they mean, exactly as before. Not the
@@ -146,9 +146,13 @@ final class ReferenceCells
 
             return [$value, null, $resolution?->ok() ? $resolution->id : null];
         }
-        $resolution = $resolver->resolve($master, $value, $master === MasterCatalogue::COMPANY || $company === null ? null : $company(), $sheet, $row, $label);
+        $resolution = $resolver->resolve($master, $value, $master === MasterCatalogue::COMPANY || $company === null ? null : $company(), $sheet, $row, $label, $required);
         if ($resolution === null) {
             return [$value, null, null];
+        }
+        // Nothing usable in the cell: left blank by the review's choice, or the question it waits for.
+        if ($resolution->blank && ($resolution->id ?? 0) <= 0) {
+            return $resolution->ok() ? ['', null, null] : [$value, $resolution->error(), null];
         }
         if ($resolution->ok()) {
             $code = $resolution->id !== null && $resolution->id > 0 ? $resolver->codeOf($master, $resolution->id) : null;

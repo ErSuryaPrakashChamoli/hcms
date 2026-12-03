@@ -24,6 +24,9 @@ class MasterReferenceMapping extends Model
 
     public const RETIRED = 'retired';
 
+    /** The record of a blank cell's mapping that says: leave it blank (ResolutionSession::NOTHING). */
+    public const LEFT_BLANK = 0;
+
     protected function casts(): array
     {
         return ['company_id' => 'integer', 'record_id' => 'integer', 'retired_at' => 'datetime'];

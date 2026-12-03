@@ -522,14 +522,26 @@ abstract class MasterImports extends RowImports
             return null;
         }
         // Not a code: a name, "Name (CODE)" or a mapping confirmed in the review (only for column 'code' lookups).
-        $resolution = $column === 'code' ? $references->resolve($class, $code, $company, $context['row_ref']['sheet'] ?? null, $context['row_ref']['row'] ?? null, $what) : null;
+        $resolution = $column === 'code' ? $references->resolve($class, $code, $company, $context['row_ref']['sheet'] ?? null, $context['row_ref']['row'] ?? null, $what, self::requires($what)) : null;
         if ($resolution !== null && $resolution->ok()) {
-            return (int) $resolution->id;
+            return $resolution->id === null ? null : (int) $resolution->id; // null: the review decided to leave these blank
         }
-        $errors[] = $resolution !== null && $resolution->status !== ResolutionStatus::Unmatched && $resolution->error() !== null
+        $errors[] = $resolution !== null && ($resolution->blank || $resolution->status !== ResolutionStatus::Unmatched) && $resolution->error() !== null
             ? $resolution->error() : "{$what} '{$code}' does not exist.";
 
         return null;
+    }
+
+    /** Whether the column with this label must have a value (one this upload does not know by its label must). */
+    protected static function requires(string $label): bool
+    {
+        foreach (static::fields() as [$name, $required]) {
+            if ($name === $label) {
+                return (bool) $required;
+            }
+        }
+
+        return true;
     }
 
     /** active / inactive (also yes / no, 1 / 0); blank gives null. @param list<string> $errors */

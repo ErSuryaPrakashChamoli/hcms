@@ -134,7 +134,8 @@ Some kinds are not records, for example `family_member` ("this employee gets fam
 - **Template** (`WorkbookWriter::template`): a *Read me* tab (purpose, rules, every worksheet in run order with "runs
   after" and its required columns), a *Columns* tab (worksheet, column, required, what to enter, example, from each
   upload's own `format()`), and one tab per worksheet the person may upload. Headers are the uploads' own labels, so
-  columns match without manual mapping. Required headers are dark, every header carries a comment, and the header row
+  columns match without manual mapping. Headers that must be filled in are dark ("Yes", and "To add" since 2026-12-03:
+  the Employees worksheet's First name, Joining date and Company), every header carries a comment, and the header row
   is frozen. **Sample** = the same with each upload's example rows (the person's own codes where an upload uses them).
 - **Reader** (`WorkbookReader`, OpenSpout, streaming):
   - Tabs are matched by name, ignoring case.
@@ -144,8 +145,17 @@ Some kinds are not records, for example `family_member` ("this employee gets fam
   - Dates become YYYY-MM-DD, whole numbers lose ".0", and booleans become yes / no.
   - Limits: `humiq.imports.workbooks.max_sheet_rows` (20,000) and `.max_rows` (50,000).
 - **Error workbook** (`WorkbookWriter::errors`): a Summary tab (sheet problems and warnings), then per worksheet the
-  rows with errors, waiting rows and rows that failed in the run. Each row carries its Sheet row, status, what to fix
-  and the original cells. Bank rows show no values: their data is sealed.
+  rows with errors, waiting rows and rows that failed in the run. Each row carries its Sheet row, Row status, its errors
+  and the original cells as text. Bank rows show no values: their data is sealed.
+  - **One column per error (2026-12-03, `ErrorColumns`):** "Error: Department", "Error: Designation" … An error goes to the
+    column whose label it starts with, so the same kind of error is always in one column and one filter lists everyone who
+    has it; a second one about the same thing goes to "Error: Department (2)", one about no column to "Error: Other".
+    Filters are switched on and headers that must be filled in (for the file's mode) are dark.
+  - A corrected error workbook is uploaded as it is: the reader leaves out these columns (and the Sheet row, Status and
+    What to fix columns of earlier error workbooks), and the Summary tab is a guide sheet.
+- **Last name is optional (2026-12-03)** in the employee upload. A person with the whole name in First name is still
+  matched by name and date of birth (`PersonMatcher` compares full names when either side has no last name) and found as
+  a manager by full name (`EmployeeIndex`; one word is still never enough).
 
 ## 6. Lifecycle
 

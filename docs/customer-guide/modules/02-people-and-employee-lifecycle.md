@@ -544,7 +544,7 @@ Columns also show Type, Category, Version, Expires on, Uploader comment, Uploade
 ### Overview
 Employee imports bring many employees in from a CSV file (a spreadsheet saved as comma-separated values) without typing each one. Nothing is written to employee records until the file has been inspected, mapped, validated, approved and run. Every row is checked: required fields, valid dates and emails, organisation codes that exist, and duplicates within the file. HumIQ also matches each row against people already on record:
 - the same personal email, personal phone, work email, employee code or external reference is a **definite** match, and the row updates (or skips) that employee;
-- the same first name, last name and date of birth is a **possible** match, and a person must review the row.
+- the same name and date of birth is a **possible** match, and a person must review the row.
 
 The whole run is recorded as one audit operation.
 
@@ -591,8 +591,8 @@ flowchart TD
 **Purpose:** create or update many employees at once.
 **Before you start:**
 - Prepare a CSV with a header row and at most 5,000 rows.
-- Required fields are **First name**, **Last name**, **Joining date** and **Company code**.
-- Optional fields include Middle name, Preferred name, Date of birth, Gender, Marital status, Nationality, Personal email, Personal phone, Employee code, Probation end date, Work email, Work phone, External reference, the organisation codes (Location, Business unit, Division, Department, Team, Designation, Level, Grade, Employment type, Employee category, Work mode, Cost centre) and **Manager employee code**.
+- Required fields are **First name**, **Joining date** and **Company**.
+- Optional fields include Middle name, Last name (leave it blank for a person with one name), Preferred name, Date of birth, Gender, Marital status, Nationality, Personal email, Personal phone, Employee code, Probation end date, Work email, Work phone, External reference, the organisation codes (Location, Business unit, Division, Department, Team, Designation, Level, Grade, Employment type, Employee category, Work mode, Cost centre) and **Manager employee code**.
 
 1. Open **Employee imports** (available when Markedge has switched employee import on) and click **Upload CSV**. In "Upload an employee file", attach the **CSV file** and click **Create**.
 2. On the import page, click **Inspect file**.

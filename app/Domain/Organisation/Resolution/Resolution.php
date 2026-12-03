@@ -16,6 +16,9 @@ final class Resolution
 
     public const VIA_PLANNED = 'planned';
 
+    /** An empty cell of an optional column: listed in the review (it may be filled for all rows at once), never asked. */
+    public const VIA_EMPTY = 'empty';
+
     /**
      * @param  list<Candidate>  $candidates
      * @param  list<string>  $warnings
@@ -32,6 +35,10 @@ final class Resolution
         public readonly array $candidates = [],
         public readonly array $warnings = [],
         private readonly ?string $error = null,
+        /** The cell holds nothing usable (blank, an Excel error, a formula without an answer): one question per column. */
+        public readonly bool $blank = false,
+        /** A blank cell of a column that must have a value: a record is chosen, it cannot be left blank. */
+        public readonly bool $required = false,
     ) {}
 
     public function ok(): bool

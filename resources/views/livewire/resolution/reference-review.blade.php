@@ -12,7 +12,7 @@
     <div class="pos-di-card-head">
         <div>
             <h3 class="pos-di-card-title" id="refs-title">{{ $namesFirst ? 'Match the names in your file' : 'Names in your file' }}</h3>
-            <p class="pos-di-card-sub">Departments, units, divisions, companies and the other records your file names. Each name is listed once, however many rows use it: decide it once and every row follows. Nothing is guessed: a near miss is only suggested, and nothing is saved until you apply your choices.</p>
+            <p class="pos-di-card-sub">Departments, units, divisions, companies and the other records your file names. Each name is asked once, however many rows or companies use it: decide it once and every row follows. Blank cells of a column are one question too. Nothing is guessed: a near miss is only suggested, and nothing is saved until you apply your choices.</p>
         </div>
     </div>
 
@@ -81,13 +81,13 @@
                                             <span class="pos-names-group-meta">{{ $g['names'] }} {{ $g['names'] === 1 ? 'name' : 'names' }} · {{ number_format($g['rows']) }} {{ $g['rows'] === 1 ? 'row' : 'rows' }} · {{ $g['decided'] }} decided</span>
                                             <span class="pos-names-group-actions">
                                                 @if ($g['newable'] > 0)
-                                                    <x-filament::button size="xs" color="gray" icon="heroicon-m-plus" wire:click="decideAll(@js($g['master']), 'new')">Add the {{ $g['newable'] }} not found as new</x-filament::button>
+                                                    <x-filament::button size="xs" color="gray" icon="heroicon-m-plus" wire:click="decideAll('{{ $g['master'] }}', 'new')">Add the {{ $g['newable'] }} not found as new</x-filament::button>
                                                 @endif
                                                 @if ($g['suggested'] > 0)
-                                                    <x-filament::button size="xs" color="gray" icon="heroicon-m-sparkles" wire:click="decideAll(@js($g['master']), 'suggested')">Use the closest match for {{ $g['suggested'] }}</x-filament::button>
+                                                    <x-filament::button size="xs" color="gray" icon="heroicon-m-sparkles" wire:click="decideAll('{{ $g['master'] }}', 'suggested')">Use the closest match for {{ $g['suggested'] }}</x-filament::button>
                                                 @endif
                                                 @if ($g['decided'] > 0)
-                                                    <x-filament::button size="xs" color="gray" wire:click="decideAll(@js($g['master']), 'clear')">Clear</x-filament::button>
+                                                    <x-filament::button size="xs" color="gray" wire:click="decideAll('{{ $g['master'] }}', 'clear')">Clear</x-filament::button>
                                                 @endif
                                             </span>
                                         </span>
@@ -100,10 +100,21 @@
                                 </th>
                             </tr>
                         @endif
-                        <tr wire:key="ref-{{ $key }}" @class(['is-decided' => isset($decision[$key]) && $decision[$key] !== '', 'is-failed' => isset($failed[$key])])>
+                        @php($failure = $open ? $this->failure($entry) : null)
+                        <tr wire:key="ref-{{ $key }}" @class(['is-decided' => $open && $this->decided($entry), 'is-failed' => $failure !== null])>
                             <td>
-                                <span class="pos-names-name">{{ $entry['supplied'] }}</span>
-                                <span class="pos-names-sub">@if ($open || $now === 'fix'){{ $status->label() }} · @endif{{ $entry['master_label'] }}@if ($where) · {{ $where }}@endif</span>
+                                @if ($this->blank($entry))
+                                    <span class="pos-names-name">No {{ mb_strtolower($this->column($entry)) }} given</span>
+                                    <span class="pos-names-sub">Blank, an Excel error such as #N/A, or a formula with no answer{{ $where ? ' · first at '.$where : '' }}</span>
+                                @else
+                                    <span class="pos-names-name">{{ $entry['supplied'] }}</span>
+                                    <span class="pos-names-sub">@if ($open || $now === 'fix'){{ $status->label() }} · @endif{{ $entry['master_label'] }}@if ($where) · {{ $where }}@endif</span>
+                                @endif
+                                @if ($open && ($entry['companies'] ?? 1) > 1)
+                                    <button type="button" class="pos-link pos-names-split" wire:click="splitUp(@js($key))">Answer each company separately</button>
+                                @elseif ($open && ($entry['is_split'] ?? false))
+                                    <button type="button" class="pos-link pos-names-split" wire:click="joinUp(@js($key))">One answer for all companies</button>
+                                @endif
                             </td>
                             <td class="is-quiet">{{ $entry['company'] ?? 'Any' }}</td>
                             <td class="is-num">{{ number_format((int) $entry['count']) }}</td>
@@ -116,49 +127,39 @@
                                     <span class="pos-names-sub is-strong">{{ $entry['message'] }}</span>
                                 @elseif (($label = $this->choiceLabel($entry)) !== null)
                                     <span class="pos-names-choice">
-                                        <x-filament::icon :icon="$decision[$key] === \App\Livewire\Resolution\ReferenceReview::NEW ? 'heroicon-m-plus-circle' : 'heroicon-m-arrow-right-circle'" />
+                                        <x-filament::icon :icon="match ($decision[$key] ?? null) { \App\Livewire\Resolution\ReferenceReview::NEW => 'heroicon-m-plus-circle', \App\Livewire\Resolution\ReferenceReview::NONE => 'heroicon-m-minus-circle', default => 'heroicon-m-arrow-right-circle' }" />
                                         <span>{{ $label }}</span>
                                         <button type="button" class="pos-link" wire:click="undecide(@js($key))">Change</button>
                                     </span>
                                 @else
                                     {{-- "Does not exist" only repeats the status; a near miss or namesakes say what they found. --}}
                                     @if ($status !== $Status::Unmatched)<span class="pos-names-sub">{{ $entry['message'] }}</span>@endif
+                                    @if ($this->blank($entry))<span class="pos-names-sub">{{ ($entry['required'] ?? false) ? 'Every row needs one: choose it once for all '.number_format((int) $entry['count']).' rows.' : 'Leave them blank, or choose one for all '.number_format((int) $entry['count']).' rows.' }}</span>@endif
                                     @php($setUp = $this->setUp($entry))
                                     @php($setUps = ($setUps ?? false) || $setUp !== null)
                                     <span class="pos-names-options">
                                         @foreach ($entry['candidates'] ?? [] as $candidate)
-                                            <x-filament::button size="xs" color="gray" icon="heroicon-m-check" wire:click="decide(@js($key), {{ (int) $candidate['id'] }})">
+                                            <x-filament::button size="xs" color="gray" icon="heroicon-m-check" wire:click="decide('{{ $key }}', {{ (int) $candidate['id'] }})">
                                                 {{ $candidate['name'] }}{{ $candidate['code'] && $candidate['code'] !== $candidate['name'] ? ' ('.$candidate['code'].')' : '' }}{{ ($candidate['company'] ?? null) && $entry['master'] === \App\Domain\Organisation\Resolution\MasterCatalogue::EMPLOYEE ? ' · '.$candidate['company'] : '' }}
                                             </x-filament::button>
                                         @endforeach
+                                        @if ($this->mayLeaveBlank($entry))
+                                            <x-filament::button size="xs" color="gray" icon="heroicon-m-minus" wire:click="decide('{{ $key }}', 'none')">Leave blank</x-filament::button>
+                                        @endif
                                         @if ($this->canCreate($entry))
-                                            <x-filament::button size="xs" color="gray" icon="heroicon-m-plus" wire:click="decide(@js($key), 'new')">Add as new</x-filament::button>
+                                            <x-filament::button size="xs" color="gray" icon="heroicon-m-plus" wire:click="decide('{{ $key }}', 'new')">Add as new</x-filament::button>
                                         @elseif ($setUp !== null)
                                             <x-filament::button size="xs" color="gray" icon="heroicon-m-arrow-top-right-on-square" tag="a" :href="$setUp['url']" target="_blank" rel="noopener">Set up a new {{ mb_strtolower($entry['master_label']) }}</x-filament::button>
                                         @endif
-                                        <button type="button" class="pos-link" wire:click="pick(@js($key))" aria-expanded="{{ $picking === $key ? 'true' : 'false' }}">{{ $picking === $key ? 'Close the list' : 'Choose another…' }}</button>
+                                        <button type="button" class="pos-link" wire:click="pick(@js($key))" aria-expanded="{{ $picking === $key ? 'true' : 'false' }}">{{ $picking === $key ? 'Close the list' : ($this->blank($entry) ? 'Choose one for all…' : 'Choose another…') }}</button>
                                     </span>
                                     @if ($entry['master'] === \App\Domain\Organisation\Resolution\MasterCatalogue::EMPLOYEE && empty($entry['candidates']))
                                         <span class="pos-names-sub">People are added by the employee upload: correct the employee code, work e-mail or name in the file.</span>
                                     @endif
-                                    @if ($picking === $key)
-                                        @php($options = $this->options($entry))
-                                        @if ($options === [])
-                                            <span class="pos-names-sub">No {{ mb_strtolower($entry['master_label']) }} you can use applies here yet.</span>
-                                        @else
-                                            <x-filament::input.wrapper class="pos-names-picker">
-                                                <x-filament::input.select wire:model.live="decision.{{ $key }}" aria-label="Choose the {{ mb_strtolower($entry['master_label']) }} '{{ $entry['supplied'] }}' means">
-                                                    <option value="">Choose an existing {{ mb_strtolower($entry['master_label']) }}…</option>
-                                                    @foreach ($options as $id => $optionLabel)
-                                                        <option value="{{ $id }}">{{ $optionLabel }}</option>
-                                                    @endforeach
-                                                </x-filament::input.select>
-                                            </x-filament::input.wrapper>
-                                        @endif
-                                    @endif
+                                    @include('livewire.resolution.reference-picker')
                                 @endif
-                                @if (isset($failed[$key]))
-                                    <span class="pos-names-failed"><x-filament::icon icon="heroicon-m-exclamation-circle" />{{ $failed[$key] }}</span>
+                                @if ($failure !== null)
+                                    <span class="pos-names-failed"><x-filament::icon icon="heroicon-m-exclamation-circle" />{{ $failure }}</span>
                                 @endif
                             </td>
                         </tr>
@@ -177,6 +178,30 @@
         @endif
     @endif
 
+    {{-- Empty cells of optional columns: nothing to decide, but a column can be filled for all its rows in one go. --}}
+    @if ($empties !== [])
+        <details class="pos-names-empty" wire:key="refs-empty" @if ($counts['filled'] > 0 || in_array($picking, array_column($empties, 'key'), true)) open @endif>
+            <summary>Empty cells you can fill in one go <span class="pos-names-sub">They stay empty unless you choose a record for them.</span></summary>
+            <ul>
+                @foreach ($empties as $entry)
+                    @php($key = $entry['key'])
+                    <li wire:key="empty-{{ $key }}">
+                        <span><strong>{{ $this->column($entry) }}</strong> <span class="pos-names-sub">{{ number_format((int) $entry['count']) }} {{ (int) $entry['count'] === 1 ? 'row' : 'rows' }} · {{ $entry['company'] }}</span></span>
+                        <span class="pos-names-options">
+                            @if (($label = $this->choiceLabel($entry)) !== null)
+                                <span class="pos-names-choice"><x-filament::icon icon="heroicon-m-arrow-right-circle" /><span>{{ $label }}</span><button type="button" class="pos-link" wire:click="undecide('{{ $key }}')">Change</button></span>
+                            @else
+                                <button type="button" class="pos-link" wire:click="pick(@js($key))" aria-expanded="{{ $picking === $key ? 'true' : 'false' }}">{{ $picking === $key ? 'Close the list' : 'Choose one for all…' }}</button>
+                            @endif
+                        </span>
+                        @if ($label === null)@include('livewire.resolution.reference-picker')@endif
+                        @if (($failure = $this->failure($entry)) !== null)<span class="pos-names-failed"><x-filament::icon icon="heroicon-m-exclamation-circle" />{{ $failure }}</span>@endif
+                    </li>
+                @endforeach
+            </ul>
+        </details>
+    @endif
+
     @if ($unlisted > 0)
         <div class="pos-di-note" data-tone="warning"><x-filament::icon icon="heroicon-m-exclamation-triangle" /><span>{{ $unlisted }} more names need attention but are not listed: too many to settle here. Correct them in the file and upload it again.</span></div>
     @endif
@@ -184,13 +209,14 @@
         <div class="pos-names-sub">{{ $unlistedMatched }} more names matched one record each and are not listed.</div>
     @endif
 
-    @if ($counts['open'] > 0 || $namesFirst)
+    @php($choices = $counts['decided'] + $counts['filled'])
+    @if ($counts['open'] > 0 || $counts['filled'] > 0 || $namesFirst)
         <div class="pos-names-foot">
             <div class="pos-names-foot-text">
                 <strong>{{ $counts['decided'] }} of {{ $counts['open'] }} {{ $counts['open'] === 1 ? 'name' : 'names' }} decided</strong>
-                @if ($counts['decided'] > 0)<span>{{ collect([$counts['new'] ? $counts['new'].' to add as new' : null, $counts['map'] ? $counts['map'].' to match to existing records' : null])->filter()->implode(' · ') }}</span>@endif
+                @if ($choices > 0)<span>{{ collect([$counts['new'] ? $counts['new'].' to add as new'.($counts['records'] > $counts['new'] ? ' ('.$counts['records'].' records: one for each company)' : '') : null, $counts['map'] ? $counts['map'].' to match to existing records' : null, $counts['blank'] ? $counts['blank'].' to leave blank' : null, $counts['filled'] ? $counts['filled'].' empty '.($counts['filled'] === 1 ? 'column' : 'columns').' to fill' : null])->filter()->implode(' · ') }}</span>@endif
                 @if ($counts['open'] > $counts['decided'])<span>Rows using a name left undecided keep an error until it is settled or corrected in the file.</span>@endif
-                @if ($counts['map'] > 0)
+                @if ($counts['remember'] > 0)
                     <label class="pos-names-toggle">
                         <x-filament::input.checkbox wire:model="remember" />
                         <span>Remember my matches for later uploads (where I may manage that list)</span>
@@ -203,10 +229,10 @@
                         {{ $counts['open'] > 0 ? 'Continue to the rows without these' : 'Continue to the rows' }}
                     </x-filament::button>
                 @endif
-                @if ($counts['open'] > 0)
-                    <x-filament::button icon="heroicon-m-check" wire:click="apply" wire:target="apply" wire:loading.attr="disabled" :disabled="$counts['decided'] === 0"
-                        wire:confirm="Apply {{ $counts['decided'] }} {{ $counts['decided'] === 1 ? 'choice' : 'choices' }}?{{ $counts['new'] ? ' '.$counts['new'].' new '.($counts['new'] === 1 ? 'record is' : 'records are').' added (each one is kept in the audit trail).' : '' }} Then the rows are checked again, once.">
-                        <span wire:loading.remove wire:target="apply">Apply {{ $counts['decided'] }} {{ $counts['decided'] === 1 ? 'choice' : 'choices' }} and check the rows</span>
+                @if ($counts['open'] > 0 || $counts['filled'] > 0)
+                    <x-filament::button icon="heroicon-m-check" wire:click="apply" wire:target="apply" wire:loading.attr="disabled" :disabled="$choices === 0"
+                        wire:confirm="Apply {{ $choices }} {{ $choices === 1 ? 'choice' : 'choices' }}?{{ $counts['records'] ? ' '.$counts['records'].' new '.($counts['records'] === 1 ? 'record is' : 'records are').' added (each one is kept in the audit trail).' : '' }} Then the rows are checked again, once.">
+                        <span wire:loading.remove wire:target="apply">Apply {{ $choices }} {{ $choices === 1 ? 'choice' : 'choices' }} and check the rows</span>
                         <span wire:loading wire:target="apply">Applying…</span>
                     </x-filament::button>
                 @endif

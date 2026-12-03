@@ -12,6 +12,7 @@ use App\Domain\Employment\Imports\ImportDownloads;
 use App\Domain\Employment\Imports\ImportGovernance;
 use App\Domain\Employment\Imports\ImportTypes;
 use App\Domain\Employment\Imports\Workbooks\WorkbookCatalogue;
+use App\Domain\Employment\Imports\Workbooks\WorkbookWriter;
 use App\Domain\Organisation\Models\Company;
 use App\Filament\Support\ImportActions;
 use BackedEnum;
@@ -233,7 +234,7 @@ class DataImport extends Page implements HasSchemas
     /** @return list<string> the columns every row must have (the guide's required ones) */
     public function requiredColumns(array $format): array
     {
-        return array_values(array_map(fn (array $c) => $c[0], array_filter($format['columns'], fn (array $c) => mb_strtolower(trim((string) $c[1])) === 'yes')));
+        return array_values(array_map(fn (array $c) => $c[0], array_filter($format['columns'], fn (array $c) => WorkbookWriter::isRequired((string) $c[1], (string) ($this->intent['mode'] ?? 'both')))));
     }
 
     /** Step 2 → 3: keep the intent. */

@@ -5,6 +5,9 @@ namespace App\Domain\Employment\Imports\Workbooks;
 use DateInterval;
 use DateTimeInterface;
 use League\Csv\Writer;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\ErrorCell;
+use OpenSpout\Common\Entity\Cell\FormulaCell;
 use OpenSpout\Reader\XLSX\Options;
 use OpenSpout\Reader\XLSX\Reader;
 use RuntimeException;
@@ -22,9 +25,10 @@ final class WorkbookReader
     /**
      * @param  string  $file  a local .xlsx file
      * @param  string  $directory  a local directory the per-worksheet CSV files are written to
+     * @param  bool  $withoutHelpers  leave out the columns an error workbook adds (ErrorColumns), so a corrected one is read as it is
      * @return array<string, array{name: string, headers: list<string>, rows: int, csv: string|null, duplicate_headers: list<string>}> worksheet name => what it holds
      */
-    public function read(string $file, string $directory, int $maxRows): array
+    public function read(string $file, string $directory, int $maxRows, bool $withoutHelpers = false): array
     {
         $options = new Options;
         $options->SHOULD_PRESERVE_EMPTY_ROWS = true;
@@ -46,8 +50,12 @@ final class WorkbookReader
                 $path = null;
                 $rows = 0;
                 $duplicates = [];
+                $helpers = [];
                 foreach ($sheet->getRowIterator() as $number => $row) {
-                    $values = array_map(fn ($cell) => self::text($cell->getValue()), $row->getCells());
+                    $values = array_map(self::cell(...), $row->getCells());
+                    if ($helpers !== []) {
+                        $values = array_values(array_diff_key($values, $helpers));
+                    }
                     if (implode('', $values) === '') {
                         continue;
                     }
@@ -55,6 +63,10 @@ final class WorkbookReader
                         $headers = array_map(fn (string $h) => preg_replace('/\s+/u', ' ', $h), $values);
                         while ($headers !== [] && end($headers) === '') {
                             array_pop($headers);
+                        }
+                        if ($withoutHelpers) {
+                            $helpers = array_flip(ErrorColumns::positions($headers));
+                            $headers = array_values(array_diff_key($headers, $helpers));
                         }
                         $counts = array_count_values(array_filter($headers, fn (string $h) => $h !== ''));
                         $duplicates = array_keys(array_filter($counts, fn (int $n) => $n > 1));
@@ -80,6 +92,25 @@ final class WorkbookReader
         }
 
         return $sheets;
+    }
+
+    /**
+     * A cell as the person sees it in Excel. A formula is the value it shows. One without a saved value stays its own text,
+     * so its row is refused rather than read wrongly: the reader gives 0 both for "no saved value" and for a true 0, and a
+     * quiet 0 in a pay column would be worse than asking for the value to be typed. An error (#N/A, #REF!) is its name,
+     * never a blank.
+     */
+    private static function cell(Cell $cell): string
+    {
+        if ($cell instanceof ErrorCell) {
+            return self::text($cell->getRawValue());
+        }
+        if (! $cell instanceof FormulaCell) {
+            return self::text($cell->getValue());
+        }
+        $shown = $cell->getComputedValue();
+
+        return self::text($shown === null || $shown === 0 || $shown === 0.0 ? $cell->getValue() : $shown);
     }
 
     /** A cell's value as the text an upload reads. */

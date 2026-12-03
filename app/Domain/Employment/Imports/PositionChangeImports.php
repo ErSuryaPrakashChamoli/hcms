@@ -304,9 +304,12 @@ final class PositionChangeImports extends RowImports
             $forCompany = $model === Company::class ? null : $companyId;
             if ($id === null) {
                 // Not a code: its exact name, "Name (CODE)" or a mapping confirmed in the review (as the uploader).
-                $resolution = $references->resolve($model, $r[$field], $forCompany, null, null, $label);
+                $resolution = $references->resolve($model, $r[$field], $forCompany, null, null, $label, required: false);
+                if ($resolution !== null && $resolution->blank && $resolution->ok() && $resolution->id === null) {
+                    continue; // the review decided: leave these blank (no change)
+                }
                 if ($resolution === null || ! $resolution->ok() || (int) $resolution->id <= 0) {
-                    $errors[] = $resolution !== null && $resolution->status !== ResolutionStatus::Unmatched && $resolution->error() !== null
+                    $errors[] = $resolution !== null && ($resolution->blank || $resolution->status !== ResolutionStatus::Unmatched) && $resolution->error() !== null
                         ? $resolution->error() : "{$label} '{$r[$field]}' does not exist.";
 
                     continue;
@@ -333,11 +336,14 @@ final class PositionChangeImports extends RowImports
             $managerId = Employee::query()->employed()->whereRaw('lower(employee_code) = ?', [mb_strtolower(trim($r['manager_code']))])->value('id');
             if ($managerId === null) {
                 // Not a code: a person on file by work e-mail or full name (never a guess between namesakes).
-                $resolution = $references->resolve(Employee::class, $r['manager_code'], $companyId, null, null, 'Manager');
+                $resolution = $references->resolve(Employee::class, $r['manager_code'], $companyId, null, null, 'Manager', required: false);
+                if ($resolution !== null && $resolution->blank && $resolution->ok() && $resolution->id === null) {
+                    unset($r['manager_code']);
+                }
                 $managerId = $resolution !== null && $resolution->ok() && (int) $resolution->id > 0
                     && Employee::query()->employed()->whereKey($resolution->id)->exists() ? (int) $resolution->id : null;
-                if ($managerId === null) {
-                    $errors[] = $resolution !== null && ImportReferences::needsReview($resolution) && $resolution->error() !== null
+                if ($managerId === null && isset($r['manager_code'])) {
+                    $errors[] = $resolution !== null && ($resolution->blank || ImportReferences::needsReview($resolution)) && $resolution->error() !== null
                         ? $resolution->error() : "Manager '{$r['manager_code']}' is not an employed person within your organisation scope.";
                 }
             }

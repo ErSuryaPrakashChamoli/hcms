@@ -69,7 +69,7 @@ final class EmployeeImports
      * first, 2026-11-26) or by code, as before; the keys stay as they were (saved mappings and presets use them).
      */
     public const FIELDS = [
-        'person.first_name' => ['First name', true], 'person.middle_name' => ['Middle name', false], 'person.last_name' => ['Last name', true],
+        'person.first_name' => ['First name', true], 'person.middle_name' => ['Middle name', false], 'person.last_name' => ['Last name', false],
         'person.preferred_name' => ['Preferred name', false], 'person.date_of_birth' => ['Date of birth', false], 'person.gender' => ['Gender', false],
         'person.marital_status' => ['Marital status', false], 'person.nationality' => ['Nationality', false],
         'person.personal_email' => ['Personal email', false], 'person.personal_phone' => ['Personal phone', false],
@@ -289,7 +289,7 @@ final class EmployeeImports
             'position.dimension_code' => [DimensionLabel::valueLabel(), 'Organisation → '.DimensionLabel::name(), ''],
         ];
         $what = [
-            'person.first_name' => ['Given name.', 'Asha'], 'person.middle_name' => ['', ''], 'person.last_name' => ['Family name.', 'Rao'],
+            'person.first_name' => ['Given name.', 'Asha'], 'person.middle_name' => ['', ''], 'person.last_name' => ['Family name. Leave blank for a person with one name.', 'Rao'],
             'person.preferred_name' => ['The name used day to day, if different.', 'Ash'], 'person.date_of_birth' => ['YYYY-MM-DD.', '1995-01-15'],
             'person.gender' => ['One of: '.implode(', ', array_keys(config('humiq.people.genders', []))).'.', 'female'],
             'person.marital_status' => ['One of: '.implode(', ', array_keys(config('humiq.people.marital_statuses', []))).'.', 'single'],
@@ -434,7 +434,7 @@ final class EmployeeImports
         $counts = ['valid' => 0, 'error' => 0, 'review' => 0, 'create' => 0, 'update' => 0, 'skip' => 0];
         $seen = ['employee_code' => [], 'work_email' => [], 'personal_email' => [], 'external_reference' => [], 'device_user_id' => []];
         // A manager may be a new hire in the same file (any row): the run sets those managers once everyone is created.
-        $lookups = ['file_codes' => []];
+        $lookups = ['file_codes' => [], 'columns' => self::organisationColumns($mapping, $mode)];
         foreach ($import->rows()->cursor() as $row) {
             $code = mb_strtolower(trim((string) ($this->recordFor($row, $mapping)['employee']['employee_code'] ?? '')));
             if ($code !== '') {
@@ -577,7 +577,7 @@ final class EmployeeImports
         }
         $mapping = $import->mapping ?? [];
         $result = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 0, 'ids' => []];
-        $lookups = ['file_codes' => []];
+        $lookups = ['file_codes' => [], 'columns' => self::organisationColumns($mapping, ImportMode::of($import))];
         foreach ($import->rows()->whereIn('action', ['create', 'update'])->cursor() as $row) {
             $code = mb_strtolower(trim((string) ($this->recordFor($row, $mapping)['employee']['employee_code'] ?? '')));
             if ($code !== '') {
@@ -843,9 +843,22 @@ final class EmployeeImports
         $errors = [];
         foreach (self::required($mode) as $field) {
             [$group, $key] = $field === 'manager_code' ? ['manager_code', null] : explode('.', $field, 2);
+            if ($group === 'position' && in_array($key, $lookups['columns'] ?? [], true)) {
+                continue; // a blank organisation cell is asked once for the whole column (withReferences)
+            }
             $value = $key === null ? $record['manager_code'] : ($record[$group][$key] ?? null);
             if ($value === null || $value === '') {
                 $errors[] = self::FIELDS[$field][0].' is required.';
+            }
+        }
+
+        // A formula whose answer was not saved (or shows nothing) is never kept as if it were the value itself.
+        foreach (['person', 'employee'] as $group) {
+            foreach ($record[$group] as $key => $value) {
+                if (is_string($value) && str_starts_with($value, '=') && isset(self::FIELDS["{$group}.{$key}"])) {
+                    $errors[] = self::FIELDS["{$group}.{$key}"][0].' holds a formula with no answer. Type the value, or leave the cell blank.';
+                    unset($record[$group][$key]);
+                }
             }
         }
 
@@ -901,28 +914,52 @@ final class EmployeeImports
         $errors = [];
         $references = app(ImportReferences::class);
         $companyId = null;
-        $keys = array_keys($record['position']);
+        $columns = $lookups['columns'] ?? [];
+        $keys = array_values(array_unique([...array_keys($record['position']), ...$columns]));
         usort($keys, fn ($a, $b) => ($b === 'company_code') <=> ($a === 'company_code'));
+        $codeOf = function (string $model, int $id) use (&$lookups): ?string {
+            return $lookups['code_of'][$model][$id] ??= $model::query()->withoutGlobalScope(AccessScope::class)->whereKey($id)->value('code');
+        };
         foreach ($keys as $key) {
-            $code = $record['position'][$key];
-            if (! isset(self::ORGANISATION[$key]) || $code === null || $code === '') {
+            $code = $record['position'][$key] ?? null;
+            if (! isset(self::ORGANISATION[$key])) {
                 continue;
             }
             [, $model] = self::ORGANISATION[$key];
-            $label = self::FIELDS["position.{$key}"][0];
+            [$label, $required] = self::FIELDS["position.{$key}"];
+            if ($code === null || $code === '') {
+                // Ask once: what the review decided for every blank cell of the column (a record, or leave them blank).
+                if (! in_array($key, $columns, true)) {
+                    continue;
+                }
+                $blank = $references->blank($model, $label, $model === Company::class ? null : $companyId, $required, $sheetRow);
+                if ($blank !== null && $blank->ok() && (int) $blank->id > 0) {
+                    $record['position'][$key] = (string) $codeOf($model, (int) $blank->id);
+                    $companyId = $model === Company::class ? (int) $blank->id : $companyId;
+                } elseif ($required) {
+                    $errors[] = "{$label} is required.";
+                }
+
+                continue;
+            }
             $lookups[$model] ??= $model::query()->pluck('id', 'code')->mapWithKeys(fn ($id, $c) => [mb_strtolower((string) $c) => (int) $id])->all();
             $id = $lookups[$model][mb_strtolower((string) $code)] ?? null;
             $forCompany = $model === Company::class ? null : $companyId;
             if ($id === null) {
-                $resolution = $references->resolve($model, (string) $code, $forCompany, null, $sheetRow, $label);
+                $resolution = $references->resolve($model, (string) $code, $forCompany, null, $sheetRow, $label, $required);
+                if ($resolution !== null && $resolution->blank && $resolution->ok() && $resolution->id === null) {
+                    unset($record['position'][$key]); // the review decided: leave these blank
+
+                    continue;
+                }
                 if ($resolution === null || ! $resolution->ok() || (int) $resolution->id <= 0) {
-                    $errors[] = $resolution !== null && $resolution->status !== ResolutionStatus::Unmatched && $resolution->error() !== null
+                    $errors[] = $resolution !== null && ($resolution->blank || $resolution->status !== ResolutionStatus::Unmatched) && $resolution->error() !== null
                         ? $resolution->error() : "{$label} '{$code}' does not exist.";
 
                     continue;
                 }
                 $id = (int) $resolution->id;
-                $record['position'][$key] = (string) ($model::query()->withoutGlobalScope(AccessScope::class)->whereKey($id)->value('code') ?? $code);
+                $record['position'][$key] = (string) ($codeOf($model, $id) ?? $code);
             } elseif ($forCompany !== null && ! $references->appliesTo($model, $id, $forCompany)) {
                 // The code of another company's record (a department added for each company gets GROWTH, GROWTH_2 …): this
                 // company's own record of that name, or the record chosen in the review, is what the row means.
@@ -933,7 +970,7 @@ final class EmployeeImports
                     continue;
                 }
                 $id = (int) $resolution->id;
-                $record['position'][$key] = (string) ($model::query()->withoutGlobalScope(AccessScope::class)->whereKey($id)->value('code') ?? $code);
+                $record['position'][$key] = (string) ($codeOf($model, $id) ?? $code);
             }
             if ($model === Company::class) {
                 $companyId = $id;
@@ -943,16 +980,34 @@ final class EmployeeImports
         $manager = $record['manager_code'];
         if ($manager !== null && ! isset($lookups['file_codes'][mb_strtolower(trim($manager))]) && ! Employee::query()->where('employee_code', $manager)->exists()) {
             // A manager on file named by work e-mail or full name; a manager hired in this file is named by code.
-            $resolution = $references->resolve(Employee::class, (string) $manager, $companyId, null, $sheetRow, 'Manager');
+            $resolution = $references->resolve(Employee::class, (string) $manager, $companyId, null, $sheetRow, 'Manager', required: false);
             if ($resolution !== null && $resolution->ok() && (int) $resolution->id > 0) {
                 $record['manager_code'] = (string) Employee::query()->whereKey($resolution->id)->value('employee_code');
+            } elseif ($resolution !== null && $resolution->blank && $resolution->ok()) {
+                $record['manager_code'] = null; // the review decided: leave these blank
             } else {
-                $errors[] = $resolution !== null && $resolution->status !== ResolutionStatus::Unmatched && $resolution->error() !== null
+                $errors[] = $resolution !== null && ($resolution->blank || $resolution->status !== ResolutionStatus::Unmatched) && $resolution->error() !== null
                     ? $resolution->error() : "Manager '{$manager}' does not exist (on file or in this file).";
             }
         }
 
         return [$record, $errors];
+    }
+
+    /**
+     * The organisation columns the file has (by position key). Updates leave blank cells as they are, so nothing is asked
+     * about them in Update existing employees mode.
+     *
+     * @param  array<string, string>  $mapping
+     * @return list<string>
+     */
+    private static function organisationColumns(array $mapping, ImportMode $mode): array
+    {
+        if ($mode === ImportMode::Update) {
+            return [];
+        }
+
+        return array_values(array_filter(array_keys(self::ORGANISATION), fn (string $key) => in_array("position.{$key}", $mapping, true)));
     }
 
     /** A new hire's position checked against the employment data requirements (nothing when its codes do not resolve). */

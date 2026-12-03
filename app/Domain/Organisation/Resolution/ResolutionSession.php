@@ -31,6 +31,12 @@ final class ResolutionSession
     /** The uploads' "remove this link" value (App\Support\Imports\ClearValue::NONE): resolved as Blank. */
     public const CLEAR = '(none)';
 
+    /**
+     * What cells with nothing usable in them are asked as, followed by their column ("(blank) Employment type"): one
+     * question per column however many rows are blank, show an Excel error or hold a formula without an answer.
+     */
+    public const NOTHING = '(blank)';
+
     /** @var array<string, ReferenceIndex> */
     private array $indexes = [];
 
@@ -129,6 +135,42 @@ final class ResolutionSession
         return $result;
     }
 
+    /**
+     * A cell with nothing usable in it. A choice made in the review for the column counts (a record for all such rows, or
+     * leave them blank); otherwise it waits for one (`asked`), or it is an empty cell of an optional column, which stays
+     * empty and is only listed.
+     */
+    public function nothing(string $master, string $column, ?int $companyId = null, bool $required = false, bool $asked = true, ?string $sheet = null, ?int $row = null): Resolution
+    {
+        if (app(TenantContext::class)->id() !== $this->tenantId) {
+            throw new LogicException('A resolution session belongs to one organisation; start a new session for another.');
+        }
+        $spec = $this->catalogue->for($master);
+        $column = trim($column) !== '' ? trim($column) : $spec->label;
+        $value = self::NOTHING.' '.$column;
+        $memo = implode("\x1F", ['nothing', $spec->key, $companyId ?? '', NameKey::key($column), (int) $required, (int) $asked]);
+        $result = $this->decided[$memo] ??= $this->decideNothing($spec, $value, $column, $companyId, $required, $asked);
+        $this->report->record($result, $value, null, null, $this->companyName($companyId), $sheet, $row, $column);
+
+        return $result;
+    }
+
+    /** Whether the text is a record (by code, name or a confirmed mapping), several, or one of another company; not reported. */
+    public function knows(string $master, string $value, ?int $companyId = null): bool
+    {
+        $spec = $this->catalogue->for($master);
+        $value = self::clean($value);
+        $memo = implode("\x1F", [$spec->key, $companyId ?? '', NameKey::key($value), '', '', json_encode([])]);
+        $result = $this->decided[$memo] ??= $this->decide($spec, $value, null, null, $companyId, []);
+
+        return ! in_array($result->status, [ResolutionStatus::Unmatched, ResolutionStatus::Suggested, ResolutionStatus::Blank], true);
+    }
+
+    public static function isNothing(?string $value): bool
+    {
+        return $value !== null && str_starts_with(NameKey::key($value), self::NOTHING.' ');
+    }
+
     public function report(): ResolutionReport
     {
         return $this->report;
@@ -150,6 +192,29 @@ final class ResolutionSession
         $this->companies ??= Company::query()->withoutGlobalScope(AccessScope::class)->pluck('name', 'id')->map(fn ($n) => (string) $n)->all();
 
         return $this->companies[$companyId] ?? "company #{$companyId}";
+    }
+
+    private function decideNothing(MasterSpec $spec, string $value, string $column, ?int $companyId, bool $required, bool $asked): Resolution
+    {
+        $answer = fn (ResolutionStatus $status, ?int $id = null, ?string $via = null, ?string $record = null, ?string $error = null) => new Resolution(
+            $spec->key, $spec->label, $status, $value, $companyId, $id, $via, $record, [], [], $error, blank: true, required: $required);
+
+        $mapped = $this->mapping($spec, NameKey::key($value), $companyId);
+        if ($mapped === MasterReferenceMapping::LEFT_BLANK && ! $required) {
+            return $answer(ResolutionStatus::Blank, via: Resolution::VIA_MAPPING, record: 'Left blank');
+        }
+        if ($mapped !== null && $mapped > 0) {
+            $row = $this->index($spec)->find($mapped);
+            if ($row !== null && ($companyId === null || $spec->isEmployee() || $this->index($spec)->appliesTo($mapped, $companyId))) {
+                return $answer(ResolutionStatus::Matched, $mapped, Resolution::VIA_MAPPING, $this->label($spec, $row));
+            }
+        }
+        if (! $asked) {
+            return $answer(ResolutionStatus::Blank, via: Resolution::VIA_EMPTY);
+        }
+
+        return $answer(ResolutionStatus::Unmatched, error: $required ? "{$column} is required."
+            : "{$column} has no value that can be read (an Excel error such as #N/A, or a formula with no answer). Choose one for all such rows in the review, or correct the file.");
     }
 
     /** @param  array<string, int|null>  $within */

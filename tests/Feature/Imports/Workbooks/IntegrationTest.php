@@ -287,7 +287,7 @@ it('adds the remaining organisation masters and places units in the tree from on
 
 it('shows what each row waits for or is blocked by, and how each worksheet ended', function () {
     $import = miWorkbook('employees', [
-        'Employees' => [['Employee code', 'First name', 'Last name', 'Joining date', 'Company code'], ['E1', 'Asha', 'Rao', '2026-04-01', 'MK'], ['E2', 'Ravi', '', '2026-04-01', 'MK']],
+        'Employees' => [['Employee code', 'First name', 'Last name', 'Joining date', 'Company code'], ['E1', 'Asha', 'Rao', '2026-04-01', 'MK'], ['E2', 'Ravi', 'Kumar', '', 'MK']],
         'Family members' => [['Employee code', 'Relation', 'Name'], ['E1', 'mother', 'Meera'], ['E2', 'father', 'Mohan']],
     ], $this->admin, 'new');
 

@@ -5312,6 +5312,14 @@ a.pos-adm-stat:focus-visible { outline: 2px solid var(--pos-hero-text); outline-
 .pos-names-done > svg { width: 18px; height: 18px; color: var(--pos-success); }
 .pos-names-failed { display: flex; gap: 6px; margin-top: 6px; font-size: var(--pos-fs-meta); line-height: var(--pos-lh-meta); color: var(--pos-danger); }
 .pos-names-failed > svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+.pos-names-split { display: block; margin-top: 4px; font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); }
+.pos-names-empty { padding: var(--pos-space-3) var(--pos-space-4); border-radius: var(--pos-radius-lg); box-shadow: inset 0 0 0 1px var(--pos-border); }
+.pos-names-empty > summary { cursor: pointer; font-weight: var(--pos-fw-semibold); color: var(--pos-text); }
+.pos-names-empty > summary .pos-names-sub { display: inline; margin-left: var(--pos-space-2); font-weight: var(--pos-fw-regular); }
+.pos-names-empty ul { display: grid; margin: var(--pos-space-2) 0 0; padding: 0; list-style: none; }
+.pos-names-empty li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pos-space-1) var(--pos-space-4); padding: var(--pos-space-2) 0; }
+.pos-names-empty li + li { box-shadow: inset 0 1px 0 var(--pos-border); }
+.pos-names-empty li .pos-names-picker { flex: 1 1 100%; }
 .pos-names-foot { position: sticky; bottom: var(--pos-space-2); z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pos-space-3);
     padding: var(--pos-space-3) var(--pos-space-4); border-radius: var(--pos-radius-lg); background: var(--pos-surface);
     box-shadow: inset 0 0 0 1px var(--pos-border-strong), var(--pos-shadow-2); }

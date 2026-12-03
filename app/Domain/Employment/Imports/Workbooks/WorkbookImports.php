@@ -16,6 +16,8 @@ use App\Domain\Employment\Jobs\RunWorkbookImport;
 use App\Domain\Experience\Services\ScreenAccess;
 use App\Domain\Identity\Enums\UserStatus;
 use App\Domain\Identity\Models\User;
+use App\Domain\Organisation\Resolution\Resolution;
+use App\Domain\Organisation\Resolution\ResolutionReport;
 use App\Domain\Organisation\Resolution\ResolutionStatus;
 use App\Support\Observability\QueueHeartbeat;
 use App\Support\Storage\ScratchSpace;
@@ -163,7 +165,7 @@ final class WorkbookImports
             fclose($target);
             is_resource($source) && fclose($source);
 
-            $read = (new WorkbookReader)->read($local, $temp, (int) config('humiq.imports.workbooks.max_sheet_rows', 20000));
+            $read = (new WorkbookReader)->read($local, $temp, (int) config('humiq.imports.workbooks.max_sheet_rows', 20000), withoutHelpers: true);
             $definitions = WorkbookCatalogue::sheets($key);
             $titles = [];
             foreach (array_keys($definitions) as $title) {
@@ -497,15 +499,20 @@ final class WorkbookImports
     {
         $out = ['decide' => 0, 'decide_rows' => 0, 'fix' => 0, 'fix_rows' => 0, 'settled' => 0, 'matched' => 0, 'first' => false];
         $report = (array) ($master->options['references'] ?? []);
+        $asked = [];
         foreach ((array) ($report['entries'] ?? []) as $entry) {
             $status = ResolutionStatus::tryFrom((string) ($entry['status'] ?? ''));
             if ($status === null) {
                 continue;
             }
+            if (($entry['via'] ?? null) === Resolution::VIA_EMPTY) {
+                continue; // empty cells of an optional column: nothing to decide, nothing matched
+            }
             if (in_array($entry['via'] ?? null, ['mapping', 'created'], true)) {
                 $out['settled']++;
             } elseif ($status->reviewable()) {
-                $out['decide']++;
+                $asked[ResolutionReport::question($entry)] = true;
+                $out['decide'] = count($asked); // one question per name, whichever companies use it
                 $out['decide_rows'] += (int) ($entry['count'] ?? 0);
             } elseif (! $status->ok()) {
                 $out['fix']++;

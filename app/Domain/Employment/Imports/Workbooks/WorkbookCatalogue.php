@@ -235,8 +235,8 @@ final class WorkbookCatalogue
         ],
     ];
 
-    /** The worksheets of the template that hold guidance, never data. */
-    public const GUIDE_SHEETS = ['Read me', 'Columns'];
+    /** The worksheets of the template and the error workbook that hold guidance, never data. */
+    public const GUIDE_SHEETS = ['Read me', 'Columns', 'Summary'];
 
     /** @return array<string, mixed>|null the workbook with its key */
     public static function find(?string $key): ?array
