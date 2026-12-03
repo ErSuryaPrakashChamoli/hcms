@@ -836,12 +836,18 @@ document.addEventListener('keydown', (e) => {
     });
 })();
 
-/* Livewire's navigation progress bar (NProgress) ships role="bar", which is not an ARIA role: expose it as a named
-   progress bar. Navigation swaps <body>, so the body observer is re-attached whenever that happens. */
+/* Livewire's navigation progress bar (NProgress) ships role="bar" and role="spinner", which are not ARIA roles: the box
+   around them is the named progress bar, and they are hidden from assistive technology. Their roles must stay: NProgress
+   finds its bar by role="bar", and renaming it stopped the bar with "Cannot read properties of null (reading 'style')"
+   on every navigation slow enough to move it twice (found 2026-12-03). Navigation swaps <body>, so the body observer is
+   re-attached whenever that happens. */
 (() => {
     const fix = (root) => {
-        root.querySelectorAll('#nprogress [role="bar"]').forEach((el) => { el.setAttribute('role', 'progressbar'); el.setAttribute('aria-label', 'Loading page'); });
-        root.querySelectorAll('#nprogress [role="spinner"]').forEach((el) => el.removeAttribute('role'));
+        const box = root.id === 'nprogress' ? root : root.querySelector('#nprogress');
+        if (!box) return;
+        box.setAttribute('role', 'progressbar');
+        box.setAttribute('aria-label', 'Loading page');
+        box.querySelectorAll('[role="bar"], [role="spinner"]').forEach((el) => el.setAttribute('aria-hidden', 'true'));
     };
     let bodyObserver = null;
     const watchBody = () => {
