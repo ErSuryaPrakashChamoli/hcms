@@ -158,7 +158,7 @@ it('keeps a large file\'s review small: what needs attention first, a hundred na
         ->assertSeeInOrder(['Show 100 more', 'of 400'])
         ->assertSee('100 more names: correct them in your file.');
     $page->call('showMore')->assertViewHas('entries', fn (array $rows) => count($rows) === 2 * ReferenceReview::PAGE)->assertSeeInOrder(['Show 100 more', 'of 300'])
-        ->set('all', true)->assertSee('50 more are matched and not listed');
+        ->set('all', true)->assertSeeHtml('<p class="pos-match-note"><span>50 more</span></p>');
 
     expect(fn () => $page->set('shown', 100000))->toThrow(CannotUpdateLockedPropertyException::class);
 });

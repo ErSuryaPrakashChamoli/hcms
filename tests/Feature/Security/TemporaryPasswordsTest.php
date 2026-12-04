@@ -12,11 +12,19 @@ use App\Filament\Pages\Home;
 use App\Filament\Resources\Employees\Pages\ViewEmployee;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
+use App\Support\Mail\MailFailures;
 use Filament\Facades\Filament;
+use Filament\Notifications\Livewire\Notifications;
+use Filament\Notifications\NotificationMailbox;
+use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\AbstractTransport;
 
 /*
 | Owner decision 2026-10-31: sign-in starts with a temporary password — e-mailed (the invitation, or a fresh start for an
@@ -157,4 +165,51 @@ it('invites an employee to sign in from their profile, then offers a new tempora
 
     Livewire::test(ViewEmployee::class, ['record' => $employee->id])->assertActionHidden('inviteToSignIn')
         ->assertActionVisible('emailTemporaryPassword')->assertActionVisible('generateTemporaryPassword')->assertActionVisible('openUser');
+});
+
+/** Every notification title waiting for the screen (pulls them). */
+function notifiedTitles(): array
+{
+    app(NotificationMailbox::class)->flush();
+    $component = new Notifications;
+    $component->mount();
+    $component->pullNotifications();
+
+    return $component->notifications->map(fn ($n) => $n->getTitle())->values()->all();
+}
+
+it('finishes the work when the mail server refuses the mail, and shows only that the mail could not be sent', function () {
+    // A mail server that refuses the sign-in, as production's did on 2026-12-04 (535 authentication failure).
+    Mail::extend('refusing', fn () => new class extends AbstractTransport
+    {
+        protected function doSend(SentMessage $message): void
+        {
+            throw new TransportException('Failed to authenticate on SMTP server with username "noreply@example.test": 535 5.7.8');
+        }
+
+        public function __toString(): string
+        {
+            return 'refusing://';
+        }
+    });
+    config(['mail.mailers.refusing' => ['transport' => 'refusing'], 'mail.default' => 'refusing']);
+    Notification::swap(new ChannelManager(app()));
+
+    // New user: added, roles kept, invited; the screen says the mail failed instead of promising it.
+    Livewire::test(CreateUser::class)->fillForm(['name' => 'Meera Iyer', 'email' => 'meera@alpha.test'])->call('create')->assertHasNoFormErrors();
+    expect(notifiedTitles())->toContain('User added.', MailFailures::NOTICE)->not->toContain('User invited. They will receive an e-mail with a temporary password and choose their own when they sign in.');
+    $meera = User::query()->where('email', 'meera@alpha.test')->sole();
+    expect($meera->status)->toBe(UserStatus::Invited)->and(app(MailFailures::class)->count())->toBe(1);
+
+    // Next request: e-mailing a temporary password says the same, never "e-mailed", never the mail server's error.
+    app()->forgetScopedInstances();
+    actAsTenant($this->tenant);
+    Livewire::test(EditUser::class, ['record' => $meera->id])->callAction('emailTemporaryPassword')->assertHasNoActionErrors();
+    $titles = notifiedTitles();
+    expect($titles)->toBe([MailFailures::NOTICE])->and(implode(' ', $titles))->not->toContain('535');
+
+    // The administrator can still hand a password over.
+    $page = Livewire::test(EditUser::class, ['record' => $meera->id])->callAction('generateTemporaryPassword')->assertActionMounted('temporaryPasswordShown');
+    $shown = (string) $page->get('mountedActions')[0]['arguments']['password'];
+    expect(Hash::check($shown, $meera->refresh()->password))->toBeTrue();
 });

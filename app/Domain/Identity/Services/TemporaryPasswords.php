@@ -8,6 +8,7 @@ use App\Domain\Identity\Enums\UserStatus;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Notifications\TemporaryPasswordMail;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Support\Mail\MailFailures;
 use App\Support\Tenancy\TenantContext;
 use Filament\Facades\Filament;
 use Illuminate\Support\Arr;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 use SensitiveParameter;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * Owner decision (2026-10-31): a person's first sign-in (or a fresh start for an existing user) is a generated temporary
@@ -52,12 +54,24 @@ final class TemporaryPasswords
         private readonly SettingsRepository $settings,
     ) {}
 
-    /** E-mails the person a new temporary password: the invitation for an invited user, a fresh start for an active one. */
-    public function email(User $user, ?User $by = null, ?string $reason = null): void
+    /**
+     * E-mails the person a new temporary password: the invitation for an invited user, a fresh start for an active one.
+     * False when the mail could not be sent (MailFailures): the password is still issued, so the administrator can
+     * generate one to hand over.
+     */
+    public function email(User $user, ?User $by = null, ?string $reason = null): bool
     {
         $invited = $user->status === UserStatus::Invited;
         $password = $this->issue($user, 'email', $by, $reason);
-        $user->notify(new TemporaryPasswordMail($password, $user->tenant()->value('name') ?? 'HumIQ', $user->temporary_password_until, Filament::getPanel('admin')->getLoginUrl(), $invited));
+        $mail = new TemporaryPasswordMail($password, $user->tenant()->value('name') ?? 'HumIQ', $user->temporary_password_until, Filament::getPanel('admin')->getLoginUrl(), $invited);
+
+        try {
+            return app(MailFailures::class)->sent(fn () => $user->notify($mail));
+        } catch (TransportExceptionInterface $e) { // a command or queue worker: the transport passes the error on
+            report($e);
+
+            return false;
+        }
     }
 
     /** A new temporary password for the administrator to hand over; returned once and never kept. */

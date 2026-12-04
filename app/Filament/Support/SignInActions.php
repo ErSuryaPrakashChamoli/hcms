@@ -9,6 +9,7 @@ use App\Domain\Identity\Services\BulkInvitations;
 use App\Domain\Identity\Services\TemporaryPasswords;
 use App\Domain\Platform\Support\DemoOrganisation;
 use App\Filament\Resources\Users\UserResource;
+use App\Support\Mail\MailFailures;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -121,8 +122,10 @@ final class SignInActions
     private static function attempt(callable $work, string $success): void
     {
         try {
-            $work();
-            Notification::make()->success()->title($success)->send();
+            // A mail that could not be sent already shows "Mail could not be sent.", so no success line.
+            if (app(MailFailures::class)->sent($work)) {
+                Notification::make()->success()->title($success)->send();
+            }
         } catch (RuntimeException $e) {
             Notification::make()->danger()->title($e->getMessage())->send();
         }

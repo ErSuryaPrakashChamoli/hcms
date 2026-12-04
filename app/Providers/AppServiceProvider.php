@@ -414,6 +414,8 @@ use App\Filament\Support\StorageWriteGuard;
 use App\Filament\Support\UniqueCode;
 use App\Support\Http\DnsHostResolver;
 use App\Support\Http\HostResolver;
+use App\Support\Mail\HumiqMailManager;
+use App\Support\Mail\MailFailures;
 use App\Support\Observability\QueueHeartbeat;
 use App\Support\Observability\SuppressUndeliverableMail;
 use App\Support\Tenancy\TenantContext;
@@ -431,6 +433,7 @@ use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository as ContextRepository;
 use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Mail\MailManager;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Events\Looping;
@@ -520,6 +523,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(TenantContext::class);
         // SaaS.3: the shadow observation buffer of this request / job (flushed after the response by `defer`).
         $this->app->scoped(ShadowRecorder::class);
+        // A mail that cannot be sent never stops the work on a screen (MailFailures).
+        $this->app->scoped(MailFailures::class);
+        $this->app->extend('mail.manager', fn (MailManager $manager, $app) => new HumiqMailManager($app));
     }
 
     /**
