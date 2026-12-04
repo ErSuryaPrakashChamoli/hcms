@@ -25,7 +25,7 @@
         @endforeach
 
         @if ($waiting->isEmpty())
-            <x-pos.step-banner tone="clear" title="Nothing waiting" :sub="'No register on the '.\Illuminate\Support\Str::lcfirst((string) $this->getTitle()).' has anything waiting for you right now.'" />
+            <x-pos.step-banner tone="clear" title="Nothing waiting" />
         @else
             <section class="pos-desk-waiting" aria-label="Needs a look">
                 <h2 class="pos-step-subhead">Needs a look <span>{{ number_format($total) }}</span></h2>
@@ -36,7 +36,7 @@
                                 <span class="pos-desk-waiting-n" aria-hidden="true">{{ number_format($item['count']) }}</span>
                                 <span class="pos-desk-waiting-text">
                                     <strong>{{ $item['label'] }}<span class="sr-only">: {{ $item['count'] }}</span></strong>
-                                    <span>{{ $item['section'] }}@if (filled($item['description'])) · {{ $item['description'] }}@endif</span>
+                                    <span>{{ $item['section'] }}</span>
                                 </span>
                                 <x-filament::icon icon="heroicon-m-arrow-right" class="pos-desk-waiting-go" />
                             </a>
@@ -47,7 +47,7 @@
         @endif
 
         <x-pos.browse class="pos-desk-browse" :label="(string) $this->getTitle()" :remember="'desk:'.$this::getSlug()"
-            :groups="array_map(fn (array $section) => ['key' => \Illuminate\Support\Str::slug($section['label']), 'label' => $section['label'], 'sub' => $section['description'],
+            :groups="array_map(fn (array $section) => ['key' => \Illuminate\Support\Str::slug($section['label']), 'label' => $section['label'],
                 'items' => array_map(fn (array $item) => ['count' => ($item['count'] ?? 0) > 0 ? $item['count'] : null] + $item, $section['items'])], $sections)" />
 
         @php

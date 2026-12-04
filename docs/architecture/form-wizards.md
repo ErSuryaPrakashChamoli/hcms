@@ -27,3 +27,15 @@ Every record form is filled in step by step, the way the policy wizard (`App\Fil
 - Action modals with fewer than four fields (a reason, a date, one choice): a wizard would only add a click.
 - Auth and signup screens (sign-in, password change, invitation, the public signup pages): short, outside the panel shell.
 - Hand-written one-line inputs (comments, discussions, the assistant's chat box) and filter bars.
+
+## Wording on screens (owner rule, 2026-12-04)
+
+Screens carry no explanatory lines by default: no page subheadings, how-to steps, helper sentences or step captions.
+
+- Keep a line only when a person would go wrong without it: a format, something that cannot be undone, an effect on pay,
+  privacy or the law, why something is blocked, or a live fact (a date, a count, a name).
+- What stays is one short statement: about 8 words, at most 60 characters.
+- `x-pos.browse` (Admin Centre, desks, Data import, Setup finder): `description` is hover help only; `meta` is shown.
+- Wizard steps have a name and no caption, except "Optional" and legal notes.
+- Error pages (`resources/views/errors`) have a title and one line.
+- Not covered: the public website, legal pages, letters, e-mails, payslips, compliance law briefs and guides opened on purpose.

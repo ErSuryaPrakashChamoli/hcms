@@ -27,7 +27,7 @@ final class ReleaseArrearOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Releases each selected held arrear: it is pending again and taken by the next run. Settled arrears never change.';
+        return 'The next payroll run takes each one.';
     }
 
     public function model(): string

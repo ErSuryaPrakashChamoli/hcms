@@ -205,10 +205,9 @@ final class SalaryArrearImports extends RowImports
             'codes' => SalaryComponent::query()->where('type', 'earning')->where('is_statutory', false)->where('status', 'active')->orderBy('sort_order')->pluck('name', 'code')->all(),
             'codes_title' => 'Pay items',
             'notes' => [
-                'Each row adds one arrear adjustment to the employee\'s payroll month (the same arrear already recorded is skipped). Recalculate the run to pay it.',
-                'A closed month, or a month the employee\'s pay is finalised for, is refused. With "adjustments need approval" on, arrears wait for someone other than you to approve them on Payroll → Adjustments.',
-                'PF on the arrear follows the pay item: PF-wage pay items count in the month\'s PF wages under the EPF rule in force; ad hoc arrears are not PF wages.',
-                ReferenceGuide::NOTE,
+                'Recalculate the run to pay the arrears.',
+                'Arrears may wait for someone else to approve them.',
+                'PF follows the pay item, and ad hoc arrears are not PF wages.',
             ],
         ];
     }

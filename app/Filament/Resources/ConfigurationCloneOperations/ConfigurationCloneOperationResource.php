@@ -121,7 +121,7 @@ class ConfigurationCloneOperationResource extends Resource
                         TextEntry::make('record')->label('Copy')->html(),
                     ]),
             ]),
-            Section::make('Decisions')->description('Every dependency, each company\'s applicability before → after, and the conflicts found.')->collapsed()->schema([
+            Section::make('Decisions')->collapsed()->schema([
                 TextEntry::make('plan_references')->label('Dependencies')->state(fn (ConfigurationCloneOperation $record) => collect((array) ($record->plan['references'] ?? []))
                     ->map(fn (array $r) => "{$r['label']}: ".($r['target_label'] ?? $r['value']).' — '.$r['strategy'])->all() ?: ['None'])->listWithLineBreaks(),
                 TextEntry::make('plan_applicability')->label('Applicability after')->state(fn (ConfigurationCloneOperation $record) => collect((array) ($record->plan['applicability'] ?? []))

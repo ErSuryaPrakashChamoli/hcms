@@ -67,7 +67,7 @@ final class AttendanceActions
             Action::make('editStatus')->label('Edit')->icon('heroicon-m-adjustments-horizontal')->color('gray')
                 ->visible(fn (AttendanceRecord $record) => self::canEditStatus($record))
                 ->modalHeading(fn (AttendanceRecord $record) => 'Edit attendance · '.$record->employee?->auditLabel().' · '.$record->date->format('D j M Y'))
-                ->modalDescription(fn (AttendanceRecord $record) => 'Now: '.$record->statusLabel().($record->is_half_day_leave ? ' (with half-day leave)' : '').'. The day is recalculated when saved; approved full-day leave keeps the day.')
+                ->modalDescription(fn (AttendanceRecord $record) => 'Now: '.$record->statusLabel().($record->is_half_day_leave ? ' (with half-day leave)' : ''))
                 ->modalSubmitActionLabel('Save')
                 ->fillForm(fn (AttendanceRecord $record) => ChangeAttendanceStatusOperation::defaultsFor($record))
                 ->schema([...ChangeAttendanceStatusOperation::statusFields(true), Textarea::make('reason')->required()->maxLength(500)])

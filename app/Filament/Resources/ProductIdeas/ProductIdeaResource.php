@@ -81,30 +81,28 @@ class ProductIdeaResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('What it is about')->description('The part of HumIQ and the process the idea is for.')->columns(2)->schema([
+            Section::make('What it is about')->columns(2)->schema([
                 Select::make('module')->label('Module')->options(fn () => ProductIdeas::moduleOptions())->searchable()->native(false)->required(),
                 TextInput::make('process')->label('Process')->placeholder('e.g. attendance regularisation, full and final settlement')->required()->minLength(3)->maxLength(150),
                 Radio::make('kind')->label('Is this a new feature or an improvement?')->required()->columnSpanFull()
                     ->options([ProductIdeaKind::NewFeature->value => ProductIdeaKind::NewFeature->question(), ProductIdeaKind::Improvement->value => ProductIdeaKind::Improvement->question()]),
                 TextInput::make('title')->label('Your idea in one line')->required()->minLength(5)->maxLength(150)->columnSpanFull(),
             ]),
-            Section::make('The challenge')->description('What gets in the way today. The more specific, the better Markedge can judge it.')->schema([
-                Textarea::make('challenge')->label('What problem or challenge do you face?')->required()->minLength(10)->maxLength(5000)->rows(4)
-                    ->helperText('How it affects your day-to-day work and your people.'),
-                Textarea::make('current_workaround')->label('How do you manage it today?')->maxLength(5000)->rows(3)
-                    ->helperText('The workaround, tools or manual steps you rely on now.'),
+            Section::make('The challenge')->schema([
+                Textarea::make('challenge')->label('What problem or challenge do you face?')->required()->minLength(10)->maxLength(5000)->rows(4),
+                Textarea::make('current_workaround')->label('How do you manage it today?')->maxLength(5000)->rows(3),
             ]),
-            Section::make('The ideal solution')->description('Your picture of the right answer: what it should do and what would improve.')->schema([
+            Section::make('The ideal solution')->schema([
                 Textarea::make('ideal_solution')->label('What would an ideal solution look like?')->required()->minLength(10)->maxLength(5000)->rows(5),
             ]),
-            Section::make('Impact and files')->description('Optional: how much it matters, and screenshots or documents that show it.')->columns(2)->schema([
+            Section::make('Impact and files')->columns(2)->schema([
                 Select::make('priority')->label('How much does it affect your work?')->options(ProductIdea::PRIORITIES)->native(false),
                 TextInput::make('impact_people')->label('People affected (about)')->numeric()->integer()->minValue(0)->maxValue(10_000_000),
                 FileUpload::make('attachments')->label('Files')->multiple()->maxFiles(ProductIdeas::MAX_FILES)->columnSpanFull()
                     ->disk(ProductIdeas::diskName())->directory(rtrim(ProductIdeas::UPLOAD_AREA, '/'))->visibility('private')
                     ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('humiq.documents.max_kb', 10240))
                     ->storeFileNamesIn('attachment_names')
-                    ->helperText('Up to '.ProductIdeas::MAX_FILES.' files (PDF, JPG, PNG). Markedge\'s product team sees what you write here and these files: leave out employees\' personal data.'),
+                    ->helperText('Markedge sees this and your files, so leave out employees\' personal data.'),
             ]),
         ]);
     }
@@ -125,7 +123,7 @@ class ProductIdeaResource extends Resource
             ]),
             Section::make('Markedge\'s response')->schema([
                 TextEntry::make('platform_response')->hiddenLabel()->columnSpanFull()
-                    ->placeholder('No response yet. Markedge\'s product team replies here, and you are told when the status changes.')
+                    ->placeholder('No response yet.')
                     ->extraAttributes(['class' => 'whitespace-pre-line']),
             ]),
             Section::make('The challenge')->schema([
@@ -165,7 +163,6 @@ class ProductIdeaResource extends Resource
             ])
             ->defaultSort('id', 'desc')
             ->emptyStateHeading('No product ideas yet')
-            ->emptyStateDescription('Tell Markedge what HumIQ should do better: Suggest an improvement.')
             ->recordActions([ViewAction::make()]);
     }
 

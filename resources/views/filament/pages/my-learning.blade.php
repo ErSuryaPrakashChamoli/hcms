@@ -15,7 +15,7 @@
                         <td>v{{ $e->courseVersion?->version ?? '—' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="py-2 text-gray-500">Nothing assigned yet. Use “Request learning” to ask for a course.</td></tr>
+                    <tr><td colspan="5" class="py-2 text-gray-500">Nothing assigned yet.</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -34,7 +34,7 @@
                 @endforelse
             </ul>
         </x-filament::section>
-        <x-filament::section heading="My skills" description="Verified levels come from assessments, certifications and learning; self-declared levels are shown separately.">
+        <x-filament::section heading="My skills">
             <ul class="text-sm">
                 @forelse ($this->skills() as $s)
                     <li class="py-1">{{ $s['skill'] }} — {{ $s['label'] ?? '—' }}

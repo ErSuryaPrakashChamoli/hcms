@@ -40,7 +40,7 @@ final class AdjustPaidDaysOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Saves the same paid-day adjustment for each selected employee\'s month, with this reason (an earlier adjustment of the month is replaced). Finalized, locked and closed months are refused, and so are your own paid days.';
+        return 'Replaces an earlier adjustment of the month.';
     }
 
     public function model(): string

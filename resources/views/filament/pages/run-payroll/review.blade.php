@@ -45,7 +45,7 @@
     @if (! $r['previous'])
         <p class="pos-step-note">No earlier closed month to compare with.</p>
     @elseif ($r['variances'] === [])
-        <p class="pos-step-note is-good"><x-filament::icon icon="heroicon-m-check-circle" class="pos-step-note-icon" /> No unusual net pay changes from {{ $r['previous']['label'] }} (20% and 1,000 or more).</p>
+        <p class="pos-step-note is-good"><x-filament::icon icon="heroicon-m-check-circle" class="pos-step-note-icon" /> No net pay change of 20% and 1,000 or more from {{ $r['previous']['label'] }}.</p>
     @else
         <section class="pos-step-group" aria-label="Unusual net pay changes">
             <h3 class="pos-step-subhead">Unusual net pay changes from {{ $r['previous']['label'] }} <span>{{ $r['variance_count'] }}</span></h3>

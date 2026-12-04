@@ -71,11 +71,6 @@ class EngageDesk extends OperationsDeskPage
         abort_unless(static::canAccess(), 403);
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'The handbook, announcements, events, surveys, recognition and the wall in one place, in the order a year of engagement runs.';
-    }
-
     protected function sections(): array
     {
         return [

@@ -44,12 +44,11 @@ it('lists what needs attention once per name, grouped by kind, with the company,
     $unmatched = ($this->key)(ResolutionStatus::Unmatched);
     ($this->review)()
         ->assertSee('Human Resource')->assertSee('Unknown Department')->assertSee('Markedge Technologies')
-        ->assertSee('Not found: similar names')->assertSee('Not available')->assertSee('Human Resources (HR)')
-        ->assertSee('Add as new')->assertSee('Choose another…')->assertSee('Add the 1 not found as new')->assertSee('Use the closest match for 1')
-        ->assertSee('0 of 2 names decided')->assertDontSee('Choose an existing department')
-        ->call('pick', $unmatched)->assertSee('Choose an existing department')
-        ->assertDontSee('FE-HR') // FynnEdge's namesake is not offered to a Markedge row
-        ->set('all', true)->assertSee('Matched');
+        ->assertSee('2 names need your answer')->assertSee('Best match')
+        ->assertSee('Add “Unknown Department” as new')->assertSeeHtml("decide('{$unmatched}', {$this->hrMk->id})") // a short list is shown whole: one click
+        ->assertSee('0 of 2 answered')
+        ->assertDontSee('FE-HR')->assertDontSeeHtml("decide('{$unmatched}', {$this->hrFe->id})") // FynnEdge's namesake is not offered to a Markedge row
+        ->assertSee('Matched by HumIQ')->set('all', true)->assertSeeHtml('<strong>Human Resources (HR)</strong>');
 });
 
 it('writes nothing until Apply, then settles every choice and asks for one re-check', function () {
@@ -57,12 +56,13 @@ it('writes nothing until Apply, then settles every choice and asks for one re-ch
     $unmatched = ($this->key)(ResolutionStatus::Unmatched);
     $review = ($this->review)()
         ->call('decide', $suggested, $this->hrMk->id)->call('decide', $unmatched, ReferenceReview::NEW)
-        ->assertSee('Means Human Resources (HR)')->assertSee('Add Unknown Department as a new department')->assertSee('2 of 2 names decided')
+        ->assertSee('Human Resources (HR)')->assertSee('New department: Unknown Department')->assertSee('2 of 2 answered')
+        ->assertSee('All answered')->assertSee('Also adds 1 department')
         ->assertNotDispatched('references-resolved');
     expect(MasterReferenceMapping::query()->count())->toBe(0)->and(Department::query()->where('name', 'Unknown Department')->exists())->toBeFalse();
 
     $review->call('apply')->assertDispatched('references-resolved', scope: 'employee_imports:5', applied: true)
-        ->assertSee('by your choice')->assertSee('added now')->assertNotified('Names settled: 1 added as new, 1 matched to existing records');
+        ->assertSee('Answered by you')->assertSee('added')->assertNotified('Names settled: 1 added as new, 1 matched to existing records');
 
     expect(MasterReferenceMapping::query()->where('value', 'Human Resource')->where('scope', 'employee_imports:5')->value('record_id'))->toBe($this->hrMk->id)
         ->and(app(MasterResolver::class)->session($this->admin, 'employee_imports:5')->resolve('department', 'Human Resource', companyId: $this->mk->id))
@@ -97,7 +97,7 @@ it('adds a name of a list shared by companies once, for every company that names
     $session->resolve('designation', 'Solution Architect', companyId: $this->fe->id, sheet: 'Employees', row: 3, column: 'Designation');
 
     Livewire::test(ReferenceReview::class, ['report' => $session->report()->toArray(), 'scope' => 'employee_imports:6'])
-        ->assertSee('Add the 1 not found as new')->call('decideAll', 'designation', 'new')->call('apply')
+        ->call('decideAll', 'designation', 'new')->assertSee('Also adds 1 designation')->call('apply')
         ->assertDispatched('references-resolved')->assertNotified('Names settled: 1 added as new');
 
     $designations = Designation::query()->where('name', 'Solution Architect')->get();
@@ -114,7 +114,7 @@ it('keeps a refused choice open with the reason, and hides what the person may n
     $suggested = ($this->key)(ResolutionStatus::Suggested);
 
     ($this->review)()
-        ->assertDontSee('Add as new')->assertDontSee('not found as new')
+        ->assertDontSee('as new')
         ->call('decide', ($this->key)(ResolutionStatus::Unmatched), ReferenceReview::NEW)->assertSet('decision', [])
         ->call('decide', $suggested, $this->hrMk->id)->call('apply')
         ->assertNotDispatched('references-resolved')
@@ -126,7 +126,7 @@ it('keeps a refused choice open with the reason, and hides what the person may n
 
 it('offers to continue to the rows when it is the upload\'s first step', function () {
     Livewire::test(ReferenceReview::class, ['report' => $this->report->toArray(), 'scope' => 'employee_imports:5', 'namesFirst' => true])
-        ->assertSee('Match the names in your file')->assertSee('Continue to the rows without these')
+        ->assertSee('2 names need your answer')->assertSee('Skip for now')
         ->call('continueToRows')->assertDispatched('references-skipped', scope: 'employee_imports:5');
 });
 
@@ -154,11 +154,11 @@ it('keeps a large file\'s review small: what needs attention first, a hundred na
 
     $page = Livewire::test(ReferenceReview::class, ['report' => $report->toArray(), 'scope' => 'employee_imports:8'])
         ->assertSee('Missing 1')->assertDontSee('Missing 600')->assertViewHas('entries', fn (array $rows) => count($rows) === ReferenceReview::PAGE)
-        ->assertSeeInOrder(['500', 'Names to decide'])->assertSeeInOrder(['1,000', 'Rows that use them'])->assertSeeInOrder(['500', 'Matched'])
-        ->assertSee('Show 100 more (400 not shown yet)')
-        ->assertSee('100 more names need attention but are not listed');
-    $page->call('showMore')->assertViewHas('entries', fn (array $rows) => count($rows) === 2 * ReferenceReview::PAGE)->assertSee('Show 100 more (300 not shown yet)')
-        ->set('all', true)->assertSee('50 more names matched one record each');
+        ->assertSee('500 names need your answer')->assertSeeInOrder(['Matched by HumIQ', '250'])
+        ->assertSeeInOrder(['Show 100 more', 'of 400'])
+        ->assertSee('100 more names: correct them in your file.');
+    $page->call('showMore')->assertViewHas('entries', fn (array $rows) => count($rows) === 2 * ReferenceReview::PAGE)->assertSeeInOrder(['Show 100 more', 'of 300'])
+        ->set('all', true)->assertSee('50 more are matched and not listed');
 
     expect(fn () => $page->set('shown', 100000))->toThrow(CannotUpdateLockedPropertyException::class);
 });

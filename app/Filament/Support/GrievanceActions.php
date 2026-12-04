@@ -23,12 +23,12 @@ final class GrievanceActions
     {
         return Action::make('raise')->label('Raise a grievance')->icon(Heroicon::OutlinedShieldExclamation)->color('danger')
             ->visible(fn () => auth()->user()->can('grievance.raise') && ServiceDeskActions::me() !== null)
-            ->modalDescription('Grievances are handled confidentially by the people responsible for the category. Anonymous cases cannot be followed up with you.')
+            ->modalDescription('Confidential, and anonymous cases cannot be followed up.')
             ->schema([
                 Select::make('grievance_category_id')->label('Category')->required()->live()->options(fn () => GrievanceCategory::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all()),
                 Toggle::make('is_anonymous')->label('Raise anonymously')->visible(fn (Get $get) => (bool) GrievanceCategory::query()->whereKey($get('grievance_category_id'))->value('allow_anonymous')),
                 TextInput::make('subject')->required()->maxLength(255),
-                Textarea::make('details')->required()->rows(6)->maxLength(8000)->helperText('What happened, when, where, who was involved, any witnesses.'),
+                Textarea::make('details')->required()->rows(6)->maxLength(8000),
                 Select::make('severity')->options(config('humiq.grievance.severities'))->default('medium')->required(),
             ])
             ->action(fn (array $data) => ServiceDeskActions::run(function () use ($data) {

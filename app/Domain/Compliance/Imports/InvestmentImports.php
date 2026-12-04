@@ -147,9 +147,8 @@ final class InvestmentImports extends DeclarationRowImports
             'codes' => self::items(),
             'codes_title' => 'Investment items',
             'notes' => [
-                'One row per employee, year and item. An item already declared is updated (choose Update existing records or Insert and update); the same amount is skipped.',
-                'The declaration screen\'s rules apply: payroll in your scope, payroll may edit submitted declarations, items with a verified proof and verified declarations are never changed.',
-                'A declaration started by the upload is submitted to payroll; an existing one keeps its status. Section limits come from the TDS rule, as on the screen.',
+                'Verified proofs and declarations are never changed.',
+                'A new declaration is submitted to payroll.',
             ],
         ];
     }

@@ -22,7 +22,6 @@ class ManageExpenseTaxTypes extends PeopleManageRecords
             Action::make('starterTaxes')->label('Add the standard tax types')->icon(Heroicon::OutlinedPlusCircle)->color('gray')
                 ->visible(fn () => ExpenseTaxTypeResource::canCreate() && app(ExpenseDefaults::class)->hasTaxDefaults())
                 ->requiresConfirmation()
-                ->modalDescription('Adds the standard tax heads of your country that are missing (names only, no rates). Existing tax types are left as they are.')
                 ->action(function () {
                     abort_unless(ExpenseTaxTypeResource::canCreate(), 403);
                     $added = app(ExpenseDefaults::class)->seedTaxTypes();

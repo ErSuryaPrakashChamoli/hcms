@@ -17,5 +17,5 @@
             </x-filament::section>
         @endforeach
     </div>
-    <p class="text-xs text-gray-500">Each area appears only with that domain's analytics permission. Counts below {{ $this->getMinGroup() }} people are suppressed. Facts only — no individual scores, rankings or predictions.</p>
+    <p class="text-xs text-gray-500">Counts below {{ $this->getMinGroup() }} people are suppressed.</p>
 </x-filament-panels::page>

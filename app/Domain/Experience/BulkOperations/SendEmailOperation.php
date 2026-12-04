@@ -26,7 +26,7 @@ final class SendEmailOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Sends the same message to each employee (work e-mail by default). Employees with no address on file are refused. The message is not kept in the audit trail.';
+        return 'The message is not kept in the audit trail.';
     }
 
     public function model(): string

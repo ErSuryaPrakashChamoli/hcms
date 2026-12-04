@@ -31,7 +31,7 @@ final class OnboardingTaskActions
                 ->schema(fn (OnboardingTask $record) => array_filter([
                     $record->type === 'document' ? Select::make('document_id')->label('Attach uploaded document')
                         ->options(fn () => $record->plan->employee->documents()->when($record->document_type_id, fn ($q) => $q->where('document_type_id', $record->document_type_id))->pluck('title', 'id')->all())
-                        ->required()->helperText('Upload it on the Documents tab first.') : null,
+                        ->required() : null,
                     $record->type === 'profile_section' && filled($record->profile_section) ? TextEntry::make('section')->label('Profile section')
                         ->state(ProfileSections::label($record->profile_section).(ProfileSections::filled($record->plan->employee, $record->profile_section) ? ' — filled in' : ' — not filled in yet: complete it on the profile first')) : null,
                     filled($record->declaration_text) ? TextEntry::make('declaration')->label('Declaration')->state($record->declaration_text) : null,

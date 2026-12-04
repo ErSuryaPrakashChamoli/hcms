@@ -68,8 +68,8 @@ class AnnouncementResource extends Resource
             Section::make('Message')->columns(3)->schema([
                 TextInput::make('title')->required()->maxLength(255)->columnSpan(2),
                 Select::make('type')->options(config('humiq.communication.types'))->default('announcement')->required()
-                    ->helperText('Policy publications and instructions are mandatory: preferences cannot switch them off.'),
-                MarkdownEditor::make('body')->required()->columnSpanFull()->helperText('Never include salary, bank, PAN, tax, case or performance details. Link a Knowledge Base article for policy content.'),
+                    ->helperText('People cannot mute policy publications and instructions.'),
+                MarkdownEditor::make('body')->required()->columnSpanFull()->helperText('Never include salary, bank, PAN, tax, case or performance details.'),
                 Select::make('article_id')->label('Link a knowledge article')->placeholder('—')->searchable()->options(fn () => Article::query()->where('status', 'published')->orderBy('title')->pluck('title', 'id')->all()),
                 Select::make('priority')->options(config('humiq.communication.priorities'))->default('normal')->required(),
                 Select::make('campaign_id')->label('Campaign')->placeholder('—')->options(fn () => EngagementCampaign::query()->whereNotIn('status', ['completed', 'cancelled'])->orderBy('name')->pluck('name', 'id')->all()),
@@ -125,7 +125,7 @@ class AnnouncementResource extends Resource
                     ->url(fn (Announcement $record) => $comms()->attachmentUrl($record), shouldOpenInNewTab: true),
                 ActionGroup::make([
                     Action::make('submit')->label('Submit for approval')->icon('heroicon-m-paper-airplane')->requiresConfirmation()
-                        ->modalDescription('The message and its audience are frozen from now on; a correction is a new version.')
+                        ->modalDescription('The message and its audience are frozen from now on.')
                         ->visible(fn (Announcement $record) => $record->status === 'draft' && auth()->user()->can('communication.manage'))
                         ->action(fn (Announcement $record) => $run(fn () => $comms()->submit($record, auth()->user()), 'Submitted for approval')),
                     Action::make('approve')->label('Approve')->icon('heroicon-m-check')->color('success')
@@ -137,11 +137,10 @@ class AnnouncementResource extends Resource
                         ->schema([Textarea::make('note')->required()])
                         ->action(fn (Announcement $record, array $data) => $run(fn () => $comms()->returnToDraft($record, $data['note'], auth()->user()), 'Returned to draft')),
                     Action::make('publish')->label('Publish')->icon('heroicon-m-megaphone')->color('success')->requiresConfirmation()
-                        ->modalDescription('Publishes now (or schedules for its date): the audience is snapshotted and delivery starts.')
+                        ->modalDescription('It goes to its audience now, or on its scheduled date.')
                         ->visible(fn (Announcement $record) => $record->status === 'approved')
                         ->action(fn (Announcement $record) => $run(fn () => $comms()->publish($record, auth()->user()), 'Published')),
                     Action::make('newVersion')->label('New version')->icon('heroicon-m-document-duplicate')->requiresConfirmation()
-                        ->modalDescription('Copies this announcement into a new draft. When the new version is published, this one is archived.')
                         ->visible(fn (Announcement $record) => in_array($record->status, ['in_review', 'approved', 'scheduled', 'published'], true) && auth()->user()->can('communication.manage'))
                         ->action(fn (Announcement $record) => $run(fn () => $comms()->newVersion($record, auth()->user()), 'Draft version created')),
                     Action::make('cancel')->label('Cancel')->icon('heroicon-m-x-mark')->color('danger')

@@ -52,13 +52,13 @@ final class RuleChangeActions
         return Action::make('lawChange')->label('Law change')->icon(Heroicon::OutlinedScale)
             ->visible(fn (ComplianceRule $record) => self::platformAdmin() && $record->isResolvable())
             ->modalHeading(fn (ComplianceRule $record) => 'Law change: '.$record->name)
-            ->modalDescription(fn (ComplianceRule $record) => "Publishes a new version from the date the change takes effect. {$record->label()} is not touched: months before that date keep using it.")
+            ->modalDescription(fn (ComplianceRule $record) => "Earlier months keep using {$record->label()}.")
             ->modalWidth(Width::FourExtraLarge)->modalSubmitActionLabel('Publish the new version')
             ->fillForm(fn (ComplianceRule $record) => ['name' => $record->name, 'timing' => 'now', 'params' => RuleParameterFields::fill($record->code, $record->payload())])
             ->steps(fn (ComplianceRule $record) => [
-                Step::make('What changed')->description('The date, the notification and the source')
+                Step::make('What changed')
                     ->schema(self::whatChanged($record->effective_from->copy()->addDay())),
-                Step::make('New values')->description('Filled with the values in force: change what the law changed')
+                Step::make('New values')
                     ->schema([Group::make(RuleParameters::inCurrencyOf($record->jurisdiction, fn () => RuleParameterFields::schema($record->code, $record->payload())))->statePath('params')->columns(2)]),
                 Step::make('Review')->schema([
                     Text::make(fn (Get $get) => RuleParameters::inCurrencyOf($record->jurisdiction, fn () => self::review('law', $record->code, $record->payload(), $get, $record, self::nextVersion($record->code, $record->state))))->columnSpanFull(),
@@ -75,7 +75,7 @@ final class RuleChangeActions
                     return;
                 }
                 Notification::make()->success()->title($rule->label().' published')
-                    ->body('Takes effect from '.$rule->effective_from->format('j M Y').'. Next: attach the official document and submit the evidence; a second platform administrator verifies it.')->send();
+                    ->body('From '.$rule->effective_from->format('j M Y').'. A second platform administrator must verify it.')->send();
             });
     }
 
@@ -85,13 +85,13 @@ final class RuleChangeActions
         return Action::make('publishCorrection')->label('Correct this version')->icon(Heroicon::OutlinedDocumentDuplicate)->color('gray')
             ->visible(fn () => self::platformAdmin())
             ->modalHeading(fn (ComplianceRule $record) => 'Correct '.$record->label())
-            ->modalDescription('For figures this version got wrong from the start. Publishes a corrected DRAFT version; the existing one is never edited. For a change in the law from a later date, use Law change.')
+            ->modalDescription('Makes a corrected draft of figures wrong from the start.')
             ->modalWidth(Width::FourExtraLarge)->modalSubmitActionLabel('Publish the correction')
             ->fillForm(fn (ComplianceRule $record) => ['effective_from' => $record->effective_from?->toDateString(), 'effective_to' => $record->effective_to?->toDateString(),
                 'params' => RuleParameterFields::fill($record->code, $record->payload())])
             ->steps(fn (ComplianceRule $record) => [
                 Step::make('What was wrong')->schema([
-                    DatePicker::make('effective_from')->label('Applies from')->required()->helperText('Normally the same date as the version it corrects.'),
+                    DatePicker::make('effective_from')->label('Applies from')->required(),
                     DatePicker::make('effective_to')->label('Applies until (optional)')->afterOrEqual('effective_from'),
                     Textarea::make('reason')->label('What was wrong, and the correct source')->required()->rows(3)->maxLength(2000),
                 ]),
@@ -110,7 +110,7 @@ final class RuleChangeActions
 
                     return;
                 }
-                Notification::make()->success()->title($rule->label().' published as a draft')->body('It needs its own evidence and a second platform administrator’s verification.')->send();
+                Notification::make()->success()->title($rule->label().' published as a draft')->body('A second platform administrator must verify it.')->send();
             });
     }
 
@@ -119,11 +119,10 @@ final class RuleChangeActions
         return Action::make('addStateRule')->label('Add rule for a state')->icon(Heroicon::OutlinedPlusCircle)
             ->visible(fn () => self::platformAdmin())
             ->modalHeading('Add a professional tax or labour welfare fund rule for a state')
-            ->modalDescription('For a state that brings in a levy, or one HumIQ does not hold a rule for yet. The values start from another state’s rule of your choice: change every one to the state’s own.')
             ->modalWidth(Width::FourExtraLarge)->modalSubmitActionLabel('Publish the rule')
             ->fillForm(fn () => ['code' => 'PT', 'timing' => 'now', 'template' => self::defaultTemplate('PT'), 'params' => self::templateState(self::defaultTemplate('PT'))])
             ->steps([
-                Step::make('State')->description('The levy and the state')->schema([
+                Step::make('State')->schema([
                     Select::make('code')->label('Levy')->options(['PT' => 'Professional tax', 'LWF' => 'Labour welfare fund'])->required()->selectablePlaceholder(false)->live()
                         ->afterStateUpdated(function (Set $set, ?string $state) {
                             $set('state', null);
@@ -132,15 +131,13 @@ final class RuleChangeActions
                         }),
                     Select::make('state')->label('State or union territory')->required()->searchable()->live()
                         ->options(fn (Get $get) => self::statesWithoutRule((string) $get('code')))
-                        ->helperText('Only states without a rule for this levy. A state that has one changes through Law change.')
                         ->afterStateUpdated(fn (Set $set, Get $get, ?string $state) => $set('name', $state ? (($get('code') === 'LWF' ? 'Labour welfare fund' : 'Professional tax').' – '.config("humiq.compliance.states.{$state}")) : null)),
                     Select::make('template')->label('Start from the values of')->required()->live()->searchable()
                         ->options(fn (Get $get) => self::templates((string) $get('code')))
-                        ->helperText('Its layout (slabs, months, amounts) is copied into the next step for you to change.')
                         ->afterStateUpdated(fn (Set $set, $state) => $set('params', self::templateState((int) $state))),
                 ]),
                 Step::make('What and when')->schema(self::whatChanged(null, true)),
-                Step::make('Values')->description('Copied from the rule you chose: change every value to the state’s own')->schema([
+                Step::make('Values')->schema([
                     Group::make(fn (Get $get) => RuleParameterFields::schema((string) $get('code'), self::templatePayload((int) $get('template'))))->statePath('params')->columns(2),
                 ]),
                 Step::make('Review')->schema([
@@ -159,7 +156,7 @@ final class RuleChangeActions
                     return;
                 }
                 Notification::make()->success()->title($rule->label().' published')
-                    ->body('Takes effect from '.$rule->effective_from->format('j M Y').'. Next: attach the official document and submit the evidence; a second platform administrator verifies it.')->send();
+                    ->body('From '.$rule->effective_from->format('j M Y').'. A second platform administrator must verify it.')->send();
             });
     }
 
@@ -174,18 +171,15 @@ final class RuleChangeActions
     {
         return [
             DatePicker::make('effective_from')->label('Takes effect from')->required()
-                ->minDate($after?->toDateString())
-                ->helperText($after ? 'The first day the new figures apply, as the notification says. It must be after '.$after->copy()->subDay()->format('j M Y').', when the version in force began.' : 'The first day the rule applies, as the Act or notification says.'),
+                ->minDate($after?->toDateString()),
             Textarea::make('reason')->label($newRule ? 'Under which Act or notification' : 'What changed, and under which notification')->required()->rows(3)->maxLength(2000)
-                ->placeholder($newRule ? 'e.g. Meghalaya Professions, Trades, Callings and Employments Taxation Act, 1947 as amended in 2026; slabs from 1 April 2027' : 'e.g. ESIC notification S.O. 1234(E) of 1 March 2027 raises the wage ceiling to ₹25,000 from 1 April 2027'),
-            TextInput::make('source_url')->label('Official source (link)')->url()->maxLength(500)
-                ->helperText('The gazette or the authority’s own page. You attach the document itself when you submit the evidence.'),
-            TextInput::make('name')->label($newRule ? 'Name of the rule' : 'Name of the new version')->required()->maxLength(255)
-                ->helperText($newRule ? 'Shown in payroll workings and reports.' : 'Update it if it quotes a figure that changes.'),
+                ->placeholder($newRule ? 'e.g. Meghalaya professional tax, slabs from 1 April 2027' : 'e.g. ESIC wage ceiling ₹25,000 from 1 April 2027'),
+            TextInput::make('source_url')->label('Official source (link)')->url()->maxLength(500),
+            TextInput::make('name')->label($newRule ? 'Name of the rule' : 'Name of the new version')->required()->maxLength(255),
             Radio::make('timing')->label('When payroll starts using it')->options(self::TIMING)->required()
                 ->descriptions([
-                    'now' => 'Salary previews and payroll use the new figures from the date. Until it is verified, payroll using it can be calculated but not finalized'.(ComplianceRules::enforced() ? '' : ' (when verified rules are enforced, as in production)').'.',
-                    'verified' => 'Nothing changes until the verification. Payroll for months after the date keeps the old figures until then.',
+                    'now' => 'Used from the date. Payroll cannot be finalized until verified'.(ComplianceRules::enforced() ? '' : ' (when verified rules are enforced, as in production)').'.',
+                    'verified' => 'Old figures stay until it is verified.',
                 ]),
         ];
     }
@@ -231,13 +225,12 @@ final class RuleChangeActions
         }
 
         if ($kind === 'law' && $of !== null && $from !== null) {
-            $outcome->note("Months before {$from->format('j M Y')} keep {$of->label()}: back-dated reruns and arrears use the figures that applied then.", 'keep', 'Earlier months:');
+            $outcome->note("Months before {$from->format('j M Y')} keep {$of->label()}.", 'keep', 'Earlier months:');
         }
         if ($kind === 'state' && $state !== null && $from !== null && app(StateLevies::class)->{strtolower($code)}((string) $get('state'), $from) === false) {
             $outcome->note("{$state} is marked as not charging it: it is switched on from {$from->format('j M Y')}".($waits ? ' when the rule is verified.' : '.'), 'run', 'State:');
         }
-        $outcome->note('It starts as a draft: attach the official document, submit the evidence, and a second platform administrator verifies it.', 'check', 'Next:')
-            ->note('Payroll, salary previews, the reports and the website calculator read it from its date. Nothing published is ever edited: a later change is another version.', 'info', 'Where it applies:');
+        $outcome->note('Attach the evidence, then a second platform administrator verifies it.', 'check', 'Next:');
 
         return $outcome;
     }

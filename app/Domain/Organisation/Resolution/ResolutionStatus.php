@@ -37,7 +37,7 @@ enum ResolutionStatus: string
     /** Whether a person can settle it in the review (map to a record, or create the missing one). */
     public function reviewable(): bool
     {
-        return in_array($this, [self::Suggested, self::Unmatched, self::Ambiguous], true);
+        return in_array($this, [self::Suggested, self::Unmatched, self::Ambiguous, self::NotApplicable], true);
     }
 
     public function label(): string

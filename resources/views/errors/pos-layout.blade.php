@@ -1,4 +1,4 @@
-{{-- HumIQ error state: what happened, what it means, what to do. Self-contained (no build assets needed). --}}
+{{-- HumIQ error state: a title and one line on what to do. Self-contained (no build assets needed). --}}
 <!doctype html>
 <html lang="en">
 <head>
@@ -13,9 +13,7 @@
         main { width: min(560px, 100%); padding: 32px; border-radius: 20px; background: var(--card); box-shadow: 0 0 0 1px var(--border), 0 24px 48px -24px rgb(20 20 60 / .25); }
         .code { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--soft); color: var(--primary); font-weight: 600; font-size: 13px; }
         h1 { margin: 14px 0 6px; font: 400 32px/1.15 Georgia, "Times New Roman", serif; letter-spacing: -.01em; }
-        dl { margin: 18px 0 0; display: grid; gap: 12px; }
-        dt { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: var(--muted); }
-        dd { margin: 2px 0 0; }
+        p { margin: 8px 0 0; color: var(--muted); }
         .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
         a { display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 10px; font-weight: 600; text-decoration: none; }
         /* UX.18 (1.4.3): the dark primary is a light violet, so its label is dark (white on it was 2.4:1) */
@@ -28,11 +26,7 @@
     <main role="main" aria-labelledby="t">
         <span class="code">{{ $code }}</span>
         <h1 id="t">{{ $title }}</h1>
-        <dl>
-            <div><dt>What happened</dt><dd>{{ $happened }}</dd></div>
-            <div><dt>What it means</dt><dd>{{ $means }}</dd></div>
-            <div><dt>What to do</dt><dd>{{ $todo }}</dd></div>
-        </dl>
+        <p>{{ $message }}</p>
         <div class="actions">
             <a class="primary" href="{{ url('/admin') }}">Go to Home</a>
             <a class="ghost" href="javascript:history.back()">Go back</a>

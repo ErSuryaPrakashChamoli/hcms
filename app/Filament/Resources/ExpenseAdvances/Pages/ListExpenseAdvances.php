@@ -119,14 +119,14 @@ class ListExpenseAdvances extends PeopleListRecords
             ->visible(fn () => ExpenseOnBehalf::offered())
             ->modalHeading('Request an advance for an employee')
             ->steps([
-                Step::make('Employee')->description('Whose advance it is')->schema([
+                Step::make('Employee')->schema([
                     ExpenseOnBehalf::employeeSelect(),
                     RequestChrome::header($employee),
                     Text::make(fn (Get $get) => ($r = $rules($get)) === null ? '' : ($r->refusal() ?? ($r->maxAmount !== null
-                        ? 'Their expense advance policy allows up to '.number_format($r->maxAmount, 2).' per advance.' : 'Their expense advance policy sets no largest advance.')))
+                        ? 'Their policy allows up to '.number_format($r->maxAmount, 2).' per advance.' : 'Their policy sets no largest advance.')))
                         ->visible(fn (Get $get) => $employee($get) !== null),
                 ]),
-                Step::make('Advance')->description('Amount, date and purpose')->schema([
+                Step::make('Advance')->schema([
                     TextInput::make('currency')->maxLength(3)->default(fn () => app(CurrencyRates::class)->baseCurrency()),
                     TextInput::make('amount')->numeric()->minValue(0.01)->required(),
                     DatePicker::make('needed_on')->label('Needed on')->native(false)->minDate(today()),
@@ -135,7 +135,7 @@ class ListExpenseAdvances extends PeopleListRecords
                         ->visibility('private')->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('humiq.documents.max_kb', 10240))
                         ->required(fn (Get $get) => (bool) $rules($get)?->attachmentRequired),
                 ]),
-                Step::make('Review')->description('Who approves it')->schema([
+                Step::make('Review')->schema([
                     Text::make(fn (Get $get) => self::onBehalfOutcome($employee($get), $rules($get))),
                     RequestChrome::route('expense_advance', $employee),
                 ]),

@@ -52,7 +52,6 @@ class ServiceSlaPolicyResource extends Resource
             TextInput::make("targets.{$key}.resolution_hours")->label('Resolution (hours)')->numeric()->minValue(0.25)->required(),
             // HROne setup parity HD-B: "Due days" — converted to service hours (days × the length of a service day).
             TextInput::make("targets.{$key}.resolution_days")->label('or due days')->numeric()->minValue(0)->dehydrated(false)->live(onBlur: true)
-                ->helperText('Fills the resolution hours.')
                 ->afterStateUpdated(function (Set $set, Get $get, $state) use ($key): void {
                     if (is_numeric($state) && (float) $state > 0) {
                         $set("targets.{$key}.resolution_hours", round((float) $state * self::serviceDayHours($get('calendar'), $get('business_hours.start'), $get('business_hours.end')), 2));
@@ -78,11 +77,10 @@ class ServiceSlaPolicyResource extends Resource
             ]),
             // HROne setup parity HD-B: the resolver's working days ("will not resolve tickets on" = the unticked days) and hours.
             Section::make('Service days and working hours')->columns(2)->columnSpanFull()
-                ->description('Blank: the organisation default ('.self::defaultHoursText().'). Holidays come from the employee\'s holiday calendar.')
+                ->description('Blank uses the organisation default: '.self::defaultHoursText().'.')
                 ->visible(fn (Get $get) => $get('calendar') !== 'calendar')
                 ->schema([
-                    CheckboxList::make('business_hours.days')->label('Resolvers work on')->options($weekdays)->columns(7)->columnSpanFull()
-                        ->helperText('Unticked days are the resolvers\' weekly offs: the SLA clock does not run on them.'),
+                    CheckboxList::make('business_hours.days')->label('Resolvers work on')->options($weekdays)->columns(7)->columnSpanFull(),
                     TimePicker::make('business_hours.start')->label('Start time')->seconds(false),
                     TimePicker::make('business_hours.end')->label('End time')->seconds(false),
                 ]),

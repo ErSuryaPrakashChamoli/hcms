@@ -53,10 +53,10 @@ class SignupConfirm extends SimplePage
     public function getSubheading(): string|Htmlable|null
     {
         return match (true) {
-            ! $this->enabled => 'Self-service registration is not open. Contact Markedge to set up HumIQ for your organisation.',
-            $this->signedIn => 'You are signed in to HumIQ. Sign out first, then open the link again.',
+            ! $this->enabled => 'Self-service registration is not open, so contact Markedge.',
+            $this->signedIn => 'Sign out first, then open the link again.',
             ! $this->valid => SignupApplications::LINK_INVALID,
-            default => 'Continue to register your organisation on HumIQ.',
+            default => 'Continue to register your organisation.',
         };
     }
 

@@ -90,7 +90,7 @@ final class ContextualIntelligence
         $decisions = $home['decisions'] ?? collect();
         if (($home['decision_count'] ?? 0) > 0) {
             $oldest = collect($decisions)->filter(fn ($d) => $d->requestedAt !== null)->sortBy(fn ($d) => $d->requestedAt->timestamp)->first();
-            $items[] = ['text' => $home['decision_count'].(($home['decision_more'] ?? false) ? '+' : '').' '.($home['decision_count'] === 1 ? 'decision waits' : 'decisions wait').' for you'.($oldest ? '; the oldest has waited '.$oldest->requestedAt->diffForHumans(null, true).'.' : '.'),
+            $items[] = ['text' => $home['decision_count'].(($home['decision_more'] ?? false) ? '+' : '').' '.($home['decision_count'] === 1 ? 'decision waits' : 'decisions wait').' for you'.($oldest ? ', the oldest for '.$oldest->requestedAt->diffForHumans(null, true).'.' : '.'),
                 'source' => 'Approval Center', 'tone' => 'warning', 'action' => Approvals::canAccess() ? ['label' => 'Review', 'url' => Approvals::getUrl()] : null];
         }
         if (($tp = $home['pulse_team'] ?? null) && ($tp['away'] ?? 0) > 0) {

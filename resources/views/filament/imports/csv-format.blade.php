@@ -20,7 +20,7 @@
     <div class="pos-fmt">
         <section class="pos-fmt-sec" aria-labelledby="fmt-columns-{{ md5($title) }}">
             <h3 class="pos-fmt-h" id="fmt-columns-{{ md5($title) }}">Columns <small>{{ count($columns) }}</small></h3>
-            <p class="pos-fmt-lead">The first row of the file is the header. Columns may come in any order; they are matched by name and you can confirm the match. Save from Excel as <strong>CSV UTF-8 (comma delimited)</strong>.</p>
+            <p class="pos-fmt-lead">The first row is the header. Columns may be in any order. Save from Excel as <strong>CSV UTF-8 (comma delimited)</strong>.</p>
             <div class="pos-fmt-scroll" tabindex="0" role="region" aria-label="{{ $title }} columns">
                 <table class="pos-fmt-table">
                     <caption class="sr-only">{{ $title }} columns</caption>
@@ -54,7 +54,6 @@
         @if (! empty($modes))
             <section class="pos-fmt-sec" aria-label="New or existing">
                 <h3 class="pos-fmt-h">New or existing</h3>
-                <p class="pos-fmt-lead">When you upload, choose what the file is for. The same file format serves every choice.</p>
                 <div class="pos-fmt-modes">
                     @foreach ($modes as [$label, $description])
                         <div class="pos-fmt-mode"><strong>{{ $label }}</strong>{{ $description }}</div>

@@ -22,7 +22,7 @@ final class StartClearanceOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Starts the clearance stages of each exit serving its notice and tells the stage owners. Exits in any other status are refused.';
+        return 'The stage owners are told.';
     }
 
     public function model(): string

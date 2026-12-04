@@ -5,11 +5,6 @@
         $locations = $this->locationsWithoutEstablishment();
     @endphp
 
-    <p class="text-sm text-gray-600 dark:text-gray-400" style="max-width: 60rem">
-        Masters are created on their own and linked later. These links are not set where a business process would use
-        them. None stops anything by itself unless marked as blocking; each row says what follows and where to fix it.
-    </p>
-
     <section class="grid gap-2" data-unmapped="designations">
         <h2 class="text-base font-semibold">Designations without a grade ({{ count($designations) }})</h2>
         @if ($designations === [])
@@ -46,7 +41,7 @@
                             <tr data-code="{{ $row['code'] }}">
                                 <td class="is-strong">{{ $row['name'] }} <span class="text-gray-500">({{ $row['code'] }})</span></td>
                                 <td>{{ $row['kind'] }}</td>
-                                <td class="is-quiet">Seats and the structure chart leave it out until it is placed.</td>
+                                <td class="is-quiet">Seats and the structure chart leave it out.</td>
                                 <td>@if ($row['place'])<a class="pos-link" href="{{ $row['place'] }}">Place it</a>@elseif ($row['url'])<a class="pos-link" href="{{ $row['url'] }}">Open</a>@endif</td>
                             </tr>
                         @endforeach
@@ -69,7 +64,7 @@
                             <tr data-code="{{ $row['code'] }}">
                                 <td class="is-strong">{{ $row['name'] }} <span class="text-gray-500">({{ $row['code'] }})</span></td>
                                 <td>{{ $row['company'] }}</td>
-                                <td class="is-quiet">People here take the head office's establishment for PF, ESI, PT and LWF (payroll readiness lists them).</td>
+                                <td class="is-quiet">People here take the head office's establishment for PF, ESI, PT and LWF.</td>
                                 <td>@if ($row['url'])<a class="pos-link" href="{{ $row['url'] }}">Set its establishment</a>@endif</td>
                             </tr>
                         @endforeach

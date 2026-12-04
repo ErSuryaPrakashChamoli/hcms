@@ -6,15 +6,15 @@
 --}}
 @php($gaps = collect($areas)->filter(fn (array $a) => $a['missing'] !== []))
 @php($gapCount = $gaps->sum(fn (array $a) => count($a['missing'])))
-<x-pos.section title="Profile" id="profile-title" sub="Every detail of this person, by area. Choose an area on the left; Edit opens the form that changes it.">
+<x-pos.section title="Profile" id="profile-title">
     @if ($areas === [])
-        <x-pos.state variant="denied" size="inline" title="Nothing here you can see." why="Each area follows its own access rules." />
+        <x-pos.state variant="denied" size="inline" title="Nothing here you can see." />
     @else
         @if ($gapCount > 0)
             <div class="pos-prof-gaps" role="note">
                 <x-filament::icon icon="heroicon-m-exclamation-triangle" class="pos-prof-gaps-icon size-5" />
                 <div class="grid gap-2 min-w-0">
-                    <p class="pos-body"><strong>{{ $gapCount }} key {{ $gapCount === 1 ? 'detail is' : 'details are' }} not recorded yet.</strong> Open an area to see which.</p>
+                    <p class="pos-body"><strong>{{ $gapCount }} key {{ $gapCount === 1 ? 'detail is' : 'details are' }} not recorded yet.</strong></p>
                     <div class="pos-prof-chips">
                         @foreach ($gaps as $area)
                             <button type="button" class="pos-prof-chip" x-on:click="$dispatch('pos-profile-open', @js($area['key']))">
@@ -47,7 +47,6 @@
                             <span class="pos-browse-panel-icon" aria-hidden="true"><x-filament::icon :icon="$area['icon']" class="size-5" /></span>
                             <div class="min-w-0 flex-1">
                                 <h3 id="{{ $id }}-title" class="pos-browse-panel-title">{{ $area['label'] }}</h3>
-                                <p class="pos-browse-panel-sub">{{ $area['sub'] }}</p>
                             </div>
                             @if ($area['edits'] !== [] || $area['revealable'])
                                 <div class="pos-prof-actions">
@@ -78,7 +77,7 @@
                         </header>
                         <div class="pos-browse-panel-body">
                             @if ($area['revealable'])
-                                <p class="pos-caption">{{ $area['revealed'] ? 'Full numbers are shown on this page because you gave a purpose; that is recorded in the audit trail.' : 'Numbers show their last four digits. Show numbers asks for a purpose and records it in the audit trail.' }}</p>
+                                <p class="pos-caption">{{ $area['revealed'] ? 'Full numbers shown, recorded in the audit trail.' : 'Showing full numbers is recorded in the audit trail.' }}</p>
                             @endif
                             @if ($area['missing'] !== [])
                                 <p class="pos-prof-missing-line"><x-filament::icon icon="heroicon-m-exclamation-circle" class="size-4" />Not recorded yet: {{ implode(', ', $area['missing']) }}.</p>

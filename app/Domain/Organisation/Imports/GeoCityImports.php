@@ -60,8 +60,8 @@ final class GeoCityImports extends GeoPlaceImports
                 $this->statusNote(),
             ],
             'notes' => [
-                'Rows are matched on Code (any case) among cities. A new code adds a city; a code on file updates it; a row whose values are already on file is skipped.',
-                'The state (and district) must be on the list first. A blank District keeps the district on file.',
+                'The state and district must be on the list first.',
+                'A blank District keeps the district on file.',
                 ReferenceGuide::NOTE,
             ],
         ];

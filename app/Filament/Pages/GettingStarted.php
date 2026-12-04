@@ -57,11 +57,6 @@ class GettingStarted extends Page
         abort_unless(static::canAccess(), 403);
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'What is set up, what is left, and who can do it. You can come back here at any time.';
-    }
-
     /** @return array<string, mixed> */
     public function progress(): array
     {

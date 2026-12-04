@@ -68,7 +68,7 @@
                         @elseif ($w['type'] === 'survey')
                             {{-- HROne parity CA-10: the latest released results the viewer may read, under the survey's own suppression. --}}
                             @if ($w['survey'] === null)
-                                <div class="text-sm text-gray-500">No released survey results you may see in this view.</div>
+                                <div class="text-sm text-gray-500">No released survey results you may see.</div>
                             @else
                                 <div class="text-sm font-medium">{{ $w['survey']['name'] }} (version {{ $w['survey']['version'] }}, closed {{ $w['survey']['closed_on'] }})</div>
                                 @if ($w['survey']['suppressed'])

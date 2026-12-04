@@ -28,7 +28,7 @@ final class RecognitionActions
             ->modalDescription(function () {
                 $left = app(Recognitions::class)->quotaLeft(auth()->user());
 
-                return $left === null ? 'Recognise a colleague. They are told at once.' : "Recognise a colleague. You can give {$left} more ".($left === 1 ? 'badge' : 'badges').' this month.';
+                return $left === null ? 'Your colleague is told at once.' : "You can give {$left} more ".($left === 1 ? 'badge' : 'badges').' this month.';
             })
             ->modalSubmitActionLabel('Give badge')
             ->fillForm(fn (array $arguments) => ['employee_id' => $arguments['employee'] ?? null])

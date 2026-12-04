@@ -17,7 +17,7 @@ class EditTrainingSession extends PeopleEditRecord
         return [
             Action::make('close')->label('Mark session completed')->icon('heroicon-m-check-circle')->color('success')
                 ->visible(fn () => $this->getRecord()->status === 'scheduled')
-                ->requiresConfirmation()->modalDescription('Record attendance on the Attendees tab first; attending completes each learner\'s enrolment.')
+                ->requiresConfirmation()->modalDescription('Record attendance first, attending completes each enrolment.')
                 ->action(fn () => LearningActions::run(fn () => app(TrainingSessions::class)->close($this->getRecord(), auth()->user()), 'Session completed')),
         ];
     }

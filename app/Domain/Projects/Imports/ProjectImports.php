@@ -221,8 +221,7 @@ final class ProjectImports extends MasterImports
             'notes' => [
                 ReferenceGuide::OWN_CODE_NOTE,
                 ReferenceGuide::NOTE,
-                'A row whose values are already on file (and adds nobody) is skipped.',
-                'Blank cells keep what is on file. Members adds people to the project (with no role or allocation: set those on the project\'s Members tab); an upload never takes anyone off.',
+                'Blank cells keep what is on file, and no member is removed.',
             ],
         ];
     }

@@ -77,7 +77,6 @@ class LinesRelationManager extends RelationManager
                 Action::make('reviewColumns')->label('Columns')->icon('heroicon-m-view-columns')->color('gray')
                     ->visible(fn () => ExpenseReportResource::oversees())
                     ->modalHeading('Receipt fields in the table')
-                    ->modalDescription('Choose up to '.ExpenseReview::maxColumns().' more fields to show for the expenses of every report you open.')
                     ->fillForm(fn () => ['fields' => ExpenseReview::chosenColumns(auth()->user())])
                     ->schema([
                         CheckboxList::make('fields')->hiddenLabel()->columns(2)->options(fn () => ExpenseReview::columnOptions())

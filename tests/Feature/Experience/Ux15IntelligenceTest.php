@@ -50,7 +50,7 @@ it('states what matters about the person, with sources, and records it through t
     expect(AiInteraction::query()->where('assistant', 'intelligence')->count())->toBe(1);
 
     $this->get(EmployeeResource::getUrl('view', ['record' => $this->person]))->assertOk()
-        ->assertSee('HumIQ Intelligence')->assertSee('Generated')->assertSee('It suggests; you decide.');
+        ->assertSee('HumIQ Intelligence')->assertSee('Generated')->assertSee('It suggests, you decide.');
 });
 
 it('shows no intelligence to a viewer the AI policy does not allow, even with access to the 360', function () {

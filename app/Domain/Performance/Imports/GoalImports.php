@@ -241,10 +241,8 @@ final class GoalImports extends RowImports
                 ['Status', 'No', 'draft, active (default) or completed. Under a goal sheet policy that maps goals, a new goal is a draft the manager approves.', 'active'],
             ],
             'notes' => [
-                'A goal is matched on employee + cycle + goal title: on file it is updated, otherwise created. Only goals you may see are matched.',
-                'The goal sheet policy applies as on the goal screens: mandatory fields, KRA weightage limits, the number of KRAs, the goal period.',
-                'A goal locked for review keeps its definition (title, measure, values, weight, cycle). Employees withdrawn from the cycle are refused.',
-                'Submit goal sheets for approval on the goal screens; the upload does not submit them.',
+                'A goal locked for review keeps its definition.',
+                'The upload does not submit goal sheets for approval.',
                 ReferenceGuide::NOTE,
             ],
         ];

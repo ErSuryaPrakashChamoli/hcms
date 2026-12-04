@@ -66,19 +66,18 @@ final class NormaliseActions
             ->icon(Heroicon::OutlinedAdjustmentsVertical)->color('warning')
             ->visible(fn () => ($c = $cycle()) !== null && $c->status === 'active' && app(RatingNormalisation::class)->mayNormalise(auth()->user()) && ($visible === null || $visible()))
             ->modalHeading('Normalise performance ratings')
-            ->modalDescription('Choose the people, enter the normalised rating of each, and give one reason for the batch. Each rating goes through the calibration rules and is kept in the calibration history and the audit trail.')
             ->modalWidth('5xl')
             ->steps([
-                Step::make('Who')->description('Search team member, an organisation unit or pasted codes')
+                Step::make('Who')
                     ->schema(PerformanceCycleActions::population(fn (Get $get) => $candidates(), $everyone))
                     ->afterValidation(function (Get $get, Set $set) use ($cycle, $candidates) {
                         $c = $cycle() ?? self::halt('Choose a running performance cycle.');
                         $grid = app(RatingNormalisation::class)->grid($c, self::employeeIds($get, $candidates), auth()->user());
                         self::fillGrid($set, $grid, 'appraisal_id');
                     }),
-                Step::make('Ratings')->description('Enter the normalised rating of each person to change')
+                Step::make('Ratings')
                     ->schema(self::gridFields('appraisal_id', fn () => $cycle(), 'System calculated rating')),
-                Step::make('Reason')->description('One reason for the batch')
+                Step::make('Reason')
                     ->schema(self::reasonFields('Why are these ratings normalised?', 'appraisal_id', fn () => ! app(RatingNormalisation::class)->asManager(auth()->user()))),
             ])
             ->action(function (array $data) use ($cycle, $candidates) {
@@ -124,10 +123,10 @@ final class NormaliseActions
             ->visible(fn () => ($c = $cycle()) !== null && $c->status === 'active' && (auth()->user()?->can('performance.calibrate') ?? false)
                 && PerformancePeriodReview::query()->where('performance_cycle_id', $c->id)->where('status', 'submitted')->exists())
             ->modalHeading('Normalise periodic review ratings')
-            ->modalDescription('Choose a review period and the people, enter the normalised rating of each, and give one reason. The reviewer\'s own rating is kept; the normalised one is what the performance policy rolls up into the appraisal.')
+            ->modalDescription('The normalised rating is the one used in the appraisal.')
             ->modalWidth('5xl')
             ->steps([
-                Step::make('Review period')->description('The review cycle and the people')
+                Step::make('Review period')
                     ->schema([
                         Select::make('sequence')->label('Review cycle')->required()->native(false)
                             ->options(fn () => ($c = $cycle()) === null ? [] : app(PeriodicReviews::class)->periodsToNormalise($c)),
@@ -138,9 +137,9 @@ final class NormaliseActions
                         $grid = app(PeriodicReviews::class)->normaliseGrid($c, (int) $get('sequence'), self::employeeIds($get, $candidates), auth()->user());
                         self::fillGrid($set, $grid, 'review_id');
                     }),
-                Step::make('Ratings')->description('Enter the normalised rating of each review to change')
+                Step::make('Ratings')
                     ->schema(self::gridFields('review_id', fn () => $cycle(), 'Review rating')),
-                Step::make('Reason')->description('One reason for the batch')
+                Step::make('Reason')
                     ->schema(self::reasonFields('Why are these review ratings normalised?', 'review_id', fn () => true)),
             ])
             ->action(function (array $data) use ($cycle, $candidates) {
@@ -199,7 +198,7 @@ final class NormaliseActions
     private static function fillGrid(Set $set, array $grid, string $key): void
     {
         if (count($grid['rows']) > self::gridMax()) {
-            self::halt(count($grid['rows']).' people to normalise: at most '.self::gridMax().' fit in one grid. Choose an organisation unit or paste codes to narrow it.');
+            self::halt(count($grid['rows']).' people to normalise: at most '.self::gridMax().' fit in one grid. Choose a unit or paste codes.');
         }
         if ($grid['rows'] === []) {
             self::halt('Nobody you chose has a rating you may normalise'.($grid['skipped'] === [] ? '.' : ': '.self::skippedLine($grid['skipped'])));
@@ -302,9 +301,8 @@ final class NormaliseActions
         }
 
         return $outcome->people('Normalised rating now → new', $people, $count - count($people))
-            ->note('Every change is checked again when it runs; a refused one is listed with its reason.', 'check', 'Checked:')
             ->note($bulk
-                ? 'More than '.BulkRuns::confirmOver().' changes run as a bulk run: each is handled on its own and the run lists every person with the result.'
+                ? 'In the background, see People → Bulk runs.'
                 : 'Applied at once, as one batch.', 'run', 'How it runs:');
     }
 
@@ -389,7 +387,7 @@ final class NormaliseActions
         $run->refresh();
         $open = Action::make('open')->label('See each person')->url(BulkRunResource::getUrl('view', ['record' => $run]));
         $notification = $run->isFinished()
-            ? Notification::make()->title($run->operation_label.': '.$run->summary())->body($run->refused + $run->failed > 0 ? 'Some were not done; the run lists each one with the reason.' : 'Done for everyone changed.')
+            ? Notification::make()->title($run->operation_label.': '.$run->summary())->body($run->refused + $run->failed > 0 ? 'Open the run to see what was not done.' : 'Done for everyone changed.')
             : Notification::make()->title($run->operation_label.' queued for '.$run->total.' '.($run->total === 1 ? 'person' : 'people'))->body('You will be notified with the result.');
         $notification->status($run->status === 'failed' ? 'danger' : ($run->refused + $run->failed > 0 ? 'warning' : 'success'))->actions([$open])->send();
     }

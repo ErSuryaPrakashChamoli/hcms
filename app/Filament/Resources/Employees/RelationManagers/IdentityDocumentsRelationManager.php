@@ -81,7 +81,7 @@ class IdentityDocumentsRelationManager extends RelationManager
                     })
                     ->helperText(fn (string $operation, Get $get) => implode(' ', array_filter([
                         PersonIdentityDocument::hint($get('kind')),
-                        $operation === 'edit' ? 'Leave blank to keep the number on file.' : 'Stored encrypted; lists show the last four characters.',
+                        $operation === 'edit' ? 'Blank keeps the number on file.' : null,
                     ]))),
             ]),
             Section::make('Validity')->columns(2)->schema([
@@ -131,7 +131,6 @@ class IdentityDocumentsRelationManager extends RelationManager
             ])
             ->description(fn () => $this->statutoryLine())
             ->emptyStateHeading('No government ID on file')
-            ->emptyStateDescription('Add a passport, driving licence, voter ID, national ID, permit or visa, with a copy of it.')
             ->headerActions([
                 CreateAction::make()->label('Add a government ID')->modalHeading('Add a government ID')->using(function (array $data, RelationManager $livewire) {
                     $reason = AuditReasonField::extract($data);
@@ -143,7 +142,7 @@ class IdentityDocumentsRelationManager extends RelationManager
                 Action::make('reveal')
                     ->label('Reveal')
                     ->icon('heroicon-m-eye')
-                    ->schema([Textarea::make('purpose')->required()->maxLength(500)->helperText('Recorded in the audit trail with your name and time.')])
+                    ->schema([Textarea::make('purpose')->required()->maxLength(500)])
                     ->action(function (PersonIdentityDocument $record, array $data, RelationManager $livewire) {
                         app(SensitiveAccessAuditor::class)->recordView($livewire->getOwnerRecord(), 'identity_document:'.$record->id, $data['purpose']);
 

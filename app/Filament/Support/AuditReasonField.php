@@ -16,7 +16,6 @@ final class AuditReasonField
     {
         return Textarea::make(self::NAME)
             ->label('Reason for change')
-            ->helperText('Recorded in the audit trail alongside the before/after values.')
             ->rows(2)
             ->maxLength(1000)
             ->columnSpanFull();

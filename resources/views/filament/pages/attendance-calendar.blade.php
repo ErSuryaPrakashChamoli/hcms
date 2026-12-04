@@ -207,7 +207,7 @@
             {{-- HR without an employee record of their own: the search box above opens anyone in their scope. --}}
             <section class="pos-card pos-cal-card" aria-labelledby="pos-cal-find">
                 <h3 id="pos-cal-find" class="pos-cal-card-title">Find an employee</h3>
-                <p class="pos-cal-empty">Search by employee ID or name above to see their attendance, leave balance, leave requests and regularisations the way they see them, and to regularise or apply leave for them.</p>
+                <p class="pos-cal-empty">Search by employee ID or name above.</p>
             </section>
         @elseif ($ov = $this->overview())
             @php($available = array_sum(array_column($ov['balances'], 'available')))

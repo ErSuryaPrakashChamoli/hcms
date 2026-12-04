@@ -106,10 +106,9 @@ final class RewardPointImports extends RowImports
                 ['Reason', 'Yes', 'Why the points change; the employee sees it in their reward points.', 'Quarterly sales contest winner'],
             ],
             'notes' => [
-                'Credits come out of the points budget (Engage → Reward points → Deposit): a row is refused when the budget, after the rows above, is short.',
-                'Debits take back points the employee has earned and return them to the budget; never more than they have.',
-                'Each row is one adjustment in the reward points ledger, which is never edited; correct a row with another row.',
-                'Needs the reward points right, the employee in your access, and never your own points.',
+                'Credits come out of the points budget.',
+                'Debits return points to the budget.',
+                'Entries are never edited, correct a row with another row.',
             ],
         ];
     }

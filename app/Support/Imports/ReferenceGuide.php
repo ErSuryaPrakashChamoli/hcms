@@ -13,10 +13,10 @@ namespace App\Support\Imports;
 final class ReferenceGuide
 {
     /** The note every upload with reference columns carries. */
-    public const NOTE = 'Type names as they appear on screen (Finance, Earned leave, General shift). A code works too, and so does "Name (CODE)" when two records share a name; a name that matches several records, or only resembles one, is shown for you to decide before anything is saved.';
+    public const NOTE = 'Type names as on screen, or "Name (CODE)" when two share a name.';
 
     /** The note master uploads carry about their own code. */
-    public const OWN_CODE_NOTE = 'The Code column may be left blank: the row then changes the record of that name, or adds one with a code made from the name. Give the code to rename a record (the code finds it) or to choose a code of your own.';
+    public const OWN_CODE_NOTE = 'The Code column may be blank, the name then finds or adds the record.';
 
     /**
      * A column naming a record of another list: "The department's name (Organisation → Departments); its code works too."

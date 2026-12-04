@@ -52,7 +52,7 @@ class IntegrationSystemResource extends Resource
     {
         return $schema->components([
             Section::make('Integration')->columns(2)->schema([
-                TextInput::make('code')->required()->maxLength(40)->disabledOn('edit')->helperText('Used in the inbound URL: /api/v1/integrations/{code}/events'),
+                TextInput::make('code')->required()->maxLength(40)->disabledOn('edit'),
                 TextInput::make('name')->required()->maxLength(255),
                 Select::make('kind')->options(config('humiq.integration.kinds'))->default('other')->required()->disabledOn('edit'),
                 Select::make('status')->options(['active' => 'Active', 'paused' => 'Paused', 'retired' => 'Retired'])->default('active')->visibleOn('edit'),
@@ -82,7 +82,7 @@ class IntegrationSystemResource extends Resource
             ->recordActions([
                 EditAction::make(),
                 Action::make('rotate')->label('Rotate secret')->icon('heroicon-m-key')->color('warning')->requiresConfirmation()
-                    ->modalDescription('The current secret stops working at once. The new one is shown a single time.')
+                    ->modalDescription('The current secret stops working at once, and the new one is shown once.')
                     ->visible(fn () => auth()->user()->can('integration.manage'))
                     ->action(function (IntegrationSystem $record) {
                         try {

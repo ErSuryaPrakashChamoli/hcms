@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <x-filament::section heading="Filters" description="Every group below the minimum group size shows no amounts; a filter that leaves fewer people shows nothing.">
+    <x-filament::section heading="Filters" description="Groups below the minimum size show no amounts.">
         <div class="grid gap-3 text-sm md:grid-cols-6">
             <label class="flex flex-col gap-1">As of<input type="date" wire:model.live="asOf" class="rounded border-gray-300 dark:border-gray-600 dark:bg-gray-800"></label>
             @foreach ($this->getFilterOptions() as $property => $options)
@@ -49,7 +49,7 @@
             <p class="text-sm">Below range: {{ $s['range_penetration']['below'] }} · Within: {{ $s['range_penetration']['within'] }} · Above: {{ $s['range_penetration']['above'] }} · No applicable range: {{ $s['range_penetration']['no_range'] }}
                 · Average compa-ratio: {{ $s['range_penetration']['average_compa_ratio'] ?? '—' }}</p>
         </x-filament::section>
-        <x-filament::section heading="Compensation changes (last 12 months)" description="Counts only; small counts are suppressed.">
+        <x-filament::section heading="Compensation changes (last 12 months)" description="Small counts are suppressed.">
             <ul class="text-sm">
                 @forelse ($s['changes']['rows'] as $c)
                     <li>{{ config('humiq.compensation.change_types.'.$c['change_type'], $c['change_type']) }} · {{ str_replace('_', ' ', $c['status']) }}: {{ $c['count'] }}</li>
@@ -59,5 +59,4 @@
             </ul>
         </x-filament::section>
     @endif
-    <p class="text-xs text-gray-500">Facts only: no recommendation, pay-fairness verdict, performance inference or attrition prediction is made.</p>
 </x-filament-panels::page>

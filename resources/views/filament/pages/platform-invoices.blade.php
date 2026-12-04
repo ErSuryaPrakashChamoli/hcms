@@ -19,7 +19,7 @@
         @if ($invoice->status->isIssuedDocument())
             @php($due = $this->amountDue())
             @php($tds = $this->tdsClaim())
-            <x-filament::section heading="Settlement" description="Amount due = total less credit notes and declared customer TDS. Credit notes, write-offs and refunds need a second operator's approval.">
+            <x-filament::section heading="Settlement" description="Credit notes, write-offs and refunds need a second operator's approval.">
                 <dl class="grid gap-2 text-sm sm:grid-cols-3">
                     <div><dt class="text-gray-500 dark:text-gray-400">Status</dt><dd><x-filament::badge size="sm" :color="$invoice->status->color()">{{ $invoice->status->label() }}</x-filament::badge></dd></div>
                     <div><dt class="text-gray-500 dark:text-gray-400">Amount due</dt><dd class="font-medium">{{ $due->currency->value }} {{ $due->toDecimal() }}</dd></div>
@@ -47,7 +47,7 @@
 
         @php($evidenced = $this->lines()->filter(fn ($l) => $l->quantity_evidence !== null))
         @if ($evidenced->isNotEmpty())
-            <x-filament::section heading="Quantity evidence" description="Frozen when the billing period was calculated; later HR changes never alter it (a correction is a credit note).">
+            <x-filament::section heading="Quantity evidence" description="Frozen when the billing period was calculated.">
                 <ul class="space-y-1 text-sm">
                     @foreach ($evidenced as $line)
                         <li>Line {{ $line->line_no }}: {{ $line->quantity_evidence['calculation'] ?? '' }}@if (isset($line->quantity_evidence['peak_day'])) · peak day {{ $line->quantity_evidence['peak_day'] }} · {{ $line->quantity_evidence['employee_count'] ?? 0 }} employees (SHA-256 {{ substr($line->quantity_evidence['employee_ids_sha256'] ?? '', 0, 12) }}…) · method {{ $line->quantity_evidence['method'] ?? '' }}@endif</li>
@@ -86,7 +86,6 @@
                     @foreach (\App\Domain\Billing\Enums\InvoiceStatus::cases() as $case)<option value="{{ $case->value }}">{{ $case->value }}</option>@endforeach
                 </select>
             </label>
-            <p class="text-gray-600 dark:text-gray-300 max-w-3xl">Invoices are drafted by the billing run from calculated billing periods; none is drafted by hand. Issue needs a verified tax rule. An unpaid or overdue invoice never restricts a tenant.</p>
         </div>
         <div class="overflow-x-auto" tabindex="0" role="region" aria-label="All invoices">
         <table class="w-full text-sm">

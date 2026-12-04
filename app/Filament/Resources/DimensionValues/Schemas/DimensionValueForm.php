@@ -24,11 +24,10 @@ class DimensionValueForm
                     ->columns(2)
                     ->schema([
                         TextInput::make('name')->required()->maxLength(120),
-                        TextInput::make('code')->required()->maxLength(32)->alphaDash()->helperText('Short unique code, used by uploads and JV codes.')
+                        TextInput::make('code')->required()->maxLength(32)->alphaDash()
                             ->unique(ignoreRecord: true, modifyRuleUsing: TenantUnique::rule()),
                         Select::make('parent_id')->label('Parent value')->placeholder('None (a top-level value)')->searchable()
                             ->options(fn (?DimensionValue $record) => DimensionValue::query()->when($record?->exists, fn ($q) => $q->whereKeyNot($record->getKey()))->orderBy('name')->pluck('name', 'id')->all())
-                            ->helperText('A value may sit under another value, never under one of its own.')
                             ->rules([fn (?DimensionValue $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
                                 if (filled($value) && DimensionValue::wouldLoop($record, (int) $value)) {
                                     $fail('That value sits under this one: a value cannot sit under one of its own values.');

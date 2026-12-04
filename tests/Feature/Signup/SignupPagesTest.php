@@ -69,7 +69,7 @@ it('does not consume a link by opening it; continuing binds the application to a
         ->and($application->status)->toBe(SignupStatus::DetailsPending)
         ->and(app(SignupApplications::class)->linkUsable($token))->toBeFalse();
 
-    $this->get('/admin/signup/confirm/'.$token)->assertOk()->assertSee('invalid, has already been used or has expired');
+    $this->get('/admin/signup/confirm/'.$token)->assertOk()->assertSee('This link is invalid, used or expired.');
 });
 
 it('collects the details and acknowledgements on the session-bound page, then shows where the application stands', function () {

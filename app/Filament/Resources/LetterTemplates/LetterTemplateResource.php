@@ -70,11 +70,10 @@ class LetterTemplateResource extends Resource
                 Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
                 ToggleButtons::make('format')->label('How is the letter made?')->inline()->live()->required()->default(LetterTemplate::HTML)->columnSpanFull()
                     ->options([LetterTemplate::HTML => 'Write it here', LetterTemplate::DOCX => 'Upload our own Word file'])
-                    ->icons([LetterTemplate::HTML => 'heroicon-m-pencil-square', LetterTemplate::DOCX => 'heroicon-m-document-arrow-up'])
-                    ->helperText('Either way, put variables such as {{ employee.name }} where the employee’s details should go.'),
+                    ->icons([LetterTemplate::HTML => 'heroicon-m-pencil-square', LetterTemplate::DOCX => 'heroicon-m-document-arrow-up']),
             ]),
             Section::make('Letter content')->columns(2)->schema([
-                TextInput::make('subject')->required()->maxLength(255)->columnSpan(2)->helperText('Variables work here too, e.g. Experience certificate – {{ employee.name }}.'),
+                TextInput::make('subject')->required()->maxLength(255)->columnSpan(2),
                 RichEditor::make('body')->label('Letter')->columnSpanFull()
                     ->hidden($docx)->required(fn (Get $get): bool => ! $docx($get))
                     ->mergeTags(fn () => LetterVariables::mergeTags())
@@ -87,7 +86,7 @@ class LetterTemplateResource extends Resource
                         ['undo', 'redo', 'clearFormatting'],
                     ])
                     ->hintAction(LetterVariablesUi::guideAction('variablesFromEditor'))
-                    ->helperText('Click { } to insert a variable. {{ salary.annexure }} on a line of its own prints the salary table (monthly and yearly); {{ signatory.signature }} prints the signature.'),
+                    ->helperText('Put {{ salary.annexure }} on a line of its own.'),
                 FileUpload::make('file_path')->label('Word file (.docx)')->columnSpan(2)
                     ->visible($docx)->required($docx)
                     ->disk(fn () => config('humiq.documents.disk'))->directory(fn () => Letters::directory('templates'))->visibility('private')
@@ -98,16 +97,15 @@ class LetterTemplateResource extends Resource
                         }
                     })
                     ->hintAction(LetterVariablesUi::sampleAction('sampleFromUpload'))
-                    ->helperText('Make the letter in Word with your letterhead and layout, type variables such as {{ employee.name }} where values go, and save it as .docx. Each letter is a filled copy of this file.'),
+                    ->helperText('Type variables like {{ employee.name }} and save as .docx.'),
             ]),
             Section::make('Signing and approval')->columns(2)->schema([
                 Select::make('letter_signatory_id')->label('Signing authority')->placeholder('The default signatory')
-                    ->options(fn () => self::signatories())
-                    ->helperText('Printed by {{ signatory.signature }}, {{ signatory.name }} and {{ signatory.designation }}.'),
+                    ->options(fn () => self::signatories()),
                 Toggle::make('requires_approval')->label('Needs approval before issue')->inline(false),
                 // HROne parity WO-13 (§23.7.1 #8): up to four signatories, printed by {{ signatory_2.signature }} … {{ signatory_4.name }}.
                 ...array_map(fn (int $n) => Select::make("letter_signatory_{$n}_id")->label(LetterVariables::MORE_SIGNATORIES[$n].' signatory')->placeholder('None')
-                    ->options(fn () => self::signatories())->helperText("Printed by {{ signatory_{$n}.signature }}, {{ signatory_{$n}.name }} and {{ signatory_{$n}.designation }}."),
+                    ->options(fn () => self::signatories()),
                     array_keys(LetterVariables::MORE_SIGNATORIES)),
             ]),
             AuditReasonField::make()->visibleOn('edit'),
@@ -157,7 +155,7 @@ class LetterTemplateResource extends Resource
         $extras = app(Letters::class)->check($record)['extras'];
         if ($extras !== []) {
             Notification::make()->warning()->persistent()->title('Check these variables')
-                ->body('Not in the variables list, so they print only when typed in when the letter is generated: '.collect($extras)->map(fn (string $v) => '{{ '.$v.' }}')->implode(', ').'. Check the spelling if they should come from the employee’s details.')
+                ->body('They print only if typed in when the letter is generated: '.collect($extras)->map(fn (string $v) => '{{ '.$v.' }}')->implode(', ').'.')
                 ->send();
         }
 
@@ -169,7 +167,6 @@ class LetterTemplateResource extends Resource
         return Action::make('preview')->label('Preview')->icon(Heroicon::OutlinedEye)->color('gray')
             ->visible(fn () => auth()->user()->can('letter.issue'))
             ->modalHeading(fn (LetterTemplate $record) => "Preview: {$record->name}")
-            ->modalDescription('The template filled in with one employee’s details. Nothing is generated or sent.')
             ->modalWidth('5xl')->slideOver()
             ->schema([
                 Grid::make(['default' => 1, 'md' => 2])->schema([

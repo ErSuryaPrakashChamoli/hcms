@@ -7,7 +7,7 @@
         <section class="space-y-1" aria-label="{{ $company['name'] }}">
             <p class="font-medium">{{ $company['name'] }}</p>
             @if ($company['after'] === [])
-                <p>No rule is copied: the copy applies to nobody until you choose who it applies to.</p>
+                <p>The copy applies to nobody until you choose.</p>
             @else
                 <ul class="list-disc ps-5">@foreach ($company['after'] as $rule)<li>{{ $rule }}</li>@endforeach</ul>
             @endif
@@ -19,5 +19,5 @@
             @endforeach
         </section>
     @endforeach
-    <p class="text-gray-500">The copy's rules are saved inactive. Publishing the copy turns them on.</p>
+    <p class="text-gray-500">Its rules start when the copy is published.</p>
 </div>

@@ -53,7 +53,7 @@ class ListStatutoryOverrides extends PeopleListRecords
             PayrollRegisters::uploads(['stat_overrides']),
             Action::make('override')->label('Override an amount')->icon(Heroicon::OutlinedAdjustmentsHorizontal)
                 ->visible(fn () => auth()->user()->can('create', StatutoryOverride::class))
-                ->modalDescription('The engine still calculates the line; the run then uses this amount (0 removes the line). Recalculate the run after saving.')
+                ->modalDescription('Recalculate the run after saving, and 0 removes the line.')
                 ->schema([
                     Select::make('employee_id')->label('Employee')->options(fn () => CreateEmployee::managerOptions())->searchable()->required(),
                     TextInput::make('pay_month')->label('Payroll month (YYYY-MM)')->default(now()->format('Y-m'))->regex('/^\d{4}-\d{2}$/')->required(),

@@ -40,7 +40,7 @@
         <div class="grid gap-6 lg:col-span-4">
             @if ($locked)
                 <x-pos.step-banner tone="pending" title="Waiting for approval"
-                    sub="A change to this structure is with an approver. You can look through it here, and change it again once it is approved or sent back.">
+                    sub="You can change it once it is approved or sent back.">
                     <x-slot:aside>
                         <a href="{{ \App\Filament\Resources\SalaryStructures\SalaryStructureResource::getUrl('edit', ['record' => $structure]) }}" wire:navigate class="pos-step-link">Open approvals<x-filament::icon icon="heroicon-m-arrow-up-right" class="pos-step-link-icon" /></a>
                     </x-slot:aside>
@@ -64,7 +64,6 @@
                         @if ($current['key'] === 'components' && $english)
                             <div class="pos-step-actions">
                                 <x-filament::button type="button" wire:click="convert" icon="heroicon-m-sparkles" wire:target="convert">Turn into components</x-filament::button>
-                                <span class="pos-step-note">You can fine-tune the result under “Pick from a list”.</span>
                             </div>
                             @if ($this->report !== [])
                                 <ul class="pos-step-rules" aria-live="polite">
@@ -101,7 +100,7 @@
                             @else
                                 @php $t = $b['totals']; @endphp
                                 @if ($b['warnings'] === [])
-                                    <x-pos.step-banner tone="clear" title="Adds up" :sub="($this->data['ctc_mode'] ?? 'ctc') === 'components' ? 'The CTC is added up from these amounts.' : 'The components add up to the CTC.'" />
+                                    <x-pos.step-banner tone="clear" title="Adds up" />
                                 @else
                                     <x-pos.step-banner tone="warning" title="Have a look">
                                         <ul class="pos-step-reasons">@foreach ($b['warnings'] as $warning)<li>{{ $warning }}</li>@endforeach</ul>
@@ -135,7 +134,7 @@
                                         </tbody>
                                     </table>
                                 </div>
-                                <p class="pos-step-note">PF, ESI, professional tax and income tax come off the employee’s pay during payroll, and pay is reduced for unpaid days. This is a full month before those.</p>
+                                <p class="pos-step-note">A full month before PF, ESI, professional tax and income tax.</p>
                             @endif
                         @endif
 
@@ -169,19 +168,15 @@
                                         @foreach ($s['sentences'] as $i => $line)
                                             <li data-tone="{{ $line['new'] ? 'pending' : 'idle' }}">
                                                 <span class="pos-step-rule-icon" aria-hidden="true">{{ $i + 1 }}.</span>
-                                                <span class="pos-step-rule-text"><strong>{{ $line['text'] }}</strong>@if ($line['new'])<span>New: added to your component list when you save.</span>@endif</span>
+                                                <span class="pos-step-rule-text"><strong>{{ $line['text'] }}</strong>@if ($line['new'])<span>New: added to your component list.</span>@endif</span>
                                             </li>
                                         @endforeach
                                     </ul>
                                 </section>
-                                <section class="pos-step-group" aria-label="What happens next">
-                                    <h3 class="pos-step-subhead">What happens next</h3>
-                                    <ol class="pos-step-tasks">
-                                        <li class="pos-step-task"><span class="pos-step-task-n">1</span><span class="pos-step-task-text"><strong>Send it for approval</strong><span>Someone with approval rights checks it. It cannot be the person who prepared it.</span></span></li>
-                                        <li class="pos-step-task"><span class="pos-step-task-n">2</span><span class="pos-step-task-text"><strong>{{ $s['existing'] ? 'It applies from '.$s['date'] : 'Give it to employees' }}</strong><span>{{ $s['existing'] ? 'Employees already on this structure are paid by the new rules from that date.' : 'On each employee’s salary (or by salary upload) pick this structure and enter the CTC'.(($this->data['ctc_mode'] ?? 'ctc') === 'components' ? ' or the amounts' : '').'.' }}</span></span></li>
-                                        <li class="pos-step-task"><span class="pos-step-task-n">3</span><span class="pos-step-task-text"><strong>Run payroll</strong><span>Payroll works out each component this way, then PF, ESI, PT and TDS.</span></span></li>
-                                    </ol>
-                                </section>
+                                <p class="pos-step-note">Someone else with approval rights must approve it.</p>
+                                @if ($s['existing'])
+                                    <p class="pos-step-note">Employees already on it are paid by the new rules from {{ $s['date'] }}.</p>
+                                @endif
                             </div>
                         @endif
 

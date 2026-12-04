@@ -86,8 +86,7 @@ it('turns a record page into a wizard, one section per step, ending in Review', 
     $this->get(ShiftResource::getUrl('create'))->assertOk()
         ->assertSee('pos-wizard pos-wizard-page', false)
         ->assertSee("posFormReview('create', 'all')", false)
-        ->assertSee('Create shift')
-        ->assertSee('Go step by step');
+        ->assertSee('Create shift');
 });
 
 it('checks each step on Next and still creates through the page', function () {

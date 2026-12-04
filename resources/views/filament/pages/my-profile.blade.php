@@ -17,7 +17,7 @@
             @include('filament.pages.my-profile.edit-units', ['tab' => 'personal'])
             @php($personal = $profile->personal($user, $me, $revealed))
             @if ($personal['sensitive'])
-                <x-filament::section heading="Identification" description="Masked to the last four characters. Showing a value in full is recorded.">
+                <x-filament::section heading="Identification" description="Showing a value in full is recorded.">
                     @if ($personal['identifiers'] === [])
                         <p class="text-sm text-gray-500">Nothing recorded yet.</p>
                     @else
@@ -40,7 +40,7 @@
             @endif
             {{-- HROne parity MS-4: government IDs (passport, licence, voter ID, national IDs, …) — the number only as PRV-1 allows (employee.self_sensitive), masked, reveal audited. --}}
             @if ($personal['identity_documents'] !== [])
-                <x-filament::section heading="Government IDs" :description="$personal['sensitive'] ? 'Numbers are masked to the last four characters. Showing one in full is recorded.' : null">
+                <x-filament::section heading="Government IDs" :description="$personal['sensitive'] ? 'Showing a number in full is recorded.' : null">
                     <table class="w-full text-sm">
                         <thead><tr class="text-left text-gray-500"><th class="py-1">Document</th><th>Issued on</th><th>Expires on</th><th>Country</th>@if ($personal['sensitive'])<th>Number</th>@endif</tr></thead>
                         <tbody>
@@ -152,7 +152,7 @@
             @include('filament.pages.my-profile.edit-units', ['tab' => 'health_insurance'])
             @php($insurance = $profile->insurance($user, $me, $revealed))
             @forelse ($insurance['policies'] as $p)
-                <x-filament::section :heading="$p['insurer'].' · '.$p['number']" :description="$insurance['sensitive'] ? 'Member ids are masked to the last four characters. Showing one in full is recorded.' : null">
+                <x-filament::section :heading="$p['insurer'].' · '.$p['number']" :description="$insurance['sensitive'] ? 'Showing a member id in full is recorded.' : null">
                     <dl class="grid gap-4 text-sm md:grid-cols-4">
                         <div><dt class="text-gray-500">Insurance company</dt><dd>{{ $p['insurer'] }}@if ($p['code']) ({{ $p['code'] }})@endif</dd></div>
                         <div><dt class="text-gray-500">Sum assured</dt><dd>{{ $p['sum_assured'] ?? '—' }}</dd></div>
@@ -199,7 +199,7 @@
                 @forelse ($profile->skills($user, $me) as $s)
                     <p class="text-sm">{{ $s['skill'] }}@if ($s['level']) · {{ $s['level'] }}@endif @if ($s['verified'])<span class="text-xs text-primary-600">(verified)</span>@endif</p>
                 @empty
-                    <p class="text-sm text-gray-500">No skills on your profile yet. Add them in My learning.</p>
+                    <p class="text-sm text-gray-500">No skills yet, add them in My learning.</p>
                 @endforelse
             </x-filament::section>
             {{-- HROne parity MS-3: the skills the person declares on their profile (person_skills). --}}
@@ -261,7 +261,7 @@
 
         @case('previous_employer')
             @php($previous = $profile->previousEmployer($user, $me))
-            <x-filament::section heading="Previous employer ({{ $previous['year'] }})" description="From your investment declaration for this financial year.">
+            <x-filament::section heading="Previous employer ({{ $previous['year'] }})">
                 @if ($previous['declared'])
                     <dl class="grid gap-4 text-sm md:grid-cols-4">
                         @foreach ($previous['facts'] as $label => $value)
@@ -281,7 +281,7 @@
             @php($groups = $profile->documents($user, $me))
             @php($links = $this->documentLinks())
             @php($zip = $this->downloadAllUrl())
-            <x-filament::section heading="Documents" description="Every document type you may see, uploaded or not. HR verifies what you upload in My HR.">
+            <x-filament::section heading="Documents">
                 @if ($zip)
                     <x-slot name="afterHeader"><x-filament::button tag="a" :href="$zip" size="sm" color="gray" icon="heroicon-o-arrow-down-tray">Download all</x-filament::button></x-slot>
                 @endif
@@ -321,7 +321,7 @@
                     <p class="text-sm text-gray-500">Nothing yet.</p>
                 @endforelse
             </x-filament::section>
-            <x-filament::section heading="My changes" description="Changes to your profile, with earlier and new values. Sensitive fields (identifiers, bank, pay) are not listed.">
+            <x-filament::section heading="My changes" description="Identifier, bank and pay changes are not listed.">
                 <table class="w-full text-sm">
                     <thead><tr class="text-left text-gray-500"><th class="py-1">When</th><th>Record</th><th>Field</th><th>Earlier</th><th>New</th><th>By</th><th>Request</th></tr></thead>
                     <tbody>
@@ -338,7 +338,7 @@
             {{-- HROne parity MS-3 (22.2.12 #5, #6): the person's profile change requests and their details. --}}
             @php($requests = $this->changeHistory())
             @if (count($requests) > 0)
-                <x-filament::section heading="Profile change requests" description="What you asked to change on your profile and what became of it.">
+                <x-filament::section heading="Profile change requests">
                     <table class="w-full text-sm">
                         <thead><tr class="text-left text-gray-500"><th class="py-1">Request</th><th>Profile type</th><th>Status</th><th>On</th><th>Last decided</th><th>Pending with</th><th></th></tr></thead>
                         <tbody>

@@ -73,7 +73,6 @@ class RequestLogsRelationManager extends RelationManager
             ->headerActions([
                 Action::make('export')->label('Export CSV')->icon('heroicon-m-arrow-down-tray')->color('gray')
                     ->visible(fn () => app(IntegrationLogExports::class)->mayExport('api_request_logs', auth()->user()))
-                    ->modalDescription('The file is prepared in the background; you are told when it is ready under Integrations → Log exports.')
                     ->schema([
                         DatePicker::make('from')->native(false)->default(now()->subDays(30)->toDateString()),
                         DatePicker::make('until')->native(false),

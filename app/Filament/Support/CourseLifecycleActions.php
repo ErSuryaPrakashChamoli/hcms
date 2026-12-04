@@ -34,7 +34,6 @@ final class CourseLifecycleActions
                 ->action(fn (Course $record, array $data) => LearningActions::run(fn () => app(Catalogue::class)->reject($record, auth()->user(), $data['reason']), 'Sent back to draft')),
             Action::make('publish')->label('Publish version')->icon(Heroicon::OutlinedRocketLaunch)->color('success')
                 ->visible(fn (Course $record) => $manage() && ($record->status === 'approved' || (! config('humiq.learning.require_catalogue_approval', true) && in_array($record->status, ['draft', 'published', 'active'], true))))
-                ->modalDescription('Publishing snapshots the curriculum, assessment, provider, instructor, validity and skill outcomes as a new immutable version. Existing learners keep the version they started.')
                 ->schema([DatePicker::make('effective_from')->native(false)->helperText('A future date schedules the course.')])
                 ->action(fn (Course $record, array $data) => LearningActions::run(fn () => app(Catalogue::class)->publish($record, auth()->user(), $data['effective_from'] ?? null), fn (CourseVersion $v) => "Version {$v->version} published")),
             Action::make('retire')->label('Retire')->icon(Heroicon::OutlinedArchiveBoxXMark)->color('danger')

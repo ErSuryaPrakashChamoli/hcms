@@ -381,7 +381,7 @@ it('takes a workbook from upload to import on the master uploads page', function
     $file = UploadedFile::fake()->createWithContent('org.xlsx', file_get_contents($local));
 
     $page = Livewire\Livewire::test(MasterImport::class, ['workbook' => 'organisation'])
-        ->assertSee('What the workbook holds, in the order it runs')
+        ->assertSee('Worksheets, in run order')
         ->fillForm(['mode' => 'new', 'file' => $file])
         ->call('uploadAndCheck');
     $import = EmployeeImport::query()->where('type', 'workbook_organisation')->latest('id')->firstOrFail();

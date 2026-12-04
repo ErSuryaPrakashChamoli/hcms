@@ -25,7 +25,7 @@ final class StartStageClearanceOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Starts the clearance of each selected stage\'s exit (all its stages) and tells the stage owners. Exits not serving their notice are refused.';
+        return 'Starts all stages of each exit and tells their owners.';
     }
 
     public function model(): string

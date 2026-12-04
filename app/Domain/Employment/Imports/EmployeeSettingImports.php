@@ -196,11 +196,9 @@ final class EmployeeSettingImports extends RowImports
                 ['Reason', 'No', 'Why the settings change (audited). Blank: the upload\'s name.', 'Go-live settings'],
             ],
             'notes' => [
-                'Every column but the employee code is optional; a blank cell keeps what is on file. A row whose settings are already on file is skipped.',
-                ('Each setting is changed as on its own screen and needs that screen\'s right: device user id and sharing need '.PermissionName::phrase('employee.update').', the work schedule '.PermissionName::phrase('attendance.manage').', the pay mode '.PermissionName::phrase('payroll.manage').', the time zone '.PermissionName::phrase('user.update').' (the employee needs a sign-in).'),
-                'A work schedule or pay mode starts on its date; the one in force before ends the day before. History is kept.',
+                'Blank cells keep what is on file.',
+                'A new work schedule or pay mode ends the one before.',
                 ReferenceGuide::NOTE,
-                'Not in HumIQ per employee: sign-in on several devices, two-factor sign-in, single sign-on ids and module licences (Teams, WhatsApp, learning, projects, live tracking, facial recognition) are organisation settings or not offered; check-in rules (mobile, web, geo, Wi-Fi, selfie) come from the check-in policy of the employee\'s group; sign-ins are given with "Invite to sign in" on the employee list.',
             ],
         ];
     }

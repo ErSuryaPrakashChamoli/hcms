@@ -53,8 +53,7 @@ class LetterSignatoryResource extends Resource
                 TextInput::make('name')->required()->maxLength(255),
                 TextInput::make('designation')->maxLength(255)->placeholder('Head of HR'),
                 Toggle::make('is_default')->label('Default signatory')->inline(false)
-                    ->default(fn () => ! LetterSignatory::query()->where('is_default', true)->exists())
-                    ->helperText('Signs every template that does not name its own signatory.'),
+                    ->default(fn () => ! LetterSignatory::query()->where('is_default', true)->exists()),
                 Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
             ]),
             Section::make('Signature')->columns(2)->schema([
@@ -70,7 +69,6 @@ class LetterSignatoryResource extends Resource
                             $fail('The signature must be a PNG or JPEG image.');
                         }
                     })
-                    ->helperText('A scan or photo of the signature, cropped close. A PNG with a transparent background prints best. It is kept privately and printed only into letters.')
                     ->columnSpanFull(),
             ]),
             AuditReasonField::make()->visibleOn('edit'),

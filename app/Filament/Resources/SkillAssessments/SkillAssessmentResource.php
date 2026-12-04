@@ -107,7 +107,7 @@ class SkillAssessmentResource extends Resource
                     ]),
                 Action::make('finalize')->label('Finalize')->icon(Heroicon::OutlinedLockClosed)->color('success')
                     ->visible(fn (SkillAssessment $record) => $record->status === 'draft' && ((int) $record->assessor_user_id === (int) auth()->id() || auth()->user()->can('skills.manage')))
-                    ->modalDescription('A finalized assessment cannot be changed; mistakes are fixed with a correction.')
+                    ->modalDescription('A finalized assessment cannot be changed.')
                     ->schema([Toggle::make('record_need')->label('Record a development need for the gap to the target')])
                     ->action(fn (SkillAssessment $record, array $data) => LearningActions::run(fn () => app(SkillAssessments::class)->finalize($record, auth()->user(), (bool) ($data['record_need'] ?? false)), 'Finalized')),
                 Action::make('correct')->label('Correct')->icon(Heroicon::OutlinedPencilSquare)->color('warning')

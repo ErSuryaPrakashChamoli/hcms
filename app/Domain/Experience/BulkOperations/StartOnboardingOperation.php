@@ -29,7 +29,7 @@ final class StartOnboardingOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Starts a plan for each employee from the chosen template, or from the best match by the templates\' rules. Employees with a plan of that kind in progress are refused.';
+        return 'Starts a plan from the chosen or best matching template.';
     }
 
     public function model(): string
@@ -57,7 +57,7 @@ final class StartOnboardingOperation extends BaseBulkOperation
         return [
             Select::make('template_id')->label('Template')->placeholder('Best match by rules')
                 ->options(fn () => OnboardingTemplate::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all())
-                ->helperText('Leave empty to pick, for each employee, the highest-priority template whose conditions match.'),
+                ->helperText('Empty: the highest-priority matching template.'),
             Textarea::make('reason')->rows(2)->maxLength(500),
         ];
     }

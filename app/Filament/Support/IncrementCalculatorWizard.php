@@ -92,11 +92,11 @@ final class IncrementCalculatorWizard
     {
         return Action::make('share')->label('Share with managers')->icon(Heroicon::OutlinedShare)->color('gray')
             ->visible(fn (CompensationCycle $record) => self::mayPlan() && ! $record->isUpload() && ! in_array($record->status, ['rejected', 'cancelled'], true) && $record->employee_count > 0)
-            ->modalDescription('Each manager sees only the people they manage in this plan (never their own line) and can propose amounts for them while it is a draft, within the grid and within what the plan gives their team. You accept or decline each proposal.')
+            ->modalDescription('Managers see and propose only for the people they manage.')
             ->schema(fn (CompensationCycle $record) => [
                 Select::make('share_with')->label('Share with')->multiple()->searchable()->placeholder('Please select employee(s)')
                     ->options(fn () => app(IncrementPlanSharing::class)->managersFor($record)->reject(fn ($u) => app(IncrementPlanSharing::class)->isSharedWith($record, $u))->pluck('name', 'id')->all())
-                    ->helperText(('Only people with '.PermissionName::phrase('compensation.team').' who manage someone in this plan are listed.')),
+                    ->helperText(('Only managers in this plan with '.PermissionName::phrase('compensation.team').'.')),
                 CheckboxList::make('stop_sharing')->label('Stop sharing with')
                     ->options(fn () => app(IncrementPlanSharing::class)->sharesOf($record)->mapWithKeys(fn ($s) => [$s->user_id => $s->user?->name ?? '#'.$s->user_id])->all())
                     ->visible(fn () => app(IncrementPlanSharing::class)->sharesOf($record)->isNotEmpty()),
@@ -148,7 +148,7 @@ final class IncrementCalculatorWizard
             $cycle = $create();
             $result = ($data['populate_now'] ?? true) ? app(CompensationCycles::class)->populate($cycle, auth()->user()) : null;
             Notification::make()->success()->title($done)
-                ->body($result === null ? 'Calculate it from the plan when you are ready.' : "{$result['lines']} line(s) calculated, {$result['skipped']} skipped".($result['skipped'] > 0 ? ' (see the error file).' : '.'))->send();
+                ->body($result === null ? 'Calculate it when you are ready.' : "{$result['lines']} line(s) calculated, {$result['skipped']} skipped".($result['skipped'] > 0 ? ' (see the error file).' : '.'))->send();
 
             return $cycle;
         } catch (RuntimeException $e) {
@@ -198,7 +198,7 @@ final class IncrementCalculatorWizard
         $prorate = fn (Get $get) => (bool) $get('prorate_on_tenure');
 
         return [
-            Step::make('Population')->description('The plan and who is in it')->schema([
+            Step::make('Population')->schema([
                 Grid::make(['default' => 1, 'md' => 2])->schema([
                     TextInput::make('code')->label('Plan code')->required()->maxLength(40),
                     TextInput::make('name')->label('Plan name')->required()->maxLength(255),
@@ -207,7 +207,7 @@ final class IncrementCalculatorWizard
                     Select::make('company_id')->label('Company')->required()->native(false)->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all()),
                     DatePicker::make('effective_from')->label('Increments effective from')->required()->native(false),
                 ]),
-                Text::make('Who is in the plan: everyone of the company in a state that takes part in cycles, in your access, narrowed by any filter below. Their position on the effective date is used.'),
+                Text::make('Everyone eligible in your access, or filter below.'),
                 Grid::make(['default' => 1, 'md' => 2])->schema(array_values(array_map(
                     fn (string $column) => Select::make('organisation.'.$column)->label(EmployeeFilters::ORGANISATION[$column][0])->multiple()->searchable()->preload()
                         ->options(fn () => EmployeeFilters::ORGANISATION[$column][1]::query()->orderBy('name')->limit(1000)->pluck('name', 'id')->all()),
@@ -217,36 +217,36 @@ final class IncrementCalculatorWizard
                     ->options(fn () => EmploymentType::query()->orderBy('name')->limit(1000)->pluck('name', 'id')->all()),
                 Grid::make(['default' => 1, 'md' => 2])->schema([
                     Textarea::make('codes')->label('Add bulk employees (codes)')->rows(3)->placeholder('e.g. EMP001, EMP002')
-                        ->helperText('Only these employees (up to '.EmployeeFilters::codesMax().' codes, separated by commas, spaces or new lines). Codes that do not match go to the error file.'),
+                        ->helperText('Only these employees, up to '.EmployeeFilters::codesMax().' codes'),
                     Textarea::make('exclude_codes')->label('Leave out these employee codes')->rows(3)->placeholder('e.g. EMP003'),
                 ]),
             ]),
-            Step::make('Basis & proration')->description('Budget, ratings, amount basis and tenure')->schema([
+            Step::make('Basis & proration')->schema([
                 Radio::make('increment_basis')->label('On what basis do you want to give the increment?')->options(CompensationCycle::BASES)->required()->live(),
                 Grid::make(['default' => 1, 'md' => 2])->schema([
                     Select::make('compensation_budget_id')->label('Budget (optional)')->native(false)
-                        ->options(fn () => CompensationBudget::query()->where('status', 'approved')->orderBy('name')->pluck('name', 'id')->all())
-                        ->helperText('Approved budgets only; approval of the plan is refused when it would overspend.'),
+                        ->options(fn () => CompensationBudget::query()->where('status', 'approved')->orderBy('name')->pluck('name', 'id')->all()),
                     Select::make('performance_cycle_id')->label('Performance cycle (leave empty for an ad hoc plan)')->native(false)
                         ->options(fn () => PerformanceCycle::query()->orderByDesc('period_end')->pluck('name', 'id')->all())
-                        ->helperText('Only finalized ratings are read; they only prefill lines that people still review and approve.'),
+                        ->helperText('Only finalized ratings are used.'),
                     TextInput::make('default_increase_percent')->label('Increase for everyone when no grid is used (%)')->numeric()->minValue(-100)->maxValue(1000)->default(0)
                         ->visible(fn (Get $get) => ! $amount($get)),
                     TextInput::make('default_increase_amount')->label('Increase for everyone when no grid is used (annual amount)')->numeric()
                         ->visible($amount),
                 ]),
                 Toggle::make('prorate_on_tenure')->label('Do you want to prorate the increment as per tenure?')->live()
-                    ->helperText('The increment × full months of service ÷ the months for a full increment (at most the full increment).'),
+                    ->helperText('Increment × months of service ÷ months for a full increment.'),
                 Grid::make(['default' => 1, 'md' => 3])->visible($prorate)->schema([
                     Radio::make('proration_basis')->label('Count months')->options(CompensationCycle::PRORATION_BASES)->required($prorate),
                     DatePicker::make('proration_cutoff')->label('Up to (cut-off date)')->native(false)->helperText('Empty = the effective date.'),
                     TextInput::make('proration_full_months')->label('Months for a full increment')->numeric()->integer()->minValue(1)->maxValue(120)->required($prorate),
                 ]),
             ]),
-            Step::make('Grid')->description('Annual CTC bands × ratings')->schema([
+            Step::make('Grid')->schema([
                 Hidden::make('legacy_matrix'),
-                Text::make(fn (Get $get) => 'Each band of annual CTC gives a value'.($get('increment_basis') === 'amount' ? ' (annual amount)' : ' (%)').' — by finalized rating (rows, when the plan reads a performance cycle) or for any other rating. Bands run upwards without overlapping; leave "To" empty on the last band for no upper limit. Without any band, the value of the previous step applies to everyone. Employees whose CTC is in no band are skipped (error file).'),
-                Text::make(fn (Get $get) => filled($get('legacy_matrix')) && empty($get('bands')) ? new HtmlString('<span class="text-sm text-warning-600">The plan being cloned uses a rating-label matrix ('.e(collect((array) $get('legacy_matrix'))->map(fn ($v, $k) => "{$k}: {$v}")->implode(', ')).'); it is kept unless you add bands.</span>') : '')
+                Text::make(fn (Get $get) => 'Values are '.($get('increment_basis') === 'amount' ? 'annual amounts' : 'percentages').', and a CTC in no band is skipped.'),
+                Text::make(fn (Get $get) => filled($get('legacy_matrix')) && empty($get('bands'))
+                    ? new HtmlString('<span class="text-sm text-warning-600">The cloned rating-label matrix ('.e(collect((array) $get('legacy_matrix'))->map(fn ($v, $k) => "{$k}: {$v}")->implode(', ')).') is kept unless you add bands.</span>') : '')
                     ->visible(fn (Get $get) => filled($get('legacy_matrix'))),
                 Repeater::make('bands')->label('Annual CTC bands')->addActionLabel('+ Add another band')->defaultItems(0)->reorderable(false)->collapsible()
                     ->itemLabel(fn (array $state) => filled($state['ctc_from'] ?? null) ? number_format((float) $state['ctc_from'], 0).(filled($state['ctc_to'] ?? null) ? ' – '.number_format((float) $state['ctc_to'], 0) : ' and above') : 'New band')
@@ -266,7 +266,7 @@ final class IncrementCalculatorWizard
                             ]),
                     ]),
             ]),
-            Step::make('Review')->description('Summary before the plan is created')->schema([
+            Step::make('Review')->schema([
                 Text::make(fn (Get $get) => self::reviewHtml(self::stateFrom($get))),
                 Toggle::make('populate_now')->label('Calculate the plan now (employees and their proposed CTC)')->default(true),
             ]),
@@ -348,8 +348,7 @@ final class IncrementCalculatorWizard
                 .', with increments effective from '.$cycle->effective_from?->format('j M Y').'.')
             ->status($readFirst ? 'warning' : 'clear', $readFirst ? 'Read before creating' : 'Ready to create');
 
-        return self::summarised($outcome, $summary, $plan['errors'], $excluded)
-            ->note('Compensation rules (structure, lifecycle), for each line when the plan is calculated; a line they refuse goes to the error file.', 'check', 'Checked again:');
+        return self::summarised($outcome, $summary, $plan['errors'], $excluded);
     }
 
     /** The summary tiles (HROne's "Average increment", "Total Budget", "Total Increment"), on the plan's page, as an outcome card. */
@@ -408,7 +407,7 @@ final class IncrementCalculatorWizard
             $outcome->note('Amounts are in '.$s['currency'].'; also in the plan: '.collect($s['other_currencies'])->map(fn ($n, $c) => "{$c} ({$n})")->implode(', ').'.', 'money', 'Currencies:');
         }
         if ($s['unknown_base'] > 0) {
-            $outcome->note($s['unknown_base'].' line(s) calculated before the increment calculator have no recorded starting CTC and are left out of the totals; calculate the plan again to include them.', 'warning');
+            $outcome->note($s['unknown_base'].' line(s) have no starting CTC, so calculate the plan again to include them.', 'warning');
         }
 
         return $outcome;

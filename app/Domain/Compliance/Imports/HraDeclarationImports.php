@@ -194,9 +194,9 @@ final class HraDeclarationImports extends DeclarationRowImports
                 ['Tax regime', 'No', 'old or new; blank keeps the declaration\'s regime. The HRA exemption counts only in the old regime.', 'old'],
             ],
             'notes' => [
-                'One row per employee and year; the row replaces the rent declared (choose Update existing records or Insert and update). The same details are skipped.',
-                'The declaration screen\'s rules apply: landlord PAN and landlord count settings, payroll in your scope; a verified rent proof or a verified declaration is never changed.',
-                'A declaration started by the upload is submitted to payroll; an existing one keeps its status.',
+                'A row replaces the rent declared for the year.',
+                'Verified proofs and declarations are never changed.',
+                'A new declaration is submitted to payroll.',
             ],
         ];
     }

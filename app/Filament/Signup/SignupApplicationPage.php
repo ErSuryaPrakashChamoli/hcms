@@ -104,9 +104,9 @@ class SignupApplicationPage extends SimplePage
         $application = $this->application();
 
         return match (true) {
-            $this->signedIn => 'You are signed in to HumIQ. Sign out first to see a registration.',
-            $application === null && ! $this->enabled => 'Self-service registration is not open. Contact Markedge to set up HumIQ for your organisation.',
-            $application === null => 'Open the link we e-mailed you to continue your registration, or start again with the same address.',
+            $this->signedIn => 'Sign out first to see a registration.',
+            $application === null && ! $this->enabled => 'Self-service registration is not open, so contact Markedge.',
+            $application === null => 'Open the link we e-mailed you, or start again.',
             default => self::explain($application),
         };
     }
@@ -115,14 +115,14 @@ class SignupApplicationPage extends SimplePage
     {
         return match ($application->status) {
             SignupStatus::EmailPending => 'Confirm your e-mail address with the link we sent you.',
-            SignupStatus::DetailsPending => 'Add your organisation\'s details and accept the terms to finish your registration.',
-            SignupStatus::ReviewPending => 'Markedge is reviewing your registration. You will receive an e-mail when it is decided.',
-            SignupStatus::Approved, SignupStatus::Provisioning => 'Your registration is approved. Your organisation is being set up; this page updates by itself.',
-            SignupStatus::FailedRetryable => 'Setting up your organisation is taking a little longer. It is retried automatically; you do not need to do anything.',
-            SignupStatus::FailedManualReview => 'Setting up your organisation needs attention from Markedge. They have been notified and will contact you.',
-            SignupStatus::ActivationPending => 'Your organisation is ready. We e-mailed you a link to choose your password; it works once.',
+            SignupStatus::DetailsPending => 'Add your organisation\'s details to finish.',
+            SignupStatus::ReviewPending => 'Markedge is reviewing your registration and will e-mail you.',
+            SignupStatus::Approved, SignupStatus::Provisioning => 'Approved. Your organisation is being set up.',
+            SignupStatus::FailedRetryable => 'Setting up is taking a little longer.',
+            SignupStatus::FailedManualReview => 'Markedge is looking into the set-up and will contact you.',
+            SignupStatus::ActivationPending => 'Your organisation is ready. We e-mailed you a link to choose your password.',
             SignupStatus::Active => 'Your account is active. Sign in to set up your organisation.',
-            SignupStatus::Rejected => 'Markedge could not approve this registration. Contact Markedge if you think this is a mistake.',
+            SignupStatus::Rejected => 'Markedge could not approve this registration.',
             SignupStatus::Expired => 'This registration expired before it was completed. Start again to register.',
             SignupStatus::Cancelled => 'This registration was withdrawn. Start again to register.',
         };
@@ -252,7 +252,7 @@ class SignupApplicationPage extends SimplePage
                 Action::make('signIn')->label('Sign in')->url(fn () => Filament::getLoginUrl())
                     ->visible(fn () => $this->application()?->status === SignupStatus::Active),
                 Action::make('cancelApplication')->label('Withdraw this registration')->color('gray')->requiresConfirmation()
-                    ->modalDescription('Your registration is cancelled and cannot be resumed. You can start a new one later.')
+                    ->modalDescription('A cancelled registration cannot be resumed.')
                     ->action(fn () => $this->cancelApplication())
                     ->visible(fn () => (bool) $this->application()?->status->cancellable() && $this->application()?->status !== SignupStatus::FailedManualReview),
                 Action::make('restart')->label('Start a new registration')->link()->url(fn () => route('filament.admin.signup.start'))

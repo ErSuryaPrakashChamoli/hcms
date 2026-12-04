@@ -12,7 +12,7 @@
                 @if ($approval->result)<div class="sm:col-span-2 lg:col-span-4"><dt class="text-gray-500 dark:text-gray-400">Result</dt><dd class="font-medium">{{ $approval->result }}</dd></div>@endif
             </dl>
             @if ($approval->status === \App\Domain\Billing\Enums\ApprovalStatus::Pending && $this->isMine($approval))
-                <p class="mt-3 rounded-lg border border-warning-300 p-3 text-sm dark:border-warning-700" role="status">You requested this: another operator must approve it.</p>
+                <p class="mt-3 rounded-lg border border-warning-300 p-3 text-sm dark:border-warning-700" role="status">You requested this, so another operator must approve it.</p>
             @endif
             <div class="mt-4 grid gap-4 lg:grid-cols-3 text-sm">
                 @foreach (['What it does' => $approval->payload, 'Before' => $approval->before, 'After' => $approval->after] as $heading => $values)
@@ -29,7 +29,7 @@
         </x-filament::section>
     @endif
 
-    <x-filament::section heading="Requests" description="Maker-checker for price publication, credit notes (a full one cancels the invoice), refunds, invoice write-offs and payment exceptions. No amount thresholds: every request needs a second operator.">
+    <x-filament::section heading="Requests" description="Every request needs a second operator.">
         <div class="mb-3 flex flex-wrap items-end gap-4 text-sm">
             <label class="flex flex-col gap-1">
                 <span class="text-gray-500 dark:text-gray-400">Status</span>

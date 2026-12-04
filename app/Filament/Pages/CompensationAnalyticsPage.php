@@ -52,11 +52,6 @@ class CompensationAnalyticsPage extends Page
 
     public ?int $employmentTypeId = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'Pay facts as of a date: ranges, spread and changes, with small groups hidden.';
-    }
-
     public static function canAccess(): bool
     {
         return (auth()->user()?->can('compensation.analytics') ?? false) || (auth()->user()?->can('compensation.view') ?? false);
@@ -90,7 +85,7 @@ class CompensationAnalyticsPage extends Page
         return [
             Action::make('export')->label('Export compensation (CSV)')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
                 ->visible(fn () => auth()->user()->can('compensation.export') && auth()->user()->can('compensation.view'))
-                ->requiresConfirmation()->modalDescription('Exports the approved compensation in force on the selected date for the employees in your scope. The export is audited.')
+                ->requiresConfirmation()->modalDescription('The export is audited.')
                 ->action(fn () => $this->export()),
         ];
     }

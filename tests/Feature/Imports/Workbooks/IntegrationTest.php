@@ -346,9 +346,9 @@ it('shows the name review on the master upload page, and a decision there counts
 
     // Names first: the unclear name is decided before the rows are shown.
     $page = Livewire\Livewire::test(MasterImport::class, ['upload' => $import->id])
-        ->assertSee('Match the names in your file')->assertSee('Senior')->assertDontSee('Worksheets, in the order they run')
+        ->assertSee('1 name needs your answer')->assertSee('Senior')->assertDontSee('mu-sheets-title')
         ->dispatch('references-skipped', scope: 'employee_imports:'.$import->id)
-        ->assertSee('Names in the workbook')->assertSee('1 left to decide')
+        ->assertSee('Names in the workbook')->assertSee('1 not answered')
         ->call('showRows', 'Grades')->assertSee('matches 2 records');
 
     // The reviewer says "Senior" means SN1 in this upload (as the panel does), and the panel announces it.

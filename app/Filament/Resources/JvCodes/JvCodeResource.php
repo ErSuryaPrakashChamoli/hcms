@@ -46,11 +46,11 @@ class JvCodeResource extends Resource
         return $schema->components([
             Section::make('Record')->columns(2)->schema([
                 Select::make('dimension')->options(JvCodes::dimensions())->required()->disabledOn('edit'),
-                TextInput::make('record_code')->label('HumIQ code')->helperText('The record\'s code (the employee code for employees).')->required()->maxLength(64)
+                TextInput::make('record_code')->label('HumIQ code')->helperText('For employees, the employee code.')->required()->maxLength(64)
                     ->visibleOn('create'),
                 Select::make('integration_system_id')->label('Accounting system')->placeholder('Every system')
                     ->options(fn () => IntegrationSystem::query()->orderBy('name')->pluck('name', 'id')->all())->disabledOn('edit'),
-                TextInput::make('code')->label('JV code')->required()->maxLength(64)->helperText('Several records may share one code.'),
+                TextInput::make('code')->label('JV code')->required()->maxLength(64),
             ]),
             AuditReasonField::make()->visibleOn('edit'),
         ]);

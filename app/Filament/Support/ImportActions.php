@@ -84,16 +84,16 @@ final class ImportActions
                 ->fillForm(fn (EmployeeImport $record) => ['mapping' => collect($record->headers ?? [])->mapWithKeys(fn ($h, $i) => [(string) $i => $record->mapping[$h] ?? null])->all(), 'mode' => ImportMode::of($record)->value]
                     + collect($record->options ?? [])->only(['timezone', 'company_id', 'effective_from', 'month', 'blank_days', 'hike_on'])->all())
                 ->schema(fn (EmployeeImport $record) => [
-                    Section::make('Columns')->description('Choose the HumIQ field for each column. Fields marked * are required.')->columns(2)
+                    Section::make('Columns')->columns(2)
                         ->schema(collect($record->headers ?? [])->map(fn ($header, $i) => Select::make("mapping.{$i}")->label($header)->options($fieldsFor($record))->searchable()->placeholder('Ignore column'))->values()->all()),
                     ...(($modes = self::modes($record->type)) ? [self::modeField($modes)] : []),
                     Select::make('timezone')->label('Default timezone for timestamps')->options(collect(timezone_identifiers_list())->mapWithKeys(fn ($tz) => [$tz => $tz]))->searchable()->visible($is(PunchImports::TYPE))->placeholder(config('app.timezone')),
-                    Select::make('company_id')->label('Company')->helperText('One upload prepares one compensation cycle for one company.')
+                    Select::make('company_id')->label('Company')
                         ->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all())->required()->visible($is(SalaryImports::TYPE)),
-                    DatePicker::make('effective_from')->label('Default effective date')->helperText('Used for rows without an Effective from value.')->visible($is(SalaryImports::TYPE)),
+                    DatePicker::make('effective_from')->label('Default effective date')->visible($is(SalaryImports::TYPE)),
                     // Owner, 2026-11-28: the admin decides what a revision's Hike % is on; each row shows its impact after validation.
                     Radio::make('hike_on')->label('A Hike % is on')->inline()->default('ctc')->options(SalaryImports::HIKE_BASES)
-                        ->helperText('For revision rows with a Hike %: the structure works out the new CTC that gives that rise in the CTC, the gross pay or the estimated regular monthly take-home. Rows with an Annual CTC take that amount. A Hike on column in the file changes it row by row.')
+                        ->helperText('Rows with a Hike on value follow that instead.')
                         ->visible($is(SalaryImports::TYPE)),
                     self::monthField()->visible($is(AttendanceSheetImports::TYPE)),
                     self::blankDaysField()->visible($is(AttendanceSheetImports::TYPE)),
@@ -125,11 +125,11 @@ final class ImportActions
                 ->visible(fn (EmployeeImport $record) => $record->status === 'validated' && ImportGovernance::mayApproveNow($record, auth()->user()))
                 ->requiresConfirmation()
                 ->modalDescription(fn (EmployeeImport $record) => match ($record->type) {
-                    PunchImports::TYPE => "This will record {$record->create_count} punch(es); {$record->error_count} row(s) with errors and {$record->skip_count} duplicate(s) will be skipped. Attendance is recalculated from the punches.",
-                    SalaryImports::TYPE => "Running it prepares a draft compensation cycle with {$record->create_count} line(s); {$record->error_count} row(s) with errors and {$record->skip_count} row(s) already in force or outside the chosen mode will be skipped. Nobody's pay changes until the cycle is submitted, reviewed, approved and executed by different people.",
-                    BankAccountImports::TYPE => "This will add bank details for {$record->create_count} employee(s) and update them for {$record->update_count}; {$record->error_count} row(s) with errors and {$record->skip_count} skipped row(s) are left out. Each change is recorded on the employee's timeline.",
-                    AttendanceSheetImports::TYPE => 'This will mark '.self::monthLabel($record)." attendance for {$record->create_count} employee(s) and correct it for {$record->update_count}; {$record->error_count} row(s) with errors and {$record->skip_count} skipped row(s) are left out. The marked days are then recalculated.",
-                    default => "This will create {$record->create_count} and update {$record->update_count} employee(s); {$record->error_count} row(s) with errors and {$record->skip_count} skipped row(s) are left out.",
+                    PunchImports::TYPE => "Records {$record->create_count} punch(es), skips {$record->error_count} error(s) and {$record->skip_count} duplicate(s).",
+                    SalaryImports::TYPE => "Prepares a draft cycle of {$record->create_count} line(s), skips {$record->error_count} error(s) and {$record->skip_count} other(s).",
+                    BankAccountImports::TYPE => "Adds bank details for {$record->create_count} and updates them for {$record->update_count} employee(s), skips {$record->error_count} error(s) and {$record->skip_count} other(s).",
+                    AttendanceSheetImports::TYPE => 'Marks '.self::monthLabel($record)." attendance for {$record->create_count} and corrects {$record->update_count} employee(s), skips {$record->error_count} error(s) and {$record->skip_count} other(s).",
+                    default => "Creates {$record->create_count} and updates {$record->update_count} employee(s), skips {$record->error_count} error(s) and {$record->skip_count} other(s).",
                 })
                 ->schema([Textarea::make(AuditReasonField::NAME)->label('Reason')->required()->maxLength(500)])
                 ->action(fn (EmployeeImport $record, array $data) => self::run(fn () => $svc($record)->approve($record, auth()->user(), $data[AuditReasonField::NAME]), 'Import approved')),
@@ -302,7 +302,7 @@ final class ImportActions
                 'inspected' => 'Next: Map columns to confirm the HumIQ field of each column.',
                 'mapped' => 'Next: Validate rows checks every row.',
                 'validated' => $import->error_count > 0
-                    ? "Next: correct the {$import->error_count} row(s) with errors in your file and upload it again, or approve the import to run the rest."
+                    ? "Next: correct the {$import->error_count} row(s) with errors, or approve to run the rest."
                     : 'Next: approve the import, then run it.',
                 'approved' => 'Next: Run import writes the rows.',
                 'importing' => 'The import is running.',

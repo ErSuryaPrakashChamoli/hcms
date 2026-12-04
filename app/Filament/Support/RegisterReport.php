@@ -39,7 +39,6 @@ final class RegisterReport
             ->color('gray')
             ->visible(fn () => self::templates($templateKeys) !== [])
             ->modalHeading('Report on this register')
-            ->modalDescription('Adds a ready-made report from the report library to your reports, with the filters of this register that the report can use, and opens it.')
             ->modalSubmitActionLabel('Create and open')
             ->fillForm(fn () => ['template' => array_key_first(self::templates($templateKeys)), 'with_filters' => true])
             ->schema(fn () => [

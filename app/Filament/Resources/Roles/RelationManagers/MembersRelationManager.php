@@ -74,7 +74,7 @@ class MembersRelationManager extends RelationManager
                 Action::make('removeMember')->label('Remove')->icon('heroicon-o-user-minus')->color('danger')
                     ->visible(fn () => auth()->user()->can('user.assign_roles'))
                     ->requiresConfirmation()
-                    ->modalDescription('The person loses this role (for every company it was given for by hand; a membership rule keeps deciding its own grant). Audited.')
+                    ->modalDescription('They lose the role in every company, unless a rule still grants it.')
                     ->schema([Textarea::make('reason')->label('Reason')->required()->maxLength(500)])
                     ->action(fn (User $record, array $data) => $this->attempt(fn () => app(RoleMembers::class)->remove($this->role(), $record, auth()->user(), $data['reason']), "{$record->name} no longer holds this role.")),
             ]);

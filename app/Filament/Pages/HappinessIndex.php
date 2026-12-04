@@ -38,11 +38,6 @@ class HappinessIndex extends Page
 
     public ?string $commentsFor = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'How people feel, period by period: check-ins, the average mood and its reasons.';
-    }
-
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -93,7 +88,7 @@ class HappinessIndex extends Page
     {
         return Action::make('identify')->label('Identify the author')->color('danger')
             ->visible(fn () => auth()->user()->can('engagement.confidential_identity'))
-            ->modalDescription('Only for a serious concern. Your reason is recorded in the audit trail.')
+            ->modalDescription('Only for a serious concern, recorded in the audit trail.')
             ->schema([Textarea::make('reason')->label('Reason')->required()->minLength(10)->maxLength(500)])
             ->action(function (array $data, array $arguments) {
                 try {

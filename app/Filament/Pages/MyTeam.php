@@ -38,11 +38,6 @@ class MyTeam extends Page implements HasTable
 
     protected string $view = 'filament.pages.my-team';
 
-    public function getSubheading(): ?string
-    {
-        return 'The people who report to you: who is in today, who is away, and what waits for you.';
-    }
-
     public static function canAccess(): bool
     {
         // UX.18: the manager lens is this very check (own record has current direct reports), already answered once

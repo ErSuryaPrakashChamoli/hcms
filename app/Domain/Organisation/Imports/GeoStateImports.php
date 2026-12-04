@@ -57,10 +57,7 @@ final class GeoStateImports extends GeoPlaceImports
                 ['ISO region code', 'No', 'The state on the platform\'s ISO 3166-2 region list (KA or IN-KA; the name works too), so holidays and statutory rules can find it.', 'KA'],
                 $this->statusNote(),
             ],
-            'notes' => [
-                'Rows are matched on Code (any case) among states. A new code adds a state; a code on file updates it; a row whose values are already on file is skipped.',
-                'Blank cells keep what is on file. Districts and cities name their state by this code or by its name.',
-            ],
+            'notes' => ['Blank cells keep what is on file.'],
         ];
     }
 

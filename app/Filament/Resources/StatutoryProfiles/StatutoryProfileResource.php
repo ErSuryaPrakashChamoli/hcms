@@ -62,13 +62,13 @@ class StatutoryProfileResource extends Resource
                 Toggle::make('esi_applicable')->label('ESI')->default(true),
                 Toggle::make('pt_applicable')->label('Professional tax')->default(true),
                 Toggle::make('lwf_applicable')->label('Labour welfare fund')->default(true)
-                    ->helperText('Deducted only where the employee\'s state has a labour welfare fund (16 states and UTs).'),
+                    ->helperText('Only in states with a labour welfare fund.'),
                 Toggle::make('tds_applicable')->label('TDS on salary')->default(true),
             ]),
             // Owner, 2026-11-28: the company decides whether gratuity is part of CTC or over and above it.
             Section::make('Gratuity')->schema([
                 Radio::make('gratuity_in_ctc')->label('The gratuity provision is')->boolean('Part of CTC', 'Over and above CTC')->inline()->default(false)
-                    ->helperText('The provision is 15/26 of a month\'s wages under the Labour Codes (basic, DA and retaining allowance, plus allowances above half of pay) for each year, set aside monthly (about 4.81%). Part of CTC: it comes out of the balancing component (usually the special allowance), so gross pay is lower for the same CTC. Over and above CTC: gross pay is unchanged and the provision is the employer\'s cost on top. Gratuity is payable after five years\' service (one year on a fixed-term contract), up to ₹20 lakh, whatever the choice.'),
+                    ->helperText('Part of CTC lowers gross pay, otherwise it is an added employer cost.'),
             ]),
             Section::make('Registrations')->columns(3)->schema([
                 TextInput::make('pf_establishment_code')->label('PF establishment code')->maxLength(64),

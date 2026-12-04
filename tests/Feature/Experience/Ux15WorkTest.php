@@ -63,6 +63,5 @@ it('tells someone with nothing to do that they are caught up', function () {
     $idle = tenantUser($this->tenant, ['task.view']);
 
     $this->actingAs($idle)->get(MyWork::getUrl())->assertOk()
-        ->assertSee('You’re all caught up.', false)
-        ->assertSee('No decisions require your attention right now.');
+        ->assertSee('You’re all caught up.', false);
 });

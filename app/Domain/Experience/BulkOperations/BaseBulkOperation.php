@@ -12,7 +12,7 @@ abstract class BaseBulkOperation implements BulkOperation
 {
     public function description(): string
     {
-        return 'Each record is handled on its own; records you may not act on are listed with the reason.';
+        return 'Records you may not act on are listed with the reason.';
     }
 
     public function icon(): string

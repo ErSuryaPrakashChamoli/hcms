@@ -20,7 +20,6 @@ final class PlacementField
             ->options(fn () => app(OrganisationTree::class)->options(null, $treeType))
             ->searchable()->dehydrated(false)
             ->visible(fn (string $operation) => $operation === 'create' && (auth()->user()?->can('organisation.design') ?? false))
-            ->helperText('Where it sits in the organisation structure. Leave blank to place it later in the Organisation Designer; units not placed are listed in Organisation → Unmapped masters.')
             ->saveRelationshipsUsing(function (Model $record, mixed $state): void {
                 if (blank($state)) {
                     return;

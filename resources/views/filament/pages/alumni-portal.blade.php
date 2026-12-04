@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     @php($p = $this->getProfile())
     <x-filament::section :heading="'Welcome back, ' . ($p->employee->person?->first_name ?? '')" :description="($p->last_designation ?? '') . ' · ' . ($p->joined_on?->toDateString() ?? '?') . ' – ' . $p->exited_on->toDateString()">
-        <div class="text-sm text-gray-500">Employee code {{ $p->employee->employee_code }}. Request experience or relieving letters, salary certificates, employment verification, payslip copies or references from the button above. Every request is verified and audited.</div>
+        <div class="text-sm text-gray-500">Employee code {{ $p->employee->employee_code }}</div>
     </x-filament::section>
 
     <div class="grid gap-4 md:grid-cols-3">

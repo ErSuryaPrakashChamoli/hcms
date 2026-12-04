@@ -72,11 +72,6 @@ class MyProfile extends Page
     #[Locked]
     public array $revealed = [];
 
-    public function getSubheading(): ?string
-    {
-        return 'Your own record, section by section. Ask for a change where the organisation allows it.';
-    }
-
     public static function canAccess(): bool
     {
         $me = self::me();
@@ -121,7 +116,7 @@ class MyProfile extends Page
         $me = self::me();
         $user = auth()->user();
         if ($me === null || ! MyProfileSections::maySeeSensitive($user, $me)) {
-            Notification::make()->danger()->title('Not available')->body('Your role does not show your identifiers or account numbers here. HR can help.')->send();
+            Notification::make()->danger()->title('Not available')->body('Your role does not show identifiers or account numbers.')->send();
 
             return;
         }
@@ -219,7 +214,7 @@ class MyProfile extends Page
             ->visible(fn (array $arguments) => $this->mayEdit((string) ($arguments['section'] ?? '')))
             ->modalHeading(fn (array $arguments) => 'Change: '.ProfileEditSections::label((string) ($arguments['section'] ?? '')))
             ->modalDescription(fn (array $arguments) => $this->changes()->needsApproval((string) ($arguments['section'] ?? ''))
-                ? 'The change shows on your profile once it is approved.' : 'The change shows on your profile at once (unless an approval workflow applies).')
+                ? 'It shows on your profile once approved.' : 'It shows at once unless an approval workflow applies.')
             ->modalWidth(Width::FourExtraLarge)
             ->modalSubmitActionLabel('Submit')
             ->fillForm(fn (array $arguments) => ProfileEditForms::fill((string) ($arguments['section'] ?? ''), self::me()))
@@ -256,7 +251,6 @@ class MyProfile extends Page
     public function withdrawChangeAction(): Action
     {
         return Action::make('withdrawChange')->label('Withdraw')->color('gray')->size('sm')->requiresConfirmation()
-            ->modalDescription('Nothing changes on your profile. You can ask again afterwards.')
             ->action(function (array $arguments) {
                 try {
                     $this->changes()->withdraw($this->ownRequest($arguments), auth()->user());

@@ -3,6 +3,7 @@
 namespace App\Domain\Organisation\Resolution;
 
 use App\Domain\Audit\Services\AuditRecorder;
+use App\Domain\Configuration\Applicability\ApplicabilityRefusedException;
 use App\Domain\Configuration\Applicability\ApplicabilitySelection;
 use App\Domain\Configuration\Applicability\ConfigurationTypes;
 use App\Domain\Configuration\Applicability\EntityApplicability;
@@ -63,7 +64,7 @@ final class ReferenceMappings
         $leftBlank = $nothing && $recordId === MasterReferenceMapping::LEFT_BLANK;
         $row = $leftBlank ? ['name' => 'nothing (left blank)'] : $index->find($recordId);
         if ($row === null) {
-            throw new ResolutionRefusedException("That is not a {$spec->lower()} you can use.");
+            throw new ResolutionRefusedException("You cannot use that {$spec->lower()} here.");
         }
         if (! $leftBlank && $companyId !== null && ! $spec->isEmployee() && ! $index->appliesTo($recordId, $companyId)) {
             throw new ResolutionRefusedException("{$row['name']} does not apply to {$session->companyName($companyId)}.");
@@ -185,6 +186,46 @@ final class ReferenceMappings
 
             return $created;
         });
+    }
+
+    /** Whether the person may switch a shared record (a designation, an employment type …) on for more companies. */
+    public function mayShare(User $actor, MasterSpec $spec): bool
+    {
+        $type = $spec->ownerColumn === null && app(ConfigurationTypes::class)->has($spec->key) ? app(ConfigurationTypes::class)->for($spec->key) : null;
+
+        return $type !== null && $type->share && $actor->hasPermission($type->permission);
+    }
+
+    /**
+     * Switch a shared record on for companies that cannot use it yet ("Executive exists, but not for FynnEdge"), through
+     * the applicability rules: the person's right and access, what the record needs, one audit event. It keeps every
+     * company it already had and starts today.
+     *
+     * @param  list<int>  $companyIds
+     */
+    public function share(User $actor, string $master, int $recordId, array $companyIds, ?string $reason = null): void
+    {
+        $spec = $this->catalogue->for($master);
+        if (! $this->mayShare($actor, $spec)) {
+            throw new ResolutionRefusedException("You may not change which companies use {$spec->label} records.");
+        }
+        $row = $this->resolver->session($actor)->index($spec)->find($recordId);
+        if ($row === null) {
+            throw new ResolutionRefusedException("You cannot use that {$spec->lower()} here.");
+        }
+        $applicability = app(EntityApplicability::class);
+        $record = $spec->model::query()->withoutGlobalScope(AccessScope::class)->findOrFail($recordId);
+        $reach = $applicability->reach($record);
+        $missing = array_values(array_diff(array_map('intval', $companyIds), $reach ?? $companyIds));
+        if ($missing === []) {
+            return; // it applies to them already
+        }
+        try {
+            $applicability->apply($record, ApplicabilitySelection::selected([...$reach, ...$missing])->bringingAlong(), $actor,
+                $reason ?: "Switched on from an import that names '{$row['name']}'");
+        } catch (ApplicabilityRefusedException $e) {
+            throw new ResolutionRefusedException($e->getMessage(), previous: $e);
+        }
     }
 
     private function insert(MasterSpec $spec, string $name, ?int $companyId, ?string $code, string $reason): Model

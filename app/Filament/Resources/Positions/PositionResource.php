@@ -77,7 +77,7 @@ class PositionResource extends Resource
             ->defaultSort('code')
             ->filters([SelectFilter::make('status')->options(config('humiq.workforce.position_statuses'))])
             ->recordActions([ViewAction::make()])
-            ->emptyStateHeading('No positions')->emptyStateDescription('A position is capacity (seats and FTE) that employees occupy through their employment record.');
+            ->emptyStateHeading('No positions');
     }
 
     public static function infolist(Schema $schema): Schema
@@ -108,13 +108,13 @@ class PositionResource extends Resource
                 TextEntry::make('first_effective_from')->label('First effective')->date(),
             ]),
             Grid::make(3)->schema([
-                Section::make('Requirements')->description('Phase 9 role requirements for this role (read only).')->schema([
+                Section::make('Requirements')->schema([
                     TextEntry::make('requirements')->hiddenLabel()->state(fn (Position $record) => self::requirementsText($record)),
                 ]),
-                Section::make('Succession')->description('Phase 9 succession for this role (read only).')->schema([
+                Section::make('Succession')->schema([
                     TextEntry::make('succession')->hiddenLabel()->state(fn (Position $record) => self::successionText($record)),
                 ])->visible(fn () => auth()->user()->can('succession.view')),
-                Section::make('Career path')->description('Career paths through this role. Nobody is moved automatically.')->schema([
+                Section::make('Career path')->schema([
                     TextEntry::make('career')->hiddenLabel()->state(fn (Position $record) => collect(app(WorkforceIntegrations::class)->careerPaths($record))->map(fn ($p) => $p['path'].($p['next'] ? ' → '.implode(', ', $p['next']) : ''))->implode(' · ') ?: 'No career path includes this role.'),
                 ]),
             ]),

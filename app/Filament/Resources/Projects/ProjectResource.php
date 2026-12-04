@@ -57,7 +57,7 @@ class ProjectResource extends Resource
         return $schema->components([
             Section::make('Project')->columns(2)->schema([
                 TextInput::make('name')->required()->maxLength(160),
-                TextInput::make('code')->required()->maxLength(32)->alphaDash()->helperText('Short unique code, used by uploads.')
+                TextInput::make('code')->required()->maxLength(32)->alphaDash()
                     ->unique(ignoreRecord: true, modifyRuleUsing: TenantUnique::rule()),
                 Select::make('customer_id')->label('Customer')->placeholder('None (internal)')->searchable()
                     ->options(fn () => Customer::query()->orderBy('name')->pluck('name', 'id')->all()),

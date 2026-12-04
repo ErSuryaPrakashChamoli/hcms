@@ -102,7 +102,7 @@
     @endif
     @php($insight = $this->shows('insight') ? $this->getInsight() : [])
     @if ($this->shows('history'))
-    <x-filament::section heading="History and scheduled changes" description="Approved compensation only. Payroll calculates your pay from it; see your payslips for amounts paid.">
+    <x-filament::section heading="History and scheduled changes">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-gray-500"><th class="py-1">From</th><th>To</th><th>Annual CTC</th><th>Type</th></tr></thead>
             <tbody>

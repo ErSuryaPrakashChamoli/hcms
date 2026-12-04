@@ -41,7 +41,7 @@ final class UpcomingJoinerActions
         return Action::make('changeJoiningDate')->label('Change joining date')->icon(Heroicon::OutlinedCalendarDays)
             ->visible(fn (?Employee $record) => self::isJoiner($record) && (auth()->user()?->can('transition', $record) ?? false))
             ->modalHeading(fn (Employee $record) => 'Change the joining date of '.$record->person?->display_name)
-            ->modalDescription(fn (Employee $record) => 'Expected now on '.(UpcomingJoiners::expectedDate($record)?->format('d M Y') ?? 'no date').'. The not-yet-started onboarding items, the probation end and the planned position and manager (when unchanged since the hire) move with it.')
+            ->modalDescription(fn (Employee $record) => 'Now expected on '.(UpcomingJoiners::expectedDate($record)?->format('d M Y') ?? 'no date').'. Probation and onboarding dates move with it.')
             ->modalSubmitActionLabel('Change date')
             ->schema([
                 DatePicker::make('joining_date')->label('New joining date')->native(false)->required()->minDate(now()->startOfDay()),
@@ -61,8 +61,8 @@ final class UpcomingJoinerActions
             ->modalDescription(function (Employee $record) {
                 $reportees = app(UpcomingJoiners::class)->reportees($record);
 
-                return 'Their onboarding is cancelled (open items closed, not deleted), the planned position and manager end, a sign-in is turned off and they no longer count anywhere as an employee. The record is kept for rehire checks.'
-                    .($reportees > 0 ? " {$reportees} person(s) are set to report to them: change their manager." : '');
+                return 'Ends their onboarding, planned position, manager and sign-in.'
+                    .($reportees > 0 ? " Change the manager of {$reportees} person(s) set to report to them." : '');
             })
             ->modalSubmitActionLabel('Mark as not joining')
             ->schema([
@@ -81,7 +81,7 @@ final class UpcomingJoinerActions
             ->visible(fn (?Employee $record) => $record !== null && EmployeeDocumentDownloads::mayDownload(auth()->user()) && (auth()->user()?->can('view', $record) ?? false))
             ->requiresConfirmation()
             ->modalHeading('Download all documents')
-            ->modalDescription('The documents you may open are put in one zip in the background; you are notified with a link that only you can use, for a limited time. Each document is recorded as downloaded.')
+            ->modalDescription('You get a private link for a limited time, and downloads are recorded.')
             ->modalSubmitActionLabel('Prepare the zip')
             ->action(fn (Employee $record) => ServiceDeskActions::run(
                 fn () => app(EmployeeDocumentDownloads::class)->request(auth()->user(), $record),
@@ -101,14 +101,14 @@ final class UpcomingJoinerActions
                 'to' => ['personal'],
             ])
             ->steps([
-                Step::make('What is missing')->description('Prefilled with what is not on file yet')->schema([
+                Step::make('What is missing')->schema([
                     CheckboxList::make('sections')->label('Details to send')->columns(2)
                         ->options(fn () => collect((array) config('humiq.lifecycle.joiners.profile_sections', []))->mapWithKeys(fn ($s) => [$s => ProfileSections::label((string) $s)])->all()),
                     CheckboxList::make('documents')->label('Documents to send')->columns(2)->searchable()
                         ->options(fn () => DocumentType::query()->where('status', 'active')->orderBy('name')->limit(200)->pluck('name', 'id')->all()),
                 ]),
-                Step::make('Message')->description('Sent as plain text, with no link: joiners have no access before day one')->schema([
-                    Text::make('The subject and wording come from the notification template "'.ProfileCompletionMails::TEMPLATE_KEY.'" when your organisation has one, otherwise from the standard text.'),
+                Step::make('Message')->schema([
+                    Text::make('Uses the "'.ProfileCompletionMails::TEMPLATE_KEY.'" template when you have one.'),
                     CheckboxList::make('to')->label('Send to')->required()->options(ProfileCompletionMails::RECIPIENTS),
                     Select::make('cc')->label('Copy to colleagues')->multiple()->searchable()
                         ->getSearchResultsUsing(fn (string $search) => Employee::query()->employed()->whereNotNull('work_email')

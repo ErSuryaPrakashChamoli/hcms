@@ -9,7 +9,7 @@
             </div>
         </x-filament::section>
     @endif
-    <x-filament::section description="Status only. Sensitive and confidential requests, request details and HR conversations are never shown here.">
+    <x-filament::section description="Sensitive and confidential requests are never shown here.">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead><tr class="text-left text-gray-500"><th class="py-1">Number</th><th>Team member</th><th>Service</th><th>Status</th><th>Raised</th><th>Resolved</th></tr></thead>

@@ -38,7 +38,7 @@
 
     @switch($tab)
         @case('reimbursement')
-            <x-filament::section heading="Reimbursements paid through payroll" description="Amounts paid in each month's salary. Claimed amounts and bills stay on your reimbursement claims.">
+            <x-filament::section heading="Reimbursements paid through payroll">
                 @if ($ytd['reimbursement'] === [])
                     <p class="text-sm font-medium text-gray-500" data-empty="reimbursement">REIMBURSEMENT NOT PROCESSED</p>
                 @else

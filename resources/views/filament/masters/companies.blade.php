@@ -5,7 +5,7 @@
         <p class="text-sm text-gray-600 dark:text-gray-400">Owned by {{ $owner }}: it always applies there.</p>
     @endif
     @if ($reach === null)
-        <x-pos.state variant="caught-up" title="Every company of the organisation uses it." why="It has never been limited to some companies. Use “Applies to” on the General tab to limit or share it." />
+        <x-pos.state variant="caught-up" title="Every company of the organisation uses it." />
     @elseif ($rows === [])
         <p class="text-sm text-gray-600 dark:text-gray-400">{{ implode(', ', $reach) }}</p>
     @else
@@ -20,5 +20,5 @@
             </table>
         </div>
     @endif
-    <p class="text-xs text-gray-500">{{ $manageable ? 'Change it with “Applies to…” on the General tab; removing a company that still uses it is refused with the reason.' : 'Changing where it applies needs the configuration sharing permission.' }}</p>
+    <p class="text-xs text-gray-500">{{ $manageable ? 'Change it with “Applies to…” on the General tab.' : 'Changing this needs the configuration sharing permission.' }}</p>
 </div>

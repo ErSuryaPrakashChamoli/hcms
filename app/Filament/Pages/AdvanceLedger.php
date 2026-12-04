@@ -87,11 +87,6 @@ class AdvanceLedger extends Page
         return 'Advance ledger'.($employee !== null ? ' · '.$employee->employee_code.' · '.($employee->person?->display_name ?? '') : '');
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Every movement of the employee\'s expense advances in date order, with the outstanding balance before and after it.';
-    }
-
     /** @return list<array<string, mixed>> */
     public function ledgerRows(): array
     {
@@ -160,7 +155,6 @@ class AdvanceLedger extends Page
     {
         return Action::make('reschedule')->label('Change')->icon('heroicon-m-arrow-path')->color('gray')->size('sm')
             ->modalHeading('Change the scheduled recovery')
-            ->modalDescription('Not possible once a payroll run is recovering the advance: that payroll recovers it.')
             ->visible(fn (array $arguments) => $this->mayRecover() && $this->openSchedule($arguments) !== null)
             ->fillForm(fn (array $arguments) => ($s = $this->openSchedule($arguments)) !== null ? ['month' => $s->month(), 'amount' => (float) $s->amount] : [])
             ->schema(fn (array $arguments) => ($s = $this->openSchedule($arguments)) !== null ? AdvanceRecoveryActions::rescheduleSchema($s) : [])
@@ -176,7 +170,7 @@ class AdvanceLedger extends Page
     {
         return Action::make('cancelSchedule')->label('Cancel')->icon('heroicon-m-x-circle')->color('danger')->size('sm')
             ->modalHeading('Cancel the scheduled recovery')
-            ->modalDescription('The advance goes back to its policy\'s automatic recovery, if it has one. Not possible once a payroll run is recovering it.')
+            ->modalDescription('Its policy\'s automatic recovery applies again, if any.')
             ->visible(fn (array $arguments) => $this->mayRecover() && $this->openSchedule($arguments) !== null)
             ->schema([Textarea::make('reason')->label('Why (optional)')->rows(2)->maxLength(500)])
             ->action(function (array $arguments, array $data) {

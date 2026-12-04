@@ -3,7 +3,7 @@
     @php($cycle = $this->getCycle())
     @php($grid = $this->getGrid())
     @if (! $cycle || ! $grid)
-        <x-filament::section>No performance cycle yet. Launch one, then come back to place its employees.</x-filament::section>
+        <x-filament::section>No performance cycle yet.</x-filament::section>
     @else
         @php($axes = $grid['axes'])
         @php($boxes = config('humiq.performance.nine_box.boxes'))
@@ -13,7 +13,7 @@
         @php($range = fn (array $axis, string $band) => \App\Domain\Performance\Services\NineBox::format($axis['bands'][$band]['from']) . ($band === 'high' ? '+' : '–' . \App\Domain\Performance\Services\NineBox::format($axis['bands'][$band]['to'])))
         <x-filament::section :heading="$cycle->name" :description="$grid['placed'] . ' placed' . ($grid['mode'] === 'counts' ? ' (counts only)' : '') . ' · ' . $axes['performance']['label'] . ' × ' . $axes['potential']['label'] . ($filters ? ' · ' . implode(' · ', $filters) : '')">
             @if ($grid['suppressed'])
-                <p class="text-sm text-gray-500">Fewer than {{ $grid['min_group'] }} people are placed: the grid is suppressed so no individual's rating can be inferred.</p>
+                <p class="text-sm text-gray-500">Suppressed: fewer than {{ $grid['min_group'] }} people are placed.</p>
             @else
                 <div class="overflow-x-auto">
                     <div class="grid gap-2" style="grid-template-columns: 7rem repeat(3, minmax(12rem, 1fr));" role="table" aria-label="9-box: potential against performance">
@@ -60,7 +60,7 @@
                     </div>
                 </div>
                 <p class="mt-3 text-xs text-gray-500">
-                    * provisional: the rating is not final yet (calibrated, else computed). Bands: performance {{ $axes['performance']['source'] === 'thirds' ? 'thirds of the scale' : ($axes['performance']['source'] === 'cycle' ? 'this cycle' : 'the default') }},
+                    * provisional rating · Bands: performance {{ $axes['performance']['source'] === 'thirds' ? 'thirds of the scale' : ($axes['performance']['source'] === 'cycle' ? 'this cycle' : 'the default') }},
                     potential {{ $axes['potential']['source'] === 'thirds' ? 'thirds of the scale' : ($axes['potential']['source'] === 'cycle' ? 'this cycle' : 'the default') }}.
                 </p>
             @endif

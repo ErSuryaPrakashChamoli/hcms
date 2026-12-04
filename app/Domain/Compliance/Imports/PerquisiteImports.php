@@ -96,7 +96,7 @@ final class PerquisiteImports extends RowImports
             ],
             'codes' => (array) config('humiq.compliance.perquisite_types'),
             'codes_title' => 'Perquisite types',
-            'notes' => ['Each row adds a perquisite; cancel a wrong one on Payroll → Perquisites and other income.', 'TDS counts the taxable value from the next calculation.'],
+            'notes' => ['TDS counts each taxable value from the next calculation.'],
         ];
     }
 

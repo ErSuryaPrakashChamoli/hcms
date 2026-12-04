@@ -72,7 +72,6 @@ class LearningPathResource extends Resource
                 EditAction::make()->visible(fn () => auth()->user()->can('learning.manage')),
                 Action::make('publish')->label('Publish version')->icon(Heroicon::OutlinedRocketLaunch)->color('success')
                     ->visible(fn () => auth()->user()->can('learning.manage'))
-                    ->modalDescription('Snapshots the items (pinned to their current course versions), prerequisites and milestones. Learners keep the version they enrolled on.')
                     ->requiresConfirmation()
                     ->action(fn (LearningPath $record) => LearningActions::run(fn () => app(LearningPaths::class)->publish($record, auth()->user()), fn ($v) => "Version {$v->version} published")),
             ]);

@@ -215,9 +215,8 @@ final class ReimbursementClaimImports extends RowImports
             'codes' => SalaryComponent::query()->where('type', 'reimbursement')->where('pay_on_claim', true)->where('status', 'active')->orderBy('name')->pluck('name', 'code')->all(),
             'codes_title' => 'Reimbursements paid on claim',
             'notes' => [
-                'Each row raises one claim for the employee; the same claim still open is skipped. Someone other than you approves it; the next payroll pays it, non-taxable.',
-                'The claim screen\'s rules apply, including the balance (earlier rows of the file count), one open claim per reimbursement and the claim window.',
-                'An upload carries no bill images: payroll keeps the bills, so where bills must be attached (Setup → Payroll or the pay component) the row must give the bill amount, and the claim is recorded as "bills held by payroll".',
+                'Someone else approves each claim, then the next payroll pays it.',
+                'Give the bill amount where bills must be attached.',
                 ReferenceGuide::NOTE,
             ],
         ];

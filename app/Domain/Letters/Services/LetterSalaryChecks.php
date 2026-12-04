@@ -59,25 +59,25 @@ final class LetterSalaryChecks
     {
         $breakup = $this->breakup($employee, $on);
         if ($breakup === null) {
-            return [['check' => 'salary', 'state' => 'not_run', 'text' => 'No approved salary breakup on '.$on->format('d M Y').': the compliance checks did not run.']];
+            return [['check' => 'salary', 'state' => 'not_run', 'text' => 'No approved salary breakup on '.$on->format('d M Y').', so nothing was checked.']];
         }
         ['wages' => $wages, 'gross' => $gross] = $breakup;
         $out = [];
 
         $share = $this->thresholds->value('WAGES', 'min_wage_share', $on);
         if ($share === null) {
-            $out[] = ['check' => 'wage_share', 'state' => 'no_rule', 'text' => 'No verified wage rule: the Code on Wages check (exclusions against wages) does not run.'];
+            $out[] = ['check' => 'wage_share', 'state' => 'no_rule', 'text' => 'No verified wage rule, so the Code on Wages is not checked.'];
         } elseif ($gross > 0) {
             $percent = round($wages / $gross * 100, 1);
             $out[] = $percent < $share['value']
-                ? ['check' => 'wage_share', 'state' => 'attention', 'text' => "Exclusions are greater than wages: basic and DA are {$percent}% of gross pay, below the {$share['value']}% of the verified wage rule ({$share['rule']}). Payroll may want to review the salary structure breakup."]
+                ? ['check' => 'wage_share', 'state' => 'attention', 'text' => "Exclusions are greater than wages: basic and DA are {$percent}% of gross pay, below {$share['value']}% ({$share['rule']})."]
                 : ['check' => 'wage_share', 'state' => 'ok', 'text' => "Wages are {$percent}% of gross pay, within the verified wage rule ({$share['rule']})."];
         }
 
         $state = $this->state($employee, $on);
         $minimum = $state !== null ? $this->thresholds->value('MIN_WAGE', 'monthly_minimum', $on, $state) : null;
         if ($minimum === null) {
-            $out[] = ['check' => 'minimum_wage', 'state' => 'no_rule', 'text' => 'No verified minimum wage rule'.($state ? ' for '.$state : ' (no state for the employee\'s establishment)').': the minimum wage check does not run.'];
+            $out[] = ['check' => 'minimum_wage', 'state' => 'no_rule', 'text' => 'No verified minimum wage rule'.($state ? ' for '.$state : ' as the establishment has no state').', so not checked.'];
         } else {
             $out[] = $wages < $minimum['value']
                 ? ['check' => 'minimum_wage', 'state' => 'attention', 'text' => "This employee's wages are currently below the defined minimum wage of {$state} ({$minimum['rule']})."]

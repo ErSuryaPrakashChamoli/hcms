@@ -234,14 +234,13 @@ final class WorkbookWriter
     public static function rules(): array
     {
         return [
-            'Fill in only the worksheets you need. An empty worksheet is left out; you may also delete it. Do not rename the tabs or the header row.',
-            'Columns with a dark header must be filled in; the light ones are optional. Hover over a header for what to enter. The Columns tab lists every column.',
-            'Type names as they appear on screen to point at other records (Markedge Technologies, Finance, Earned leave). A code works too, and "Name (CODE)" settles two records of one name. Employees are named by their employee code; managers and other people by employee code, work e-mail or full name. Type codes as text so Excel keeps leading zeros.',
-            'A Code column of a master worksheet may be left blank: the row then changes the record of that name, or adds one with a code made from the name.',
-            'Dates as YYYY-MM-DD (2026-04-01) or DD-MM-YYYY. Excel dates are read as dates.',
-            'A record added in one worksheet can be named in the worksheets after it: HumIQ works out the order itself (Read me, "Runs after").',
-            'Nothing changes when you upload. Every row is checked first; you see what will be added, updated or skipped and download the rows with errors. Only then do you approve and run it.',
-            'Rows that point at something an earlier worksheet adds are checked in full just before their worksheet runs. A row that fails is listed in the error workbook; the other rows still go in.',
+            'Fill in only the worksheets you need. Do not rename the tabs or the header row.',
+            'Columns with a dark header must be filled in. Hover over a header for what to enter.',
+            'Type names as on screen, or codes as text. Use "Name (CODE)" when two records share a name.',
+            'Employees by employee code. Managers by employee code, work e-mail or full name.',
+            'The Code column may be blank: the name then finds or adds the record.',
+            'Dates as YYYY-MM-DD or DD-MM-YYYY.',
+            'Every row is checked first. Nothing changes until you approve.',
         ];
     }
 

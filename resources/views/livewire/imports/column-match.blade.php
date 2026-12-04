@@ -5,11 +5,11 @@
                 <h3 class="pos-di-card-title" id="cols-title-{{ $importId }}">Columns in your file</h3>
                 <p class="pos-di-card-sub">
                     @if ($unknown > 0)
-                        {{ $unknown === 1 ? '1 column is' : $unknown.' columns are' }} not recognised: choose the field each one holds, or leave it out.
+                        {{ $unknown === 1 ? '1 column is' : $unknown.' columns are' }} not recognised: choose a field or leave it out.
                     @elseif ($missing !== [])
-                        A required field has no column yet: choose the column that holds it.
+                        A required field has no column yet.
                     @else
-                        Every column is matched to a field. Open to check or change how each column is read.
+                        Every column is matched to a field.
                     @endif
                 </p>
             </div>
@@ -69,7 +69,7 @@
 
         @if ($editable)
             <div class="pos-di-actions">
-                <span class="pos-di-card-sub">Fields marked * are required. A column left out is not read.</span>
+                <span class="pos-di-card-sub">Fields marked * are required.</span>
                 <div class="pos-di-actions-end"><x-filament::button wire:click="save" icon="heroicon-m-check">Save and check again</x-filament::button></div>
             </div>
         @endif

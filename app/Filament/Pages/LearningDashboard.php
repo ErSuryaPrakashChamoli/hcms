@@ -25,11 +25,6 @@ class LearningDashboard extends Page
 
     protected string $view = 'filament.pages.learning-dashboard';
 
-    public function getSubheading(): ?string
-    {
-        return 'Enrolments, completions, mandatory training and certificates across the organisation.';
-    }
-
     public static function canAccess(): bool
     {
         $user = auth()->user();

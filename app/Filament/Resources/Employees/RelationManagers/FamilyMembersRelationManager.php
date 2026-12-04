@@ -48,8 +48,8 @@ class FamilyMembersRelationManager extends PersonSatelliteRelationManager
                 Toggle::make('is_dependent')->label('Dependent'),
                 Toggle::make('is_nominee')->label('Nominee')->live(),
                 TextInput::make('nominee_share')->numeric()->minValue(0)->maxValue(100)->suffix('%')->visible(fn (Get $get) => (bool) $get('is_nominee')),
-                Toggle::make('in_school')->label('In school')->helperText('For children: studying at a school or college.'),
-                Toggle::make('in_hostel')->label('In a hostel')->helperText('For children: living in a hostel while studying.'),
+                Toggle::make('in_school')->label('In school'),
+                Toggle::make('in_hostel')->label('In a hostel'),
             ]),
         ]);
     }

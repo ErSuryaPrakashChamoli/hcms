@@ -57,11 +57,6 @@ class IncrementCalculator extends Page implements HasTable
         abort_unless(static::canAccess(), 403);
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Plan increments for many people at once: choose who is in the plan, the basis (percent of CTC or of fixed pay, or an amount), tenure proration and a CTC band × rating grid; see the summary and the employees skipped; share the plan with managers for their team. Lines are still reviewed, approved and executed by other people.';
-    }
-
     protected function getHeaderActions(): array
     {
         return [IncrementCalculatorWizard::createAction()];

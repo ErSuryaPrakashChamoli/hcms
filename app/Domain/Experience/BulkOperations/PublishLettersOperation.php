@@ -33,7 +33,7 @@ final class PublishLettersOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Issues each approved letter to the employee. With "change the template", each letter is generated again from the chosen template (the old one is kept, revoked) and issued when it needs no approval. Letters waiting for approval are not issued.';
+        return 'Each approved letter goes to the employee.';
     }
 
     public function model(): string

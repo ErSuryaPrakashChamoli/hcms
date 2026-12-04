@@ -61,7 +61,7 @@ class SocialWall extends Page
     {
         $festive = app(Wall::class)->festiveHoliday(auth()->user());
 
-        return $festive !== null ? 'Happy '.$festive.'!' : 'Recognition, celebrations, announcements and news from around the organisation.';
+        return $festive !== null ? 'Happy '.$festive.'!' : null;
     }
 
     /** @return Collection<int, WallPost> */
@@ -148,7 +148,7 @@ class SocialWall extends Page
     public function reportAction(): Action
     {
         return Action::make('report')->label('Report')->modalHeading('Report to the wall moderators')
-            ->modalDescription('The moderators are told and review it. Your report is not shown on the wall.')
+            ->modalDescription('Your report is not shown on the wall.')
             ->schema([Textarea::make('reason')->label('What is wrong?')->rows(3)->maxLength(300)])
             ->action(fn (array $data, array $arguments) => $this->attempt(function () use ($data, $arguments) {
                 $item = isset($arguments['comment']) ? WallComment::query()->findOrFail((int) $arguments['comment']) : $this->post((int) ($arguments['post'] ?? 0));
@@ -160,7 +160,6 @@ class SocialWall extends Page
     public function hideAction(): Action
     {
         return Action::make('hide')->label('Hide')->color('danger')->modalHeading('Hide from the wall')
-            ->modalDescription('It stays on record, marked hidden with your reason; you can restore it.')
             ->schema([Textarea::make('reason')->label('Reason')->required()->maxLength(255)])
             ->action(fn (array $data, array $arguments) => $this->attempt(function () use ($data, $arguments) {
                 app(Wall::class)->hide($this->item($arguments), auth()->user(), (string) $data['reason']);

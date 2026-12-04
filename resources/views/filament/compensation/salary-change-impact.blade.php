@@ -69,8 +69,8 @@
 
     @if ($solved && $hasAfter)
         <p class="pos-sal-impact-note" data-impact-solved>
-            Target {{ $word }} {{ $amount($solved['target']) }}{{ ['ctc' => ' a year', 'gross' => ' a month'][$solved['basis']] ?? '' }}: the structure's formulas give
-            {{ $amount($solved['achieved']) }} with an annual CTC of {{ $amount($rows[0]['after']) }}.
+            Target {{ $word }} {{ $amount($solved['target']) }}{{ ['ctc' => ' a year', 'gross' => ' a month'][$solved['basis']] ?? '' }}: the formulas give
+            {{ $amount($solved['achieved']) }}, annual CTC {{ $amount($rows[0]['after']) }}.
         </p>
     @endif
 
@@ -80,12 +80,12 @@
                 Back-dated: arrears for {{ $arrears['count'] === 1 ? $arrears['first'] : $arrears['first'].' to '.$arrears['last'] }} are paid in {{ $arrears['payout'] }} payroll@if (abs($arrears['monthly']) >= 0.5), about {{ SalaryFormat::signed($arrears['estimate'], $arrears['currency']) }} in gross pay@endif.
             </p>
         @else
-            <p class="pos-sal-impact-note" data-tone="warning" data-impact-arrears>Payroll is finalised through {{ $arrears['through_label'] }}: this date will be refused when the change is executed.</p>
+            <p class="pos-sal-impact-note" data-tone="warning" data-impact-arrears>Payroll is finalised through {{ $arrears['through_label'] }}, so this date will be refused.</p>
         @endif
     @endif
 
     @if ($hasAfter)
         <p class="pos-sal-impact-note" data-impact-take-home>Take-home: {{ lcfirst(\App\Domain\Payroll\Support\RegularTakeHome::MEANING) }}</p>
-        <p class="pos-sal-impact-note">@unless ($complete)* Before statutory deductions with no verified rule. @endunless Every component, before → after, is on the next step.</p>
+        @unless ($complete)<p class="pos-sal-impact-note">* Before statutory deductions with no verified rule.</p>@endunless
     @endif
 </section>

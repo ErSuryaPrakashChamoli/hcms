@@ -52,7 +52,7 @@ class TalentDevelopmentActionResource extends Resource
                 TextColumn::make('planItem.status')->label('Progress')->badge()->color(fn (?string $state) => $state === 'completed' ? 'success' : 'info'),
             ])
             ->defaultSort('id', 'desc')
-            ->emptyStateHeading('No development actions')->emptyStateDescription('Add development actions from the Successors screen.');
+            ->emptyStateHeading('No development actions');
     }
 
     public static function getPages(): array

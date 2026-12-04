@@ -92,17 +92,16 @@ class Approvals extends Page
     {
         $g = $this->groups;
         if ($this->pendingCount === 0) {
-            return 'You’re all caught up. Nothing is waiting for your decision.';
+            return null;
         }
         $parts = array_filter([
             $g['urgent']->count() > 0 ? $g['urgent']->count().' urgent' : null,
             $g['today']->count() > 0 ? $g['today']->count().' this week' : null,
             $g['upcoming']->count() > 0 ? $g['upcoming']->count().' later' : null,
+            app(ApprovalCenter::class)->capped(auth()->user()) ? 'More are waiting than are listed' : null,
         ]);
 
-        $more = app(ApprovalCenter::class)->capped(auth()->user()) ? ' More are waiting than are listed: the earliest come first, and each decision brings the next ones in.' : '';
-
-        return ucfirst(implode(' · ', $parts)).'. Most urgent first; the context comes with each decision.'.$more;
+        return ucfirst(implode(' · ', $parts)) ?: null;
     }
 
     /** UX.15: HumIQ Intelligence for the queue (contextual, sourced, gated by the AI policy). */

@@ -17,15 +17,14 @@
                 ->problems('blocked', count($blockers) === 1 ? '1 thing to fix first' : count($blockers).' things to fix first', array_map(fn ($c) => $c->message, $blockers), 'Go back to the step named in each line.');
         } elseif ($warnings !== []) {
             $outcome->status('warning', 'Read before creating')
-                ->problems('warning', count($warnings) === 1 ? '1 thing to read' : count($warnings).' things to read', array_map(fn ($c) => $c->message, $warnings), 'Nothing here stops the copy; tick below once you have read it.');
+                ->problems('warning', count($warnings) === 1 ? '1 thing to read' : count($warnings).' things to read', array_map(fn ($c) => $c->message, $warnings));
         } else {
             $outcome->status('clear', 'Ready to create');
         }
     }
     if ($copies !== []) {
         $outcome->people($count === 1 ? 'The copy' : 'The copies', $copies)
-            ->note('Each copy is created inactive.', 'keep', 'Starts:')
-            ->note('Nothing in the original changes, and later changes to either never reach the other.', 'keep', 'Independent:');
+            ->note('Each copy is created inactive.', 'keep', 'Starts:');
     }
 @endphp
 <div class="pos-clone">{{ $outcome }}</div>

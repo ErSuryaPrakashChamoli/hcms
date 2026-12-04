@@ -53,7 +53,7 @@ class SurveyResource extends Resource
             ]),
             Section::make('First version')->columns(2)->visibleOn('create')->schema([
                 Select::make('anonymity_mode')->options(config('humiq.engagement.anonymity_modes'))->default('anonymous')->required()
-                    ->helperText('Anonymous: nobody can ever link answers to a person. This is fixed per version.'),
+                    ->helperText('Fixed per version, and anonymous answers never link to a person.'),
                 DateTimePicker::make('closes_at')->native(false)->required()->default(now()->addWeeks(2)),
             ]),
         ]);

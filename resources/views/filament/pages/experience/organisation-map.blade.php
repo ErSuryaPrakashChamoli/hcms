@@ -32,7 +32,7 @@
     @if ($mode === 'departments')
         @php($depts = $this->departments)
         @if ($depts === [])
-            <x-pos.state class="mt-6" icon="heroicon-o-building-office" title="No departments to show" why="People you can see are not placed in departments yet." />
+            <x-pos.state class="mt-6" icon="heroicon-o-building-office" title="No departments to show" />
         @else
             @php($max = max(array_column($depts, 'headcount')) ?: 1)
             <ul class="pos-dept-grid mt-4">
@@ -66,11 +66,11 @@
     @else
         @php($roots = $this->roots())
         @if ($roots === [])
-            <x-pos.state class="mt-6" icon="heroicon-o-rectangle-group" title="No reporting lines to show" why="People you can see have no current reporting relationships yet." />
+            <x-pos.state class="mt-6" icon="heroicon-o-rectangle-group" title="No reporting lines to show" />
         @else
             <div x-data="{ related: [] }" class="contents">
             @if ($relationsOn && $this->relations !== [])
-                <p class="pos-meta mt-3 flex flex-wrap items-center gap-2"><span class="pos-org-legend-solid" aria-hidden="true"></span> Line manager <span class="pos-org-legend-dash" aria-hidden="true"></span> Dotted line, functional, matrix and support relationships. Hover or focus a person to highlight who they work with.</p>
+                <p class="pos-meta mt-3 flex flex-wrap items-center gap-2"><span class="pos-org-legend-solid" aria-hidden="true"></span> Line manager <span class="pos-org-legend-dash" aria-hidden="true"></span> Dotted line, functional, matrix and support</p>
             @endif
             <div class="pos-org-canvas mt-4" x-data="posPanZoom()" x-init="$nextTick(() => { $el.scrollLeft = Math.max(0, ($el.scrollWidth - $el.clientWidth) / 2) })" tabindex="0" role="application" aria-label="Organisation map. Use arrow keys to pan, plus and minus to zoom, zero to reset."
                 x-on:mousedown="start($event)" x-on:mousemove.window="drag($event)" x-on:mouseup.window="end()"
@@ -91,7 +91,7 @@
                         @endforeach
                     </ul>
                     @if (count($roots) > 40)
-                        <p class="pos-caption pos-muted mt-4">{{ count($roots) - 40 }} more people without a visible manager. Use “Find and focus” to open them.</p>
+                        <p class="pos-caption pos-muted mt-4">{{ count($roots) - 40 }} more people without a visible manager, find them by name.</p>
                     @endif
                 </div>
             </div>

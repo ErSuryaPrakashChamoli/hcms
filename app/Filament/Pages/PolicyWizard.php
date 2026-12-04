@@ -113,14 +113,14 @@ class PolicyWizard extends Page implements HasSchemas
     {
         $policy = $this->policy();
         if ($policy === null) {
-            return 'Answer each step; you can save it as a draft and publish it when it is ready.';
+            return null;
         }
         $versions = app(PolicySetup::class)->versions($policy);
 
         return $policy->typeLabel().' · '.($versions['current'] ? "in force: {$versions['current']}" : 'not published yet')
             .($versions['draft'] ? " · editing draft v{$versions['draft']}" : ' · saving starts a new draft')
             // Configuration cloning: a copy applies to nobody until its first publish, which turns its rules on.
-            .(app(Policies::class)->awaitsCloneActivation($policy) ? ' · a copy: its applicability rules come into force when you publish it' : '');
+            .(app(Policies::class)->awaitsCloneActivation($policy) ? ' · a copy, its rules start when you publish' : '');
     }
 
     /** @return list<array{key: string, label: string, help: ?string}> the steps, for the step list */
@@ -290,12 +290,12 @@ class PolicyWizard extends Page implements HasSchemas
         $known = array_key_exists($type, (array) config('humiq.policies.types'));
 
         return [
-            ['key' => 'policy', 'label' => 'Policy', 'help' => 'Name the policy and say what it is for.', 'components' => $this->policyStep()],
+            ['key' => 'policy', 'label' => 'Policy', 'help' => '', 'components' => $this->policyStep()],
             ...($known ? PolicySettingsSchema::steps($type) : []),
-            ['key' => 'applicability', 'label' => 'Applicability', 'help' => 'Who the policy applies to.', 'components' => $this->applicabilityStep()],
-            ['key' => 'advance', 'label' => 'Advance applicability', 'help' => 'Named employees, and the dates it applies from and to.', 'components' => $this->advanceStep()],
-            ['key' => 'review', 'label' => 'Review', 'help' => 'Check the answers, then save a draft or publish.', 'components' => [
-                AuditReasonField::make()->required()->helperText('Recorded in the audit trail with the policy\'s before and after values.'),
+            ['key' => 'applicability', 'label' => 'Applicability', 'help' => '', 'components' => $this->applicabilityStep()],
+            ['key' => 'advance', 'label' => 'Advance applicability', 'help' => '', 'components' => $this->advanceStep()],
+            ['key' => 'review', 'label' => 'Review', 'help' => '', 'components' => [
+                AuditReasonField::make()->required(),
             ]],
         ];
     }
@@ -311,9 +311,9 @@ class PolicyWizard extends Page implements HasSchemas
                 ->disabled(! $new)->dehydrated()->columnSpanFull(),
             TextInput::make('name')->label('Policy name')->required()->maxLength(255)->live(onBlur: true)
                 ->afterStateUpdated(fn (?string $state, Set $set, Get $get) => $new && blank($get('code')) ? $set('code', Str::upper(Str::slug(Str::limit((string) $state, 30, ''), '_'))) : null),
-            TextInput::make('code')->required()->maxLength(64)->alphaDash()->helperText('A short unique reference, e.g. ATT_GENERAL.')
+            TextInput::make('code')->required()->maxLength(64)->alphaDash()
                 ->uniqueCode(Policy::class, ignore: fn () => $this->policyId),
-            Select::make('status')->options(ActiveStatus::class)->required()->native(false)->helperText('An inactive policy applies to nobody.'),
+            Select::make('status')->options(ActiveStatus::class)->required()->native(false),
             Textarea::make('description')->rows(2)->maxLength(1000)->columnSpanFull(),
         ];
     }
@@ -336,7 +336,7 @@ class PolicyWizard extends Page implements HasSchemas
                         $fail('Choose at least one group below, or apply the policy to everyone.');
                     }
                 })
-                ->helperText('With groups, an employee must match every kind chosen (any of the values within a kind). Named employees, a group and everyone: the most specific policy wins.'),
+                ->helperText('With groups, an employee must match every kind chosen.'),
             ...$selects,
         ];
     }
@@ -348,14 +348,13 @@ class PolicyWizard extends Page implements HasSchemas
             Select::make('employees')->label('Also apply to these employees')->multiple()->searchable()->columnSpanFull()
                 ->getSearchResultsUsing(fn (string $search) => RuleConditionsSchema::employees(null, $search))
                 ->getOptionLabelsUsing(fn (array $values) => RuleConditionsSchema::employees($values))
-                ->helperText('Named employees get this policy whatever their group, ahead of group and everyone policies.'),
-            DatePicker::make('rules_until')->label('Applies until')->native(false)->afterOrEqual('effective_from')
-                ->helperText('Leave empty to keep applying it. After this date the policy no longer applies to anyone.'),
+                ->helperText('They get it ahead of group and everyone policies'),
+            DatePicker::make('rules_until')->label('Applies until')->native(false)->afterOrEqual('effective_from'),
         ];
 
         return [
             DatePicker::make('effective_from')->label('Publish from')->native(false)->required()
-                ->helperText('When published, this version takes effect on this date and the version before ends the day before.'),
+                ->helperText('The version before ends the day before'),
             ...$rules,
         ];
     }

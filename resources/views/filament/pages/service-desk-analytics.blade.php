@@ -30,6 +30,6 @@
                 </x-filament::section>
             @endforeach
         </div>
-        <p class="text-xs text-gray-500">Groups with fewer than {{ $s['min_group'] }} people are suppressed; when only one group would be hidden, the next smallest is hidden too.</p>
+        <p class="text-xs text-gray-500">Groups with fewer than {{ $s['min_group'] }} people are suppressed.</p>
     @endif
 </x-filament-panels::page>

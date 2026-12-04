@@ -170,7 +170,7 @@ class ArticleResource extends Resource
                 EditAction::make()->visible(fn (Article $record) => $writer && $record->status === 'draft'),
                 Action::make('submitReview')->label('Submit for review')->icon('heroicon-m-paper-airplane')
                     ->visible(fn (Article $record) => $writer && $record->status === 'draft')
-                    ->requiresConfirmation()->modalDescription('A reviewer (not you) approves or returns it before it can be published.')
+                    ->requiresConfirmation()->modalDescription('Someone else approves it before it can be published.')
                     ->action(fn (Article $record) => ServiceDeskActions::run(fn () => app(KnowledgeBase::class)->submitForReview($record, auth()->user()), 'Sent for review')),
                 Action::make('review')->label('Review')->icon('heroicon-m-check-badge')->color('success')
                     ->visible(fn (Article $record) => $record->status === 'in_review' && auth()->user()->can('kb.review') && (int) $record->author_id !== (int) auth()->id())
@@ -178,11 +178,11 @@ class ArticleResource extends Resource
                     ->action(fn (Article $record, array $data) => ServiceDeskActions::run(fn () => app(KnowledgeBase::class)->review($record, auth()->user(), (bool) $data['approve'], $data['note'] ?? null), fn ($a) => $a->status === 'approved' ? 'Approved' : 'Returned to the author')),
                 Action::make('publish')->label('Publish')->icon('heroicon-m-megaphone')->color('success')
                     ->visible(fn (Article $record) => $writer && $record->status === 'approved')
-                    ->requiresConfirmation()->modalDescription('Publishing creates a new immutable version; employees who must acknowledge will be asked again.')
+                    ->requiresConfirmation()->modalDescription('Employees who must acknowledge it are asked again.')
                     ->action(fn (Article $record) => ServiceDeskActions::run(fn () => app(KnowledgeBase::class)->publish($record, auth()->user()), fn ($a) => "Published v{$a->published_version}")),
                 Action::make('revise')->label('Start a revision')->icon('heroicon-m-pencil')
                     ->visible(fn (Article $record) => $writer && $record->status === 'published')
-                    ->requiresConfirmation()->modalDescription('Opens a new draft; readers keep seeing the published version until the revision is approved and published.')
+                    ->requiresConfirmation()
                     ->action(fn (Article $record) => ServiceDeskActions::run(fn () => app(KnowledgeBase::class)->startRevision($record, auth()->user()), 'Revision started')),
                 // HROne setup parity HP-9a (EN-10): who in the audience read and acknowledged the current version.
                 Action::make('acknowledgements')->label('Who acknowledged')->icon('heroicon-m-user-group')->color('gray')

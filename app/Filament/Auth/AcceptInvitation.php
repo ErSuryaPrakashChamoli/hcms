@@ -63,7 +63,7 @@ class AcceptInvitation extends SimplePage
     public function getSubheading(): string|Htmlable|null
     {
         return match (true) {
-            $this->signedIn => 'You are signed in to HumIQ. Sign out, then open the invitation link again.',
+            $this->signedIn => 'Sign out, then open the invitation link again.',
             ! $this->valid => UserInvitations::INVALID,
             default => "Choose a password for {$this->email}.",
         };

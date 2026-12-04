@@ -29,13 +29,9 @@
                     @unless ($inline)
                         <h2 id="pos-actions-title" class="pos-actions-title">Actions</h2>
                     @endunless
-                    <p class="pos-actions-lede" x-show="q.trim() === ''">
-                        @if ($total > 0)
-                            {{ $total }} {{ Str::plural('action', $total) }} across {{ count($sections) }} {{ Str::plural('module', count($sections)) }}. Pin the ones you use most.
-                        @else
-                            Start any HR task for your people in one step.
-                        @endif
-                    </p>
+                    @if ($total > 0)
+                        <p class="pos-actions-lede" x-show="q.trim() === ''">{{ $total }} {{ Str::plural('action', $total) }} across {{ count($sections) }} {{ Str::plural('module', count($sections)) }}</p>
+                    @endif
                     <p class="pos-actions-lede" x-show="q.trim() !== ''" x-cloak aria-live="polite"
                         x-text="shown() === 1 ? '1 action matches' : shown() + ' actions match'"></p>
                 </div>
@@ -93,7 +89,7 @@
                 <div class="pos-actions-empty" role="status">
                     <span class="pos-actions-empty-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-bolt" class="size-6" /></span>
                     <p class="pos-body font-medium">No HR actions for you yet</p>
-                    <p class="pos-body-sm pos-muted">Actions appear here when your role lets you run them. Your own requests are under “New request”.</p>
+                    <p class="pos-body-sm pos-muted">Your role does not include any actions.</p>
                 </div>
             @else
                 @php($pinnedKeys = $this->pinnedKeys)
@@ -125,7 +121,6 @@
                 <div class="pos-actions-none" role="status" x-cloak x-show="q.trim() !== '' && shown() === 0">
                     <span class="pos-actions-empty-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-magnifying-glass" class="size-6" /></span>
                     <p class="pos-body font-medium">No action matches “<span x-text="q"></span>”</p>
-                    <p class="pos-body-sm pos-muted">Try a word such as “leave”, “challan” or “goal”.</p>
                 </div>
             @endif
         </div>

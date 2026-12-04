@@ -110,7 +110,7 @@ class CreateEmployee extends PeopleCreateRecord
 
     public function getSubheading(): ?string
     {
-        return $this->completion !== null ? 'What the hire created, what was left for later, and where to go next.' : parent::getSubheading();
+        return $this->completion !== null ? null : parent::getSubheading();
     }
 
     /** HROne parity WO-3: after a hire the page shows the completion panel instead of the wizard. */
@@ -135,12 +135,10 @@ class CreateEmployee extends PeopleCreateRecord
     {
         return [
             Step::make('Person')
-                ->description('Who is joining')
                 ->columns(3)
                 ->schema([
                     Select::make('existing_person_id')
                         ->label('Existing person (re-use instead of creating a new one)')
-                        ->helperText('Pick a person already on record when this hire is a known individual; leave blank to create a new person. Definite duplicates (same email, phone or work email) are refused.')
                         ->searchable()
                         ->getSearchResultsUsing(fn (string $search) => Person::query()->whereDoesntHave('employee')->where(fn ($q) => $q->where('first_name', 'like', "%{$search}%")->orWhere('last_name', 'like', "%{$search}%")->orWhere('personal_email', 'like', "%{$search}%"))->limit(20)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->display_name.($p->personal_email ? " ({$p->personal_email})" : '')])->all())
                         ->getOptionLabelUsing(fn ($value) => Person::query()->find($value)?->display_name)
@@ -159,9 +157,9 @@ class CreateEmployee extends PeopleCreateRecord
                     $definite = $candidates->where('definite', true);
                     Notification::make()
                         ->title($definite->isNotEmpty() ? 'This person already exists' : 'Possible duplicate person')
-                        ->body($candidates->map(fn ($c) => $c['name'].($c['employee_code'] ? " ({$c['employee_code']})" : '').' — same '.implode(', ', $c['matched_on']))->implode('; ').($definite->isNotEmpty() ? '. Select the existing person above or correct the details.' : '. Review before continuing.')
+                        ->body($candidates->map(fn ($c) => $c['name'].($c['employee_code'] ? " ({$c['employee_code']})" : '').' — same '.implode(', ', $c['matched_on']))->implode('; ').($definite->isNotEmpty() ? '. Select them above or correct the details.' : '.')
                             // HROne parity WO-3 (§23.2.3 #8): an earlier employee comes back on their own record.
-                            .($definite->contains(fn ($c) => filled($c['employee_code'])) ? ' Someone who worked here before comes back through "Rehire / reactivate" on their Employee 360.' : ''))
+                            .($definite->contains(fn ($c) => filled($c['employee_code'])) ? ' Rehire an earlier employee from their Employee 360.' : ''))
                         ->{$definite->isNotEmpty() ? 'danger' : 'warning'}()
                         ->persistent()
                         ->send();
@@ -171,13 +169,11 @@ class CreateEmployee extends PeopleCreateRecord
                 }),
             // HROne parity WO-3 (§23.2.3 #7): PAN and Aadhaar reference at hire, as "Edit statutory details" on the 360.
             Step::make('Identity numbers')
-                ->description('PAN, Aadhaar and other government IDs (optional)')
+                ->description('Optional')
                 ->columns(2)
                 ->visible(fn () => self::allows('employee.sensitive.update'))
                 ->schema([
                     ...HireWizardSections::identityFields(),
-                    TextEntry::make('identity_note')->hiddenLabel()->columnSpanFull()
-                        ->state('Optional: leave blank to add them later on the Employee 360. They are encrypted, masked in the audit trail and compared with earlier employees (never shown to anyone without the right to see them).'),
                     // 2026-11-27: passport, licence, voter ID, national IDs, permits, visas (the 360's Government IDs tab).
                     HireWizardSections::identityDocuments()->columnSpanFull(),
                 ]),
@@ -190,32 +186,29 @@ class CreateEmployee extends PeopleCreateRecord
                         ->state(fn (Get $get) => array_map(fn (array $m) => ReturningEmployees::describe($m), $this->returningMatches($get)))
                         ->listWithLineBreaks()->bulleted(),
                     TextEntry::make('returning_note')->hiddenLabel()
-                        ->state('To bring an earlier employee back on the same record (same code and history), use "Rehire / reactivate" on their Employee 360 instead. Continuing here creates a new employee record.'),
+                        ->state('This creates a new record. To keep the old one, use "Rehire / reactivate".'),
                     Checkbox::make('returning_confirmed')->label('I have checked the earlier record and still want to hire this person')
                         ->visible(fn (Get $get) => app(ReturningEmployees::class)->needsConfirmation($this->returningMatches($get)))
                         ->accepted(fn (Get $get) => app(ReturningEmployees::class)->needsConfirmation($this->returningMatches($get))),
                     Textarea::make('returning_reason')->label('Reason for hiring despite the earlier record')->rows(2)->maxLength(500)
-                        ->helperText('Recorded in the audit trail with your name and time.')
                         ->visible(fn (Get $get) => app(ReturningEmployees::class)->needsConfirmation($this->returningMatches($get)))
                         ->required(fn (Get $get) => app(ReturningEmployees::class)->needsConfirmation($this->returningMatches($get))),
                 ]),
             Step::make('Employment')
-                ->description('Company, joining and employee code')
                 ->columns(3)
                 ->schema([
                     Select::make('company_id')->label('Company')->required()->searchable()->live()
                         ->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all())
                         ->default(fn () => ($only = Company::query()->limit(2)->pluck('id'))->count() === 1 ? $only->first() : null)
-                        ->afterStateUpdated(fn (Get $get, Set $set) => app(EmployeeCodeGenerator::class)->allowsManual(self::companyId($get), self::employmentTypeId($get)) ? null : $set('employee_code_mode', 'auto'))
-                        ->helperText('The employing company; its series makes the employee code.'),
+                        ->afterStateUpdated(fn (Get $get, Set $set) => app(EmployeeCodeGenerator::class)->allowsManual(self::companyId($get), self::employmentTypeId($get)) ? null : $set('employee_code_mode', 'auto')),
                     DatePicker::make('joining_date')->native(false)->required()->default(fn () => $this->upcoming ? null : now())
                         ->minDate(fn () => $this->upcoming ? today()->addDay() : null)
                         ->helperText(fn () => $this->upcoming ? 'A future date: the new hire stays in pre-boarding until then.' : null),
-                    DatePicker::make('probation_end_date')->native(false)->helperText('Blank uses the tenant default probation length.'),
+                    DatePicker::make('probation_end_date')->native(false)->helperText('Blank uses the default probation length.'),
                     // HROne parity WO-3 (§23.2.3 #12): historic loads may start confirmed or active; blank = as before.
                     Select::make('start_state')->label('Starting state')->live()
                         ->options(['confirmed' => 'Already confirmed (historic load)', 'active' => 'Active, without probation (historic load)'])
-                        ->placeholder('As usual: pre-boarding before the joining date, then joined and on probation')
+                        ->placeholder('As usual: pre-boarding, then probation')
                         ->visible(fn () => self::allows('employee.lifecycle'))
                         ->rule(fn (Get $get) => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
                             if (filled($value) && filled($get('joining_date')) && Carbon::parse($get('joining_date'))->startOfDay()->isFuture()) {
@@ -246,16 +239,13 @@ class CreateEmployee extends PeopleCreateRecord
                                 $fail($message);
                             }
                         })
-                        ->helperText(fn (?string $state) => blank($state)
-                            ? 'Checked against every employee of every company before you can continue.'
-                            : (self::codeTakenMessage($state) === null ? '✓ '.trim($state).' is free.' : null)),
+                        ->helperText(fn (?string $state) => filled($state) && self::codeTakenMessage($state) === null ? '✓ '.trim($state).' is free.' : null),
                     TextInput::make('work_email')->email()->maxLength(255),
                     // HROne parity MS-4: the work phone's country code (E.164) and the attendance device user id.
                     ...EmployeeForm::phoneFields('work_phone', 'work_phone_country_code', 'Work phone'),
                     EmployeeForm::deviceUserIdField(),
                 ]),
             Step::make('Position')
-                ->description('Where they sit in the organisation')
                 ->columns(3)
                 ->schema([
                     ...self::positionFields(company: false),
@@ -263,10 +253,9 @@ class CreateEmployee extends PeopleCreateRecord
                     Select::make('position_id')->label('Position (seat)')->searchable()
                         ->options(fn () => Position::query()->where('status', 'open')->orderBy('code')->limit(500)->get(['id', 'code', 'title'])->mapWithKeys(fn ($p) => [$p->id => "{$p->code} · {$p->title}"])->all())
                         ->visible(fn () => self::allows('workforce.view') || self::allows('workforce.manage'))
-                        ->helperText('Optional: an open position. Its organisation fills any field left blank here; capacity is checked when you hire.'),
+                        ->helperText('Its organisation fills any field left blank here.'),
                 ]),
             Step::make('Manager')
-                ->description('Reporting line and reason')
                 ->schema([
                     Select::make('manager_id')
                         ->label('Line manager')
@@ -436,13 +425,13 @@ class CreateEmployee extends PeopleCreateRecord
             return null;
         }
         $series = app(EmployeeCodeGenerator::class)->seriesFor($companyId, $employmentTypeId);
-        $taken = ' Taken when you create the employee; if someone else hires first, the next free code is used.';
+        $taken = '';
         $byType = $employmentTypeId === null && EmployeeCodeSeries::query()->whereNotNull('employment_type_id')
             ->where(fn ($q) => $q->whereNull('company_id')->orWhere('company_id', $companyId))->exists()
-            ? ' Some employment types have their own series: the code follows the employment type chosen under Position.' : '';
+            ? ' It follows the employment type.' : '';
 
         return match (true) {
-            $series === null => 'No code series is set up, so the tenant default pattern is used (People Setup → Employee code series).'.$taken.$byType,
+            $series === null => 'No code series is set up, so the default pattern is used.'.$taken.$byType,
             $series->employment_type_id !== null => 'Series '.$series->pattern().' for '.$series->employmentType?->name.($series->company_id === null ? '' : ' of '.$series->company?->name).'.'.$taken,
             $series->company_id === null => 'Default series '.$series->pattern().'.'.$taken.$byType,
             default => 'Series '.$series->pattern().' of '.$series->company?->name.'.'.$taken.$byType,
@@ -491,7 +480,7 @@ class CreateEmployee extends PeopleCreateRecord
         if (($data['employee_code_mode'] ?? 'auto') !== 'manual') {
             unset($data['employee_code']);
         } elseif (! app(EmployeeCodeGenerator::class)->allowsManual(isset($data['company_id']) ? (int) $data['company_id'] : null, isset($data['employment_type_id']) ? (int) $data['employment_type_id'] : null)) {
-            Notification::make()->danger()->title('Codes cannot be typed by hand for this company')->body('Its employee code series only allows auto-generated codes. Go back to Employment and choose Auto-generate.')->persistent()->send();
+            Notification::make()->danger()->title('Codes cannot be typed by hand for this company')->body('Go back to Employment and choose Auto-generate.')->persistent()->send();
 
             throw new Halt;
         }
@@ -616,7 +605,7 @@ class CreateEmployee extends PeopleCreateRecord
         // Owner, 2026-11-27: one place for each detail. Addresses, family, education, bank and IDs are steps of the Edit page;
         // documents are a list under Documents on the 360.
         if (Gate::allows('update', $employee)) {
-            $links[] = ['label' => 'Complete employee details', 'description' => 'Contact & addresses, family, education, bank, government IDs and the rest, step by step', 'url' => EmployeeResource::getUrl('edit', ['record' => $employee, 'step' => 'contact-addresses'])];
+            $links[] = ['label' => 'Complete employee details', 'description' => 'Addresses, family, bank, IDs and the rest', 'url' => EmployeeResource::getUrl('edit', ['record' => $employee, 'step' => 'contact-addresses'])];
         }
         if (DocumentsRelationManager::canViewForRecord($employee, ViewEmployee::class)) {
             $links[] = ['label' => 'Documents', 'description' => 'Upload joining documents', 'url' => $view().'#list-DocumentsRelationManager'];

@@ -25,9 +25,9 @@
                 </div>
             </x-slot:actions>
             @if ($this->kinds() === [])
-                <x-pos.state title="No events are shown here" why="Your organisation shows no calendar events to this audience (Setup → Access rights → Calendar access)." />
+                <x-pos.state title="No events are shown here" why="Set in Setup → Access rights → Calendar access." />
             @elseif ($this->days === [])
-                <x-pos.state title="Nothing this month" why="Events appear here as they fall in the month: birthdays, anniversaries, joiners, leave and more, as far as you may see them." />
+                <x-pos.state title="Nothing this month" />
             @else
                 <div class="pos-panel pos-stream">
                     @foreach ($this->days as $date => $events)

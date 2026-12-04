@@ -74,11 +74,6 @@ class MyEvents extends Page implements HasTable
         abort_unless(static::canAccess(), 403);
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Events you are invited to. Answer before the event; a mandatory event is acknowledged.';
-    }
-
     public function table(Table $table): Table
     {
         $events = fn () => app(CompanyEvents::class);
@@ -126,14 +121,13 @@ class MyEvents extends Page implements HasTable
                     ->action(fn (CompanyEventInvitation $record) => ServiceDeskActions::run(fn () => $events()->respond($record, 'declined', auth()->user()), 'Declined')),
                 Action::make('nominate')->label('Nominate a colleague')->icon(Heroicon::OutlinedUserPlus)->color('gray')
                     ->visible(fn (CompanyEventInvitation $record) => $open($record) && $record->event->allow_nomination)
-                    ->modalDescription('Your colleague is invited and told; they answer for themselves.')
+                    ->modalDescription('Your colleague is invited and told.')
                     ->schema([Select::make('employee_id')->label('Colleague')->required()->searchable()
                         ->getSearchResultsUsing(fn (string $search) => RecognitionActions::colleagues($search))
                         ->getOptionLabelUsing(fn ($value) => Employee::query()->with('person')->find($value)?->auditLabel())])
                     ->action(fn (CompanyEventInvitation $record, array $data) => ServiceDeskActions::run(fn () => $events()->nominate(CompanyEvent::query()->findOrFail($record->event_id),
                         Employee::query()->findOrFail((int) $data['employee_id']), auth()->user()), 'Colleague nominated')),
             ])
-            ->emptyStateHeading('No event invitations')
-            ->emptyStateDescription('When you are invited to an event, it shows here and in your tasks.');
+            ->emptyStateHeading('No event invitations');
     }
 }

@@ -61,8 +61,7 @@ class GeoPlaceResource extends Resource
                         $set('district_id', null);
                     }),
                 TextInput::make('code')->required()->maxLength(32)->alphaDash()
-                    ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, Get $get) => TenantUnique::rule()($rule)->where('kind', $get('kind') instanceof GeoPlaceKind ? $get('kind')->value : $get('kind')))
-                    ->helperText('Unique among places of the same kind; uploads use it.'),
+                    ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, Get $get) => TenantUnique::rule()($rule)->where('kind', $get('kind') instanceof GeoPlaceKind ? $get('kind')->value : $get('kind'))),
                 TextInput::make('name')->required()->maxLength(120),
                 Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
             ]),
@@ -71,7 +70,6 @@ class GeoPlaceResource extends Resource
                     ->visible($is(GeoPlaceKind::State)),
                 Select::make('region_code')->label('ISO region')->placeholder('—')->searchable()
                     ->options(fn (Get $get) => app(CountryRegions::class)->active($get('country_code')))
-                    ->helperText('The state on the platform\'s ISO 3166-2 list, so holidays and statutory rules can find it.')
                     ->visible($is(GeoPlaceKind::State)),
                 Select::make('state_id')->label('State')->required()->searchable()->live()
                     ->options(fn () => GeoPlace::query()->where('kind', GeoPlaceKind::State->value)->orderBy('name')->pluck('name', 'id')->all())

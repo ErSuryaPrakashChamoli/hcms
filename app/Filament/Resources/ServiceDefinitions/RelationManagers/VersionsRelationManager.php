@@ -74,7 +74,7 @@ class VersionsRelationManager extends RelationManager
             ->headerActions([
                 Action::make('newVersion')->label('New version')->icon('heroicon-m-document-duplicate')
                     ->visible(fn () => auth()->user()->can('servicedesk.manage'))
-                    ->schema([DatePicker::make('effective_from')->native(false)->required()->default(now()->addDay())->helperText('Copies the latest version; edit the draft, then submit it for approval.')])
+                    ->schema([DatePicker::make('effective_from')->native(false)->required()->default(now()->addDay())])
                     ->action(fn (array $data) => ServiceDeskActions::run(fn () => app(ServiceCatalogue::class)->newVersion($this->getOwnerRecord(), auth()->user(), $data['effective_from']), 'Draft version created')),
             ])
             ->recordActions([
@@ -125,7 +125,7 @@ class VersionsRelationManager extends RelationManager
                     ->options(fn () => FormVersion::query()->with('form')->where('status', VersionStatus::Published)->get()->mapWithKeys(fn (FormVersion $v) => [$v->id => $v->auditLabel()])->all()),
                 Select::make('domain_action')->label('Hands off to (domain action)')->placeholder('None — a case HR resolves')->options(fn () => app(DomainActions::class)->options()),
                 Select::make('attachment_rule')->options(config('humiq.servicedesk.attachment_rules'))->required(),
-                Select::make('confidentiality')->options(config('humiq.servicedesk.confidentiality'))->required()->helperText('Restricted: only people assigned or explicitly granted see the case.'),
+                Select::make('confidentiality')->options(config('humiq.servicedesk.confidentiality'))->required()->helperText('Restricted cases show only to people assigned or granted.'),
             ]),
             Section::make('Who may use it')->columns(2)->schema([
                 CheckboxList::make('audiences')->label('Available to')->options(['employee' => 'Employees, for themselves', 'manager' => 'Managers, for their team', 'hr' => 'HR, on someone\'s behalf'])->required(),
@@ -148,7 +148,7 @@ class VersionsRelationManager extends RelationManager
                     TextInput::make('key')->label('Field key')->required(),
                     Select::make('class')->options(config('humiq.servicedesk.field_classes'))->default('standard')->required(),
                     Toggle::make('employee_visible')->label('Employee sees it')->default(true),
-                ])->columns(3)->defaultItems(0)->helperText('Sensitive values are masked unless the reader holds the domain permission; restricted values need explicit case access.'),
+                ])->columns(3)->defaultItems(0)->helperText('Sensitive values are masked, restricted ones need case access.'),
             ]),
             Textarea::make('change_note')->label('What changes and why')->rows(2),
         ];

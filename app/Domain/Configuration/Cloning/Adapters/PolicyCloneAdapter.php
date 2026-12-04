@@ -132,7 +132,7 @@ final class PolicyCloneAdapter implements CloneAdapter
         }])->all();
 
         return ['version_id' => ['label' => 'Copy the settings of', 'options' => $options, 'default' => $this->defaultVersion($source)?->id,
-            'help' => 'The version in force today, unless you pick another. The copy starts as a draft either way.']];
+            'help' => '']];
     }
 
     public function snapshot(Model $source, array $options = []): Snapshot

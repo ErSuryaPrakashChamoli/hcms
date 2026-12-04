@@ -20,25 +20,25 @@
             @if (filled($summary['invitation_refused']))
                 <div class="pos-stream-row">
                     <span class="pos-stream-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-exclamation-triangle" class="size-4" /></span>
-                    <div class="pos-stream-body"><p class="pos-stream-title">Sign-in not created: {{ $summary['invitation_refused'] }}</p><p class="pos-stream-meta">The hire is saved; invite them later from People → Employees ("Invite to sign in").</p></div>
+                    <div class="pos-stream-body"><p class="pos-stream-title">Sign-in not created: {{ $summary['invitation_refused'] }}</p><p class="pos-stream-meta">Invite them later from People → Employees.</p></div>
                 </div>
             @endif
         </div>
     </x-pos.section>
 
-    <x-pos.section title="Next steps" sub="Consider these to complete the hire">
+    <x-pos.section title="Next steps">
         <div class="pos-panel pos-stream">
             @foreach ($links as $link)
                 <a href="{{ $link['url'] }}" wire:navigate class="pos-stream-row">
                     <span class="pos-stream-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-arrow-right-circle" class="size-4" /></span>
-                    <div class="pos-stream-body"><p class="pos-stream-title">{{ $link['label'] }}</p><p class="pos-stream-meta">{{ $link['description'] }}</p></div>
+                    <div class="pos-stream-body"><p class="pos-stream-title">{{ $link['label'] }}</p>@if (filled($link['description'] ?? null))<p class="pos-stream-meta">{{ $link['description'] }}</p>@endif</div>
                 </a>
             @endforeach
         </div>
     </x-pos.section>
 
     @if (! empty($summary['skipped']))
-        <x-pos.section title="Left for later" :sub="'Skipped in the wizard: add them on the Employee 360 when ready'">
+        <x-pos.section title="Left for later">
             <div class="pos-panel pos-stream">
                 @foreach ($summary['skipped'] as $item)
                     <div class="pos-stream-row">

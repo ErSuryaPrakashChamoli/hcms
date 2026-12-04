@@ -86,11 +86,6 @@ class PayrollDesk extends OperationsDeskPage
         abort_unless(static::canAccess(), 403);
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Every payroll register in one place, in the order a pay month moves through them. Open a register on its view, filter by employee, organisation, pay group or dates, save the views you use and report on what you see.';
-    }
-
     protected function getHeaderActions(): array
     {
         return [PayrollRegisters::actionsMenu()];
@@ -108,16 +103,16 @@ class PayrollDesk extends OperationsDeskPage
         return [
             ['label' => 'Salary structure', 'items' => [
                 // HROne parity PO-2: HROne's employee-centric salary structure records, and "NO SALARY STRUCTURE".
-                ['label' => 'Employee salary structures', 'target' => SalaryStructureRegister::class, 'description' => 'Each employee\'s structure and CTC in force, their latest request, and "Assign salary"'],
+                ['label' => 'Employee salary structures', 'target' => SalaryStructureRegister::class, 'description' => ''],
                 ['label' => 'Employees without a salary structure', 'target' => SalaryStructureRegister::class, 'params' => ['view' => 'not_assigned'], 'description' => 'No approved salary in force today',
                     'count' => fn () => app(SalaryAssignments::class)->whereInForce(SalaryStructureRegister::population(), false)->count()],
                 ['label' => 'Salary structures', 'target' => SalaryStructureResource::class, 'description' => 'Pay groups and their approved versions'],
-                ['label' => 'Salary structure requests', 'target' => CompensationChangeResource::class, 'params' => ['view' => 'waiting'], 'description' => 'Compensation changes waiting for review (then approval and execution)',
+                ['label' => 'Salary structure requests', 'target' => CompensationChangeResource::class, 'params' => ['view' => 'waiting'], 'description' => '',
                     'count' => $count(CompensationChangeResource::class, fn (Builder $q) => $q->where('status', 'submitted'))],
                 ['label' => 'Salary revisions', 'target' => CompensationChangeResource::class, 'params' => ['view' => 'effective'], 'description' => 'Changes in force or scheduled'],
                 ['label' => 'Salary upload', 'target' => SalaryImportResource::class, 'description' => 'Assign or revise salaries from a file'],
                 // HROne parity PO-17: the increment calculator (HROne Actions → Payroll → "Increment calculator").
-                ['label' => 'Increment calculator', 'target' => IncrementCalculator::class, 'description' => 'Increment plans: CTC band × rating grid, amount basis, tenure proration, summary, sharing with managers'],
+                ['label' => 'Increment calculator', 'target' => IncrementCalculator::class, 'description' => ''],
                 ['label' => 'Create an increment plan', 'target' => IncrementCalculator::class, 'params' => ['action' => 'create'], 'description' => 'Population → basis and proration → grid → review'],
             ]],
             ['label' => 'Tax & benefit', 'items' => [
@@ -151,7 +146,7 @@ class PayrollDesk extends OperationsDeskPage
                 ['label' => 'Loans', 'target' => LoanResource::class, 'params' => ['view' => 'recovering'], 'description' => 'Being recovered through payroll'],
             ]],
             ['label' => 'Payroll processing', 'items' => [
-                ['label' => 'Run payroll', 'target' => RunPayroll::class, 'description' => 'Attendance, pre-payroll checks, run, approve, close and publish payslips'],
+                ['label' => 'Run payroll', 'target' => RunPayroll::class, 'description' => ''],
                 ['label' => 'Payroll overview', 'target' => PayrollControlRoom::class, 'description' => 'Every company\'s month and its runs'],
                 ['label' => 'Payroll runs', 'target' => PayrollRunResource::class, 'description' => 'Runs not yet finalized',
                     'count' => $count(PayrollRunResource::class, fn (Builder $q) => $q->whereNotIn('status', ['finalized', 'paid']))],
@@ -160,10 +155,10 @@ class PayrollDesk extends OperationsDeskPage
                     'count' => $count(AttendanceArrearResource::class, fn (Builder $q) => $q->where('status', 'pending'))],
                 ['label' => 'Leave encashment', 'target' => LeaveEncashmentResource::class, 'params' => ['view' => 'approved'], 'description' => 'Approved, paid by the next payroll'],
                 // HROne parity PO-22: "Process bonus" (bonus dashboard) — statutory bonus under the verified BONUS rule, and ex gratia.
-                ['label' => 'Process bonus', 'target' => BonusProcessing::class, 'description' => 'Statutory bonus and ex gratia for an accounting year, approved and paid with payroll',
+                ['label' => 'Process bonus', 'target' => BonusProcessing::class, 'description' => '',
                     'count' => fn () => BonusRunLine::query()->where('status', 'submitted')->count()],
                 // HROne parity PO-8: HROne's "Encash leaves" — batches for many employees, waiting for approval first.
-                ['label' => 'Encash leaves', 'target' => LeaveEncashmentBatchResource::class, 'description' => 'Encash a leave type for many employees; batches and their approval',
+                ['label' => 'Encash leaves', 'target' => LeaveEncashmentBatchResource::class, 'description' => '',
                     'count' => $count(LeaveEncashmentBatchResource::class, fn (Builder $q) => $q->where('status', 'pending'))],
                 ['label' => 'Salary holds', 'target' => SalaryHoldResource::class, 'params' => ['view' => 'held'],
                     'count' => $count(SalaryHoldResource::class, fn (Builder $q) => $q->where('status', 'held'))],
@@ -173,11 +168,11 @@ class PayrollDesk extends OperationsDeskPage
                 ['label' => 'Payroll Auditor', 'target' => PayrollAuditor::class],
                 // HROne parity PO-13: "Generate challan" opens the challan grid (returns and payments by month); the registers and
                 // challan working sheets stay one entry below.
-                ['label' => 'Generate challan', 'target' => StatutoryChallansPage::class, 'description' => 'PF, ESI, PT, LWF and income tax by month: generate the return, download the challan, record the payment'],
-                ['label' => 'Compliance reports', 'target' => ComplianceReportsPage::class, 'description' => 'PF, ESI, PT and LWF registers, challan workings and statements'],
+                ['label' => 'Generate challan', 'target' => StatutoryChallansPage::class, 'description' => ''],
+                ['label' => 'Compliance reports', 'target' => ComplianceReportsPage::class, 'description' => ''],
                 ['label' => 'Compliance control room', 'target' => ComplianceControlRoom::class],
                 ['label' => 'Pay cycle', 'target' => PayCyclePage::class],
-                ['label' => 'Payslip designs', 'target' => PayslipDesignsPage::class, 'description' => 'Choose how payslips look: five designs, or your own Word layout'],
+                ['label' => 'Payslip designs', 'target' => PayslipDesignsPage::class, 'description' => ''],
             ]],
             ['label' => 'Full and final settlement', 'items' => [
                 ['label' => 'Settlement', 'target' => ExitCaseResource::class, 'params' => ['view' => 'settlement'], 'description' => 'Exits in settlement',
@@ -189,7 +184,7 @@ class PayrollDesk extends OperationsDeskPage
                 ['label' => 'Salary revision letters', 'target' => LetterResource::class, 'params' => ['view' => 'increment']],
             ]],
             ['label' => 'Reports', 'items' => [
-                ['label' => 'Report library', 'target' => ReportLibraryPage::class, 'description' => 'Ready-made salary, statutory, loan, reimbursement and variable pay reports'],
+                ['label' => 'Report library', 'target' => ReportLibraryPage::class, 'description' => ''],
                 ['label' => 'My reports', 'target' => ReportResource::class],
                 ['label' => 'Compensation analytics', 'target' => CompensationAnalyticsPage::class],
             ]],

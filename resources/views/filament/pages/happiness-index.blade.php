@@ -5,7 +5,7 @@
         <div class="flex flex-wrap items-center gap-3 text-sm">
             <x-filament::badge :color="$results['privacy'] === 'anonymous' ? 'success' : ($results['privacy'] === 'confidential' ? 'warning' : 'gray')">{{ ucfirst($results['privacy']) }} check-ins</x-filament::badge>
             <x-filament::badge color="gray">{{ ucfirst($results['frequency']) }}</x-filament::badge>
-            <span>Privacy threshold: periods and groups need at least {{ $results['k'] }} check-ins; complementary groups are suppressed too. {{ $results['current']['label'] }} is still open: its results appear once it ends.</span>
+            <span>Results need at least {{ $results['k'] }} check-ins · {{ $results['current']['label'] }} is still open</span>
         </div>
     </x-filament::section>
 
@@ -44,7 +44,7 @@
                     @if ($this->commentsFor === $period['key'])
                         @php($comments = $this->comments())
                         @if ($comments === null)
-                            <p class="mt-2 text-sm text-gray-500">Comments are shown only when at least {{ $results['text_k'] }} people commented in the period.</p>
+                            <p class="mt-2 text-sm text-gray-500">Comments need at least {{ $results['text_k'] }} people.</p>
                         @else
                             @foreach ($comments as $comment)
                                 <div class="mt-2 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700">
@@ -64,7 +64,7 @@
     @endforelse
 
     @if (($identified = $this->identified()) !== [])
-        <x-filament::section heading="Identified check-ins" description="Only check-ins the organisation chose to identify, for people in your scope.">
+        <x-filament::section heading="Identified check-ins">
             <table class="w-full text-sm">
                 <thead><tr class="text-left text-gray-500"><th class="py-1">Employee</th><th>Period</th><th>Mood</th><th>Reasons</th><th>Comment</th></tr></thead>
                 <tbody>

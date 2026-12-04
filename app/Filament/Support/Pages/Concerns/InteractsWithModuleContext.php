@@ -110,13 +110,13 @@ trait InteractsWithModuleContext
             $table->emptyStateHeading(fn (): string => $this->posLens !== null || filled($this->tableSearch) || $this->hasActiveTableFilters() ? 'Nothing matches this view' : 'No '.$plural.' yet');
         }
         if ($unset('emptyStateDescription')) {
-            $table->emptyStateDescription(function () use ($plural): string {
+            $table->emptyStateDescription(function (): ?string {
                 if ($this->posLens === null && blank($this->tableSearch) && ! $this->hasActiveTableFilters()) {
-                    return ucfirst($plural).' you can see will appear here.';
+                    return null;
                 }
                 $lens = collect($this->moduleContext()['lenses'])->firstWhere('key', $this->posLens)['label'] ?? null;
 
-                return $lens !== null ? 'Clear the search, the filters or the "'.$lens.'" view to see more.' : 'Clear the search or the filters to see more.';
+                return $lens !== null ? 'Clear the search, the filters or the "'.$lens.'" view.' : 'Clear the search or the filters.';
             });
         }
         if ($unset('searchPlaceholder')) {

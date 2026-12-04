@@ -2,7 +2,7 @@
 @if ($h['decision_count'] > 0 || in_array($h['experience'], ['manager', 'hr'], true))
     <x-pos.section title="Decisions waiting for you" :count="$h['decision_count'] ? $h['decision_count'].(($h['decision_more'] ?? false) ? '+' : '') : null" :link="\App\Filament\Pages\Approvals::canAccess() ? \App\Filament\Pages\Approvals::getUrl() : null" link-label="Approval Center">
         @if ($h['decisions']->isEmpty())
-            <x-pos.state variant="caught-up" size="inline" title="No decisions are waiting for you." why="Leave, attendance corrections, pay changes, letters and workflow steps that need you will appear here first." />
+            <x-pos.state variant="caught-up" size="inline" title="No decisions are waiting for you." />
         @else
             <x-pos.phone-cap :total="$h['decisions']->count()">
             <div class="pos-panel pos-stream">

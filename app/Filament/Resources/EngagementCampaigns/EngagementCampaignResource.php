@@ -94,7 +94,7 @@ class EngagementCampaignResource extends Resource
                         ->schema([Textarea::make('note')->required()])
                         ->action(fn (EngagementCampaign $record, array $data) => $run(fn () => app(Campaigns::class)->returnToDraft($record, $data['note'], auth()->user()), 'Returned')),
                     Action::make('schedule')->label('Schedule')->icon('heroicon-m-calendar')->color('success')->requiresConfirmation()
-                        ->modalDescription('On its start date, every approved item is published by its own module; items that are not approved are reported as skipped.')
+                        ->modalDescription('Approved items are published on the start date, others are skipped.')
                         ->visible(fn (EngagementCampaign $record) => $record->status === 'approved')
                         ->action(fn (EngagementCampaign $record) => $run(fn () => app(Campaigns::class)->schedule($record, auth()->user()), 'Scheduled')),
                     Action::make('cancel')->label('Cancel')->icon('heroicon-m-x-mark')->color('danger')

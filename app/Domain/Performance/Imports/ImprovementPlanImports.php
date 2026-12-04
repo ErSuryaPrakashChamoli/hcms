@@ -206,8 +206,8 @@ final class ImprovementPlanImports extends RowImports
                 ['Start now', 'No', 'yes to start the plan at once, as "Start" on its page (it waits for approval when the PIP policy asks for it); no or blank opens a draft.', 'no'],
             ],
             'notes' => [
-                'Each row opens a plan in your name with its checkpoints: a draft, or — with Start now = yes — started as on the plan\'s page (the PIP policy\'s approval, the start checklist and the letter follow).',
-                'An employee who already has an open plan (draft, waiting, active, extended or awaiting its outcome) is skipped. Plans are not changed from a file.',
+                'Start now = yes starts the plan, otherwise it is a draft.',
+                'An employee with an open plan is skipped.',
                 ReferenceGuide::NOTE,
             ],
             'codes' => PerformanceLookup::codeOptions('pip_reason'),

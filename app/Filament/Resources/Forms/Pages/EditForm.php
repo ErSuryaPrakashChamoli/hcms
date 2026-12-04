@@ -32,7 +32,7 @@ class EditForm extends PeopleEditRecord
                 ->authorize(fn () => auth()->user()->can('form.publish'))
                 ->visible(fn (Form $record) => $record->draft()->exists())
                 ->requiresConfirmation()
-                ->modalDescription('The draft becomes the live version and can no longer be edited. The previous version is retired.')
+                ->modalDescription('The draft goes live and can no longer be edited.')
                 ->schema([AuditReasonField::make()])
                 ->action(function (Form $record, array $data) {
                     try {

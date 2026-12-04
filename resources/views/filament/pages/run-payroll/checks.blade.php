@@ -113,7 +113,7 @@
                             <div class="pos-prc-detail-inner">
                                 <p class="pos-prc-desc">
                                     {{ $item['description'] }}
-                                    @if ($item['pending'] > 0) Requests waiting for approval are not paid this month unless approved before the run. @endif
+                                    @if ($item['pending'] > 0) Requests not approved before the run are not paid this month. @endif
                                 </p>
                                 <div class="pos-prc-people" tabindex="0" role="region" aria-label="{{ $item['label'] }}">
                                     @foreach ($item['rows'] as $row)

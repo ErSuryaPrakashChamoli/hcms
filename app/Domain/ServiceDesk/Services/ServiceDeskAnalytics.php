@@ -47,7 +47,7 @@ final class ServiceDeskAnalytics
 
         $population = (clone $base())->distinct()->count('tickets.employee_id');
         if ($population < $min) {
-            return ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'min_group' => $min, 'suppressed' => true, 'note' => "Fewer than {$min} employees raised requests in this period; no figures are shown."];
+            return ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'min_group' => $min, 'suppressed' => true, 'note' => "Fewer than {$min} employees raised requests, so figures are hidden."];
         }
         $standard = fn () => $base()->where('tickets.confidentiality', '!=', 'restricted');
         $resolved = $standard()->whereNotNull('resolved_at')->get(['submitted_at', 'created_at', 'resolved_at', 'first_responded_at', 'due_at', 'sla_paused_minutes']);

@@ -47,7 +47,6 @@ final class Employee360Drawers
 
         return Action::make('documents360')->label('Documents')->icon(Heroicon::OutlinedFolderOpen)
             ->modalHeading(fn () => 'Documents · '.$employee()->person?->display_name)
-            ->modalDescription('Every document type, by category. Upload against a category or a type right here; verify, reject and delete in the full list.')
             ->slideOver()->modalWidth(Width::TwoExtraLarge)
             ->modalSubmitAction(false)->modalCancelActionLabel('Close')
             ->visible(fn () => $folders()->maySeeDocuments(auth()->user(), $employee()))
@@ -77,8 +76,7 @@ final class Employee360Drawers
 
                 return $category !== null ? "Upload a document · {$category}" : 'Upload a document';
             })
-            ->modalDescription(fn () => $hr() ? 'Filed as pending verification; someone other than the uploader verifies it. A new file for a type that has one becomes its next version.'
-                : 'HR verifies what you upload.')
+            ->modalDescription(fn () => $hr() ? 'Someone other than the uploader verifies it.' : 'HR verifies what you upload.')
             ->modalSubmitActionLabel('Upload')->modalWidth(Width::TwoExtraLarge)
             ->visible(fn () => $uploadable()->isNotEmpty())
             ->fillForm(function (array $arguments) use ($type, $folders) {
@@ -151,7 +149,6 @@ final class Employee360Drawers
 
         return Action::make('letters360')->label('Letters')->icon(Heroicon::OutlinedEnvelopeOpen)
             ->modalHeading(fn () => 'Letters · '.$employee()->person?->display_name)
-            ->modalDescription('Every letter type. Generate one from a template, or upload a letter made outside HumIQ against its type.')
             ->slideOver()->modalWidth(Width::TwoExtraLarge)
             ->modalSubmitAction(false)->modalCancelActionLabel('Close')
             ->visible(fn () => $folders()->maySeeLetters(auth()->user(), $employee()))
@@ -177,7 +174,7 @@ final class Employee360Drawers
 
         return Action::make('generate360Letter')->label('Generate a letter')->icon(Heroicon::OutlinedDocumentPlus)
             ->modalHeading(fn (array $arguments) => filled($arguments['type'] ?? null) ? 'Generate · '.$name((string) $arguments['type']) : 'Generate a letter')
-            ->modalDescription('Made from the template for this person. A template that needs approval goes for approval first; the letter is then issued from Letters.')
+            ->modalDescription('Goes for approval first when its template needs it.')
             ->modalSubmitActionLabel('Generate')->modalWidth(Width::Large)
             ->visible(fn () => $templates()->isNotEmpty())
             ->fillForm(function (array $arguments) use ($templates, $typeOf) {
@@ -224,7 +221,7 @@ final class Employee360Drawers
 
         return Action::make('upload360Letter')->label('Upload a letter')->icon(Heroicon::OutlinedArrowUpTray)
             ->modalHeading(fn (array $arguments) => filled($arguments['type'] ?? null) && ($label = $folders()->letterTypes()[$arguments['type']] ?? null) ? "Upload {$label}" : 'Upload a letter')
-            ->modalDescription('For a letter made outside HumIQ, such as a signed copy. It is filed with the person\'s documents under the letter type, pending verification.')
+            ->modalDescription('Filed as pending verification.')
             ->modalSubmitActionLabel('Upload')->modalWidth(Width::TwoExtraLarge)
             ->visible(fn () => $folders()->uploadsLetters(auth()->user(), $employee()))
             ->fillForm(fn (array $arguments) => ['type' => array_key_exists($arguments['type'] ?? '', $folders()->letterTypes()) ? $arguments['type'] : null])

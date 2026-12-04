@@ -134,7 +134,7 @@ class EmploymentRequirementsPage extends Page
             }
             $this->runId = $run->id;
             $this->preflight = $run->status === EmploymentRequirementPreflight::COMPLETED ? $this->forViewer($run) : null;
-            Notification::make()->info()->title('Pre-flight queued')->body('It reads every employee the policy reaches in the background. This page follows its progress.')->send();
+            Notification::make()->info()->title('Pre-flight queued')->body('This page follows its progress.')->send();
 
             return;
         }
@@ -294,12 +294,11 @@ class EmploymentRequirementsPage extends Page
                 ->requiresConfirmation()->action(fn () => $this->cancelRun()),
             Action::make('endCompanyValues')->label('End a company\'s own values')->color('gray')->icon(Heroicon::OutlinedBuildingOffice2)
                 ->visible(fn () => $this->policy() !== null && $this->ownValueCompanies() !== [] && (auth()->user()?->can(ConfigurationOverrides::PERMISSION) ?? false))
-                ->modalDescription('The company goes back to the shared values. When those block anything, the company is checked with them first: its values end only once that is safe, so it never takes on a Block nobody checked for it.')
                 ->schema([
                     Select::make('company_id')->label('Company')->required()->live()->options(fn () => $this->ownValueCompanies()),
                     CheckboxList::make('paths')->label('Own values to end')->required()
                         ->options(fn (Get $get) => filled($get('company_id')) ? $this->ownValues((int) $get('company_id')) : []),
-                    Toggle::make('accept_gaps')->label('End them although some current people would fail a rule on Block (their next change then needs the data)'),
+                    Toggle::make('accept_gaps')->label('End them, although some people would fail a rule on Block'),
                     DatePicker::make('effective_from')->label('From')->default(today())->minDate(today())->required(),
                     AuditReasonField::make()->required(),
                 ])
@@ -329,11 +328,11 @@ class EmploymentRequirementsPage extends Page
             Action::make('switchToBlock')->label('Switch to Block')->color('danger')->icon(Heroicon::OutlinedNoSymbol)
                 ->visible(fn () => $this->policy() !== null && (auth()->user()?->can('policy.publish') ?? false))
                 ->disabled(fn () => $this->restriction() !== null)->tooltip(fn () => $this->restriction())
-                ->modalDescription('Publishes a new version with these rules on Block. The pre-flight runs again first; a rule a company cannot meet is refused.')
+                ->modalDescription('Publishes a new version with these rules on Block.')
                 ->schema([
                     CheckboxList::make('rules')->label('Rules to block')->required()
                         ->options(fn () => collect($this->report()['rules'] ?? [])->reject(fn (array $r) => $r['mode'] === EmploymentRequirements::BLOCK)->map(fn (array $r) => $r['label'])->all()),
-                    Toggle::make('accept_gaps')->label('Block although some current people would fail (their next change then needs the data)'),
+                    Toggle::make('accept_gaps')->label('Block, although some current people would fail'),
                     DatePicker::make('effective_from')->label('From')->default(today())->minDate(today())->required(),
                     AuditReasonField::make()->required(),
                 ])

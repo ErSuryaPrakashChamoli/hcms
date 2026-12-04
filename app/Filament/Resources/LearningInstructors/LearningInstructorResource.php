@@ -41,7 +41,7 @@ class LearningInstructorResource extends Resource
             Section::make('Instructor')->columns(2)->schema([
                 Select::make('employee_id')->label('Internal instructor (employee)')->searchable()->placeholder('External instructor')->live()
                     ->options(fn () => LearningActions::allPeopleOptions()),
-                TextInput::make('name')->maxLength(255)->required(fn (Get $get) => blank($get('employee_id')))->helperText('Taken from the employee record for internal instructors.'),
+                TextInput::make('name')->maxLength(255)->required(fn (Get $get) => blank($get('employee_id'))),
                 TextInput::make('email')->email()->maxLength(255)->visible(fn (Get $get) => blank($get('employee_id'))),
                 Select::make('status')->options(['active' => 'Active', 'inactive' => 'Inactive'])->default('active')->required(),
             ]),

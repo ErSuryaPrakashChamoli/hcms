@@ -42,11 +42,6 @@ class OrganisationDesigner extends Page
 
     public string $mode = 'tree';
 
-    public function getSubheading(): ?string
-    {
-        return 'Build and rearrange the organisation\'s structure. Every change is recorded.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->can('organisation.design') ?? false;
@@ -94,7 +89,6 @@ class OrganisationDesigner extends Page
                     ->label('New parent')
                     ->options(fn () => app(OrganisationTree::class)->options($this->node($arguments), $this->node($arguments)->typeKey()))
                     ->searchable()
-                    ->helperText('Only parents allowed to contain this unit type are listed.')
                     ->required(fn () => ! $this->tree()->types()[$this->node($arguments)->typeKey()]['root']),
                 AuditReasonField::make(),
             ])
@@ -111,7 +105,7 @@ class OrganisationDesigner extends Page
             ->iconButton()->icon(Heroicon::OutlinedPauseCircle)->color('danger')
             ->requiresConfirmation()
             ->modalHeading(fn (array $arguments) => 'Deactivate '.$this->node($arguments)->auditLabel())
-            ->modalDescription('The unit and everything beneath it will be marked inactive. History is kept.')
+            ->modalDescription('Everything beneath it is also marked inactive.')
             ->schema([AuditReasonField::make()->required()])
             ->action(fn (array $arguments, array $data) => $this->guard(fn () => $this->tree()
                 ->setStatus($this->node($arguments), ActiveStatus::Inactive, $data[AuditReasonField::NAME] ?? null), 'Deactivated'));
@@ -144,7 +138,6 @@ class OrganisationDesigner extends Page
             ->iconButton()->icon(Heroicon::OutlinedXMark)->color('danger')
             ->requiresConfirmation()
             ->modalHeading(fn (array $arguments) => 'Remove '.$this->node($arguments)->auditLabel().' from the tree')
-            ->modalDescription('Only the placement is removed; the unit record itself stays and can be placed again.')
             ->schema([AuditReasonField::make()])
             ->action(fn (array $arguments, array $data) => $this->guard(fn () => $this->tree()
                 ->detach($this->node($arguments), $data[AuditReasonField::NAME] ?? null), 'Removed'));

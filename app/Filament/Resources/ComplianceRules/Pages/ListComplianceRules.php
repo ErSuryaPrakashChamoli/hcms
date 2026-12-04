@@ -38,12 +38,6 @@ class ListComplianceRules extends PeopleListRecords
     /** Every version, where each stands today and the laws' overview: worked out once per request. */
     protected ?array $library = null;
 
-    public function getSubheading(): ?string
-    {
-        // Context first, as on every module list (UX.15: "N compliance rules you can see · …"), then what the page is.
-        return trim($this->moduleContext()['sentence'].' Every statutory rule version payroll uses, by law — PF, ESI, gratuity, bonus, the Labour Code wage definition, income tax, professional tax and LWF — with what each law is and the date each version applies from. When a law changes, open the rule and choose Manage → Law change.');
-    }
-
     protected function getHeaderActions(): array
     {
         return [

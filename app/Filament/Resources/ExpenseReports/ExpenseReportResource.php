@@ -230,7 +230,7 @@ class ExpenseReportResource extends Resource
             ->visible(fn () => static::oversees() && ExpenseDocumentDownloads::mayDownload(auth()->user()))
             ->fetchSelectedRecords(false)->deselectRecordsAfterCompletion()
             ->modalHeading('Download the documents of the selected reports')
-            ->modalDescription('Files you may open go in one zip, prepared in the background (you are notified when it is ready). Each file in it is recorded as downloaded.')
+            ->modalDescription('Each file is recorded as downloaded.')
             ->schema(fn () => [static::documentsField()])
             ->action(fn (BulkAction $action, array $data) => static::requestDocuments(collect($action->getSelectedRecords())->all(), (array) ($data['documents'] ?? []), 'selected'));
     }

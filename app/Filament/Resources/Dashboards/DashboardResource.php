@@ -74,22 +74,21 @@ class DashboardResource extends Resource
                 Textarea::make('description')->rows(2)->columnSpanFull(),
             ]),
             // HROne parity CA-10 (CXO access): the view's slice, its named viewers and the payroll refresh day.
-            Section::make('Shared view')->description('Who else the board is listed for, the part of the organisation it shows, and when its payroll figures move. Every figure still follows each viewer\'s own rights and data access: a view only ever narrows it.')->columns(2)->schema([
+            Section::make('Shared view')->description('A shared view never shows more than the viewer may see.')->columns(2)->schema([
                 Select::make('preset')->label('Made from the preset')->options(fn () => array_map(fn ($p) => $p['label'], AnalyticsDefaults::PRESETS))->disabled()->dehydrated(false)
                     ->visible(fn (?Dashboard $record) => filled($record?->getAttributes()['preset'] ?? null)),
                 Select::make('applicability_dimension')->label('Applicable on')->live()
                     ->options(fn () => array_intersect_key(AccessScopeGroups::LABELS, AccessScopeGroups::UNITS))->placeholder('Whole organisation (Enterprise)')
                     ->disabled(fn (?Dashboard $record) => in_array($record?->getAttributes()['preset'] ?? null, Dashboards::ENTERPRISE_ONLY, true))
-                    ->helperText(fn (?Dashboard $record) => in_array($record?->getAttributes()['preset'] ?? null, Dashboards::ENTERPRISE_ONLY, true) ? 'This view covers the whole organisation only.' : 'The view shows only this part of the organisation, within each viewer\'s own data access.'),
+                    ->helperText(fn (?Dashboard $record) => in_array($record?->getAttributes()['preset'] ?? null, Dashboards::ENTERPRISE_ONLY, true) ? 'This view covers the whole organisation only.' : null),
                 Select::make('applicability_ids')->label('Values')->multiple()->searchable()
                     ->options(fn (Get $get) => filled($get('applicability_dimension')) ? AccessScopeGroups::unitOptions((string) $get('applicability_dimension')) : [])
                     ->visible(fn (Get $get) => filled($get('applicability_dimension')))->required(fn (Get $get) => filled($get('applicability_dimension'))),
-                Select::make('viewer_user_ids')->label('Share view with (named people)')->multiple()->searchable()->options(fn () => AccessScopeGroups::userOptions())
-                    ->helperText('Listed for them besides the roles above. They still need the right to open dashboards and the rights behind each figure.')->columnSpanFull(),
+                Select::make('viewer_user_ids')->label('Share view with (named people)')->multiple()->searchable()->options(fn () => AccessScopeGroups::userOptions())->columnSpanFull(),
                 TextInput::make('refresh_day')->label('Payroll figures move on day … of each month')->numeric()->minValue(1)->maxValue(28)
-                    ->helperText('Blank: live (the latest finalized payroll at once). With a day, payroll figures stay on the payroll finalized before that day until the next one.'),
+                    ->helperText('Blank shows the latest finalized payroll at once.'),
             ]),
-            Section::make('E-mail')->description('A notice with the view\'s link, never figures or attachments: each person sees the numbers by opening it under their own access.')->columns(2)->schema([
+            Section::make('E-mail')->columns(2)->schema([
                 Select::make('email_user_ids')->label('Recipients')->multiple()->searchable()->options(fn () => AccessScopeGroups::userOptions())->columnSpanFull()
                     ->helperText('People who cannot open the view are skipped.'),
                 Select::make('email_frequency')->label('Send')->options(Dashboard::EMAIL_FREQUENCIES)->placeholder('Never')->live(),
@@ -144,7 +143,6 @@ class DashboardResource extends Resource
                 EditAction::make(),
                 // HROne parity CA-10: the view list's Clone and Inactivate, and sending the e-mail notice now.
                 Action::make('clone')->label('Clone')->icon('heroicon-m-document-duplicate')->color('gray')->requiresConfirmation()
-                    ->modalDescription('Makes a draft copy (widgets, audience, organisation filter, e-mail and refresh day). Nobody but analytics managers sees it until it is switched on.')
                     ->action(function (Dashboard $record) {
                         $copy = app(DashboardViews::class)->clone($record, auth()->user());
                         Notification::make()->success()->title("Copied as \"{$copy->name}\" (draft)")->send();
@@ -156,7 +154,7 @@ class DashboardResource extends Resource
                     ->visible(fn (Dashboard $record) => $record->status !== 'active')
                     ->action(fn (Dashboard $record) => self::changeStatus($record, 'active')),
                 Action::make('sendNow')->label('Send now')->icon('heroicon-m-paper-airplane')->color('gray')->requiresConfirmation()
-                    ->modalDescription('Sends the view\'s link to its recipients now (never figures). People who cannot open it are skipped.')
+                    ->modalDescription('The link goes to its recipients now, never the figures.')
                     ->visible(fn (Dashboard $record) => $record->status === 'active' && ($record->emailRecipients() ?? []) !== [])
                     ->action(function (Dashboard $record) {
                         $result = app(DashboardDeliveries::class)->deliver($record, auth()->user());

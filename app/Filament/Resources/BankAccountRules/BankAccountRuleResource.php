@@ -49,9 +49,8 @@ class BankAccountRuleResource extends Resource
     {
         return $schema->columns(2)->components([
             Section::make('Bank')->columns(2)->schema([
-                TextInput::make('bank_name')->label('Bank')->maxLength(120)->required(fn (Get $get) => blank($get('ifsc_prefix')))->live(onBlur: true)
-                    ->helperText('Matched by name when an account has no IFSC, or when the rule gives no IFSC bank code.'),
-                TextInput::make('ifsc_prefix')->label('IFSC bank code')->maxLength(4)->regex('/^[A-Za-z]{4}$/')->helperText('The first four letters of the bank\'s IFSC, e.g. HDFC.'),
+                TextInput::make('bank_name')->label('Bank')->maxLength(120)->required(fn (Get $get) => blank($get('ifsc_prefix')))->live(onBlur: true),
+                TextInput::make('ifsc_prefix')->label('IFSC bank code')->maxLength(4)->regex('/^[A-Za-z]{4}$/')->helperText('The first four letters of the IFSC.'),
             ]),
             Section::make('Account number format')->columns(2)->schema([
                 TextInput::make('min_length')->label('Shortest account number')->numeric()->minValue(1)->maxValue(34),

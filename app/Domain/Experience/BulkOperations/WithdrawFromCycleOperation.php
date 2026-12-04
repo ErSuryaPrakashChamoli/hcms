@@ -30,7 +30,7 @@ final class WithdrawFromCycleOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Each appraisal leaves its cycle: its pending reviews are withdrawn and the employee\'s open goals and pending goal sheet of the cycle are cancelled with the reason. Nothing is deleted; finalized appraisals are refused.';
+        return 'Cancels their pending reviews, open goals and pending goal sheet.';
     }
 
     public function model(): string

@@ -26,7 +26,6 @@ class EmployeeInfolist
                 // Profile (EmployeeProfileDetails); the policies that apply belong to the Work view.
                 Group::make([
                     Section::make('Applicable policies')
-                        ->description('Resolved today from the tenant\'s assignment rules.')
                         ->columns(3)
                         ->collapsed()
                         ->schema(fn () => collect(config('humiq.policies.types'))

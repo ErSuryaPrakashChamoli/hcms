@@ -15,7 +15,7 @@
         @if ($until)
             <li>Works until {{ $until }} (UTC).</li>
         @endif
-        <li>They choose their own password when they sign in, and go straight in.</li>
-        <li>This is the only time it is shown. HumIQ does not keep it; generate a new one if it is lost.</li>
+        <li>They choose their own password when they sign in.</li>
+        <li>This is the only time it is shown.</li>
     </ul>
 </div>

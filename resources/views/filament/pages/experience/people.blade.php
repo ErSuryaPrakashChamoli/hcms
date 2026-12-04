@@ -66,7 +66,7 @@
             @if ($display === 'changed')
                 {{-- Recently changed: people with changes you may see in the last 30 days --}}
                 @if ($this->changed->isEmpty())
-                    <x-pos.state class="mt-6" variant="empty" title="No recent changes you can see." why="Joiners, moves, reporting changes and exits from the last 30 days appear here." />
+                    <x-pos.state class="mt-6" variant="empty" title="No recent changes you can see." />
                 @else
                     <div class="pos-panel pos-stream mt-4">
                         @foreach ($this->changed as $c)
@@ -81,11 +81,11 @@
                 @endif
             @elseif ($this->people->isEmpty())
                 @if ($search !== '' || $department || $location || $status || $manager)
-                    <x-pos.state class="mt-6" variant="filtered" title="No one matches these filters." why="Try fewer filters or a shorter name.">
+                    <x-pos.state class="mt-6" variant="filtered" title="No one matches these filters.">
                         <button type="button" class="pos-btn pos-btn-secondary pos-btn-sm" wire:click="clearFilters">Clear filters</button>
                     </x-pos.state>
                 @else
-                    <x-pos.state class="mt-6" variant="empty" title="No people to show yet." why="People you can see appear here once they are added." />
+                    <x-pos.state class="mt-6" variant="empty" title="No people to show yet." />
                 @endif
             @else
                 @foreach ($this->grouped() as $groupLabel => $members)

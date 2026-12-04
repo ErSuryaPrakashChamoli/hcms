@@ -123,9 +123,7 @@ final class PayGroupChangeImports extends CompensationRowImports
         }
 
         return ['columns' => $columns, 'notes' => [
-            'Each row moves one employee who has compensation on file; an employee already on the structure is refused, the same change already in force is skipped.',
-            'Running the upload prepares a draft compensation cycle per company. Nobody\'s pay changes until that cycle is submitted, reviewed, approved and executed by different people.',
-            'Only you (the uploader) see, approve and run this file, unless another person checks compensation uploads.',
+            'Pay changes only after other people approve and execute the cycle.',
             ReferenceGuide::NOTE,
         ]];
     }

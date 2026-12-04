@@ -133,10 +133,8 @@ final class AttendanceArrearImports extends RowImports
                 ['Company', 'No', ReferenceGuide::name('company', 'Organisation → Companies', 'The company the employee worked for in that month; blank is the company they work for now.'), ''],
             ],
             'notes' => [
-                'Each row sets the arrear days of one employee\'s month. HR\'s figure takes the month over: arrears the calculation recorded for the month and not yet taken are replaced, and it records no new ones for that month.',
-                'Only what runs have not settled yet is taken: if runs already settled 1 day for the month and the figure is 3, the next run takes 2. The same figure again changes nothing.',
-                'The days wait as an arrear dated the month\'s last day, taken by the next run like any other arrear (hold or release them on Attendance arrears).',
-                'Needs the attendance arrears right, the employee in your access, and never your own record.',
+                'HR\'s figure replaces the month\'s arrears not yet taken.',
+                'Days already settled are not taken again.',
                 ReferenceGuide::NOTE,
             ],
         ];

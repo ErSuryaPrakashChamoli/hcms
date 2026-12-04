@@ -22,7 +22,7 @@ class ManageMoodReasons extends PeopleManageRecords
     /** HROne: "You can add up to 20 active tags". */
     public function getSubheading(): ?string
     {
-        return $this->moduleContext()['sentence'].' You can add up to '.MoodReason::MAX_ACTIVE.' active tags ('.MoodReason::query()->where('status', 'active')->count().' active now).';
+        return $this->moduleContext()['sentence'].' '.MoodReason::query()->where('status', 'active')->count().' of '.MoodReason::MAX_ACTIVE.' active tags used.';
     }
 
     protected function getHeaderActions(): array
@@ -39,7 +39,7 @@ class ManageMoodReasons extends PeopleManageRecords
                 }),
             Action::make('standard')->label('Add standard reasons')->icon(Heroicon::OutlinedSparkles)->color('gray')
                 ->visible(fn () => auth()->user()->can('engagement.manage'))
-                ->requiresConfirmation()->modalDescription('Adds the standard reasons that are missing (inactive once 20 are active). Reasons you already have are left as they are.')
+                ->requiresConfirmation()
                 ->action(function () {
                     $added = app(MoodDefaults::class)->seed();
                     Notification::make()->success()->title($added.' standard reason'.($added === 1 ? '' : 's').' added')->send();

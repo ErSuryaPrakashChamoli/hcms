@@ -44,10 +44,8 @@ final class AdvanceRecoveryActions
 
         return [
             Step::make('Month and amount')->schema([
-                Select::make('month')->label('Salary month')->options(app(PayrollMonths::class)->openFor((int) $employee->id))->required()->native(false)->live()
-                    ->helperText('Only a month whose payroll is not finalized. That payroll deducts the amount; it is recovered when that payroll is finalized.'),
-                TextInput::make('amount')->label('Recovery amount')->numeric()->minValue(0.01)->maxValue($free)->required()->default($free)->live(onBlur: true)
-                    ->helperText('Up to '.number_format($free, 2).' — outstanding and not yet scheduled — spread over the advances, oldest settle-by first.'),
+                Select::make('month')->label('Salary month')->options(app(PayrollMonths::class)->openFor((int) $employee->id))->required()->native(false)->live(),
+                TextInput::make('amount')->label('Recovery amount')->numeric()->minValue(0.01)->maxValue($free)->required()->default($free)->live(onBlur: true),
                 Textarea::make('note')->label('Comments (optional)')->rows(2)->maxLength(500),
             ]),
             Step::make('Confirm')->schema([
@@ -71,7 +69,7 @@ final class AdvanceRecoveryActions
         return $outcome->headline('You are about to recover '.$total.' from '.$employee->employee_code.'\'s payroll of '.$label.'.')
             ->facts(['Salary month' => $label, 'Recovery amount' => $total])
             ->table('Spread over the advances', ['Advance', 'Recovered'], collect($split)->map(fn (float $a, string $number) => [$number, number_format($a, 2)])->values()->all(), numeric: [1])
-            ->note('Until that payroll is finalized the automatic recovery of these advances waits.', 'keep', 'Waits:')
+            ->note('Automatic recovery waits until that payroll is finalized.', 'keep', 'Waits:')
             ->note('Nothing more than what is outstanding is ever deducted.', 'check', 'Never more:');
     }
 
@@ -95,8 +93,7 @@ final class AdvanceRecoveryActions
         return [
             Step::make('How it was paid back')->schema(self::modeFields(true)),
             Step::make('Amount and reference')->schema([
-                TextInput::make('amount')->label('Amount recovered')->numeric()->minValue(0.01)->maxValue($max)->required()->default($max)
-                    ->helperText('Up to '.number_format($max, 2).', spread over the advances, oldest settle-by first.'),
+                TextInput::make('amount')->label('Amount recovered')->numeric()->minValue(0.01)->maxValue($max)->required()->default($max),
                 ...self::referenceFields(),
             ]),
         ];
@@ -122,8 +119,7 @@ final class AdvanceRecoveryActions
     public static function referenceFields(): array
     {
         return [
-            TextInput::make('reference')->label('Reference (UTR or receipt number)')->maxLength(120)->required(fn (Get $get) => ! in_array($get('mode'), ['cheque', 'cash'], true))
-                ->helperText('For a cheque or cash it may stay blank: "Cheque <number>" or "Cash <date>" is recorded.'),
+            TextInput::make('reference')->label('Reference (UTR or receipt number)')->maxLength(120)->required(fn (Get $get) => ! in_array($get('mode'), ['cheque', 'cash'], true)),
             DatePicker::make('on')->label('Received on')->native(false)->default(today())->maxDate(today())->required(),
             Textarea::make('note')->label('Remarks (optional)')->rows(2)->maxLength(255),
         ];

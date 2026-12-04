@@ -31,7 +31,7 @@ final class NormaliseRatingsOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Each appraisal gets the normalised rating entered for it, with the reason, through the calibration rules: finalized, withdrawn, locked and your own appraisals are refused.';
+        return 'Sets the normalised rating of each appraisal.';
     }
 
     public function model(): string

@@ -55,8 +55,7 @@ class PayrollAdjustmentResource extends Resource
                 Select::make('employee_id')->label('Employee')->required()->searchable()
                     ->options(fn () => Employee::query()->with('person')->employed()->get()->mapWithKeys(fn ($e) => [$e->id => "{$e->employee_code} · {$e->person?->full_name}"])->all()),
                 Select::make('payroll_period_id')->label('Period')->required()
-                    ->options(fn () => self::periodOptions())
-                    ->helperText('Only open periods are listed'),
+                    ->options(fn () => self::periodOptions()),
             ]),
             Section::make('Adjustment')->columns(2)->schema([
                 Select::make('type')->options(PayrollAdjustment::TYPES)->required()->live(),

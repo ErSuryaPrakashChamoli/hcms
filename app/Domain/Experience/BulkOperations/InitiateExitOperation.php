@@ -31,7 +31,7 @@ final class InitiateExitOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Opens one exit case per employee with the same type, dates and reason (the exit rules apply to each: one open exit at a time, current employees only, the policy\'s backdating limit).';
+        return 'Opens one exit case for each employee.';
     }
 
     public function model(): string

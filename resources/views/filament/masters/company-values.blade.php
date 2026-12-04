@@ -3,7 +3,7 @@
     <p class="text-sm"><span class="font-semibold">Shared values:</span>
         {{ collect($shared)->map(fn ($v, $k) => $k.' '.($v === '' ? '—' : $v))->implode(' · ') }}</p>
     @if ($rows === [])
-        <x-pos.state variant="empty" title="No company has its own values." why="Every company uses the shared values. Use “Company values…” on the General tab to give one company its own." />
+        <x-pos.state variant="empty" title="No company has its own values." why="Add one with “Company values…” on the General tab." />
     @else
         <div class="pos-step-table-wrap" tabindex="0" role="region" aria-label="Company values">
             <table class="pos-step-table">

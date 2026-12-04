@@ -94,7 +94,7 @@ final class AssetTypeImports extends MasterImports
             ],
             'notes' => [
                 ReferenceGuide::OWN_CODE_NOTE,
-                'A code may appear once per file. Blank cells keep what is on file. The code itself is never changed.',
+                'Blank cells keep what is on file.',
             ],
         ];
     }

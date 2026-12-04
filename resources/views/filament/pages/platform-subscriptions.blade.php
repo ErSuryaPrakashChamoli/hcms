@@ -11,7 +11,7 @@
                     @endforeach
                 </select>
             </label>
-            <p class="text-gray-600 dark:text-gray-300 max-w-3xl">Commercial state is separate from a tenant's technical status, and nothing here is enforced: a lapsed subscription only means no plan is in force (UNKNOWN for entitlements). Dates are business dates in UTC. No price, payment or invoice exists in HumIQ yet.</p>
+            <p class="text-gray-600 dark:text-gray-300 max-w-3xl">Dates are in UTC and nothing here is enforced.</p>
         </div>
     </x-filament::section>
 
@@ -24,7 +24,7 @@
                 <div><dt class="text-gray-500 dark:text-gray-400">Commercial state</dt><dd>
                     @if ($state)
                         <x-filament::badge size="sm" :color="$state['status']->color()">{{ $state['status']->value }}</x-filament::badge>
-                        @if ($state['derived'])<span class="text-gray-500 dark:text-gray-400"> (its end has passed; the daily settlement records it)</span>@endif
+                        @if ($state['derived'])<span class="text-gray-500 dark:text-gray-400"> (its end has passed)</span>@endif
                     @else
                         <span class="text-gray-500 dark:text-gray-400">no subscription in force{{ $live ? ' yet (scheduled)' : '' }}</span>
                     @endif
@@ -32,12 +32,12 @@
                 <div><dt class="text-gray-500 dark:text-gray-400">Plan version</dt><dd class="font-medium">{{ $state ? $this->versionLabel($state['plan_version_id']) : '—' }}</dd></div>
                 <div><dt class="text-gray-500 dark:text-gray-400">Current period</dt><dd class="font-medium">{{ $state ? $state['from'].' to '.($state['to'] ?? 'open') : '—' }}</dd></div>
                 <div><dt class="text-gray-500 dark:text-gray-400">Subscription</dt><dd class="font-medium">{{ $live ? '#'.$live->id : 'none live' }}</dd></div>
-                <div class="sm:col-span-2 lg:col-span-3"><dt class="text-gray-500 dark:text-gray-400">Legacy tenant fields (metadata, never read as commercial state)</dt>
+                <div class="sm:col-span-2 lg:col-span-3"><dt class="text-gray-500 dark:text-gray-400">Legacy tenant fields</dt>
                     <dd>status "{{ $tenantModel->status->value }}" · trial end {{ $tenantModel->trial_ends_at?->toDateString() ?? 'not set' }} · tier {{ $tenantModel->tier ?? '—' }}</dd></div>
             </dl>
         </x-filament::section>
 
-        <x-filament::section heading="Subscription timeline" description="Each row is one span with one commercial state and the plan version in force. History is never rewritten: a change ends the row in force the day before; a row replaced before it started is voided.">
+        <x-filament::section heading="Subscription timeline">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Subscription timeline">
             <table class="w-full text-sm">
                 <thead><tr class="text-left text-gray-500 dark:text-gray-400"><th scope="col" class="py-1 pe-4">Subscription</th><th scope="col" class="pe-4">State</th><th scope="col" class="pe-4">Plan version</th><th scope="col" class="pe-4">From</th><th scope="col" class="pe-4">Last day</th><th scope="col" class="pe-4">By</th><th scope="col" class="pe-4">Reason</th><th scope="col">Reference</th></tr></thead>
@@ -56,7 +56,7 @@
                             </tr>
                         @endforeach
                     @empty
-                        <tr><td colspan="8" class="py-2 text-gray-500 dark:text-gray-400">No subscription. The tenant keeps its SaaS.3/SaaS.4 behaviour (a manual plan assignment, or UNKNOWN); none is created by default.</td></tr>
+                        <tr><td colspan="8" class="py-2 text-gray-500 dark:text-gray-400">No subscription.</td></tr>
                     @endforelse
                 </tbody>
             </table>

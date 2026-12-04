@@ -51,11 +51,6 @@ class MyDay extends Page
 
     protected string $view = 'filament.pages.my-day';
 
-    public function getSubheading(): ?string
-    {
-        return 'Check in or out, see today\'s status and balances, and act on what needs you.';
-    }
-
     public static function canAccess(): bool
     {
         return ServiceDeskActions::me() !== null;

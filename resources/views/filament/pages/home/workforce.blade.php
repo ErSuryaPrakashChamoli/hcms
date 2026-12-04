@@ -50,13 +50,12 @@
                     @foreach ($w['decisions'] as $d)
                         <div class="pos-stream-row pos-signal-row" data-tone="{{ $d['severity'] }}">
                             <span class="pos-figure-value pos-signal-count">{{ $d['count'] }}</span>
-                            <div class="pos-stream-body"><p class="pos-stream-title"><span class="pos-signal-text">{{ $d['title'] }}</span></p><p class="pos-stream-meta">{{ $d['why'] }}</p></div>
+                            <div class="pos-stream-body"><p class="pos-stream-title"><span class="pos-signal-text">{{ $d['title'] }}</span></p>@if (filled($d['why']))<p class="pos-stream-meta">{{ $d['why'] }}</p>@endif</div>
                             <span></span>
                         </div>
                     @endforeach
                 </div>
             @endif
         @endif
-        <p class="pos-home-foot"><x-filament::icon icon="heroicon-m-shield-check" class="size-4" aria-hidden="true" /> Counts from HumIQ records you are allowed to see. Nothing here is estimated or predicted.</p>
     </div>
 </x-pos.section>

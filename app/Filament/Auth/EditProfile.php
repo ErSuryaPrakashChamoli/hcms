@@ -44,8 +44,8 @@ class EditProfile extends BaseEditProfile
         if (DemoOrganisation::isSharedAccount($this->user())) {
             return $schema->components([
                 Callout::make('Shared demo sign-in')->info()
-                    ->description('Everyone showing or trying the demo signs in with this account, so its password and authenticator stay as they are.'
-                        .(config('humiq.demo.nightly_reset') ? ' The demo organisation is also reset to its starting data every night.' : '')),
+                    ->description('Its password and authenticator stay as they are'
+                        .(config('humiq.demo.nightly_reset') ? ', and the demo resets every night.' : '.')),
             ]);
         }
 

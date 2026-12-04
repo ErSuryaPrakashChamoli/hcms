@@ -214,8 +214,8 @@ final class AssetProductImports extends RowImports
                 ['Status', 'No', 'active or inactive; a new product is active.', 'active'],
             ],
             'notes' => [
-                'A product is matched on asset type + manufacturer + product name (case does not matter): on file it is updated, otherwise created.',
-                'Blank cells keep what is on file. Load the asset types (and sub types) first.',
+                'Load the asset types and sub types first.',
+                'Blank cells keep what is on file.',
                 ReferenceGuide::NOTE,
             ],
         ];

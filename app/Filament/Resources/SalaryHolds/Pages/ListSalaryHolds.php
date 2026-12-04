@@ -51,7 +51,7 @@ class ListSalaryHolds extends PeopleListRecords
                 ->action(function (array $data) {
                     try {
                         app(SalaryHolds::class)->hold(Employee::query()->findOrFail($data['employee_id']), $data['pay_month'], $data['reason']);
-                        Notification::make()->success()->title('Salary held')->body('The employee stays out of that month\'s bank file until released.')->send();
+                        Notification::make()->success()->title('Salary held')->body('Left out of that month\'s bank file until released.')->send();
                     } catch (RuntimeException $e) {
                         Notification::make()->danger()->title('Not held')->body($e->getMessage())->send();
                     }

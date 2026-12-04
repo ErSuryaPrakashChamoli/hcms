@@ -33,10 +33,10 @@
         <x-pos.masthead icon="heroicon-m-inbox" eyebrow="Inbox" :title="$this->getHeading()" :brief="$this->getSubheading()">
             <x-slot:glance>
                 <x-pos.glance label="Waiting at a glance" :rows="[
-                    ['label' => 'Overdue', 'value' => $counts['overdue'], 'icon' => 'heroicon-o-fire', 'tone' => $counts['overdue'] > 0 ? 'danger' : 'success', 'meta' => 'Past the time they were due', 'click' => $counts['overdue'] > 0 ? 'setShow(\'overdue\')' : null],
-                    ['label' => 'Due today', 'value' => $counts['due_today'], 'icon' => 'heroicon-o-sun', 'tone' => $counts['due_today'] > 0 ? 'warning' : 'success', 'meta' => 'To decide or finish today', 'click' => $counts['due_today'] > 0 ? 'setShow(\'due_today\')' : null],
-                    ['label' => 'Due tomorrow', 'value' => $counts['due_tomorrow'], 'icon' => 'heroicon-o-calendar-days', 'tone' => 'info', 'meta' => 'Coming up next', 'click' => $counts['due_tomorrow'] > 0 ? 'setShow(\'due_tomorrow\')' : null],
-                    ['label' => 'Unread', 'value' => $counts['unread'], 'icon' => 'heroicon-o-envelope', 'tone' => 'info', 'meta' => 'Not opened yet', 'click' => $counts['unread'] > 0 ? 'setShow(\'unread\')' : null],
+                    ['label' => 'Overdue', 'value' => $counts['overdue'], 'icon' => 'heroicon-o-fire', 'tone' => $counts['overdue'] > 0 ? 'danger' : 'success', 'click' => $counts['overdue'] > 0 ? 'setShow(\'overdue\')' : null],
+                    ['label' => 'Due today', 'value' => $counts['due_today'], 'icon' => 'heroicon-o-sun', 'tone' => $counts['due_today'] > 0 ? 'warning' : 'success', 'click' => $counts['due_today'] > 0 ? 'setShow(\'due_today\')' : null],
+                    ['label' => 'Due tomorrow', 'value' => $counts['due_tomorrow'], 'icon' => 'heroicon-o-calendar-days', 'tone' => 'info', 'click' => $counts['due_tomorrow'] > 0 ? 'setShow(\'due_tomorrow\')' : null],
+                    ['label' => 'Unread', 'value' => $counts['unread'], 'icon' => 'heroicon-o-envelope', 'tone' => 'info', 'click' => $counts['unread'] > 0 ? 'setShow(\'unread\')' : null],
                 ]" />
             </x-slot:glance>
             <x-slot:band>
@@ -79,7 +79,7 @@
                 <span class="pos-body-sm" data-insight-on-time>On time <strong class="pos-num">{{ $insight['on_time_pct'] === null ? '—' : $insight['on_time_pct'].'%' }}</strong></span>
                 <span class="pos-body-sm" data-insight-delayed>Delayed <strong class="pos-num">{{ $insight['delayed_pct'] === null ? '—' : $insight['delayed_pct'].'%' }}</strong></span>
             </div>
-            <p class="pos-caption pos-muted mt-2">{{ $insight['person'] }}: workflow steps and Approval Center decisions{{ $insight['timed'] < $insight['decided'] ? ' ('.$insight['timed'].' of them had a due time)' : '' }}. Decisions taken on a module's own screen are not counted.</p>
+            <p class="pos-caption pos-muted mt-2">{{ $insight['person'] }}{{ $insight['timed'] < $insight['decided'] ? ' · '.$insight['timed'].' had a due time' : '' }}</p>
         </section>
 
 
@@ -151,11 +151,11 @@
 
                 @if ($listed->isEmpty())
                     @if ($this->search !== '' || $applied > 0)
-                        <x-pos.state variant="filtered" title="We couldn’t find anything." why="Check your spelling or try another keyword, or clear the filters." />
+                        <x-pos.state variant="filtered" title="We couldn’t find anything." />
                     @elseif ($pendingView && $this->show === 'all' && $this->facet === '')
-                        <x-pos.state variant="caught-up" title="You’re all caught up." why="Decisions and tasks that need you appear here, by request type." />
+                        <x-pos.state variant="caught-up" title="You’re all caught up." />
                     @else
-                        <x-pos.state variant="filtered" title="Nothing here." why="Choose All to see everything waiting for you." />
+                        <x-pos.state variant="filtered" title="Nothing here." />
                     @endif
                 @else
                     @if (! $this->focus && ($bulk->isNotEmpty() || $archivable->isNotEmpty()))
@@ -229,7 +229,7 @@
                                 @include('filament.pages.experience.inbox-detail', ['entry' => $current, 'peek' => $this->peek, 'more' => $this->more, 'ignorable' => $this->mayIgnore($current),
                                     'restorable' => $this->mayRestoreTask($current), 'trail' => $current->isDecision() ? $this->trailFor($current->item) : null])
                             @elseif ($this->focus)
-                                <x-pos.state variant="filtered" title="Choose an item." why="Pick one from the list, or use Next." />
+                                <x-pos.state variant="filtered" title="Choose an item." />
                             @endif
                         </div>
                     </div>

@@ -126,6 +126,35 @@ final class EmployeeIndex implements ReferenceIndex
     }
 
     /**
+     * People whose code starts with, or whose name holds, what was typed (a person looking someone up in the review): only
+     * those the actor may see.
+     *
+     * @return list<array{id: int, name: string, code: ?string, owner: ?int, live: bool, hints: array<string, ?int>}>
+     */
+    public function search(string $typed, int $limit): array
+    {
+        $words = array_slice(preg_split('/\s+/u', trim($typed), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 4);
+        if ($words === []) {
+            return [];
+        }
+        $like = fn (string $word) => str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $word);
+        $found = $this->fetch(function (Builder $q) use ($words, $like) {
+            foreach ($words as $word) {
+                $q->where(function (Builder $any) use ($word, $like) {
+                    $any->whereRaw("employees.employee_code like ? escape '!'", [$like($word).'%']);
+                    foreach (['first_name', 'middle_name', 'last_name', 'preferred_name'] as $column) {
+                        $any->orWhereRaw("people.{$column} like ? escape '!'", ['%'.$like($word).'%']);
+                    }
+                });
+            }
+            $q->orderBy('people.first_name')->orderBy('people.last_name')->orderBy('employees.id');
+        });
+        usort($found, fn (array $a, array $b) => ! $a['live'] <=> ! $b['live']);
+
+        return array_slice(array_values($found), 0, $limit);
+    }
+
+    /**
      * @param  callable(Builder): mixed  $where
      * @return list<array{id: int, name: string, code: ?string, owner: ?int, live: bool, hints: array<string, ?int>, email: ?string, keys: list<string>}>
      */

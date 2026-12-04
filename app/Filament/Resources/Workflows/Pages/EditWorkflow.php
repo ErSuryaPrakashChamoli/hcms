@@ -37,7 +37,6 @@ class EditWorkflow extends PeopleEditRecord
                 ->authorize(fn () => auth()->user()->can('workflow.publish'))
                 ->visible(fn (Workflow $record) => $record->draft()->exists())
                 ->requiresConfirmation()
-                ->modalDescription('The draft is validated and becomes the live version. Running instances keep the version they started with.')
                 ->schema([AuditReasonField::make()])
                 ->action(function (Workflow $record, array $data) {
                     try {
@@ -81,7 +80,7 @@ class EditWorkflow extends PeopleEditRecord
                 ->color('gray')
                 ->authorize(fn () => auth()->user()->can('workflow.update'))
                 ->modalHeading('Webhook signing secret')
-                ->modalDescription('Receivers verify X-HumIQ-Signature: sha256 HMAC of "<X-HumIQ-Timestamp>.<raw body>" with this secret. Refuse timestamps older than 5 minutes and drop repeated X-HumIQ-Delivery ids.')
+                ->modalDescription('X-HumIQ-Signature is the sha256 HMAC of "<X-HumIQ-Timestamp>.<raw body>".')
                 ->modalContent(fn (Workflow $record) => new HtmlString('<code class="pos-secret" style="word-break:break-all">'.e(app(WorkflowWebhookSigning::class)->reveal($record, auth()->user())).'</code>'))
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel('Close'),
@@ -91,7 +90,7 @@ class EditWorkflow extends PeopleEditRecord
                 ->color('danger')
                 ->authorize(fn () => auth()->user()->can('workflow.update'))
                 ->requiresConfirmation()
-                ->modalDescription('The old secret stops working at once. Update every receiver with the new secret.')
+                ->modalDescription('The old secret stops working at once.')
                 ->schema([AuditReasonField::make()->required()])
                 ->action(function (Workflow $record, array $data) {
                     app(WorkflowWebhookSigning::class)->rotate($record, auth()->user(), (string) ($data[AuditReasonField::NAME] ?? ''));

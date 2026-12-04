@@ -53,7 +53,7 @@ class SessionsRelationManager extends RelationManager
             ->recordActions([
                 Action::make('markAttendance')->label('Mark attendance')->icon(Heroicon::OutlinedClipboardDocumentCheck)
                     ->visible($open)
-                    ->modalDescription('Tick who attended. Everyone else on the sheet is marked absent; marking again changes it.')
+                    ->modalDescription('Everyone else on the sheet is marked absent.')
                     ->fillForm(fn (CompanyEventSession $record) => ['attended' => CompanyEventAttendance::query()->withoutGlobalScope(AccessScope::class)
                         ->where('session_id', $record->getKey())->where('attended', true)->pluck('employee_id')->map(fn ($id) => (int) $id)->all()])
                     ->schema([CheckboxList::make('attended')->label('Attended')->options(fn () => CompanyEventResource::inviteeOptions($event))->searchable()->bulkToggleable()->columns(2)])

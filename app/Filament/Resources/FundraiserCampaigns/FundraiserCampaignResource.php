@@ -100,7 +100,6 @@ class FundraiserCampaignResource extends Resource
             ->defaultSort('id', 'desc')
             ->filters([SelectFilter::make('status')->options(FundraiserCampaign::STATUSES)->visible(fn () => app(Fundraisers::class)->manages(auth()->user()))])
             ->emptyStateHeading('No fundraisers yet')
-            ->emptyStateDescription('Start a fundraiser to collect donations for a cause; employees pledge an amount they choose.')
             ->recordActions([
                 FundraiserActions::donate(),
                 ViewAction::make(),

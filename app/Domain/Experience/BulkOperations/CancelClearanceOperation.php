@@ -27,7 +27,7 @@ final class CancelClearanceOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Closes each open stage as cancelled (not applicable), with one reason. Stages are kept with their history; nothing is deleted. Stages already cleared or closed are refused.';
+        return 'Closes each open stage as not applicable.';
     }
 
     public function model(): string

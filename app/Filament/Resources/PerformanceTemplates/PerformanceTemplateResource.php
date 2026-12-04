@@ -67,7 +67,7 @@ class PerformanceTemplateResource extends Resource
             ->recordActions([
                 Action::make('publish')->label('Publish version')->icon(Heroicon::OutlinedArrowUpTray)->color('primary')
                     ->visible(fn () => auth()->user()->can('performance.manage'))
-                    ->modalDescription('Publishing snapshots the rating scale and competencies as they are now. A published version never changes; publish a new one instead.')
+                    ->modalDescription('A published version never changes.')
                     ->schema([
                         Select::make('rating_scale_id')->label('Rating scale')->required()->options(fn () => RatingScale::query()->where('status', 'active')->pluck('name', 'id')->all())->default(fn () => RatingScale::default()?->id),
                         // HROne setup parity HP-8c: competencies may be rated on their own scale (snapshotted too).

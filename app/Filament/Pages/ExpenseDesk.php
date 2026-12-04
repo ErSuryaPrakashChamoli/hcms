@@ -64,11 +64,6 @@ class ExpenseDesk extends OperationsDeskPage
         abort_unless(static::canAccess(), 403);
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Every travel, advance, expense and payment register in one place, in the order a claim moves through them. Open a register on its view, filter by employee, organisation or dates, save the views you use and report on what you see.';
-    }
-
     protected function registers(): array
     {
         return ['travel_requests', 'expense_advances', 'expense_receipts', 'expense_reports'];
@@ -85,7 +80,7 @@ class ExpenseDesk extends OperationsDeskPage
                     'count' => $trips(fn (Builder $q) => $q->where('status', 'submitted'))],
                 ['label' => 'Travel bookings', 'target' => TravelRequestResource::class, 'params' => ['view' => 'bookings'], 'description' => 'Approved trips with company bookings still to make',
                     'count' => $trips(fn (Builder $q) => $q->where('status', 'booking'))],
-                ['label' => 'Travel cancellations', 'target' => TravelRequestResource::class, 'params' => ['view' => 'cancellations'], 'description' => 'Cancellations waiting, cancelled trips and cancellations refused',
+                ['label' => 'Travel cancellations', 'target' => TravelRequestResource::class, 'params' => ['view' => 'cancellations'], 'description' => '',
                     'count' => $trips(fn (Builder $q) => $q->where('status', 'cancel_requested'))],
                 ['label' => 'All travel requests', 'target' => TravelRequestResource::class],
             ]],
@@ -96,15 +91,15 @@ class ExpenseDesk extends OperationsDeskPage
                     // HROne parity XO-5: what Dispense advances lists (approved; with partial dispense on, also the rest of partly dispensed ones).
                     'count' => fn () => DispenseAdvances::awaiting()->count()],
                 ['label' => 'Dispensed advances', 'target' => ExpenseAdvanceResource::class, 'params' => ['view' => 'dispensed'], 'description' => 'Paid out, not yet settled by expense reports'],
-                ['label' => 'Advance cancellations', 'target' => ExpenseAdvanceResource::class, 'params' => ['view' => 'cancellations'], 'description' => 'Cancellations waiting, cancelled advances and cancellations refused',
+                ['label' => 'Advance cancellations', 'target' => ExpenseAdvanceResource::class, 'params' => ['view' => 'cancellations'], 'description' => '',
                     'count' => $advances(fn (Builder $q) => $q->where('status', 'cancel_requested'))],
                 // HROne parity XO-6 (§26.7 #5, "Recover advance"): employees owing money on dispensed advances.
-                ['label' => 'Advance recovery', 'target' => AdvanceRecovery::class, 'description' => 'Employees owing money on dispensed advances: recover through payroll or record it paid back',
+                ['label' => 'Advance recovery', 'target' => AdvanceRecovery::class, 'description' => '',
                     'count' => fn () => AdvanceRecovery::rows('unrecovered')->count()],
             ]],
             ['label' => 'Expense', 'items' => [
-                ['label' => 'Expense receipts', 'target' => ExpenseReceiptResource::class, 'description' => 'Every expense filed, with its checks and the report it went in'],
-                ['label' => 'Suspected duplicates', 'target' => ExpenseReceiptResource::class, 'params' => ['view' => 'suspected'], 'description' => 'Receipts that resemble another one, or repeat an invoice number',
+                ['label' => 'Expense receipts', 'target' => ExpenseReceiptResource::class, 'description' => ''],
+                ['label' => 'Suspected duplicates', 'target' => ExpenseReceiptResource::class, 'params' => ['view' => 'suspected'], 'description' => '',
                     'count' => fn () => ExpenseReceiptResource::getEloquentQuery()->where(fn (Builder $q) => $q->whereJsonContains('flags', 'suspected_duplicate')->orWhereJsonContains('flags', 'same_invoice_number'))
                         ->whereIn('status', ['unreported', 'reported'])->count()],
                 ['label' => 'Expense reports', 'target' => ExpenseReportResource::class, 'params' => ['view' => 'waiting'], 'description' => 'Reports waiting for approval',

@@ -94,7 +94,7 @@ class BankAccountsRelationManager extends RelationManager
                 Action::make('reveal')
                     ->label('Reveal')
                     ->icon('heroicon-m-eye')
-                    ->schema([Textarea::make('purpose')->required()->maxLength(500)->helperText('Recorded in the audit trail with your name and time.')])
+                    ->schema([Textarea::make('purpose')->required()->maxLength(500)])
                     ->action(function (EmployeeBankAccount $record, array $data) {
                         app(SensitiveAccessAuditor::class)->recordView($record->employee, 'bank_account:'.$record->id, $data['purpose']);
 

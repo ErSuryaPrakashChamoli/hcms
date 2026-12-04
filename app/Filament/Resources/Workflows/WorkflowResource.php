@@ -50,17 +50,15 @@ class WorkflowResource extends Resource
                         ->afterStateUpdated(fn ($state, callable $set, string $operation) => $operation === 'create' ? $set('key', Str::slug($state, '_')) : null),
                     TextInput::make('key')->required()->maxLength(64)->regex('/^[a-z][a-z0-9_]*$/')->disabled(fn (string $operation) => $operation === 'edit')->dehydrated(),
                     Select::make('trigger_event')->options(config('humiq.workflows.trigger_events'))->default('manual')->required()
-                        ->helperText('Published workflows start automatically on this event; "manual" ones start from a record.'),
-                    Select::make('subject_type')->label('Runs on')->options(config('humiq.workflows.subject_types'))->placeholder('Any')
-                        ->helperText('Restrict to one record type. Manual workflows on employees appear on the Employee 360.'),
+                        ->helperText('Starts automatically on this event, "manual" from a record.'),
+                    Select::make('subject_type')->label('Runs on')->options(config('humiq.workflows.subject_types'))->placeholder('Any'),
                     Textarea::make('description')->rows(2)->columnSpanFull(),
                     Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
                     // HROne setup parity P5: the order of preference when only the first matching workflow starts.
                     TextInput::make('priority')->numeric()->integer()->minValue(1)->maxValue(999)->default(100)->required()
-                        ->helperText('When only the first matching workflow of a trigger starts (Setup → Automation), lower numbers are tried first.'),
+                        ->helperText('Lower numbers are tried first.'),
                 ]),
             Section::make('Start only when')
-                ->description('Optional employee-based conditions checked before an automatic start.')
                 ->collapsed()
                 ->schema([RuleConditionsSchema::repeater()->label('Start conditions')->minItems(0)->defaultItems(0)->statePath('start_conditions')]),
             AuditReasonField::make()->visibleOn('edit'),

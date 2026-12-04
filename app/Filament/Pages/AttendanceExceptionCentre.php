@@ -35,11 +35,6 @@ class AttendanceExceptionCentre extends Page implements HasTable
 
     protected string $view = 'filament.pages.attendance-exception-centre';
 
-    public function getSubheading(): ?string
-    {
-        return 'Days that need attention, such as missed punches, late arrivals and absences, to regularise or explain.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->can('attendance.view') ?? false;
@@ -85,7 +80,6 @@ class AttendanceExceptionCentre extends Page implements HasTable
             ])
             ->defaultSort('date', 'desc')
             ->recordActions(AttendanceActions::forRecords())
-            ->emptyStateHeading('No attendance exceptions')
-            ->emptyStateDescription('Late marks, missed punches, short hours, unexplained absences and overtime waiting for approval appear here.');
+            ->emptyStateHeading('No attendance exceptions');
     }
 }

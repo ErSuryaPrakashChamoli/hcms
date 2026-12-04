@@ -85,11 +85,6 @@ class AttendanceStatusChange extends RegisterTablePage
         return self::REGISTER;
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Choose employees with the filters or pasted codes, select them, then set the status of a range of days — for the whole day or for each half.';
-    }
-
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
@@ -158,9 +153,9 @@ class AttendanceStatusChange extends RegisterTablePage
                 $today = now()->toDateString();
 
                 return [
-                    Step::make('Days and status')->description('The days, and the status of the whole day or each half')
+                    Step::make('Days and status')
                         ->schema([...ChangeAttendanceStatusOperation::rangeFields($today, $today), ...ChangeAttendanceStatusOperation::statusFields()]),
-                    Step::make('Review')->description('What happens, and why')->schema([
+                    Step::make('Review')->schema([
                         Text::make(fn (Get $get) => $this->summary(collect($action->getSelectedRecords()), $get)),
                         Textarea::make('reason')->label('Reason')->required()->maxLength(500),
                         TextInput::make('confirm_count')->label('Type '.$count.' to confirm')->visible($count > BulkRuns::confirmOver())->required($count > BulkRuns::confirmOver())
@@ -201,7 +196,7 @@ class AttendanceStatusChange extends RegisterTablePage
         ])
             ->people($count.' '.str('employee')->plural($count), $employees, $count - count($employees))
             ->note('Employees outside your access, and your own attendance.', 'refuse', 'Refused:')
-            ->note('Days before joining or after leaving, locked days and days of a closed attendance month are listed and left as they are.', 'keep', 'Left as they are:')
+            ->note('Locked days, closed months and days not employed.', 'keep', 'Left as they are:')
             ->note('Approved full-day leave keeps the day.', 'keep', 'Kept:')
             ->note($this->runNote($count), 'run', 'How it runs:');
     }
@@ -219,7 +214,7 @@ class AttendanceStatusChange extends RegisterTablePage
         }
 
         return app(BulkOperations::class)->allows(auth()->user(), ChangeAttendanceStatusOperation::KEY)
-            ? 'More than '.BulkRuns::confirmOver().' employees: it runs as a bulk run in the background (People → Bulk runs lists each employee).'
+            ? 'In the background, see People → Bulk runs.'
             : 'More than '.BulkRuns::confirmOver().(' employees need the bulk run right ('.PermissionName::phrase('bulk.run').'): select fewer employees.');
     }
 
@@ -256,7 +251,7 @@ class AttendanceStatusChange extends RegisterTablePage
             $run->refresh();
             Notification::make()->status($run->status === 'failed' ? 'danger' : ($run->refused + $run->failed > 0 ? 'warning' : 'success'))
                 ->title($run->operation_label.': '.($run->isFinished() ? $run->summary() : 'queued for '.$run->total.' employee(s)'))
-                ->body($run->isFinished() && $run->refused + $run->failed > 0 ? 'Some employees were not changed; the run lists each one with the reason.' : null)
+                ->body($run->isFinished() && $run->refused + $run->failed > 0 ? 'Some employees were not changed.' : null)
                 ->actions([Action::make('open')->label('See each employee')->url(BulkRunResource::getUrl('view', ['record' => $run]))])->send();
 
             return;

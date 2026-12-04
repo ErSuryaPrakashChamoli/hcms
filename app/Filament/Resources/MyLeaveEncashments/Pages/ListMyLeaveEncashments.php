@@ -47,8 +47,7 @@ class ListMyLeaveEncashments extends PeopleListRecords
                         ->disk(config('humiq.documents.disk', 'local'))->directory(rtrim(LeaveAdjustments::UPLOAD_AREA, '/'))->visibility('private')
                         ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('humiq.documents.max_kb', 10240))
                         ->storeFileNamesIn('attachment_names')
-                        ->required(fn (Get $get) => self::needsFile($mine(), $get('leave_type_id')))
-                        ->helperText(fn (Get $get) => self::needsFile($mine(), $get('leave_type_id')) ? 'Required for this leave type.' : 'Optional.'),
+                        ->required(fn (Get $get) => self::needsFile($mine(), $get('leave_type_id'))),
                     // HROne parity RQ-2: who approves it (a read-only preview), who is informed, and the leave policy.
                     RequestChrome::route('leave_encashment', fn () => $mine()),
                 ])

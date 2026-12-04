@@ -82,13 +82,6 @@ class MyRequests extends Page
         abort_unless(static::canAccess(), 403);
     }
 
-    public function getSubheading(): ?string
-    {
-        return $this->subject() !== null
-            ? 'The requests of '.$this->subject()->person?->display_name.' that you may see, with where each one stands.'
-            : 'Every request you raised, with where each one stands. Open one to follow it up, withdraw it or answer a question.';
-    }
-
     protected function getHeaderActions(): array
     {
         return [

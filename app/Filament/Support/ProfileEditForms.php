@@ -258,7 +258,7 @@ final class ProfileEditForms
                 DatePicker::make('valid_until')->label('Valid until')->native(false),
             ]),
             Repeater::make('members')->label('Insured members')->columns(2)->addActionLabel('Add an insured person')->deletable(false)->reorderable(false)->defaultItems(0)
-                ->helperText('Yourself or your family members (add a family member under Family first). Change an entry or add one; to remove someone, ask HR.')
+                ->helperText('Add people under Family first, and ask HR to remove anyone.')
                 ->schema([
                     Hidden::make('record_id'),
                     Select::make('family_member_id')->label('Insured person')->required()->live()->options($insurable),
@@ -285,7 +285,7 @@ final class ProfileEditForms
             Select::make('benefit')->label('Benefit')->required()->live()->options(fn () => app(OptionLists::class)->options('nomination_benefits'))
                 ->afterStateUpdated(fn (?string $state, Set $set) => $set('rows', $rowsFor($state))),
             Repeater::make('rows')->label('Nominees')->columns(2)->addActionLabel('Add a nominee')->defaultItems(0)
-                ->helperText('The shares must total 100%. Nominees are chosen from your family members; leave no rows to remove the nominations for this benefit.')
+                ->helperText('Shares must total 100%, and no rows removes the nominations.')
                 ->schema([
                     Select::make('family_member_id')->label('Family member')->required()->live()
                         ->options($members->mapWithKeys(fn (PersonFamilyMember $m) => [$m->id => $m->name])->all()),
@@ -344,7 +344,7 @@ final class ProfileEditForms
     {
         return Repeater::make('entries')->hiddenLabel()->schema([Hidden::make('record_id'), ...$fields])->columns(2)
             ->addActionLabel($add)->deletable(false)->reorderable(false)->defaultItems(0)
-            ->helperText('Change an entry or add one; a new row left empty is skipped. To remove an entry, ask HR.');
+            ->helperText('To remove an entry, ask HR.');
     }
 
     /** @return array<int, Component> the reason and the supporting document */
@@ -355,7 +355,7 @@ final class ProfileEditForms
         return [
             Textarea::make('change_comment')->label('Reason for the change')->placeholder('Please enter your reason for making changes to profile')
                 ->required()->maxLength(500)->rows(2),
-            Section::make('Supporting document')->description($always ? 'Required: attach proof of the change (for example a passport or a gazette notification).' : 'Attach proof when the change needs it (HR verifies it).')
+            Section::make('Supporting document')
                 ->collapsible()->collapsed(! $always)->columns(2)->visible(fn () => app(DocumentRules::class)->selfUploadTypes()->isNotEmpty())
                 ->schema([
                     Select::make('document_type_id')->label('Document')->live()->searchable()->required(fn (Get $get) => $always || filled($get('document_file')))

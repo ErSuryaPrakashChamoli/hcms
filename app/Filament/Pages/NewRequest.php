@@ -67,11 +67,6 @@ class NewRequest extends Page
         abort_unless(static::canAccess(), 403);
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Everything you can request, in one place. Each opens the usual form, with its own rules and approvals.';
-    }
-
     protected function getHeaderActions(): array
     {
         return [

@@ -74,16 +74,16 @@ class AdminCentre extends Page
 
     /** UX.15: plain-language categories of what an administrator manages (Filament groups → category). */
     public const CATEGORIES = [
-        'organisation' => ['Organisation and positions', 'Companies, departments, locations, positions and assets.', 'heroicon-o-building-office-2', ['Organisation', 'Workforce', 'Assets']],
-        'people' => ['People data and forms', 'Designations, grades, categories, document types, custom fields and forms.', 'heroicon-o-identification', ['People Setup', 'Customisation']],
-        'lifecycle' => ['Joining, letters and exit', 'Onboarding templates, letter templates, exit and alumni settings.', 'heroicon-o-arrow-path', ['People', 'Exit', 'Letters', 'Alumni']],
-        'time' => ['Time and leave rules', 'Leave types, holidays, shifts, schedules and attendance devices.', 'heroicon-o-calendar-days', ['Attendance', 'Leave']],
-        'pay' => ['Pay, compensation and compliance', 'Salary components and structures, pay ranges, statutory rules and returns, expense categories and forms.', 'heroicon-o-banknotes', ['Payroll', 'Compensation', 'Compliance', 'Expense & travel']],
-        'growth' => ['Growth programmes', 'Performance cycles and templates, learning, skills and talent.', 'heroicon-o-arrow-trending-up', ['Performance', 'Learning', 'Talent']],
-        'workflows' => ['Workflows and policies', 'Approval workflows and the policies employees acknowledge.', 'heroicon-o-arrows-right-left', ['Workflows', 'Policies']],
-        'service' => ['Service and communication', 'The HR service catalogue, knowledge, grievances, announcements and surveys.', 'heroicon-o-lifebuoy', ['Service Desk', 'Knowledge', 'Grievances', 'Communication', 'Engagement']],
-        'access' => ['Access and security', 'Users, roles, single sign-on, security policy and API keys.', 'heroicon-o-key', ['Access', 'Enterprise']],
-        'data' => ['Integrations, data and audit', 'Integration hub, inbound events, reports, audit and configuration packs.', 'heroicon-o-circle-stack', ['Integrations', 'Analytics', 'Audit', 'Configuration', 'Platform']],
+        'organisation' => ['Organisation and positions', 'Companies, departments, positions and assets.', 'heroicon-o-building-office-2', ['Organisation', 'Workforce', 'Assets']],
+        'people' => ['People data and forms', 'Designations, grades, document types and forms.', 'heroicon-o-identification', ['People Setup', 'Customisation']],
+        'lifecycle' => ['Joining, letters and exit', 'Onboarding, letters, exit and alumni.', 'heroicon-o-arrow-path', ['People', 'Exit', 'Letters', 'Alumni']],
+        'time' => ['Time and leave rules', 'Leave types, holidays, shifts and devices.', 'heroicon-o-calendar-days', ['Attendance', 'Leave']],
+        'pay' => ['Pay, compensation and compliance', 'Salary structures, statutory rules and expenses.', 'heroicon-o-banknotes', ['Payroll', 'Compensation', 'Compliance', 'Expense & travel']],
+        'growth' => ['Growth programmes', 'Performance, learning, skills and talent.', 'heroicon-o-arrow-trending-up', ['Performance', 'Learning', 'Talent']],
+        'workflows' => ['Workflows and policies', 'Approvals and policies.', 'heroicon-o-arrows-right-left', ['Workflows', 'Policies']],
+        'service' => ['Service and communication', 'Services, knowledge, grievances and surveys.', 'heroicon-o-lifebuoy', ['Service Desk', 'Knowledge', 'Grievances', 'Communication', 'Engagement']],
+        'access' => ['Access and security', 'Users, roles, sign-on and API keys.', 'heroicon-o-key', ['Access', 'Enterprise']],
+        'data' => ['Integrations, data and audit', 'Integrations, reports, audit and packs.', 'heroicon-o-circle-stack', ['Integrations', 'Analytics', 'Audit', 'Configuration', 'Platform']],
     ];
 
     /** Plain-word examples offered under the finder; each lands on a setting or a module. */
@@ -113,7 +113,7 @@ class AdminCentre extends Page
             ($g['failed_jobs'] ?? 0) > 0 ? $g['failed_jobs'].' background '.($g['failed_jobs'] === 1 ? 'job has' : 'jobs have').' failed' : null,
         ]);
 
-        return $parts === [] ? 'Find a setting in plain words, or choose an area below. Nothing needs your attention right now.' : ucfirst(implode(' · ', $parts)).'.';
+        return $parts === [] ? 'Nothing needs your attention right now.' : ucfirst(implode(' · ', $parts)).'.';
     }
 
     /**

@@ -15,6 +15,6 @@ class Login extends BaseLogin
 
     public function getSubheading(): string|Htmlable|null
     {
-        return 'For the website team: pages, blog, SEO and marketing. Workspace accounts sign in at '.url('/admin').'.';
+        return 'Workspace accounts sign in at '.url('/admin').'.';
     }
 }

@@ -54,7 +54,7 @@ class StatutoryRegistrationResource extends Resource
             TextInput::make('registration_number')->required()->maxLength(64)->helperText('Stored encrypted and shown masked.'),
             TextInput::make('registration_name')->maxLength(255),
             TextInput::make('jurisdiction')->label('Jurisdiction / office (e.g. regional office, AO)')->maxLength(128),
-            Select::make('state_code')->label('State')->options(config('humiq.compliance.states'))->helperText('Defaults to the establishment state.'),
+            Select::make('state_code')->label('State')->options(config('humiq.compliance.states')),
             DatePicker::make('effective_from')->required(),
             Textarea::make('reason')->required()->rows(2)->columnSpanFull(),
         ];

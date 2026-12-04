@@ -13,11 +13,6 @@ class ListDocumentShareBatches extends PeopleListRecords
 {
     protected static string $resource = DocumentShareBatchResource::class;
 
-    public function getSubheading(): ?string
-    {
-        return 'Ready-made files shared with many employees at once. Letters made in HumIQ are published from Letters ("Share letters").';
-    }
-
     protected function getHeaderActions(): array
     {
         return [

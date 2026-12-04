@@ -130,9 +130,8 @@ final class DayOverrideImports extends RowImports
                 ['Reason', 'Yes', 'Why HR overrides the day.', 'Biometric fault'],
             ],
             'notes' => [
-                'Approved full-day leave still wins over an override; with approved half-day leave, the leave keeps its half.',
-                'Give a whole-day Status, or First half and Second half — not both. Files without the two half columns import as before.',
-                'Each override is audited with its reason and the day is recalculated.',
+                'Approved leave still wins over an override.',
+                'Give a Status, or both halves, not both.',
             ],
         ];
     }

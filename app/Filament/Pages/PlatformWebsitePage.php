@@ -108,30 +108,30 @@ class PlatformWebsitePage extends Page
         return WebsiteAccess::isPlatformAdmin(auth()->user());
     }
 
-    /** @return array<string, array{label: string, sub: string, icon: string}> the areas this person may open, in order */
+    /** @return array<string, array{label: string, icon: string}> the areas this person may open, in order */
     public function areas(): array
     {
         $all = [
-            'pages' => ['Pages', 'Every page: add, edit, copy, hide or remove; SEO checks', 'heroicon-o-document-duplicate', ['content', 'seo']],
-            'blog' => ['Blog', 'Articles: write, schedule and publish; blog settings', 'heroicon-o-newspaper', ['blog', 'blog_publish', 'settings']],
-            'media' => ['Media', 'Pictures for pages, posts, the logo and sharing', 'heroicon-o-photo', ['content', 'blog', 'seo', 'settings']],
-            'header' => ['Header and menus', 'Menus with their drop-down panels, and the header buttons', 'heroicon-o-bars-3-bottom-left', ['content']],
-            'announcement' => ['Announcement bar', 'The thin bar above the header', 'heroicon-o-megaphone', ['content']],
-            'footer' => ['Footer', 'Link columns, legal line and social profiles', 'heroicon-o-bars-3', ['content']],
-            'seo' => ['Search engines', 'Titles, sharing, indexing and site verification', 'heroicon-o-magnifying-glass', ['seo']],
-            'redirects' => ['Redirects', 'Send old addresses to new ones (301 / 302)', 'heroicon-o-arrows-right-left', ['seo']],
-            'marketing' => ['Tracking and consent', 'Analytics, ad pixels and the cookie banner', 'heroicon-o-chart-bar', ['marketing']],
-            'enquiries' => ['Enquiries', 'Leads from the contact form, with where they came from', 'heroicon-o-inbox', ['leads']],
-            'site' => ['Site and brand', 'On or off, name, logo, contact details, 404 page', 'heroicon-o-globe-alt', ['settings']],
-            'legal' => ['Legal details', 'Company, registered office and Grievance Officer named on the legal pages', 'heroicon-o-scale', ['settings']],
-            'sign_in' => ['Sign-in page', 'Welcome panel, notice, help and app links', 'heroicon-o-key', null],
-            'team' => ['Team', 'SEO, marketing and content people who edit the site', 'heroicon-o-user-group', null],
-            'history' => ['History', 'Published versions; restore one into the draft', 'heroicon-o-clock', ['publish']],
+            'pages' => ['Pages', 'heroicon-o-document-duplicate', ['content', 'seo']],
+            'blog' => ['Blog', 'heroicon-o-newspaper', ['blog', 'blog_publish', 'settings']],
+            'media' => ['Media', 'heroicon-o-photo', ['content', 'blog', 'seo', 'settings']],
+            'header' => ['Header and menus', 'heroicon-o-bars-3-bottom-left', ['content']],
+            'announcement' => ['Announcement bar', 'heroicon-o-megaphone', ['content']],
+            'footer' => ['Footer', 'heroicon-o-bars-3', ['content']],
+            'seo' => ['Search engines', 'heroicon-o-magnifying-glass', ['seo']],
+            'redirects' => ['Redirects', 'heroicon-o-arrows-right-left', ['seo']],
+            'marketing' => ['Tracking and consent', 'heroicon-o-chart-bar', ['marketing']],
+            'enquiries' => ['Enquiries', 'heroicon-o-inbox', ['leads']],
+            'site' => ['Site and brand', 'heroicon-o-globe-alt', ['settings']],
+            'legal' => ['Legal details', 'heroicon-o-scale', ['settings']],
+            'sign_in' => ['Sign-in page', 'heroicon-o-key', null],
+            'team' => ['Team', 'heroicon-o-user-group', null],
+            'history' => ['History', 'heroicon-o-clock', ['publish']],
         ];
         $out = [];
-        foreach ($all as $key => [$label, $sub, $icon, $needs]) {
+        foreach ($all as $key => [$label, $icon, $needs]) {
             if ($needs === null ? $this->isOperator() : $this->can(...$needs)) {
-                $out[$key] = ['label' => $label, 'sub' => $sub, 'icon' => $icon];
+                $out[$key] = ['label' => $label, 'icon' => $icon];
             }
         }
 
@@ -249,8 +249,8 @@ class PlatformWebsitePage extends Page
                 $changed = $this->website()->changedAreas();
                 $live = $this->website()->live() === null;
 
-                return ($live ? 'This is the first publish: the website goes live at '.url('/').' (if "Public website is on" in Site and brand). ' : '')
-                    .($changed === [] ? 'The draft matches the live site.' : 'Changed: '.implode(', ', $changed).'. ').'Visitors see the new version straight away.';
+                return ($live ? 'First publish at '.url('/').'. ' : '')
+                    .($changed === [] ? 'The draft matches the live site.' : 'Changed: '.implode(', ', $changed).'.');
             })
             ->schema([Textarea::make('note')->label('What changed (for the history)')->rows(2)->maxLength(500)])
             ->modalSubmitActionLabel('Publish now')
@@ -265,7 +265,7 @@ class PlatformWebsitePage extends Page
             ->authorize(fn () => $this->can('publish'))
             ->visible(fn () => $this->website()->draftRevision() !== null)
             ->requiresConfirmation()->modalHeading('Discard unpublished changes?')
-            ->modalDescription('Every change since the last publish is thrown away and the editor shows the live site again. This cannot be undone.')
+            ->modalDescription('Every unpublished change is lost for good.')
             ->modalSubmitActionLabel('Discard changes')->modalIconColor('danger')
             ->action(fn () => $this->guard(fn () => $this->website()->discardDraft(auth()->user()), 'Draft discarded'));
     }
@@ -275,7 +275,7 @@ class PlatformWebsitePage extends Page
         return Action::make('restore')->label('Restore into draft')->icon(Heroicon::OutlinedArrowPath)->color('gray')->size('sm')
             ->authorize(fn () => $this->can('publish'))
             ->requiresConfirmation()->modalHeading('Restore this version into the draft?')
-            ->modalDescription('The draft is replaced with this version. Nothing changes for visitors until you publish.')
+            ->modalDescription('The draft is replaced with this version.')
             ->action(function (array $arguments): void {
                 $revision = WebsiteRevision::query()->findOrFail((int) ($arguments['revision'] ?? 0));
                 $this->guard(fn () => $this->website()->restore($revision, auth()->user()), 'Restored into the draft — preview it, then publish');
@@ -382,7 +382,6 @@ class PlatformWebsitePage extends Page
         return Action::make('deleteMenu')->iconButton()->icon(Heroicon::OutlinedTrash)->label('Remove menu')->color('danger')->size('sm')
             ->authorize(fn () => $this->can('content'))
             ->requiresConfirmation()->modalHeading(fn (array $arguments) => 'Remove the "'.($this->menu($arguments)['label'] ?? '').'" menu?')
-            ->modalDescription('It is removed from the draft; visitors keep seeing it until you publish.')
             ->action(fn (array $arguments) => $this->guard(fn () => $this->website()->deleteMenu((int) $arguments['index'], auth()->user()), 'Menu removed from the draft'));
     }
 
@@ -409,14 +408,12 @@ class PlatformWebsitePage extends Page
             ->visible(fn () => $this->website()->libraryPages() !== [])
             ->badge(fn () => count(array_intersect(SiteDefaults::NEW_IN_LIBRARY, array_keys($this->website()->libraryPages()))) ?: null)
             ->modalHeading('Add pages from the library')->modalWidth(Width::TwoExtraLarge)
-            ->modalDescription('Pages HumIQ ships with that this site does not have: tools added in a release since the site was set up, or default pages removed earlier. They go into the draft; Publish puts them live.')
             ->fillForm(fn () => ['slugs' => array_values(array_intersect(SiteDefaults::NEW_IN_LIBRARY, array_keys($this->website()->libraryPages()))), 'links' => true])
             ->schema(fn () => [
                 CheckboxList::make('slugs')->label('Pages')->required()->bulkToggleable()->columns(1)
                     ->options(fn () => collect($this->website()->libraryPages())->mapWithKeys(fn (string $title, string $slug) => [$slug => $title])->all())
                     ->descriptions(fn () => collect($this->website()->libraryPages())->mapWithKeys(fn (string $title, string $slug) => [$slug => '/'.$slug.(in_array($slug, SiteDefaults::NEW_IN_LIBRARY, true) ? ' · new' : '')])->all()),
-                Toggle::make('links')->label('Also link them where pages of their kind are listed')
-                    ->helperText('The header menu column and the Free tools page that list the other calculators or letters, if they are still there.'),
+                Toggle::make('links')->label('Also link them where pages of their kind are listed'),
             ])
             ->action(fn (array $data) => $this->guard(fn () => $this->website()->addLibraryPages((array) ($data['slugs'] ?? []), auth()->user(), (bool) ($data['links'] ?? false)), 'Pages added to the draft'));
     }
@@ -476,10 +473,10 @@ class PlatformWebsitePage extends Page
             ->authorize(fn () => $this->can('content'))
             ->visible(fn (array $arguments) => ($arguments['slug'] ?? '') !== '')
             ->modalHeading(fn (array $arguments) => 'Remove "'.($this->page($arguments)['title'] ?? '').'"?')
-            ->modalDescription('Visitors keep seeing it until you publish. Menus and footer links to it stay until you change them.')
+            ->modalDescription('Menu and footer links to it stay.')
             ->schema([
                 TextInput::make('redirect_to')->label('Send visitors of the old address to (recommended)')->placeholder('/ or /pricing')->maxLength(300)
-                    ->helperText('Keeps search rankings and old links working (a 301 redirect). Blank: the address shows "page not found".'),
+                    ->helperText('Blank shows "page not found"'),
             ])
             ->modalSubmitActionLabel('Remove page')->color('danger')
             ->action(fn (array $data, array $arguments) => $this->guard(fn () => $this->website()->deletePage((string) $arguments['slug'], auth()->user(), $data['redirect_to'] ?? null), 'Page removed from the draft'));
@@ -541,7 +538,7 @@ class PlatformWebsitePage extends Page
             ->fillForm(fn (array $arguments) => WebsiteMedia::query()->find((int) ($arguments['media'] ?? 0))?->only(['title', 'alt']) ?? [])
             ->schema([
                 TextInput::make('title')->label('Title')->required()->maxLength(160),
-                TextInput::make('alt')->label('Alt text')->maxLength(250)->helperText('What the picture shows. Used wherever the picture appears, unless a section gives its own.'),
+                TextInput::make('alt')->label('Alt text')->maxLength(250),
             ])
             ->action(function (array $data, array $arguments): void {
                 $media = WebsiteMedia::query()->findOrFail((int) $arguments['media']);
@@ -555,7 +552,7 @@ class PlatformWebsitePage extends Page
         return Action::make('deleteMedia')->iconButton()->icon(Heroicon::OutlinedTrash)->label('Delete picture')->color('danger')->size('sm')
             ->authorize(fn () => $this->can('content', 'blog', 'seo', 'settings'))
             ->requiresConfirmation()->modalHeading('Delete this picture?')
-            ->modalDescription('Only a picture that no page, post or setting uses can be deleted. This cannot be undone.')
+            ->modalDescription('This cannot be undone.')
             ->action(function (array $arguments): void {
                 $media = WebsiteMedia::query()->findOrFail((int) $arguments['media']);
                 $this->guard(fn () => app(MediaLibrary::class)->delete($media, auth()->user()), 'Picture deleted');
@@ -599,8 +596,8 @@ class PlatformWebsitePage extends Page
             ->requiresConfirmation()
             ->modalHeading(fn (array $arguments) => $this->post($arguments)?->status === PostStatus::Published ? 'Take this post down?' : 'Publish this post?')
             ->modalDescription(fn (array $arguments) => $this->post($arguments)?->status === PostStatus::Published
-                ? 'It goes back to draft and disappears from the blog straight away.'
-                : 'It appears on the blog straight away (or on its scheduled date), if the blog is on.')
+                ? 'It leaves the blog straight away.'
+                : 'It shows now or on its scheduled date, if the blog is on.')
             ->action(function (array $arguments): void {
                 $post = $this->post($arguments) ?? abort(404);
                 $to = $post->status === PostStatus::Published ? PostStatus::Draft : PostStatus::Published;
@@ -623,7 +620,7 @@ class PlatformWebsitePage extends Page
         return Action::make('deletePost')->iconButton()->icon(Heroicon::OutlinedTrash)->label('Delete post')->color('danger')->size('sm')
             ->authorize(fn () => $this->can('blog_publish'))
             ->requiresConfirmation()->modalHeading(fn (array $arguments) => 'Delete “'.($this->post($arguments)?->title ?? '').'”?')
-            ->modalDescription('The post is deleted for good. If it was published, add a redirect from its address (Redirects) so old links keep working.')
+            ->modalDescription('Deleted for good, so add a redirect if it was published.')
             ->action(function (array $arguments): void {
                 $post = $this->post($arguments) ?? abort(404);
                 $this->guard(fn () => app(Posts::class)->delete($post, auth()->user()), 'Post deleted');
@@ -658,7 +655,7 @@ class PlatformWebsitePage extends Page
             ->tooltip('Delete this enquiry')
             ->authorize(fn () => $this->can('leads'))
             ->requiresConfirmation()->modalHeading('Delete this enquiry for good?')
-            ->modalDescription('Use this when the person asks for their details to be deleted, or when the enquiry is no longer needed. It cannot be undone; the audit trail keeps only the enquiry number and your reason.')
+            ->modalDescription('This cannot be undone, and only the number and reason are kept.')
             ->schema([Textarea::make('reason')->label('Reason')->required()->rows(2)->maxLength(300)->placeholder('e.g. The visitor asked us to delete their details')])
             ->action(function (array $data, array $arguments): void {
                 $enquiry = WebsiteEnquiry::query()->findOrFail((int) $arguments['enquiry']);
@@ -691,7 +688,7 @@ class PlatformWebsitePage extends Page
         return Action::make('inviteMember')->label('Invite member')->icon(Heroicon::OutlinedUserPlus)
             ->authorize(fn () => $this->isOperator())
             ->modalHeading('Invite to the website team')
-            ->modalDescription('They get an e-mail to choose a password, then sign in at '.url('/studio').' with an authenticator app. They can only work on the website.')
+            ->modalDescription('Invited by e-mail to sign in at '.url('/studio').' with an authenticator app.')
             ->modalWidth(Width::ThreeExtraLarge)
             ->fillForm(['role' => 'editor', 'permissions' => WebsiteAccess::ROLES['editor'][2]])
             ->schema(WebsiteForms::memberSchema(creating: true))
@@ -717,7 +714,7 @@ class PlatformWebsitePage extends Page
         return Action::make('resendInvite')->label('Resend invitation')->icon(Heroicon::OutlinedEnvelope)->size('sm')->color('gray')
             ->authorize(fn () => $this->isOperator())
             ->visible(fn (array $arguments) => $this->member($arguments)?->status === UserStatus::Invited)
-            ->requiresConfirmation()->modalDescription('A new link is e-mailed; the earlier one stops working.')
+            ->requiresConfirmation()->modalDescription('The earlier link stops working.')
             ->action(function (array $arguments): void {
                 $member = $this->member($arguments) ?? abort(404);
                 $this->guard(fn () => app(WebsiteTeam::class)->sendInvitation($member, auth()->user()), 'Invitation sent again');
@@ -730,7 +727,7 @@ class PlatformWebsitePage extends Page
             ->icon(Heroicon::OutlinedNoSymbol)->size('sm')->color('gray')
             ->authorize(fn () => $this->isOperator())
             ->requiresConfirmation()
-            ->modalDescription(fn (array $arguments) => $this->member($arguments)?->status === UserStatus::Suspended ? 'They can sign in to the studio again.' : 'They are signed out at once and cannot sign in until you let them back in.')
+            ->modalDescription(fn (array $arguments) => $this->member($arguments)?->status === UserStatus::Suspended ? 'They can sign in to the studio again.' : 'They are signed out and cannot sign in.')
             ->action(function (array $arguments): void {
                 $member = $this->member($arguments) ?? abort(404);
                 $suspend = $member->status !== UserStatus::Suspended;
@@ -743,7 +740,7 @@ class PlatformWebsitePage extends Page
         return Action::make('removeMember')->iconButton()->icon(Heroicon::OutlinedUserMinus)->label('Remove from team')->color('danger')->size('sm')
             ->authorize(fn () => $this->isOperator())
             ->requiresConfirmation()->modalHeading(fn (array $arguments) => 'Remove '.($this->member($arguments)?->name ?? '').' from the team?')
-            ->modalDescription('They are signed out for good. Their past changes stay in the audit trail. To let them back, invite them again with another address.')
+            ->modalDescription('They can come back only with another e-mail address.')
             ->action(function (array $arguments): void {
                 $member = $this->member($arguments) ?? abort(404);
                 $this->guard(fn () => app(WebsiteTeam::class)->remove($member, auth()->user()), 'Removed from the team');
@@ -854,7 +851,7 @@ class PlatformWebsitePage extends Page
             $callback();
             if ($success !== null) {
                 Notification::make()->success()->title($success)
-                    ->body(str_ends_with($success, 'to the draft') ? 'Visitors see it only after Publish at the top of this page.' : null)
+                    ->body(str_ends_with($success, 'to the draft') ? 'Visitors see it only after Publish.' : null)
                     ->send();
             }
         } catch (InvalidArgumentException $e) {

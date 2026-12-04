@@ -16,5 +16,5 @@
             </tbody>
         </table>
     </div>
-    <p class="text-gray-500">Highlighted rows differ. Edit the copy yourself if it should follow a change: nothing is applied from here.</p>
+    <p class="text-gray-500">Highlighted rows differ.</p>
 </div>

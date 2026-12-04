@@ -93,11 +93,6 @@ class DataImport extends Page implements HasSchemas
         return ImportTypes::allowedTypes(auth()->user()) !== [];
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Every upload you can make, by module. Pick what the file holds, download its format or a sample, and upload it: nothing changes until the file is checked and you run it.';
-    }
-
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
@@ -129,19 +124,20 @@ class DataImport extends Page implements HasSchemas
     {
         $heads = ImportCatalogue::visible(auth()->user(), $this->search);
         $item = fn (array $p, bool $withHead) => ['label' => $p['label'], 'url' => static::getUrl(['process' => $p['key']]),
-            'description' => ($withHead ? ImportCatalogue::HEADS[$p['head']][0].' · ' : '').(ImportCatalogue::notApplicable($p) !== null ? 'Not available as an upload' : $p['about'])];
+            'meta' => ImportCatalogue::notApplicable($p) !== null ? 'Not available as an upload' : ($withHead ? ImportCatalogue::HEADS[$p['head']][0] : null),
+            'description' => $p['about']];
         $groups = [];
         foreach ($heads as $head => $processes) {
-            [$label, $icon, $sub] = ImportCatalogue::HEADS[$head];
-            $groups[] = ['key' => $head, 'label' => $label, 'sub' => $sub, 'icon' => $icon, 'items' => array_map(fn (array $p) => $item($p, false), $processes)];
+            [$label, $icon] = ImportCatalogue::HEADS[$head];
+            $groups[] = ['key' => $head, 'label' => $label, 'icon' => $icon, 'items' => array_map(fn (array $p) => $item($p, false), $processes)];
         }
         if ($groups === []) {
             return [];
         }
         $all = array_merge(...array_map(fn (array $processes) => array_map(fn (array $p) => $item($p, true), $processes), array_values($heads)));
         $first = trim($this->search) === ''
-            ? ['key' => 'all', 'label' => 'All modules', 'sub' => 'Every upload you can make.', 'icon' => 'heroicon-o-squares-2x2', 'items' => $all]
-            : ['key' => 'matches', 'label' => 'All matches', 'sub' => 'Every upload that matches “'.trim($this->search).'”.', 'icon' => 'heroicon-o-magnifying-glass', 'items' => $all];
+            ? ['key' => 'all', 'label' => 'All modules', 'icon' => 'heroicon-o-squares-2x2', 'items' => $all]
+            : ['key' => 'matches', 'label' => 'All matches', 'icon' => 'heroicon-o-magnifying-glass', 'items' => $all];
 
         return [$first, ...$groups];
     }
@@ -164,16 +160,16 @@ class DataImport extends Page implements HasSchemas
                 ->visible(fn () => $intentStep() && $modes() !== null),
             ImportActions::monthField()->visible(fn () => $intentStep() && $type() === AttendanceSheetImports::TYPE),
             ImportActions::blankDaysField()->visible(fn () => $intentStep() && $type() === AttendanceSheetImports::TYPE),
-            Select::make('company_id')->label('Company')->helperText('One upload prepares one compensation cycle for one company.')->required()->native(false)
+            Select::make('company_id')->label('Company')->required()->native(false)
                 ->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all())
                 ->visible(fn () => $intentStep() && $type() === SalaryImports::TYPE),
-            DatePicker::make('effective_from')->label('Default effective date')->helperText('Used for rows without an Effective from value.')
+            DatePicker::make('effective_from')->label('Default effective date')
                 ->visible(fn () => $intentStep() && $type() === SalaryImports::TYPE),
             Select::make('timezone')->label('Default timezone for timestamps')->searchable()->placeholder(config('app.timezone'))
                 ->options(fn () => collect(timezone_identifiers_list())->mapWithKeys(fn ($tz) => [$tz => $tz])->all())
                 ->visible(fn () => $intentStep() && $type() === PunchImports::TYPE),
             ImportActions::fileField()->label('Your CSV file')->hiddenLabel()->visible(fn () => $this->step === 3),
-            Textarea::make('reason')->label('Reason')->helperText('Kept in the audit trail with the upload.')->required()->maxLength(500)->rows(2)
+            Textarea::make('reason')->label('Reason')->required()->maxLength(500)->rows(2)
                 ->visible(fn () => $this->step === 4 && $this->canSubmit()),
         ]);
     }

@@ -117,8 +117,8 @@ final class GeoLocationImports extends RowImports
                 ['Address', 'No', 'For reference.', 'Connaught Place, New Delhi'],
             ],
             'notes' => [
-                'A place with neither a work location nor an employee applies to everyone.',
-                'A place with the same name and the same owner is updated.',
+                'With no work location or employee, a place covers everyone.',
+                'A place with the same name and owner is updated.',
                 ReferenceGuide::NOTE,
             ],
         ];

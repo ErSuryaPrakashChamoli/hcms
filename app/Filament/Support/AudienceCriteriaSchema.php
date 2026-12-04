@@ -30,7 +30,7 @@ final class AudienceCriteriaSchema
 
     public static function section(string $statePath = 'audience_criteria', string $heading = 'Audience criteria'): Section
     {
-        return Section::make($heading)->description('Every dimension you fill must match (values within one dimension are alternatives). Evaluated on effective-dated records, only inside your scope.')
+        return Section::make($heading)->description('People must match every field you fill.')
             ->statePath($statePath)->columns(3)->collapsible()->schema([
                 Select::make('company_ids')->label('Companies')->multiple()->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all()),
                 Select::make('location_ids')->label('Locations')->multiple()->options(fn () => Location::query()->orderBy('name')->pluck('name', 'id')->all()),

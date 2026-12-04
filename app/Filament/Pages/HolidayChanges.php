@@ -103,11 +103,6 @@ class HolidayChanges extends RegisterTablePage
         return self::REGISTER;
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Assign, remove or replace a holiday for chosen employees, on top of their holiday calendar. Each change is listed here and can be undone.';
-    }
-
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
@@ -157,7 +152,7 @@ class HolidayChanges extends RegisterTablePage
                     ->visible(fn (EmployeeHolidayChange $record) => $record->isActive() && $record->employee !== null && self::service()->refusal(auth()->user(), $record->employee) === null)
                     ->modalHeading('Undo the holiday change')
                     ->modalDescription(fn (EmployeeHolidayChange $record) => $record->employee?->auditLabel().' — '.$record->describe()
-                        .($record->action === 'replace' ? '. Both days of the replace are undone together' : '').'. The holiday calendar decides the day again; days already processed are recalculated.')
+                        .($record->action === 'replace' ? '. Both days are undone' : '').'. Processed days are recalculated.')
                     ->modalSubmitActionLabel('Undo')
                     ->schema([Textarea::make('reason')->label('Reason')->required()->maxLength(500)])
                     ->action(function (EmployeeHolidayChange $record, array $data) {
@@ -175,7 +170,6 @@ class HolidayChanges extends RegisterTablePage
                     ->url(fn (EmployeeHolidayChange $record) => AttendanceCalendar::getUrl(['employee' => $record->employee_id, 'month' => $record->date->format('Y-m')])),
             ])
             ->emptyStateHeading('No holiday changes yet')
-            ->emptyStateDescription('Use "Change holiday" to assign, remove or replace a holiday for chosen employees.')
             ->defaultSort('id', 'desc')
             ->paginated([10, 25, 50, 100]);
     }
@@ -198,14 +192,13 @@ class HolidayChanges extends RegisterTablePage
         return Action::make('changeHoliday')->label('Change holiday')->icon(Heroicon::OutlinedCalendarDateRange)->color('primary')
             ->visible(fn () => static::canAccess())
             ->modalHeading('Change holiday')
-            ->modalDescription('Give, take away or swap a holiday for chosen employees. Their holiday calendar stays as it is; the change applies to them only.')
             ->modalSubmitActionLabel('Change')
             ->fillForm(fn () => ['action' => 'assign', 'source' => 'typed', 'restricted' => false, 'everyone' => false])
             ->steps(fn () => [
-                Step::make('Preference')->description('Assign, remove or replace holiday')->schema(self::preferenceFields()),
-                Step::make('Employees')->description('Codes, search or filters')->schema(self::employeeFields()),
-                Step::make('Holiday')->description('The holiday to give')->schema(self::holidayFields()),
-                Step::make('Review')->description('What happens, and why')->schema([
+                Step::make('Preference')->schema(self::preferenceFields()),
+                Step::make('Employees')->schema(self::employeeFields()),
+                Step::make('Holiday')->schema(self::holidayFields()),
+                Step::make('Review')->schema([
                     Text::make(fn (Get $get) => $this->summary($get))->columnSpanFull(),
                     Textarea::make('reason')->label('Reason')->required()->maxLength(500),
                     TextInput::make('confirm_count')
@@ -228,7 +221,7 @@ class HolidayChanges extends RegisterTablePage
             Select::make('remove_holiday_id')->label(fn (Get $get) => $get('action') === 'replace' ? 'Holiday to replace' : 'Holiday to remove')
                 ->options(fn () => self::calendarHolidayOptions())->searchable()->native(false)
                 ->visible($removes)->required($removes)
-                ->helperText(fn () => 'Holidays of your holiday calendars from '.self::service()->earliestDate()->format('d M Y').'. Each employee loses the holiday their own calendar gives on that day.'),
+                ->helperText('Each employee loses the holiday their own calendar gives on that day.'),
         ];
     }
 
@@ -243,11 +236,10 @@ class HolidayChanges extends RegisterTablePage
 
         return [
             Textarea::make('codes')->label('Add bulk employees (codes)')->rows(2)->placeholder('e.g. EMP001, EMP002')
-                ->helperText('Paste up to '.EmployeeFilters::codesMax().' codes, separated by commas, spaces or new lines.')->live(onBlur: true),
+                ->helperText('Up to '.EmployeeFilters::codesMax().' codes, separated by commas, spaces or new lines')->live(onBlur: true),
             Select::make('employee_ids')->label('Search employees')->multiple()->searchable()
                 ->getSearchResultsUsing(fn (string $search) => self::employeeOptions(self::population(auth()->user())->where(fn (Builder $q) => EmployeeFilters::search()($q, $search))))
-                ->getOptionLabelsUsing(fn (array $values) => self::employeeOptions(self::population(auth()->user())->whereKey(array_map('intval', $values))))
-                ->helperText('Search by name, code, work e-mail or designation.')->live(),
+                ->getOptionLabelsUsing(fn (array $values) => self::employeeOptions(self::population(auth()->user())->whereKey(array_map('intval', $values))))->live(),
             Grid::make(2)->schema([
                 ...$organisation,
                 Select::make('lifecycle_state')->label('Status')->multiple()
@@ -269,8 +261,8 @@ class HolidayChanges extends RegisterTablePage
         $service = self::service();
 
         return [
-            Text::make(fn () => 'Note: holidays before '.$service->earliestDate()->format('d M Y').' ('.$service->backdateMonths().' month(s) before the current month) cannot be changed here. If you need to, please contact your administrator.'),
-            Text::make('Removing only takes away the chosen holiday: there is nothing to give.')->visible(fn (Get $get) => $get('action') === 'remove'),
+            Text::make(fn () => 'Holidays before '.$service->earliestDate()->format('d M Y').' cannot be changed here.'),
+            Text::make('Nothing to choose when removing a holiday.')->visible(fn (Get $get) => $get('action') === 'remove'),
             Radio::make('source')->label('Holiday')->required($adds)->visible($adds)->live()
                 ->options(fn () => array_filter([
                     'typed' => 'Type a holiday (name and date)',
@@ -284,7 +276,7 @@ class HolidayChanges extends RegisterTablePage
                 ->visible($from('library'))->required($from('library'))->live()
                 ->afterStateUpdated(fn (Set $set, $state) => $set('restricted', HolidayLibraryEntry::query()->find((int) $state)?->type === 'optional')),
             Toggle::make('restricted')->label('Is this a restricted holiday?')->visible($adds)
-                ->helperText('A restricted holiday given here is a day off for these employees, shown with their restricted holidays.'),
+                ->helperText('It is a day off for these employees'),
             Grid::make(2)->visible($from('typed'))->schema([
                 TextInput::make('name')->label('Holiday name')->maxLength(150)->required($from('typed')),
                 DatePicker::make('date')->label('Holiday date')->native(false)->required($from('typed'))
@@ -435,21 +427,19 @@ class HolidayChanges extends RegisterTablePage
             if ($add !== null) {
                 $outcome->fact('Holiday given', $given, implode(' · ', array_filter([
                     EmployeeHolidayChange::SOURCES[$add['source']] ?? null,
-                    $add['restricted'] ? 'Restricted: a day off for these employees, shown with their restricted holidays' : null,
+                    $add['restricted'] ? 'Restricted, a day off for these employees' : null,
                 ])));
             }
         }
-        $outcome->fact('Recorded as', 'A holiday change for each employee, with the reason below; days already processed are recalculated');
+        $outcome->fact('Recorded as', 'A holiday change each, with processed days recalculated');
         if ($ids !== null && $ids !== [] && $count <= BulkRuns::maxRecords()) {
             $names = Employee::query()->with('person')->whereKey(array_slice($ids, 0, 10))->orderBy('employee_code')->get()->map(fn (Employee $e) => $e->auditLabel())->all();
             $outcome->people($count.' '.str('employee')->plural($count), $names, $count - count($names));
         }
 
         return $outcome
-            ->note('Their holiday calendar stays as it is; the change applies to these employees only.', 'keep', 'Kept:')
             ->note('Employees outside your access, and your own holidays.', 'refuse', 'Refused:')
-            ->note('Days not employed, locked days and days of a closed attendance month; days already changed (undo that change first).', 'refuse', 'Refused days:')
-            ->note('A removal where the employee\'s calendar has no holiday that day, and a new holiday on a day their calendar already gives one.', 'refuse', 'Also refused:')
+            ->note('Not employed, locked, closed or already changed.', 'refuse', 'Refused days:')
             ->note($this->runNote($count), 'run', 'How it runs:');
     }
 
@@ -460,7 +450,7 @@ class HolidayChanges extends RegisterTablePage
         }
 
         return app(BulkOperations::class)->allows(auth()->user(), ChangeHolidayOperation::KEY)
-            ? 'More than '.BulkRuns::confirmOver().' employees: it runs as a bulk run in the background (People → Bulk runs lists each employee).'
+            ? 'In the background, see People → Bulk runs.'
             : 'More than '.BulkRuns::confirmOver().(' employees need the bulk run right ('.PermissionName::phrase('bulk.run').'): choose fewer employees.');
     }
 
@@ -489,7 +479,7 @@ class HolidayChanges extends RegisterTablePage
                 $run->refresh();
                 Notification::make()->status($run->status === 'failed' ? 'danger' : ($run->refused + $run->failed > 0 ? 'warning' : 'success'))
                     ->title($run->operation_label.': '.($run->isFinished() ? $run->summary() : 'queued for '.$run->total.' employee(s)'))
-                    ->body($run->isFinished() && $run->refused + $run->failed > 0 ? 'Some employees were not changed; the run lists each one with the reason.' : null)
+                    ->body($run->isFinished() && $run->refused + $run->failed > 0 ? 'Some employees were not changed.' : null)
                     ->actions([Action::make('open')->label('See each employee')->url(BulkRunResource::getUrl('view', ['record' => $run]))])->send();
 
                 return;

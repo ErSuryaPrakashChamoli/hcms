@@ -36,7 +36,7 @@ final class AdvanceRecoveryPayrollOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Schedules each employee\'s outstanding advances (or at most the amount you give) for the payroll month you choose, oldest settle-by first. Employees with nothing left to schedule, or whose payroll of that month is finalized, are listed with the reason.';
+        return 'Outstanding advances are recovered in the chosen payroll.';
     }
 
     public function model(): string
@@ -58,7 +58,7 @@ final class AdvanceRecoveryPayrollOperation extends BaseBulkOperation
     {
         return [
             Select::make('month')->label('Salary month')->options(app(PayrollMonths::class)->upcoming())->required()->native(false)
-                ->helperText('Checked for each employee against their company\'s payroll months: a finalized month is refused.'),
+                ->helperText('A finalized payroll month is refused.'),
             TextInput::make('amount')->label('At most, per employee (optional)')->numeric()->minValue(0.01)
                 ->helperText('Blank: everything outstanding and not yet scheduled.'),
             Textarea::make('note')->label('Comments (optional)')->rows(2)->maxLength(500),

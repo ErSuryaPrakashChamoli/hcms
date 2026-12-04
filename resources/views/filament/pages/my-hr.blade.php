@@ -10,9 +10,9 @@
         @php($f = $this->frontDoor())
         <div class="pos-ws-cols">
             <div class="pos-ws-main">
-                <x-pos.section title="Start a request" :count="$f['services']->count()" sub="Letters, certificates, changes to your records and more. HR applies changes after any approval the service needs.">
+                <x-pos.section title="Start a request" :count="$f['services']->count()">
                     @if ($f['services']->isEmpty())
-                        <x-pos.state variant="empty" size="inline" title="No services are open to you yet." why="Use Ask HR at the top of the page for anything you need." />
+                        <x-pos.state variant="empty" size="inline" title="No services are open to you yet." why="Use Ask HR for anything you need." />
                     @else
                         <div x-data="{ q: '' }" class="grid gap-3">
                             <label class="pos-search" style="max-width: none">
@@ -36,9 +36,9 @@
                     @endif
                 </x-pos.section>
 
-                <x-pos.section title="My requests" :count="$f['open']->count()" sub="Open requests first. Each one shows who has it now.">
+                <x-pos.section title="My requests" :count="$f['open']->count()">
                     @if ($f['open']->isEmpty() && $f['recent']->isEmpty())
-                        <x-pos.state variant="empty" size="inline" title="You have no requests." why="When you request a service or ask HR, it appears here until it is closed." />
+                        <x-pos.state variant="empty" size="inline" title="You have no requests." />
                     @else
                         <div class="pos-panel pos-stream">
                             @foreach ($f['open']->concat($f['recent']) as $ticket)
@@ -61,7 +61,7 @@
             <aside class="pos-ws-side" aria-label="What needs you">
                 <x-pos.section title="Needs you" :count="$f['tasks']->count()">
                     @if ($f['tasks']->isEmpty() && $f['attention']->isEmpty())
-                        <x-pos.state variant="caught-up" size="inline" why="Tasks and reminders from HR appear here." />
+                        <x-pos.state variant="caught-up" size="inline" />
                     @else
                         <div class="pos-panel pos-stream">
                             @foreach ($f['tasks']->take(4) as $task)
@@ -87,7 +87,7 @@
                     <x-pos.section title="Policies to acknowledge" :count="$f['policies']">
                         <button type="button" class="pos-panel pos-panel-pad pos-stream-row is-interactive text-start" wire:click="setTab('policies')">
                             <span class="pos-stream-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-book-open" class="size-4" /></span>
-                            <span class="pos-stream-body"><span class="pos-stream-title">Read and acknowledge</span><span class="pos-stream-meta">Your organisation asks you to confirm you have read {{ $f['policies'] === 1 ? 'one policy' : $f['policies'].' policies' }}.</span></span>
+                            <span class="pos-stream-body"><span class="pos-stream-title">Read and acknowledge</span><span class="pos-stream-meta">Confirm you have read {{ $f['policies'] === 1 ? 'one policy' : $f['policies'].' policies' }}.</span></span>
                             <span aria-hidden="true">→</span>
                         </button>
                     </x-pos.section>
@@ -110,7 +110,7 @@
             </aside>
         </div>
     @elseif ($tab === 'requests')
-        <x-filament::section heading="My requests" description="Requests you raised and requests about you that HR has made visible to you.">
+        <x-filament::section heading="My requests">
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
                     <thead><tr class="text-left text-gray-500"><th class="py-1">Number</th><th>Service</th><th>Status</th><th>Raised</th><th class="sr-only">Open</th></tr></thead>
@@ -131,7 +131,7 @@
             </div>
         </x-filament::section>
     @elseif ($tab === 'tasks')
-        <x-filament::section heading="My tasks" description="Things waiting for you in HumIQ. Each one opens where it is done.">
+        <x-filament::section heading="My tasks">
             <ul class="divide-y divide-gray-200 text-sm dark:divide-gray-700">
                 @forelse ($this->getTasks() as $task)
                     <li class="flex items-center justify-between gap-4 py-2">
@@ -156,7 +156,7 @@
             @endif
         </x-filament::section>
     @elseif ($tab === 'approvals')
-        <x-filament::section heading="My approvals" description="Approvals assigned to you in the workflow engine.">
+        <x-filament::section heading="My approvals">
             <ul class="divide-y divide-gray-200 text-sm dark:divide-gray-700">
                 @forelse ($this->getApprovals() as $task)
                     <li class="flex items-center justify-between py-2"><span>{{ $task->title }}</span>@if ($task->url)<x-filament::link :href="$task->url">Decide</x-filament::link>@endif</li>
@@ -166,7 +166,7 @@
             </ul>
         </x-filament::section>
     @elseif ($tab === 'documents')
-        <x-filament::section heading="My documents" description="From your document record. Downloads use a short-lived private link and are audited.">
+        <x-filament::section heading="My documents" description="Downloads are audited.">
             {{-- HROne setup parity CA-4: documents the organisation needs from everyone, and the employee's own uploads. --}}
             @php($missingDocuments = $this->getMissingDocuments())
             @if ($missingDocuments->isNotEmpty())
@@ -203,7 +203,7 @@
         </x-filament::section>
     @elseif ($tab === 'policies')
         @php($pending = $this->getPendingPolicyIds())
-        <x-filament::section heading="Policies and articles" description="The published version of each article that applies to you.">
+        <x-filament::section heading="Policies and articles">
             <ul class="divide-y divide-gray-200 text-sm dark:divide-gray-700">
                 @forelse ($this->getPolicies() as $article)
                     <li class="flex items-center justify-between gap-4 py-2">
@@ -220,7 +220,7 @@
             </ul>
         </x-filament::section>
     @elseif ($tab === 'services')
-        <x-filament::section heading="HR services" description="What you can request now. Changes to your own records are applied by HR after any approval the service needs.">
+        <x-filament::section heading="HR services">
             <div class="grid gap-3 md:grid-cols-2">
                 @forelse ($this->getServices() as $version)
                     <div class="rounded-lg border border-gray-200 p-3 dark:border-gray-700">
@@ -234,7 +234,7 @@
             </div>
         </x-filament::section>
     @elseif ($tab === 'surveys')
-        <x-filament::section heading="My surveys" description="Surveys you are invited to. Anonymous answers are stored without any link to you, so they are not shown back here.">
+        <x-filament::section heading="My surveys" description="Anonymous answers are not linked to you or shown here.">
             <ul class="divide-y divide-gray-200 text-sm dark:divide-gray-700">
                 @forelse ($this->getSurveys() as $row)
                     @php($v = $row['version'])
@@ -264,7 +264,7 @@
             </ul>
         </x-filament::section>
     @elseif ($tab === 'feedback')
-        <x-filament::section heading="My feedback" description="Identified feedback you sent. Confidential and anonymous feedback is not listed back, by design.">
+        <x-filament::section heading="My feedback" description="Confidential and anonymous feedback is not listed.">
             <div class="mb-3">{{ $this->giveFeedbackAction }}</div>
             <ul class="divide-y divide-gray-200 text-sm dark:divide-gray-700">
                 @forelse ($this->getMyFeedback() as $item)
@@ -278,7 +278,7 @@
             </ul>
         </x-filament::section>
     @elseif ($tab === 'communications')
-        <x-filament::section heading="Communications" description="Announcements, circulars and policy publications addressed to you.">
+        <x-filament::section heading="Communications">
             <div class="space-y-3">
                 @forelse ($this->getCommunications() as $row)
                     @php($a = $row['announcement'])
@@ -311,7 +311,7 @@
         </x-filament::section>
     @elseif ($tab === 'preferences')
         @php($prefs = $this->getPreferences())
-        <x-filament::section heading="Communication preferences" description="Choose how optional communication reaches you. You can always read everything in Communications.">
+        <x-filament::section heading="Communication preferences">
             <table class="w-full text-sm">
                 <thead><tr class="text-left text-gray-500"><th class="py-1">Communication</th><th>In-app</th><th>Email</th></tr></thead>
                 <tbody>
@@ -327,7 +327,7 @@
                     @endforeach
                 </tbody>
             </table>
-            <p class="mt-3 text-xs text-gray-500">Notifications about your own requests, leave, tasks and cases are operational and are not affected by these choices.</p>
+            <p class="mt-3 text-xs text-gray-500">Your own requests, leave, tasks and cases still notify you.</p>
         </x-filament::section>
     @else
         <x-filament::section heading="Notifications">

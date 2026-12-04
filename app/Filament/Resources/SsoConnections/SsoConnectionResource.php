@@ -65,7 +65,7 @@ class SsoConnectionResource extends Resource
                 TextInput::make('client_id')->required()->maxLength(255),
                 TextInput::make('client_secret')->password()->revealable()->required(fn (string $operation) => $operation === 'create')->dehydrated(fn ($state) => filled($state))->maxLength(2000),
                 TextInput::make('scopes')->default('openid profile email')->required(),
-                TextInput::make('authorization_url')->label('Authorization endpoint')->url()->required()->columnSpan(3)->helperText('Replace {tenant} / {domain} placeholders from the preset'),
+                TextInput::make('authorization_url')->label('Authorization endpoint')->url()->required()->columnSpan(3)->helperText('Replace the {tenant} or {domain} placeholder'),
                 TextInput::make('token_url')->label('Token endpoint')->url()->rule(new SafeOutboundUrl)->required()->columnSpan(3),
                 TextInput::make('userinfo_url')->label('Userinfo endpoint')->url()->rule(new SafeOutboundUrl)->required()->columnSpan(3),
             ]),

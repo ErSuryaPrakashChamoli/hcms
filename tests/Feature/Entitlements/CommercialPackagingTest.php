@@ -128,7 +128,7 @@ it('publishes only consistent packages: a feature brings its module, a module li
     // The page says why before anyone tries.
     actAsTenant(null);
     $this->actingAs($this->operator);
-    $this->get(PlatformPlansPage::getUrl(['plan' => $draft->plan_id]))->assertOk()->assertSee('not yet a consistent package')->assertSee('its module ai is not');
+    $this->get(PlatformPlansPage::getUrl(['plan' => $draft->plan_id]))->assertOk()->assertSee('cannot be published until')->assertSee('its module ai is not');
 
     $this->catalog->set($draft, Capability::Ai, true, 'Add the AI module', $this->operator);
     $this->catalog->set($draft, Capability::Integrations, true, 'Add the integrations module', $this->operator);
@@ -181,7 +181,7 @@ it('labels plan content in the engine\'s vocabulary on the pages and in the cons
     $this->actingAs($this->operator);
     $this->get(PlatformPlansPage::getUrl(['plan' => $plan->plan_id]))->assertOk()
         ->assertSee('25 employees')->assertSee('not set (no agreed limit)')->assertSee('not included (ai not in plan)')->assertSee('not measured yet')->assertSee('employees · measured')
-        ->assertSee('No price is part of a plan')->assertDontSee('₹');
+        ->assertDontSee('₹');
     $this->get(PlatformEntitlementsPage::getUrl(['tenant' => $this->tenant->id]))->assertOk()->assertSee('25 employees')->assertSee('not set (no agreed limit)');
 });
 

@@ -51,30 +51,27 @@ final class LeaveEncashmentWizards
             ->icon(Heroicon::OutlinedBanknotes)
             ->visible(fn () => LeaveEncashmentBatchResource::canAccess() && app(LeaveEncashmentBatches::class)->mayManage(auth()->user()))
             ->modalHeading('Encash leaves')
-            ->modalDescription(fn () => 'Encash one leave type for many employees, as their encashment rule allows or a set number of days. '
-                .(app(LeaveEncashmentBatches::class)->approvalRequired()
-                    ? 'Another person who manages leave approves the batch before any encashment is made.'
-                    : 'The encashments are made as soon as you process the batch.'))
+            ->modalDescription(fn () => app(LeaveEncashmentBatches::class)->approvalRequired()
+                    ? 'Another person must approve the batch first.'
+                    : 'Encashments are made as soon as you process the batch.')
             ->modalSubmitActionLabel('Process')
             ->fillForm(fn () => ['mode' => 'policy', 'source' => 'employees'])
             ->steps([
-                Step::make('Leave type')->description('Leave type, pay month and days')->schema([
+                Step::make('Leave type')->schema([
                     Select::make('leave_type_id')->label('Leave type')->required()->native(false)->live()
                         ->options(fn () => LeaveType::query()->where('is_encashable', true)->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all()),
-                    Select::make('pay_month')->label('Pay month')->options(fn () => PayMonth::options())->placeholder('The next pay run')->native(false)
-                        ->helperText('The payroll month that pays the encashments. Blank: the next payroll run after they are made.'),
+                    Select::make('pay_month')->label('Pay month')->options(fn () => PayMonth::options())->placeholder('The next pay run')->native(false),
                     Radio::make('mode')->label('Leave encash')->options(LeaveEncashmentBatch::MODES)->required()->live()
-                        ->descriptions(['policy' => 'The most each employee\'s encashment rule allows now', 'specified' => 'The same number of days for everyone, never above what their rule allows']),
+                        ->descriptions(['policy' => 'The most each employee\'s encashment rule allows now', 'specified' => 'Same days for everyone, within their rule']),
                     TextInput::make('specified_days')->label('Specify value (days)')->numeric()->minValue(0.5)->maxValue(365)->step(0.5)
                         ->required(fn (Get $get) => $get('mode') === 'specified')->visible(fn (Get $get) => $get('mode') === 'specified'),
                     Textarea::make('note')->label('Comments')->rows(2)->maxLength(500),
                 ]),
-                Step::make('Applicability')->description('Who is included')->schema(self::whoFields()),
-                Step::make('Review')->description('Days per employee, then process')->schema([
+                Step::make('Applicability')->schema(self::whoFields()),
+                Step::make('Review')->schema([
                     Text::make(fn (Get $get) => self::renderReview($get))->columnSpanFull(),
                     TextInput::make('confirm_count')
                         ->label(fn (Get $get) => 'Type '.self::lineCount($get).' to confirm')
-                        ->helperText('More than '.BulkRuns::confirmOver().' employees: type the number to confirm.')
                         ->required(fn (Get $get) => BulkRuns::needsTypedCount(self::lineCount($get)))
                         ->visible(fn (Get $get) => BulkRuns::needsTypedCount(self::lineCount($get)))
                         ->in(fn (Get $get) => [(string) self::lineCount($get)])->validationMessages(['in' => 'Type exactly the number of employees.']),
@@ -90,9 +87,9 @@ final class LeaveEncashmentWizards
                             'pending' => 'Encashment batch sent for approval', 'processed' => 'Encashments made', default => 'Encashment batch processing',
                         })
                         ->body(match ($batch->status) {
-                            'pending' => $batch->employee_count.' employee(s). Someone else who manages leave approves it; the encashments are made then.',
+                            'pending' => $batch->employee_count.' employee(s), waiting for another person\'s approval.',
                             'processed' => $batch->encashed_count.' encashment(s), '.LeaveEncashmentBatches::days((float) $batch->encashed_days).' in all.',
-                            default => $batch->employee_count.' employee(s): the encashments are being made in the background.',
+                            default => $batch->employee_count.' employee(s), being made in the background.',
                         })
                         ->actions([Action::make('open')->label('Open the batch')->url(LeaveEncashmentBatchResource::getUrl('view', ['record' => $batch]))])
                         ->send();
@@ -112,33 +109,29 @@ final class LeaveEncashmentWizards
             ->color('gray')
             ->visible(fn () => self::onBehalfOffered())
             ->modalHeading('Encash leave for an employee')
-            ->modalDescription('Raise an encashment request in the employee\'s name. Their leave rule, balance and limits apply, and it waits for approval like their own request.')
             ->modalSubmitActionLabel('Request')
             ->steps([
-                Step::make('Employee')->description('Whose encashment it is')->schema([
+                Step::make('Employee')->schema([
                     Select::make('employee_id')->label('Employee')->required()->searchable()->live()
-                        ->helperText('Employees in your access scope. For yourself, use My encashments.')
                         ->getSearchResultsUsing(fn (string $search) => self::candidates()->where(fn (Builder $q) => EmployeeFilters::search()($q, $search))
                             ->orderBy('employee_code')->limit(20)->get()->mapWithKeys(fn (Employee $e) => [$e->getKey() => $e->auditLabel()])->all())
                         ->getOptionLabelUsing(fn ($value) => self::picked($value)?->auditLabel()),
                     RequestChrome::header($employee),
                 ]),
-                Step::make('Encashment')->description('Leave type, days and files')->schema([
+                Step::make('Encashment')->schema([
                     Select::make('leave_type_id')->label('Leave type')->required()->native(false)->live()
                         ->options(fn () => LeaveType::query()->where('is_encashable', true)->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all()),
                     Text::make(fn (Get $get) => self::renderAllowance($employee($get), $get('leave_type_id')))->visible(fn (Get $get) => filled($get('leave_type_id')) && $employee($get) !== null),
                     TextInput::make('days')->label('Specify leaves (days)')->numeric()->minValue(0.5)->step(0.5)->required(),
-                    Select::make('pay_month')->label('Pay month')->options(fn () => PayMonth::options())->placeholder('The next pay run')->native(false)
-                        ->helperText('Blank: paid by the next payroll run after it is approved.'),
+                    Select::make('pay_month')->label('Pay month')->options(fn () => PayMonth::options())->placeholder('The next pay run')->native(false),
                     Textarea::make('reason')->label('Comments')->maxLength(255),
                     FileUpload::make('attachments')->label('Supporting file')->multiple()->maxFiles(LeaveAdjustments::MAX_FILES)
                         ->disk(config('humiq.documents.disk', 'local'))->directory(rtrim(LeaveAdjustments::UPLOAD_AREA, '/'))->visibility('private')
                         ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('humiq.documents.max_kb', 10240))
                         ->storeFileNamesIn('attachment_names')
-                        ->required(fn (Get $get) => self::needsFile($employee($get), $get('leave_type_id')))
-                        ->helperText(fn (Get $get) => self::needsFile($employee($get), $get('leave_type_id')) ? 'Required for this leave type.' : 'Optional.'),
+                        ->required(fn (Get $get) => self::needsFile($employee($get), $get('leave_type_id'))),
                 ]),
-                Step::make('Review')->description('Who approves it')->schema([
+                Step::make('Review')->schema([
                     Text::make(fn (Get $get) => self::onBehalfReview($employee($get), $get))->columnSpanFull(),
                     RequestChrome::route('leave_encashment', $employee),
                 ]),
@@ -239,7 +232,6 @@ final class LeaveEncashmentWizards
         return [
             Radio::make('source')->label('Who')->options(LeaveEncashmentBatches::SOURCES)->required()->live(),
             Select::make('employee_ids')->label('Search employees')->multiple()->searchable()->visible($is('employees'))->required($is('employees'))
-                ->helperText('Search by name, code, designation or e-mail; add as many as you need.')
                 ->getSearchResultsUsing(fn (string $search) => Employee::query()->with('person')->employed()->where(fn (Builder $q) => EmployeeFilters::search()($q, $search))
                     ->orderBy('employee_code')->limit(50)->get()->mapWithKeys(fn (Employee $e) => [$e->getKey() => $e->auditLabel()])->all())
                 ->getOptionLabelsUsing(fn (array $values) => Employee::query()->with('person')->whereIn('id', array_map('intval', $values))->get()->mapWithKeys(fn (Employee $e) => [$e->getKey() => $e->auditLabel()])->all()),
@@ -247,8 +239,7 @@ final class LeaveEncashmentWizards
                 ...$organisation,
                 Toggle::make('everyone')->label('Everyone in my access (no other filter needed)')->columnSpanFull(),
             ]),
-            Textarea::make('codes')->label('Employee codes')->rows(3)->placeholder('e.g. EMP001, EMP002')->visible($is('codes'))->required($is('codes'))
-                ->helperText('Up to '.EmployeeFilters::codesMax().' codes, separated by commas, spaces or new lines.'),
+            Textarea::make('codes')->label('Employee codes')->rows(3)->placeholder('e.g. EMP001, EMP002')->visible($is('codes'))->required($is('codes')),
         ];
     }
 
@@ -329,7 +320,7 @@ final class LeaveEncashmentWizards
 
         if ($lines === []) {
             $outcome->status('blocked', 'Nobody to encash')
-                ->headline('Nobody can encash this leave now: go back and change the leave type or who is included.');
+                ->headline('Nobody can encash this leave now.');
         } else {
             $outcome->headline('Encashes '.$total.' of '.$type?->name.' for '.$count.' '.str('employee')->plural($count)
                 .($approval ? ', once another person who manages leave approves the batch.' : '.'))
@@ -343,7 +334,7 @@ final class LeaveEncashmentWizards
                 'Pay month' => PayMonth::label($state['pay_month'] ?? null),
                 'Leave year' => (string) ($review['period'] ?? ''),
                 'Applicability' => LeaveEncashmentBatches::SOURCES[$state['source'] ?? ''] ?? null,
-                'Approval' => $approval ? 'Another person who manages leave approves it before the encashments are made' : 'None: made when you process',
+                'Approval' => $approval ? 'Another person who manages leave approves it first' : 'None: made when you process',
             ]);
         if ($lines !== []) {
             $outcome->table('Days per employee', ['Employee', 'Days', 'Note'],
@@ -371,7 +362,7 @@ final class LeaveEncashmentWizards
                 'Days' => $days,
                 'Pay month' => PayMonth::label($get('pay_month')),
                 'Under' => 'Their leave policy: its rule, balance and limits apply',
-                'Goes to' => 'Its approvers (or the leave encashment workflow), as their own request would',
+                'Goes to' => 'Its usual approvers',
             ])
             ->note('It records that you raised it.', 'check', 'Recorded:')
             ->note('It waits for approval like the employee\'s own request.', 'next', 'Next:');

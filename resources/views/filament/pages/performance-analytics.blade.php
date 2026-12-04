@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     @php($summary = $this->getSummary())
     @php($rows = array_merge([['group' => 'All employees'] + $summary['overall']], $summary['groups']))
-    <x-filament::section :heading="$summary['cycle'] ? 'Cycle ' . $summary['cycle'] : 'All employees'" :description="'Groups smaller than ' . $summary['min_group'] . ' people are suppressed so no individual rating can be inferred. Descriptive only — no ranking or recommendations.'">
+    <x-filament::section :heading="$summary['cycle'] ? 'Cycle ' . $summary['cycle'] : 'All employees'" :description="'Groups smaller than ' . $summary['min_group'] . ' people are suppressed.'">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead>

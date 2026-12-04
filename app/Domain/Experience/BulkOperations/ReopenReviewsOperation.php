@@ -30,7 +30,7 @@ final class ReopenReviewsOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Each submitted review goes back to its reviewer to fill in again; the earlier submission stays in the audit trail and the reviewer is told. Reviews of finalized appraisals, your own and those not submitted are refused.';
+        return 'Each reviewer is told and fills it in again.';
     }
 
     public function model(): string

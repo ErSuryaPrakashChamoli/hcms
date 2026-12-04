@@ -190,7 +190,6 @@ class TimeOfficeRequestResource extends Resource
                 TimeOfficeDetailEntries::workflow(),
             ]),
             Section::make('Shift')
-                ->description('The shift of each day before the request and with it.')
                 ->visible(fn (TimeOfficeRequest $r) => in_array($r->type, ['shift_change', 'week_off_change'], true))
                 ->columns(2)
                 ->schema([
@@ -217,7 +216,6 @@ class TimeOfficeRequestResource extends Resource
                     })->placeholder('No limit on the calendar'),
                 ]),
             Section::make('Leave taken off the balance')->columns(2)
-                ->description('Short leave beyond the monthly limit takes leave off the balance when the policy says so.')
                 ->visible(fn (TimeOfficeRequest $r) => $r->type === 'short_leave')
                 ->schema([
                     TextEntry::make('debited_leave')->label('Leave debited')->state(fn (TimeOfficeRequest $r) => self::debitedLeave($r))->placeholder('None (within the monthly limit)'),

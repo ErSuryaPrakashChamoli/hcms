@@ -81,8 +81,8 @@ class NotificationDeliveryResource extends Resource
                     ->icon(Heroicon::OutlinedArrowPath)
                     ->visible(fn (NotificationDelivery $record) => auth()->user()?->can('resend', $record) ?? false)
                     ->modalDescription(fn (NotificationDelivery $record) => $record->error === NotificationRecovery::UNKNOWN_OUTCOME
-                        ? 'The first attempt may have been received: the worker stopped while sending. Send again only if the recipient confirms they did not get it.'
-                        : 'Sends this message again to the same recipient on the same channel.')
+                        ? 'The first may have arrived, so check with the recipient before sending.'
+                        : 'Goes to the same recipient on the same channel.')
                     ->schema([Textarea::make('reason')->label('Reason')->required()->minLength(5)->maxLength(500)])
                     ->action(function (NotificationDelivery $record, array $data, NotificationRecovery $recovery) {
                         try {

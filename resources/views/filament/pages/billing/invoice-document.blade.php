@@ -17,7 +17,7 @@
             @endforeach
         </div>
     @else
-        <p class="text-gray-600 dark:text-gray-300">Supplier, customer and tax are fixed when the invoice is issued.</p>
+        <p class="text-gray-600 dark:text-gray-300">Supplier, customer and tax are set when issued.</p>
     @endif
 
     <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Invoice lines">

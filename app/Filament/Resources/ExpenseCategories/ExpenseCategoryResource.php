@@ -77,7 +77,7 @@ class ExpenseCategoryResource extends Resource
                 Radio::make('type')->label('Expense type')->options($vocabulary['types'])->inline()->required()->live()->default(ExpenseCategory::AMOUNT)
                     ->disabled(fn (string $operation) => $operation === 'edit')->dehydrated()
                     ->afterStateUpdated(fn (Set $set) => $set('limit_basis', 'none'))
-                    ->helperText('Mileage: distance × rate per km (e.g. 2-wheeler, 4-wheeler as separate categories). Amount: the amount spent. Fixed once the category exists.'),
+                    ->helperText('Cannot be changed once the category exists.'),
             ]),
             Section::make('Expense info')->columns(2)->schema([
                 TextInput::make('name')->label('Expense category name')->required()->maxLength(120),
@@ -90,8 +90,7 @@ class ExpenseCategoryResource extends Resource
             Section::make('Mileage details')->columns(2)->visible(fn (Get $get) => $type($get) === ExpenseCategory::MILEAGE)->schema([
                 TextInput::make('rate_per_km')->label('Rate per KM')->numeric()->minValue(0.0001)->required(fn (Get $get) => $type($get) === ExpenseCategory::MILEAGE),
                 Select::make('location_input')->label('Location input type')->options($vocabulary['location_inputs'])->default('none')->required(),
-                Radio::make('odometer_required')->label('Do you want to calculate distance as per odometer?')->boolean()->inline()->default(false)
-                    ->helperText('Yes: the employee gives the opening and closing readings with two photos; the distance is the difference.')->columnSpanFull(),
+                Radio::make('odometer_required')->label('Do you want to calculate distance as per odometer?')->boolean()->inline()->default(false)->columnSpanFull(),
             ]),
             Section::make('Limit details')->columns(2)->schema([
                 Select::make('limit_basis')->label(fn (Get $get) => $type($get) === ExpenseCategory::MILEAGE ? 'Do you want to specify distance limit (KM)?' : 'Choose type')
@@ -101,10 +100,9 @@ class ExpenseCategoryResource extends Resource
                     ->visible(fn (Get $get) => $basis($get) !== 'none'),
                 Select::make('ctc_component_id')->label('Percentage of')->placeholder('Total CTC')
                     ->options(fn () => SalaryComponent::query()->where('type', 'earning')->where('status', 'active')->orderBy('sort_order')->get()->mapWithKeys(fn ($c) => [$c->id => "{$c->name} ({$c->code})"])->all())
-                    ->helperText('The yearly amount on the expense date, from the employee\'s approved compensation.')
                     ->visible(fn (Get $get) => $basis($get) === 'percent_of_ctc'),
                 Repeater::make('limits')->label('Limits')->columns(4)->columnSpanFull()->addActionLabel('Add a limit')->defaultItems(1)
-                    ->helperText('The most specific row applies: the employee\'s value and the place\'s location group, then the employee\'s value anywhere, then everyone in the location group, then everyone everywhere.')
+                    ->helperText('The most specific row applies.')
                     ->visible(fn (Get $get) => $basis($get) !== 'none')
                     ->schema([
                         Select::make('dimension_value_id')->label('For employees')->placeholder('Every other employee')
@@ -121,12 +119,12 @@ class ExpenseCategoryResource extends Resource
                         Select::make('period')->label('Limit time period')->options($vocabulary['periods'])->default('per_claim')->required(),
                     ]),
                 Radio::make('limit_exception_allowed')->label('Do you want user to file expense as exceptional when out of limit?')->boolean()->inline()->default(false)
-                    ->helperText('Needs exceptional expenses switched on (Setup → Expense). Otherwise a claim is capped at the limit.')
+                    ->helperText('Works only with exceptional expenses on in Setup → Expense.')
                     ->visible(fn (Get $get) => $basis($get) !== 'none')->columnSpanFull(),
                 Radio::make('hourly_constraints_enabled')->label('Do you want to set hourly constraints for daily allowance?')->boolean()->inline()->default(false)->live()
                     ->visible(fn (Get $get) => $type($get) === ExpenseCategory::AMOUNT)->columnSpanFull(),
                 Repeater::make('hourly_constraints')->label('Hourly bands')->columns(5)->columnSpanFull()->addActionLabel('Add a band')->defaultItems(1)
-                    ->helperText('The limit for a day is this percentage of the limit, for the band holding the hours worked (or travelled). Hours outside every band get nothing.')
+                    ->helperText('Hours outside every band get nothing.')
                     ->visible(fn (Get $get) => $type($get) === ExpenseCategory::AMOUNT && (bool) $get('hourly_constraints_enabled'))
                     ->schema([
                         TextInput::make('from_hours')->label('From hours')->numeric()->minValue(0)->required(),
@@ -140,7 +138,7 @@ class ExpenseCategoryResource extends Resource
             ]),
             Section::make('Claim rules')->columns(2)->schema([
                 Toggle::make('description_required')->label('Description required'),
-                Toggle::make('reimbursable')->label('Reimbursable')->default(true)->helperText('Off: company-paid (booked tickets, corporate card) — recorded and approved, never paid to the employee.'),
+                Toggle::make('reimbursable')->label('Reimbursable')->default(true)->helperText('Off means company-paid, never paid to the employee.'),
                 Toggle::make('receipt_required')->label('Receipt required')->live(),
                 TextInput::make('receipt_required_above')->label('Min expense limit for receipt')->numeric()->minValue(0)
                     ->helperText('Blank: every claim needs a receipt.')->visible($yes('receipt_required')),
@@ -150,7 +148,7 @@ class ExpenseCategoryResource extends Resource
                     ->visible(fn (Get $get) => filled($get('claim_frequency_period')))->required(fn (Get $get) => filled($get('claim_frequency_period'))),
             ]),
             Section::make('GST')->columns(2)->visible(fn (Get $get) => $type($get) === ExpenseCategory::AMOUNT)->schema([
-                Toggle::make('tax_applicable')->label('Is tax applicable')->live()->helperText('Yes: the receipt takes tax lines (Expense → Tax), the supplier\'s tax number and the invoice number.'),
+                Toggle::make('tax_applicable')->label('Is tax applicable')->live(),
                 Radio::make('gst_supply_type')->label('GST type')->options($vocabulary['gst_supply_types'])->inline()->visible($yes('tax_applicable')),
             ]),
             Section::make('Travel details')->columns(2)->schema([
@@ -181,7 +179,7 @@ class ExpenseCategoryResource extends Resource
                 Radio::make('from_location_required')->label('Do you also want from location to be captured?')->boolean()->inline()->default(false)
                     ->visible(fn (Get $get) => $type($get) === ExpenseCategory::AMOUNT)->columnSpanFull(),
                 Radio::make('tenure_enabled')->label('Do you want to set a tenure for expense submission?')->boolean()->inline()->default(false)->live()
-                    ->helperText('A claim can be filed only between these many days after the expense date.')->columnSpanFull(),
+                    ->helperText('Counted in days after the expense date.')->columnSpanFull(),
                 TextInput::make('tenure_from_days')->label('From days')->numeric()->minValue(0)->visible($yes('tenure_enabled'))->required($yes('tenure_enabled')),
                 TextInput::make('tenure_to_days')->label('To days')->numeric()->minValue(1)->gt('tenure_from_days')->visible($yes('tenure_enabled'))->required($yes('tenure_enabled'))
                     ->validationMessages(['gt' => '"To Days" must be greater than "From Days".']),
@@ -193,8 +191,7 @@ class ExpenseCategoryResource extends Resource
             ]),
             Section::make('Status')->columns(2)->schema([
                 TextInput::make('sort_order')->numeric()->minValue(0)->default(0),
-                Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required()
-                    ->helperText('Inactive categories stay on earlier claims and policies but cannot be chosen.'),
+                Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
                 AuditReasonField::make()->visibleOn('edit'),
             ]),
         ]);
@@ -203,7 +200,6 @@ class ExpenseCategoryResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->description('What employees can claim, by amount or by mileage, with limits, receipts and other rules. Expense policies choose the categories each group of employees can claim.')
             ->columns([
                 TextColumn::make('name')->label('Expense category')->searchable()->sortable(),
                 TextColumn::make('code'),

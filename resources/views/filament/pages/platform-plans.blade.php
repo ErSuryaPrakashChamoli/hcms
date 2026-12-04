@@ -12,7 +12,7 @@
                     @endforeach
                 </select>
             </label>
-            <p class="text-gray-600 dark:text-gray-300 max-w-2xl">Shadow mode: a plan defines what a tenant's commercial answer would be. Nothing is enforced, and no tenant is on a plan until an operator assigns one on the Entitlements page. Published versions never change; tenants keep the version they are on.</p>
+            <p class="text-gray-600 dark:text-gray-300 max-w-2xl">Shadow mode: no plan is enforced.</p>
         </div>
     </x-filament::section>
 
@@ -33,7 +33,7 @@
                         <td>{{ $p->versions->sum(fn ($v) => $usage[$v->id]['current'] ?? 0) }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="py-2 text-gray-500">No plans yet. Packaging (which capabilities form which plan, and every limit) is still an open commercial decision; nothing is created by default.</td></tr>
+                    <tr><td colspan="6" class="py-2 text-gray-500">No plans yet.</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -64,10 +64,10 @@
             </div>
         </x-filament::section>
 
-        <x-filament::section heading="Capabilities by version" description="The capability catalogue is code-owned; a plan only says what it includes. Protected capabilities can be included or left out, never switched off. For a tenant on the plan: a module or feature not in the plan is NOT_IN_PLAN; a limit not set has no agreed limit (UNKNOWN); a limit inside a module the plan does not include is not included (MODULE_NOT_ENTITLED). No price is part of a plan.">
+        <x-filament::section heading="Capabilities by version" description="A limit that is not set is UNKNOWN, not unlimited.">
             @if ($problems = $this->draftProblems($current))
                 <div role="alert" class="mb-3 rounded-lg border border-warning-300 bg-warning-50 p-3 text-sm text-warning-800 dark:border-warning-700 dark:bg-warning-950 dark:text-warning-200">
-                    <p class="font-medium">The draft is not yet a consistent package; publishing will be refused until:</p>
+                    <p class="font-medium">The draft cannot be published until:</p>
                     <ul class="list-disc ps-5">
                         @foreach ($problems as $problem)<li>{{ $problem }}</li>@endforeach
                     </ul>

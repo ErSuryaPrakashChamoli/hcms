@@ -122,12 +122,6 @@ class PaidDays extends RegisterTablePage
         return ['paid_days_last_month', 'paid_days_this_year'];
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Paid days of the month before payroll: present days, paid leave, holidays and weekly offs, less what is not paid'
-            .($this->adjustmentsOn() ? '; adjust them for an employee or the selected ones.' : '.');
-    }
-
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
@@ -235,7 +229,6 @@ class PaidDays extends RegisterTablePage
             ->query(fn (): Builder => $this->population())
             ->modifyQueryUsing(fn (Builder $query) => $query->with('person'))
             ->heading(fn () => $this->periodLabel())
-            ->description('Paid days = present days + paid leave + holidays + weekly offs'.($this->adjustmentsOn() ? ', after any adjustment,' : '').' less late-mark penalty days. Arrear days are corrections to days already locked, paid in a later month.')
             ->columns([
                 TextColumn::make('employee_code')->label('Employee code')->sortable(),
                 TextColumn::make('person.display_name')->label('Employee')->searchable(query: EmployeeFilters::search()),
@@ -398,8 +391,8 @@ class PaidDays extends RegisterTablePage
             ->modalSubmitActionLabel('Save adjustment')
             ->fillForm(fn (Employee $record) => $this->formDefaults($record))
             ->steps(fn (Employee $record) => [
-                Step::make('Adjustment')->description('Set the counts or reduce chosen days')->schema(AdjustPaidDaysOperation::fields()),
-                Step::make('Preview')->description('What the month becomes, and why')->schema([
+                Step::make('Adjustment')->schema(AdjustPaidDaysOperation::fields()),
+                Step::make('Preview')->schema([
                     Text::make(fn (Get $get) => $this->previewHtml(collect([$record]), $this->formInput($get))),
                     Textarea::make('reason')->label('Reason')->required()->maxLength(255),
                 ]),
@@ -431,8 +424,8 @@ class PaidDays extends RegisterTablePage
                 $typed = BulkRuns::needsTypedCount($records->count());
 
                 return [
-                    Step::make('Adjustment')->description('The same adjustment for every employee selected')->schema(AdjustPaidDaysOperation::fields()),
-                    Step::make('Preview')->description('Each employee\'s month before and after')->schema([
+                    Step::make('Adjustment')->schema(AdjustPaidDaysOperation::fields()),
+                    Step::make('Preview')->schema([
                         Text::make(fn (Get $get) => $this->previewHtml($records, $this->formInput($get))),
                         Textarea::make('reason')->label('Reason')->required()->maxLength(255),
                         TextInput::make('confirm_count')->label('Type '.$records->count().' to confirm')->visible($typed)->required($typed)
@@ -455,7 +448,7 @@ class PaidDays extends RegisterTablePage
                 $run->refresh();
                 Notification::make()->status($run->status === 'failed' ? 'danger' : ($run->refused + $run->failed > 0 ? 'warning' : 'success'))
                     ->title('Adjust paid days: '.($run->isFinished() ? $run->summary() : 'queued for '.$run->total.' employee(s)'))
-                    ->body($run->isFinished() && $run->refused + $run->failed > 0 ? 'Some employees were not adjusted; the run lists each one with the reason.' : null)
+                    ->body($run->isFinished() && $run->refused + $run->failed > 0 ? 'Some employees were not adjusted.' : null)
                     ->actions([Action::make('open')->label('See each employee')->url(BulkRunResource::getUrl('view', ['record' => $run]))])->send();
                 $this->afterChange();
             });
@@ -466,7 +459,7 @@ class PaidDays extends RegisterTablePage
         return Action::make('reverseAdjustment')->label('Reverse')->icon(Heroicon::OutlinedArrowUturnLeft)->color('danger')->size('sm')
             ->visible(fn () => $this->canAdjust())
             ->modalHeading('Reverse the paid-day adjustment')
-            ->modalDescription('The month\'s paid days go back to what attendance processing gives. The adjustment is kept, marked reversed.')
+            ->modalDescription('Paid days go back to what attendance gives.')
             ->schema([Textarea::make('reason')->label('Reason')->required()->maxLength(255)])
             ->action(function (array $data, array $arguments) {
                 try {

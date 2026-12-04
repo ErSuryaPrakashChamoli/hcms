@@ -5,7 +5,7 @@
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <div class="text-lg font-semibold">Holidays for year, {{ $data['year'] }}</div>
-            <div class="text-sm text-gray-500">You can see the list of holidays in the calendar year.@if ($data['calendar']) Calendar: {{ $data['calendar']['name'] }}.@endif</div>
+            @if ($data['calendar'])<div class="text-sm text-gray-500">Calendar: {{ $data['calendar']['name'] }}</div>@endif
         </div>
         <div class="flex flex-wrap items-end gap-4">
             <label class="text-sm">
@@ -26,7 +26,7 @@
 
     @if ($data['calendar'] === null && $data['fixed'] === [] && $data['restricted'] === [] && $data['removed'] === [])
         <x-filament::section>
-            <p class="text-sm text-gray-500">No holiday calendar applies to you for {{ $data['year'] }}. HR can help.</p>
+            <p class="text-sm text-gray-500">No holiday calendar applies to you for {{ $data['year'] }}.</p>
         </x-filament::section>
     @else
         <x-filament::tabs>
@@ -40,7 +40,7 @@
                 <p class="mb-3 text-sm text-gray-600" data-quota>You have chosen {{ $data['quota']['taken'] }} of {{ $data['quota']['quota'] }} restricted holidays for {{ $data['quota']['year'] }}.</p>
             @endif
             @if ($lists[$tab] === [])
-                <p class="text-sm text-gray-500">{{ $tab === 'restricted' ? (($data['calendar']['requires_selection'] ?? true) ? 'No restricted holidays this year.' : 'Optional holidays on your calendar are holidays for everyone; there is nothing to choose.') : 'No fixed holidays this year.' }}</p>
+                <p class="text-sm text-gray-500">{{ $tab === 'restricted' ? (($data['calendar']['requires_selection'] ?? true) ? 'No restricted holidays this year.' : 'Optional holidays are for everyone, nothing to choose.') : 'No fixed holidays this year.' }}</p>
             @else
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm" data-holidays="{{ $tab }}">

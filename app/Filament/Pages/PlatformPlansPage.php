@@ -57,11 +57,6 @@ class PlatformPlansPage extends Page
     /** The selected plan, read once per request (Livewire does not keep non-public properties between requests). */
     private ?Plan $selected = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'The plans HumIQ sells, their versions and what each one includes.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -138,7 +133,6 @@ class PlatformPlansPage extends Page
 
         return [
             Action::make('createPlan')->label('New plan')->icon(Heroicon::OutlinedPlus)
-                ->modalDescription('A plan starts with an empty draft. Nothing reaches a tenant until a version is published and assigned.')
                 ->schema([TextInput::make('code')->required()->maxLength(64)->regex(Plan::CODE_PATTERN)->helperText('Permanent: lower-case letters, digits, "-" or "_".'),
                     TextInput::make('name')->required()->maxLength(120), Textarea::make('description')->maxLength(500), $reason()])
                 ->action(fn (array $data) => $this->attempt(function () use ($data) {
@@ -149,23 +143,21 @@ class PlatformPlansPage extends Page
                 ->schema([TextInput::make('name')->required()->maxLength(120), Textarea::make('description')->maxLength(500), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(PlanCatalog::class)->update($this->selectedPlan(), $data['name'], $data['description'] ?? null, $data['reason'], auth()->user()), 'Plan details saved')),
             Action::make('newDraft')->label('New draft version')->icon(Heroicon::OutlinedDocumentDuplicate)->visible(fn () => $selected() && $draft() === null)
-                ->modalDescription('Copies the latest version. Published versions never change; tenants keep the version they are on.')
                 ->schema([$reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(PlanCatalog::class)->draft($this->selectedPlan(), $data['reason'], auth()->user()), 'Draft created')),
             Action::make('editDraft')->label('Edit draft capabilities')->icon(Heroicon::OutlinedAdjustmentsHorizontal)->visible(fn () => $draft() !== null)
                 ->modalWidth('5xl')
-                ->modalDescription('Protected capabilities (payroll, onboarding, exit, the active-employee limit) can be included or left out, never switched off.')
+                ->modalDescription('Protected capabilities can be left out, never switched off.')
                 ->fillForm(fn () => self::formState(app(PlanCatalog::class)->values($draft())))
                 ->schema(fn () => [...self::capabilityFields(), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(PlanCatalog::class)->define($draft(), self::valuesFrom($data), $data['reason'], auth()->user()), 'Draft saved')),
             Action::make('publish')->label('Publish draft')->icon(Heroicon::OutlinedCheckBadge)->color('success')->visible(fn () => $draft() !== null)
-                ->modalDescription('Freezes this version and puts it on sale from the date. The current version stops being sold the day before; tenants on it keep it.')
+                ->modalDescription('Freezes this version, and tenants stay on the one they have.')
                 ->schema([DatePicker::make('from')->label('On sale from')->native(false)->required()->default(now()->toDateString()),
                     TextInput::make('change_note')->label('What changed')->maxLength(255), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(PlanCatalog::class)->publish($draft(), substr((string) $data['from'], 0, 10), $data['reason'], auth()->user(), $data['change_note'] ?? null), 'Version published')),
             Action::make('retire')->label('Retire version')->icon(Heroicon::OutlinedArchiveBox)->color('danger')
                 ->visible(fn () => $this->selectedPlan()?->versions->contains('status', VersionStatus::Published) ?? false)
-                ->modalDescription('No new tenant can be assigned to a retired version. Tenants already on it keep it.')
                 ->schema([Select::make('version')->required()->options(fn () => $this->selectedPlan()?->versions->where('status', VersionStatus::Published)
                     ->mapWithKeys(fn (PlanVersion $v) => [$v->id => "v{$v->version} ({$v->state()->value})"])->all() ?? []), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(PlanCatalog::class)->retire($this->selectedPlan()->versions->firstWhere('id', (int) $data['version']), $data['reason'], auth()->user()), 'Version retired')),

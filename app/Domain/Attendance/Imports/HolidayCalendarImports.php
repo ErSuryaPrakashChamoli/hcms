@@ -78,10 +78,7 @@ final class HolidayCalendarImports extends MasterImports
             ],
             'notes' => [
                 str_replace('The Code column', 'The Calendar code column', ReferenceGuide::OWN_CODE_NOTE),
-                'A row whose values are already on file is skipped.',
-                'The holidays of each calendar come from the Holidays upload (or the Holidays worksheet of the Time office workbook).',
-                'Who gets a calendar is set on the calendar\'s Rules tab (Attendance → Holiday calendars), by company, location, department or any other position field. A new calendar applies to nobody until a rule is added there.',
-                'Applies to limits which companies may use the calendar at all; a rule never reaches people of other companies.',
+                'A new calendar applies to nobody until a rule is added.',
             ],
         ];
     }

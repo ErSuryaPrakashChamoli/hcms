@@ -28,11 +28,6 @@ class ListLeaveEncashmentBatches extends PeopleListRecords
         ];
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Encash a leave type for many employees at once, as their encashment rule allows or a set number of days. The encashments are paid in the pay month chosen, or by the next payroll run.';
-    }
-
     protected function getHeaderActions(): array
     {
         return [LeaveEncashmentWizards::batch(), ...$this->registerToolActions()];

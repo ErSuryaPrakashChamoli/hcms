@@ -178,15 +178,9 @@ final class SalaryImports
         }
 
         return ['columns' => $columns, 'notes' => [
-            'Only the annual CTC is needed: the salary structure works out gross pay, every component (Basic, HRA, allowances …), PF, ESI, PT and take-home from it. Gross is not asked for.',
-            'A new joiner\'s first salary: Employee code, Salary structure, Annual CTC and Effective from (their joining date) — the four columns of the starting file. A revision: Employee code, Effective from and either the new Annual CTC or a Hike %; a blank structure keeps the one in force.',
-            'A Hike % is on the CTC, the gross pay or the take-home — you choose when mapping the columns (a Hike on column changes it row by row) — and the structure works out the new CTC. Every revision row shows its effect before you approve: CTC, gross and take-home before → after, with the % change of each.',
-            'Optional columns, added only when needed: Hike %, Currency, Variable target (annual), Change type, and a monthly amount for a fixed component (blank = the structure\'s default). Structures built from component amounts rather than a CTC use the upload "Salary structure (employee CTC manual)".',
-            'An effective date in a month whose payroll is already finalised is accepted: once the salary takes effect, each closed month is worked out again and the difference of every pay item is paid as arrears in the next open payroll month (Setup → Payroll can switch this off).',
-            'One file covers one company; you choose it when mapping the columns.',
-            'Running the upload prepares a draft compensation cycle. Nobody\'s pay changes until that cycle is submitted, reviewed, approved and executed by different people.',
-            'A row that matches the CTC already in force from the same date is skipped as already on file.',
-            ReferenceGuide::NOTE,
+            'A Hike % is on CTC, gross or take-home, as you choose.',
+            'A date in a closed month brings arrears, if Setup → Payroll allows it.',
+            'Pay changes only after other people approve and execute the cycle.',
         ]];
     }
 

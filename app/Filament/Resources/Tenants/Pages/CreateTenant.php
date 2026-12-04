@@ -32,7 +32,7 @@ class CreateTenant extends PeopleCreateRecord
         // SaaS.8: the tenant exists even if the e-mail failed; say so, and where to send it again.
         if (app(TenantFirstAdministrator::class)->needsInvitation($tenant)) {
             Notification::make()->warning()->persistent()->title('Tenant created, but the invitation e-mail was not sent')
-                ->body('Send it again from the Tenants list (Send invitation) once mail is working.')->send();
+                ->body('Send it again from the Tenants list once mail is working.')->send();
         }
 
         return $tenant;

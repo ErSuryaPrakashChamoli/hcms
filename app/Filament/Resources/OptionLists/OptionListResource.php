@@ -45,7 +45,7 @@ class OptionListResource extends Resource
         return $schema->columns(2)->components([
             Select::make('list_key')->label('List')->options(collect(OptionLists::LISTS)->map(fn (array $l) => $l['label'])->all())->required()->native(false)->live()->disabledOn('edit'),
             TextInput::make('code')->required()->maxLength(48)->regex('/^[a-z0-9_]+$/')->disabledOn('edit')
-                ->helperText(fn (Get $get) => $get('list_key') ? 'Built-in codes: '.implode(', ', array_keys(OptionLists::builtIn((string) $get('list_key')))).'. Use one to rename or hide it.' : 'Lower-case letters, digits and underscores.')
+                ->helperText(fn (Get $get) => $get('list_key') ? 'Reuse a built-in code to rename or hide it: '.implode(', ', array_keys(OptionLists::builtIn((string) $get('list_key')))).'.' : 'Lower-case letters, digits and underscores.')
                 ->unique(ignoreRecord: true, modifyRuleUsing: fn ($rule, Get $get) => TenantUnique::rule()($rule)->where('list_key', $get('list_key'))),
             TextInput::make('label')->required()->maxLength(120),
             TextInput::make('sort_order')->numeric()->default(0),

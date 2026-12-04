@@ -42,10 +42,10 @@
                     @include('filament.pages.home.tile', ['f' => ['value' => (float) ($run['net'] ?? 0) > 0 ? number_format((float) $run['net'], 2) : '—', 'label' => 'Net pay',
                         'note' => (float) ($run['net'] ?? 0) > 0 ? null : 'Shown once the run is calculated', 'icon' => 'heroicon-o-banknotes', 'hue' => 'green']])
                     @include('filament.pages.home.tile', ['f' => ['value' => number_format($run['exceptions']), 'label' => 'Exceptions', 'icon' => 'heroicon-o-exclamation-triangle', 'hue' => $run['exceptions'] > 0 ? 'coral' : 'slate',
-                        'meaning' => $run['exceptions'] > 0 ? 'bad' : null, 'note' => $run['exceptions'] > 0 ? 'Resolve before sign-off' : 'None to resolve']])
+                        'meaning' => $run['exceptions'] > 0 ? 'bad' : null, 'note' => $run['exceptions'] > 0 ? 'Resolve before sign-off' : null]])
                 </div>
             @else
-                <x-pos.state size="inline" icon="heroicon-o-banknotes" title="No payroll run yet." why="Open a run for the next pay period from the control room." />
+                <x-pos.state size="inline" icon="heroicon-o-banknotes" title="No payroll run yet." why="Open one from the control room." />
             @endif
         </div>
     </x-pos.section>

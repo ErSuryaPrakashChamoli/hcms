@@ -67,7 +67,7 @@
             </div>
         </x-filament::section>
     @empty
-        <x-filament::section>Nothing on the wall yet. Badges, celebrations, announcements and new joiners appear here.</x-filament::section>
+        <x-filament::section>Nothing on the wall yet.</x-filament::section>
     @endforelse
     @if ($posts->count() >= $this->limit)
         <div><x-filament::button color="gray" wire:click="loadMore">Show more</x-filament::button></div>

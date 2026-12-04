@@ -45,11 +45,6 @@ class PlatformCommercialPoliciesPage extends Page
 
     protected string $view = 'filament.pages.platform-commercial-policies';
 
-    public function getSubheading(): ?string
-    {
-        return 'Payment terms, notices and the statutory parameters behind billing.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -111,7 +106,7 @@ class PlatformCommercialPoliciesPage extends Page
     {
         return [
             Action::make('propose')->label('Propose change')->icon(Heroicon::OutlinedPencilSquare)
-                ->modalDescription('A new version from a date (today or later). It applies only when another operator approves it on the Approvals page; earlier invoices keep what applied to them.')
+                ->modalDescription('It applies only when another operator approves it.')
                 ->schema([
                     Select::make('key')->label('Setting')->required()->live()
                         ->options(collect(ConfigurationKey::cases())->mapWithKeys(fn (ConfigurationKey $k) => [$k->value => ($k->domain() === ConfigurationKey::STATUTORY ? 'Statutory: ' : 'Policy: ').$k->label()])->all()),
@@ -122,8 +117,8 @@ class PlatformCommercialPoliciesPage extends Page
                             ConfigurationKey::B2bOnly, ConfigurationKey::PricesIncludeTax => 'true or false',
                             ConfigurationKey::ProrationRounding => 'half_up or half_even',
                             ConfigurationKey::TdsJurisdictions => 'COUNTRY:CURRENCY, comma-separated, e.g. IN:INR',
-                            ConfigurationKey::SignupOffers => 'PLAN:TRIAL_DAYS:COUNTRIES, comma-separated, e.g. core:30:IN|AE (0 days: reviewed, no self-service trial)',
-                            ConfigurationKey::SignupReview => 'all (every application) or flagged (only flagged applications)',
+                            ConfigurationKey::SignupOffers => 'PLAN:TRIAL_DAYS:COUNTRIES, comma-separated, e.g. core:30:IN|AE, 0 days for no trial',
+                            ConfigurationKey::SignupReview => 'all or flagged',
                             ConfigurationKey::SignupTerms, ConfigurationKey::SignupPrivacyNotice => 'VERSION and its https address, e.g. 2026.1 https://example.com/terms',
                             default => 'A whole number',
                         }),

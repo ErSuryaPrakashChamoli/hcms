@@ -1,9 +1,9 @@
 <x-filament-panels::page>
     <x-filament::section>
-        <p class="text-sm text-gray-600 dark:text-gray-300 max-w-4xl">Prices are per market, in the market's currency, and versioned on their own: changing one market's price never touches another's (no price is ever derived from another market's by an exchange rate), and a new version never re-prices a subscriber (billing terms pin a version; an increase needs the configured written notice: {{ \App\Domain\Billing\Services\PriceNotices::noticeDays(now()->toDateString()) }} days today). A per-employee amount is per employee per month; a fixed amount is per billing interval. Publishing needs a second operator's approval. No market, price or amount is created by HumIQ: they are commercial decisions. Price is never read by entitlements or authorisation.</p>
+        <p class="text-sm text-gray-600 dark:text-gray-300 max-w-4xl">Publishing needs a second operator, price increases {{ \App\Domain\Billing\Services\PriceNotices::noticeDays(now()->toDateString()) }} days' written notice today.</p>
     </x-filament::section>
 
-    <x-filament::section heading="Markets" description="One currency each; the selling Markedge entity; how amounts are displayed.">
+    <x-filament::section heading="Markets">
         <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Markets">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-gray-500 dark:text-gray-400"><th scope="col" class="py-1 pe-4">Code</th><th scope="col" class="pe-4">Name</th><th scope="col" class="pe-4">Currency</th><th scope="col" class="pe-4">Countries</th><th scope="col" class="pe-4">Selling entity</th><th scope="col">Display locale</th></tr></thead>
@@ -11,14 +11,14 @@
                 @forelse ($this->markets() as $market)
                     <tr class="border-t border-gray-100 dark:border-gray-800"><td class="py-1 pe-4 font-medium">{{ $market->code }}</td><td class="pe-4">{{ $market->name }}</td><td class="pe-4"><code>{{ $market->currency->value }}</code></td><td class="pe-4">{{ implode(', ', $market->countries) }}</td><td class="pe-4"><code>{{ $market->supplier_entity }}</code></td><td>{{ $market->locale }}</td></tr>
                 @empty
-                    <tr><td colspan="6" class="py-2 text-gray-500 dark:text-gray-400">No market yet. Markets, currencies and prices are business decisions; none is created by default.</td></tr>
+                    <tr><td colspan="6" class="py-2 text-gray-500 dark:text-gray-400">No market yet.</td></tr>
                 @endforelse
             </tbody>
         </table>
         </div>
     </x-filament::section>
 
-    <x-filament::section heading="Price matrix today" description="Every published plan version in every market and interval. NO PRICE CONFIGURED is never billed as zero, at another market's price or after a conversion: billing terms cannot be pinned and invoices are not drafted for it. A customer's agreed price (Billing accounts) takes precedence over these.">
+    <x-filament::section heading="Price matrix today" description="NO PRICE CONFIGURED means nothing is billed.">
         <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Price matrix">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-gray-500 dark:text-gray-400"><th scope="col" class="py-1 pe-4">Plan version</th><th scope="col" class="pe-4">Market</th><th scope="col" class="pe-4">Interval</th><th scope="col" class="pe-4">State</th><th scope="col">Amount</th></tr></thead>
@@ -46,7 +46,7 @@
         </div>
     </x-filament::section>
 
-    <x-filament::section heading="Prices" description="Each price: one published plan version, one market, one interval. Versions: draft → pending approval → scheduled → current → superseded (or retired); a published version never changes.">
+    <x-filament::section heading="Prices" description="A published version never changes.">
         <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Prices">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-gray-500 dark:text-gray-400"><th scope="col" class="py-1 pe-4">Plan version</th><th scope="col" class="pe-4">Market</th><th scope="col" class="pe-4">Basis and interval</th><th scope="col" class="pe-4">On sale today</th><th scope="col">Versions</th></tr></thead>
@@ -76,7 +76,7 @@
         </div>
     </x-filament::section>
 
-    <x-filament::section heading="Currency catalogue" description="ISO 4217 codes with their decimals. Listed is not sold: a currency is used only through a market." collapsible collapsed>
+    <x-filament::section heading="Currency catalogue" collapsible collapsed>
         <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Currency catalogue">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-gray-500 dark:text-gray-400"><th scope="col" class="py-1 pe-4">Code</th><th scope="col" class="pe-4">Name</th><th scope="col">Decimals</th></tr></thead>

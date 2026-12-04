@@ -33,11 +33,6 @@ class ConfigurationPacks extends Page
 
     protected string $view = 'filament.pages.configuration-packs';
 
-    public function getSubheading(): ?string
-    {
-        return 'Ready-made sets of policies and settings to start from, and blueprints of your own to reuse.';
-    }
-
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -58,7 +53,7 @@ class ConfigurationPacks extends Page
                 ->label('Apply a pack')
                 ->icon(Heroicon::OutlinedSparkles)
                 ->authorize(fn () => auth()->user()->can('blueprint.import'))
-                ->modalDescription('Packs are starting configurations: records are matched by code, nothing is deleted, and you can edit everything afterwards.')
+                ->modalDescription('Records are matched by code and none are deleted.')
                 ->schema([
                     Select::make('pack')->options(collect($this->packs)->map(fn ($p) => $p['name'])->all())->required(),
                     AuditReasonField::make(),

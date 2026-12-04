@@ -30,7 +30,6 @@
     @if ($d['mayResubmit'])
         <x-filament::section>
             <x-slot name="heading">Resubmit</x-slot>
-            <x-slot name="description">Answer the approver and send the request back to them.</x-slot>
             <form wire:submit="resubmit" class="space-y-2">
                 <label for="pos-resubmit-response" class="text-sm">Your answer (optional)</label>
                 <textarea id="pos-resubmit-response" wire:model="response" rows="3" maxlength="2000" class="pos-textarea w-full"></textarea>

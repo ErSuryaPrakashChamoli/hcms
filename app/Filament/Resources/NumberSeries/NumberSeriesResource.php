@@ -78,9 +78,9 @@ class NumberSeriesResource extends Resource
     public static function wizardSteps(): array
     {
         return [
-            Step::make('Code type')->description('What is numbered, and where')->columns(3)->schema(self::codeTypeFields()),
-            Step::make('Configure')->description('Prefix, digits, suffix and start')->columns(3)->schema(self::configureFields()),
-            Step::make('Review')->description('The numbers it will issue')->schema([
+            Step::make('Code type')->columns(3)->schema(self::codeTypeFields()),
+            Step::make('Configure')->columns(3)->schema(self::configureFields()),
+            Step::make('Review')->schema([
                 Text::make(fn (Get $get) => self::review($get))->columnSpanFull(),
             ]),
         ];
@@ -126,7 +126,7 @@ class NumberSeriesResource extends Resource
 
                     return $record;
                 }),
-                DeleteAction::make()->modalDescription('New numbers of this code type will follow the organisation-wide series or the built-in format. Numbers already issued stay as they are.'),
+                DeleteAction::make()->modalDescription('New numbers use the organisation-wide series or the built-in format.'),
             ]);
     }
 
@@ -169,8 +169,7 @@ class NumberSeriesResource extends Resource
                 ->options(fn (Get $get) => [self::ALL_COMPANIES => 'All companies (organisation)']
                     + ((NumberSeries::types()[$get('key')]['applicable_on'] ?? 'company') === 'company' ? Company::query()->orderBy('name')->pluck('name', 'id')->all() : []))
                 ->default(self::ALL_COMPANIES)
-                ->dehydrateStateUsing(fn ($state) => $state === self::ALL_COMPANIES || blank($state) ? null : (int) $state)
-                ->helperText('A company without its own series uses the organisation-wide one.'),
+                ->dehydrateStateUsing(fn ($state) => $state === self::ALL_COMPANIES || blank($state) ? null : (int) $state),
             TextEntry::make('type_label')->label('Code type')->visibleOn('edit')->columnSpan(2)
                 ->state(fn (?CodeSeries $record) => NumberSeries::types()[$record?->key]['label'] ?? $record?->key),
             TextEntry::make('company_label')->label('Applies to')->visibleOn('edit')
@@ -183,13 +182,12 @@ class NumberSeriesResource extends Resource
     {
         return [
             TextInput::make('prefix')->maxLength(24)->live(onBlur: true)->placeholder('LN-{YYYY}-')
-                ->helperText('Letters, digits, - _ / and {YYYY} {YY} {MM} {FY}. A period in the pattern restarts numbering with each period.'),
+                ->helperText('Letters, digits, - _ / and {YYYY} {YY} {MM} {FY}.'),
             TextInput::make('digits')->label('Number of digits')->required()->integer()->minValue(1)->maxValue(10)->default(5)->live(onBlur: true),
             TextInput::make('suffix')->maxLength(16)->live(onBlur: true)->placeholder('/IN'),
             TextInput::make('start_number')->label('Start at')->required()->integer()->minValue(1)->default(1)->live(onBlur: true)
-                ->helperText('Numbering always continues after the highest number already used in the same pattern.'),
-            Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active->value)->required()
-                ->helperText('An inactive series is skipped: the organisation-wide series or the built-in format applies.'),
+                ->helperText('Continues after the highest number already used.'),
+            Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active->value)->required(),
         ];
     }
 
@@ -215,13 +213,13 @@ class NumberSeriesResource extends Resource
         } else {
             $first = app(NumberSeries::class)->previewSeries($series);
             $outcome->status('clear', 'Ready to create')->headline($active ? 'The first number it issues is '.$first.'.' : 'Once switched on, the first number it issues is '.$first.'.',
-                $active ? null : 'Inactive: the series is skipped, and the organisation-wide series or the built-in format applies.');
+                $active ? null : 'Inactive, so another series applies.');
         }
 
         // The code type and company are in the list of every detail above; the card adds what they make.
         return $outcome
             ->fact('Pattern', $series->pattern(), 'Each # is a digit.')
             ->fact('Numbering restarts', NumberSeries::restarts($series->prefix, $series->suffix))
-            ->note('Numbering always continues after the highest number already used in the same pattern.', 'keep', 'Continues:');
+            ->note('Continues after the highest number already used.', 'keep', 'Continues:');
     }
 }

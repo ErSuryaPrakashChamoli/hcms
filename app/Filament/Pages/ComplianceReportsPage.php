@@ -83,7 +83,7 @@ class ComplianceReportsPage extends Page implements HasSchemas
 
     public function getSubheading(): ?string
     {
-        return 'Registers, challan workings and statements for any month, quarter, half-year or year — every establishment and state at once. Built from finalized payroll, processed attendance and approved leave. Not a filing: returns are generated, approved and filed under Compliance.';
+        return 'These reports are not filings.';
     }
 
     public function form(Schema $schema): Schema
@@ -107,7 +107,7 @@ class ComplianceReportsPage extends Page implements HasSchemas
             Select::make('states')->label('States')->multiple()->live()->placeholder('All states the company operates in')
                 ->options(fn () => $this->stateOptions())
                 ->disableOptionWhen(fn (string $value) => ! in_array($value, $this->operatingStates, true))->extraAttributes(['class' => 'pos-state-filter'])
-                ->helperText('Greyed-out states have no active establishment and no PT or LWF in payroll for the period. Add an establishment there under Organisation → Establishments to report for it.'),
+                ->helperText('Greyed-out states have no active establishment, PT or LWF.'),
             Toggle::make('include_shorter')->label('Include monthly reports within the period')->live()->default(true)
                 ->visible(fn (Get $get) => $get('frequency') !== 'monthly')->inline(false),
         ]);
@@ -259,10 +259,9 @@ class ComplianceReportsPage extends Page implements HasSchemas
             Action::make('generateAll')->label('Generate all (ZIP)')->icon(Heroicon::OutlinedArchiveBoxArrowDown)
                 ->visible(fn () => $this->canGenerate())
                 ->modalHeading(fn () => 'Generate every report for '.$this->period()->label())
-                ->modalDescription(fn () => count(array_filter($this->plan, fn ($i) => $i['applicable'])).' report(s) fall due for the establishments, states and legal entities selected. HumIQ builds them in the background as you (your access applies), with an index and a checklist of what is kept outside HumIQ. Only you can download the ZIP.')
+                ->modalDescription(fn () => count(array_filter($this->plan, fn ($i) => $i['applicable'])).' report(s), and only you can download the ZIP.')
                 ->schema([
                     Toggle::make('unmasked')->label('Include UAN, ESI IP numbers, PAN, Aadhaar and bank accounts in full')
-                        ->helperText('Recorded in the audit trail. Without it, identifiers show their last four characters.')
                         ->visible(fn () => (bool) auth()->user()?->hasPermission('compliance.sensitive.view')),
                 ])
                 ->action(function (array $data) {
@@ -313,7 +312,7 @@ class ComplianceReportsPage extends Page implements HasSchemas
     {
         return Action::make('reviewPack')->label('Record review')->icon(Heroicon::OutlinedCheckBadge)->size('sm')->link()
             ->modalHeading('Record the review of this pack')
-            ->modalDescription('Confirms that an authorised person checked the reports. It files nothing, and it cannot be done by the person who generated the pack.')
+            ->modalDescription('It files nothing, and you cannot review a pack you generated.')
             ->schema([Textarea::make('note')->label('Review note')->required()->minLength(5)->maxLength(2000)])
             ->action(fn (array $arguments, array $data) => $this->attempt(fn () => app(ComplianceReports::class)->review($this->pack($arguments), auth()->user(), (string) $data['note']), 'Review recorded.'));
     }

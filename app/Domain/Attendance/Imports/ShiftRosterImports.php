@@ -187,9 +187,7 @@ final class ShiftRosterImports extends RowImports
                 ['Auto shift correction', 'No', 'Yes lets the first check-in pick the nearest shift among this one and those the work schedule lists for automatic correction. Blank or No: the shift as rostered.', 'No'],
             ],
             'notes' => [
-                'Rostered days override the employee\'s schedule for those dates only; past days are recalculated.',
-                'Locked (finalized) days are refused unless corrections after lock are allowed.',
-                'Files without the last two columns import as before.',
+                'Rostered days override the schedule, and past days are recalculated.',
                 ReferenceGuide::NOTE,
             ],
         ];

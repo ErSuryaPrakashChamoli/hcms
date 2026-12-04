@@ -193,7 +193,7 @@ final class LetterDownloads
     {
         rescue(function () use ($actor, $download) {
             $actor->notifyNow(Notification::make()->title('Letters ready to download')
-                ->body($download->included.' letter(s) in one zip'.($download->skipped > 0 ? '; '.$download->skipped.' not included (not issued, or not yours to open)' : '').'. The link works until '.$download->expires_at?->format('d M Y H:i').'.')
+                ->body($download->included.' letter(s) in one zip'.($download->skipped > 0 ? ', '.$download->skipped.' not included' : '').'. The link works until '.$download->expires_at?->format('d M Y H:i').'.')
                 ->icon('heroicon-o-arrow-down-tray')->iconColor($download->skipped > 0 ? 'warning' : 'success')
                 ->actions([Action::make('download')->label('Download zip')->url(self::url($download))])->toDatabase());
         }, report: true);

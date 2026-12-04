@@ -142,7 +142,6 @@ class ListEmployees extends PeopleListRecords
             ->icon(fn () => $this->posLayout === 'cards' ? Heroicon::OutlinedTableCells : Heroicon::OutlinedSquares2x2)
             ->color('gray')
             ->modalHeading('Cards')
-            ->modalDescription('Show the employees as cards, with the fields you choose.')
             ->modalSubmitActionLabel('Show cards')
             ->fillForm(fn () => ['fields' => $this->posCardFields])
             ->schema(fn () => $this->posLayout === 'cards' ? [] : [CheckboxList::make('fields')->label('Fields on each card')->options(self::CARD_FIELDS)->columns(2)])

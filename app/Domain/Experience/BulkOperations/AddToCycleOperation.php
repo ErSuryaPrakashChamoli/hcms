@@ -31,7 +31,7 @@ final class AddToCycleOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Each employee gets an appraisal in the running cycle (the launch eligibility applies), the reviews of the stages already open and the mapped goal sheet. Employees already in the cycle have their open reviews brought up to date; withdrawn or ineligible employees are refused with the reason.';
+        return 'Each gets an appraisal in the running cycle.';
     }
 
     public function model(): string

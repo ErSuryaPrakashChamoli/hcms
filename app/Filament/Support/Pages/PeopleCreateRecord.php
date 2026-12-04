@@ -28,13 +28,6 @@ abstract class PeopleCreateRecord extends CreateRecord
         return static::$title ?? 'New '.HumIqText::inline((string) static::getResource()::getTitleCaseModelLabel());
     }
 
-    protected function recordPageNote(): string
-    {
-        return $this->isFormWizard()
-            ? 'Go step by step; required fields are marked. You review the details before creating, and the change is recorded in the audit trail.'
-            : 'Fill in what you know; required fields are marked. You review the details before creating, and the change is recorded in the audit trail.';
-    }
-
     protected function getCreateFormAction(): Action
     {
         return parent::getCreateFormAction()->label('Create '.HumIqText::inline((string) static::getResource()::getTitleCaseModelLabel()));

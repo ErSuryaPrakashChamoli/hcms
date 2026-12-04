@@ -52,7 +52,7 @@ class ShiftResource extends Resource
                 TimePicker::make('start_time')->seconds(false)->required(fn (Get $get) => $get('type') === 'fixed')->visible(fn (Get $get) => $get('type') === 'fixed'),
                 TimePicker::make('end_time')->seconds(false)->required(fn (Get $get) => $get('type') === 'fixed')->visible(fn (Get $get) => $get('type') === 'fixed'),
                 Toggle::make('crosses_midnight')->label('Ends next day')->visible(fn (Get $get) => $get('type') === 'fixed'),
-                Select::make('timezone')->label('Timezone')->options(collect(timezone_identifiers_list())->mapWithKeys(fn ($tz) => [$tz => $tz]))->searchable()->placeholder('Location timezone, then application default')->helperText('Used only when the employee\'s work location has no timezone.'),
+                Select::make('timezone')->label('Timezone')->options(collect(timezone_identifiers_list())->mapWithKeys(fn ($tz) => [$tz => $tz]))->searchable()->placeholder('Location timezone, then application default'),
                 Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
             ]),
             Section::make('Hours and thresholds')->columns(3)->schema([
@@ -66,7 +66,7 @@ class ShiftResource extends Resource
                 TextInput::make('early_checkin_minutes')->label('Check-in counts from (minutes before the start)')->numeric()->minValue(0)->maxValue(720)
                     ->placeholder('Organisation punch window'),
             ]),
-            Section::make('Absence criteria')->columns(3)->description('Leave blank to keep the full-day and half-day minutes only.')->schema([
+            Section::make('Absence criteria')->columns(3)->schema([
                 TextInput::make('absent_first_half_after')->label('No check-in within N minutes of the start: first half absent')->numeric()->minValue(0),
                 TextInput::make('absent_full_day_after')->label('No check-in within N minutes of the start: absent')->numeric()->minValue(0),
                 TextInput::make('absent_second_half_before')->label('Check-out N minutes or more before the end: second half absent')->numeric()->minValue(0),
@@ -81,7 +81,7 @@ class ShiftResource extends Resource
                 Toggle::make('allow_leave')->label('Leave allowed on this shift')->default(true),
                 Toggle::make('allowance_eligible')->label('Days on this shift earn the shift allowance'),
             ])->collapsible(),
-            Section::make('Breaks')->description('Unpaid breaks reduce worked minutes; paid breaks do not. When no breaks are configured the single "Break (minutes)" value is used.')->schema([
+            Section::make('Breaks')->description('Unpaid breaks reduce worked minutes.')->schema([
                 Repeater::make('breaks')->relationship()->hiddenLabel()->columns(4)->defaultItems(0)->reorderableWithButtons()->orderColumn('sort_order')
                     ->schema([
                         TextInput::make('name')->required()->maxLength(64)->placeholder('Lunch'),

@@ -7,7 +7,7 @@
     </dl>
     <p><span class="text-gray-500">Your reason:</span> {{ $request->comment }}</p>
     @if (($request->document_ids ?? []) !== [])
-        <p class="text-gray-500">A supporting document was attached (see Documents).</p>
+        <p class="text-gray-500">A supporting document was attached.</p>
     @endif
     <table class="w-full">
         <thead><tr class="text-left text-gray-500"><th class="py-1">Field</th><th>Earlier</th><th>New</th></tr></thead>
@@ -19,7 +19,7 @@
             @endforelse
         </tbody>
     </table>
-    <p class="text-xs text-gray-500">Values are shown masked: the request keeps only which fields changed. Your profile shows the values themselves.</p>
+    <p class="text-xs text-gray-500">Values are shown masked.</p>
     @if ($trail && ($trail['entries'] ?? []) !== [])
         <div>
             <p class="font-semibold">Profile history</p>

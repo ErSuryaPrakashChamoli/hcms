@@ -59,11 +59,6 @@ class PlatformBillingCatalogPage extends Page
 
     private ?array $pending = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'Currencies, markets and the price of each plan.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -139,14 +134,14 @@ class PlatformBillingCatalogPage extends Page
         $service = fn () => app(BillingCatalog::class);
         $marketFields = fn () => [
             TextInput::make('name')->label('Market name')->required()->maxLength(120),
-            TextInput::make('countries')->label('Countries it is meant for (ISO codes, comma-separated)')->required()->placeholder('IN')->helperText('Informational, for a future pricing page. The billing jurisdiction is on each billing profile.'),
+            TextInput::make('countries')->label('Countries it is meant for (ISO codes, comma-separated)')->required()->placeholder('IN')->helperText('For information only'),
             TextInput::make('supplier_entity')->label('Selling Markedge entity (code)')->required()->maxLength(32),
-            TextInput::make('locale')->label('Display locale')->required()->placeholder('en_IN')->helperText('Only how amounts are shown; never the currency.'),
+            TextInput::make('locale')->label('Display locale')->required()->placeholder('en_IN'),
         ];
 
         return [
             Action::make('createMarket')->label('New market')->icon(Heroicon::OutlinedGlobeAlt)
-                ->modalDescription('A market sells in one currency. Its code and currency are permanent.')
+                ->modalDescription('Its code and currency are permanent.')
                 ->schema(array_merge([TextInput::make('code')->label('Code')->required()->maxLength(16), Select::make('currency')->label('Currency')->required()->options(Currency::options())], $marketFields(), [$reason()]))
                 ->action(fn (array $data) => $this->attempt(fn () => $service()->createMarket($data['code'], $data['name'], $data['currency'], $this->countries($data['countries']),
                     $data['supplier_entity'], $data['locale'], $data['reason'], auth()->user()), 'Market created')),
@@ -155,7 +150,6 @@ class PlatformBillingCatalogPage extends Page
                 ->action(fn (array $data) => $this->attempt(fn () => $service()->updateMarket(BillingMarket::query()->findOrFail((int) $data['market']), $data['name'],
                     $this->countries($data['countries']), $data['supplier_entity'], $data['locale'], $data['reason'], auth()->user()), 'Market updated')),
             Action::make('createPrice')->label('New price')->icon(Heroicon::OutlinedTag)->visible(fn () => BillingMarket::query()->exists())
-                ->modalDescription('A price is one published plan version in one market for one interval. Its amounts are versions.')
                 ->schema([
                     Select::make('plan_version')->label('Published plan version')->required()->options(fn () => PlanVersion::query()->with('plan')->where('status', VersionStatus::Published)->get()->mapWithKeys(fn ($v) => [$v->id => $v->label()])->all()),
                     Select::make('market')->label('Market')->required()->options(fn () => $this->markets()->mapWithKeys(fn ($m) => [$m->id => $m->label()])->all()),
@@ -169,7 +163,7 @@ class PlatformBillingCatalogPage extends Page
                 ->schema([
                     Select::make('price')->label('Price')->required()->options(fn () => $this->prices()->mapWithKeys(fn ($p) => [$p->id => app(BillingCatalog::class)->priceLabel($p)])->all()),
                     TextInput::make('amount')->label('Unit amount in the market currency (major units)')->required()->placeholder('amount in major units, e.g. 0000.00')
-                        ->helperText('Per employee per month for a per-employee price, whatever the interval; per billing interval for a fixed price. Exact to the currency\'s decimals (JPY none, BHD three). Never converted from another market.'),
+                        ->helperText('Per employee a month, or per billing interval if fixed'),
                     TextInput::make('minimum')->label('Minimum quantity (employees, optional)')->numeric()->minValue(0)->default(0),
                     $reason(),
                 ])
@@ -177,7 +171,7 @@ class PlatformBillingCatalogPage extends Page
                     auth()->user(), (int) ($data['minimum'] ?? 0)), 'Amount drafted')),
             Action::make('requestPublication')->label('Request publication')->icon(Heroicon::OutlinedRocketLaunch)->color('success')
                 ->visible(fn () => PlanPriceVersion::query()->where('status', VersionStatus::Draft)->exists())
-                ->modalDescription('Maker-checker: another operator approves the publication on the Approvals page. Once published from the date (today or later) it never changes, and existing billing terms keep the version they pinned.')
+                ->modalDescription('Another operator approves, and it never changes once published.')
                 ->schema([
                     Select::make('version')->label('Draft')->required()->options(fn () => $this->versionsWhere(VersionStatus::Draft)),
                     DatePicker::make('from')->label('On sale from')->native(false)->required()->default(now()->toDateString()),
@@ -187,7 +181,7 @@ class PlatformBillingCatalogPage extends Page
                     $data['reason'], auth()->user()), 'Publication requested: another operator approves it')),
             Action::make('retirePriceVersion')->label('Retire amount')->icon(Heroicon::OutlinedArchiveBox)->color('gray')
                 ->visible(fn () => PlanPriceVersion::query()->whereIn('status', [VersionStatus::Draft, VersionStatus::Published])->exists())
-                ->modalDescription('A published version stops being on sale (terms already pinned to it keep it); a draft is abandoned.')
+                ->modalDescription('No longer on sale, and a draft is abandoned.')
                 ->schema([Select::make('version')->label('Version')->required()->options(fn () => $this->versionsWhere(VersionStatus::Draft) + $this->versionsWhere(VersionStatus::Published)), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => $service()->retirePriceVersion(PlanPriceVersion::query()->findOrFail((int) $data['version']), $data['reason'], auth()->user()), 'Amount retired')),
         ];

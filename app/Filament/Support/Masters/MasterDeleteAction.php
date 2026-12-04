@@ -86,7 +86,7 @@ class MasterDeleteAction extends DeleteAction
         if ($changes->isGoverned($record) && $changes->requiresApproval($record)) {
             $change = $changes->propose($record, ['status' => 'inactive'], $reason);
             Notification::make()->warning()->title('Deactivation submitted for approval')
-                ->body("Change #{$change->id} is waiting in the Configuration Change Centre. The record stays active until it is approved.")->persistent()->send();
+                ->body("Change #{$change->id} waits for approval in the Configuration Change Centre.")->persistent()->send();
 
             return;
         }
@@ -94,6 +94,6 @@ class MasterDeleteAction extends DeleteAction
         if (is_object($livewire) && method_exists($livewire, 'refreshFormData')) {
             $livewire->refreshFormData(['status']);
         }
-        Notification::make()->success()->title('Deactivated')->body('It no longer appears in pickers. Records and history that use it still show it.')->send();
+        Notification::make()->success()->title('Deactivated')->body('Records and history that use it still show it.')->send();
     }
 }

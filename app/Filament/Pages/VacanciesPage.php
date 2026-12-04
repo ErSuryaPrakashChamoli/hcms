@@ -33,11 +33,6 @@ class VacanciesPage extends Page implements HasTable
 
     protected string $view = 'filament.pages.workforce-vacancies';
 
-    public function getSubheading(): ?string
-    {
-        return 'Positions that are open or about to open, and how long they have been vacant.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->can('workforce.view') ?? false;
@@ -59,6 +54,6 @@ class VacanciesPage extends Page implements HasTable
             ])
             ->recordUrl(fn (PositionVersion $record) => PositionResource::getUrl('view', ['record' => $record->position_id]))
             ->defaultSort('position_versions.effective_from')
-            ->emptyStateHeading('No vacancies')->emptyStateDescription('Every open position is filled.');
+            ->emptyStateHeading('No vacancies');
     }
 }

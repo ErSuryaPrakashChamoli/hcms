@@ -42,11 +42,6 @@ class Preferences extends Page
         return auth()->check() && app(TenantContext::class)->has();
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'How HumIQ looks and opens for you. These settings are yours alone.';
-    }
-
     #[Computed]
     public function prefs(): array
     {

@@ -25,7 +25,7 @@
         @endforeach
 
         @if ($c['favourites'] !== [])
-            <x-pos.section title="Favourites" :count="count($c['favourites'])" sub="The requests you starred, first.">
+            <x-pos.section title="Favourites" :count="count($c['favourites'])">
                 <ul class="pos-panel pos-panel-pad pos-action-grid md:grid-cols-2 lg:grid-cols-3" aria-label="Favourite requests">
                     @foreach ($c['favourites'] as $entry)
                         @include('filament.pages.experience.partials.request-tile', ['entry' => $entry, 'star' => true])
@@ -44,14 +44,14 @@
             </x-pos.section>
         @empty
             @if (trim($this->search) !== '')
-                <x-pos.state variant="filtered" title="No request matches your search." why="Try another word, or clear the search to see everything you can request." />
+                <x-pos.state variant="filtered" title="No request matches your search." />
             @elseif ($c['behalf'] === [])
-                <x-pos.state variant="empty" title="There is nothing you can request here right now." why="Requests appear once your role and your organisation's policies allow them." />
+                <x-pos.state variant="empty" title="There is nothing you can request here right now." why="Your role and policies do not allow any yet." />
             @endif
         @endforelse
 
         @if ($c['behalf'] !== [])
-            <x-pos.section title="Raise for someone" :count="count($c['behalf'])" sub="Each form asks whom the request is for; the module's own rules for requests made on someone's behalf apply.">
+            <x-pos.section title="Raise for someone" :count="count($c['behalf'])">
                 <ul class="pos-panel pos-panel-pad pos-action-grid md:grid-cols-2 lg:grid-cols-3" aria-label="Requests on someone's behalf">
                     @foreach ($c['behalf'] as $entry)
                         @include('filament.pages.experience.partials.request-tile', ['entry' => $entry, 'star' => false])

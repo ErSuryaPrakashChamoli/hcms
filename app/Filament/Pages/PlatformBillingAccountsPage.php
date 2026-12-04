@@ -96,11 +96,6 @@ class PlatformBillingAccountsPage extends Page
     /** @var array<int, string> */
     private array $planLabels = [];
 
-    public function getSubheading(): ?string
-    {
-        return 'Each organisation\'s billing profile, terms and open invoices.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -200,7 +195,6 @@ class PlatformBillingAccountsPage extends Page
 
         return [
             Action::make('recordProfile')->label('Record billing profile')->icon(Heroicon::OutlinedIdentification)->visible(fn () => $hasTenant() && BillingMarket::query()->exists())
-                ->modalDescription('A new version of the tenant\'s billing identity from a date. The billing jurisdiction is what you record here; it is never derived from the tenant\'s location, locale or currency.')
                 ->schema([
                     Select::make('market')->label('Market')->required()->options(fn () => BillingMarket::query()->orderBy('code')->get()->mapWithKeys(fn ($m) => [$m->id => $m->label()])->all()),
                     Select::make('customer_type')->label('Customer type')->required()->options(collect(CustomerType::cases())->mapWithKeys(fn ($t) => [$t->value => $t->label()])->all()),
@@ -217,7 +211,7 @@ class PlatformBillingAccountsPage extends Page
                     TextInput::make('subdivision_text')->label('State or province (ISO 3166-2, optional)')->maxLength(8)
                         ->visible(fn (Get $get) => $registry->subdivisions(strtoupper((string) $get('country'))) === []),
                     TextInput::make('tax_locality')->label('Local tax jurisdiction (county, city or district code from Markedge\'s rate source)')->maxLength(40)
-                        ->helperText('Needed where the state applies local rates; recorded, never derived from the address.')
+                        ->helperText('Needed where the state applies local rates')
                         ->visible(fn (Get $get) => $registry->usesLocalities((string) $get('country'))),
                     Select::make('tax_registration')->label('Tax registration')->required()->options(collect(TaxRegistration::cases())->mapWithKeys(fn ($t) => [$t->value => $t->label()])->all()),
                     Select::make('tax_id_type')->label('Tax identifier type')->options(collect(TaxIdType::cases())->mapWithKeys(fn ($t) => [$t->value => $t->label()])->all()),
@@ -231,7 +225,7 @@ class PlatformBillingAccountsPage extends Page
                 ->action(fn (array $data) => $this->attempt(fn () => app(BillingProfiles::class)->record($this->selectedTenant(), BillingMarket::query()->findOrFail((int) $data['market']),
                     $data + ['subdivision' => $data['subdivision_known'] ?? $data['subdivision_text'] ?? null], substr((string) $data['from'], 0, 10), $data['reason'], auth()->user(), $data['reference'] ?? null), 'Billing profile recorded')),
             Action::make('createDeal')->label('New negotiated price')->icon(Heroicon::OutlinedHandRaised)->visible(fn () => $hasTenant() && $this->inTenant(fn () => TenantSubscription::query()->exists()))
-                ->modalDescription('A customer-specific deal for one subscription: plan version, market, interval, PEPM or fixed, and the contract window. Its amounts are versions published by maker-checker. It never changes the standard catalogue or any other customer.')
+                ->modalDescription('Another operator approves its amounts.')
                 ->schema([
                     Select::make('subscription')->label('Subscription')->required()->options(fn () => $this->inTenant(fn () => TenantSubscription::query()->orderByDesc('id')->pluck('id', 'id')->map(fn ($id) => "#{$id}")->all())),
                     Select::make('plan_version')->label('Published plan version')->required()->options(fn () => app(BillingCatalog::class)->publishedPlanVersions()),
@@ -252,7 +246,7 @@ class PlatformBillingAccountsPage extends Page
                 ->schema([
                     Select::make('deal')->label('Negotiated price')->required()->options(fn () => $this->deals()->mapWithKeys(fn (NegotiatedPrice $d) => [$d->id => $this->dealLabel($d)])->all()),
                     TextInput::make('amount')->label('Agreed unit amount in the market currency (major units)')->required()->placeholder('amount in major units, e.g. 0000.00')
-                        ->helperText('Per employee per month for PEPM; for a fixed price, the amount per billing interval (per year for an annual deal). Exact to the currency\'s decimals; never converted.'),
+                        ->helperText('Per employee a month, or per billing interval if fixed'),
                     TextInput::make('minimum')->label('Minimum employees (PEPM only, optional)')->numeric()->minValue(0)->default(0),
                     TextInput::make('discount')->label('Discount % on the unit (optional)')->placeholder('percentage, e.g. 0.00'),
                     $reason(),
@@ -261,7 +255,7 @@ class PlatformBillingAccountsPage extends Page
                     (string) $data['amount'], (int) ($data['minimum'] ?? 0), $data['discount'] ?? null, null, $data['reason'], auth()->user()), 'Deal amount drafted')),
             Action::make('requestDealPublication')->label('Request deal publication')->icon(Heroicon::OutlinedRocketLaunch)->color('success')
                 ->visible(fn () => $hasTenant() && $this->dealVersionsWhere(VersionStatus::Draft) !== [])
-                ->modalDescription('Maker-checker: another operator approves on the Approvals page. Once published from the date it never changes; pin it as billing terms.')
+                ->modalDescription('Another operator approves, and it never changes once published.')
                 ->schema([
                     Select::make('version')->label('Draft')->required()->options(fn () => $this->dealVersionsWhere(VersionStatus::Draft)),
                     DatePicker::make('from')->label('Applies from')->native(false)->required()->default(now()->toDateString()),
@@ -271,18 +265,18 @@ class PlatformBillingAccountsPage extends Page
                     substr((string) $data['from'], 0, 10), $data['reason'], auth()->user()), 'Publication requested: another operator approves it')),
             Action::make('retireDealVersion')->label('Retire deal amount')->icon(Heroicon::OutlinedArchiveBox)->color('gray')
                 ->visible(fn () => $hasTenant() && ($this->dealVersionsWhere(VersionStatus::Draft) + $this->dealVersionsWhere(VersionStatus::Published)) !== [])
-                ->modalDescription('A published version stops applying to new pins (terms already pinned keep it); a draft is abandoned.')
+                ->modalDescription('New terms cannot use it, and a draft is abandoned.')
                 ->schema([Select::make('version')->label('Version')->required()->options(fn () => $this->dealVersionsWhere(VersionStatus::Draft) + $this->dealVersionsWhere(VersionStatus::Published)), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(NegotiatedPrices::class)->retireVersion($this->inTenant(fn () => NegotiatedPriceVersion::query()->findOrFail((int) $data['version'])),
                     $data['reason'], auth()->user()), 'Deal amount retired')),
             Action::make('setTerms')->label('Set billing terms')->icon(Heroicon::OutlinedTag)->visible(fn () => $hasTenant() && $this->inTenant(fn () => TenantSubscription::query()->exists()))
-                ->modalDescription('Pins the price a subscription is billed at from a date: the customer\'s agreed price when one is in force (it takes precedence), else the standard version on sale. A later price reaches it only through a new pin.')
+                ->modalDescription('A negotiated price in force wins over the standard one.')
                 ->schema([
                     Select::make('subscription')->label('Subscription')->required()->live()->options(fn () => $this->inTenant(fn () => TenantSubscription::query()->orderByDesc('id')->pluck('id', 'id')->map(fn ($id) => "#{$id}")->all())),
                     DatePicker::make('from')->label('From')->native(false)->required()->live()->default(now()->toDateString()),
                     Select::make('version')->label('Price')->required()->options(fn (Get $get) => $this->priceOptions((int) $get('subscription'), substr((string) ($get('from') ?: $this->today()), 0, 10), withAgreed: true)),
                     TextInput::make('committed')->label('Committed employees (annual terms only)')->numeric()->minValue(1)
-                        ->helperText('Annual terms are billed in advance on this quantity (at least the price\'s minimum); months above it are billed as true-up.'),
+                        ->helperText('Billed in advance, with months above it charged extra'),
                     TextInput::make('reference')->label('Contract or order reference')->maxLength(100),
                     $reason(),
                 ])
@@ -290,7 +284,7 @@ class PlatformBillingAccountsPage extends Page
                     $this->pinnable((string) $data['version']), substr((string) $data['from'], 0, 10), $data['reason'], auth()->user(), $data['reference'] ?? null,
                     blank($data['committed'] ?? null) ? null : (int) $data['committed']), 'Billing terms set')),
             Action::make('recordNotice')->label('Record price notice')->icon(Heroicon::OutlinedEnvelope)->visible(fn () => $hasTenant() && $this->inTenant(fn () => SubscriptionBillingTerm::query()->exists()))
-                ->modalDescription(fn () => 'A standard price increase reaches an existing subscriber only after a written notice of at least the configured period ('.PriceNotices::noticeDays($this->today()).' days today; Commercial policies), at the next period (monthly) or renewal (annual). Recording the notice changes no price: re-pin the terms when it falls due. A negotiated price changes by its contract instead.')
+                ->modalDescription(fn () => 'Needs at least '.PriceNotices::noticeDays($this->today()).' days, and changes no price by itself.')
                 ->schema([
                     Select::make('subscription')->label('Subscription')->required()->live()->options(fn () => $this->inTenant(fn () => TenantSubscription::query()->orderByDesc('id')->pluck('id', 'id')->map(fn ($id) => "#{$id}")->all())),
                     DatePicker::make('effective')->label('New price from')->native(false)->required()->live(),
@@ -303,14 +297,13 @@ class PlatformBillingAccountsPage extends Page
                     PlanPriceVersion::query()->findOrFail((int) substr((string) $data['version'], 2)), substr((string) $data['notice_date'], 0, 10), substr((string) $data['effective'], 0, 10), $data['reason'],
                     auth()->user(), $data['reference'] ?? null), 'Price notice recorded')),
             Action::make('runBilling')->label('Calculate billing periods')->icon(Heroicon::OutlinedCalculator)->visible(fn () => $hasTenant() && $this->inTenant(fn () => SubscriptionBillingTerm::query()->exists()))
-                ->modalDescription('Calculates the periods that are due for this tenant and drafts their invoices (nothing is issued or sent). Periods already calculated are never recalculated.')
+                ->modalDescription('Drafts the invoices that are due.')
                 ->action(fn () => $this->attempt(function () {
                     $summary = app(BillingPeriods::class)->run($this->selectedTenant());
                     Notification::make()->info()->title("{$summary['created']} period(s): {$summary['drafted']} drafted, {$summary['nothing_due']} nothing due, {$summary['exceptions']} exception(s)")->send();
                 }, 'Billing calculated')),
             Action::make('redraftPeriod')->label('Redraft a period')->icon(Heroicon::OutlinedArrowPath)->color('gray')
                 ->visible(fn () => $hasTenant() && $this->redraftable() !== [])
-                ->modalDescription('Drafts again a period whose draft was discarded, from its frozen quantity and amount (never from today\'s employee data).')
                 ->schema([Select::make('period')->label('Period')->required()->options(fn () => $this->redraftable()), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(BillingPeriods::class)->redraft($this->inTenant(fn () => BillingPeriod::query()->findOrFail((int) $data['period'])),
                     $data['reason'], auth()->user()), 'Period redrafted')),

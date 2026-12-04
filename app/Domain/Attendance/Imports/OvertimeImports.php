@@ -112,10 +112,7 @@ class OvertimeImports extends RowImports
                 ['Overtime hours', 'No', 'Approved overtime in hours (1.5) or hours:minutes (01:30).', ''],
                 ['Reason', 'No', 'Shown on the claim.', 'Month-end close'],
             ],
-            'notes' => [
-                'Each row becomes an approved overtime claim for the day; cancelling the claim takes the overtime back.',
-                'Days that already have an overtime claim are skipped; days locked by payroll are refused.',
-            ],
+            'notes' => ['Each row becomes an approved overtime claim.'],
         ];
     }
 

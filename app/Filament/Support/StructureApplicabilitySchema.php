@@ -40,7 +40,6 @@ final class StructureApplicabilitySchema
     public static function section(): Section
     {
         return Section::make('Who it applies to')
-            ->description('Everyone in the chosen company, or only the people in the groups you pick.')
             ->columns(2)
             ->schema(self::fields());
     }
@@ -53,8 +52,7 @@ final class StructureApplicabilitySchema
                 ->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all()),
             ToggleButtons::make('narrow_by')->label('Only for some people? (optional)')->multiple()->inline()->live()->columnSpanFull()
                 ->options(SalaryStructureVersion::dimensions())
-                ->icons(array_intersect_key(self::ICONS, SalaryStructureVersion::dimensions()))
-                ->helperText('Leave these off for everyone in the company. Pick one, e.g. Grade, then choose which grades.'),
+                ->icons(array_intersect_key(self::ICONS, SalaryStructureVersion::dimensions())),
             ...collect(SalaryStructureVersion::dimensions())->map(fn (string $label, string $column) => Select::make(self::path($column))->label(str($label)->plural()->toString())->placeholder('Choose '.str($label)->plural()->lower()->toString())
                 ->multiple()->searchable()->options(fn () => self::catalogue($column)->newQuery()->orderBy('name')->pluck('name', 'id')->all())
                 ->visible(fn (Get $get) => in_array($column, (array) $get('narrow_by'), true))->required())->values()->all(),

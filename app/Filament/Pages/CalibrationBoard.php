@@ -70,11 +70,6 @@ class CalibrationBoard extends Page implements HasTable
     #[Url]
     public ?int $grade = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'Compare a cycle\'s ratings across teams, calibrate them and publish the final ones.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->can('performance.calibrate') ?? false;
@@ -155,7 +150,7 @@ class CalibrationBoard extends Page implements HasTable
             // HP-8g (HROne Performance → Bell curve): the target share of employees per rating level.
             Action::make('targets')->label('Distribution targets')->icon(Heroicon::OutlinedChartBar)->color('gray')
                 ->visible(fn () => $this->getCycle() !== null && auth()->user()->can('performance.manage'))
-                ->modalDescription('The share of employees you aim for at each rating level (adding up to 100%). Leave every level blank to remove the targets. Whether closing a cycle checks them is chosen in Setup → Performance.')
+                ->modalDescription('Levels must add up to 100%, or leave all blank for no targets.')
                 ->schema(fn () => $this->targetFields())
                 ->action(function (array $data) {
                     $cycle = $this->getCycle();
@@ -231,7 +226,6 @@ class CalibrationBoard extends Page implements HasTable
             ])
             ->defaultSort('computed_rating', 'desc')
             ->recordActions(collect(PerformanceActions::forAppraisal())->filter(fn ($a) => in_array($a->getName(), ['calibrate', 'finalize', 'publishRating'], true))->values()->all())
-            ->emptyStateHeading('No appraisals in this cycle')
-            ->emptyStateDescription('Launch the cycle first, or pick another one.');
+            ->emptyStateHeading('No appraisals in this cycle');
     }
 }

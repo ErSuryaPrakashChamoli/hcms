@@ -62,8 +62,7 @@ class CustomFieldResource extends Resource
                         ->maxLength(64)
                         ->regex('/^[a-z][a-z0-9_]*$/')
                         ->disabled(fn (string $operation) => $operation === 'edit')
-                        ->dehydrated()
-                        ->helperText('Stable identifier used in reports and integrations.'),
+                        ->dehydrated(),
                     Select::make('type')
                         ->options(config('humiq.custom_fields.types'))
                         ->required()
@@ -87,7 +86,7 @@ class CustomFieldResource extends Resource
                     Toggle::make('visible_to_employee')->label('Visible to employee')->default(true),
                     // HROne parity MS-3: changed by the employee on My profile → Other details (while that section is editable).
                     Toggle::make('editable_by_employee')->label('Employee may change it')->default(false)
-                        ->helperText('On My profile → Other details, when Setup → Core HR lets employees edit that section.'),
+                        ->helperText('Also needs Setup → Core HR to allow Other details edits.'),
                     Toggle::make('visible_to_manager')->label('Visible to manager')->default(true),
                     Toggle::make('visible_to_hr')->label('Visible to HR')->default(true),
                     Toggle::make('is_searchable')->label('Searchable'),

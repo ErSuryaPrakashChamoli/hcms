@@ -44,7 +44,7 @@ final class HireWizardSections
     {
         return fn () => function (string $attribute, mixed $value, Closure $fail) use ($field): void {
             if (filled($value) && ($type = self::documentNeededFor($field)) !== null) {
-                $fail("Your organisation needs the employee's {$type} on file before this is entered: leave it blank and add it on the Employee 360 once the document is uploaded.");
+                $fail("Your organisation needs the employee's {$type} on file first. Leave it blank for now.");
             }
         };
     }
@@ -56,7 +56,7 @@ final class HireWizardSections
             TextInput::make('pan')->label('PAN')->maxLength(10)->regex('/^[A-Z]{5}[0-9]{4}[A-Z]$/')->helperText('Format ABCDE1234F')
                 ->live(onBlur: true)->rule(self::documentRule('statutory.pan')),
             TextInput::make('aadhaar_reference')->label('Aadhaar reference')->maxLength(16)
-                ->helperText('Store a reference / last digits, not the full number, unless policy allows. A reference of 12 or more characters is also compared with earlier employees.')
+                ->helperText('Reference or last digits, not the full number.')
                 ->live(onBlur: true)->rule(self::documentRule('statutory.aadhaar')),
         ];
     }
@@ -125,8 +125,8 @@ final class HireWizardSections
                     Toggle::make('is_dependent')->label('Dependent'),
                     Toggle::make('is_nominee')->label('Nominee')->live(),
                     TextInput::make('nominee_share')->numeric()->minValue(0)->maxValue(100)->suffix('%')->visible(fn (Get $get) => (bool) $get('is_nominee')),
-                    Toggle::make('in_school')->label('In school')->helperText('For children: studying at a school or college.'),
-                    Toggle::make('in_hostel')->label('In a hostel')->helperText('For children: living in a hostel while studying.'),
+                    Toggle::make('in_school')->label('In school'),
+                    Toggle::make('in_hostel')->label('In a hostel'),
                 ]),
             ]);
     }
@@ -139,8 +139,8 @@ final class HireWizardSections
                 ->afterStateUpdated(fn (?bool $state, Get $get, $set) => $state && blank($get('bank.account_holder_name'))
                     ? $set('bank.account_holder_name', trim(implode(' ', array_filter([$get('first_name'), $get('middle_name'), $get('last_name')])))) : null)
                 ->helperText(fn () => ($type = self::documentNeededFor('bank_account')) !== null
-                    ? "Your organisation needs the employee's {$type} on file first: add the account on the Employee 360 once it is uploaded."
-                    : 'The account number is encrypted, masked everywhere and audited, as on the Employee 360.')
+                    ? "Needs the employee's {$type} on file first."
+                    : null)
                 ->disabled(fn () => self::documentNeededFor('bank_account') !== null),
             Grid::make(2)->statePath('bank')->visible(fn (Get $get) => (bool) $get('add_bank'))->schema([
                 TextInput::make('account_holder_name')->required()->maxLength(255),
@@ -198,7 +198,6 @@ final class HireWizardSections
     {
         return [
             Toggle::make('invite_user')->label('Create a sign-in and send the invitation')->live()->default(false)
-                ->helperText('Off by default. The sign-in uses the work e-mail; the person chooses their own password from the one-time link. People who have not joined yet usually get access from day one.')
                 ->rule(fn (Get $get) => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
                     if ($value && ($problem = self::signInProblem($get('work_email'))) !== null) {
                         $fail($problem);
@@ -212,8 +211,7 @@ final class HireWizardSections
                     return Role::query()->orderBy('name')->get()->filter(fn (Role $r) => $actor !== null && $grants->canAssign($actor, $r))->pluck('name', 'id')->all();
                 })
                 ->default(fn () => auth()->user() instanceof User ? app(BulkInvitations::class)->defaultRoleIds(auth()->user()) : [])
-                ->visible(fn (Get $get) => (bool) $get('invite_user') && (auth()->user()?->hasPermission('user.assign_roles') ?? false))
-                ->helperText('Role membership rules apply as usual.'),
+                ->visible(fn (Get $get) => (bool) $get('invite_user') && (auth()->user()?->hasPermission('user.assign_roles') ?? false)),
         ];
     }
 

@@ -72,7 +72,6 @@ class VersionsRelationManager extends RelationManager
                     ]),
                 Action::make('preview')->label('Preview')->icon('heroicon-m-calculator')->color('gray')
                     ->modalHeading(fn (SalaryStructureVersion $record) => "Preview breakup: v{$record->version}")->modalWidth('6xl')
-                    ->modalDescription('Try the structure on a sample CTC. Nothing here is saved.')
                     ->modalSubmitAction(false)->modalCancelActionLabel('Close')
                     ->schema(fn (SalaryStructureVersion $record) => SalaryFormulaUi::preview(fn () => $record->formulaLines(), fn () => (array) ($record->parameters ?? []), fn () => $record->effective_from, fn () => $record->formulaOptions())),
                 ActionGroup::make([

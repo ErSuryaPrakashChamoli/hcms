@@ -260,9 +260,8 @@ final class DesignationSkillImports extends RowImports
                 ['Effective from', 'No', 'Date the requirements apply from (YYYY-MM-DD); blank is today. The same for every row of a designation, and after the requirements on file.', now()->toDateString()],
             ],
             'notes' => [
-                'The skills of a designation are its role requirements (Talent → Role requirements), kept as dated versions. All rows of one designation in a file become ONE new version: the skills on file stay, the skills in the file are added or get the new level.',
-                'A skill is never removed by an upload; competencies, experience, certifications and learning of the version on file are carried over. A row whose skill is already needed at that level is skipped.',
-                'A new version starts after the version on file: a second upload for the same designation on the same day needs a later Effective from.',
+                'An upload never removes a skill.',
+                'Rows of one designation become one new dated version.',
                 ReferenceGuide::NOTE,
             ],
         ];

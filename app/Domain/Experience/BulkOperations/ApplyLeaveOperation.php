@@ -37,7 +37,7 @@ final class ApplyLeaveOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Applies the chosen leave on each selected absent day for the employee and approves it as HR with this reason. Balances, eligibility and limits apply; days the leave rules refuse are listed with the reason.';
+        return 'Applies and approves the leave on each selected absent day.';
     }
 
     public function model(): string
@@ -66,7 +66,7 @@ final class ApplyLeaveOperation extends BaseBulkOperation
             Select::make('leave_type_id')->label('Leave type')->required()
                 ->options(fn () => LeaveType::query()->where('status', 'active')->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all()),
             Select::make('half_days')->label('On half days')->options(self::HALF_DAYS)->default('skip')->required()
-                ->helperText('Which half the leave covers on a half day (the half the employee was away).'),
+                ->helperText('The half the employee was away.'),
             Textarea::make('reason')->label('Reason')->required()->maxLength(255),
         ];
     }

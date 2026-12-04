@@ -42,7 +42,6 @@ class ViewCompanyEvent extends PeopleViewRecord
     {
         return Action::make('addInvitees')->label('Add invitees')->icon(Heroicon::OutlinedUserPlus)->color('gray')
             ->visible(fn (CompanyEvent $record) => $record->status === 'published' && CompanyEvents::runs(auth()->user()))
-            ->modalDescription('They are invited and told now. People invited already are left as they are.')
             ->schema([
                 WorkforceBulkWizards::employeeSelect('employee_ids', 'Employees', true)->multiple(),
                 Textarea::make('codes')->label('Or paste employee codes')->rows(3),

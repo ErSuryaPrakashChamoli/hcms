@@ -12,10 +12,10 @@
             <x-filament::actions :actions="$this->getCachedHeaderActions()" class="pos-mast-actions" />
             <x-slot:glance>
                 <x-pos.glance label="Requests at a glance" :rows="[
-                    ['label' => 'Pending', 'value' => (int) ($r['counts']['pending'] ?? 0), 'icon' => 'heroicon-o-clock', 'tone' => 'info', 'meta' => 'With someone else to decide', 'click' => ($r['counts']['pending'] ?? 0) > 0 ? 'setTab(\'pending\')' : null],
-                    ['label' => 'Drafts', 'value' => (int) ($r['counts']['draft'] ?? 0), 'icon' => 'heroicon-o-pencil-square', 'tone' => ($r['counts']['draft'] ?? 0) > 0 ? 'warning' : 'success', 'meta' => 'Started, not yet sent', 'click' => ($r['counts']['draft'] ?? 0) > 0 ? 'setTab(\'draft\')' : null],
-                    ['label' => 'Approved', 'value' => (int) ($r['counts']['approved'] ?? 0), 'icon' => 'heroicon-o-check-circle', 'tone' => 'success', 'meta' => 'Decided in your favour', 'click' => ($r['counts']['approved'] ?? 0) > 0 ? 'setTab(\'approved\')' : null],
-                    ['label' => 'Rejected', 'value' => (int) ($r['counts']['rejected'] ?? 0), 'icon' => 'heroicon-o-x-circle', 'tone' => 'info', 'meta' => 'Each with the reason given', 'click' => ($r['counts']['rejected'] ?? 0) > 0 ? 'setTab(\'rejected\')' : null],
+                    ['label' => 'Pending', 'value' => (int) ($r['counts']['pending'] ?? 0), 'icon' => 'heroicon-o-clock', 'tone' => 'info', 'click' => ($r['counts']['pending'] ?? 0) > 0 ? 'setTab(\'pending\')' : null],
+                    ['label' => 'Drafts', 'value' => (int) ($r['counts']['draft'] ?? 0), 'icon' => 'heroicon-o-pencil-square', 'tone' => ($r['counts']['draft'] ?? 0) > 0 ? 'warning' : 'success', 'click' => ($r['counts']['draft'] ?? 0) > 0 ? 'setTab(\'draft\')' : null],
+                    ['label' => 'Approved', 'value' => (int) ($r['counts']['approved'] ?? 0), 'icon' => 'heroicon-o-check-circle', 'tone' => 'success', 'click' => ($r['counts']['approved'] ?? 0) > 0 ? 'setTab(\'approved\')' : null],
+                    ['label' => 'Rejected', 'value' => (int) ($r['counts']['rejected'] ?? 0), 'icon' => 'heroicon-o-x-circle', 'tone' => 'info', 'click' => ($r['counts']['rejected'] ?? 0) > 0 ? 'setTab(\'rejected\')' : null],
                 ]" />
             </x-slot:glance>
             <x-slot:band>
@@ -69,9 +69,9 @@
 
         @if ($r['rows']->isEmpty())
             @if ($filtered || $this->tab !== 'all')
-                <x-pos.state variant="filtered" title="No request matches." why="Choose All, or clear the filters, to see every request." />
+                <x-pos.state variant="filtered" title="No request matches." />
             @else
-                <x-pos.state variant="empty" title="No requests yet." :why="$r['team'] ? 'Nothing you may see has been requested by this person.' : 'Requests you raise appear here with where each one stands.'"
+                <x-pos.state variant="empty" title="No requests yet."
                     :action="! $r['team'] && \App\Filament\Pages\NewRequest::canAccess() ? 'New request' : null" :action-url="\App\Filament\Pages\NewRequest::getUrl()" />
             @endif
         @else

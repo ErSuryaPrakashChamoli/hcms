@@ -29,8 +29,7 @@ class CompanyForm
                         TextInput::make('code')
                             ->required()
                             ->maxLength(32)
-                            ->alphaDash()
-                            ->helperText('Short unique code, e.g. ABC-TECH.'),
+                            ->alphaDash(),
                         TextInput::make('legal_name')->maxLength(255)->columnSpanFull(),
                         Select::make('status')
                             ->options(ActiveStatus::class)
@@ -52,15 +51,13 @@ class CompanyForm
                         ...array_map(fn (string $network, string $label) => TextInput::make("social_links.{$network}")->label($label)->url()->maxLength(255),
                             array_keys(config('humiq.organisation.social_networks')), array_values(config('humiq.organisation.social_networks'))),
                         FileUpload::make('logo_path')->label('Logo')->image()->acceptedFileTypes(['image/png', 'image/jpeg'])->maxSize(5120)
-                            ->disk(fn () => config('humiq.documents.disk'))->directory(fn () => Company::logoDirectory())->visibility('private')
-                            ->helperText('PNG or JPEG up to 5 MB. Kept privately; shown on the company card.')->columnSpanFull(),
+                            ->disk(fn () => config('humiq.documents.disk'))->directory(fn () => Company::logoDirectory())->visibility('private')->columnSpanFull(),
                     ]),
                 // Country, then its state and city where the country asks for them (AddressRules), time zone and currency.
                 Section::make('Locale')
                     ->columns(3)
                     ->schema(LocaleFields::make()),
                 Section::make('Effective dates')
-                    ->description('Leave blank for open-ended. Historical records are never overwritten.')
                     ->columns(2)
                     ->schema([
                         DatePicker::make('effective_from')->native(false),

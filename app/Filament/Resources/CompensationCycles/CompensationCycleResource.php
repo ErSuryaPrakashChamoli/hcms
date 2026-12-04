@@ -71,8 +71,7 @@ class CompensationCycleResource extends Resource
                     DatePicker::make('effective_from')->native(false)->required(),
                     TextInput::make('default_increase_percent')->label('Default increase %')->numeric()->default(0)->required(),
                     Select::make('compensation_budget_id')->label('Budget (optional)')->options(fn () => CompensationBudget::query()->where('status', 'approved')->pluck('name', 'id')->all()),
-                    Select::make('performance_cycle_id')->label('Finalized performance cycle (optional)')->options(fn () => PerformanceCycle::query()->orderByDesc('period_end')->pluck('name', 'id')->all())
-                        ->helperText('Only finalized outcomes are read; they only prefill proposals that people still review and approve.'),
+                    Select::make('performance_cycle_id')->label('Finalized performance cycle (optional)')->options(fn () => PerformanceCycle::query()->orderByDesc('period_end')->pluck('name', 'id')->all()),
                     KeyValue::make('rating_increase_percent')->label('Increase % by finalized rating label')->keyLabel('Rating label')->valueLabel('%'),
                 ])
                 ->action(fn (array $data) => CompensationActions::run(fn () => app(CompensationCycles::class)->create($data, auth()->user()), 'Cycle created as a draft')),
@@ -87,7 +86,7 @@ class CompensationCycleResource extends Resource
 
         return [
             Action::make('populate')->label('Populate')->icon('heroicon-m-user-group')->requiresConfirmation()
-                ->modalDescription('Snapshots the eligible employees and their current compensation and proposes each line; earlier draft lines are replaced.')
+                ->modalDescription('Earlier draft lines are replaced.')
                 ->visible(fn (CompensationCycle $record) => $record->status === 'draft' && ! $record->isUpload() && (int) $record->prepared_by === (int) auth()->id())
                 ->action(fn (CompensationCycle $record) => CompensationActions::run(fn () => $service()->populate($record, $user()), fn ($r) => "{$r['lines']} line(s) proposed, {$r['skipped']} skipped")),
             Action::make('submit')->label('Submit for review')->icon('heroicon-m-paper-airplane')->requiresConfirmation()
@@ -104,7 +103,7 @@ class CompensationCycleResource extends Resource
                 ->schema([Textarea::make('note')->required()])
                 ->action(fn (CompensationCycle $record, array $data) => CompensationActions::run(fn () => $service()->reject($record, $user(), $data['note']), 'Cycle rejected')),
             Action::make('execute')->label('Execute')->icon('heroicon-m-play')->color('warning')->requiresConfirmation()
-                ->modalDescription('Writes every line into the compensation timeline under one operation, or none if any line cannot be executed.')
+                ->modalDescription('Every line changes pay, or none if one cannot be executed.')
                 ->visible(fn (CompensationCycle $record) => $record->status === 'approved' && auth()->user()->can('compensation.execute') && ! in_array((int) auth()->id(), [(int) $record->prepared_by, (int) $record->reviewed_by, (int) $record->approved_by], true))
                 ->action(fn (CompensationCycle $record) => CompensationActions::run(fn () => $service()->execute($record, $user()), fn ($op) => "Cycle executed (operation {$op})")),
             Action::make('cancel')->label('Cancel')->icon('heroicon-m-no-symbol')->color('danger')

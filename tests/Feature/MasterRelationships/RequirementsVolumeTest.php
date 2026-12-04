@@ -20,15 +20,14 @@ use Illuminate\Support\Facades\DB;
 | Employment data requirements at volume: the pre-flight (every employee the policy reaches, every rule on) and the
 | batch check payroll readiness uses, for 1,000 and 10,000 employees; since remediation I.13 also the queued pre-flight
 | (a recorded run through the job, with its progress updates), measured end to end, up to 100,000. Above 10,000 the
-| readiness batch is not measured (its caller loads every employee at once). Off by default (minutes of set-up):
+| readiness batch is not measured (its caller loads every employee at once). Every run checks 100 employees (seconds).
+| To measure larger sizes (minutes of set-up):
 | REQUIREMENTS_VOLUME=1000,10000 vendor/bin/pest tests/Feature/MasterRelationships/RequirementsVolumeTest.php
-| Results are appended as JSON lines to REQUIREMENTS_VOLUME_OUT (also against MySQL with DB_CONNECTION=mysql).
+| With REQUIREMENTS_VOLUME set, each result is printed, and appended as a JSON line to REQUIREMENTS_VOLUME_OUT (also
+| against MySQL with DB_CONNECTION=mysql).
 */
 
 beforeEach(function () {
-    if (blank(env('REQUIREMENTS_VOLUME'))) {
-        $this->markTestSkipped('Set REQUIREMENTS_VOLUME=1000,10000 to measure the employment data requirements at volume.');
-    }
     $this->travelTo('2026-11-24 10:00:00');
     $this->tenant = provisionTenant();
     actAsTenant($this->tenant);
@@ -103,5 +102,7 @@ it('runs the pre-flight and the readiness batch check at volume', function (int 
     if (filled(env('REQUIREMENTS_VOLUME_OUT'))) {
         file_put_contents((string) env('REQUIREMENTS_VOLUME_OUT'), json_encode($line).PHP_EOL, FILE_APPEND);
     }
-    fwrite(STDERR, json_encode($line).PHP_EOL);
-})->with(fn () => array_map('intval', array_filter(explode(',', (string) env('REQUIREMENTS_VOLUME', '1')))));
+    if (filled(env('REQUIREMENTS_VOLUME'))) {
+        fwrite(STDERR, json_encode($line).PHP_EOL);
+    }
+})->with(fn () => array_map('intval', array_filter(explode(',', (string) env('REQUIREMENTS_VOLUME', '100')))));

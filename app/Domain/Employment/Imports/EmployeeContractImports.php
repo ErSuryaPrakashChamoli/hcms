@@ -169,9 +169,8 @@ final class EmployeeContractImports extends RowImports
                 ['Notes', 'No', 'Anything worth keeping with the contract.', 'Renewal of SKY/2025/009'],
             ],
             'notes' => [
-                'Rows are matched by employee code and contract number; updating changes only the columns with a value.',
-                'A new contract goes on the employee\'s timeline. Contracts are never deleted: give an ended one its end date.',
-                'Only active vendors can be given to a new contract.',
+                'Blank cells keep what is on file.',
+                'Give an ended contract its end date.',
                 ReferenceGuide::NOTE,
             ],
         ];

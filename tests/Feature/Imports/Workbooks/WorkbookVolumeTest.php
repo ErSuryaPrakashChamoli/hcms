@@ -14,16 +14,13 @@ use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
 
 /*
-| Master uploads at volume: how long checking and running a workbook takes, and the memory it needs, for 100, 1,000 and
-| 10,000 rows. Off by default (minutes of work): WORKBOOK_VOLUME=100,1000,10000 build-tools/pest.sh tests/Feature/Imports/
-| Workbooks/WorkbookVolumeTest.php. Results are appended as JSON lines to WORKBOOK_VOLUME_OUT (also against MySQL with DB_CONNECTION=mysql
-| DB_DATABASE=<scratch db>).
+| Master uploads at volume: how long checking and running a workbook takes, and the memory it needs. Every run checks
+| 100 rows (a few seconds). To measure larger files (minutes of work): WORKBOOK_VOLUME=100,1000,10000 build-tools/pest.sh
+| tests/Feature/Imports/Workbooks/WorkbookVolumeTest.php. With WORKBOOK_VOLUME_OUT set, results are appended there as JSON
+| lines (also against MySQL with DB_CONNECTION=mysql DB_DATABASE=<scratch db>).
 */
 
 beforeEach(function () {
-    if (blank(env('WORKBOOK_VOLUME'))) {
-        $this->markTestSkipped('Set WORKBOOK_VOLUME=100,1000,10000 to measure master uploads at volume.');
-    }
     Storage::fake('local');
     config(['humiq.documents.disk' => 'local', 'humiq.imports.workbooks.queue' => false]);
     $this->tenant = provisionTenant();
@@ -56,11 +53,14 @@ function volumeWorkbook(array $sheets): string
     return $path;
 }
 
-/** One result line, appended to WORKBOOK_VOLUME_OUT (default: the system temp folder). */
+/** One result line, appended to WORKBOOK_VOLUME_OUT when it is set. */
 function volumeReport(array $result): void
 {
+    if (blank(env('WORKBOOK_VOLUME_OUT'))) {
+        return;
+    }
     $line = json_encode(['db' => config('database.default')] + array_diff_key($result, ['import' => 1]));
-    file_put_contents((string) env('WORKBOOK_VOLUME_OUT', sys_get_temp_dir().'/workbook-volume.jsonl'), $line."\n", FILE_APPEND);
+    file_put_contents((string) env('WORKBOOK_VOLUME_OUT'), $line."\n", FILE_APPEND);
 }
 
 /** Check and run a workbook, timing each part. @return array<string, mixed> */

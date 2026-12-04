@@ -51,7 +51,7 @@ class LeaveTypeResource extends Resource
                 Textarea::make('description')->maxLength(1000)->columnSpanFull(),
             ]),
             Section::make('Requests and approval')->columns(2)->schema([
-                Select::make('unit')->options(config('humiq.leave.units'))->default('days')->required()->helperText('Hourly requests are not available yet; hour-based types can be configured for later use.'),
+                Select::make('unit')->options(config('humiq.leave.units'))->default('days')->required()->helperText('Hourly requests are not available yet.'),
                 TextInput::make('min_request_units')->label('Minimum per request')->numeric()->minValue(0),
                 TextInput::make('max_request_units')->label('Maximum per request')->numeric()->minValue(0),
                 Toggle::make('requires_document')->label('Supporting document always required'),

@@ -94,20 +94,18 @@ class CompanyEventResource extends Resource
         $mandatory = fn (Get $get) => (bool) $get('is_mandatory');
 
         return $schema->components([
-            Section::make('Basics')->description('What the event is, who hosts it and who may come.')->columns(2)->schema([
+            Section::make('Basics')->columns(2)->schema([
                 TextInput::make('title')->label('Event name')->required()->maxLength(CompanyEvents::TITLE_MAX)->columnSpanFull(),
                 Select::make('event_type')->label('Type of event')->native(false)->options(fn () => app(OptionLists::class)->options('event_types')),
                 Select::make('event_sub_type')->label('Type of sub event')->native(false)->options(fn () => app(OptionLists::class)->options('event_sub_types')),
                 Textarea::make('description')->rows(3)->maxLength(5000)->columnSpanFull(),
                 MarkdownEditor::make('agenda')->label('Agenda')->maxLength(10000)->columnSpanFull(),
-                WorkforceBulkWizards::employeeSelect('host_employee_id', 'Event host', true)->helperText('One host. The host may also mark attendance.'),
-                Toggle::make('is_mandatory')->label('Is the event mandatory to attend?')->live()->disabled($frozen)
-                    ->helperText('Invitees acknowledge a mandatory event; they cannot decline it. Seats and nominations do not apply.'),
-                TextInput::make('seats')->label('Number of seats')->numeric()->minValue(1)->placeholder('Unlimited')->hidden($mandatory)
-                    ->helperText('Acceptances stop when the seats are taken (no waiting list). Empty = unlimited.'),
+                WorkforceBulkWizards::employeeSelect('host_employee_id', 'Event host', true),
+                Toggle::make('is_mandatory')->label('Is the event mandatory to attend?')->live()->disabled($frozen),
+                TextInput::make('seats')->label('Number of seats')->numeric()->minValue(1)->placeholder('Unlimited')->hidden($mandatory),
                 Toggle::make('allow_nomination')->label('Invitees may nominate colleagues')->hidden($mandatory),
             ]),
-            Section::make('Schedule')->description(fn (?CompanyEvent $record) => $frozen($record) ? 'Published: the schedule is fixed (cancel and add a new event to change it).' : 'When it starts, for how long, and whether it repeats.')
+            Section::make('Schedule')->description(fn (?CompanyEvent $record) => $frozen($record) ? 'Published, so the schedule is fixed.' : null)
                 ->columns(3)->schema([
                     DatePicker::make('start_date')->label('Start date')->required()->disabled($frozen),
                     TimePicker::make('start_time')->label('Start time')->seconds(false)->required()->disabled($frozen),
@@ -121,7 +119,7 @@ class CompanyEventResource extends Resource
                     CheckboxList::make('repeat_weekdays')->label('On')->options(self::WEEKDAYS)->columns(7)->columnSpanFull()
                         ->visible(fn (Get $get) => $get('repeat') === 'weekly')->disabled($frozen),
                 ]),
-            Section::make('Place & material')->description('Where it is held, and what invitees can open beforehand.')->columns(2)->schema([
+            Section::make('Place & material')->columns(2)->schema([
                 Radio::make('mode')->label('Meeting location')->options(CompanyEvent::MODES)->default('offline')->required()->inline()->live()->columnSpanFull(),
                 Select::make('location_id')->label('Location')->native(false)->searchable()->options(fn () => Location::query()->orderBy('name')->pluck('name', 'id')->all())
                     ->visible(fn (Get $get) => $get('mode') !== 'online'),
@@ -134,16 +132,15 @@ class CompanyEventResource extends Resource
                         'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/plain'])
                     ->maxSize((int) config('humiq.documents.max_kb', 10240))->columnSpanFull(),
             ]),
-            Section::make('Audience & feedback')->description(fn (?CompanyEvent $record) => $frozen($record) ? 'Published: the audience is fixed; add invitees from the event\'s page.' : 'Who is invited when the event is published (only people in your scope), and the feedback asked of them.')
+            Section::make('Audience & feedback')->description(fn (?CompanyEvent $record) => $frozen($record) ? 'Published, so add invitees from the event\'s page.' : null)
                 ->columns(2)->schema([
                     Select::make('audience_id')->label('Saved audience')->placeholder('— the criteria below (empty = everyone employed in your scope) —')->native(false)
                         ->options(fn () => Audience::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all())->columnSpanFull()->disabled($frozen),
                     Textarea::make('employee_codes')->label('Add bulk employees (employee codes)')->rows(2)->columnSpanFull()->disabled($frozen)
-                        ->helperText('Paste codes separated by commas, spaces or new lines. They become "Named employees" of the criteria (every criterion you fill must match).'),
+                        ->helperText('Separate codes with commas, spaces or new lines.'),
                     AudienceCriteriaSchema::section()->collapsed()->columnSpanFull()->disabled($frozen),
                     Select::make('pre_feedback_template_id')->label('Pre-event feedback')->native(false)->placeholder('None')
-                        ->options(fn () => FeedbackTemplate::query()->active()->where('process', 'event_pre')->orderBy('name')->pluck('name', 'id')->all())
-                        ->helperText('Asked of each invitee who accepts (Feedback templates: "Pre-event feedback").'),
+                        ->options(fn () => FeedbackTemplate::query()->active()->where('process', 'event_pre')->orderBy('name')->pluck('name', 'id')->all()),
                     Select::make('post_feedback_template_id')->label('Post-event feedback')->native(false)->placeholder('None')
                         ->options(fn () => FeedbackTemplate::query()->active()->where('process', 'event_post')->orderBy('name')->pluck('name', 'id')->all())
                         ->helperText('Asked of each attendee once marked attended.'),
@@ -246,7 +243,7 @@ class CompanyEventResource extends Resource
     public static function publishAction(): Action
     {
         return Action::make('publish')->label('Publish')->icon(Heroicon::OutlinedPaperAirplane)->color('success')->requiresConfirmation()
-            ->modalDescription('The audience is resolved in your scope now and everyone in it is invited and told. The schedule and the audience are fixed from then on.')
+            ->modalDescription('Everyone in the audience is invited now, and the schedule is fixed.')
             ->visible(fn (CompanyEvent $record) => $record->status === 'draft' && CompanyEvents::runs(auth()->user()))
             ->action(fn (CompanyEvent $record) => ServiceDeskActions::run(fn () => app(CompanyEvents::class)->publish($record, auth()->user()), fn (CompanyEvent $e) => 'Published: '.$e->invited_count.' invited'));
     }
@@ -255,8 +252,8 @@ class CompanyEventResource extends Resource
     {
         return Action::make('cancel')->label('Unpublish (cancel)')->icon(Heroicon::OutlinedXMark)->color('danger')
             ->modalHeading(fn (CompanyEvent $record) => 'Cancel '.$record->title.'?')
-            ->modalDescription(fn (CompanyEvent $record) => $record->status === 'draft' ? 'The draft is kept as cancelled; nobody was invited yet.'
-                : (($record->starts_at !== null && $record->starts_at->lte(now())) ? 'This event has already started (back-dated). ' : '').'The event will be cancelled, and everyone invited who has not declined will be told. Invitations, answers and attendance are kept.')
+            ->modalDescription(fn (CompanyEvent $record) => $record->status === 'draft' ? 'Nobody was invited yet.'
+                        : (($record->starts_at !== null && $record->starts_at->lte(now())) ? 'This event has already started. ' : '').'Everyone invited who has not declined will be told.')
             ->visible(fn (CompanyEvent $record) => in_array($record->status, ['draft', 'published'], true) && CompanyEvents::runs(auth()->user()))
             ->schema([Textarea::make('reason')->label('Reason')->required()->maxLength(CompanyEvents::REASON_MAX)])
             ->action(fn (CompanyEvent $record, array $data) => ServiceDeskActions::run(fn () => app(CompanyEvents::class)->cancel($record, (string) $data['reason'], auth()->user()), 'Event cancelled; invitees told'));
@@ -265,7 +262,7 @@ class CompanyEventResource extends Resource
     public static function completeAction(): Action
     {
         return Action::make('complete')->label('Mark completed')->icon(Heroicon::OutlinedCheckCircle)->color('gray')->requiresConfirmation()
-            ->modalDescription('Closes the event for answers. Attendance can still be marked.')
+            ->modalDescription('Invitees can no longer answer.')
             ->visible(fn (CompanyEvent $record) => $record->status === 'published' && CompanyEvents::runs(auth()->user()))
             ->action(fn (CompanyEvent $record) => ServiceDeskActions::run(fn () => app(CompanyEvents::class)->complete($record, auth()->user()), 'Event completed'));
     }

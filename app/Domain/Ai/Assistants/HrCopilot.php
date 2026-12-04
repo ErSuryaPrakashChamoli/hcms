@@ -89,7 +89,7 @@ final class HrCopilot implements Assistant
         }
         $lines = array_map(fn (array $i) => $i['count'].' · '.$i['title'].'. '.$i['why'], array_slice($items, 0, 6));
 
-        return new AiAnswer("Most urgent first:\n- ".implode("\n- ", $lines), [['label' => 'People operations', 'detail' => 'The same counts as your Home, within your permissions and scope']],
+        return new AiAnswer("Most urgent first:\n- ".implode("\n- ", $lines), [['label' => 'People operations', 'detail' => 'The same counts as your Home']],
             [['label' => 'My work', 'url' => url('/admin/my-work')]], 'attention', false, ['attention' => $lines]);
     }
 
@@ -179,7 +179,7 @@ final class HrCopilot implements Assistant
         $facts = $this->metrics->all($keys, $user);
         $lines = collect($facts)->map(fn ($m) => $m['label'].': '.($m['value'] === null ? 'not available yet' : ($m['format'] === 'percent' ? $m['value'].'%' : number_format((float) $m['value'], $m['format'] === 'currency' ? 0 : 1))).($m['hint'] ? " ({$m['hint']})" : ''))->all();
 
-        return new AiAnswer(implode("\n", $lines), [['label' => 'Workforce metrics', 'detail' => 'Computed live from employee, exit, attendance and payroll data']], [['label' => 'Workforce Command Centre', 'url' => url('/admin/workforce-command-centre')]], 'metrics', false, ['metrics' => $lines]);
+        return new AiAnswer(implode("\n", $lines), [['label' => 'Workforce metrics', 'detail' => 'Live workforce figures']], [['label' => 'Workforce Command Centre', 'url' => url('/admin/workforce-command-centre')]], 'metrics', false, ['metrics' => $lines]);
     }
 
     private function search(User $user, string $question): AiAnswer

@@ -52,7 +52,7 @@ class CareerTrackResource extends Resource
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),
             ])
             ->recordActions([EditAction::make()])
-            ->emptyStateHeading('No career tracks')->emptyStateDescription('Tracks group career paths: individual contributor, people manager, technical or functional specialist, leadership.');
+            ->emptyStateHeading('No career tracks');
     }
 
     public static function getPages(): array

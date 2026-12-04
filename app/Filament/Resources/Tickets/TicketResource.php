@@ -141,7 +141,7 @@ class TicketResource extends Resource
                 TextEntry::make('article.title')->label('Related article')->placeholder('—')->url(fn (Ticket $record) => $record->article ? ArticleResource::getUrl('view', ['record' => $record->article]) : null),
                 TextEntry::make('satisfaction')->placeholder('—')->formatStateUsing(fn ($state) => $state ? str_repeat('★', (int) $state) : '—'),
             ]),
-            Section::make('Request details')->description('Protected values are masked unless you hold the owning domain\'s permission; values for an applied change are removed once it is decided.')
+            Section::make('Request details')
                 ->visible(fn (Ticket $record) => app(CaseAccess::class)->formDataFor(auth()->user(), $record) !== [] || $record->form_data_purged_at !== null)
                 ->schema([
                     TextEntry::make('form')->hiddenLabel()->listWithLineBreaks()->placeholder('Removed after the change was decided')
@@ -215,7 +215,6 @@ class TicketResource extends Resource
                     ->query(fn (Builder $q, array $data) => $q->when($data['from'] ?? null, fn ($w, $d) => $w->whereDate('tickets.created_at', '>=', $d))->when($data['until'] ?? null, fn ($w, $d) => $w->whereDate('tickets.created_at', '<=', $d))),
             ])
             ->emptyStateHeading('No requests')
-            ->emptyStateDescription(fn () => ServiceDeskActions::isAgent() ? 'Nothing matches these filters in your scope.' : 'Use My HR to request a service or ask HR a question.')
             ->recordActions([ViewAction::make()->label('Open')])
             ->toolbarActions([
                 BulkActionGroup::make([

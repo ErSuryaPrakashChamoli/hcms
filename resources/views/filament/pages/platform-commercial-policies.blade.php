@@ -1,9 +1,5 @@
 <x-filament-panels::page>
-    <x-filament::section>
-        <p class="text-sm text-gray-600 dark:text-gray-300 max-w-4xl">Three kinds of commercial rule are kept apart. <strong>Statute</strong>: tax rules and statutory parameters, versioned with their official sources (tax rules are on Tax &amp; invoicing). <strong>Markedge policy</strong>: decisions such as payment terms or the notice before a price increase, shipped with a default and changed by an approved version. <strong>Customer contract</strong>: a customer's negotiated price and billing terms (Billing accounts). The calculations are code; every value they use is data, versioned and effective-dated, changed by one operator and approved by another. Nothing here changes an issued invoice.</p>
-    </x-filament::section>
-
-    @foreach (['company_policy' => ['Markedge policy', 'Values Markedge decided (the decision is shown). A change is a new version from a date.'], 'statutory' => ['Statutory parameters', 'Values set by law, per country, with their source. No default: a missing value is NOT CONFIGURED.']] as $domain => [$heading, $description])
+    @foreach (['company_policy' => ['Markedge policy', null], 'statutory' => ['Statutory parameters', 'Set by law: a missing value is NOT CONFIGURED.']] as $domain => [$heading, $description])
         <x-filament::section :heading="$heading" :description="$description">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="{{ $heading }}">
             <table class="w-full text-sm">
@@ -32,7 +28,7 @@
         </x-filament::section>
     @endforeach
 
-    <x-filament::section heading="Change history" description="Every change to prices, deals, tax rules, policies and the statutory dataset (platform audit chain): who, what, why, before and after." collapsible>
+    <x-filament::section heading="Change history" collapsible>
         <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Change history">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-gray-500 dark:text-gray-400"><th scope="col" class="py-1 pe-4">When</th><th scope="col" class="pe-4">Who</th><th scope="col" class="pe-4">What</th><th scope="col" class="pe-4">Change</th><th scope="col">Why</th></tr></thead>

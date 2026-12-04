@@ -117,7 +117,7 @@ class CriticalPositionResource extends Resource
                     ->schema([Textarea::make('reason')->required()->maxLength(500)])
                     ->action(fn (CriticalPosition $record, array $data) => TalentActions::run(fn () => app(CriticalPositions::class)->retire($record, $data['reason'], auth()->user()), 'Critical position retired')),
             ])
-            ->emptyStateHeading('No critical positions')->emptyStateDescription(('People with '.PermissionName::phrase('succession.manage').' designate roles as critical and record why.'));
+            ->emptyStateHeading('No critical positions')->emptyStateDescription(('Set by people with '.PermissionName::phrase('succession.manage').'.'));
     }
 
     public static function getPages(): array

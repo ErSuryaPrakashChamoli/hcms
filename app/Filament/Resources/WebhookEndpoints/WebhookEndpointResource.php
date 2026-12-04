@@ -61,7 +61,7 @@ class WebhookEndpointResource extends Resource
     {
         return $schema->columns(2)->components([
             TextInput::make('name')->required()->maxLength(255),
-            TextInput::make('url')->url()->rule(new SafeOutboundUrl)->required()->maxLength(255)->helperText('HTTPS endpoint; requests are signed with X-HumIQ-Signature (HMAC-SHA256 of timestamp.body). While a rotated secret is in its grace period, X-HumIQ-Signature-Previous carries the signature made with the old one.'),
+            TextInput::make('url')->url()->rule(new SafeOutboundUrl)->required()->maxLength(255)->helperText('X-HumIQ-Signature is HMAC-SHA256 of timestamp.body.'),
             TextInput::make('secret')->password()->revealable()->default(fn () => Str::random(48))->required(fn (string $operation) => $operation === 'create')->dehydrated(fn ($state) => filled($state))->maxLength(255),
             Select::make('status')->options(['active' => 'Active', 'paused' => 'Paused'])->default('active')->required(),
             CheckboxList::make('events')->options(collect(config('humiq.enterprise.webhook_events'))->mapWithKeys(fn ($e) => [$e => $e])->all())->columns(3)->columnSpanFull()->required()->bulkToggleable(),
@@ -110,8 +110,7 @@ class WebhookEndpointResource extends Resource
     {
         return Action::make('test')->label('Send test')->icon('heroicon-m-paper-airplane')->color('gray')
             ->schema([
-                Select::make('event')->label('Event')->options(fn () => WebhookSamples::events())->default(WebhookSamples::PING)->required()->searchable()
-                    ->helperText('A sample payload marked "test": true, built from placeholder values — never real records.'),
+                Select::make('event')->label('Event')->options(fn () => WebhookSamples::events())->default(WebhookSamples::PING)->required()->searchable(),
             ])
             ->action(fn (WebhookEndpoint $record, array $data) => ServiceDeskActions::run(function () use ($record, $data) {
                 $delivery = app(Webhooks::class)->sendTest($record, (string) ($data['event'] ?? WebhookSamples::PING));
@@ -127,7 +126,7 @@ class WebhookEndpointResource extends Resource
     {
         return Action::make('rotateSecret')->label('Rotate secret')->icon('heroicon-m-key')->color('warning')
             ->visible(fn () => auth()->user()?->can('webhook.manage') ?? false)
-            ->modalDescription('A new secret signs every request from now on. For the grace period the old secret also signs each request, in X-HumIQ-Signature-Previous, so the receiver can switch over without missing events.')
+            ->modalDescription('Until the grace period ends, X-HumIQ-Signature-Previous uses the old secret.')
             ->schema([
                 TextInput::make('grace_hours')->label('Old secret grace period (hours)')->integer()->required()
                     ->minValue(Webhooks::GRACE_HOURS_MIN)->maxValue(Webhooks::GRACE_HOURS_MAX)->default(24),

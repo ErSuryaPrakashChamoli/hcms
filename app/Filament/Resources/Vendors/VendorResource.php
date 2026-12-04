@@ -47,18 +47,15 @@ class VendorResource extends Resource
         return $schema->components([
             Section::make('Vendor')->columns(2)->schema([
                 TextInput::make('code')->required()->maxLength(32)->regex(Vendors::CODE_PATTERN)
-                    ->helperText('Letters, digits, - _ and /; unique in the organisation.'),
+                    ->helperText('Letters, digits, - _ and / only.'),
                 TextInput::make('name')->label('Company name')->required()->maxLength(200),
                 Select::make('kind')->options(fn (?Vendor $record) => self::kindOptions($record))->required()->native(false),
                 Select::make('status')->options(Vendor::STATUSES)->default('active')->required()->native(false),
             ]),
             Section::make('Tax registration')->columns(2)->schema([
-                TextInput::make('gstin')->label('GST registration number')->maxLength(15)
-                    ->helperText('15 characters: the state code, the PAN, the entity number, Z and a check character.'),
+                TextInput::make('gstin')->label('GST registration number')->maxLength(15),
                 TextInput::make('pan')->label('PAN')->maxLength(10)
-                    ->helperText(fn (?Vendor $record) => $record?->maskedPan() !== null
-                        ? 'On file: '.$record->maskedPan().'. Leave blank to keep it.'
-                        : 'Format ABCDE1234F. Kept encrypted; shown by its last four characters.'),
+                    ->helperText(fn (?Vendor $record) => $record?->maskedPan() !== null ? 'On file: '.$record->maskedPan().', kept if left blank.' : 'Format ABCDE1234F.'),
             ]),
             Section::make('Contact')->columns(3)->schema([
                 TextInput::make('contact_name')->label('Contact person')->maxLength(120),
@@ -71,7 +68,7 @@ class VendorResource extends Resource
                 TextInput::make('city')->maxLength(120),
                 TextInput::make('state')->label('State / region code')->maxLength(16)
                     ->datalist(fn () => array_keys((array) config('humiq.compliance.states', [])))
-                    ->helperText('For India, the state code (KA, MH …): a GST registration number must start with its code.'),
+                    ->helperText('For India, the state code such as KA.'),
                 TextInput::make('postal_code')->label('PIN / postal code')->maxLength(16),
                 TextInput::make('country')->label('Country code')->required()->default('IN')->length(2),
             ]),

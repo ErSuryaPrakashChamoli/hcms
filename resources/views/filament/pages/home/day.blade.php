@@ -52,7 +52,7 @@
                     </div>
                 @empty
                     @if (! ($h['me'] ?? null))
-                        <x-pos.state variant="empty" size="inline" title="Nothing scheduled in HumIQ today." why="One-on-ones, training sessions, leave and things due today appear here." />
+                        <x-pos.state variant="empty" size="inline" title="Nothing scheduled in HumIQ today." />
                     @else
                         <p class="pos-meta pos-tl-note">Nothing else is scheduled in HumIQ today.</p>
                     @endif

@@ -58,7 +58,7 @@
                         Favourites
                     </p>
                     @if ($bar['favourites'] === [])
-                        <p class="pos-spacebar-favs-empty">Star a page to keep it at the front of this bar.</p>
+                        <p class="pos-spacebar-favs-empty">Star a page to add it here.</p>
                     @else
                         <ul>
                             @foreach ($bar['favourites'] as $module)

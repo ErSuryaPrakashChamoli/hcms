@@ -20,11 +20,10 @@
 
         <div class="{{ $embedded ? '' : 'pos-drawer-body' }}">
             @if ($available === [])
-                <x-pos.state icon="heroicon-o-sparkles" title="The assistant is not available to you" why="It is switched off for your organisation or your role does not include it." />
+                <x-pos.state icon="heroicon-o-sparkles" title="The assistant is not available to you" why="Switched off for your organisation or not in your role." />
             @else
                 @if ($this->interactions->isEmpty())
                     <p class="pos-section-title">Ask about what you can see</p>
-                    <p class="pos-body-sm">Answers come with their key facts and sources, from records you already have access to. Suggestions only open screens; you decide.</p>
                 @endif
 
                 @if (count($available) > 1)
@@ -61,7 +60,7 @@
                 </form>
                 <div wire:loading.delay wire:target="ask, usePrompt" class="pos-caption mt-2" role="status">Looking at what you can see…</div>
                 @if ($error)<p class="pos-caption mt-2 text-pos-danger" role="alert">{{ $error }}</p>@endif
-                <p class="pos-caption mt-2">Assistive only. No employment, pay or compensation decisions are made here.</p>
+                <p class="pos-caption mt-2">No employment, pay or compensation decisions are made here.</p>
             @endif
         </div>
     </section>

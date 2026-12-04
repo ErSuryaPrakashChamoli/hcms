@@ -28,7 +28,7 @@
     </div>
 
     @if ($folder['types'] === [])
-        <x-pos.state variant="empty" size="inline" title="No letters yet." why="Letters issued to this person appear here, by letter type." />
+        <x-pos.state variant="empty" size="inline" title="No letters yet." />
     @else
         <div class="pos-folder-filter">
             <label class="sr-only" for="pos-folder-q-letters">Find a letter type</label>

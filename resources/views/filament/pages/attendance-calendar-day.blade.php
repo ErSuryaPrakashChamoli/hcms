@@ -37,14 +37,14 @@
                 <x-filament::icon icon="heroicon-m-exclamation-triangle" class="pos-cal-callout-icon" />
                 @if ($day['own'])
                     @if ($day['tone'] === 'not_processed')
-                        No attendance is recorded for this day yet. If you worked and a punch is missing, regularise it; if you were away, apply for leave.
+                        No attendance recorded. Regularise it or apply for leave.
                     @else
-                        This day needs attention. Regularise it if your attendance was not captured correctly, or apply for leave.
+                        This day needs attention. Regularise it or apply for leave.
                     @endif
                 @elseif ($day['tone'] === 'not_processed')
-                    No attendance is recorded for {{ $day['name'] }} on this day yet: a missing punch can be regularised, an absence covered by leave.
+                    No attendance recorded for {{ $day['name'] }}. Regularise it or apply leave.
                 @else
-                    This day needs attention: regularise it if {{ $day['name'] }}'s attendance was not captured correctly, or apply leave for it.
+                    This day needs attention. Regularise it or apply leave for {{ $day['name'] }}.
                 @endif
             </p>
         @endif

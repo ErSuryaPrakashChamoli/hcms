@@ -322,10 +322,8 @@ final class EmployeeImports
                 $what[$field][1] ?? '',
             ], array_keys(self::FIELDS)),
             'notes' => [
-                'To add people, fill the columns marked "To add". To update people, the employee code is enough; add only the columns you want to change.',
-                'Updating changes names, date of birth, gender, marital status, nationality, emails, phones and external reference (and salutation, fresher, phone country codes, the device user id, blood group, celebrated birthday and wedding anniversary). Joining date, position and manager changes are made on the employee\'s record.',
-                'Employees › Export gives your current employees in this format: edit it and upload it with Update existing employees.',
-                'Nothing changes until the file is mapped, validated, approved and run. Rows that may be someone already on file wait for you to decide.',
+                'To add people, fill the columns marked "To add".',
+                'An update never changes joining date, position or manager.',
                 ReferenceGuide::NOTE,
             ],
         ];

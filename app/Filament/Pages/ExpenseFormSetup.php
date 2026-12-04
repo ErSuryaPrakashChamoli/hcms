@@ -65,11 +65,6 @@ class ExpenseFormSetup extends Page implements HasSchemas
         return auth()->user()?->can('expense.manage') ?? false;
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Change field labels and decide where each field is shown and whether it is mandatory. Add more fields (Field one … ten) as custom fields of the expense receipt or travel request.';
-    }
-
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
@@ -84,26 +79,26 @@ class ExpenseFormSetup extends Page implements HasSchemas
 
         // Streamline S6: the two forms are the wizard's steps (they were tabs), then Review, saved there.
         $schema->statePath('data')->components([
-            Section::make('Expense form')->description('Rename each field, and choose where it shows and where it must be filled in.')->schema([
+            Section::make('Expense form')->schema([
                 Repeater::make('expense')->hiddenLabel()->addable(false)->deletable(false)->reorderable(false)->columns(2)->itemLabel($label)
                     ->schema([
                         Hidden::make('key'),
                         Hidden::make('default_label'),
                         Hidden::make('custom'),
                         TextInput::make('label')->label('Rename label')->maxLength(60)->disabled(fn ($get) => (bool) $get('custom') || ! $editable)
-                            ->helperText(fn ($get) => (bool) $get('custom') ? 'A custom field: rename it under Custom fields.' : null)->columnSpanFull(),
+                            ->helperText(fn ($get) => (bool) $get('custom') ? 'Rename it under Custom fields' : null)->columnSpanFull(),
                         CheckboxList::make('visible')->label('Visible on')->options($sections)->columns(4)->disabled(! $editable),
                         CheckboxList::make('mandatory')->label('Mandatory on')->options($sections)->columns(4)->disabled(! $editable),
                     ]),
             ]),
-            Section::make('Travel form')->description('Rename each field of the travel request, and choose whether it shows and must be filled in.')->schema([
+            Section::make('Travel form')->schema([
                 Repeater::make('travel')->hiddenLabel()->addable(false)->deletable(false)->reorderable(false)->columns(3)->itemLabel($label)
                     ->schema([
                         Hidden::make('key'),
                         Hidden::make('default_label'),
                         Hidden::make('custom'),
                         TextInput::make('label')->label('Rename label')->maxLength(60)->disabled(fn ($get) => (bool) $get('custom') || ! $editable)
-                            ->helperText(fn ($get) => (bool) $get('custom') ? 'A custom field: rename it under Custom fields.' : null),
+                            ->helperText(fn ($get) => (bool) $get('custom') ? 'Rename it under Custom fields' : null),
                         Toggle::make('visible')->label('Visible on travel form')->disabled(! $editable),
                         Toggle::make('mandatory')->label('Mandatory on travel form')->disabled(! $editable),
                     ]),

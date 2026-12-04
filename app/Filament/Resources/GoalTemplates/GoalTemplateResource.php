@@ -64,10 +64,9 @@ class GoalTemplateResource extends Resource
                 Textarea::make('description')->rows(2)->maxLength(1000)->columnSpanFull(),
                 Select::make('status')->options(GoalTemplate::STATUSES)->default('active')->required()->native(false),
                 Select::make('feedback_template_id')->label(PerformanceLabels::get('feedback').' template')->placeholder('None')->native(false)->columnSpan(2)
-                    ->options(fn () => FeedbackTemplates::options('goal_review'))
-                    ->helperText('Asked of the manager with the manager review for goal sheets made from this template (Forms & templates → Feedback templates, "Goal sheet feedback by the manager").'),
+                    ->options(fn () => FeedbackTemplates::options('goal_review')),
             ]),
-            Section::make($kra.'s and '.$kpi.'s')->description('Each '.$kra.' becomes a goal; its '.$kpi.'s become the goal\'s key results.')->schema([
+            Section::make($kra.'s and '.$kpi.'s')->schema([
                 Repeater::make('goals')->relationship()->hiddenLabel()->columns(4)->reorderable()->orderColumn('sort_order')->collapsible()->defaultItems(0)
                     ->itemLabel(fn (array $state) => $state['title'] ?? null)
                     ->schema([
@@ -103,7 +102,7 @@ class GoalTemplateResource extends Resource
                             ]),
                     ]),
             ]),
-            Section::make('Map template')->description('To whom the system maps this template when a goal sheet policy creates goals by the system without naming a template. Leave empty for everyone.')->schema([
+            Section::make('Map template')->description('Empty means everyone.')->schema([
                 RuleConditionsSchema::repeater()->statePath('applicability')->defaultItems(0)->minItems(0)->hiddenLabel(),
             ])->collapsed(),
             AuditReasonField::make()->visibleOn('edit'),

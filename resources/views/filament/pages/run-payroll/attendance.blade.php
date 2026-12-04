@@ -26,7 +26,7 @@
                 @foreach ($a['reasons'] as $reason)<li>{{ $reason }}</li>@endforeach
             </ul>
             @unless ($required)
-                <p class="pos-step-note">This organisation runs payroll without waiting for attendance (Setup → Payroll); the run reads what is processed.</p>
+                <p class="pos-step-note">Payroll reads the attendance processed so far.</p>
             @endunless
         @endunless
     </x-pos.step-banner>

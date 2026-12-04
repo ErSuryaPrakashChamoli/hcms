@@ -28,6 +28,6 @@
             @endforeach
         </ul>
         </x-pos.phone-cap>
-        <p class="pos-intel-foot">Computed by HumIQ from records you can see. It suggests; you decide. No employment, pay or compensation decision is made here.</p>
+        <p class="pos-intel-foot">It suggests, you decide.</p>
     </section>
 @endif

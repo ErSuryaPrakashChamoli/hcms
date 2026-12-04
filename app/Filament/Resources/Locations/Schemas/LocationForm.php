@@ -34,14 +34,14 @@ class LocationForm
                     ->columns(2)
                     ->schema([
                         TextInput::make('name')->required()->maxLength(255),
-                        TextInput::make('code')->required()->maxLength(32)->alphaDash()->helperText('Short unique code.'),
+                        TextInput::make('code')->required()->maxLength(32)->alphaDash(),
                         Select::make('type')->options(LocationType::class)->default(LocationType::Office)->required(),
                         TextInput::make('address_line_1')->maxLength(255),
                         TextInput::make('address_line_2')->maxLength(255),
                         TextInput::make('city')->maxLength(255),
                         TextInput::make('state_code')->label('State / region code')->maxLength(16)
                             ->datalist(fn (Get $get) => array_map('strval', array_keys(app(CountryRegions::class)->active($get('country_code')))))
-                            ->helperText('The code on the platform\'s region list, e.g. MH for Maharashtra (the name works too). It lets the holiday library suggest this location\'s regional holidays.'),
+                            ->helperText('A region code such as MH, or its name.'),
                         TextInput::make('postal_code')->maxLength(16),
                         TextInput::make('country_code')->required()->default('IN')->length(2)->live(onBlur: true),
                         TextInput::make('timezone')->placeholder('Asia/Kolkata')->maxLength(64),
@@ -52,14 +52,13 @@ class LocationForm
                 // The company is chosen in "Applies to" only: an establishment or parent branch picked here fixes it (they
                 // are labelled with their company and set "Applies to" to it); editing keeps the location's own company.
                 Section::make('Links')
-                    ->description('Optional: set them now or later. In a company with more than one establishment, a location without one makes people there take the head office\'s for PF, ESI, PT and LWF.')
                     ->columns(2)
                     ->schema([
                         Select::make('establishment_id')->label('Establishment')->searchable()->placeholder('None')
                             ->options(fn (?Location $record) => self::labelled(Establishment::query()
                                 ->when($record?->exists, fn ($q) => $q->where('company_id', $record->company_id))
                                 ->orderBy('name')->get(['id', 'name', 'company_id'])))
-                            ->helperText('The establishment whose registrations (PF, ESI, PT, LWF) people here use. The location belongs to its company.')
+                            ->helperText('Without one, people can take the head office\'s PF, ESI, PT and LWF.')
                             ->live()
                             ->afterStateUpdated(fn (mixed $state, Set $set, string $operation) => $operation === 'create' && filled($state)
                                 ? self::appliesToCompanyOf(Establishment::query()->whereKey((int) $state)->value('company_id'), $set) : null)
@@ -77,7 +76,6 @@ class LocationForm
                                 ->when(self::companyOf($record, $get('establishment_id'), null), fn ($q, $company) => $q->where('company_id', $company))
                                 ->when($record?->exists, fn ($q) => $q->whereKeyNot($record->getKey()))
                                 ->orderBy('name')->get(['id', 'name', 'company_id'])))
-                            ->helperText('Makes this a sub branch of a branch in the same company.')
                             ->live()
                             ->afterStateUpdated(fn (mixed $state, Get $get, Set $set, string $operation) => $operation === 'create' && filled($state) && blank($get('establishment_id'))
                                 ? self::appliesToCompanyOf(Location::query()->whereKey((int) $state)->value('company_id'), $set) : null)
@@ -91,7 +89,6 @@ class LocationForm
                         PlacementField::make('location'),
                     ]),
                 Section::make('Effective dates')
-                    ->description('Leave blank for open-ended. History is never overwritten.')
                     ->columns(2)
                     ->schema([
                         DatePicker::make('effective_from')->native(false),

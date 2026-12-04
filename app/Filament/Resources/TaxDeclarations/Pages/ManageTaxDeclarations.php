@@ -83,11 +83,11 @@ class ManageTaxDeclarations extends PeopleManageRecords
             ->visible(fn () => OnBehalfPicker::offered('payroll.manage'))
             ->modalHeading('Submit an investment proof for an employee')
             ->steps([
-                Step::make('Employee')->description('Whose proof it is')->schema([
+                Step::make('Employee')->schema([
                     OnBehalfPicker::select('payroll')->afterStateUpdated(fn (Set $set) => $set('item_id', null)),
                     RequestChrome::header($employee),
                 ]),
-                Step::make('Item')->description('The declared item it proves')->schema([
+                Step::make('Item')->schema([
                     Select::make('item_id')->label('Declared item')->required()->live()->native(false)
                         ->options(fn (Get $get) => $items((int) $get('employee_id'))->orderByDesc('financial_year')->orderBy('id')->get()
                             ->mapWithKeys(fn (TdsEmployeeInvestment $row) => [$row->getKey() => self::itemLabel($row)])->all())
@@ -96,12 +96,12 @@ class ManageTaxDeclarations extends PeopleManageRecords
                     Text::make(fn (Get $get) => ($row = $item($get)) !== null && $row->proof_status === 'rejected' ? 'Payroll did not accept the last proof'.(filled($row->notes) ? ': '.$row->notes : '').'.' : '')
                         ->visible(fn (Get $get) => $item($get)?->proof_status === 'rejected'),
                 ]),
-                Step::make('Proof')->description('Files and the amount they show')->schema([
+                Step::make('Proof')->schema([
                     FileUpload::make('files')->label('Proof (image or PDF)')->multiple()->required()->disk(EmployeeImports::disk())->directory('investment-proofs')->visibility('private')
                         ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('humiq.documents.max_kb', 10240)),
                     TextInput::make('amount')->label('Amount the proof shows')->prefix('₹')->numeric()->minValue(1)->required(),
                 ]),
-                Step::make('Review')->description('Who verifies it')->schema([
+                Step::make('Review')->schema([
                     Text::make(fn (Get $get) => self::proofOutcome($employee($get), $item($get), $get('amount'))),
                 ]),
             ])
@@ -129,7 +129,7 @@ class ManageTaxDeclarations extends PeopleManageRecords
 
         return Outcome::make('What happens when you send')
             ->headline('Sends '.$what.($employee !== null ? ' for '.$employee->auditLabel() : '').(is_numeric($amount) && (float) $amount > 0 ? ', showing '.DeclareInvestments::inr((float) $amount) : '').' to payroll.')
-            ->note('The proof is sent in the employee\'s name and waits for payroll to verify it, like the employee\'s own.', 'next', 'Next:')
+            ->note('Payroll verifies it, like the employee\'s own.', 'next', 'Next:')
             ->note('Nobody verifies their own proof.', 'check', 'Checked:')
             ->note('It records that you sent it.', 'keep', 'Recorded:');
     }

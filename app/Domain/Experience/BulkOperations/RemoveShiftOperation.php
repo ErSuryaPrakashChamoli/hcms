@@ -33,7 +33,7 @@ final class RemoveShiftOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Removes each selected employee\'s rostered days from the first to the last day, so those days follow the work schedule again; past days are recalculated. Employees outside your access, not employed then, or with locked days or days of a closed attendance month are refused.';
+        return 'Days follow the work schedule again, and past days are recalculated.';
     }
 
     public function model(): string

@@ -25,11 +25,6 @@ class TalentDashboard extends Page
 
     protected string $view = 'filament.pages.talent-dashboard';
 
-    public function getSubheading(): ?string
-    {
-        return 'Critical positions, successors, talent pools and reviews at a glance.';
-    }
-
     public static function canAccess(): bool
     {
         $user = auth()->user();

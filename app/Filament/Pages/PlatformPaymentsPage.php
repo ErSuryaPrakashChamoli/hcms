@@ -53,11 +53,6 @@ class PlatformPaymentsPage extends Page
 
     private bool $resolved = false;
 
-    public function getSubheading(): ?string
-    {
-        return 'Payments received, reconciliation exceptions and payment provider events.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -105,12 +100,11 @@ class PlatformPaymentsPage extends Page
         return [
             Action::make('refresh')->label('Check with provider')->icon(Heroicon::OutlinedArrowPath)
                 ->visible(fn () => ($p = $this->selected()) !== null && $p->provider !== 'manual' && $p->provider_reference !== null && ! $p->status->isFinal())
-                ->modalDescription('Asks the provider, server-side, for the payment\'s state and applies it like any verified notification.')
                 ->schema([Textarea::make('reason')->label('Reason')->required()->minLength(5)->maxLength(500)])
                 ->action(fn (array $data) => $this->attempt(fn () => app(Payments::class)->refresh($this->selected(), $data['reason'], auth()->user()), 'Checked with provider')),
             Action::make('requestResolution')->label('Request resolution')->icon(Heroicon::OutlinedCheckCircle)->color('warning')
                 ->visible(fn () => $this->selected()?->reconciliation_status === ReconciliationStatus::Exception)
-                ->modalDescription('Maker-checker: another operator approves it on the Approvals page. Accept settles the unpaid invoice with this payment (the difference is written off); write off closes the exception without applying the payment.')
+                ->modalDescription('Another operator approves, and accepting writes off the difference.')
                 ->schema([
                     Select::make('outcome')->label('Resolution')->required()->options([Payments::ACCEPT => 'Accept the payment as settling the invoice', Payments::WRITE_OFF => 'Write the exception off']),
                     Textarea::make('reason')->label('Reason')->required()->minLength(5)->maxLength(500),

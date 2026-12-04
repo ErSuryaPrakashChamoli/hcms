@@ -43,7 +43,7 @@ class ListReimbursementBills extends PeopleListRecords
                     try {
                         app(ReimbursementBills::class)->record(Employee::query()->findOrFail($data['employee_id']), SalaryComponent::query()->findOrFail($data['salary_component_id']),
                             $data['bill_date'], (float) $data['amount'], $data['bill_number'] ?? null, $data['vendor'] ?? null, $data['description'] ?? null, auth()->user());
-                        Notification::make()->success()->title('Bill recorded')->body('From the bills date, TDS counts the reimbursement beyond its bills as taxable.')->send();
+                        Notification::make()->success()->title('Bill recorded')->body('From the bills date, the amount beyond its bills is taxable.')->send();
                     } catch (RuntimeException $e) {
                         Notification::make()->danger()->title('Not recorded')->body($e->getMessage())->send();
                     }

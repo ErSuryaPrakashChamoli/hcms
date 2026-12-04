@@ -26,7 +26,7 @@ final class SendResetLinksOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Each employee with an active sign-in receives a link to choose a new password (you never see it). Employees without a sign-in, still invited, suspended or who have left are refused with the reason.';
+        return 'Each gets a link to choose a new password.';
     }
 
     public function model(): string

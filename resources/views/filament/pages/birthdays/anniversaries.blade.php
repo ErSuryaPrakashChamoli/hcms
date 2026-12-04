@@ -19,7 +19,7 @@
 
 <x-pos.section title="Today" :count="$this->anniversariesToday->count() ?: null">
     @if ($this->anniversariesToday->isEmpty())
-        <x-pos.state :title="'No '.strtolower($label).' today'" why="When it is someone’s anniversary you can send them your wishes from here." />
+        <x-pos.state :title="'No '.strtolower($label).' today'" />
     @else
         <div class="pos-panel pos-stream">
             @foreach ($this->anniversariesToday as $e)

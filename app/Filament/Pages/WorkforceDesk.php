@@ -91,11 +91,6 @@ class WorkforceDesk extends OperationsDeskPage
         abort_unless(static::canAccess(), 403);
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Every lifecycle register in the order of the employee journey. Filter a register, select records or act on all that match, and save the views you use.';
-    }
-
     protected function registers(): array
     {
         return ['employees', 'confirmation_reviews', 'exit_cases', 'exit_clearances', 'onboarding_plans', 'bgv_cases', 'transfer_requests', 'letters'];
@@ -163,7 +158,7 @@ class WorkforceDesk extends OperationsDeskPage
                 // HROne parity WO-14: ready-made files shared with many employees (the wizard opens with ?action=), the share
                 // register and every document shared per employee.
                 ['label' => 'Share documents', 'target' => DocumentShareBatchResource::class, 'params' => ['action' => 'shareDocuments'],
-                    'description' => 'A zip with a sheet of employee codes, or one file for everyone chosen'],
+                    'description' => ''],
                 ['label' => 'Shared documents', 'target' => DocumentShareBatchResource::class, 'description' => 'Each share: counts shared / failed, errors, unpublish'],
                 ['label' => 'Published documents', 'target' => PublishedDocumentResource::class, 'description' => 'What each employee received; unpublish'],
             ]],
@@ -182,7 +177,7 @@ class WorkforceDesk extends OperationsDeskPage
                 ['label' => 'Employee upload', 'target' => EmployeeImportResource::class],
                 ['label' => 'Bank details upload', 'target' => BankAccountImportResource::class],
                 // Many employees' documents at once: zips named "code_name", each file matched to a document type by its name.
-                ['label' => 'Employee documents upload', 'target' => EmployeeDocumentUpload::class, 'description' => 'Zips per employee; Aadhaar, PAN, marksheets … matched by file name'],
+                ['label' => 'Employee documents upload', 'target' => EmployeeDocumentUpload::class, 'description' => ''],
                 ['label' => 'Recent uploads', 'target' => RecentUploads::class],
                 ['label' => 'Bulk runs', 'target' => BulkRunResource::class, 'description' => 'Each bulk action you ran and every record\'s outcome'],
             ]],
@@ -190,7 +185,7 @@ class WorkforceDesk extends OperationsDeskPage
             ['label' => 'Ideas for HumIQ', 'items' => [
                 ['label' => 'Suggest an improvement', 'target' => ProductIdeaResource::class, 'params' => ['action' => 'create'], 'description' => 'Tell Markedge what HumIQ should do better',
                     'visible' => fn () => ProductIdeaResource::canCreate()],
-                ['label' => 'Product ideas', 'target' => ProductIdeaResource::class, 'description' => 'Ideas your organisation sent, their status and Markedge\'s responses'],
+                ['label' => 'Product ideas', 'target' => ProductIdeaResource::class, 'description' => ''],
             ]],
         ];
     }

@@ -163,7 +163,7 @@ class MyHr extends Page
     {
         return Action::make('uploadDocument')->label('Upload a document')->icon(Heroicon::OutlinedArrowUpTray)
             ->visible(fn () => self::me() !== null && auth()->user()->hasPermission('document.own') && app(DocumentRules::class)->selfUploadTypes()->isNotEmpty())
-            ->modalDescription('HR verifies the document before it counts as verified.')
+            ->modalDescription('HR must verify it.')
             ->schema([
                 Select::make('document_type_id')->label('Document type')->required()->live()->searchable()
                     ->options(fn () => DocumentType::grouped(app(DocumentRules::class)->selfUploadTypes())),
@@ -350,7 +350,7 @@ class MyHr extends Page
             $f['policies'] > 0 ? $f['policies'].' '.($f['policies'] === 1 ? 'policy' : 'policies').' to acknowledge' : null,
         ]);
 
-        return $parts === [] ? 'Nothing is waiting on you. Request a service, find a policy or ask HR a question.' : 'You have '.implode(', ', $parts).'.';
+        return $parts === [] ? null : 'You have '.implode(', ', $parts).'.';
     }
 
     public function requestServiceAction(): Action

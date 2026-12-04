@@ -111,11 +111,9 @@ final class PerformanceCycleActions
                 array_keys(EmployeeFilters::ORGANISATION),
             ))),
             Textarea::make('codes')->label('Employee codes')->rows(3)->live(onBlur: true)->placeholder('e.g. EMP001, EMP002')
-                ->helperText('Paste up to '.EmployeeFilters::codesMax().' codes, separated by commas, spaces or new lines.')
                 ->visible(fn (Get $get) => $who($get) === 'codes')->required(fn (Get $get) => $who($get) === 'codes'),
             Text::make(fn (Get $get) => self::countLine($candidates, $get))->visible(fn (Get $get) => $who($get) !== 'everyone'),
             TextInput::make('confirm_count')->label(fn (Get $get) => 'Type '.self::count($candidates, $get).' to confirm')
-                ->helperText('More than '.BulkRuns::confirmOver().' employees: type the number to confirm. Each one is handled on its own and the result lists every person.')
                 ->visible(fn (Get $get) => $confirm && $who($get) !== 'everyone' && BulkRuns::needsTypedCount(self::count($candidates, $get)))
                 ->required(fn (Get $get) => $confirm && $who($get) !== 'everyone' && BulkRuns::needsTypedCount(self::count($candidates, $get))),
         ];
@@ -211,7 +209,7 @@ final class PerformanceCycleActions
         return Action::make($bound ? 'addEmployees' : 'posPerfAddEmployees')->label('Add employees')->icon(Heroicon::OutlinedUserPlus)->color('gray')
             ->visible(fn (?Model $record = null) => self::mayRun('employees.add_to_cycle') && ($bound ? $record instanceof PerformanceCycle && $record->status === 'active' : self::runningCycles() !== []))
             ->modalHeading('Add employees to the cycle')
-            ->modalDescription('Each employee gets an appraisal through the launch rules (eligibility of the cycle and the performance policy), the reviews of the stages already open — their reviewers are told — and the goal sheet the policy maps. Employees already in the cycle have their open reviews brought up to date; nobody gets a second appraisal.')
+            ->modalDescription('Each gets an appraisal, and reviewers of open stages are told.')
             ->modalSubmitActionLabel('Add')
             ->schema(fn (?Model $record = null) => [
                 ...($bound ? [] : [self::cycleField()]),
@@ -230,7 +228,7 @@ final class PerformanceCycleActions
         return Action::make($bound ? 'withdrawEmployees' : 'posPerfWithdraw')->label('Withdraw from cycle')->icon(Heroicon::OutlinedArrowLeftStartOnRectangle)->color('danger')
             ->visible(fn (?Model $record = null) => self::mayRun('appraisals.withdraw') && ($bound ? $record instanceof PerformanceCycle && $record->status === 'active' : self::runningCycles() !== []))
             ->modalHeading('Withdraw employees from the cycle')
-            ->modalDescription('Each chosen appraisal leaves the cycle: its pending reviews are withdrawn and the employee\'s open goals and pending goal sheet of the cycle are cancelled with the reason. Nothing is deleted; finalized appraisals are refused and stay as they are.')
+            ->modalDescription('Withdraws pending reviews and cancels open goals and pending goal sheets.')
             ->modalSubmitActionLabel('Withdraw')
             ->schema(fn (?Model $record = null) => [
                 ...($bound ? [] : [self::cycleField()]),
@@ -271,7 +269,6 @@ final class PerformanceCycleActions
             ->label($label ?? ($bound ? 'Extend window' : ($stage === 'goal_setting' ? 'Extend goal' : 'Extend review')))->icon(Heroicon::OutlinedCalendarDays)->color('gray')
             ->visible(fn (?Model $record = null) => (auth()->user()?->can('performance.manage') ?? false) && ($bound ? $record instanceof PerformanceCycle && $record->status === 'active' : self::runningCycles() !== []))
             ->modalHeading(fn () => $stage === 'goal_setting' ? 'Extend the goal-setting window' : 'Extend a window')
-            ->modalDescription('More time for one stage, for everyone in the cycle or for chosen employees. The stage\'s own dates stay as they are; the extension is kept with its reason. Goal setting, reminders, review requests and My tasks follow the new date.')
             ->modalSubmitActionLabel('Extend')
             ->schema(fn (?Model $record = null) => [
                 ...($bound ? [] : [self::cycleField()]),
@@ -305,7 +302,7 @@ final class PerformanceCycleActions
             ->visible(fn (Appraisal $record) => (auth()->user()?->can('performance.manage') ?? false) && ! $record->isFinal() && ! $record->isWithdrawn() && ! $record->isLocked()
                 && $record->cycle?->status === 'active' && ! AppraisalVisibility::isOwn($record, auth()->user()))
             ->modalHeading('Withdraw from the cycle')
-            ->modalDescription('The appraisal leaves the cycle: its pending reviews are withdrawn and the employee\'s open goals and pending goal sheet of the cycle are cancelled with the reason. Nothing is deleted; the employee and their manager are told.')
+            ->modalDescription('Withdraws pending reviews, cancels open goals, and tells the employee and manager.')
             ->schema([Textarea::make('reason')->label('Why is the employee withdrawn from the cycle?')->required()->maxLength(500)])
             ->action(fn (Appraisal $record, array $data) => PerformanceActions::run(fn () => app(Appraisals::class)->withdraw($record, (string) $data['reason'], auth()->user()), 'Withdrawn from the cycle'));
     }
@@ -356,7 +353,7 @@ final class PerformanceCycleActions
         $run->refresh();
         $open = Action::make('open')->label('See each person')->url(BulkRunResource::getUrl('view', ['record' => $run]));
         $notification = $run->isFinished()
-            ? Notification::make()->title($run->operation_label.': '.$run->summary())->body($run->refused + $run->failed > 0 ? 'Some were not done; the run lists each one with the reason.' : 'Done for everyone chosen.')
+            ? Notification::make()->title($run->operation_label.': '.$run->summary())->body($run->refused + $run->failed > 0 ? 'Open the run to see what was not done.' : 'Done for everyone chosen.')
             : Notification::make()->title($run->operation_label.' queued for '.$run->total.' '.($run->total === 1 ? 'person' : 'people'))->body('You will be notified with the result.');
         $notification->status($run->status === 'failed' ? 'danger' : ($run->refused + $run->failed > 0 ? 'warning' : 'success'))->actions([$open])->send();
     }

@@ -217,7 +217,7 @@ class ExpenseAdvanceResource extends Resource
                 // HROne parity XO-5 (D-XO8): the rest of a partly dispensed advance, never paid out, lapses.
                 Action::make('cancelRest')->label('Cancel the rest')->icon('heroicon-m-scissors')->color('gray')
                     ->visible(fn (ExpenseAdvance $r) => $r->remainingToDispense() > 0 && (auth()->user()->can('update', $r) || auth()->user()->can('pay', $r)))
-                    ->modalDescription(fn (ExpenseAdvance $r) => number_format($r->remainingToDispense(), 2).' has not been paid out yet and will lapse. What was paid stays to be settled with expense reports, a refund or recovery.')
+                    ->modalDescription(fn (ExpenseAdvance $r) => number_format($r->remainingToDispense(), 2).' has not been paid out and will lapse.')
                     ->schema([Textarea::make('reason')->required()->maxLength(500)])
                     ->action($run(fn ($r, $d) => $advances()->cancelRemainder($r, $d['reason']), 'The rest of the advance lapsed')),
                 Action::make('cancel')->icon('heroicon-m-arrow-uturn-left')->color('gray')->visible($can('update', 'requested', 'approved'))
@@ -248,7 +248,7 @@ class ExpenseAdvanceResource extends Resource
             ->fillForm(fn (ExpenseAdvance $record) => ['amount' => $left($record), 'on' => today()->toDateString()])
             ->schema(fn (ExpenseAdvance $record) => [
                 TextInput::make('amount')->label('Amount paid out now')->numeric()->minValue(0.01)->maxValue($left($record))->required()->visible($partial())
-                    ->helperText('Up to '.number_format($left($record), 2).'. The rest can be paid out later; what is never paid out lapses once the advance is settled.'),
+                    ->helperText('Up to '.number_format($left($record), 2).', and what is never paid out lapses.'),
                 TextInput::make('reference')->label('Payment reference')->required()->maxLength(120),
                 DatePicker::make('on')->label('Paid on')->native(false)->default(today())->maxDate(today())->required(),
                 Textarea::make('note')->label('Note (optional)')->rows(2)->maxLength(500),

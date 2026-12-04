@@ -15,8 +15,8 @@
         $pages = $draft->pages();
         $newEnquiries = $this->newEnquiries();
         $brief = $live === null
-            ? 'Not live yet: "/" still opens the workspace sign-in. Edit the draft, preview it, then publish to put the website on '.url('/').'.'
-            : (! $status['enabled'] ? 'Published but switched off (Site and brand): "/" opens the workspace sign-in.' : 'Live at '.url('/').' since '.$live->published_at?->format('j M Y, H:i').($live->publisher ? ' (published by '.$live->publisher->name.')' : '').'.');
+            ? 'Not live yet: "/" still opens the workspace sign-in.'
+            : (! $status['enabled'] ? 'Published but switched off: "/" opens the workspace sign-in.' : 'Live at '.url('/').' since '.$live->published_at?->format('j M Y, H:i').($live->publisher ? ' (published by '.$live->publisher->name.')' : '').'.');
     @endphp
 
     <x-pos.masthead icon="heroicon-m-globe-alt" :eyebrow="$isStudio ? 'Website studio' : 'Platform'" title="Public website" :brief="$brief">
@@ -26,7 +26,7 @@
             {{ $this->discardAction }}
         </div>
         @if (! $this->can('publish'))
-            <p class="pos-ws-brief mt-3 text-sm">Your changes are saved to the draft. A website manager reviews them in Preview and publishes.</p>
+            <p class="pos-ws-brief mt-3 text-sm">A website manager publishes your changes.</p>
         @endif
         @if ($status['draft'])
             <p class="pos-ws-brief mt-3 text-sm">
@@ -54,7 +54,6 @@
                             @if ($this->areaChanged($key))<span class="pos-site-dot" title="Unpublished changes"><span class="sr-only">(unpublished changes)</span></span>@endif
                             @if ($key === 'enquiries' && $newEnquiries > 0)<span class="pos-count" data-tone="warning">{{ $newEnquiries }}</span>@endif
                         </span>
-                        <span class="pos-site-area-sub">{{ $meta['sub'] }}</span>
                     </span>
                 </button>
             @endforeach
@@ -64,7 +63,6 @@
             <header class="pos-site-panel-head">
                 <div class="min-w-0">
                     <h2 id="site-area-title" class="pos-browse-panel-title">{{ $areas[$area]['label'] }}</h2>
-                    <p class="pos-browse-panel-sub">{{ $areas[$area]['sub'] }}</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     @switch($area)
@@ -103,7 +101,7 @@
                                     <details class="pos-site-seo" data-tone="{{ $check['issues'] === [] ? 'ok' : ($check['score'] >= $check['total'] - 1 ? 'fair' : 'poor') }}">
                                         <summary>SEO {{ $check['score'] }}/{{ $check['total'] }}@if ($page['noindex'] ?? false) · hidden from search @endif</summary>
                                         @if ($check['issues'] === [])
-                                            <p>Title, description, main heading, share image and alt text all look right.</p>
+                                            <p>All checks pass.</p>
                                         @else
                                             <ul>@foreach ($check['issues'] as $issue)<li>{{ $issue }}</li>@endforeach</ul>
                                         @endif
@@ -121,7 +119,7 @@
                     </ul>
                 @elseif ($area === 'header')
                     @php($header = $draft->section('header'))
-                    <p class="pos-site-note">Buttons: <strong>{{ $header['sign_in_label'] ?: '— no sign-in button' }}</strong> (opens sign-in) and <strong>{{ $header['cta_label'] ?: '— no main button' }}</strong>@if (filled($header['cta_label'])) → <span class="font-mono">{{ $header['cta_url'] }}</span>@endif. Menus appear in this order; on phones they fold into the menu sheet.</p>
+                    <p class="pos-site-note">Buttons: <strong>{{ $header['sign_in_label'] ?: '— no sign-in button' }}</strong> (opens sign-in) and <strong>{{ $header['cta_label'] ?: '— no main button' }}</strong>@if (filled($header['cta_label'])) → <span class="font-mono">{{ $header['cta_url'] }}</span>@endif</p>
                     <ul class="pos-site-rows" role="list">
                         @forelse ($menus as $i => $menu)
                             @php($columns = array_values(array_filter((array) ($menu['columns'] ?? []), fn ($c) => is_array($c) && ! empty($c['links']))))
@@ -146,7 +144,7 @@
                                 </div>
                             </li>
                         @empty
-                            <li class="pos-site-note">No menus: the header shows only the wordmark and buttons. Add menu to create one.</li>
+                            <li class="pos-site-note">No menus.</li>
                         @endforelse
                     </ul>
                 @elseif ($area === 'announcement')
@@ -156,7 +154,7 @@
                         <span>{{ $a['text'] ?: 'No message' }}</span>
                         @if (filled($a['link_label'] ?? null))<span class="pos-site-mock-link">{{ $a['link_label'] }} →</span>@endif
                     </div>
-                    <p class="pos-site-note">{{ ($a['enabled'] ?? false) ? 'Shown above the header on every page. Visitors can dismiss it; a new message shows again.' : 'Hidden. Turn it on in Edit announcement.' }}</p>
+                    <p class="pos-site-note">{{ ($a['enabled'] ?? false) ? 'Shown on every page.' : 'Hidden.' }}</p>
                 @elseif ($area === 'footer')
                     @php($f = $draft->section('footer'))
                     <p class="pos-site-note">{{ $f['blurb'] ?? '' }}</p>
@@ -183,7 +181,7 @@
                             </p>
                         </div>
                     </div>
-                    <p class="pos-site-note">This is the HumIQ sign-in page. A browser that remembers an organisation shows that organisation's own branding instead (each organisation sets it in Setup → Core HR → Sign-in page); the notice and the help and app links show on both.</p>
+                    <p class="pos-site-note">The notice also shows on organisations' sign-in pages.</p>
                 @elseif ($area === 'site')
                     @php($site = $draft->section('site'))
                     <dl class="pos-site-facts">
@@ -200,7 +198,7 @@
                     @php($legal = \App\Domain\Website\Support\SiteLegal::details($draft))
                     @php($missing = \App\Domain\Website\Support\SiteLegal::missing($draft))
                     @if ($missing !== [])
-                        <p class="pos-site-note"><x-filament::badge color="warning" size="sm">To fill in</x-filament::badge> {{ implode(' · ', $missing) }}. Until then the legal pages show “to be confirmed” in their place.</p>
+                        <p class="pos-site-note"><x-filament::badge color="warning" size="sm">To fill in</x-filament::badge> {{ implode(' · ', $missing) }}. The legal pages say “to be confirmed” until then.</p>
                     @endif
                     <dl class="pos-site-facts">
                         <div><dt>Company</dt><dd>{{ $legal['company'] ?: '—' }}@if ($legal['cin'] !== '') · CIN {{ $legal['cin'] }}@endif</dd></div>
@@ -210,26 +208,26 @@
                         <div><dt>General e-mail</dt><dd>{{ $legal['email'] ?: '—' }}</dd></div>
                         <div><dt>{{ $legal['grievance_designation'] ?: 'Grievance Officer' }}</dt><dd>{{ $legal['grievance_name'] ?: '—' }}@if ($legal['grievance_contact'] !== '') · {{ $legal['grievance_contact'] }}@endif</dd></div>
                         <div><dt>Privacy requests</dt><dd>{{ $legal['privacy_contact'] ?: '—' }}</dd></div>
-                        <div><dt>Hosting</dt><dd>{{ $legal['hosting'] ?: 'Not stated: “with a third-party cloud infrastructure provider”' }}</dd></div>
+                        <div><dt>Hosting</dt><dd>{{ $legal['hosting'] ?: 'Not stated' }}</dd></div>
                     </dl>
                     <p class="pos-site-note">
                         @foreach ([\App\Domain\Website\Support\SiteLegal::TERMS => 'Terms & Conditions', \App\Domain\Website\Support\SiteLegal::PRIVACY => 'Privacy Policy'] as $legalSlug => $legalTitle)
-                            {{ $legalTitle }} (<span class="font-mono">/{{ $legalSlug }}</span>): {{ $draft->page($legalSlug, includeHidden: true) ? 'on the site — edit its text under Pages' : 'not on the site yet — Pages → Add from library' }}.
+                            {{ $legalTitle }} (<span class="font-mono">/{{ $legalSlug }}</span>): {{ $draft->page($legalSlug, includeHidden: true) ? 'on the site' : 'not on the site yet' }}.
                         @endforeach
-                        These details fill the {tokens} in both pages and {company} in the footer’s copyright line. The texts were drafted for the Indian law in force on 29 November 2026 (IT Act and SPDI Rules 2011, DPDP Act 2023 and Rules 2025 as they come into force): have qualified legal counsel approve them before the site goes public.
+                        Drafted for Indian law as on 29 November 2026: have legal counsel approve both first.
                     </p>
                 @elseif ($area === 'seo')
                     @php($seo = $draft->section('seo'))
                     <dl class="pos-site-facts">
                         <div><dt>Home page title</dt><dd>{{ $seo['title'] ?? '' }}</dd></div>
                         <div><dt>Description</dt><dd>{{ $seo['description'] ?: '—' }}</dd></div>
-                        <div><dt>Search engines</dt><dd>{{ ($seo['allow_indexing'] ?? false) ? 'May list the published site pages and blog posts (sitemap at /sitemap.xml)' : 'Kept out: every page says noindex and robots.txt disallows everything' }}</dd></div>
-                        <div><dt>Share image</dt><dd>{{ ($m = app(\App\Domain\Website\Services\MediaLibrary::class)->find($seo['share_image'] ?? null)) ? $m->title : 'None: shared links show no picture' }}</dd></div>
+                        <div><dt>Search engines</dt><dd>{{ ($seo['allow_indexing'] ?? false) ? 'May list published pages and posts' : 'Kept out' }}</dd></div>
+                        <div><dt>Share image</dt><dd>{{ ($m = app(\App\Domain\Website\Services\MediaLibrary::class)->find($seo['share_image'] ?? null)) ? $m->title : 'None' }}</dd></div>
                         <div><dt>Organisation</dt><dd>{{ $seo['org_name'] ?: $draft->name() }} · language {{ $draft->lang() }}@if (filled($seo['x_handle'] ?? null)) · X {{ '@'.$seo['x_handle'] }}@endif</dd></div>
                         <div><dt>Verified with</dt><dd>{{ collect(\App\Domain\Website\Support\SiteContent::VERIFICATIONS)->keys()->filter(fn ($k) => filled($seo[$k] ?? null))->map(fn ($k) => ['verify_google' => 'Google', 'verify_bing' => 'Bing', 'verify_yandex' => 'Yandex', 'verify_pinterest' => 'Pinterest', 'verify_facebook' => 'Meta'][$k])->implode(', ') ?: 'Nothing yet' }}</dd></div>
                     </dl>
                     @php($weak = collect($pages)->map(fn ($p) => $this->seo($p))->filter(fn ($c) => $c['score'] < $c['total'])->count())
-                    <p class="pos-site-note">{{ $weak === 0 ? 'Every page passes the SEO checks.' : $weak.' of '.count($pages).' pages have SEO suggestions; open Pages to see them.' }} Structured data (organisation, breadcrumbs, FAQs, articles) is added automatically. The workspace (/admin, /studio and everything after sign-in) is never indexed.</p>
+                    <p class="pos-site-note">{{ $weak === 0 ? 'Every page passes the SEO checks.' : $weak.' of '.count($pages).' pages have SEO suggestions.' }}</p>
                 @elseif ($area === 'enquiries')
                     <div class="mb-3 flex flex-wrap gap-2" role="group" aria-label="Show enquiries">
                         @foreach (['new' => 'New', 'contacted' => 'Contacted', 'closed' => 'Closed', 'all' => 'All'] as $key => $label)
@@ -238,7 +236,7 @@
                     </div>
                     @php($rows = $this->enquiries())
                     @if ($rows->isEmpty())
-                        <p class="pos-site-note">No {{ $enquiryFilter === 'all' ? '' : $enquiryFilter.' ' }}enquiries. Visitors send them from the contact form (Talk to sales).</p>
+                        <p class="pos-site-note">No {{ $enquiryFilter === 'all' ? '' : $enquiryFilter.' ' }}enquiries.</p>
                     @else
                         <ul class="pos-site-rows" role="list">
                             @foreach ($rows as $enquiry)
@@ -267,8 +265,8 @@
                 @elseif ($area === 'blog')
                     @php($blog = $draft->blog())
                     <p class="pos-site-note">
-                        {{ ($blog['enabled'] ?? false) ? 'The blog is on' : 'The blog is off (Blog settings)' }} at <span class="font-mono">/{{ $draft->blogBase() }}</span>.
-                        Posts go live on their own when published (Publish at the top is for pages and settings). @if (! $this->can('blog_publish')) You write drafts; a manager publishes them. @endif
+                        {{ ($blog['enabled'] ?? false) ? 'The blog is on' : 'The blog is off' }} at <span class="font-mono">/{{ $draft->blogBase() }}</span>.
+                        @if ($this->can('blog_publish')) Posts go live when published. @else A manager publishes your drafts. @endif
                     </p>
                     <div class="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Show posts">
                         @foreach (['all' => 'All', 'draft' => 'Drafts', 'scheduled' => 'Scheduled', 'published' => 'Published'] as $key => $label)
@@ -278,7 +276,7 @@
                     </div>
                     @php($posts = $this->posts())
                     @if ($posts->isEmpty())
-                        <p class="pos-site-note">No posts here yet. New post starts one.</p>
+                        <p class="pos-site-note">No posts here yet.</p>
                     @else
                         <ul class="pos-site-rows" role="list">
                             @foreach ($posts as $post)
@@ -313,11 +311,11 @@
                 @elseif ($area === 'media')
                     <div class="mb-3 flex flex-wrap items-center gap-2">
                         <input type="search" wire:model.live.debounce.400ms="search" placeholder="Search pictures" class="pos-site-search" aria-label="Search pictures">
-                        <span class="pos-site-row-meta">Pick pictures in any section, post or setting; or copy a picture's address into a blog post as ![what it shows](/media/…).</span>
+                        <span class="pos-site-row-meta">In a blog post: ![what it shows](/media/…)</span>
                     </div>
                     @php($items = $this->media())
                     @if ($items->isEmpty())
-                        <p class="pos-site-note">No pictures yet. Upload pictures to add the first.</p>
+                        <p class="pos-site-note">No pictures yet.</p>
                     @else
                         <ul class="pos-site-media" role="list">
                             @foreach ($items as $item)
@@ -337,7 +335,7 @@
                         </ul>
                     @endif
                 @elseif ($area === 'redirects')
-                    <p class="pos-site-note">When a page moves or goes away, send its old address somewhere useful so search rankings and saved links keep working. Moving or removing a page offers this for you. A page always wins over a redirect; campaign tags (?utm_…) are passed on.</p>
+                    <p class="pos-site-note">A page always wins over a redirect.</p>
                     @php($redirects = $draft->redirects())
                     @if ($redirects === [])
                         <p class="pos-site-note">No redirects.</p>
@@ -365,17 +363,17 @@
                         @foreach (\App\Domain\Website\Support\SiteContent::TRACKERS as $key => $meta)
                             <div><dt>{{ $meta['label'] }}</dt><dd class="font-mono">{{ $trackers[$key] ?? '—' }}</dd></div>
                         @endforeach
-                        <div><dt>Cookie banner</dt><dd>{{ ['ask' => 'Asks first: nothing loads until the visitor accepts', 'notice' => 'Informs only: tools load straight away', 'off' => 'No banner'][$draft->consentMode()] }}</dd></div>
+                        <div><dt>Cookie banner</dt><dd>{{ ['ask' => 'Asks first, no tools until accepted', 'notice' => 'Informs only, tools load at once', 'off' => 'No banner'][$draft->consentMode()] }}</dd></div>
                     </dl>
                     @if ($trackers !== [] && $draft->consentMode() !== 'ask' && $draft->page(\App\Domain\Website\Support\SiteLegal::PRIVACY))
-                        <p class="pos-site-note"><x-filament::badge color="warning" size="sm">Check</x-filament::badge> The Privacy Policy says analytics and advertising tools load only after the visitor accepts. With the banner on “{{ $draft->consentMode() === 'notice' ? 'informs only' : 'off' }}”, they load without asking, which no longer matches it (and from 13 May 2027 the DPDP Act needs consent for them). Set the banner to “asks first”, or change the policy’s Cookies section.</p>
+                        <p class="pos-site-note"><x-filament::badge color="warning" size="sm">Check</x-filament::badge> Set the banner to “asks first”: the Privacy Policy, and the DPDP Act from 13 May 2027, need consent.</p>
                     @endif
-                    <p class="pos-site-note">The site writes each tool's code from the identifier; nothing typed here can run as a script. Nothing loads in Preview. A sent contact form counts as a lead (“generate_lead” in Google Analytics and Tag Manager, “Lead” for Meta) and the enquiry records its campaign (UTM tags, ad clicks, the page it came from).</p>
+                    <p class="pos-site-note">Nothing loads in Preview.</p>
                 @elseif ($area === 'team')
-                    <p class="pos-site-note">Members sign in at <a href="{{ url('/studio') }}" class="underline" target="_blank">{{ url('/studio') }}</a> with their e-mail, a password they choose from the invitation and an authenticator app. They see only the website editor, and only the parts their permissions allow. They never reach the workspace, any organisation's data, the sign-in page or this list.</p>
+                    <p class="pos-site-note">Members sign in at <a href="{{ url('/studio') }}" class="underline" target="_blank">{{ url('/studio') }}</a> with an authenticator app.</p>
                     @php($members = $this->members())
                     @if ($members->isEmpty())
-                        <p class="pos-site-note">No one yet. Invite member to add your SEO, marketing or content people.</p>
+                        <p class="pos-site-note">No one yet.</p>
                     @else
                         <ul class="pos-site-rows" role="list">
                             @foreach ($members as $member)

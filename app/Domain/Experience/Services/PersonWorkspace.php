@@ -179,7 +179,7 @@ final class PersonWorkspace
         $items = [];
         if ($state === LifecycleState::Probation && $e->probation_end_date) {
             $overdue = $e->probation_end_date->isPast();
-            $items[] = ['date' => $e->probation_end_date, 'title' => $overdue ? 'Probation decision is overdue' : 'Probation ends', 'detail' => 'Confirm, extend or end probation. Confirmation is not recorded yet.', 'tone' => $overdue ? 'danger' : 'warning'];
+            $items[] = ['date' => $e->probation_end_date, 'title' => $overdue ? 'Probation decision is overdue' : 'Probation ends', 'detail' => 'Confirm, extend or end probation.', 'tone' => $overdue ? 'danger' : 'warning'];
         }
         if (in_array('leave', $visible, true)) {
             LeaveRequest::query()->withoutGlobalScope(AccessScope::class)->with('leaveType')->where('employee_id', $e->id)->whereIn('status', ['approved', 'pending'])

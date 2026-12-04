@@ -38,7 +38,7 @@ final class GenerateLettersOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Generates a letter for each employee, from the chosen template or the one their policy names. Letters that need approval go for approval; employees whose policy names no template are refused.';
+        return 'Letters that need approval go for approval.';
     }
 
     public function model(): string

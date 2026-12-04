@@ -3,7 +3,7 @@
     PeopleBrowse: areas and the screens in each. The areas run down the left; the open one's screens fill the space
     beside them in two or three columns. Where the space is narrow it reads as an accordion (an area opens under its own
     heading). One area is open at a time: the first, or the one last opened on this page during the visit (`remember`).
-    groups: list of [key, label, sub?, icon?, items: list of [label, url, description?, count?],
+    groups: list of [key, label, icon?, items: list of [label, url, meta?, description?, count?] (meta shows; description is hover help),
     sets?: list of [label, items: list of [label, url]]] — sets are named lists shown after the items (a module's settings).
 --}}
 @php($groups = array_values(array_filter($groups, fn (array $g) => ($g['items'] ?? []) !== [] || ($g['sets'] ?? []) !== [])))
@@ -29,7 +29,6 @@
                         @if (! empty($group['icon']))<span class="pos-browse-panel-icon" aria-hidden="true"><x-filament::icon :icon="$group['icon']" class="size-5" /></span>@endif
                         <div class="min-w-0">
                             <h3 id="{{ $id }}-title" class="pos-browse-panel-title">{{ $group['label'] }}</h3>
-                            @if (! empty($group['sub']))<p class="pos-browse-panel-sub">{{ $group['sub'] }}</p>@endif
                         </div>
                     </header>
                     <div class="pos-browse-panel-body">
@@ -39,10 +38,10 @@
                                 <ul class="pos-browse-items">
                                     @foreach ($items as $item)
                                         <li>
-                                            <a href="{{ $item['url'] }}" wire:navigate class="pos-browse-link">
+                                            <a href="{{ $item['url'] }}" wire:navigate class="pos-browse-link" @if (! empty($item['description'])) title="{{ $item['description'] }}" @endif>
                                                 <span class="pos-browse-link-body">
                                                     <span class="pos-browse-link-label">{{ $item['label'] }}</span>
-                                                    @if (! empty($item['description']))<span class="pos-browse-link-meta">{{ $item['description'] }}</span>@endif
+                                                    @if (! empty($item['meta']))<span class="pos-browse-link-meta">{{ $item['meta'] }}</span>@endif
                                                 </span>
                                                 @if (($item['count'] ?? null) !== null)<span class="pos-browse-link-count">{{ $item['count'] }}<span class="sr-only"> open</span></span>@endif
                                                 <x-filament::icon icon="heroicon-m-arrow-right" class="pos-browse-link-go size-4" />
@@ -72,7 +71,7 @@
                     </div>
                 </section>
             @endforeach
-            <p class="pos-browse-none" x-show="open === null" x-cloak>Choose an area to see what is in it.</p>
+            <p class="pos-browse-none" x-show="open === null" x-cloak>Choose an area.</p>
         </div>
     </div>
 @endif

@@ -32,7 +32,7 @@ final class StatutoryReturnActions
                 ->visible(fn (StatutoryReturn $record) => in_array($record->status, [StatutoryReturn::CALCULATED, StatutoryReturn::VALIDATED, StatutoryReturn::RECONCILIATION_REQUIRED], true) && $record->acknowledged_at === null && self::user()->hasPermission('compliance.returns.generate'))
                 ->action(fn (StatutoryReturn $record) => self::run(fn () => $service()->validate($record, self::user()), 'Validated')),
             Action::make('approveReturn')->label('Approve')->icon(Heroicon::OutlinedCheckBadge)->color('success')->requiresConfirmation()
-                ->modalDescription('Approval freezes the return and captures its snapshots. You cannot approve a return you generated.')
+                ->modalDescription('Freezes the return, and you cannot approve one you generated.')
                 ->visible(fn (StatutoryReturn $record) => $record->status === StatutoryReturn::VALIDATED && self::user()->hasPermission('compliance.returns.approve'))
                 ->schema([Textarea::make('reason')->label('Approval note')->rows(2)])
                 ->action(fn (StatutoryReturn $record, array $data) => self::run(fn () => $service()->approve($record, self::user(), $data['reason'] ?? null), 'Approved')),
@@ -42,7 +42,7 @@ final class StatutoryReturnActions
                     try {
                         $record = $service()->export($record, self::user());
                         $content = $service()->exportContent($record, self::user());
-                        Notification::make()->success()->title('Exported — not filed')->body('Upload it on the portal, then record the submission with the portal reference.')->send();
+                        Notification::make()->success()->title('Exported — not filed')->body('Upload it on the portal, then record the submission.')->send();
 
                         return response()->streamDownload(fn () => print ($content), $record->export_filename, ['Content-Type' => 'text/plain']);
                     } catch (RuntimeException $e) {
@@ -50,7 +50,7 @@ final class StatutoryReturnActions
                     }
                 }),
             Action::make('recordPortalValidation')->label('Record portal validation')->icon(Heroicon::OutlinedShieldCheck)
-                ->modalDescription('Record the result of the authority\'s own validation of this file (portal upload check or validation utility). Accepted by the portal is not the same as filed.')
+                ->modalDescription('Accepted by the portal is not the same as filed.')
                 ->visible(fn (StatutoryReturn $record) => $record->status === StatutoryReturn::EXPORTED && self::user()->hasPermission('compliance.returns.file'))
                 ->schema([
                     Select::make('result')->options(['accepted' => 'Accepted', 'rejected' => 'Rejected'])->required(),
@@ -60,7 +60,7 @@ final class StatutoryReturnActions
                 ])
                 ->action(fn (StatutoryReturn $record, array $data) => self::run(fn () => $service()->recordPortalValidation($record, self::user(), $data['result'], $data['reference'], $data['validated_at'], $data['notes'] ?? null), 'Portal validation recorded')),
             Action::make('recordSubmission')->label('Record submission')->icon(Heroicon::OutlinedPaperAirplane)->requiresConfirmation()
-                ->modalDescription('Record only a filing that has actually happened on the portal. You cannot record it if you generated or approved the return.')
+                ->modalDescription('Only for a filing already made, of a return you did not generate or approve.')
                 ->visible(fn (StatutoryReturn $record) => $record->status === StatutoryReturn::EXPORTED && self::user()->hasPermission('compliance.returns.file'))
                 ->schema([
                     TextInput::make('external_reference')->label('Portal reference (e.g. TRRN / token / ack no.)')->required()->maxLength(128),

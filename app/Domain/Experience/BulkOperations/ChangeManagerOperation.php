@@ -26,7 +26,7 @@ final class ChangeManagerOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Each employee gets the new manager from the effective date; the current reporting line is closed the day before and kept as history. People who would be their own manager, a loop, a new manager who has left, or a date that would rewrite history are refused with the reason.';
+        return 'The current reporting line ends the day before.';
     }
 
     public function model(): string

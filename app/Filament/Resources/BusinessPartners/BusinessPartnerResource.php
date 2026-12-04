@@ -69,7 +69,7 @@ class BusinessPartnerResource extends Resource
                 TextInput::make('code')->label('Business partner code')->maxLength(32)->regex(BusinessPartners::CODE_PATTERN)
                     ->required(fn (string $operation) => $operation === 'edit')
                     ->placeholder(fn (string $operation) => $operation === 'create' ? rescue(fn () => app(BusinessPartners::class)->previewCode(), null, false) : null)
-                    ->helperText(fn (string $operation) => 'Only a-z, A-Z, 0-9 and _.'.($operation === 'create' ? ' Leave blank for the next number of the series (Setup → Number series).' : '')),
+                    ->helperText('Only letters, digits and _.'),
             ]),
             Section::make('Personal details')->columns(3)->schema([
                 DatePicker::make('date_of_birth')->native(false)->maxDate(now()->subDay()),
@@ -83,14 +83,14 @@ class BusinessPartnerResource extends Resource
                         ->where(fn ($q) => $q->where('status', 'active')->when($record?->getAttributes()['vendor_id'] ?? null, fn ($q, $id) => $q->orWhere('id', $id)))
                         ->orderBy('name')->pluck('name', 'id')->all()),
                 Select::make('status')->options(BusinessPartner::STATUSES)->default('active')->required()->native(false)
-                    ->helperText('An inactive partner cannot sign in: making a partner inactive disables their login.'),
+                    ->helperText('Inactive disables their login.'),
             ]),
             Section::make('Contact')->columns(2)->schema([
                 Select::make('isd_code')->label('ISD code')->options(fn () => PhoneNumbers::codes())->default('91')->searchable()->placeholder('None (kept as typed)'),
                 TextInput::make('mobile')->tel()->maxLength(32),
                 TextInput::make('personal_email')->label('Personal e-mail')->email()->maxLength(255),
                 TextInput::make('official_email')->label('Official e-mail')->email()->maxLength(255)
-                    ->helperText('An invitation to sign in goes to the official e-mail, else to the personal one.'),
+                    ->helperText('Sign-in invitations go to this address first.'),
             ]),
             AuditReasonField::make()->visibleOn('edit'),
         ]);
@@ -159,11 +159,9 @@ class BusinessPartnerResource extends Resource
                 ->visible(fn (BusinessPartner $record) => self::may($record) && $record->isActive()
                     && ($record->signInState() === 'invited' || ($record->signInState() === 'none' && auth()->user()?->hasPermission('user.create'))))
                 ->modalHeading(fn (BusinessPartner $record) => $record->signInState() === 'invited' ? 'Send a new invitation' : 'Invite to sign in')
-                ->modalDescription(fn (BusinessPartner $record) => 'An e-mail with a temporary password goes to '.($record->signInEmail() ?? 'the partner').' only; '
-                    .'they choose their own password when they first sign in. A business partner has no employee record and sees nothing except what the roles given to them allow.')
+                ->modalDescription(fn (BusinessPartner $record) => 'A temporary password goes to '.($record->signInEmail() ?? 'the partner').' only.')
                 ->schema(fn (BusinessPartner $record) => $record->signInState() === 'none' && auth()->user()?->hasPermission('user.assign_roles') ? [
-                    Select::make('roles')->label('Roles')->multiple()->native(false)->options(fn () => self::assignableRoles())
-                        ->helperText('None by default. Give only what the partner needs; roles can also be changed later on Users → Edit.'),
+                    Select::make('roles')->label('Roles')->multiple()->native(false)->options(fn () => self::assignableRoles()),
                 ] : [])
                 ->modalSubmitActionLabel('Send invitation')
                 ->action(function (BusinessPartner $record, array $data, Action $action): void {
@@ -176,7 +174,7 @@ class BusinessPartnerResource extends Resource
                 ->color('danger')
                 ->visible(fn (BusinessPartner $record) => self::may($record) && in_array($record->signInState(), ['invited', 'active'], true))
                 ->requiresConfirmation()
-                ->modalDescription('The partner can no longer sign in: their sessions end now and an unused temporary password stops working. Their roles stay as they are.')
+                ->modalDescription('Their sessions end now and they can no longer sign in.')
                 ->schema([Textarea::make('reason')->label('Reason')->rows(2)->maxLength(200)])
                 ->action(function (BusinessPartner $record, array $data, Action $action): void {
                     PartnerForms::run($action, fn () => app(BusinessPartners::class)->disableLogin($record, auth()->user(), $data['reason'] ?? null));
@@ -187,7 +185,6 @@ class BusinessPartnerResource extends Resource
                 ->icon(Heroicon::OutlinedLockOpen)
                 ->visible(fn (BusinessPartner $record) => self::may($record) && $record->signInState() === 'disabled')
                 ->requiresConfirmation()
-                ->modalDescription('The partner can sign in again with the password they chose. A partner who never chose one needs a new invitation.')
                 ->action(function (BusinessPartner $record, Action $action): void {
                     $status = PartnerForms::run($action, fn () => app(BusinessPartners::class)->enableLogin($record, auth()->user()));
                     Notification::make()->success()->title($status === UserStatus::Active ? 'Login enabled' : 'Login enabled: send them a new invitation to sign in')->send();

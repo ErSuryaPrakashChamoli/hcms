@@ -5,6 +5,9 @@
     @if ($columns)
         @livewire(\App\Livewire\Imports\ColumnMatch::class, ['importId' => $import->id], key('cols-'.$import->id.'-'.$stamp))
     @endif
+    @if ($namesAt ?? null)
+        <div class="pos-di-note" data-tone="warning"><x-filament::icon icon="heroicon-m-exclamation-triangle" /><span>Some names in this worksheet are not matched. <a class="pos-link" href="{{ $namesAt }}" wire:navigate>Match them on the workbook's page</a>.</span></div>
+    @endif
     @if ($references)
         @livewire(\App\Livewire\Resolution\ReferenceReview::class, ['report' => $references, 'scope' => 'employee_imports:'.$import->id], key('refs-'.$import->id.'-'.$stamp))
     @endif

@@ -16,7 +16,7 @@
     </div>
 
     <div class="grid gap-4 md:grid-cols-2">
-        <x-filament::section heading="Positions without a ready-now successor" description="A recorded readiness label, current and not expired, is required.">
+        <x-filament::section heading="Positions without a ready-now successor">
             <ul class="text-sm">
                 @forelse ($s['succession']['without_ready_now'] as $title)
                     <li>{{ $title }}</li>
@@ -25,7 +25,7 @@
                 @endforelse
             </ul>
         </x-filament::section>
-        <x-filament::section heading="Talent pools" :description="'Pools with fewer than '.$s['min_group'].' members show as suppressed.'">
+        <x-filament::section heading="Talent pools" :description="'Pools with fewer than '.$s['min_group'].' members are suppressed.'">
             <ul class="text-sm">
                 @forelse ($s['pools'] as $p)
                     <li>{{ $p['pool'] }} — {{ $p['suppressed'] ? 'suppressed' : $p['count'].' members' }}</li>
@@ -35,5 +35,4 @@
             </ul>
         </x-filament::section>
     </div>
-    <p class="text-xs text-gray-500">These figures are facts recorded by people (designations, plans, readiness labels, recorded exits). HumIQ does not predict who will leave or who should be promoted.</p>
 </x-filament-panels::page>

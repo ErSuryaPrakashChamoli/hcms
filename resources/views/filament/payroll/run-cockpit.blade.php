@@ -5,7 +5,7 @@
             <p class="text-sm text-gray-500">Not available.</p>
         </x-filament::section>
     @else
-        <x-filament::section heading="Run cockpit" description="Where this payroll month stands, step by step. Every action stays in the page header and the employees table.">
+        <x-filament::section heading="Run cockpit">
             <div class="pos-step-cards" role="list" aria-label="Payroll steps">
                 @foreach ($steps as $i => $step)
                     <div role="listitem" class="pos-step-card" data-step="{{ $step['key'] }}" data-state="{{ $step['state'] }}">
@@ -34,7 +34,7 @@
             </div>
         </x-filament::section>
 
-        <x-filament::section heading="Step tables" description="The tables behind each step. Open one to see its rows (the first {{ $screenRows }}), or download it as CSV (audited).">
+        <x-filament::section heading="Step tables">
             @php
                 $tableFacts = [
                 'arrears' => 'Pending '.$counters['arrears_pending'].' · held '.$counters['arrears_held'].' · in this run '.$counters['arrears_in_run'].' · settled '.$counters['arrears_settled'].' · void '.$counters['arrears_void'],
@@ -84,14 +84,14 @@
                                 </tbody>
                             </table>
                         </div>
-                        @if (count($open['rows']) > $screenRows)<p class="mt-2 text-xs text-gray-500">Showing {{ $screenRows }} of {{ count($open['rows']) }}; the CSV has every row.</p>@endif
+                        @if (count($open['rows']) > $screenRows)<p class="mt-2 text-xs text-gray-500">Showing {{ $screenRows }} of {{ count($open['rows']) }}, all in the CSV.</p>@endif
                     @endif
                 </div>
             @endif
         </x-filament::section>
 
         <div class="grid gap-4 md:grid-cols-2">
-            <x-filament::section heading="Reminders" description="What still waits on payroll, across companies, in your access. Each opens its register.">
+            <x-filament::section heading="Reminders" description="Across the companies you can access.">
                 @if ($reminders === [])
                     <p class="text-sm text-gray-500">No reminder registers open for you.</p>
                 @else
@@ -106,7 +106,7 @@
                 @endif
             </x-filament::section>
 
-            <x-filament::section heading="Run activity" description="From the run's audit trail: calculations, approvals, finalization, payment, downloads and salary checks.">
+            <x-filament::section heading="Run activity">
                 @if ($activity === [])
                     <p class="text-sm text-gray-500">Nothing yet.</p>
                 @else

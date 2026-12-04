@@ -225,9 +225,9 @@ final class InsuranceImports extends RowImports
                 ['Parents cover', 'No', 'yes or no: the family member is under the parents\' cover.', 'no'],
             ],
             'notes' => [
-                'Add family members on the Employee 360 (or the employee import) first; this upload only links them to a policy.',
-                'Blank cells keep what is on file. Nobody is removed by an upload: remove people on the Health insurance tab.',
-                'Member ids are stored encrypted while the file is staged; the file and the staged copies are deleted once the upload is run or discarded.',
+                'Add family members first, this upload only links them.',
+                'Blank cells keep what is on file.',
+                'Member ids are encrypted and the file is deleted after use.',
             ],
         ];
     }

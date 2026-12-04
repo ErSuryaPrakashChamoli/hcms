@@ -164,9 +164,8 @@ final class ReviewRatingImports extends RowImports
                 ['Comment', 'No', 'The reviewer\'s comment (up to 2,000 characters).', 'Strong quarter'],
             ],
             'notes' => [
-                'Each row submits one open periodic review, in your name, as the appraisal\'s Periodic reviews tab does; the appraisal\'s rating is worked out again.',
-                'Only open reviews whose window has not closed take a rating. A submitted review is read-only: the same rating is skipped, another one is refused — use the Normalize review ratings upload.',
-                'Needs performance HR rights (or being the review\'s reviewer); never your own review.',
+                'Each row submits the review in your name.',
+                'A submitted review cannot be changed here.',
                 ReferenceGuide::NOTE,
             ],
         ];

@@ -1,7 +1,6 @@
 <x-filament-panels::page>
     <div class="flex items-end gap-3">
         <label class="text-sm">As of <input type="date" wire:model.live="on" class="rounded border-gray-300 text-sm dark:bg-gray-800" /></label>
-        <span class="text-xs text-gray-500">The position hierarchy describes capacity; employee reporting lines are separate and are never derived from it.</span>
     </div>
     <x-filament::section>
         <ul class="text-sm">

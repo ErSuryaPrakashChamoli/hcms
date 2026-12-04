@@ -49,11 +49,6 @@ class OutOfOffice extends Page implements HasTable
 
     protected string $view = 'filament.pages.out-of-office';
 
-    public function getSubheading(): ?string
-    {
-        return 'Hand your approvals to someone else while you are away, and take them back when you return.';
-    }
-
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -86,7 +81,7 @@ class OutOfOffice extends Page implements HasTable
                 ->visible(fn () => TaskDelegations::switchedOn())
                 ->schema([
                     Select::make('delegator_id')->label('Out of office')->options($people)->searchable()->native(false)->default(auth()->id())->required()
-                        ->visible(fn () => auth()->user()->can('task.delegate_any'))->helperText('Whose approvals are handed over.'),
+                        ->visible(fn () => auth()->user()->can('task.delegate_any')),
                     Select::make('delegate_id')->label('Who decides in the meantime')->options($people)->searchable()->native(false)->required(),
                     DatePicker::make('starts_on')->label('From')->native(false)->default(today())->minDate(today())->required(),
                     DatePicker::make('ends_on')->label('Until')->native(false)->minDate(today())->required(),
@@ -145,7 +140,6 @@ class OutOfOffice extends Page implements HasTable
                         }
                     }),
             ])
-            ->emptyStateHeading('No out-of-office periods')
-            ->emptyStateDescription('Going away? Hand your approvals to a colleague for those days; they decide in your place and the record shows it.');
+            ->emptyStateHeading('No out-of-office periods');
     }
 }

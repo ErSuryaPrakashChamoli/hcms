@@ -101,8 +101,7 @@ final class TravelRequestForm
                     ->visible($shown('attachment'))->required($needed('attachment'))->columnSpanFull(),
             ]),
             TextInput::make('advance_amount')->label('Advance needed for the trip (in the trip currency)')->numeric()->minValue(0)
-                ->visible(fn () => (bool) app(SettingsRepository::class)->get('expense.travel.advance_allowed', true))
-                ->helperText('Follows your expense advance policy; it is approved or rejected with the trip.'),
+                ->visible(fn () => (bool) app(SettingsRepository::class)->get('expense.travel.advance_allowed', true)),
         ];
     }
 

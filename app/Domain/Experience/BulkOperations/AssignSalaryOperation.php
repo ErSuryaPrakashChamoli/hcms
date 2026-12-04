@@ -44,7 +44,7 @@ final class AssignSalaryOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Proposes the salary for each selected employee (one compensation change each, submitted for review); nothing is approved or applied here. Employees with a change already pending, your own record and employees outside your access are refused.';
+        return 'Submits a salary proposal for each, for other people to decide.';
     }
 
     public function model(): string
@@ -90,13 +90,11 @@ final class AssignSalaryOperation extends BaseBulkOperation
                     ->default($many ? 'percent' : 'amount'),
                 TextInput::make('ctc_annual')->label($many ? 'Annual CTC (for each)' : 'Annual CTC')->numeric()->minValue(1)->maxValue(999999999999)
                     ->visible(fn (Get $get) => $get('ctc_mode') === 'amount')
-                    ->helperText('A structure built from component amounts works its CTC out from them instead.')
+                    ->helperText('Structures built from amounts work out the CTC from them.')
                     ->default($current?->ctcAnnual),
                 TextInput::make('increase_percent')->label('Increase (%)')->numeric()->minValue(-99.99)->maxValue(1000)->suffix('%')->live(onBlur: true)
                     ->visible(fn (Get $get) => $get('ctc_mode') === 'percent')->required(fn (Get $get) => $get('ctc_mode') === 'percent')
-                    ->helperText(fn (Get $get) => $current !== null && is_numeric($get('increase_percent'))
-                        ? 'New annual CTC: '.$current->currency.' '.number_format(SalaryAssignments::revise($current->ctcAnnual, (float) $get('increase_percent')), 2).' (from '.number_format($current->ctcAnnual, 2).', rounded to two decimals)'
-                        : 'Worked out from the CTC in force on the effective date, rounded to two decimals.'),
+                    ->helperText(fn (Get $get) => $current !== null && is_numeric($get('increase_percent')) ? 'New annual CTC: '.$current->currency.' '.number_format(SalaryAssignments::revise($current->ctcAnnual, (float) $get('increase_percent')), 2).', from '.number_format($current->ctcAnnual, 2) : 'On the CTC in force on the effective date.'),
                 Select::make('currency')->options(array_combine($currencies, $currencies) ?: [])->required(fn (Get $get) => $get('ctc_mode') === 'amount')
                     ->visible(fn (Get $get) => $get('ctc_mode') === 'amount')->default($current?->currency ?? $base),
                 ...($many ? [] : [
@@ -105,13 +103,13 @@ final class AssignSalaryOperation extends BaseBulkOperation
             ]),
             ...($many ? [] : [
                 KeyValue::make('component_values')->label('Fixed component amounts and inputs (monthly)')->keyLabel('Component code')->valueLabel('Amount')
-                    ->helperText('For components calculated as "fixed" or "input", e.g. CONV = 1600. Prefilled from the compensation in force.')
+                    ->helperText('For "fixed" or "input" components, e.g. CONV = 1600.')
                     ->default($current?->componentValues ?? []),
             ]),
             Textarea::make('reason')->label('Reason (shown with the change)')->required()->maxLength(2000),
             Textarea::make('internal_notes')->label('Internal notes (never shown to the employee)')->maxLength(2000),
             Toggle::make('submit')->label('Submit for review now')->default(true)
-                ->helperText('Off: saved as a draft you submit later. Either way a reviewer, an approver and an executor (other people) decide it.'),
+                ->helperText('Off: saved as a draft, which other people still decide.'),
         ];
     }
 

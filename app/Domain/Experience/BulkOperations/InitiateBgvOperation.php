@@ -32,7 +32,7 @@ final class InitiateBgvOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Opens one verification case per employee with the chosen checks. Each employee\'s own consent document must be on file; employees without one, or with a case already open, are refused.';
+        return 'Each employee\'s consent must be on file.';
     }
 
     public function model(): string
@@ -62,7 +62,7 @@ final class InitiateBgvOperation extends BaseBulkOperation
             CheckboxList::make('checks')->options(config('humiq.bgv.check_types'))->default(config('humiq.bgv.default_checks'))->columns(2)->required(),
             Select::make('consent_document_type_id')->label('Consent document type')->required()
                 ->options(fn () => DocumentType::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all())
-                ->helperText('Each employee\'s own document of this type is attached as their consent.'),
+                ->helperText('Attaches each employee\'s own document as their consent.'),
             Textarea::make('notes')->maxLength(1000),
         ];
     }

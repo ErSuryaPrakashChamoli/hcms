@@ -82,18 +82,18 @@ final class AnalyticsDefaults
      * @var array<string, array{label: string, description: string, whole_organisation?: bool}>
      */
     public const PRESETS = [
-        'movement' => ['label' => 'Employee movement', 'description' => 'Headcount, joiners, exits and attrition, upcoming joiners, notice periods and reasons for leaving.'],
-        'hr_ops' => ['label' => 'HR Ops', 'description' => 'Approvals waiting and decided on time, turnaround, open tickets and the HR queues.', 'whole_organisation' => true],
-        'payroll' => ['label' => 'Payroll', 'description' => 'The last finalized payroll month (gross, net paid, deductions, employer cost), cost trend, statutory contributions, deductions, CTC, loans and variable pay.'],
+        'movement' => ['label' => 'Employee movement', 'description' => 'Headcount, joiners, exits and attrition.'],
+        'hr_ops' => ['label' => 'HR Ops', 'description' => 'Approvals, turnaround, open tickets and HR queues.', 'whole_organisation' => true],
+        'payroll' => ['label' => 'Payroll', 'description' => 'The last finalized payroll month, cost and deductions.'],
         'helpdesk' => ['label' => 'Helpdesk', 'description' => 'Open tickets, tickets by category and SLA breaches.'],
         'engage' => ['label' => 'Engage', 'description' => 'Badges and reward points.'],
-        'nine_box' => ['label' => '9 box', 'description' => 'Counts per box of the latest performance cycle (never names; small boxes suppressed).'],
-        'performance' => ['label' => 'Performance', 'description' => 'High performers, rating distribution (small groups suppressed), appraisal status and overdue goals.'],
-        'survey' => ['label' => 'Survey', 'description' => 'The latest survey results you may see (respondents and averages; nothing below the privacy threshold).'],
-        'pulse' => ['label' => 'Pulse', 'description' => 'The latest pulse results you may see (respondents and averages; nothing below the privacy threshold).'],
-        'time_office' => ['label' => 'Time office', 'description' => 'Absenteeism, people on leave, late coming, overtime, absence, regularisations, leave and on-duty days.'],
-        'happiness' => ['label' => 'Happiness index', 'description' => 'Average mood and the share of happy check-ins per period and group (small groups suppressed).', 'whole_organisation' => true],
-        'expense' => ['label' => 'Expense', 'description' => 'Expense reports waiting, money owed to employees, advances outstanding, and where the money goes.'],
+        'nine_box' => ['label' => '9 box', 'description' => 'Counts per box, never names.'],
+        'performance' => ['label' => 'Performance', 'description' => 'Ratings, appraisals and goals, small groups hidden.'],
+        'survey' => ['label' => 'Survey', 'description' => 'Latest survey results, small groups hidden.'],
+        'pulse' => ['label' => 'Pulse', 'description' => 'Latest pulse results, small groups hidden.'],
+        'time_office' => ['label' => 'Time office', 'description' => 'Absence, leave, late coming, overtime and on duty.'],
+        'happiness' => ['label' => 'Happiness index', 'description' => 'Mood by period and group, small groups hidden.', 'whole_organisation' => true],
+        'expense' => ['label' => 'Expense', 'description' => 'Expense reports, money owed and advances.'],
     ];
 
     /**

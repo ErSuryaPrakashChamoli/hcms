@@ -42,7 +42,7 @@ final class ChangeAttendanceStatusOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Sets the status of every day from the first to the last day for each selected employee — the whole day, or the first and the second half (first half present and second half absent make a half day) — as an HR day override with this reason; each day is recalculated. Employees outside your access and your own attendance are refused; days not employed, locked days and days of a closed attendance month are listed and left as they are.';
+        return 'Overrides the status and recalculates each day.';
     }
 
     public function model(): string
@@ -79,7 +79,7 @@ final class ChangeAttendanceStatusOperation extends BaseBulkOperation
                 ->visible(fn (Get $get) => ! $halves($get))->required(fn (Get $get) => ! $oneDay && ! $halves($get)),
             Select::make('first_half')->label('First half')->options($half)->native(false)->visible($halves)->required($halves),
             Select::make('second_half')->label('Second half')->options($half)->native(false)->visible($halves)->required($halves)
-                ->helperText('First half present and second half absent make a half day. Approved half-day leave keeps its half.'),
+                ->helperText('Approved half-day leave keeps its half.'),
             $oneDay ? TextInput::make('worked_minutes')->label('Worked minutes')->numeric()->minValue(0)->maxValue(1440)->placeholder('Keep the punched hours') : null,
         ]));
     }

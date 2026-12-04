@@ -86,19 +86,6 @@ class NotificationCenter extends Page
         return auth()->check() && app(TenantContext::class)->has();
     }
 
-    public function getSubheading(): ?string
-    {
-        $n = auth()->user()->unreadNotifications()->count();
-
-        if ($n === 0) {
-            return 'Approvals, reminders, announcements and updates about your work arrive here.';
-        }
-        $first = NotificationCategories::GROUPS[NotificationCategories::ROLE_ORDER[$this->experience()][0]][0] ?? null;
-
-        // The masthead's heading gives the unread count; the brief says what comes first and what opening one does.
-        return ($first ? $first.' first for your role. ' : '').'Open one to go straight to its context.';
-    }
-
     /** UX.16: the experience that orders unread notifications (same lens as Home, including "Home opens as"). */
     public function experience(): string
     {

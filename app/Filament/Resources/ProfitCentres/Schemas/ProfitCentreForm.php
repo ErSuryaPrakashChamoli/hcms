@@ -21,12 +21,11 @@ class ProfitCentreForm
                     ->columns(2)
                     ->schema([
                         TextInput::make('name')->required()->maxLength(255),
-                        TextInput::make('code')->required()->maxLength(32)->alphaDash()->helperText('Short unique code.'),
+                        TextInput::make('code')->required()->maxLength(32)->alphaDash(),
                         Textarea::make('description')->rows(2)->maxLength(1000)->columnSpanFull(),
                         Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
                     ]),
                 Section::make('Effective dates')
-                    ->description('Leave blank for open-ended. History is never overwritten.')
                     ->columns(2)
                     ->schema([
                         DatePicker::make('effective_from')->native(false),

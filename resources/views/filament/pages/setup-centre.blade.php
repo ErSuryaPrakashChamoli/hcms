@@ -44,7 +44,7 @@
 
             @php($types = $this->policyTypes())
             @if ($types !== [])
-                <x-filament::section heading="Policies" description="Rules that apply to groups of employees (by company, location, grade and more). Each policy is versioned and assigned by rules.">
+                <x-filament::section heading="Policies">
                     <ul class="grid gap-2 sm:grid-cols-2">
                         @foreach ($types as $type)
                             <li class="flex items-center justify-between rounded-lg px-3 py-2 text-sm ring-1 ring-gray-950/10 dark:ring-white/10">

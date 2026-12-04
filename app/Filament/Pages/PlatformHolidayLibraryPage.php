@@ -42,11 +42,6 @@ class PlatformHolidayLibraryPage extends Page
 
     protected string $view = 'filament.pages.platform-holiday-library';
 
-    public function getSubheading(): ?string
-    {
-        return 'Upload and publish each country\'s holidays for organisations to adopt.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -77,7 +72,6 @@ class PlatformHolidayLibraryPage extends Page
     {
         return [
             Action::make('upload')->label('Upload holiday list')->icon(Heroicon::OutlinedArrowUpTray)
-                ->modalDescription('Choose the country and year, then upload the CSV. The format is below; Download template (next to Submit) gives a filled-in file to start from.')
                 ->modalWidth('4xl')
                 ->modalContent(fn () => static::csvFormat())
                 ->extraModalFooterActions([
@@ -106,7 +100,7 @@ class PlatformHolidayLibraryPage extends Page
     public function publishAction(): Action
     {
         return Action::make('publish')->label('Publish')->color('success')->size('sm')->requiresConfirmation()
-            ->modalDescription('Tenants can then choose holidays from this list for their calendars.')
+            ->modalDescription('Tenants can then choose holidays from this list.')
             ->action(fn (array $arguments) => $this->attempt(function () use ($arguments) {
                 app(HolidayLibrary::class)->publish($this->find($arguments), auth()->user());
 
@@ -117,7 +111,7 @@ class PlatformHolidayLibraryPage extends Page
     public function withdrawAction(): Action
     {
         return Action::make('withdraw')->label('Withdraw')->color('gray')->size('sm')->requiresConfirmation()
-            ->modalDescription('Tenants are no longer offered this list. Holidays they already copied stay in their calendars.')
+            ->modalDescription('No longer offered, but holidays already copied stay.')
             ->action(fn (array $arguments) => $this->attempt(function () use ($arguments) {
                 app(HolidayLibrary::class)->withdraw($this->find($arguments), auth()->user());
 
@@ -128,7 +122,7 @@ class PlatformHolidayLibraryPage extends Page
     public function deleteAction(): Action
     {
         return Action::make('delete')->label('Delete')->color('danger')->size('sm')->requiresConfirmation()
-            ->modalDescription('The list and its holidays are removed from the library. Holidays tenants already copied stay in their calendars.')
+            ->modalDescription('The list is removed, but holidays already copied stay.')
             ->action(fn (array $arguments) => $this->attempt(function () use ($arguments) {
                 app(HolidayLibrary::class)->delete($this->find($arguments), auth()->user());
 

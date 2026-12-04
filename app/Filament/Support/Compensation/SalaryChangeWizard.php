@@ -101,9 +101,9 @@ final class SalaryChangeWizard
         };
 
         return [
-            Step::make('Employee statutory')->description('PF, ESI, PT and tax regime')->schema(self::statutorySchema($record)),
+            Step::make('Employee statutory')->schema(self::statutorySchema($record)),
             Step::make('Salary details')->description($label($purpose))->schema(self::fields($record, $current, $purpose)),
-            Step::make($purpose === 'assign' ? 'Breakup' : 'Compare')->description($purpose === 'assign' ? 'Breakup, deductions estimate, checks' : 'Before → after, line by line')->schema([
+            Step::make($purpose === 'assign' ? 'Breakup' : 'Compare')->schema([
                 View::make('filament.compensation.salary-change-preview')->columnSpanFull()
                     ->viewData(fn (Get $get) => self::previewData($record, self::formState($get), $purpose)),
                 Actions::make([
@@ -111,7 +111,7 @@ final class SalaryChangeWizard
                         ->action(fn (Get $get) => self::printProposal((int) $record->id, self::formState($get), $purpose)),
                 ]),
             ]),
-            Step::make('Review')->description('What will be proposed')->schema([
+            Step::make('Review')->schema([
                 Text::make(fn (Get $get) => self::reviewOutcome($record, self::formState($get), $purpose)),
             ]),
         ];
@@ -146,38 +146,35 @@ final class SalaryChangeWizard
                 DatePicker::make('effective_from')->label($correct ? 'Salary in force since' : 'Salary effective from')->native(false)->required()
                     ->default(self::defaultDate($record, $current, $purpose))
                     ->disabled($correct)->dehydrated()->live()
-                    ->helperText($correct ? 'An edit replaces the salary in force from its own date; to change it from a later date, revise it instead.' : null),
+                    ->helperText($correct ? 'Replaces the salary in force from its own date.' : null),
                 Select::make('salary_structure_id')->label('Salary structure (pay group)')->required()->live()
                     ->options(($current !== null ? ['keep' => 'Keep the structure in force ('.$current->structureCode.')'] : [])
                         + SalaryStructure::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all())
                     ->default($current !== null ? 'keep' : null),
                 Radio::make('basis')->label($purpose === 'revise' ? 'Revise on' : 'Give the salary as')->options(SalaryRevisions::BASES)->default('ctc')->required()->inline()->live()
-                    ->helperText('CTC is a year; gross pay and take-home are a month. Take-home is net pay in a regular month: gross pay less the deductions made every month, before income tax. On either, the structure\'s own formulas work out the CTC that gives it.'),
+                    ->helperText('CTC is for a year, gross and take-home for a month before income tax.'),
                 Radio::make('ctc_mode')->label('How')->options($modes)->required()->live()->inline()
                     ->default($purpose === 'revise' ? 'percent' : 'amount'),
                 // Owner, 2026-11-28: the hike is decided while looking at the salary it changes, so every figure that moves it
                 // refreshes the "now → new" panel under it as it is typed.
                 TextInput::make('increase_percent')->label(fn (Get $get) => ($correct ? 'Change in ' : 'Hike on ').$word($get).' (%)')
                     ->numeric()->minValue(-99.99)->maxValue(1000)->suffix('%')->live(debounce: 500)
-                    ->visible(fn (Get $get) => $get('ctc_mode') === 'percent')->required(fn (Get $get) => $get('ctc_mode') === 'percent')
-                    ->helperText(fn (Get $get) => $current === null ? null : 'A percentage of the '.$word($get).' in force on the effective date; the salary in force and the new one are shown below.'),
+                    ->visible(fn (Get $get) => $get('ctc_mode') === 'percent')->required(fn (Get $get) => $get('ctc_mode') === 'percent'),
                 TextInput::make('ctc_annual')->label('Annual CTC')->numeric()->minValue(1)->maxValue(999999999999)->live(debounce: 600)
                     ->visible(fn (Get $get) => $get('ctc_mode') === 'amount' && $basis($get) === 'ctc')
-                    ->helperText('A structure built from component amounts works its CTC out from them instead.')
+                    ->helperText('Worked out for structures built from component amounts.')
                     ->default($current?->ctcAnnual),
                 TextInput::make('target_monthly')->label(fn (Get $get) => 'New '.$word($get).($basis($get) === 'net' ? '' : ' (a month)'))->numeric()->minValue(1)->maxValue(99999999999)->live(debounce: 600)
                     ->visible(fn (Get $get) => $get('ctc_mode') === 'amount' && $basis($get) !== 'ctc')
-                    ->required(fn (Get $get) => $get('ctc_mode') === 'amount' && $basis($get) !== 'ctc')
-                    ->helperText('The CTC (or the component amounts) that give this pay is worked out from the structure\'s formulas.'),
+                    ->required(fn (Get $get) => $get('ctc_mode') === 'amount' && $basis($get) !== 'ctc'),
                 Select::make('currency')->options(array_combine($currencies, $currencies) ?: [])->required(fn (Get $get) => $get('ctc_mode') === 'amount')
                     ->visible(fn (Get $get) => $get('ctc_mode') === 'amount')->default($current?->currency ?? $base)->live(),
                 View::make('filament.compensation.salary-change-impact')->columnSpanFull()
                     ->visible(fn (Get $get) => filled($get('ctc_mode')))
                     ->viewData(fn (Get $get) => self::impact($record, self::formState($get), $purpose)),
-                TextInput::make('variable_target_annual')->label('Variable pay target (a year)')->numeric()->minValue(0)->default($current?->variableTargetAnnual)
-                    ->helperText('Paid through variable pay plans; empty for none.'),
+                TextInput::make('variable_target_annual')->label('Variable pay target (a year)')->numeric()->minValue(0)->default($current?->variableTargetAnnual),
             ]),
-            Section::make('Fixed amounts and inputs')->description('For components calculated as "fixed" or "input", e.g. CONV = 1600. Prefilled from the salary in force.')
+            Section::make('Fixed amounts and inputs')
                 ->collapsible()->collapsed()->schema([
                     KeyValue::make('component_values')->hiddenLabel()->keyLabel('Component code')->valueLabel('Amount (a month)')
                         ->default($current?->componentValues ?? []),
@@ -185,7 +182,7 @@ final class SalaryChangeWizard
             Textarea::make('reason')->label('Reason (shown with the change)')->required()->maxLength(2000),
             Textarea::make('internal_notes')->label('Internal notes (never shown to the employee)')->maxLength(2000),
             Toggle::make('submit')->label('Submit for review now')->default(true)
-                ->helperText('Off: saved as a draft you submit later. Either way a reviewer, an approver and an executor (other people) decide it.'),
+                ->helperText('Other people review, approve and execute it.'),
         ];
     }
 
@@ -212,7 +209,7 @@ final class SalaryChangeWizard
     {
         $user = auth()->user();
         if (! $user->can('viewSensitive', $record)) {
-            return [Text::make(('Statutory details need '.PermissionName::phrase('employee.sensitive.view').'. Payroll applies what Employee 360 holds (PF, ESI, PT, LWF and the tax regime); ask HR to check them before the salary takes effect.'))];
+            return [Text::make(('Statutory details need '.PermissionName::phrase('employee.sensitive.view').'.'))];
         }
         $detail = $record->statutoryDetail()->first();
         $html = '<dl class="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2" data-statutory-summary>'
@@ -244,12 +241,12 @@ final class SalaryChangeWizard
                     ->helperText(self::esiHelp($esi)),
                 Toggle::make('pt_applicable')->label('PT applicable')->default($detail?->pt_applicable ?? true)
                     ->visible(fn (Get $get) => $levies->pt($get('pt_state_code')) !== false),
-                Text::make(fn (Get $get) => new HtmlString('<span class="text-sm"><strong>Professional tax: not applicable.</strong> '.e($stateName($get)).' has no professional tax on salaries.</span>'))
+                Text::make(fn (Get $get) => new HtmlString('<span class="text-sm">'.e($stateName($get)).' has no professional tax on salaries.</span>'))
                     ->visible(fn (Get $get) => $levies->pt($get('pt_state_code')) === false),
                 Toggle::make('lwf_applicable')->label('LWF applicable')->default($detail?->lwf_applicable ?? true)
-                    ->helperText('Switch off for supervisory or managerial staff the state\'s labour welfare fund Act leaves out.')
+                    ->helperText('Off for supervisors and managers the state Act leaves out.')
                     ->visible(fn (Get $get) => $levies->lwf($get('pt_state_code')) !== false),
-                Text::make(fn (Get $get) => new HtmlString('<span class="text-sm"><strong>Labour welfare fund: not applicable.</strong> '.e($stateName($get)).' has no labour welfare fund contribution.</span>'))
+                Text::make(fn (Get $get) => new HtmlString('<span class="text-sm">'.e($stateName($get)).' has no labour welfare fund contribution.</span>'))
                     ->visible(fn (Get $get) => $levies->lwf($get('pt_state_code')) === false),
                 Select::make('tax_regime')->label('Tax regime')->options(['old' => 'Old regime', 'new' => 'New regime'])->default($detail?->tax_regime),
                 Textarea::make('statutory_reason')->label('Reason for change')->required(fn (Get $get) => (bool) $get('change_statutory'))->maxLength(1000)->columnSpanFull(),
@@ -288,13 +285,13 @@ final class SalaryChangeWizard
     {
         $money = fn (?float $v) => SalaryFormat::money($v, 'INR');
         if ($esi === null || $esi['ceiling'] === null) {
-            return 'Checked against the salary when it is proposed: ESI covers wages (basic, DA and retaining allowance, plus allowances above half of pay) up to the ESI ceiling a month.';
+            return 'Checked against the ESI ceiling when proposed.';
         }
         $wages = $esi['code'] ? 'wages under the Labour Codes' : 'ESI wages';
 
         return $esi['eligible']
-            ? 'The salary in force gives '.$wages.' of '.$money($esi['wages']).' a month, within the '.$money($esi['ceiling']).' ESI ceiling. The proposed salary is checked again.'
-            : 'Cannot be switched on: the salary in force gives '.$wages.' of '.$money($esi['wages']).' a month, above the '.$money($esi['ceiling']).' ESI ceiling (basic, DA and retaining allowance, plus allowances above half of pay).';
+            ? 'The salary in force gives '.$wages.' of '.$money($esi['wages']).' a month, within the '.$money($esi['ceiling']).' ESI ceiling.'
+            : 'Cannot be switched on: the salary in force gives '.$wages.' of '.$money($esi['wages']).' a month, above the '.$money($esi['ceiling']).' ESI ceiling.';
     }
 
     /** What the chosen state levies, and when the establishment's state overrides it. */
@@ -311,10 +308,10 @@ final class SalaryChangeWizard
                 $pt && $lwf => $name.' levies professional tax and has a labour welfare fund.',
                 (bool) $pt => $name.' levies professional tax; it has no labour welfare fund.',
                 (bool) $lwf => $name.' has a labour welfare fund; it levies no professional tax.',
-                default => $name.' has neither professional tax nor a labour welfare fund: both are not applicable.',
+                default => $name.' has neither professional tax nor a labour welfare fund.',
             };
         } else {
-            $out[] = 'Choose the state the employee works in: professional tax and LWF are worked out only once it is known.';
+            $out[] = 'Professional tax and LWF need the work state.';
         }
         if ($context !== null && $context->ptStateSource === 'establishment' && $context->establishmentSource === 'assignment' && filled($context->ptState)) {
             $out[] = 'While the employee is assigned to '.($context->establishment?->name ?? 'an establishment').', payroll uses its state ('.($levies->name($context->ptState) ?? $context->ptState).').';
@@ -544,11 +541,7 @@ final class SalaryChangeWizard
             'hasBefore' => $before !== null, 'hasAfter' => $after !== null, 'complete' => (bool) ($preview['compare']['complete'] ?? true),
             'failure' => $preview['failure'] ?? null, 'solved' => $preview['solved'] ?? null, 'arrears' => $preview['arrears'] ?? null,
             'effective' => filled($state['effective_from'] ?? null) ? Carbon::parse($state['effective_from'])->format('j M Y') : null,
-            'hint' => match (true) {
-                $given => null,
-                $mode === 'percent' => 'Type the hike % to see the new salary beside the one in force.',
-                default => 'Enter the new '.$word.' to see the salary it gives.',
-            },
+            'hint' => '',
         ];
     }
 
@@ -638,7 +631,7 @@ final class SalaryChangeWizard
 
         $outcome->data('review', 'ok')->status('clear', 'Ready to propose')
             ->headline($change.' for '.$employee->auditLabel().' from '.$from.': annual CTC '.$ctc.'.',
-                $purpose === 'correct' ? 'It replaces the salary in force from its own date once approved and executed.' : null)
+                $purpose === 'correct' ? 'Replaces the salary in force from its own date.' : null)
             ->fact('Change', $change)
             ->fact('Effective from', $from);
         if ($current !== null && $current->structureId !== (int) $proposal['salary_structure_id']) {
@@ -660,15 +653,14 @@ final class SalaryChangeWizard
         if (($arrears = self::arrears($employee, $proposal, null)) !== null) {
             $outcome->fact('Arrears', $arrears['enabled']
                 ? 'Paid in '.$arrears['payout'].' payroll for '.($arrears['count'] === 1 ? $arrears['first'] : $arrears['first'].' to '.$arrears['last'])
-                : 'Not paid: payroll is finalised through '.$arrears['through_label'].' and arrears of back-dated changes are switched off, so execution will refuse this date',
-                $arrears['enabled'] ? 'Each closed month is worked out again on the new salary when the change takes effect; the difference of each pay item is paid (or recovered).' : null);
+                : 'Not paid: payroll is finalised through '.$arrears['through_label'].' and back-dated arrears are off, so this date is refused',
+                $arrears['enabled'] ? 'The difference for each closed month is paid or recovered.' : null);
         }
 
         return $outcome
             ->fact('Statutory details', ($state['change_statutory'] ?? false) ? 'Changed with this proposal' : 'Unchanged',
-                ($state['change_statutory'] ?? false) ? 'Audited, through the Employee 360 action.' : null)
-            ->note($submit ? 'Submitted for review; then approval and execution by other people.' : 'Saved as a draft for you to submit.', 'next', 'Next:')
-            ->note('The proposal joins the salary structure requests, and payroll uses it only once it is executed and in force.', 'money', 'Nothing is approved or paid here:');
+                ($state['change_statutory'] ?? false) ? 'Audited' : null)
+            ->note($submit ? 'Other people review, approve and execute it.' : 'Saved as a draft for you to submit.', 'next', 'Next:');
     }
 
     /**
@@ -699,7 +691,7 @@ final class SalaryChangeWizard
             });
             Notification::make()->success()
                 ->title($change->status === 'submitted' ? 'Salary proposed and submitted for review' : 'Salary proposal saved as a draft')
-                ->body('Reference '.$change->reference.'. A reviewer, an approver and an executor still decide it.')
+                ->body('Reference '.$change->reference.'. Other people still decide it.')
                 ->actions(CompensationChangeResource::canAccess() ? [Action::make('requests')->label('Salary structure requests')->url(CompensationChangeResource::getUrl('index'))] : [])
                 ->send();
 

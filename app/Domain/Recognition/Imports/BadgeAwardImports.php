@@ -112,10 +112,8 @@ final class BadgeAwardImports extends RowImports
                 ['Reason', 'No', 'Why the employee receives the badge (needed when the badge asks for a reason); shown to the receiver and on the wall for public badges.', 'Closed the year-end audit early'],
             ],
             'notes' => [
-                'Badges are allocated by HR on behalf of the organisation: they do not use your own monthly badge quota, and the badges\' giver rules do not apply.',
-                'Each badge\'s receiving limit (e.g. once a month) still applies, counting the rows above in the same file.',
-                'The receiver is notified and gets the badge\'s certificate and reward points, as with a badge given on the Recognition page. Badges that need an attachment are given there.',
-                'A badge is never changed by an upload; HR can withdraw one on the Recognition page.',
+                'The receiver is told and gets the certificate and points.',
+                'A badge is never changed by an upload.',
                 ReferenceGuide::NOTE,
             ],
             'codes' => $codes->mapWithKeys(fn (Badge $b) => [$b->code => $b->name])->all(),

@@ -39,11 +39,6 @@ class DataExportPage extends Page
 
     public ?string $revealed = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'A complete export of your organisation\'s data, prepared in the background and downloaded securely.';
-    }
-
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -66,7 +61,7 @@ class DataExportPage extends Page
     {
         return [
             Action::make('requestExport')->label('Request a full export')->icon(Heroicon::OutlinedArchiveBoxArrowDown)
-                ->modalDescription('HumIQ prepares an encrypted package of your organisation\'s data in the background (it can take a while for large organisations). You download it here and open it with the passphrase shown to you. Credentials and secrets are never included.')
+                ->modalDescription('Encrypted, and never includes credentials or secrets.')
                 ->schema([Textarea::make('reason')->label('Why do you need it?')->required()->minLength(5)->maxLength(1000)])
                 ->action(fn (array $data) => $this->attempt(fn () => app(TenantExports::class)->request(app(TenantContext::class)->current(), auth()->user(), $data['reason']), 'Export requested: it appears below when ready')),
         ];
@@ -86,7 +81,7 @@ class DataExportPage extends Page
     public function passphraseAction(): Action
     {
         return Action::make('passphrase')->label('Show passphrase')->requiresConfirmation()
-            ->modalDescription('The passphrase opens the encrypted package. Showing it is recorded.')
+            ->modalDescription('Showing it is recorded.')
             ->action(fn (array $arguments) => $this->attempt(function () use ($arguments) {
                 $this->revealed = app(TenantExports::class)->revealPassphrase($this->own((int) ($arguments['export'] ?? 0)), auth()->user());
             }, 'Passphrase shown below'));

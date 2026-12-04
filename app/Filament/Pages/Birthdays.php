@@ -5,7 +5,6 @@ namespace App\Filament\Pages;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Experience\Services\PeopleVisibility;
 use App\Domain\Experience\Services\RoleLens;
-use App\Domain\Identity\Support\PermissionName;
 use App\Domain\People\Actions\UpdatePersonAction;
 use App\Domain\People\Models\Person;
 use App\Domain\People\Services\Anniversaries;
@@ -109,19 +108,6 @@ class Birthdays extends Page
         $today = $this->birthdays()->today();
         $this->year = $today->year;
         $this->month = $today->month;
-    }
-
-    public function getSubheading(): ?string
-    {
-        if ($this->kind !== 'birthday') {
-            return $this->manages()
-                ? 'Everyone’s '.strtolower(Anniversaries::PLURAL[$this->kind]).' in your scope'.($this->kind === 'wedding_anniversary' ? ', including people who keep theirs private.' : '.')
-                : 'Wish a colleague on their day.';
-        }
-
-        return $this->manages()
-            ? 'Everyone’s birthday in your scope, including people who keep theirs private. Colleagues see the day and month only.'
-            : 'Wish a colleague on their day. Only the day and month are shown, never the year.';
     }
 
     public function manages(): bool
@@ -289,7 +275,7 @@ class Birthdays extends Page
             ->visible(fn () => $this->me !== null && $this->kind === 'wedding_anniversary')
             ->modalHeading('My wedding anniversary')
             ->modalSubmitActionLabel('Save')
-            ->modalDescription('Day and month only. Colleagues see it only when you choose to show it; HR always does.')
+            ->modalDescription('HR always sees it, colleagues only if you share it.')
             ->fillForm(fn () => $this->me->person->only(['wedding_anniversary_month', 'wedding_anniversary_day', 'wedding_anniversary_shared']))
             ->schema(EmployeeForm::weddingAnniversaryFields())
             ->action(function (array $data) {
@@ -330,7 +316,6 @@ class Birthdays extends Page
         return Action::make('preview')->label('Preview messages')->icon(Heroicon::OutlinedEye)->color('gray')
             ->visible(fn () => $this->manages())
             ->modalHeading('Messages employees receive')
-            ->modalDescription('Filled in with your name; work anniversaries are shown for 3 years. Change the wording in Set up or Setup → Engage.')
             ->modalSubmitAction(false)->modalCancelActionLabel('Close')
             ->modalContent(fn () => view('filament.pages.birthdays.preview', ['messages' => $this->previewMessages()]));
     }
@@ -343,8 +328,8 @@ class Birthdays extends Page
             ->modalHeading('My birthday')
             ->modalSubmitActionLabel('Save')
             ->modalDescription(fn () => $this->me?->person?->date_of_birth
-                ? 'Your date of birth on record is '.$this->me->person->date_of_birth->format('j F').'. If you celebrate on another day, choose it here.'
-                : 'Choose the day you celebrate. HR keeps your date of birth separately.')
+                ? 'Date of birth on record: '.$this->me->person->date_of_birth->format('j F').'.'
+                : null)
             ->fillForm(fn () => $this->me->person->only(['birthday_month', 'birthday_day', 'birthday_shared']))
             ->schema(EmployeeForm::birthdayFields())
             ->action(function (array $data) {
@@ -403,23 +388,22 @@ class Birthdays extends Page
         return Action::make('settings')->label('Set up')->icon(Heroicon::OutlinedCog6Tooth)->color('gray')
             ->visible(fn () => $this->manages())
             ->modalHeading('Birthday set-up')
-            ->modalDescription(('Applies to the whole organisation. Lists and day notices go to everyone who manages birthdays (permission: '.PermissionName::of('celebration.manage').').'))
+            ->modalDescription(('Lists and notices go to everyone who manages birthdays.'))
             ->fillForm(fn () => collect($keys)->mapWithKeys(fn (string $k) => [$k => $this->birthdays()->setting($k)])->all())
             ->schema([
                 Section::make('Colleagues')->columns(2)->schema([
                     Select::make('visible_to')->label('Colleagues see birthdays of')->options(BirthdayService::VISIBLE_TO)->required(),
                     Select::make('announce_to')->label('On the day, remind')->options(BirthdayService::ANNOUNCE_TO)->required()
-                        ->helperText('An in-app note so they can send wishes. Never for people who keep their birthday private.'),
+                        ->helperText('Never for people who keep their birthday private.'),
                 ]),
                 Section::make('Greeting to the employee')->schema([
                     Toggle::make('greeting_enabled')->label('Send our greeting on the morning of the birthday'),
                     Textarea::make('greeting_message')->label('Greeting')->rows(2)->maxLength(500)->required()
-                        ->helperText('{name} is the first name, {organisation} your organisation’s name.'),
+                        ->helperText('Use {name} and {organisation}'),
                 ]),
                 Section::make('Lists for HR')->columns(2)->schema([
                     Toggle::make('digest_enabled')->label('Send the month’s birthday list'),
-                    TextInput::make('digest_lead_days')->label('Days before the month starts')->numeric()->integer()->minValue(0)->maxValue(25)->required()
-                        ->helperText('0 = on the 1st of the month. 5 = on the 26th or 27th of the month before.'),
+                    TextInput::make('digest_lead_days')->label('Days before the month starts')->numeric()->integer()->minValue(0)->maxValue(25)->required(),
                     Toggle::make('notify_admins_on_day')->label('Also send the day’s list each morning'),
                     Toggle::make('email')->label('Email the lists and the greeting too (in-app always)'),
                 ]),

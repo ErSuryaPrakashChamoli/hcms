@@ -46,11 +46,6 @@ class PlatformApprovalsPage extends Page
     #[Url]
     public ?string $status = 'pending';
 
-    public function getSubheading(): ?string
-    {
-        return 'Platform requests waiting for a second operator: what each one does, before and after, and who asked.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -110,7 +105,7 @@ class PlatformApprovalsPage extends Page
         return [
             Action::make('approve')->label('Approve and carry out')->icon(Heroicon::OutlinedHandThumbUp)->color('success')
                 ->visible(fn () => $pending() && ! $this->isMine($this->selected()))
-                ->modalDescription('You are the second operator. The operation runs now, in the same transaction; if it can no longer be done, nothing changes and the request stays pending.')
+                ->modalDescription('The operation runs now.')
                 ->schema([$reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(ApprovalDesk::class)->approve($this->selected(), $data['reason'], auth()->user()), 'Approved and carried out')),
             Action::make('reject')->label('Reject')->icon(Heroicon::OutlinedXCircle)->color('danger')

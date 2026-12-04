@@ -109,7 +109,6 @@ final class ApplicabilityUi
         }
 
         return Section::make('Applies to')
-            ->description('Which companies use this '.strtolower($type->label).'. One record can serve several companies; each company can still change some values for itself later.')
             // Its own state, never part of the record's attributes: saved through the applicability service after create.
             ->statePath('entity_applicability')
             ->dehydrated(false)
@@ -135,7 +134,6 @@ final class ApplicabilityUi
         }
 
         return Section::make('Applies to')
-            ->description('Which companies use this record. Change it here; each change is reviewed first and recorded in the audit trail.')
             ->schema([
                 Text::make(fn (?Model $record) => $record?->exists ? app(EntityApplicability::class)->summary($record) : '—'),
             ])
@@ -186,7 +184,6 @@ final class ApplicabilityUi
                 ->visible(fn (Get $get) => $get('mode') === ApplicabilityMode::Single->value)
                 ->required(fn (Get $get) => $get('mode') === ApplicabilityMode::Single->value),
             Toggle::make('include_future')->label('Include companies created later automatically')
-                ->helperText('New companies start using this record from the day they are created. Leave off to add them yourself.')
                 ->default($limited === null)->live()
                 ->visible(fn (Get $get) => $get('mode') === ApplicabilityMode::All->value),
         ];

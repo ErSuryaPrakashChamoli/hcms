@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <x-filament::section heading="Team learning status" description="Employees you manage through configured relationship types.">
+    <x-filament::section heading="Team learning status">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-gray-500"><th class="py-1">Employee</th><th>Open</th><th>Overdue</th><th>Mandatory overdue</th><th>Completed</th><th>Certificates expiring (60 d)</th></tr></thead>
             <tbody>

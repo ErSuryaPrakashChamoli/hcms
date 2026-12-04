@@ -53,7 +53,7 @@
 @endphp
 <div class="pos-sal" data-current-salary data-salary-level="{{ $s['level'] }}">
     @if ($s['level'] === 'self')
-        <x-pos.state variant="empty" size="inline" title="Your salary and its breakup are on My compensation." why="What you see there is set by your organisation."
+        <x-pos.state variant="empty" size="inline" title="Your salary and its breakup are on My compensation."
             :action="$s['myUrl'] ? 'Open My compensation' : null" :action-url="$s['myUrl']" />
     @else
         {{-- The pay card: assigned or not, said once, with the year, the month and what to do --}}
@@ -97,7 +97,7 @@
                         <p class="pos-paycard-sub"><span>{{ $next['structure'] }}</span><span>Nothing is in force today</span></p>
                     @else
                         <p class="pos-paycard-amount is-text">No salary yet</p>
-                        <p class="pos-paycard-sub"><span>Payroll pays nothing without one. Give the structure and the CTC — or the gross or net pay — and a reviewer, an approver and an executor decide it.</span></p>
+                        <p class="pos-paycard-sub"><span>Payroll pays nothing without one.</span></p>
                     @endif
                 </div>
                 @if ($actions->isNotEmpty())
@@ -154,7 +154,7 @@
             <div class="pos-paysection">
                 <div class="pos-paysection-head">
                     <h3 class="pos-paysection-title">Breakup a month</h3>
-                    <p class="pos-caption">A full month as of {{ today()->format('j M Y') }}. Payroll prorates for days paid and works out income tax (TDS).</p>
+                    <p class="pos-caption">A full month as of {{ today()->format('j M Y') }}, before income tax (TDS).</p>
                 </div>
                 <div class="pos-paygrid">
                     <section class="pos-paybox" data-kind="earnings" aria-labelledby="pb-earnings">
@@ -187,7 +187,7 @@
                         @if ($pay['deductions'] === [])
                             <div class="pos-paybox-empty">
                                 <p class="pos-paybox-empty-title">Nothing deducted yet</p>
-                                <p class="pos-caption">{{ $pay['complete'] ? 'No deduction applies to this salary.' : 'Some statutory deductions could not be worked out yet: see Statutory below.' }}</p>
+                                <p class="pos-caption">{{ $pay['complete'] ? 'No deduction applies to this salary.' : 'Some could not be worked out yet: see Statutory below.' }}</p>
                             </div>
                         @else
                             <ul class="pos-paybox-list">
@@ -206,7 +206,7 @@
                             <span class="pos-paybox-count">{{ count($pay['employer']) }}</span>
                         </header>
                         @if ($pay['employer'] === [])
-                            <div class="pos-paybox-empty"><p class="pos-paybox-empty-title">None</p><p class="pos-caption">Nothing is paid by the employer on top of gross pay.</p></div>
+                            <div class="pos-paybox-empty"><p class="pos-paybox-empty-title">None</p></div>
                         @else
                             <ul class="pos-paybox-list">
                                 @foreach ($pay['employer'] as $code => $line)
@@ -248,18 +248,18 @@
                         <p class="pos-caption pos-payequation-note" data-some-months>{{ \App\Domain\Payroll\Support\RegularTakeHome::SOME_MONTHS }}: {{ collect($pay['some_months'])->map(fn ($row) => \App\Domain\Payroll\Support\RegularTakeHome::sentence($row))->implode('; ') }}.</p>
                     @endif
                     @unless ($pay['complete'])
-                        <p class="pos-caption pos-payequation-note">Take-home is before the statutory deductions that could not be worked out yet (see Statutory).</p>
+                        <p class="pos-caption pos-payequation-note">Take-home leaves out deductions not worked out yet.</p>
                     @endunless
                     @if ($pay['provisional'] ?? false)
-                        <p class="pos-caption pos-payequation-note">PF, ESI, PT and LWF are estimated from statutory rule versions still waiting for verification; payroll checks them again before a month is finalised.</p>
+                        <p class="pos-caption pos-payequation-note">PF, ESI, PT and LWF are estimated from rules not yet verified.</p>
                     @endif
                     @if ($gratuity)
-                        <p class="pos-caption pos-payequation-note" data-gratuity-note>Gratuity provision {{ $money($gratuity['amount']) }} a month — 15/26 of a month's wages under the Labour Codes ({{ $money($gratuity['wages']) }}) for each year of service — {{ $gratuity['in_ctc'] ? 'part of the CTC' : 'over and above the CTC' }} (the company's choice). Payable after five years' service (one year on a fixed-term contract), up to ₹20 lakh.</p>
+                        <p class="pos-caption pos-payequation-note" data-gratuity-note>Gratuity provision {{ $money($gratuity['amount']) }} a month on wages of {{ $money($gratuity['wages']) }}, {{ $gratuity['in_ctc'] ? 'part of the CTC' : 'over and above the CTC' }}, payable up to ₹20 lakh after 5 years' service, or 1 on a fixed term.</p>
                     @endif
                 </div>
 
                 <details class="pos-sal-details">
-                    <summary>How each component is worked out (the structure's formulas)</summary>
+                    <summary>How each component is worked out</summary>
                     @include('filament.payroll.structure-preview', ['result' => $s['figures']['preview'], 'failure' => null])
                 </details>
             </div>
@@ -358,7 +358,7 @@
                 @if ($a['revisions'] === 0)
                     <div class="pos-paybox-empty" data-analysis="none">
                         <p class="pos-paybox-empty-title">Not revised yet</p>
-                        <p class="pos-caption">The salary has been {{ $F::money((float) $a['current']['ctc'], $a['current']['currency']) }} a year since {{ $a['first']['from']->format('j M Y') }}. Each revision will show here with its change.</p>
+                        <p class="pos-caption">The salary has been {{ $F::money((float) $a['current']['ctc'], $a['current']['currency']) }} a year since {{ $a['first']['from']->format('j M Y') }}.</p>
                     </div>
                 @else
                     <dl class="pos-payhistory-stats">
@@ -376,7 +376,6 @@
                         <x-pos.sparkline class="pos-sal-spark" :values="array_column($a['series'], 'ctc')" :labels="array_column($a['series'], 'label')" label="Annual CTC" :height="64" />
                     @endif
                 @endif
-                <p class="pos-caption">Each revision — when, from what to what, by how much, and who proposed and approved it — is in the Salary history below, with a line-by-line Compare.</p>
             </section>
         @endif
     @endif

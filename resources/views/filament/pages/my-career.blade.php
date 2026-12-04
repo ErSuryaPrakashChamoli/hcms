@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     @php($profile = $this->profile())
     <div class="grid gap-4 md:grid-cols-2">
-        <x-filament::section heading="My career profile" description="You decide what your manager sees. HR career administrators see your profile within their scope.">
+        <x-filament::section heading="My career profile" description="HR career administrators in scope also see this.">
             <dl class="grid grid-cols-2 gap-2 text-sm">
                 <dt class="text-gray-500">Career track</dt><dd>{{ $profile?->track?->name ?? '—' }}</dd>
                 <dt class="text-gray-500">Mobility</dt><dd>{{ collect($profile?->mobility ?? [])->filter()->keys()->map(fn ($k) => config('humiq.career.mobility_options.'.$k, $k))->implode(', ') ?: '—' }}</dd>
@@ -10,7 +10,7 @@
                 <dd>{{ collect(['aspirations' => $profile?->share_aspirations_with_manager, 'goals' => $profile === null || $profile->share_goals_with_manager, 'mobility' => $profile?->share_mobility_with_manager])->filter()->keys()->implode(', ') ?: 'nothing' }}</dd>
             </dl>
         </x-filament::section>
-        <x-filament::section heading="My aspirations" description="Each new aspiration is kept; earlier ones remain as history.">
+        <x-filament::section heading="My aspirations">
             <ul class="text-sm">
                 @forelse ($this->aspirations() as $a)
                     <li class="py-1 {{ $a->status === 'superseded' ? 'text-gray-500' : '' }}">{{ config('humiq.career.aspiration_terms.'.$a->term) }} — {{ $a->targetDesignation?->name ? $a->targetDesignation->name.': ' : '' }}{{ $a->aspiration }} <span class="text-gray-500">({{ $a->effective_from?->toDateString() }}{{ $a->status === 'superseded' ? ' – '.$a->effective_to?->toDateString() : '' }})</span></li>
@@ -19,7 +19,7 @@
                 @endforelse
             </ul>
         </x-filament::section>
-        <x-filament::section heading="My career goals" description="Separate from performance goals. Achieving a career goal never changes your job, pay or position by itself.">
+        <x-filament::section heading="My career goals">
             <ul class="text-sm">
                 @forelse ($this->goals() as $g)
                     <li class="py-1">{{ $g->title }} <x-filament::badge size="sm" color="gray">{{ config('humiq.career.goal_statuses.'.$g->status) }}</x-filament::badge>
@@ -40,7 +40,7 @@
         </x-filament::section>
     </div>
 
-    <x-filament::section heading="What the roles I target require" description="Facts from the role requirements and your verified records — not a score or a recommendation. Self-declared levels are shown separately.">
+    <x-filament::section heading="What the roles I target require">
         @forelse ($this->gaps() as $gap)
             <h4 class="mt-2 font-medium">{{ $gap['designation'] }} <span class="text-xs text-gray-500">requirements v{{ $gap['requirements']['version'] }}</span></h4>
             <ul class="text-sm">
@@ -55,12 +55,12 @@
                 @endforeach
             </ul>
         @empty
-            <p class="text-sm text-gray-500">Add target roles to your profile or a career goal; gaps appear when the role has published requirements.</p>
+            <p class="text-sm text-gray-500">Add target roles to your profile or a career goal.</p>
         @endforelse
     </x-filament::section>
 
     <div class="grid gap-4 md:grid-cols-2">
-        <x-filament::section heading="My movement history" description="From your employment record.">
+        <x-filament::section heading="My movement history">
             <ul class="text-sm">
                 @forelse ($this->movements() as $m)
                     <li>{{ $m['effective_from'] }} — {{ $m['change_type'] }}: {{ $m['designation'] ?? '—' }}{{ $m['department'] ? ', '.$m['department'] : '' }}</li>

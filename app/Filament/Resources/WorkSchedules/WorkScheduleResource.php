@@ -48,11 +48,10 @@ class WorkScheduleResource extends Resource
                 TextInput::make('name')->required()->maxLength(255),
                 TextInput::make('code')->required()->maxLength(32)->alphaDash(),
                 Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
-                DatePicker::make('effective_from')->native(false)->helperText('Rotation anchor when no individual assignment exists.'),
+                DatePicker::make('effective_from')->native(false),
                 DatePicker::make('effective_to')->native(false)->afterOrEqual('effective_from'),
             ]),
             Section::make('Weekly pattern')
-                ->description('One week is a plain schedule; add more weeks to rotate. Leave a day empty for a weekly off.')
                 ->schema([
                     Repeater::make('pattern')
                         ->label('Weeks')
@@ -65,7 +64,7 @@ class WorkScheduleResource extends Resource
                 ]),
             // HROne setup parity (TO-5): automatic shift correction.
             Section::make('Automatic shift correction')->columns(2)
-                ->description('Each day takes the listed shift whose start is nearest the first punch, instead of the scheduled one.')
+                ->description('The listed shift nearest the first punch is used instead.')
                 ->schema([
                     Select::make('auto_shift_ids')->label('Shifts to choose from')->multiple()->options($shiftOptions),
                     Toggle::make('auto_shift_on_off_days')->label('Also on weekly offs and holidays'),

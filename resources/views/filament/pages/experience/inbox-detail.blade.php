@@ -59,7 +59,7 @@
     @elseif ($entry->source === 'archived')
         <article class="pos-card" data-inbox-archived>
             <h3 class="pos-section-title">{{ $entry->title }}</h3>
-            <p class="pos-meta mt-2">{{ $entry->subject ? $entry->subject.' · ' : '' }}Archived: it stays pending, and its reminders still run.</p>
+            <p class="pos-meta mt-2">{{ $entry->subject ? $entry->subject.' · ' : '' }}Archived, still pending with reminders.</p>
             <div class="mt-4 flex items-center gap-2">
                 <button type="button" class="pos-btn pos-btn-secondary pos-btn-sm" x-on:click="$wire.restoreArchived(@js($entry->item->id), @js($entry->item->type))" data-restore-archived>Restore</button>
                 @if ($entry->url)<a href="{{ $entry->url }}" wire:navigate class="pos-link ms-auto">View details</a>@endif
@@ -82,7 +82,7 @@
             <h3 class="pos-section-title">{{ $entry->title }}</h3>
             @if ($entry->subject)<p class="pos-meta mt-2">{{ $entry->subject }}</p>@endif
             @if ($entry->source === 'missed')
-                <p class="pos-body-sm mt-3">You can no longer respond: the other approvers of this step decided it.</p>
+                <p class="pos-body-sm mt-3">Already decided by the other approvers of this step.</p>
             @endif
             @if ($entry->url)
                 <div class="mt-4"><a href="{{ $entry->url }}" class="pos-btn pos-btn-secondary pos-btn-sm">{{ $entry->source === 'missed' ? 'Open run' : 'Open' }}</a></div>

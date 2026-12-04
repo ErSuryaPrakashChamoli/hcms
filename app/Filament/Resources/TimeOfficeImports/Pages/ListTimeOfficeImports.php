@@ -42,7 +42,6 @@ class ListTimeOfficeImports extends PeopleListRecords
                     }
                 })
                 ->modalHeading($resource::uploadHeading())
-                ->modalDescription('Choose what the file holds, then drop the file in. Start from Download sample file. Nothing changes until the file is mapped, validated, approved and run.')
                 ->schema([
                     Select::make('type')->label('Upload')->options($types)->required()->live()->native(false),
                     ImportActions::fileField(),

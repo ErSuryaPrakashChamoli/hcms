@@ -235,15 +235,9 @@ final class AttendanceSheetImports
             'codes' => collect(self::CODES)->map(fn (array $code) => $code[1])->all() + ['AB' => 'Absent (the same as A)',
                 'P|P' => 'Each half on its own, first half first: P|A is present in the morning and absent in the afternoon. A half takes any code but HD.'],
             'notes' => [
-                'One file is one month, which you choose when you upload. Download template gives the month\'s sheet with everyone employed in it.',
-                $calendar ? 'Months follow the pay cycle (Payroll → Pay cycle), now the calendar month.'
-                    : 'Months follow the pay cycle (Payroll → Pay cycle): '.self::monthName($month, $start, $end).', so the sheet\'s day columns run '.$start->day.', '.$start->copy()->addDay()->day.' … '.$end->day.'.',
-                'A changeover month longer than a calendar month repeats day numbers: the template heads the first of each pair with its date (such as 2026-10-25), and the number alone means the later one.',
-                'In payroll, a day with both halves absent (A or A|A) is a day of loss of pay; a day with one absent half (HD, P|A, A|WFH, …) is half a day.',
-                'Blank cells follow your choice at upload: calculated as usual (a working day without punches is absent) or present on working days.',
-                'Leave cannot be marked in the sheet: employees apply for leave on the portal. Days of approved full-day leave are left as leave, whatever the sheet says; on a half-day leave, the code is for the other half.',
-                'Leave days before joining, after the exit date and after today blank. Days locked by a finalised payroll run cannot be changed.',
-                'To correct a month, upload the corrected rows again with Correct days already uploaded.',
+                ...($calendar ? [] : [self::monthName($month, $start, $end).' runs from day '.$start->day.' to day '.$end->day.'.']),
+                'A day absent in both halves is loss of pay, one half is half a day.',
+                'Approved full-day leave stays, whatever the sheet says.',
             ],
             'sample' => $this->sample($start, $end),
         ];

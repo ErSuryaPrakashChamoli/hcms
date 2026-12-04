@@ -9,7 +9,7 @@
         ['Fixed amount', 'The same amount for everyone on the structure, every month. A yearly amount is paid in twelve parts.', 'Conveyance 1,600 a month. Medical 15,000 a year is 1,250 a month.', 'Conveyance is a fixed 1,600 a month'],
         ['Entered per employee', 'You type the amount on each employee’s salary (or in the salary upload).', 'Food coupons: 2,200 for some, 1,100 for others.', 'Food coupons is entered for each employee'],
         ['Whatever is left of the CTC', 'CTC less every other component and the employer PF, so the total always equals the CTC. Use it once, usually for Special allowance.', 'CTC 50,000 − Basic 25,000 − HRA 10,000 − employer PF (say 1,800) → Special allowance 13,200.', 'Special allowance is whatever is left of the CTC'],
-        ['Custom formula', 'For rules the other ways cannot say, e.g. an amount per grade or city. See section 6.', 'Grade G1 gets 1,500, everyone else 2,500.', 'Shift allowance = lookup(grade, "G1", 1500, 2500)'],
+        ['Custom formula', 'For other rules, such as an amount per grade or city. See section 6.', 'Grade G1 gets 1,500, everyone else 2,500.', 'Shift allowance = lookup(grade, "G1", 1500, 2500)'],
     ];
     $scenarios = [
         ['Simple CTC split (most companies)', "Basic is 50% of CTC\nHRA is 40% of Basic\nSpecial allowance is whatever is left of the CTC"],
@@ -26,11 +26,11 @@
         <ol class="list-decimal space-y-1.5 pl-5">
             <li><strong>Name and company.</strong> What it is called, which company it is for (or all), and the date it starts.</li>
             <li><strong>How pay is set.</strong> Either you give each employee a yearly <strong>CTC</strong> and the structure splits it (most companies), or you give an <strong>amount for each component</strong> and the CTC is added up.</li>
-            <li><strong>Components.</strong> Pick each one from a list and choose how it is worked out, or write them in plain English (section 3). You can add components that are not in your list yet.</li>
+            <li><strong>Components.</strong> Pick each one from a list and choose how it is worked out, or write them in plain English (section 3).</li>
             <li><strong>Check.</strong> Type a sample CTC and see the monthly and yearly breakup, and whether it adds up.</li>
             <li><strong>Save.</strong> Save a draft, or send it for approval. Someone with approval rights, other than you, approves it.</li>
         </ol>
-        <p>After approval: give the structure to employees on their salary (or by salary upload) and run payroll. To change a structure later, open it again in the builder; the change starts on the date you pick and earlier months are not touched.</p>
+        <p>After approval, give the structure to employees on their salary or by salary upload. A later change starts on the date you pick; earlier months are not touched.</p>
     </section>
 
     <section class="space-y-2">
@@ -56,7 +56,7 @@
             <li>Say <code class="{{ $code }}">variable</code> for variable pay, <code class="{{ $code }}">(deduction)</code> for something taken off pay, and <code class="{{ $code }}">(employer contribution)</code> for a cost the company pays on top, such as gratuity.</li>
             <li>The usual names are recognised: HRA or house rent, conveyance or transport, LTA or leave travel, and so on. A name that is not in your component list is added as a new component when you save.</li>
             <li>Lines about PF, ESI, professional tax, TDS or LWF are skipped: payroll works those out from the statutory rules.</li>
-            <li>Press <strong>Turn into components</strong>. Every line shows what it was read as, or what to change. Check the result, and fine-tune it under <em>Pick from a list</em> if you like.</li>
+            <li>Press <strong>Turn into components</strong>. Every line shows what it was read as, or what to change.</li>
         </ul>
     </section>
 
@@ -95,7 +95,7 @@
         @endphp
         <section class="space-y-3">
             <h3 class="text-base font-semibold text-gray-950 dark:text-white">5. Worked example: CTC {{ $money($example['ctc_annual']) }} a year</h3>
-            <p>How payroll works a salary out, line by line. This is the <strong>Standard structure</strong> every company starts with, for an annual CTC of {{ $money($example['ctc_annual']) }}, which is {{ $money($t['ctc_monthly']) }} a month. Fixed amounts on the employee’s compensation: {{ collect($example['values'])->map(fn ($value, $code) => $code.' = '.$money($value))->implode(', ') }}. A full {{ $example['days'] }}-day month, covered by PF on the wage ceiling, with the statutory rules in force on {{ $example['on']->format('j M Y') }}. <strong>Preview</strong> on the structure gives the same numbers.</p>
+            <p>This is the <strong>Standard structure</strong> every company starts with, for an annual CTC of {{ $money($example['ctc_annual']) }}, which is {{ $money($t['ctc_monthly']) }} a month. Fixed amounts on the employee’s compensation: {{ collect($example['values'])->map(fn ($value, $code) => $code.' = '.$money($value))->implode(', ') }}. A full {{ $example['days'] }}-day month, covered by PF on the wage ceiling, with the statutory rules in force on {{ $example['on']->format('j M Y') }}.</p>
 
             <h4 class="font-semibold text-gray-950 dark:text-white">1. The formulas, top to bottom</h4>
             <div class="overflow-x-auto rounded-lg ring-1 ring-gray-950/5 dark:ring-white/10">
@@ -169,7 +169,7 @@
     <section class="space-y-3">
         <h3 class="text-base font-semibold text-gray-950 dark:text-white">6. For advanced users: custom formulas</h3>
         <ul class="list-disc space-y-1.5 pl-5">
-            <li>A formula gives a <strong>monthly</strong> amount. It can use the components worked out before it by their code in small letters (<code class="{{ $code }}">basic</code>, <code class="{{ $code }}">hra</code>) and the values below. The builder puts components in the right order for you.</li>
+            <li>A formula gives a <strong>monthly</strong> amount. It can use the components worked out before it by their code in small letters (<code class="{{ $code }}">basic</code>, <code class="{{ $code }}">hra</code>) and the values below.</li>
             <li>Write 40% as <code class="{{ $code }}">* 40 / 100</code> or <code class="{{ $code }}">* 0.40</code>; <code class="{{ $code }}">%</code> on its own means remainder. Text goes in quotes and ignores case: <code class="{{ $code }}">grade == "M2"</code>.</li>
             <li>Do not multiply by <code class="{{ $code }}">paid_days</code> yourself for a component that is reduced for unpaid days; payroll already does it.</li>
         </ul>

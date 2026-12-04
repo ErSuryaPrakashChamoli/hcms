@@ -76,7 +76,7 @@ class ListLeaveBalances extends PeopleListRecords
             Action::make('accrue')->label('Run accrual now')->icon(Heroicon::OutlinedArrowPath)
                 ->authorize(fn () => auth()->user()->can('leave.manage'))
                 ->requiresConfirmation()
-                ->modalDescription('Posts every accrual due up to today for all employed employees. Safe to repeat.')
+                ->modalDescription('Posts accruals due up to today for everyone employed.')
                 ->action(function () {
                     $entries = 0;
                     Employee::query()->with('person')->employed()->each(function (Employee $e) use (&$entries) {

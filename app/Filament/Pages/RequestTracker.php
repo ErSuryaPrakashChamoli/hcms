@@ -60,11 +60,6 @@ class RequestTracker extends Page
     /** @var array{0: RequestType, 1: Model}|null */
     private ?array $resolved = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'Where your request stands, whom it waits with, and what has happened so far.';
-    }
-
     public static function canAccess(): bool
     {
         return NewRequest::canAccess();
@@ -166,7 +161,7 @@ class RequestTracker extends Page
                 ->disabled(fn () => $this->reminderRefusal() !== null)
                 ->tooltip(fn () => $this->reminderRefusal())
                 ->requiresConfirmation()
-                ->modalDescription('The people your request waits with get a reminder. You can send one every '.app(RequestFollowUps::class)->minHours().' hours.')
+                ->modalDescription('You can send one every '.app(RequestFollowUps::class)->minHours().' hours.')
                 ->action(function () use ($followUps) {
                     [$type, $record] = $this->subject();
                     try {
@@ -178,7 +173,7 @@ class RequestTracker extends Page
                 }),
             Action::make('notifyOthers')->label('Notify others')->icon(Heroicon::OutlinedMegaphone)->color('gray')
                 ->visible(fn () => ($s = $this->subject()) !== null && $followUps()->notifyRefusal(auth()->user(), $s[0], $s[1]) === null)
-                ->modalDescription('Tell colleagues about this request. They get your message and what you asked for — never your reason or anything else about it.')
+                ->modalDescription('They see your message and what you asked for, never your reason.')
                 ->schema([
                     Select::make('employees')->label('Colleagues')->multiple()->searchable()->required()->maxItems(RequestFollowUps::MAX_RECIPIENTS)
                         ->getSearchResultsUsing(fn (string $search) => $followUps()->recipientOptions(auth()->user(), $search))

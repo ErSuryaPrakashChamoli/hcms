@@ -20,7 +20,7 @@
         @if ($this->pickLabel())
             <div class="pos-command-pick" role="status">
                 <x-filament::icon icon="heroicon-m-arrow-trending-up" class="size-4" />
-                <span><b>{{ $this->pickLabel() }}:</b> choose the person. The change opens on their profile, with the Before → After, before anything is saved.</span>
+                <span><b>{{ $this->pickLabel() }}:</b> choose the person.</span>
                 <button type="button" class="pos-link ms-auto" wire:click="pick(null)" x-on:click="$nextTick(() => $refs.input.focus())">Cancel</button>
             </div>
         @endif
@@ -71,7 +71,7 @@
                     @else
                         <span class="pos-command-empty-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-magnifying-glass" class="size-6" /></span>
                         <p class="pos-body font-medium">No results for “{{ $query }}”</p>
-                        <p class="pos-body-sm pos-muted mt-1">Try a person’s name, a request number, a policy word, or an action such as “leave”, “payslip” or “approve”. Results only include what you have access to.</p>
+                        <p class="pos-body-sm pos-muted mt-1">Results include only what you have access to.</p>
                     @endif
                 </div>
             @endforelse

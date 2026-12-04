@@ -93,7 +93,7 @@ class TalentReviewResource extends Resource
                     ->schema(fn (TalentReviewSession $record) => [
                         Select::make('item_id')->label('Employee')->required()->options($record->items()->with('employee.person')->where('status', '!=', 'decided')->get()
                             ->reject(fn ($i) => $i->employee_id === TalentActions::me()?->id)->mapWithKeys(fn ($i) => [$i->id => "{$i->employee?->employee_code} · {$i->employee?->person?->full_name}"])->all()),
-                        Select::make('decision')->options(config('humiq.talent.review_decisions'))->required()->helperText('Recorded only — any follow-up (pool, successor, development) is a separate action by a person.'),
+                        Select::make('decision')->options(config('humiq.talent.review_decisions'))->required(),
                         Textarea::make('reason')->required()->maxLength(1000),
                     ])
                     ->action(fn (TalentReviewSession $record, array $data) => TalentActions::run(fn () => app(TalentReviews::class)->recordDecision($record->items()->findOrFail($data['item_id']), $data['decision'], $data['reason'], auth()->user()), 'Decision recorded')),

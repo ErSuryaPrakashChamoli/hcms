@@ -98,10 +98,8 @@ final class SubDepartmentImports extends DepartmentImports
             ],
             'notes' => [
                 ReferenceGuide::OWN_CODE_NOTE,
-                ReferenceGuide::NOTE,
-                'A new sub department is added in its parent\'s company; a department on file moves under the parent (it must be in the same company).',
-                'A department never sits under itself or one of its own sub departments. List a department before the sub departments under it when both are in the file.',
-                'Blank cells keep what is on file. Changes to an existing department follow the Configuration Change Centre when your organisation approves configuration changes.',
+                'Blank cells keep what is on file.',
+                'Moves and changes may wait for approval in the Change Centre.',
             ],
         ];
     }

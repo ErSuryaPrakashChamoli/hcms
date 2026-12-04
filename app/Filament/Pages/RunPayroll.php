@@ -51,14 +51,14 @@ class RunPayroll extends Page
 
     /** step key => [label, what happens in it] */
     public const STEPS = [
-        'month' => ['Pay month', 'Choose the company and the pay month to run.'],
-        'attendance' => ['Attendance', 'The month\'s attendance comes first: every day processed, and the month closed where attendance month close is in use.'],
-        'checks' => ['Pre-payroll checks', 'Look over what changed this month and tick it before the run.'],
-        'calculate' => ['Run payroll', 'Calculate every employee of the month and look at the result.'],
-        'approve' => ['Review and approve', 'Validate the result; someone other than the person who ran it approves it.'],
-        'close' => ['Close payroll', 'Lock the month: attendance and the month\'s inputs are settled and the payslips prepared.'],
-        'publish' => ['Publish payslips', 'Employees see their payslips once they are published. The month can still be reopened to change it.'],
-        'pay' => ['Pay', 'Download the bank file and the journal voucher, then mark the month as paid.'],
+        'month' => ['Pay month', ''],
+        'attendance' => ['Attendance', 'Process every day, then close the month.'],
+        'checks' => ['Pre-payroll checks', ''],
+        'calculate' => ['Run payroll', ''],
+        'approve' => ['Review and approve', 'Someone else approves the run.'],
+        'close' => ['Close payroll', 'Locks the month.'],
+        'publish' => ['Publish payslips', 'Employees can then see their payslips.'],
+        'pay' => ['Pay', 'Bank file, journal voucher, mark as paid.'],
     ];
 
     #[Url]
@@ -89,11 +89,6 @@ class RunPayroll extends Page
 
         return $user !== null && $user->hasPermission('payroll.view')
             && ($user->hasPermission('payroll.calculate') || $user->hasPermission('payroll.approve') || $user->hasPermission('payroll.finalize'));
-    }
-
-    public function getSubheading(): ?string
-    {
-        return 'One pay month at a time: attendance, the pre-payroll checks, calculating, approval, closing, payslips and payment.';
     }
 
     public function mount(): void
@@ -350,7 +345,6 @@ class RunPayroll extends Page
         return Action::make('processAttendance')->label('Process attendance')->icon(Heroicon::OutlinedArrowPath)->color('gray')
             ->authorize(fn () => auth()->user()->hasPermission('attendance.process'))
             ->requiresConfirmation()->modalHeading(fn () => 'Process attendance · '.$this->monthLabel())
-            ->modalDescription('Calculates every day of the month so far for everyone in it, in the background. You are told in the app and by e-mail when it is done. To pick people or groups, use Run attendance.')
             ->action(function () {
                 try {
                     [$year, $month] = $this->period();
@@ -371,7 +365,7 @@ class RunPayroll extends Page
             ->authorize(fn () => auth()->user()->hasPermission('attendance.process'))
             ->visible(fn () => app(AttendanceMonthCloses::class)->enabled())
             ->requiresConfirmation()->modalHeading(fn () => 'Close attendance · '.$this->monthLabel())
-            ->modalDescription('Requests, corrections, overrides and uploads on the month\'s days stop, and the days keep their values. Payroll then reads a closed month. It can be reopened from Run attendance until payroll closes.')
+            ->modalDescription('Requests, corrections, overrides and uploads for the month stop.')
             ->schema([Textarea::make('note')->label('Note (optional)')->maxLength(255)])
             ->action(function (array $data) {
                 try {

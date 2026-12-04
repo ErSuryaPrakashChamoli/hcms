@@ -155,9 +155,8 @@ final class SettlementImports extends RowImports
                 ['Note', 'No', 'Kept with the line.', 'Q3 incentive approved by sales head'],
             ],
             'notes' => [
-                'Lines go on the settlement of the employee\'s exit in progress; one is started (draft) when there is none yet. Calculate, approve and pay it on the F&F screen as before.',
-                'A line of the same name and type added earlier by hand or upload is replaced when the amount differs (choose Update existing records or Insert and update); the same amount is skipped.',
-                'An approved or paid settlement is never changed, and an exit that is not in progress is refused.',
+                'A line of the same name and type is replaced.',
+                'An approved or paid settlement is never changed.',
             ],
         ];
     }

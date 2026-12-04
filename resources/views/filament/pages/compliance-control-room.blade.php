@@ -23,7 +23,7 @@
         <section class="pos-step-group" aria-label="Readiness">
             <h2 class="pos-step-subhead">Readiness</h2>
             <dl class="pos-step-stats">
-                <div class="pos-step-stat" data-tone="{{ $tone($ready['required_verified'] < $ready['required_total']) }}"><dt>Required rules verified</dt><dd>{{ $ready['required_verified'] }} <small class="pos-step-stat-of">of {{ $ready['required_total'] }}</small></dd><span class="pos-step-delta">for this tenant's active establishments</span></div>
+                <div class="pos-step-stat" data-tone="{{ $tone($ready['required_verified'] < $ready['required_total']) }}"><dt>Required rules verified</dt><dd>{{ $ready['required_verified'] }} <small class="pos-step-stat-of">of {{ $ready['required_total'] }}</small></dd></div>
                 <div class="pos-step-stat" data-tone="{{ $tone($ready['notices']->isNotEmpty()) }}"><dt>Open regulatory notices</dt><dd>{{ $ready['notices']->count() }}</dd></div>
                 <div class="pos-step-stat" data-tone="{{ $tone(false, $ready['layouts_verified'] < $ready['layouts_total']) }}"><dt>Export layouts verified</dt><dd>{{ $ready['layouts_verified'] }} <small class="pos-step-stat-of">of {{ $ready['layouts_total'] }}</small></dd></div>
                 <div class="pos-step-stat" data-tone="{{ $tone(false, $ready['establishments_verified'] < $ready['establishments_total']) }}"><dt>Establishments / registrations verified</dt><dd>{{ $ready['establishments_verified'] }} <small class="pos-step-stat-of">of {{ $ready['establishments_total'] }}</small></dd><span class="pos-step-delta">registrations {{ $ready['registrations_verified'] }} / {{ $ready['registrations_total'] }}</span></div>
@@ -32,7 +32,7 @@
         </section>
     </div>
 
-    <x-filament::section heading="Rules this tenant needs" description="Derived from active establishments, their statutory profiles and states.">
+    <x-filament::section heading="Rules this tenant needs">
         <div class="pos-step">
             @if ($ready['required'] === [] || (is_countable($ready['required']) && count($ready['required']) === 0))
                 <p class="pos-step-note">No statute applies to an active establishment yet.</p>

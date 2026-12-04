@@ -170,7 +170,7 @@ class WorkforcePlanResource extends Resource
                         ->action(fn (WorkforcePlanVersion $record, array $data) => WorkforceActions::run(fn () => app(WorkforcePlans::class)->archive($record, $data['reason'], auth()->user()), 'Archived')),
                 ])->label('Actions')->icon(Heroicon::OutlinedEllipsisVertical),
             ])
-            ->emptyStateHeading('No workforce plans')->emptyStateDescription('Plans state intended capacity; they never change live positions or employees.');
+            ->emptyStateHeading('No workforce plans');
     }
 
     /** @return list<TextEntry> */

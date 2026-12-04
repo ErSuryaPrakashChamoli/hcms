@@ -42,7 +42,7 @@
 
                         @if (in_array($current['key'], ['applicability', 'advance'], true) && $this->advancedRules)
                             <x-pos.step-banner tone="pending" icon="heroicon-o-adjustments-horizontal" title="Set by assignment rules"
-                                sub="Who this policy applies to is set by assignment rules the wizard does not edit (more conditions or other comparisons).">
+                                sub="The wizard cannot edit these rules.">
                                 @if ($url = $this->rulesUrl())
                                     <x-slot:aside>
                                         <a href="{{ $url }}" wire:navigate class="pos-step-link">Open the rule editor<x-filament::icon icon="heroicon-m-arrow-up-right" class="pos-step-link-icon" /></a>
@@ -54,7 +54,7 @@
                         @if ($this->isReview())
                             @php $review = $this->review(); @endphp
                             <x-pos.step-banner tone="idle" icon="heroicon-o-clipboard-document-check" title="Check the policy"
-                                :sub="$this->canPublish() ? 'Save it as a draft, or publish it to start applying it.' : 'Save it as a draft; it can be published when it is ready.'" />
+                                :sub="$this->canPublish() ? 'Publishing it starts applying it.' : null" />
                             <div class="pos-step-review">
                                 @foreach ([['Policy', $review['policy']], ...array_map(fn ($g) => [$g['label'], $g['rows']], $review['settings']), ['Applicability', $review['applicability']]] as [$heading, $rows])
                                     @php $target = $stepOf($heading); @endphp

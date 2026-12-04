@@ -196,7 +196,7 @@ class AppraisalResource extends Resource
                 // HP-8b: publish the selected finalized ratings (manual publishing).
                 BulkAction::make('publishRatings')->label('Publish ratings')->icon(Heroicon::OutlinedMegaphone)->color('success')
                     ->visible(fn () => auth()->user()->can('performance.calibrate'))
-                    ->requiresConfirmation()->modalDescription('Finalized ratings among the selected appraisals are shown to their employees, who are told.')
+                    ->requiresConfirmation()->modalDescription('Employees see their finalized ratings and are told.')
                     ->action(fn (Collection $records) => PerformanceActions::run(
                         fn () => $records->groupBy('performance_cycle_id')->sum(fn (Collection $group) => app(Appraisals::class)->publish(PerformanceCycle::query()->findOrFail($group->first()->performance_cycle_id), $group->pluck('id')->all(), auth()->user())),
                         fn (int $n) => "{$n} rating(s) published",

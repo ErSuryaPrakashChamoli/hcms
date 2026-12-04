@@ -39,7 +39,7 @@
                         @if ($now['probation'] ?? null)
                             @php($pr = $now['probation'])
                             <p class="pos-section-title">{{ $pr['overdue'] ? 'Probation ended '.abs($pr['days']).' '.(abs($pr['days']) === 1 ? 'day' : 'days').' ago without a decision' : 'In probation · ends in '.$pr['days'].' '.($pr['days'] === 1 ? 'day' : 'days') }}</p>
-                            <p class="pos-meta">Probation end date {{ $pr['ends']->format('j M Y') }}. Confirmation is recorded through a lifecycle change.</p>
+                            <p class="pos-meta">Probation end date {{ $pr['ends']->format('j M Y') }}</p>
                         @else
                             <p class="pos-section-title">{{ $now['state'] ?? 'No lifecycle state' }}@if ($now['confirmed'] ?? null) · confirmed {{ $now['confirmed']->format('j M Y') }}@endif</p>
                         @endif
@@ -58,7 +58,7 @@
                     <div class="pos-360-next" aria-labelledby="next-title">
                         <p id="next-title" class="pos-label">What’s next @if (count($w['next'] ?? []))<span class="pos-sec-count">{{ count($w['next']) }}</span>@endif</p>
                         @if (($w['next'] ?? []) === [])
-                            <p class="pos-meta">Nothing scheduled ahead in HumIQ. Probation, leave, onboarding steps, learning due dates and a last working day appear here when they apply and you can see them.</p>
+                            <p class="pos-meta">Nothing scheduled ahead.</p>
                         @else
                             <div class="pos-tl">
                                 @foreach ($w['next'] as $n)
@@ -147,7 +147,7 @@
     {{-- UX.18: no accessible name on the view wrapper (so it is not a landmark); the region inside (x-pos.section) carries
          the name, so landmarks stay unique --}}
     <section id="journey" class="pos-360-sec" x-data x-cloak x-show="$store.pos360 ? $store.pos360.view === 'journey' : true">
-        <x-pos.section title="Journey" id="journey-title" sub="Where this person is in their working life. Select a stage to see what happened in it.">
+        <x-pos.section title="Journey" id="journey-title">
             <div class="pos-panel pos-panel-pad">
                 <x-pos.journey :journey="$w['journey'] ?? []" />
             </div>
@@ -158,9 +158,9 @@
     {{-- WORK: the people this person leads. Position and managers today are in Profile (Employment); the reporting lines,
          position history, onboarding, exit, workflows and applicable policies follow as lists. --}}
     <section id="work" class="pos-360-sec" x-data x-cloak x-show="$store.pos360 ? $store.pos360.view === 'work' : true">
-        <x-pos.section title="Work" id="work-title" sub="Position and managers as they stand today are in Profile, under Employment. How they changed over time, onboarding, exit and workflows are listed below." />
+        <x-pos.section title="Work" id="work-title" />
         @if ($rel['down'] !== [])
-            <x-pos.section title="Their team" :count="$rel['reports'] ?: null" sub="People who report to this person, and other relationships in which they lead.">
+            <x-pos.section title="Their team" :count="$rel['reports'] ?: null">
                 <div class="pos-panel pos-stream">
                     @foreach ($rel['down'] as $r)
                         <div class="pos-stream-row">
@@ -176,20 +176,20 @@
 
     {{-- TIME: attendance and leave, as the lists that follow. --}}
     <section id="time" class="pos-360-sec" x-data x-cloak x-show="$store.pos360 ? $store.pos360.view === 'time' : true">
-        <x-pos.section title="Time" id="time-title" sub="Attendance and leave." />
+        <x-pos.section title="Time" id="time-title" />
     </section>
 
     {{-- GROWTH · REWARDS · DOCUMENTS: one permission-aware summary per domain (the 360 overview) --}}
-    @foreach (['growth' => ['Growth', 'Performance, goals, learning, skills, career and talent.'], 'rewards' => ['Rewards', 'Pay and compensation. Amounts stay in their audited records.'], 'documents' => ['Documents', 'Documents, letters, communications and transitions.']] as $id => [$title, $sub])
+    @foreach (['growth' => 'Growth', 'rewards' => 'Rewards', 'documents' => 'Documents'] as $id => $title)
         @php($items = collect($groups[$id])->filter(fn ($k) => $sections->has($k))->map(fn ($k) => $sections[$k]))
         {{-- Owner, 2026-11-27: Rewards opens on Current salary (the salary, its breakup, statutory, revisions) for whoever
              may see it, so its overview cards, which only pointed there and to the payslips below, are not repeated. --}}
         @php($salaryPanel = $id === 'rewards' && str_contains((string) ((method_exists($getLivewire(), 'cardLinks') ? $getLivewire()->cardLinks : [])['compensation']['url'] ?? ''), '#list-CurrentSalary'))
         <section id="{{ $id }}" class="pos-360-sec" x-data x-cloak x-show="$store.pos360 ? $store.pos360.view === @js($id) : true">
             @if ($salaryPanel)
-                <x-pos.section :title="$title" :id="$id.'-title'" sub="The salary in force and its breakup, how it moved since joining, the salary requests and the payslips." />
+                <x-pos.section :title="$title" :id="$id.'-title'" />
             @else
-            <x-pos.section :title="$title" :id="$id.'-title'" :sub="$sub">
+            <x-pos.section :title="$title" :id="$id.'-title'">
                 <p class="pos-ws-eyebrow -mt-1">360 overview</p>
                 @if ($id === 'documents' && method_exists($getLivewire(), 'listUrl'))
                     {{-- The documents list follows this view; the government IDs are kept with the person's data. --}}
@@ -197,12 +197,12 @@
                     @if ($idsUrl)
                         <div class="pos-360-links">
                             <a href="{{ $idsUrl }}" class="pos-btn pos-btn-sm"><x-filament::icon icon="heroicon-m-identification" class="size-4" />Government IDs</a>
-                            <span class="pos-caption">Passport, voter ID and other IDs, with their copies. PAN and Aadhaar are under Statutory.</span>
+                            <span class="pos-caption">PAN and Aadhaar are under Statutory.</span>
                         </div>
                     @endif
                 @endif
                 @if ($items->isEmpty())
-                    <x-pos.state variant="denied" size="inline" title="Nothing here you can see." why="Each area follows its own access rules; your role does not include {{ mb_strtolower($title) }} for this person." />
+                    <x-pos.state variant="denied" size="inline" title="Nothing here you can see." why="Your role does not include {{ mb_strtolower($title) }} for this person." />
                 @else
                     {{-- Each card opens what it sums up (ViewEmployee::cardLinks): Documents and Letters their drawers, by type; the
                          others their full list. The title is the button or link; it covers the whole card. --}}
@@ -240,6 +240,6 @@
 
     {{-- ACTIVITY: everything that happened about this person across modules, from the audit trail (the list follows). --}}
     <section id="activity" class="pos-360-sec" x-data x-cloak x-show="$store.pos360 ? $store.pos360.view === 'activity' : true">
-        <x-pos.section title="Activity" id="activity-title" sub="Every audited change about this person: their record and everything linked to them, across modules." />
+        <x-pos.section title="Activity" id="activity-title" />
     </section>
 </div>

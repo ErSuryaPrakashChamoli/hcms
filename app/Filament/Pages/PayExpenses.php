@@ -95,11 +95,6 @@ class PayExpenses extends RegisterTablePage
     /** @var array<int, bool> report id => its chosen month was finalized without it (this request) */
     private array $missed = [];
 
-    public function getSubheading(): ?string
-    {
-        return 'Approved expense reports still owed to employees. Record each payment made outside payroll.';
-    }
-
     public static function canAccess(): bool
     {
         return (bool) auth()->user()?->can('expense.pay');
@@ -185,10 +180,7 @@ class PayExpenses extends RegisterTablePage
         $table = $table
             ->filters($this->filters())
             ->paginated([25, 50, 100])
-            ->emptyStateHeading($this->tab() === 'paid' ? 'No paid reports' : 'Nothing to pay')
-            ->emptyStateDescription($this->tab() === 'paid'
-                ? 'Reports paid outside payroll, with payroll or in the full and final settlement appear here.'
-                : 'Approved expense reports with an amount owed to the employee appear here.');
+            ->emptyStateHeading($this->tab() === 'paid' ? 'No paid reports' : 'Nothing to pay');
 
         return match ($this->tab()) {
             'employees' => $this->employeesTable($table),
@@ -215,7 +207,7 @@ class PayExpenses extends RegisterTablePage
                 TextColumn::make('decided_at')->label('Approved')->date(),
                 TextColumn::make('total_approved')->label('Approved amount')->numeric(2),
                 TextColumn::make('reimbursable_approved')->label('Reimbursable')->numeric(2),
-                TextColumn::make('non_reimbursable')->label('Non-reimbursable')->numeric(2)->tooltip('Paid by the company: shown for information, never paid to the employee')
+                TextColumn::make('non_reimbursable')->label('Non-reimbursable')->numeric(2)
                     ->state(fn (ExpenseReport $r) => round((float) $r->total_approved - (float) $r->reimbursable_approved, 2)),
                 TextColumn::make('advance_adjusted')->label('Advances settled')->numeric(2),
                 TextColumn::make('net_payable')->label('To pay')->numeric(2),
@@ -231,7 +223,7 @@ class PayExpenses extends RegisterTablePage
             ->recordActions([
                 Action::make('payWithPayroll')->label('Pay with payroll')->icon('heroicon-m-calendar-days')->color('gray')
                     ->modalHeading('Pay with payroll')
-                    ->modalDescription(fn (ExpenseReport $record) => 'Adds '.$record->currency.' '.number_format((float) $record->net_payable, 2).' to the payroll of the month you choose (blank: the next payroll), repaid non-taxable; the report is marked paid when that payroll is finalized.')
+                    ->modalDescription(fn (ExpenseReport $record) => 'Adds '.$record->currency.' '.number_format((float) $record->net_payable, 2).' to that month\'s payroll, non-taxable.')
                     ->schema(fn (ExpenseReport $record) => $this->scheduleFields($this->monthsFor((int) $record->employee_id)))
                     ->visible(fn (ExpenseReport $r) => ! $r->isScheduledForPayroll() && auth()->user()->can('pay', $r))
                     ->action(function (ExpenseReport $record, array $data) {
@@ -243,7 +235,6 @@ class PayExpenses extends RegisterTablePage
                         }
                     }),
                 Action::make('changePayMonth')->label('Change pay month')->icon('heroicon-m-arrow-path')->color('gray')
-                    ->modalDescription('Only the payroll of the month chosen repays it (blank: the next payroll). Not possible once a payroll run carries it.')
                     ->schema(fn (ExpenseReport $record) => $this->scheduleFields($this->monthsFor((int) $record->employee_id)))
                     ->fillForm(fn (ExpenseReport $record) => ['month' => $record->payMonth()])
                     ->visible(fn (ExpenseReport $r) => $r->isScheduledForPayroll() && auth()->user()->can('pay', $r))
@@ -256,7 +247,6 @@ class PayExpenses extends RegisterTablePage
                         }
                     }),
                 Action::make('cancelPayrollSchedule')->label('Take off payroll')->icon('heroicon-m-x-circle')->color('gray')
-                    ->modalDescription('The report goes back to waiting for payment here. Not possible once a payroll run carries it.')
                     ->schema([Textarea::make('reason')->label('Why (optional)')->rows(2)->maxLength(500)])
                     ->visible(fn (ExpenseReport $r) => $r->isScheduledForPayroll() && auth()->user()->can('pay', $r))
                     ->action(function (ExpenseReport $record, array $data) {
@@ -280,7 +270,7 @@ class PayExpenses extends RegisterTablePage
             ])
             ->toolbarActions([
                 BulkAction::make('payAllWithPayroll')->label('Pay the selected with payroll')->icon('heroicon-m-calendar-days')
-                    ->modalDescription('The payroll of the month you choose (blank: the next payroll) repays each report; the month must be open for each employee\'s company.')
+                    ->modalDescription('The month must be open for each employee\'s company.')
                     ->schema(fn () => $this->scheduleFields(app(PayrollMonths::class)->upcoming()))
                     ->action(fn (Collection $records, array $data) => $this->scheduleEach($records, $data)),
                 BulkAction::make('payAll')->label('Record one payment for the selected')->icon('heroicon-m-banknotes')
@@ -314,7 +304,7 @@ class PayExpenses extends RegisterTablePage
                 TextColumn::make('first_decided_at')->label('Oldest approval')->date()->sortable(query: fn (Builder $query, string $direction) => $query->orderBy('first_decided_at', $direction)),
                 TextColumn::make('sum_approved')->label('Approved amount')->numeric(2),
                 TextColumn::make('sum_reimbursable')->label('Reimbursable')->numeric(2),
-                TextColumn::make('sum_non_reimbursable')->label('Non-reimbursable')->numeric(2)->tooltip('Paid by the company: shown for information, never paid to the employee'),
+                TextColumn::make('sum_non_reimbursable')->label('Non-reimbursable')->numeric(2),
                 TextColumn::make('sum_advances')->label('Advances settled')->numeric(2),
                 TextColumn::make('sum_to_pay')->label('To pay')->numeric(2)->sortable(query: fn (Builder $query, string $direction) => $query->orderBy('sum_to_pay', $direction)),
                 TextColumn::make('payment')->label('Payment')->badge()
@@ -329,7 +319,7 @@ class PayExpenses extends RegisterTablePage
                     ->url(fn (ExpenseReport $record) => static::getUrl(['tab' => 'reports', 'search' => $record->employee?->employee_code])),
                 Action::make('payEmployeeWithPayroll')->label('Pay with payroll')->icon('heroicon-m-calendar-days')->color('gray')
                     ->modalHeading('Pay with payroll')
-                    ->modalDescription('Each of the employee\'s reports listed here and not yet scheduled is added to the payroll of the month you choose (blank: the next payroll); each is marked paid when that payroll is finalized.')
+                    ->modalDescription('Adds each listed report not yet scheduled.')
                     ->schema(fn (ExpenseReport $record) => $this->scheduleFields($this->monthsFor($employee($record))))
                     ->visible(fn (ExpenseReport $r) => (int) $r->getAttributes()['scheduled_count'] < (int) $r->getAttributes()['reports_count'] && auth()->user()->can('pay', $r))
                     ->action(fn (ExpenseReport $record, array $data) => $this->scheduleEach($this->employeeReports([$employee($record)]), $data)),
@@ -340,7 +330,7 @@ class PayExpenses extends RegisterTablePage
             ])
             ->toolbarActions([
                 BulkAction::make('payEmployeesWithPayroll')->label('Pay the selected with payroll')->icon('heroicon-m-calendar-days')
-                    ->modalDescription('Each report of the selected employees listed here and not yet scheduled is added to the payroll of the month you choose (blank: the next payroll).')
+                    ->modalDescription('Adds each listed report not yet scheduled.')
                     ->schema(fn () => $this->scheduleFields(app(PayrollMonths::class)->upcoming()))
                     ->action(fn (Collection $records, array $data) => $this->scheduleEach($this->employeeReports($records->map($employee)->all()), $data)),
                 BulkAction::make('payEmployees')->label('Record one payment for the selected')->icon('heroicon-m-banknotes')
@@ -361,7 +351,7 @@ class PayExpenses extends RegisterTablePage
                 TextColumn::make('employee.person.display_name')->label('Employee')->searchable(query: EmployeeFilters::search('employee')),
                 TextColumn::make('title')->limit(40)->toggleable(),
                 TextColumn::make('reimbursable_approved')->label('Reimbursable')->numeric(2),
-                TextColumn::make('non_reimbursable')->label('Non-reimbursable')->numeric(2)->tooltip('Paid by the company: shown for information, never paid to the employee')
+                TextColumn::make('non_reimbursable')->label('Non-reimbursable')->numeric(2)
                     ->state($nonReimbursable)->toggleable(),
                 TextColumn::make('advance_adjusted')->label('Advances settled')->numeric(2)->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('net_payable')->label('Paid amount')->numeric(2),
@@ -402,8 +392,7 @@ class PayExpenses extends RegisterTablePage
     private function scheduleFields(array $months): array
     {
         return [
-            Select::make('month')->label('Pay month')->options($months)->placeholder('Next payroll')->native(false)
-                ->helperText('Blank: the next payroll, as before. Only an open month whose payroll is not finalized can be chosen.'),
+            Select::make('month')->label('Pay month')->options($months)->placeholder('Next payroll')->native(false),
             Textarea::make('note')->label('Payment note (optional)')->rows(2)->maxLength(500),
         ];
     }

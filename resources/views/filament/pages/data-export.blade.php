@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <x-filament::section heading="Exports" description="A package stays available for a limited time, then is deleted. Each download link works for a few minutes and only for you.">
+    <x-filament::section heading="Exports" description="Download links work for a few minutes, only for you.">
         @if ($this->revealed)
             <div class="mb-3 rounded-lg border border-primary-300 p-3 text-sm dark:border-primary-700" role="status">
                 Passphrase: <code class="select-all break-all text-base">{{ $this->revealed }}</code> — keep it apart from the file.

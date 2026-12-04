@@ -79,11 +79,6 @@ class EditEmployee extends PeopleEditRecord
         return $schema;
     }
 
-    protected function recordPageNote(): string
-    {
-        return parent::recordPageNote().' Entries in the lists inside a step (addresses, government IDs, bank accounts, family, education, insurance) are saved as you make them.';
-    }
-
     protected function getHeaderActions(): array
     {
         return [

@@ -52,7 +52,7 @@ class BankFileLayoutResource extends Resource
     public static function fields(bool $creating): array
     {
         return [
-            ...($creating ? [TextInput::make('code')->required()->maxLength(32)->regex('/^[A-Za-z0-9_-]{2,32}$/')->helperText('Paying accounts name the layout by this code, e.g. HDFC_SALARY.')] : []),
+            ...($creating ? [TextInput::make('code')->required()->maxLength(32)->regex('/^[A-Za-z0-9_-]{2,32}$/')] : []),
             TextInput::make('name')->required()->maxLength(120),
             Select::make('format')->options(['delimited' => 'Delimited (CSV and similar)', 'fixed_width' => 'Fixed width'])->default('delimited')->required()->live()->native(false),
             Select::make('delimiter')->options([',' => 'Comma', ';' => 'Semicolon', '|' => 'Pipe |', 'tab' => 'Tab'])->default(',')->native(false)->visible(fn (Get $get) => $get('format') !== 'fixed_width'),
@@ -61,12 +61,12 @@ class BankFileLayoutResource extends Resource
             Repeater::make('columns')->label('Columns, in order')->required()->minItems(1)->columns(4)->columnSpanFull()->schema([
                 Select::make('field')->label('Prints')->options(BankFileLayout::FIELDS)->required()->live()->native(false),
                 TextInput::make('heading')->maxLength(60),
-                TextInput::make('width')->numeric()->minValue(1)->maxValue(500)->helperText('Fixed width; for delimited, the most characters'),
+                TextInput::make('width')->numeric()->minValue(1)->maxValue(500)->helperText('Exact for fixed width, otherwise the most characters'),
                 Select::make('align')->options(['left' => 'Left', 'right' => 'Right'])->default('left')->native(false),
                 TextInput::make('pad')->label('Pad with')->maxLength(1)->default(' ')->helperText('e.g. a space or 0'),
                 Select::make('case')->label('Letters')->options(['upper' => 'CAPITALS'])->placeholder('As recorded')->native(false),
                 TextInput::make('format')->maxLength(40)->helperText(fn (Get $get) => match ($get('field')) {
-                    'amount' => 'decimal (two places), whole or paise', 'payment_date' => 'A date pattern, e.g. d/m/Y or Ymd', 'transfer_type' => 'Same bank|other bank, e.g. I|N', default => null,
+                    'amount' => 'decimal, whole or paise', 'payment_date' => 'A date pattern such as d/m/Y', 'transfer_type' => 'Same bank|other bank, such as I|N', default => null,
                 }),
                 TextInput::make('value')->label('Text')->maxLength(60)->visible(fn (Get $get) => $get('field') === 'literal'),
             ]),
@@ -146,7 +146,7 @@ class BankFileLayoutResource extends Resource
                     ->action($run(fn ($r, $d) => $layouts()->updateDraft($r, ['name' => $d['name'], 'notes' => $d['notes'] ?? null, 'specification' => self::specification($d)], auth()->user()), 'Draft saved')),
                 Action::make('activate')->icon('heroicon-m-check-badge')->color('success')
                     ->visible(fn (BankFileLayout $record) => $record->status === 'draft' && auth()->user()->can('update', $record))
-                    ->modalDescription('From now on the bank file uses this version for every account with this layout; the active version is retired. An active layout never changes.')
+                    ->modalDescription('Bank files use this version from now on, and it can never be changed.')
                     ->schema([Textarea::make('reason')->maxLength(500)])
                     ->action($run(fn ($r, $d) => $layouts()->activate($r, auth()->user(), $d['reason'] ?? null), 'Layout active')),
                 Action::make('newVersion')->label('New version')->icon('heroicon-m-document-duplicate')

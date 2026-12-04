@@ -65,11 +65,6 @@ class RecentUploads extends Page implements HasTable
 
     protected string $view = 'filament.pages.recent-uploads';
 
-    public function getSubheading(): ?string
-    {
-        return 'Every upload of the last twelve months, by module, with its result and its files.';
-    }
-
     public static function canAccess(): bool
     {
         return ImportTypes::allowedTypes(auth()->user()) !== [];
@@ -258,7 +253,6 @@ class RecentUploads extends Page implements HasTable
                 ImportActions::downloadOriginal(),
                 ImportActions::downloadResults(),
             ])
-            ->emptyStateHeading('No uploads this month')
-            ->emptyStateDescription('Uploads of the types you may work on appear here: choose another month, or upload a file on its own screen.');
+            ->emptyStateHeading('No uploads this month');
     }
 }

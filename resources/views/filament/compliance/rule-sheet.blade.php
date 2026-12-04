@@ -83,7 +83,7 @@
     <section class="pos-rulesheet-block">
         <h3>Verification trail</h3>
         @if ($history->isEmpty())
-            <p class="pos-rulesheet-empty">Nothing recorded yet: the version was loaded as a {{ strtolower($verificationLabel) }}.</p>
+            <p class="pos-rulesheet-empty">Nothing recorded yet, loaded as a {{ strtolower($verificationLabel) }}.</p>
         @else
             <ol class="pos-rulesheet-trail">
                 @foreach ($history as $v)

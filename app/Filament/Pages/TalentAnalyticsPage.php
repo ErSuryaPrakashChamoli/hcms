@@ -29,11 +29,6 @@ class TalentAnalyticsPage extends Page
 
     protected string $view = 'filament.pages.talent-analytics';
 
-    public function getSubheading(): ?string
-    {
-        return 'Succession coverage, bench strength, readiness and development progress.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->can('talent.analytics') ?? false;

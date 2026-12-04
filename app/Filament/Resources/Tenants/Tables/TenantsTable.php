@@ -50,7 +50,7 @@ class TenantsTable
                     ->label('Enter')
                     ->icon('heroicon-o-arrow-right-end-on-rectangle')
                     ->modalHeading(fn (Tenant $record) => "Enter {$record->name}")
-                    ->modalDescription(fn () => 'Support access is recorded in Markedge\'s audit trail and in this tenant\'s own audit trail, and ends on its own after '.(int) config('humiq.platform.tenant_access_minutes', 60).' minutes.')
+                    ->modalDescription(fn () => 'Recorded in both audit trails, and ends after '.(int) config('humiq.platform.tenant_access_minutes', 60).' minutes.')
                     ->schema([
                         Textarea::make('reason')->label('Why do you need access?')->required()->minLength(10)->maxLength(1000),
                         TextInput::make('reference')->label('Ticket or case reference')->maxLength(100),
@@ -72,7 +72,7 @@ class TenantsTable
                     ->color('danger')
                     ->visible(fn (Tenant $record) => $record->status !== TenantStatus::Suspended)
                     ->requiresConfirmation()
-                    ->modalDescription('Every user is signed out at once, API keys stop working and scheduled work pauses until the tenant is reactivated.')
+                    ->modalDescription('Everyone is signed out, and API keys and scheduled work stop.')
                     ->schema([Textarea::make('reason')->required()->minLength(5)->maxLength(1000)])
                     ->action(fn (Tenant $record, array $data, TenantSuspensions $suspensions) => $suspensions->suspend($record, $data['reason'], auth()->user())),
                 Action::make('reactivate')
@@ -88,7 +88,6 @@ class TenantsTable
                     ->label('Import & export')
                     ->icon('heroicon-o-arrows-up-down')
                     ->modalHeading(fn (Tenant $record) => "Employee import and export for {$record->name}")
-                    ->modalDescription('Import lets the organisation\'s administrators upload new hires and employee details from a file. Export lets them download employee records in bulk (Employees → Export). Each is switched on its own.')
                     ->fillForm(fn (Tenant $record) => [
                         'enabled' => app(FeatureFlags::class)->enabledFor($record, EmployeeImports::FEATURE),
                         'export' => app(FeatureFlags::class)->enabledFor($record, EmployeeImports::EXPORT_FEATURE),
@@ -117,7 +116,7 @@ class TenantsTable
                     ->label('Send invitation')
                     ->icon('heroicon-o-envelope')
                     ->visible(fn (Tenant $record, $livewire) => $record->status !== TenantStatus::Suspended && $livewire->hasInvitedAdministrator($record))
-                    ->modalDescription('E-mails the first administrator a new invitation link (any earlier link stops working).')
+                    ->modalDescription('Any earlier link stops working.')
                     ->schema([Textarea::make('reason')->required()->minLength(5)->maxLength(1000)])
                     ->action(function (Tenant $record, array $data, TenantFirstAdministrator $administrator) {
                         try {

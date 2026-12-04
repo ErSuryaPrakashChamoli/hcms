@@ -48,19 +48,18 @@ use Filament\Schemas\Schema;
 class EmployeeForm
 {
     /** What a step holding lists says about saving (the fields of the page wait for Save; list entries do not). */
-    public const LISTS_SAVE_NOTE = 'Each entry in a list below is saved as soon as you add, change or remove it, and recorded in the audit trail.';
+    public const LISTS_SAVE_NOTE = 'Each entry is saved at once.';
 
     public static function configure(Schema $schema): Schema
     {
         return $schema
             ->components([
                 Section::make('Personal')
-                    ->description('Name, date of birth and personal particulars.')
                     ->relationship('person')
                     ->columns(3)
                     ->schema(self::personalFields()),
                 Section::make('Contact & addresses')
-                    ->description('How to reach this person, where they live and whom to call in an emergency. '.self::LISTS_SAVE_NOTE)
+                    ->description(self::LISTS_SAVE_NOTE)
                     ->schema([
                         Grid::make(3)->schema([
                             TextInput::make('work_email')->email()->maxLength(255),
@@ -70,7 +69,6 @@ class EmployeeForm
                         ...self::lists('contact'),
                     ]),
                 Section::make('Employment')
-                    ->description('Employee code, dates, sign-in, and the position and reporting lines. Joining and lifecycle dates change through their own actions.')
                     ->columns(3)
                     ->schema([
                         TextInput::make('employee_code')->required()->maxLength(32)->alphaDash()->unique(ignoreRecord: true, modifyRuleUsing: TenantUnique::rule()),
@@ -87,30 +85,29 @@ class EmployeeForm
                         // Owner, 2026-11-27: position and reporting lines have one place, the guided Transfer / promote and
                         // Change manager (PlacementActions), opened from here as on the Employee 360.
                         Group::make([
-                            Text::make('Position and reporting lines change from a date you choose, with the Before → After shown before you confirm. Each change is saved when you confirm it.'),
+                            Text::make('Each change is saved when you confirm it.'),
                             Actions::make([PlacementActions::transfer()->color('gray'), PlacementActions::changeManager()->color('gray')]),
                         ])->columnSpanFull()
                             ->visible(fn (mixed $record) => $record instanceof Employee && (auth()->user()?->can('assignPosition', $record) ?? false)),
                     ]),
                 Section::make('Statutory')
-                    ->description('PAN, Aadhaar, provident fund, ESIC, professional tax and the tax regime. Saved as "Edit statutory details" does: encrypted, masked in the audit trail.')
                     ->statePath('statutory')
                     ->columns(3)
                     ->visible(fn (mixed $record) => $record instanceof Employee && (auth()->user()?->can('updateSensitive', $record) ?? false))
                     ->schema([...self::statutoryFields(), ...self::statutoryCopyFields()]),
-                self::listStep('identity', 'Government IDs', 'Passport, driving licence, voter ID and other government IDs, with their copies. PAN and Aadhaar are in Statutory.'),
-                self::listStep('bank', 'Bank & payment', 'The accounts salary is paid into. How salary is paid (transfer, cheque or cash) is kept by date in Payroll → Payment modes.'),
-                self::listStep('family', 'Family & nominees', 'Family members, dependants and nominations for each benefit.'),
+                self::listStep('identity', 'Government IDs'),
+                self::listStep('bank', 'Bank & payment'),
+                self::listStep('family', 'Family & nominees'),
                 Section::make('Education & experience')
-                    ->description('Qualifications and earlier employment. '.self::LISTS_SAVE_NOTE)
+                    ->description(self::LISTS_SAVE_NOTE)
                     ->visible(fn (mixed $record) => self::anyList('professional', $record))
                     ->schema([
                         Group::make()->relationship('person')->columns(3)->schema([self::fresherField()]),
                         ...self::lists('professional'),
                     ]),
-                self::listStep('insurance', 'Health insurance', 'Policies on file and the people they cover.'),
+                self::listStep('insurance', 'Health insurance'),
                 // Named as on the 360 Profile and in the profile-section matrix (CA-6).
-                CustomFieldsSchema::formSection(Employee::class)->heading('Other details')->description('The additional fields your organisation records.'),
+                CustomFieldsSchema::formSection(Employee::class)->heading('Other details'),
                 AuditReasonField::make(),
             ]);
     }
@@ -118,10 +115,10 @@ class EmployeeForm
     /**
      * A step that is only lists (government IDs, bank accounts, family, insurance): shown while one of them is.
      */
-    private static function listStep(string $key, string $heading, string $about): Section
+    private static function listStep(string $key, string $heading): Section
     {
         return Section::make($heading)
-            ->description($about.' '.self::LISTS_SAVE_NOTE)
+            ->description(self::LISTS_SAVE_NOTE)
             ->visible(fn (mixed $record) => self::anyList($key, $record))
             ->schema(self::lists($key));
     }
@@ -160,7 +157,7 @@ class EmployeeForm
     {
         return [
             TextInput::make('pan')->label('PAN')->maxLength(10)->regex('/^[A-Z]{5}[0-9]{4}[A-Z]$/')->helperText('Format ABCDE1234F'),
-            TextInput::make('aadhaar_reference')->label('Aadhaar')->maxLength(16)->helperText('A reference or the last digits, unless your policy allows the full number.'),
+            TextInput::make('aadhaar_reference')->label('Aadhaar')->maxLength(16)->helperText('A reference or the last digits, unless your policy allows it in full.'),
             Select::make('tax_regime')->label('Tax regime')->options(['old' => 'Old regime', 'new' => 'New regime']),
             Toggle::make('pf_applicable')->label('PF applicable')->inline(false),
             TextInput::make('uan')->label('UAN')->maxLength(12),
@@ -170,15 +167,15 @@ class EmployeeForm
             // 2026-11-29 statutory audit (AUD-02, R1): ESI covers a person with disability up to ₹25,000 of wages, and for up
             // to three years the employer's share is borne by the Central Government.
             Select::make('disability_category')->label('Person with disability (for ESI)')->options(EmployeeStatutoryDetail::DISABILITY_CATEGORIES)->placeholder('No')->live()
-                ->helperText('ESI then covers wages up to the higher ceiling for persons with disability (₹25,000 a month).'),
+                ->helperText('ESI then covers wages up to ₹25,000 a month.'),
             DatePicker::make('disability_from')->label('Person with disability from')->visible(fn (Get $get) => filled($get('disability_category')))
                 ->helperText('Leave blank if it has always applied.'),
             DatePicker::make('esi_relief_from')->label('ESI employer relief from')->visible(fn (Get $get) => filled($get('disability_category')))
-                ->helperText('When ESIC\'s relief starts: for three years from then the employer\'s share is not paid (it is borne by the Central Government). Leave blank if not granted.'),
+                ->helperText('The employer\'s ESI share is not paid for three years from then.'),
             Toggle::make('pt_applicable')->label('Professional tax applicable')->inline(false),
             // Owner, 2026-11-28: LWF on the employee too; off for the supervisory or managerial staff a state's Act leaves out.
             Toggle::make('lwf_applicable')->label('Labour welfare fund applicable')->inline(false)->default(true)
-                ->helperText('Deducted where the state has a labour welfare fund. Off for supervisory or managerial staff the state\'s Act leaves out.'),
+                ->helperText('Off for staff the state\'s Act leaves out, such as managers.'),
             // A state code the statutory rules use, each saying what it levies; a code recorded earlier that is not in the list
             // stays selectable. It decides professional tax and LWF alike.
             Select::make('pt_state_code')->label('State (decides professional tax and LWF)')->searchable()
@@ -202,7 +199,7 @@ class EmployeeForm
     public static function statutoryCopyFields(): array
     {
         return [
-            DocumentCopies::upload('pan_copy', 'PAN card copy', 'Optional. Filed under Documents as the PAN card, waiting for verification.'),
+            DocumentCopies::upload('pan_copy', 'PAN card copy', 'Filed as the PAN card, waiting for verification.'),
             DocumentCopies::upload('aadhaar_copy', 'Aadhaar copy', 'Optional. Mask the first 8 digits where your policy asks for it.'),
             DocumentCopies::upload('uan_copy', 'UAN card / EPF passbook', 'Optional.'),
         ];
@@ -260,8 +257,7 @@ class EmployeeForm
     {
         return Toggle::make('is_fresher')->label('Fresher (no earlier employment)')->inline(false)
             ->disabled(fn (mixed $record) => $record instanceof Person && ! $record->isFresher() && $record->experiences()->exists())
-            ->helperText(fn (mixed $record) => $record instanceof Person && ! $record->isFresher() && $record->experiences()->exists()
-                ? 'Previous employment is recorded, so this person is not a fresher.' : 'No previous employer to record.');
+            ->helperText(fn (mixed $record) => $record instanceof Person && ! $record->isFresher() && $record->experiences()->exists() ? 'Previous employment is recorded.' : null);
     }
 
     /**
@@ -284,7 +280,7 @@ class EmployeeForm
     {
         return TextInput::make('device_user_id')->label('Biometric / device user id')->maxLength(64)
             ->unique(ignoreRecord: true, modifyRuleUsing: TenantUnique::rule())
-            ->helperText('The id the attendance device knows this employee by. Blank: device punches are matched by the employee code, as before.');
+            ->helperText('Blank matches punches by the employee code.');
     }
 
     /**
@@ -298,14 +294,13 @@ class EmployeeForm
         return [
             Fieldset::make('Birthday')->columns(3)->columnSpanFull()->schema([
                 Select::make('birthday_month')->label('Celebrated in')->placeholder('Same as date of birth')
-                    ->options(Person::MONTHS)->live()
-                    ->helperText('Only when the real birthday differs from the date of birth on official papers.'),
+                    ->options(Person::MONTHS)->live(),
                 Select::make('birthday_day')->label('On day')
                     ->options(fn (Get $get) => ($month = (int) $get('birthday_month')) >= 1 && $month <= 12 ? array_combine($r = range(1, Person::daysIn($month)), $r) : [])
                     ->disabled(fn (Get $get) => blank($get('birthday_month')))
                     ->required(fn (Get $get) => filled($get('birthday_month'))),
                 Toggle::make('birthday_shared')->label('Show to colleagues')->default(true)->inline(false)
-                    ->helperText('Day and month only, never the year. HR always sees it.'),
+                    ->helperText('HR always sees it.'),
             ]),
         ];
     }
@@ -327,7 +322,7 @@ class EmployeeForm
                     ->disabled(fn (Get $get) => blank($get('wedding_anniversary_month')))
                     ->required(fn (Get $get) => filled($get('wedding_anniversary_month'))),
                 Toggle::make('wedding_anniversary_shared')->label('Show to colleagues')->default(false)->inline(false)
-                    ->helperText('Day and month only. HR always sees it.'),
+                    ->helperText('HR always sees it.'),
             ]),
         ];
     }

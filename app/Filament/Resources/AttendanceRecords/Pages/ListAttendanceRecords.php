@@ -76,7 +76,7 @@ class ListAttendanceRecords extends PeopleListRecords
                     Select::make('employee_id')->label('Employee')->options(fn () => CreateEmployee::managerOptions())->searchable()->required(),
                     DateTimePicker::make('punched_at')->seconds(false)->native(false)->required()->default(now()),
                     Select::make('direction')->options(['auto' => 'Auto', 'in' => 'In', 'out' => 'Out'])->default('auto'),
-                    Textarea::make('note')->required()->maxLength(255)->helperText('Why this punch is being recorded by hand.'),
+                    Textarea::make('note')->required()->maxLength(255),
                 ])
                 ->action(function (array $data) {
                     $employee = Employee::query()->findOrFail($data['employee_id']);

@@ -20,13 +20,12 @@
                             <x-pos.status :tone="$tStatus === 'active' ? 'success' : 'warning'" :label="ucfirst($tStatus)" />
                         </div>
                     @empty
-                        <x-pos.state title="No tenants yet" why="Provision the first tenant to start." />
+                        <x-pos.state title="No tenants yet" />
                     @endforelse
                 </div>
             </x-pos.section>
             <x-pos.section title="Platform health">
                 <div class="pos-panel pos-panel-pad grid gap-3">
-                    <p class="pos-body pos-secondary">Readiness, audit chains, queues and statutory status.</p>
                     @if ($this->platform['readiness_url'])<a href="{{ $this->platform['readiness_url'] }}" wire:navigate class="pos-btn pos-btn-secondary pos-btn-sm justify-self-start">Open readiness</a>@endif
                 </div>
             </x-pos.section>
@@ -101,8 +100,8 @@
                             <h2 id="pos-welcome-title" class="pos-stream-title font-semibold">Welcome to HumIQ. Your work comes to you here.</h2>
                         @endif
                         {{-- UX.17: the instructions match the device: keyboard and hover on desktop, tap on touch screens --}}
-                        <p class="pos-stream-meta pos-for-fine">What matters is ranked here with the reason for each item. Press <span class="pos-kbd">Ctrl K</span> to find anyone or start anything, and <span class="pos-kbd">?</span> for every shortcut. Hover a name to peek; click it for more.</p>
-                        <p class="pos-stream-meta pos-for-touch">What matters is ranked here, each with its reason. Search finds anyone; the + button starts anything. Tap a name for more.</p>
+                        <p class="pos-stream-meta pos-for-fine">Press <span class="pos-kbd">Ctrl K</span> to find anyone or start anything.</p>
+                        <p class="pos-stream-meta pos-for-touch">Search finds anyone, the + button starts anything.</p>
                     </div>
                     <div class="flex gap-2">
                         <button type="button" class="pos-btn pos-btn-ghost pos-btn-sm pos-for-fine" x-data x-on:click="$dispatch('pos-shortcuts')">Shortcuts</button>

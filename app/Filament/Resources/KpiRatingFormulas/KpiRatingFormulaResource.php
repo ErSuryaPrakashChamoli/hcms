@@ -54,7 +54,7 @@ class KpiRatingFormulaResource extends Resource
                 ->unique(ignoreRecord: true, modifyRuleUsing: TenantUnique::rule()),
             Radio::make('based_on')->label('Select the formula for KPI rating')->required()->default('achievement_over_target')->columnSpanFull()
                 ->options(['achievement_over_target' => "{$achievement} ÷ {$target}", 'target_over_achievement' => "{$target} ÷ {$achievement}"])
-                ->helperText('Reverse KPIs (lower is better) always use target ÷ achievement.'),
+                ->helperText('Reverse KPIs always use target ÷ achievement.'),
             Repeater::make('bands')->label('Rating calculation formula')->columnSpanFull()->columns(3)->minItems(1)->reorderable(false)
                 ->schema([
                     TextInput::make('from_pct')->label("{$achievement} from (%)")->numeric()->required(),

@@ -285,7 +285,7 @@ final class SalaryProposalPreview
                 continue;
             }
             if (array_key_exists($scheme, $states) && $state === null) {
-                $out['schemes'][$scheme] = ['label' => $label, 'state' => 'no_state', 'rule' => null, 'verified' => null, 'text' => 'No state is known for the employee: choose their state (it decides professional tax and LWF). Not estimated.'];
+                $out['schemes'][$scheme] = ['label' => $label, 'state' => 'no_state', 'rule' => null, 'verified' => null, 'text' => 'Choose the employee\'s state to estimate this.'];
 
                 continue;
             }
@@ -307,7 +307,7 @@ final class SalaryProposalPreview
             $verified = $this->thresholds->rule($code, $parameter, $on, $state) !== null;
             $used[$scheme] = (int) $rule->id;
             $out['schemes'][$scheme] = ['label' => $label, 'state' => 'estimated', 'rule' => $rule->label(), 'verified' => $verified,
-                'text' => $verified ? 'Estimated from '.$rule->label().' (verified).' : 'Estimated from '.$rule->label().', a draft not yet verified: payroll checks it again before a month is finalised.'];
+                'text' => 'Estimated from '.$rule->label().($verified ? ' (verified).' : ', a draft not yet verified.')];
             $out['provisional'] = $out['provisional'] || ! $verified;
             $months = match ($scheme) {
                 'LWF' => array_map('intval', (array) $rule->param('months', [])),
@@ -484,8 +484,8 @@ final class SalaryProposalPreview
         $out = [];
         if ($share !== null && is_array($guardrail)) {
             $out[] = (float) $share < (float) $guardrail['min_percent']
-                ? ['check' => 'guardrail', 'state' => 'attention', 'text' => "Exclusions are greater than wages: basic and DA are {$share}% of gross pay, below the advisory {$guardrail['min_percent']}% guardrail of the structure preview. You may want to review the salary structure breakup."]
-                : ['check' => 'guardrail', 'state' => 'ok', 'text' => "Wages are greater than exclusions: basic and DA are {$share}% of gross pay (advisory {$guardrail['min_percent']}% guardrail)."];
+                ? ['check' => 'guardrail', 'state' => 'attention', 'text' => "Exclusions are greater than wages: basic and DA are {$share}% of gross pay, below the advisory {$guardrail['min_percent']}%."]
+                : ['check' => 'guardrail', 'state' => 'ok', 'text' => "Wages are greater than exclusions: basic and DA are {$share}% of gross pay (advisory {$guardrail['min_percent']}%)."];
         }
 
         $byCode = $segment->components->mapWithKeys(fn (CompensationComponentLine $line) => [$line->component->code => $line->component]);
@@ -501,19 +501,19 @@ final class SalaryProposalPreview
 
         $verifiedShare = $this->thresholds->value('WAGES', 'min_wage_share', $on);
         if ($verifiedShare === null) {
-            $out[] = ['check' => 'wage_share', 'state' => 'no_rule', 'text' => 'No verified wage rule: the Code on Wages check (exclusions against wages) does not run.'];
+            $out[] = ['check' => 'wage_share', 'state' => 'no_rule', 'text' => 'No verified wage rule, so the Code on Wages is not checked.'];
         } elseif ($gross > 0) {
             $percent = round($wages / $gross * 100, 1);
             $out[] = $percent < $verifiedShare['value']
-                ? ['check' => 'wage_share', 'state' => 'attention', 'text' => "Not compliant as per the Code on Wages: basic and DA are {$percent}% of gross pay, below the {$verifiedShare['value']}% of the verified wage rule ({$verifiedShare['rule']})."]
-                : ['check' => 'wage_share', 'state' => 'ok', 'text' => "Compliant as per the Code on Wages: basic and DA are {$percent}% of gross pay ({$verifiedShare['rule']})."];
+                ? ['check' => 'wage_share', 'state' => 'attention', 'text' => "Not compliant with the Code on Wages: basic and DA are {$percent}% of gross pay, below {$verifiedShare['value']}% ({$verifiedShare['rule']})."]
+                : ['check' => 'wage_share', 'state' => 'ok', 'text' => "Compliant with the Code on Wages: basic and DA are {$percent}% of gross pay ({$verifiedShare['rule']})."];
         }
 
         $state = $this->establishments->resolve($employee, $on)['establishment']?->state;
         $state = filled($state) ? strtoupper((string) $state) : null;
         $minimum = $state !== null ? $this->thresholds->value('MIN_WAGE', 'monthly_minimum', $on, $state) : null;
         if ($minimum === null) {
-            $out[] = ['check' => 'minimum_wage', 'state' => 'no_rule', 'text' => 'No verified minimum wage rule'.($state ? ' for '.$state : ' (no state for the employee\'s establishment)').': the minimum wage check does not run.'];
+            $out[] = ['check' => 'minimum_wage', 'state' => 'no_rule', 'text' => 'No verified minimum wage rule'.($state ? ' for '.$state : ' as the establishment has no state').', so not checked.'];
         } else {
             $out[] = $wages < $minimum['value']
                 ? ['check' => 'minimum_wage', 'state' => 'attention', 'text' => "Wages are less than the defined minimum wage of {$state} ({$minimum['rule']})."]

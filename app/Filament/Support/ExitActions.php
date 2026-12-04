@@ -69,7 +69,7 @@ final class ExitActions
     {
         return Action::make('resign')->label('Resign')->icon(Heroicon::OutlinedArrowRightStartOnRectangle)->color('danger')
             ->visible(fn () => auth()->user()->can('exit.resign') && ($me = ServiceDeskActions::me()) && $me->lifecycle_state->isEmployed() && $me->lifecycle_state->value !== 'notice_period' && ExitCase::query()->where('employee_id', $me->id)->whereIn('status', ExitCase::OPEN)->doesntExist())
-            ->requiresConfirmation()->modalDescription(fn () => 'Your notice period is '.app(SettingsRepository::class)->get('exit.notice_days', 30).' days from today. HR and your manager will be informed.')
+            ->requiresConfirmation()->modalDescription(fn () => 'Your notice is '.app(SettingsRepository::class)->get('exit.notice_days', 30).' days from today, and HR and your manager are told.')
             ->schema([
                 // HROne parity RQ-2: whose request it is.
                 RequestChrome::header(fn () => ServiceDeskActions::me()),
@@ -125,13 +125,13 @@ final class ExitActions
                 ->visible(fn (ExitCase $record) => $record->type === 'resignation' && in_array($record->status, ['initiated', 'notice', 'clearance'], true) && ($manage() || $own($record))
                     && $record->withdrawalRequests()->where('status', 'pending')->doesntExist())
                 ->requiresConfirmation()
-                ->modalDescription(fn () => app(ExitWithdrawals::class)->requiresApproval() ? 'Your request goes to HR for approval; until it is approved the exit goes on.' : null)
+                ->modalDescription(fn () => app(ExitWithdrawals::class)->requiresApproval() ? 'The exit goes on until HR approves.' : null)
                 ->schema([Textarea::make('reason')->required()->maxLength(500)])
                 ->action(fn (ExitCase $record, array $data) => ServiceDeskActions::run(fn () => app(ExitWithdrawals::class)->request($record, auth()->user(), $data['reason']),
                     fn ($result) => $result instanceof ExitWithdrawalRequest ? 'Withdrawal requested; it waits for approval' : 'Resignation withdrawn; employee is active again')),
             Action::make('complete')->label('Complete exit')->icon(Heroicon::OutlinedCheckBadge)->color('success')
                 ->visible(fn (ExitCase $record) => $record->isOpen() && $manage())
-                ->requiresConfirmation()->modalDescription(fn (ExitCase $record) => 'Marks the employee as exited on the last working day and disables their login. Requires all clearances and an approved settlement.'
+                ->requiresConfirmation()->modalDescription(fn (ExitCase $record) => 'Marks the employee as exited and disables their login.'
                     // HROne parity WO-11 (D-WO10): roles and team still to hand over are a warning, never a block.
                     .(($warning = SeparationActions::completionWarning($record)) !== null ? ' '.$warning : ''))
                 ->schema([Checkbox::make('skip_settlement')->label('Complete without an approved settlement (e.g. death, no dues)')])
@@ -161,9 +161,7 @@ final class ExitActions
                 ->schema(fn (ExitClearance $record) => [
                     Section::make('Checklist')->schema(collect($record->items ?? [])->map(fn ($item, $i) => Checkbox::make("items.{$i}")->label($item['item'])->default((bool) $item['done']))->values()->all())->visible(! empty($record->items)),
                     TextInput::make('recoverable_amount')->label('Amount to recover in F&F')->numeric()->minValue(0)
-                        ->default(fn () => $record->stage === 'asset' ? app(Assets::class)->suggestedRecovery(Employee::query()->withoutGlobalScope(AccessScope::class)->findOrFail($record->exitCase->employee_id)) : 0)
-                        ->helperText(fn () => $record->stage === 'asset' && app(SettingsRepository::class)->get('asset.exit.recovery_basis', 'manual') === 'book_value'
-                            ? 'Suggested: the book value of the assets still held.' : 'Unreturned property, pending advances, damages'),
+                        ->default(fn () => $record->stage === 'asset' ? app(Assets::class)->suggestedRecovery(Employee::query()->withoutGlobalScope(AccessScope::class)->findOrFail($record->exitCase->employee_id)) : 0),
                     Textarea::make('remarks')->maxLength(1000),
                 ])
                 ->action(fn (ExitClearance $record, array $data) => ServiceDeskActions::run(fn () => app(Exits::class)->clearStage($record, auth()->user(), $data['remarks'] ?? null, (float) ($data['recoverable_amount'] ?? 0), array_map(fn ($v) => (bool) $v, $data['items'] ?? [])), 'Stage cleared')),

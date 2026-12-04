@@ -142,7 +142,7 @@ final class RoleSignals
         $decisions = $this->safe(fn () => $this->approvals->count($user), 0);
         if ($decisions > 0) {
             $items[] = $this->item('decisions', $decisions, $decisions === 1 ? 'decision needs you' : 'decisions need you',
-                'Leave, attendance corrections and other requests waiting for your answer.', 'warning', $this->url(fn () => Approvals::canAccess() ? Approvals::getUrl() : null));
+                'Waiting for your answer.', 'warning', $this->url(fn () => Approvals::canAccess() ? Approvals::getUrl() : null));
         }
 
         $exceptions = $team->isEmpty() ? 0 : $this->safe(fn () => AttendanceRecord::query()->whereIn('employee_id', $team)
@@ -151,7 +151,7 @@ final class RoleSignals
             ->distinct()->count('employee_id'), 0);
         if ($exceptions > 0) {
             $items[] = $this->item('attendance_exceptions', $exceptions, $exceptions === 1 ? 'team member has attendance exceptions' : 'team members have attendance exceptions',
-                'Missed punches, late arrivals or unplanned absence in the last 7 days.', 'warning',
+                'In the last 7 days.', 'warning',
                 $this->url(fn () => AttendanceExceptionCentre::canAccess() ? AttendanceExceptionCentre::getUrl() : null) ?? $teamUrl);
         }
 
@@ -161,21 +161,21 @@ final class RoleSignals
             $overdue = $probation->filter(fn ($e) => $e->probation_end_date->isPast())->count();
             $one = $probation->count() === 1 ? $probation->first() : null;
             $items[] = $this->item('probation_due', $probation->count(), $probation->count() === 1 ? 'team member\'s probation decision is due' : 'probation decisions are due',
-                $overdue > 0 ? $overdue.' already past the end date. Confirm, extend or end probation.' : 'Confirm, extend or end probation before the end date.', $overdue > 0 ? 'danger' : 'warning',
+                $overdue > 0 ? $overdue.' already past the end date. Confirm, extend or end probation.' : 'Confirm, extend or end it in time.', $overdue > 0 ? 'danger' : 'warning',
                 $one && $user->can('view', $one) ? $this->url(fn () => EmployeeResource::getUrl('view', ['record' => $one])) : $teamUrl);
         }
 
         $attention = $this->safe(fn () => app(NeedsAttention::class)->forManager($me, $user), collect());
         if ($reviews = $attention->firstWhere('key', 'reviews')) {
             $items[] = $this->item('reviews', (int) $reviews['count'], (int) $reviews['count'] === 1 ? 'performance review is waiting for you' : 'performance reviews are waiting for you',
-                'Manager reviews open in the current cycle.', 'warning', $reviews['url'] ?? null);
+                'In the current cycle.', 'warning', $reviews['url'] ?? null);
         }
 
         $changed = $team->isEmpty() ? 0 : $this->safe(fn () => EmployeePosition::query()->whereIn('employee_id', $team)->where('change_type', '!=', 'hire')
             ->whereDate('effective_from', '>=', now()->subDays(30))->whereDate('effective_from', '<=', now())->distinct()->count('employee_id'), 0);
         if ($changed > 0) {
             $items[] = $this->item('team_changes', $changed, $changed === 1 ? 'team member changed role or organisation' : 'team members changed role or organisation',
-                'Transfers, promotions and other changes in the last 30 days.', 'info', $teamUrl);
+                'In the last 30 days.', 'info', $teamUrl);
         }
 
         return $items;
@@ -195,11 +195,11 @@ final class RoleSignals
         $probationUrl = fn () => EmployeeResource::getUrl('index').'?tableFilters[lifecycle_state][values][0]=probation';
         if ($user->hasPermission('employee.view')) {
             $add('joining', $this->safe(fn () => $employees([LifecycleState::PreEmployee->value, LifecycleState::Preboarding->value])->whereBetween('expected_joining_date', [$today, $today->copy()->addDays(7)])->count(), 0),
-                'Joining in the next 7 days', 'Accounts, equipment and a buddy should be ready before day one.', 'info', $this->url(fn () => OnboardingPlanResource::getUrl('index')));
+                'Joining in the next 7 days', 'Get accounts and equipment ready.', 'info', $this->url(fn () => OnboardingPlanResource::getUrl('index')));
             $add('probation_due', $this->safe(fn () => $employees([LifecycleState::Probation->value])->whereBetween('probation_end_date', [$today, $today->copy()->addDays(14)])->count(), 0),
-                'Probation ends within 14 days', 'Managers need to confirm, extend or end probation before the date passes.', 'warning', $this->url($probationUrl));
+                'Probation ends within 14 days', 'Confirm, extend or end it in time.', 'warning', $this->url($probationUrl));
             $add('probation_overdue', $this->safe(fn () => $employees([LifecycleState::Probation->value])->where('probation_end_date', '<', $today)->count(), 0),
-                'Probation decisions overdue', 'These people are past their probation end date without a decision.', 'danger', $this->url($probationUrl));
+                'Probation decisions overdue', 'Past the end date, no decision yet.', 'danger', $this->url($probationUrl));
             // The few position rows in the window first, then those employees through the viewer's scoped query (a
             // correlated exists over every position row cost ~165 ms at 10k employees).
             $add('changes_ahead', $this->safe(function () use ($today) {
@@ -208,36 +208,36 @@ final class RoleSignals
 
                 return $ids === [] ? 0 : Employee::query()->whereKey($ids)->count();
             }, 0),
-                'Employee changes take effect this week', 'Transfers, promotions and other changes scheduled for the next 7 days.', 'info',
+                'Employee changes take effect this week', 'Scheduled for the next 7 days.', 'info',
                 $this->url(fn () => ChangeIntelligencePage::canAccess() ? ChangeIntelligencePage::getUrl() : EmployeeResource::getUrl('index')));
         }
         if ($user->hasPermission('onboarding.manage') || $user->hasPermission('onboarding.view')) {
             $add('onboarding_overdue', $this->safe(fn () => OnboardingTask::query()->where('status', 'pending')->whereDate('due_on', '<', $today)->count(), 0),
-                'Onboarding tasks overdue', 'New joiners are waiting on these steps.', 'warning', $this->url(fn () => OnboardingPlanResource::getUrl('index')));
+                'Onboarding tasks overdue', 'New joiners are waiting.', 'warning', $this->url(fn () => OnboardingPlanResource::getUrl('index')));
         }
         if ($user->hasPermission('servicedesk.agent') || $user->hasPermission('servicedesk.view')) {
             $add('sla', $this->safe(fn () => app(CaseAccess::class)->visible(Ticket::query(), $user)->whereIn('tickets.status', Ticket::OPEN)->where('tickets.due_at', '<', now())->count(), 0),
-                'HR requests past their SLA', 'Employees are waiting longer than promised.', 'danger', $this->url(fn () => TicketResource::getUrl('index')));
+                'HR requests past their SLA', 'Employees are waiting too long.', 'danger', $this->url(fn () => TicketResource::getUrl('index')));
         }
         if ($user->hasPermission('document.verify')) {
             $pending = fn () => EmployeeDocument::query()->whereHas('employee')->where('status', 'pending');
             $count = $this->safe(fn () => $pending()->count(), 0);
             $firstId = $count > 0 ? $this->safe(fn () => $pending()->orderBy('created_at')->value('employee_id')) : null;
             $first = $firstId ? $this->safe(fn () => Employee::query()->find($firstId)) : null;
-            $add('documents_to_verify', $count, 'Documents awaiting verification', 'Uploaded documents stay unverified until someone in HR checks them.', 'warning',
+            $add('documents_to_verify', $count, 'Documents awaiting verification', 'HR has to check them.', 'warning',
                 $first && $user->can('view', $first) ? $this->url(fn () => EmployeeResource::getUrl('view', ['record' => $first]).'#list-DocumentsRelationManager') : null);
         }
         if ($user->hasPermission('exit.view')) {
             $add('exits', $this->safe(fn () => ExitCase::query()->whereIn('status', ExitCase::OPEN)->whereDate('last_working_day', '<=', now()->addDays(7))->count(), 0),
-                'Leaving within 7 days', 'Clearance, handover and final settlement should be on track.', 'info', $this->url(fn () => ExitCaseResource::getUrl('index')));
+                'Leaving within 7 days', 'Check clearance and settlement.', 'info', $this->url(fn () => ExitCaseResource::getUrl('index')));
         }
         if ($user->hasPermission('leave.view')) {
             $add('stale_leave', $this->safe(fn () => LeaveRequest::query()->where('status', 'pending')->where('created_at', '<', now()->subDays(3))->count(), 0),
-                'Leave requests waiting over 3 days', 'An approver may be away; consider a nudge or a delegate.', 'warning', $this->url(fn () => Approvals::canAccess() ? Approvals::getUrl() : null));
+                'Leave requests waiting over 3 days', 'The approver may be away.', 'warning', $this->url(fn () => Approvals::canAccess() ? Approvals::getUrl() : null));
         }
         if ($user->hasPermission('workflow.view')) {
             $add('workflows_failed', $this->safe(fn () => WorkflowInstance::query()->where('status', InstanceStatus::Failed->value)->count(), 0),
-                'Workflows stopped with an error', 'The requests behind them are not moving until someone restarts or cancels them.', 'danger',
+                'Workflows stopped with an error', 'Restart or cancel them.', 'danger',
                 $this->url(fn () => WorkflowInstanceResource::canAccess() ? WorkflowInstanceResource::getUrl('index') : null));
         }
 
@@ -260,10 +260,10 @@ final class RoleSignals
         $items = [];
         if ((int) $run->exception_count > 0) {
             $items[] = $this->item('payroll_exceptions', (int) $run->exception_count, ((int) $run->exception_count === 1 ? 'payroll exception' : 'payroll exceptions').' to resolve in '.$label,
-                'The run cannot be signed off until they are resolved or accepted.', 'danger', $url);
+                'They block sign-off.', 'danger', $url);
         }
         if (! in_array($run->status, ['finalized', 'paid'], true)) {
-            $items[] = $this->item('payroll_status', null, 'Payroll for '.$label.' is '.mb_strtolower($status), 'Calculate, validate and approve before the pay date.', 'warning', $url);
+            $items[] = $this->item('payroll_status', null, 'Payroll for '.$label.' is '.mb_strtolower($status), 'Approve before the pay date.', 'warning', $url);
         }
 
         return $items;
@@ -289,7 +289,7 @@ final class RoleSignals
             $plans = $this->safe(fn () => WorkforcePlanVersion::query()->whereIn('status', ['submitted', 'under_review'])->count(), 0);
             if ($plans > 0) {
                 $decisions[] = $this->item('plans_in_review', $plans, $plans === 1 ? 'headcount plan is waiting for your review' : 'headcount plans are waiting for your review',
-                    'Submitted workforce plans need a decision before budgets are committed.', 'warning', null);
+                    'Submitted and waiting.', 'warning', null);
             }
         }
 
@@ -317,17 +317,17 @@ final class RoleSignals
         if ($may(fn () => ConfigurationChangeResource::canAccess())) {
             $url = $this->url(fn () => ConfigurationChangeResource::getUrl('index'));
             $add('config_pending', $this->safe(fn () => ConfigurationChange::query()->where('status', ChangeStatus::PendingApproval)->count(), 0),
-                'configuration changes await approval', 'Nothing changes until someone with approval rights publishes or rejects them.', 'warning', $url);
+                'configuration changes await approval', 'Publish or reject them.', 'warning', $url);
             $facts[] = ['key' => 'config_week', 'label' => 'Configuration changes this week', 'value' => (string) $this->safe(fn () => ConfigurationChange::query()->where('created_at', '>=', now()->subDays(7))->count(), 0), 'url' => $url];
         }
         if ($tenantId !== null && $may(fn () => UserResource::canAccess())) {
             $users = fn () => User::query()->where('tenant_id', $tenantId)->where('status', UserStatus::Active->value);
             $url = $this->url(fn () => UserResource::getUrl('index'));
             $add('users_without_role', $this->safe(fn () => $users()->whereDoesntHave('roles')->count(), 0),
-                'people can sign in without a role', 'They see almost nothing. Assign a role or deactivate the account.', 'warning', $url);
+                'people can sign in without a role', 'Assign a role or deactivate them.', 'warning', $url);
             $add('unscoped_approvers', $this->safe(fn () => $users()->whereHas('roles.permissions', fn ($q) => $q->whereIn('key', ['leave.approve', 'attendance.approve', 'employee.update']))
                 ->whereNotIn('id', UserAccessScope::query()->select('user_id'))->count(), 0),
-                'people approve or edit employees across the whole tenant', 'They have no organisation scope, so the documented rule gives them every company. Scope them if that is not intended.', 'info', $url);
+                'people approve or edit employees across the whole tenant', 'They have no organisation scope.', 'info', $url);
             $facts[] = ['key' => 'active_users', 'label' => 'Active users', 'value' => (string) $this->safe(fn () => $users()->count(), 0), 'url' => $url];
             if ($may(fn () => RoleResource::canAccess())) {
                 $facts[] = ['key' => 'roles', 'label' => 'Roles', 'value' => (string) $this->safe(fn () => DB::table('roles')->where('tenant_id', $tenantId)->count(), 0), 'url' => $this->url(fn () => RoleResource::getUrl('index'))];
@@ -338,25 +338,25 @@ final class RoleSignals
             $url = $this->url(fn () => SecurityPolicyPage::getUrl());
             // A setting, not a count: no number beside it (it read "1 Multi-factor sign-in is not required")
             if (! $mfa) {
-                $items[] = $this->item('mfa_not_required', null, 'Multi-factor sign-in is not required', 'Anyone with a password can sign in. Require an authenticator app in the security policy.', 'warning', $url);
+                $items[] = $this->item('mfa_not_required', null, 'Multi-factor sign-in is not required', 'A password alone is enough.', 'warning', $url);
             }
             $facts[] = ['key' => 'mfa', 'label' => 'Multi-factor sign-in', 'value' => $mfa ? 'Required' : 'Optional', 'url' => $url];
         }
         if ($may(fn () => InboundEventResource::canAccess())) {
             $add('dead_letters', $this->safe(fn () => InboundEvent::query()->where('status', 'dead_letter')->count() + WebhookDelivery::query()->where('status', 'dead_letter')->count(), 0),
-                'integration messages failed for good', 'They were retried and gave up. Fix the cause and replay them from the integration hub.', 'danger', $this->url(fn () => InboundEventResource::getUrl('index')));
+                'integration messages failed for good', 'Fix the cause, then replay them.', 'danger', $this->url(fn () => InboundEventResource::getUrl('index')));
         }
         if ($may(fn () => WebhookEndpointResource::canAccess())) {
             $add('webhooks_failing', $this->safe(fn () => WebhookEndpoint::query()->where('failure_count', '>', 0)->count(), 0),
-                'webhook endpoints are failing', 'Connected systems are missing HumIQ events.', 'warning', $this->url(fn () => WebhookEndpointResource::getUrl('index')));
+                'webhook endpoints are failing', 'Connected systems miss events.', 'warning', $this->url(fn () => WebhookEndpointResource::getUrl('index')));
         }
         if ($may(fn () => NotificationDeliveryResource::canAccess())) {
             $add('notifications_failed', $this->safe(fn () => NotificationDelivery::query()->where('status', 'failed')->where('created_at', '>=', now()->subDays(7))->count(), 0),
-                'notifications failed to deliver this week', 'People did not receive these messages. Check the channel settings.', 'warning', $this->url(fn () => NotificationDeliveryResource::getUrl('index')));
+                'notifications failed to deliver this week', 'Check the channel settings.', 'warning', $this->url(fn () => NotificationDeliveryResource::getUrl('index')));
         }
         if ($may(fn () => WorkflowInstanceResource::canAccess())) {
             $add('workflows_failed', $this->safe(fn () => WorkflowInstance::query()->where('status', InstanceStatus::Failed->value)->count(), 0),
-                'workflows stopped with an error', 'The requests behind them are not moving.', 'danger', $this->url(fn () => WorkflowInstanceResource::getUrl('index')));
+                'workflows stopped with an error', 'Requests are not moving.', 'danger', $this->url(fn () => WorkflowInstanceResource::getUrl('index')));
         }
         if ($may(fn () => PlatformReadinessPage::canAccess()) && Schema::hasTable('failed_jobs')) {
             $add('failed_jobs', $this->safe(fn () => (int) DB::table('failed_jobs')->count(), 0),

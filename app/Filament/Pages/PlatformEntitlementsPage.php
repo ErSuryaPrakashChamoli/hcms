@@ -59,11 +59,6 @@ class PlatformEntitlementsPage extends Page
     #[Url]
     public ?string $day = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'What each organisation may use, layer by layer, on a chosen date.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -139,7 +134,7 @@ class PlatformEntitlementsPage extends Page
 
         return [
             Action::make('configure')->label('Start configuration')->icon(Heroicon::OutlinedPlay)->visible($tenantChosen)
-                ->modalDescription('From this business date an absent capability is NOT entitled (DENY) instead of UNKNOWN. Shadow mode: nothing is blocked.')
+                ->modalDescription('From this date, a missing capability is not entitled.')
                 ->schema([DatePicker::make('from')->native(false)->required()->default(now()->toDateString()), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(EntitlementConfiguration::class)->configure($this->selectedTenant(), $this->date($data['from']), $data['reason'], auth()->user()), 'Configuration start recorded')),
             Action::make('set')->label('Set entitlement')->icon(Heroicon::OutlinedAdjustmentsHorizontal)->visible($tenantChosen)
@@ -149,7 +144,7 @@ class PlatformEntitlementsPage extends Page
                 ->action(fn (array $data) => $this->attempt(fn () => app(EntitlementConfiguration::class)->set($this->selectedTenant(), Capability::from($data['capability']), $this->valueFrom($data),
                     $this->date($data['from']), $this->date($data['to'] ?? null), $data['reason'], auth()->user(), $data['reference'] ?? null), 'Entitlement set')),
             Action::make('grantOverride')->label('Grant override')->icon(Heroicon::OutlinedSparkles)->visible($tenantChosen)
-                ->modalDescription('An explicit exception that wins over the configuration for its period. One override per capability at a time.')
+                ->modalDescription('It wins over the configuration for its period.')
                 ->schema([Select::make('capability')->options($commercial)->required()->live(), ...$value(),
                     DatePicker::make('from')->native(false)->required()->default(now()->toDateString()), DatePicker::make('to')->native(false)->label('Last day (optional)'),
                     TextInput::make('reference')->label('Ticket or contract reference')->maxLength(100), $reason()])
@@ -161,7 +156,6 @@ class PlatformEntitlementsPage extends Page
                     DatePicker::make('last_day')->native(false)->required()->default(now()->subDay()->toDateString()), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(EntitlementConfiguration::class)->end($this->row(TenantEntitlement::class, (int) $data['row']), $this->date($data['last_day']), $data['reason'], auth()->user()), 'Entitlement ended')),
             Action::make('assignPlan')->label('Assign plan')->icon(Heroicon::OutlinedRectangleStack)->visible($tenantChosen)
-                ->modalDescription('The tenant is on this published plan version from the date. Capabilities set for the tenant itself and overrides still win. Shadow mode: nothing is blocked.')
                 ->schema([Select::make('version')->label('Plan version')->required()->options(fn () => $this->assignableVersions()),
                     DatePicker::make('from')->native(false)->required()->default(now()->toDateString()), DatePicker::make('to')->native(false)->label('Last day (optional)'),
                     TextInput::make('reference')->label('Contract or deal reference')->maxLength(100), $reason()])

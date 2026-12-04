@@ -143,7 +143,7 @@ it('keeps today\'s behaviour while month close is off: nothing is closed, nothin
 
     Livewire::test(RunAttendance::class)->call('load')
         ->assertActionHidden('closeMonth')->assertActionHidden('reopenMonth')
-        ->assertSee('Attendance months are not closed in this organisation');
+        ->assertSee('Days lock when payroll is finalized.');
 });
 
 // ---- TIM-1: close and reopen ---------------------------------------------------------------------------------------

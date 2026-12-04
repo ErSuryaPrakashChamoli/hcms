@@ -63,6 +63,6 @@
                 <div class="flex justify-between"><dt class="text-gray-500 dark:text-gray-400">Basic + DA share of gross</dt><dd class="tabular-nums">{{ $t['wage_share'] }}%</dd></div>
             @endif
         </dl>
-        <p class="pos-caption">Payroll works out PF, ESI, PT, LWF and TDS from the compliance rules, and prorates for days paid. This preview shows full-month amounts before those, with an employer-PF estimate for balancing to CTC.</p>
+        <p class="pos-caption">A full month before PF, ESI, PT, LWF and TDS.</p>
     @endif
 </div>

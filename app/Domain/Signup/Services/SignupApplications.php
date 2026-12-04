@@ -42,9 +42,9 @@ use SensitiveParameter;
  */
 final class SignupApplications
 {
-    public const STARTED = 'Check your inbox. If this address can be used to register, we have sent it a link to continue. The link works once.';
+    public const STARTED = 'Check your inbox. If this address can register, we have sent it a link.';
 
-    public const LINK_INVALID = 'This link is invalid, has already been used or has expired. Start again with the same e-mail address to receive a new one.';
+    public const LINK_INVALID = 'This link is invalid, used or expired. Start again to get a new one.';
 
     /** Seconds before an open application's link may be e-mailed again (a quiet no-op within it). */
     private const RESEND_SECONDS = 60;

@@ -4,7 +4,7 @@
     $td = 'px-3 py-2 align-top text-sm text-gray-700 dark:text-gray-200';
 @endphp
 <div class="space-y-4 text-sm text-gray-700 dark:text-gray-200">
-    <p>A code type without a series of its own keeps its built-in format. A company-level code type is set up when there is an organisation-wide series or one for every company.</p>
+    <p>A code type without a series keeps its built-in format.</p>
     <div class="overflow-x-auto rounded-lg ring-1 ring-gray-950/5 dark:ring-white/10" tabindex="0" role="region" aria-label="Code types">
         <table class="min-w-full divide-y divide-gray-200 dark:divide-white/5">
             <caption class="sr-only">Code types</caption>

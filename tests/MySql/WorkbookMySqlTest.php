@@ -137,11 +137,9 @@ it('hires employees with managers further down the sheet and adds their family o
 });
 
 it('measures checking and running workbooks at volume on MySQL', function (int $n) {
-    if (blank(env('WORKBOOK_VOLUME'))) {
-        $this->markTestSkipped('Set WORKBOOK_VOLUME=1000,10000 to measure on MySQL.');
-    }
-    $out = (string) env('WORKBOOK_VOLUME_OUT', sys_get_temp_dir().'/workbook-volume-mysql.jsonl');
-    $report = fn (array $r) => file_put_contents($out, json_encode(['db' => 'mysql'] + array_diff_key($r, ['import' => 1]))."\n", FILE_APPEND);
+    // Every MySQL run checks 1,000 rows; WORKBOOK_VOLUME=1000,10000 measures more, WORKBOOK_VOLUME_OUT keeps the figures.
+    $out = (string) env('WORKBOOK_VOLUME_OUT', '');
+    $report = fn (array $r) => $out === '' ? null : file_put_contents($out, json_encode(['db' => 'mysql'] + array_diff_key($r, ['import' => 1]))."\n", FILE_APPEND);
 
     $org = mwRun(mwWorkbook('organisation', [
         'Companies' => [['Code', 'Name', 'Country code', 'State', 'City'], ['VOL', 'Volume Co', 'IN', 'MH', 'Pune']],

@@ -51,11 +51,6 @@ class TaskInbox extends Page implements HasTable
 
     public ?string $activeTab = 'mine';
 
-    public function getSubheading(): ?string
-    {
-        return 'Tasks assigned to you, sent back to you and handled by you.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->can('task.view') || auth()->user()?->can('task.view_all');
@@ -127,8 +122,7 @@ class TaskInbox extends Page implements HasTable
                         }
                     }),
             ])
-            ->emptyStateHeading('Nothing needs your attention')
-            ->emptyStateDescription('Approvals and tasks assigned to you, or to one of your roles, show up here.');
+            ->emptyStateHeading('Nothing needs your attention');
     }
 
     private function onboardingTable(Table $table): Table
@@ -182,8 +176,7 @@ class TaskInbox extends Page implements HasTable
                     ->visible(fn (RequestReturn $record) => InboxActions::enabled('discussion', $record->kind))
                     ->url(fn (RequestReturn $record) => RequestDiscussion::getUrl(['return' => $record->id])),
             ])
-            ->emptyStateHeading('Nothing was sent back to you')
-            ->emptyStateDescription('When an approver sends a request of yours back for changes, it waits here until you answer and resubmit it.');
+            ->emptyStateHeading('Nothing was sent back to you');
     }
 
     /** HROne setup parity P4: workflow tasks the person archived that still wait, with Restore. */
@@ -212,8 +205,7 @@ class TaskInbox extends Page implements HasTable
                         }
                     }),
             ])
-            ->emptyStateHeading('Nothing archived')
-            ->emptyStateDescription('Tasks you archive stay pending; they wait here until you restore them.');
+            ->emptyStateHeading('Nothing archived');
     }
 
     /**

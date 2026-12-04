@@ -66,10 +66,10 @@ final class BulkRecordActions
                 ->modalSubmitActionLabel('Start')
                 ->schema(fn ($livewire) => self::isNarrowed($livewire)
                     ? self::form($operation, self::matchingCount($livewire), true)
-                    : [Text::make('Apply a filter or a search first: a bulk action on all matching records needs the register narrowed, so a whole register is never acted on by accident.')])
+                    : [Text::make('Apply a filter or a search first.')])
                 ->action(function ($livewire, array $data) use ($register, $operation) {
                     if (! self::isNarrowed($livewire)) {
-                        Notification::make()->warning()->title('Apply a filter or a search first')->body('A bulk action on all matching records needs the register narrowed first, so a whole register is never acted on by accident.')->send();
+                        Notification::make()->warning()->title('Apply a filter or a search first')->body('A whole register cannot be acted on at once.')->send();
 
                         return;
                     }
@@ -101,11 +101,10 @@ final class BulkRecordActions
         $over = BulkRuns::needsTypedCount($count);
 
         return [
-            Text::make(($allMatching ? 'Every record matching the register\'s filters and search right now: ' : '').self::countLabel($count).'. '.$operation->description())->columnSpanFull(),
+            Text::make(($allMatching ? 'All matching now: ' : '').self::countLabel($count).'. '.$operation->description())->columnSpanFull(),
             ...$operation->schema(),
             TextInput::make('confirm_count')
                 ->label('Type '.$count.' to confirm')
-                ->helperText('You are about to act on '.$count.' records (more than '.BulkRuns::confirmOver().'). Records you may not act on are listed in the result, not changed.')
                 ->required()->in([(string) $count])->validationMessages(['in' => 'Type exactly '.$count.'.'])
                 ->visible($over),
         ];
@@ -126,7 +125,7 @@ final class BulkRecordActions
         $run->refresh();
         $open = Action::make('open')->label('See each record')->url(BulkRunResource::getUrl('view', ['record' => $run]));
         $notification = $run->isFinished()
-            ? Notification::make()->title($operation->label().': '.$run->summary())->body($run->refused + $run->failed > 0 ? 'Some records were not done; the run lists each one with the reason.' : 'Done for every record.')
+            ? Notification::make()->title($operation->label().': '.$run->summary())->body($run->refused + $run->failed > 0 ? 'Open the run to see what was not done.' : 'Done for every record.')
             : Notification::make()->title($operation->label().' queued for '.self::countLabel($run->total))->body('You will be notified with the result.');
         $notification->status($run->status === 'failed' ? 'danger' : ($run->refused + $run->failed > 0 ? 'warning' : 'success'))->actions([$open])->send();
     }

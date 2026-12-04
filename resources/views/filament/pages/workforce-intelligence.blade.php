@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <x-filament::section heading="Attrition and capacity" description="Aggregate facts only. HumIQ does not score, rank or predict whether any individual will leave, be promoted or be let go.">
+    <x-filament::section heading="Attrition and capacity" description="No individual is scored, ranked or predicted.">
         <div class="grid gap-4 md:grid-cols-3">
             @foreach ($this->getFacts() as $fact)
                 <div>
@@ -10,7 +10,7 @@
             @endforeach
         </div>
     </x-filament::section>
-    <x-filament::section heading="Critical skills" description="Fewest advanced / expert holders first.">
+    <x-filament::section heading="Critical skills">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-gray-500"><th class="py-1">Skill</th><th class="text-right">Holders</th><th class="text-right">Advanced / expert</th></tr></thead>
             <tbody>

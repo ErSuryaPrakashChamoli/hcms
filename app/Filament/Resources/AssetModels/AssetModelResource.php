@@ -70,7 +70,7 @@ class AssetModelResource extends Resource
             ]),
             Section::make('Life and licensing')->columns(2)->schema([
                 TextInput::make('life_months')->label('Product life')->numeric()->minValue(1)->maxValue(600)->suffix('months')
-                    ->helperText('Blank: the category\'s useful life. Used for book value.'),
+                    ->helperText('Blank uses the category\'s useful life.'),
                 Select::make('deployment_type')->label('Deployment type')->placeholder('—')->options(fn () => config('humiq.assets.deployment_types'))->live(),
                 Select::make('licence_basis')->label('License for')->placeholder('—')->options(fn () => config('humiq.assets.licence_bases'))->visible($software),
             ]),
@@ -79,8 +79,7 @@ class AssetModelResource extends Resource
                 FileUpload::make('documents')->label('Documents')->multiple()->maxFiles(10)->columnSpanFull()
                     ->disk(fn () => config('humiq.documents.disk', 'local'))->directory(fn () => Assets::documentDirectory())->visibility('private')
                     ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
-                    ->maxSize((int) config('humiq.documents.max_kb', 10240))
-                    ->helperText('Invoices, warranty cards, licence keys or manuals. Kept private; opened through short-lived links.'),
+                    ->maxSize((int) config('humiq.documents.max_kb', 10240)),
             ]),
             AuditReasonField::make()->visibleOn('edit'),
         ]);

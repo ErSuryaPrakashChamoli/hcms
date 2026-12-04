@@ -28,8 +28,7 @@ class ManageFeedbackTemplates extends PeopleManageRecords
                     CheckboxList::make('codes')->label('Templates')->required()->searchable()
                         ->options(fn () => collect(FeedbackTemplates::library())->map(fn (array $t) => $t['name'].' — '.config("humiq.feedback.processes.{$t['process']}.label"))->all())
                         ->descriptions(fn () => collect(FeedbackTemplates::library())->map(fn (array $t) => $t['description'] ?? '')->all())
-                        ->disableOptionWhen(fn (string $value) => FeedbackTemplate::query()->where('code', $value)->exists())
-                        ->helperText('Templates you already have (same code) are left as they are.'),
+                        ->disableOptionWhen(fn (string $value) => FeedbackTemplate::query()->where('code', $value)->exists()),
                 ])
                 ->action(function (array $data) {
                     try {

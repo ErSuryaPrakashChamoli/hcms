@@ -15,7 +15,7 @@
     @php($companies = $this->preview())
     <x-filament::section
         :heading="filled($this->data['starts_on'] ?? null) ? 'The months around the new cycle' : 'The coming months'"
-        description="Before you save. Months that already have a payroll run keep their dates, and the month next to them starts or ends against them, so no day is paid twice or left out."
+        description="Months that already have a payroll run keep their dates."
     >
         <div class="grid gap-6">
             @foreach ($companies as $row)

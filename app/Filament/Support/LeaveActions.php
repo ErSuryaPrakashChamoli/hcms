@@ -56,7 +56,7 @@ final class LeaveActions
                 ->required()
                 ->live(),
             // HROne parity RQ-4 (§20.1.18 Leave #9): the worked days the comp-off comes from.
-            Section::make('Comp-off from')->description('The days you worked that this comp-off comes from. The oldest is used first.')
+            Section::make('Comp-off from')
                 ->visible(fn (Get $get) => self::isCompOff($get('leave_type_id')) && $employee()->exists)
                 ->schema([Text::make(fn (Get $get) => self::renderCompOffSources($employee(), $get('leave_type_id')))]),
             Grid::make(2)->schema([
@@ -69,12 +69,12 @@ final class LeaveActions
             // Experience Transformation §21: days and balance before → after, before submitting.
             BeforeAfterPreview::leave($employee),
             // HROne parity RQ-4 (§20.1.18 Leave #10): who else in the team is away on these dates, by the leave calendar's rules.
-            Section::make('Who else is away')->description('People in the team on leave on these dates, as the leave calendar shows them to you.')
+            Section::make('Who else is away')
                 ->collapsible()->collapsed()
                 ->visible(fn (Get $get) => TeamAway::mayView(auth()->user()) && $employee()->exists && filled($get('from_date')))
                 ->schema([Text::make(fn (Get $get) => self::renderTeamAway($employee(), $get('from_date'), $get('to_date')))]),
             Textarea::make('reason')->required()->maxLength(255),
-            FileUpload::make('document_upload')->label('Supporting document')->helperText('Optional. Saved to the employee\'s documents.')
+            FileUpload::make('document_upload')->label('Supporting document')
                 ->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(config('humiq.documents.max_kb'))
                 ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
                 ->live(),
@@ -84,9 +84,9 @@ final class LeaveActions
             // the policy says nothing); "Yes", the default, keeps the leave visible as before.
             Radio::make('visible_to_colleagues')->label('Make this leave visible to colleagues?')
                 ->options(['yes' => 'Yes', 'no' => 'No, show me as "Away"'])->default('yes')->inline()
-                ->helperText('With "No", colleagues see "Away" on these dates, without the leave type or reason. Your approvers and HR still see it in full.')
+                ->helperText('Your approvers and HR still see it in full.')
                 ->visible(fn (Get $get) => self::privacyMode($employee(), $get('leave_type_id')) === 'employee'),
-            Text::make('Colleagues see this leave as "Away", without the leave type or reason: the leave policy keeps this leave type private.')
+            Text::make('Colleagues see this leave only as "Away".')
                 ->visible(fn (Get $get) => self::privacyMode($employee(), $get('leave_type_id')) === 'private'),
             // HROne parity RQ-2: who approves it (a read-only preview), who is informed, and the leave policy.
             RequestChrome::route('leave', fn () => $employee()),

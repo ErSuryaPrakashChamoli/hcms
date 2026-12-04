@@ -490,8 +490,9 @@ final class WorkbookImports
      *  - decide: distinct names a person can settle here (map to a record, add as new), and the rows that use them;
      *  - fix: names that need the file corrected (a name and code that disagree, a record of another company), or too
      *    many to list;
-     *  - first: whether the review shows the names step before the rows (names to decide, and the person has not moved
-     *    on to the rows yet).
+     *  - first: whether the review shows the names step before the rows: a name is still to decide, and the person has not
+     *    chosen to go on without it. Applying some choices is not that: what they left, what was refused and what only a
+     *    later check could find (a company settled first) is asked again until it is settled (owner, 2026-12-03).
      *
      * @return array{decide: int, decide_rows: int, fix: int, fix_rows: int, settled: int, matched: int, first: bool}
      */
@@ -524,16 +525,22 @@ final class WorkbookImports
         $out['matched'] += (int) ($report['hidden']['matched'] ?? 0);
         $out['fix'] += (int) ($report['hidden']['attention'] ?? 0) + (int) ($report['overflow'] ?? 0);
         $out['fix_rows'] += (int) ($report['hidden']['attention_count'] ?? 0);
-        $out['first'] = $master->status === 'validated' && ! self::checking($master) && $out['decide'] > 0 && ! ($master->options['names_done'] ?? false);
+        $out['first'] = $master->status === 'validated' && ! self::checking($master)
+            && array_diff(array_keys($asked), (array) ($master->options['names_skipped'] ?? [])) !== [];
 
         return $out;
     }
 
-    /** The person moved on from the names to the rows (or back): kept quietly on the upload (a step of the screen, not a change). */
-    public static function namesDone(EmployeeImport $master, bool $done): void
+    /**
+     * The person goes on to the rows without the names asked now (or comes back to them): those questions are kept quietly
+     * on the upload (a step of the screen, not a change), so a name they were never asked about is still asked.
+     */
+    public static function skipNames(EmployeeImport $master, bool $skip): void
     {
         $options = (array) (EmployeeImport::query()->whereKey($master->getKey())->value('options') ?? []);
-        $options['names_done'] = $done;
+        $open = array_filter((array) ($options['references']['entries'] ?? []), fn (array $e) => ResolutionStatus::tryFrom((string) ($e['status'] ?? ''))?->reviewable() === true);
+        $options['names_skipped'] = $skip ? array_values(array_unique(array_map(fn (array $e) => ResolutionReport::question($e), $open))) : [];
+        unset($options['names_done']);
         $master->forceFill(['options' => $options])->saveQuietly();
     }
 

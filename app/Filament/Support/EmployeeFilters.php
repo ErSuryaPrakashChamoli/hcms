@@ -93,8 +93,7 @@ final class EmployeeFilters
 
         return Filter::make('employee_codes')
             ->schema([
-                Textarea::make('codes')->label('Employee codes')->rows(2)->placeholder('e.g. EMP001, EMP002')
-                    ->helperText('Paste up to '.self::codesMax().' codes, separated by commas, spaces or new lines.'),
+                Textarea::make('codes')->label('Employee codes')->rows(2)->placeholder('e.g. EMP001, EMP002'),
                 Textarea::make('exclude_codes')->label('Leave out these employee codes')->rows(2)->placeholder('e.g. EMP003'),
             ])
             ->query(function (Builder $query, array $data) use ($relation): Builder {

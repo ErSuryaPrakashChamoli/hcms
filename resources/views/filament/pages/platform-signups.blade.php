@@ -2,7 +2,7 @@
     @php($counts = $this->counts())
     @php($selected = $this->selected())
 
-    <x-filament::section heading="Can signup work today?" description="Configured on Commercial policies (offers, terms, privacy notice, review) and by the environment switch. Nothing here changes them.">
+    <x-filament::section heading="Can signup work today?">
         <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Signup readiness">
             <table class="w-full text-sm">
                 <caption class="sr-only">Signup readiness</caption>
@@ -83,7 +83,7 @@
             </div>
         </x-filament::section>
 
-        <x-filament::section heading="Audit trail" description="Platform chain, newest first. Applicant steps are recorded without an IP address.">
+        <x-filament::section heading="Audit trail" description="Applicant steps are recorded without an IP address.">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Audit trail of the application">
                 <table class="w-full text-sm">
                     <caption class="sr-only">Audit trail of the application</caption>

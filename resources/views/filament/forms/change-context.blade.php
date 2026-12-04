@@ -10,5 +10,5 @@
             <div class="pos-change-row" data-unchanged><dt class="pos-change-field">{{ $label }}</dt><dd class="pos-change-values"><span class="pos-change-after">{{ $value }}</span></dd></div>
         @endforeach
     </dl>
-    <p class="pos-meta">{{ $hint ?? 'Only change what is different. You review the Before → After before anything is saved.' }}</p>
+    @if ($hint ?? null)<p class="pos-meta">{{ $hint }}</p>@endif
 </div>

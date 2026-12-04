@@ -129,11 +129,6 @@ class SalaryStructureRegister extends RegisterTablePage
         return array_values(array_unique([...(array) config('humiq.compensation.lifecycle.current', []), ...(array) config('humiq.compensation.lifecycle.future', [])]));
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Every employee with the salary structure and CTC in force and the state of their latest salary request. "Assign salary" proposes; a reviewer, an approver and an executor still decide each proposal.';
-    }
-
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
@@ -232,7 +227,6 @@ class SalaryStructureRegister extends RegisterTablePage
             ->toolbarActions([$this->assignSelectedAction()])
             ->defaultSort('employee_code')
             ->emptyStateHeading('No employees')
-            ->emptyStateDescription('Employees you can see, and who can hold a salary, appear here.')
             ->paginated([25, 50, 100]);
     }
 
@@ -473,10 +467,10 @@ class SalaryStructureRegister extends RegisterTablePage
                 $typed = BulkRuns::needsTypedCount($records->count());
 
                 return [
-                    Step::make('Employee statutory')->description('Checked one employee at a time')->schema([Text::make(fn () => $this->bulkStatutoryHtml($records))]),
-                    Step::make('Salary details')->description('The same proposal for each')->schema(AssignSalaryOperation::fields(many: true)),
-                    Step::make('Preview')->description('Each employee before and after')->schema([Text::make(fn (Get $get) => $this->bulkPreviewHtml($records, $this->formState($get, true)))]),
-                    Step::make('Review')->description('One proposal per employee')->schema([
+                    Step::make('Employee statutory')->schema([Text::make(fn () => $this->bulkStatutoryHtml($records))]),
+                    Step::make('Salary details')->schema(AssignSalaryOperation::fields(many: true)),
+                    Step::make('Preview')->schema([Text::make(fn (Get $get) => $this->bulkPreviewHtml($records, $this->formState($get, true)))]),
+                    Step::make('Review')->schema([
                         Text::make(fn (Get $get) => $this->bulkReview($records, (bool) ($get('submit') ?? true))),
                         TextInput::make('confirm_count')->label('Type '.$records->count().' to confirm')->visible($typed)->required($typed)
                             ->in([(string) $records->count()])->validationMessages(['in' => 'Type exactly '.$records->count().'.']),
@@ -497,7 +491,7 @@ class SalaryStructureRegister extends RegisterTablePage
                 $run->refresh();
                 Notification::make()->status($run->status === 'failed' ? 'danger' : ($run->refused + $run->failed > 0 ? 'warning' : 'success'))
                     ->title('Assign salary: '.($run->isFinished() ? $run->summary() : 'queued for '.$run->total.' employee(s)'))
-                    ->body($run->isFinished() && $run->refused + $run->failed > 0 ? 'Some employees got no proposal; the run lists each one with the reason.' : null)
+                    ->body($run->isFinished() && $run->refused + $run->failed > 0 ? 'Some employees got no proposal.' : null)
                     ->actions([Action::make('open')->label('See each employee')->url(BulkRunResource::getUrl('view', ['record' => $run]))])->send();
                 $this->afterChange();
             });
@@ -508,8 +502,7 @@ class SalaryStructureRegister extends RegisterTablePage
     {
         $missing = Employee::query()->whereKey($records->pluck('id')->all())->whereDoesntHave('statutoryDetail')->count();
 
-        return new HtmlString('<p class="text-sm">Statutory details (PF, ESI, PT, tax regime) are changed for one employee at a time: "Assign salary" on the employee\'s row, or Employee 360.</p>'
-            .'<p class="mt-2 text-sm '.($missing > 0 ? 'text-warning-600' : 'text-gray-500').'" data-statutory-missing="'.$missing.'">'.$missing.' of the '.$records->count().' selected employee(s) have no statutory details on file (payroll then applies PF and PT by default).</p>');
+        return new HtmlString('<p class="text-sm '.($missing > 0 ? 'text-warning-600' : 'text-gray-500').'" data-statutory-missing="'.$missing.'">'.$missing.' of the '.$records->count().' selected employee(s) have no statutory details, so PF and PT apply.</p>');
     }
 
     /**
@@ -527,8 +520,8 @@ class SalaryStructureRegister extends RegisterTablePage
             ->headline('Each of the '.$count.' selected '.str('employee')->plural($count).' gets one compensation change, '.($submit ? 'submitted for review.' : 'saved as a draft.'),
                 $submit ? null : 'You chose a draft: each one waits for you to submit it.')
             ->people($count.' '.str('employee')->plural($count), $employees, $count - count($employees))
-            ->note('Employees with a change already pending, your own record and employees outside your access; each is listed with the reason on the bulk run.', 'refuse', 'Refused:')
-            ->note('A reviewer, an approver and an executor (other people) decide each change.', 'next', 'Next:');
+            ->note('A change already pending, your own record, or outside your access.', 'refuse', 'Refused:')
+            ->note('Other people review, approve and execute each change.', 'next', 'Next:');
     }
 
     /**
@@ -592,7 +585,7 @@ class SalaryStructureRegister extends RegisterTablePage
             $outcome->note($more.' more '.str('employee')->plural($more).', each checked when the run starts.', 'check', 'Not shown here:');
         }
 
-        return $outcome->note('For an employee\'s breakup, deductions estimate and checks, use "Assign salary" on their row.', 'info');
+        return $outcome;
     }
 
     private function afterChange(): void

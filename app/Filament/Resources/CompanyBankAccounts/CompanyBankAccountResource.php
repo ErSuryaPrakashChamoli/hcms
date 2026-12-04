@@ -57,9 +57,9 @@ class CompanyBankAccountResource extends Resource
             ]),
             Section::make('Bank details')->columns(2)->schema([
                 TextInput::make('bank_name')->label('Bank')->required()->maxLength(120),
-                TextInput::make('bank_code')->label('Salary bank code')->maxLength(32)->helperText('The code your bank gives the company for salary uploads, if any.'),
+                TextInput::make('bank_code')->label('Salary bank code')->maxLength(32),
                 TextInput::make('branch_name')->label('Branch')->maxLength(120),
-                TextInput::make('ifsc')->label('IFSC')->maxLength(11)->regex('/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/')->helperText('Employees with an IFSC of the same bank are paid from this account.'),
+                TextInput::make('ifsc')->label('IFSC')->maxLength(11)->regex('/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/')->helperText('Pays employees whose IFSC is of the same bank.'),
                 TextInput::make('account_number')->label('Debit account number')->password()->revealable()->maxLength(34)
                     ->required(fn (string $operation) => $operation === 'create')->formatStateUsing(fn () => null)->dehydrated(fn ($state) => filled($state))
                     ->helperText(fn (string $operation) => $operation === 'edit' ? 'Leave blank to keep the number on file.' : null),

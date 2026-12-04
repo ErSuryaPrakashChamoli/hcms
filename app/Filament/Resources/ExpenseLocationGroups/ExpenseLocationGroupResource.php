@@ -65,7 +65,7 @@ class ExpenseLocationGroupResource extends Resource
             TextInput::make('sort_order')->numeric()->minValue(0)->default(0),
             Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
             Repeater::make('places')->label('Location group details')->columnSpanFull()->columns(3)->defaultItems(1)->addActionLabel('Add a state')
-                ->helperText('One row per state. Leave the cities empty for the whole state. A place belongs to one group; a city listed in one group wins over its state in another.')
+                ->helperText('Leave the cities empty for the whole state.')
                 ->schema([
                     TextInput::make('country_code')->label('Country')->default('IN')->length(2)->required()->live(onBlur: true),
                     Select::make('state_code')->label('State')->options($states)->searchable()->required()
@@ -81,7 +81,6 @@ class ExpenseLocationGroupResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->description('Location groups are used to give different expense limits to different groups of cities, e.g. Tier 1, Tier 2 and Tier 3. A place in no group takes the limits set for every other place.')
             ->columns([
                 TextColumn::make('name')->label('Location group')->searchable()->sortable(),
                 TextColumn::make('code'),

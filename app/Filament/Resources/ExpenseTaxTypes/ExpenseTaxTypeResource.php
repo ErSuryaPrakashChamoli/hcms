@@ -48,8 +48,7 @@ class ExpenseTaxTypeResource extends Resource
             TextInput::make('name')->label('Tax name')->required()->maxLength(60),
             TextInput::make('code')->required()->maxLength(32)->alphaDash()->disabled(fn (string $operation) => $operation === 'edit')->dehydrated()
                 ->unique(ignoreRecord: true, modifyRuleUsing: TenantUnique::rule()),
-            TextInput::make('default_rate')->label('Usual rate (%)')->numeric()->minValue(0)->maxValue(100)
-                ->helperText('Optional: suggested on receipts. The receipt records the tax actually charged.'),
+            TextInput::make('default_rate')->label('Usual rate (%)')->numeric()->minValue(0)->maxValue(100),
             TextInput::make('sort_order')->numeric()->minValue(0)->default(0),
             Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
             AuditReasonField::make()->visibleOn('edit'),
@@ -59,7 +58,6 @@ class ExpenseTaxTypeResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->description('Tax heads an employee splits a receipt\'s tax into. Inactive ones stay on earlier receipts.')
             ->columns([
                 TextColumn::make('name')->label('Tax name')->searchable()->sortable(),
                 TextColumn::make('code'),

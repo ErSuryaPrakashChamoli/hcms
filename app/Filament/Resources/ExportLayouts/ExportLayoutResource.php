@@ -84,7 +84,7 @@ class ExportLayoutResource extends Resource
                         StagedUpload::storage()->delete($data['file']);
                     }, 'Submitted for review')),
                 Action::make('verify')->icon('heroicon-m-check-badge')->color('success')->requiresConfirmation()
-                    ->modalDescription('Confirm, against the stored specification, that every field, its order and format, the mandatory fields, allowed values, encoding and file structure match. You cannot verify a layout you submitted.')
+                    ->modalDescription('Confirm it matches the specification and is not your own submission.')
                     ->visible(fn (StatutoryExportLayout $record) => $record->status === 'review' && $admin())
                     ->schema([Textarea::make('notes')->label('Verification notes')->required()->rows(3)])
                     ->action(fn (StatutoryExportLayout $record, array $data) => StatutoryRegistrationResource::attempt(fn () => app(ExportLayouts::class)->verify($record, $user(), $data['notes']), 'Layout verified')),

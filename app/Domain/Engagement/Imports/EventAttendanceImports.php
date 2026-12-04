@@ -177,11 +177,7 @@ final class EventAttendanceImports extends RowImports
                 ['Employee code', 'Yes', 'An invited employee\'s code.', 'EMP0001'],
                 ['Attended', 'Yes', 'Attended or Absent (yes / no also work), as the attendance download writes it.', 'Attended'],
             ],
-            'notes' => [
-                'Attendance follows the event\'s own rules: a published or completed event, a session that has started, and people invited to it.',
-                'Marking someone attended asks them for their feedback on the event when it has a feedback form, as marking on the screen does.',
-                'A mark already on file with the same answer is skipped; a different answer changes it.',
-            ],
+            'notes' => ['People marked attended are asked for feedback if the event has a form.'],
         ];
     }
 

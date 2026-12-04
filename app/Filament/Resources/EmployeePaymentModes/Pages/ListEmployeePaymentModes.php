@@ -28,7 +28,7 @@ class ListEmployeePaymentModes extends PeopleListRecords
 
         return [
             Action::make('set')->label('Set payment mode')->icon(Heroicon::OutlinedBanknotes)
-                ->modalDescription('Applies from the date given until a later change. Bank transfers go in the bank file; cash and cheque payments are listed in the cash and cheque register. Net pay is not changed.')
+                ->modalDescription('Applies from the date given until a later change.')
                 ->schema([
                     Select::make('employee_id')->label('Employee')->options(fn () => CreateEmployee::managerOptions())->searchable()->required(),
                     DatePicker::make('effective_from')->label('From')->native(false)->default(now()->startOfMonth())->required(),

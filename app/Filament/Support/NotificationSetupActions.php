@@ -41,10 +41,10 @@ final class NotificationSetupActions
 
         return DeleteAction::make()
             ->modalHeading(fn (NotificationRule|NotificationTemplate $record) => ($refusal($record) === null ? 'Delete ' : 'In use: ').$record->name)
-            ->modalDescription(fn (NotificationRule|NotificationTemplate $record) => $refusal($record) ?? 'This cannot be undone. Notices already sent stay in the delivery log.')
+            ->modalDescription(fn (NotificationRule|NotificationTemplate $record) => $refusal($record) ?? 'This cannot be undone.')
             ->modalSubmitAction(fn (Action $action, NotificationRule|NotificationTemplate $record) => $refusal($record) === null ? $action : false)
             ->schema([
-                Textarea::make(AuditReasonField::NAME)->label('Reason for deleting')->helperText('Recorded in the audit trail.')->rows(2)->required()->maxLength(1000)
+                Textarea::make(AuditReasonField::NAME)->label('Reason for deleting')->rows(2)->required()->maxLength(1000)
                     ->visible(fn (NotificationRule|NotificationTemplate $record) => $refusal($record) === null),
             ])
             ->using(function (NotificationRule|NotificationTemplate $record, array $data, Action $action): bool {

@@ -59,7 +59,6 @@ class HolidaysRelationManager extends RelationManager
         return Action::make('addFromLibrary')->label('Add from holiday library')->icon(Heroicon::OutlinedBookOpen)->color('gray')
             ->visible(fn () => (auth()->user()?->can('update', $this->getOwnerRecord()) ?? false) && $this->libraryOffered())
             ->modalHeading('Add holidays from the holiday library')
-            ->modalDescription('Choose the country, year and region, then tick the holidays your organisation observes. They are copied into this calendar, where you can still edit or remove them.')
             ->modalWidth('4xl')->modalSubmitActionLabel('Add holidays')
             ->fillForm(fn () => HolidayLibraryPicker::defaults($this->getOwnerRecord()->year))
             ->schema(HolidayLibraryPicker::fields())

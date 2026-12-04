@@ -70,11 +70,6 @@ class SetupCentre extends Page implements HasSchemas
         return $user !== null && ($user->can('settings.view') || $user->can('policy.view'));
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Configure each module for this organisation: its settings, the policies that apply to groups of employees, and its masters.';
-    }
-
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
@@ -222,7 +217,7 @@ class SetupCentre extends Page implements HasSchemas
             Action::make('signInLink')->label('Sign-in link')->icon(Heroicon::OutlinedLink)->color('gray')
                 ->visible(fn () => $this->module === 'core' && app(TenantContext::class)->current() !== null)
                 ->modalHeading('Your sign-in link')
-                ->modalDescription('Share it with your people, for example in the welcome e-mail. Opening it shows your logo, name, colour and sign-in picture on the sign-in page from the very first visit; after someone signs in, that browser remembers your organisation anyway. The link signs nobody in.')
+                ->modalDescription('It shows your sign-in page and signs nobody in.')
                 ->schema([
                     TextInput::make('link')->label('Link')->readOnly()->copyable(copyMessage: 'Link copied')
                         ->default(fn () => RememberedWorkspace::signInLink(app(TenantContext::class)->current())),
@@ -230,7 +225,7 @@ class SetupCentre extends Page implements HasSchemas
                 ->modalSubmitAction(false)->modalCancelActionLabel('Close'),
             Action::make('useOkrTerms')->label('Use OKR terms')->icon(Heroicon::OutlinedLanguage)->color('gray')
                 ->visible(fn () => $this->module === 'performance' && (auth()->user()?->can('settings.update') ?? false))
-                ->modalDescription('KRA is called "Objective", KPI "Key result" and achievement "Progress". You can change each term afterwards.')
+                ->modalDescription('KRA becomes "Objective", KPI "Key result", achievement "Progress".')
                 ->schema([AuditReasonField::make()->required()])
                 ->action(function (array $data) {
                     try {

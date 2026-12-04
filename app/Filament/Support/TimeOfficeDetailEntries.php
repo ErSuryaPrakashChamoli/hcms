@@ -51,7 +51,6 @@ final class TimeOfficeDetailEntries
     public static function dayStatus(callable $span, string $heading = 'The day now'): Section
     {
         return Section::make($heading)
-            ->description('What the attendance record says today, so a request on a weekly off, a holiday or a day of leave is seen before deciding.')
             ->schema([
                 RepeatableEntry::make('day_status_rows')
                     ->hiddenLabel()

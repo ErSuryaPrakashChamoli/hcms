@@ -11,7 +11,7 @@
 @endphp
 <div class="pos-sal-preview" data-proposal-preview>
     @if ($failure)
-        <x-pos.step-banner tone="blocked" :title="$failure" sub="Go back to Salary details and change the values." data-preview-failure />
+        <x-pos.step-banner tone="blocked" :title="$failure" sub="Change it on Salary details." data-preview-failure />
     @else
         @php
             $c = $compare;
@@ -35,7 +35,7 @@
                 <span>Given on <strong>{{ mb_strtolower($solved['label']) }}</strong>:
                     @if ($solved['current'] !== null){{ $money($solved['current']) }} in force → @endif
                     target <strong>{{ $solved['currency'] }} {{ $money($solved['target']) }}</strong>{{ ['ctc' => ' a year', 'gross' => ' a month'][$solved['basis']] ?? '' }}.
-                    The structure's formulas give {{ $money($solved['achieved']) }} with an annual CTC of {{ $solved['currency'] }} {{ $money($h['ctc_annual']) }}.</span>
+                    The formulas give {{ $money($solved['achieved']) }}, annual CTC {{ $solved['currency'] }} {{ $money($h['ctc_annual']) }}.</span>
             </p>
         @endif
 
@@ -44,16 +44,16 @@
             @if ($arr['enabled'])
                 <x-pos.step-banner tone="pending" icon="heroicon-o-banknotes" data-arrears-preview
                     :title="'Arrears for '.($arr['count'] === 1 ? $arr['first'] : $arr['first'].' to '.$arr['last']).' are paid in '.$arr['payout'].' payroll'"
-                    :sub="'Payroll is finalised through '.$arr['through_label'].'. When this change takes effect, each closed month is worked out again on the new salary, with its own attendance and loss of pay, and the difference of every pay item is paid (or recovered) in '.$arr['payout'].'. Closed payslips stay as issued.'">
+                    :sub="'Payslips finalised through '.$arr['through_label'].' stay as issued.'">
                     @if (abs($arr['monthly']) >= 0.5)
                         <p class="pos-sal-arrears-estimate">About <strong>{{ \App\Filament\Support\Compensation\SalaryFormat::signed($arr['estimate'], $arr['currency']) }}</strong>
-                            in gross pay: {{ \App\Filament\Support\Compensation\SalaryFormat::signed($arr['monthly'], $arr['currency']) }} a month × {{ $arr['count'] === 1 ? 'the month' : $arr['count'].' months' }} from the effective date, before loss of pay.</p>
+                            in gross pay: {{ \App\Filament\Support\Compensation\SalaryFormat::signed($arr['monthly'], $arr['currency']) }} a month × {{ $arr['count'] === 1 ? 'the month' : $arr['count'].' months' }}, before loss of pay.</p>
                     @endif
                 </x-pos.step-banner>
             @else
                 <x-pos.step-banner tone="warning" data-arrears-preview
-                    :title="'Payroll is finalised through '.$arr['through_label'].': this date will be refused when the change is executed'"
-                    sub="Arrears of back-dated salary changes are switched off (Setup → Payroll). Use a date after the closed months and pay the difference on Payroll → Adjustments, or switch them on." />
+                    :title="'Payroll is finalised through '.$arr['through_label'].', so this date will be refused'"
+                    sub="Use a later date, or switch on arrears in Setup → Payroll." />
             @endif
         @endif
 
@@ -65,7 +65,7 @@
         <div class="pos-sal-cols">
             <section class="pos-sal-card" aria-labelledby="pp-statutory">
                 <h4 id="pp-statutory" class="pos-sal-card-title">Statutory deductions (estimate for {{ $est['month'] }})</h4>
-                <p class="pos-caption">From the statutory rule versions in force{{ ($est['provisional'] ?? false) ? ' (some still waiting for verification)' : '' }}, nothing stored. Income tax (TDS) is not estimated.</p>
+                <p class="pos-caption">Income tax (TDS) is not estimated{{ ($est['provisional'] ?? false) ? ' · some rules are not verified yet' : '' }}.</p>
                 @if ($est['note'])<p class="pos-caption">{{ $est['note'] }}</p>@endif
                 <ul class="pos-sal-checks" data-estimate>
                     @foreach ($est['schemes'] as $code => $scheme)
@@ -76,14 +76,14 @@
                     @if ($est['gratuity'] ?? null)
                         <li data-scheme="GRATUITY" data-tone="ok">
                             <span class="pos-sal-check-label">Gratuity provision</span>
-                            <span>{{ $money($est['gratuity']['amount']) }} a month — 15/26 of a month's wages under the Labour Codes ({{ $money($est['gratuity']['wages']) }}) a year, set aside monthly; {{ $est['gratuity']['in_ctc'] ? 'part of the CTC' : 'over and above the CTC' }} (the company's choice).</span>
+                            <span>{{ $money($est['gratuity']['amount']) }} a month: 15/26 of a month's wages ({{ $money($est['gratuity']['wages']) }}) a year, {{ $est['gratuity']['in_ctc'] ? 'part of the CTC' : 'over and above the CTC' }}.</span>
                         </li>
                     @endif
                 </ul>
             </section>
             <section class="pos-sal-card" aria-labelledby="pp-checks">
                 <h4 id="pp-checks" class="pos-sal-card-title">Salary checks</h4>
-                <p class="pos-caption">Advisory; they never stop a proposal.</p>
+                <p class="pos-caption">Advisory only.</p>
                 <ul class="pos-sal-checks" data-checks>
                     @foreach ($result['checks'] as $check)
                         <li data-check="{{ $check['check'] }}" data-check-state="{{ $check['state'] }}" data-tone="{{ $check['state'] === 'attention' ? 'warning' : ($check['state'] === 'ok' ? 'ok' : 'muted') }}"><span>{{ $check['text'] }}</span></li>
@@ -95,7 +95,7 @@
         </div>
 
         <details class="pos-sal-details">
-            <summary>How each component is worked out (the structure's formulas)</summary>
+            <summary>How each component is worked out</summary>
             @include('filament.payroll.structure-preview', ['result' => $result['preview'], 'failure' => null])
         </details>
     @endif

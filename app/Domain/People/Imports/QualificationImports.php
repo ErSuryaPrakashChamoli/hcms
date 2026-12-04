@@ -10,7 +10,6 @@ use App\Domain\Employment\Imports\EmployeeImportRow;
 use App\Domain\Employment\Imports\RowImports;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
-use App\Domain\Identity\Support\PermissionName;
 use App\Domain\People\Actions\ChangeQualificationAction;
 use App\Domain\People\Models\PersonQualification;
 use App\Domain\People\Models\Qualification;
@@ -144,11 +143,7 @@ final class QualificationImports extends RowImports
             ],
             'codes' => $masters === [] ? null : $masters,
             'codes_title' => 'Qualifications on file',
-            'notes' => [
-                'A row finds the entry on file with the same qualification (and specialisation, when given) and updates it; any other row adds an entry.',
-                'Blank cells keep what is on file. Nothing is removed by an upload: remove an entry on the Employee 360 (Education).',
-                ('Each change is checked and recorded as on the Employee 360: adding needs '.PermissionName::phrase('employee.create').', changing '.PermissionName::phrase('employee.update').', within your organisation scope; it is audited and shown on the employee\'s timeline.'),
-            ],
+            'notes' => ['Blank cells keep what is on file.'],
         ];
     }
 

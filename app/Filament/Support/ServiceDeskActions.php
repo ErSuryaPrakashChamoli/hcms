@@ -114,7 +114,7 @@ final class ServiceDeskActions
                     $fields[] = Select::make('employee_id')->label($for === 'report' ? 'Team member' : 'Employee')->required()->searchable()
                         ->options(fn () => self::subjects($for));
                 }
-                $fields[] = TextInput::make('subject')->label('Short summary')->maxLength(250)->helperText('Optional; the service name is used otherwise.');
+                $fields[] = TextInput::make('subject')->label('Short summary')->maxLength(250);
                 foreach (app(ServiceForms::class)->fields($version, $employee) as $key => $field) {
                     $fields[] = self::input("data.{$key}", $field);
                 }
@@ -173,7 +173,7 @@ final class ServiceDeskActions
             Action::make('assign')->label('Assign')->icon(Heroicon::OutlinedUserPlus)->color('gray')
                 ->visible(fn (Ticket $record) => $record->isOpen() && $works($record))
                 ->schema(fn (Ticket $record) => [
-                    Select::make('assignee_id')->label('Agent')->required()->searchable()->options(fn () => app(CaseAssignment::class)->eligibleAgents($record)->pluck('name', 'id')->all())->helperText('Only agents with this employee in their organisation scope are listed.'),
+                    Select::make('assignee_id')->label('Agent')->required()->searchable()->options(fn () => app(CaseAssignment::class)->eligibleAgents($record)->pluck('name', 'id')->all()),
                     Select::make('team_id')->label('Team (optional)')->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all()),
                     TextInput::make('reason')->maxLength(255),
                 ])
@@ -197,7 +197,7 @@ final class ServiceDeskActions
             Action::make('execute')->label('Apply the change')->icon(Heroicon::OutlinedBolt)->color('success')
                 ->visible(fn (Ticket $record) => $record->domain_action_status === 'ready' && $works($record))
                 ->requiresConfirmation()
-                ->modalDescription(fn (Ticket $record) => 'Runs "'.(app(DomainActions::class)->find($record->domain_action)?->label() ?? $record->domain_action).'" in its owning domain, once. You cannot apply a change you requested or approved.')
+                ->modalDescription(fn (Ticket $record) => 'Runs "'.(app(DomainActions::class)->find($record->domain_action)?->label() ?? $record->domain_action).'" once, by someone who did not request or approve it.')
                 ->schema(fn (Ticket $record) => collect(app(DomainActions::class)->find($record->domain_action)?->executionFields(Employee::query()->withoutGlobalScope(AccessScope::class)->findOrFail($record->employee_id), auth()->user()) ?? [])
                     ->map(fn (array $f, string $key) => self::input("input.{$key}", $f))->values()->all())
                 ->action(fn (Ticket $record, array $data) => self::run(fn () => app(DomainActionExecutor::class)->execute($record, auth()->user(), (array) ($data['input'] ?? []), $version($record)), 'Change applied')),
@@ -212,8 +212,7 @@ final class ServiceDeskActions
                     // HROne setup parity HD-A: the root cause (mandatory when the category makes RCA mandatory).
                     Select::make('root_cause_code')->label('Root cause')->placeholder('—')->options(config('humiq.servicedesk.root_causes')),
                     Textarea::make('root_cause')->label('Root cause analysis')->rows(3)->maxLength(4000)
-                        ->required(fn () => (bool) $record->loaded('category')?->rca_required)
-                        ->helperText(fn () => $record->loaded('category')?->rca_required ? 'This category needs the root cause before the request is resolved.' : null),
+                        ->required(fn () => (bool) $record->loaded('category')?->rca_required),
                     Select::make('article_id')->label('Link a knowledge article')->placeholder('—')->searchable()->options(fn () => Article::query()->whereNotNull('published_version')->where('status', '!=', 'archived')->orderBy('title')->pluck('title', 'id')->all()),
                 ])
                 ->action(fn (Ticket $record, array $data) => self::run(fn () => app(ServiceDesk::class)->resolve($record, $data['resolution'], auth()->user(), $data['article_id'] ?? null, $version($record), $data['root_cause'] ?? null, $data['root_cause_code'] ?? null), 'Resolved')),

@@ -3,6 +3,8 @@
 namespace App\Livewire\Resolution;
 
 use App\Domain\Identity\Models\User;
+use App\Domain\Organisation\Resolution\Index\EmployeeIndex;
+use App\Domain\Organisation\Resolution\Index\ReferenceIndex;
 use App\Domain\Organisation\Resolution\MasterCatalogue;
 use App\Domain\Organisation\Resolution\MasterResolver;
 use App\Domain\Organisation\Resolution\Models\MasterReferenceMapping;
@@ -16,6 +18,8 @@ use App\Domain\Organisation\Resolution\ResolutionStatus;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Throwable;
@@ -38,14 +42,17 @@ use Throwable;
  *
  * The host page passes the session's report and the upload's scope (both locked: the browser cannot change them) and
  * re-checks the upload on `references-resolved` (once per Apply). With `namesFirst` (master uploads), the review is a
- * step of its own before the rows and offers "Continue to the rows" (`references-skipped`).
+ * step of its own before the rows and offers "Skip the rest for now" (`references-skipped`).
  *
  *     @livewire(\App\Livewire\Resolution\ReferenceReview::class, ['report' => $report, 'scope' => "employee_imports:{$id}"], key("refs-{$id}"))
  */
 class ReferenceReview extends Component
 {
-    /** Picker options shown per entry; a master with more records is settled by its code in the file instead. */
-    public const OPTIONS = 300;
+    /** Records listed at a time when a person looks for one; typing searches the whole list. */
+    public const OPTIONS = 60;
+
+    /** A list this short is shown whole under each name, so answering is one click. */
+    public const QUICK = 12;
 
     /** Names shown at a time; "Show more" adds as many again. Group actions cover every name of the group, shown or not. */
     public const PAGE = 100;
@@ -55,6 +62,20 @@ class ReferenceReview extends Component
 
     /** A decision to leave a column's blank cells blank. */
     public const NONE = 'none';
+
+    /** A decision to use the shared record of that name, which the company may not use yet: it is switched on for it. */
+    public const SHARE = 'share';
+
+    /** How each kind of record looks in the review (icon, wayfinding hue); the rest use the default. */
+    private const LOOKS = [
+        'company' => ['heroicon-o-building-office-2', 'blue'], 'department' => ['heroicon-o-rectangle-group', 'iris'], 'division' => ['heroicon-o-squares-2x2', 'plum'],
+        'business_unit' => ['heroicon-o-building-library', 'teal'], 'team' => ['heroicon-o-user-group', 'green'], 'location' => ['heroicon-o-map-pin', 'coral'],
+        'designation' => ['heroicon-o-identification', 'plum'], 'level' => ['heroicon-o-bars-arrow-up', 'teal'], 'grade' => ['heroicon-o-academic-cap', 'gold'],
+        'employment_type' => ['heroicon-o-briefcase', 'green'], 'employee_category' => ['heroicon-o-swatch', 'gold'], 'work_mode' => ['heroicon-o-computer-desktop', 'blue'],
+        'cost_centre' => ['heroicon-o-banknotes', 'gold'], 'profit_centre' => ['heroicon-o-chart-pie', 'green'], 'employee' => ['heroicon-o-user', 'slate'],
+        'shift' => ['heroicon-o-clock', 'blue'], 'leave_type' => ['heroicon-o-calendar-days', 'coral'], 'salary_structure' => ['heroicon-o-currency-rupee', 'gold'],
+        'salary_component' => ['heroicon-o-calculator', 'gold'], 'skill' => ['heroicon-o-sparkles', 'iris'], 'qualification' => ['heroicon-o-academic-cap', 'teal'],
+    ];
 
     /** @var array{scope?: ?string, entries?: list<array<string, mixed>>, overflow?: int, hidden?: array<string, int>} */
     #[Locked]
@@ -69,6 +90,13 @@ class ReferenceReview extends Component
 
     /** Show every reference (matched ones too), not only those that need attention. */
     public bool $all = false;
+
+    /** The kind of record in view (a master), or '' for every kind. */
+    #[Locked]
+    public string $kind = '';
+
+    /** What is typed to find a record in a long list (for the name in $picking). */
+    public string $search = '';
 
     /** How many names are shown (raised by showMore() only). */
     #[Locked]
@@ -108,6 +136,12 @@ class ReferenceReview extends Component
         $this->report = ResolutionReport::fromArray($report)->forReview()->toArray();
         $this->scope = $scope ?? ($this->report['scope'] ?? null);
         $this->namesFirst = $namesFirst;
+        // Why the last Apply could not settle a name: the host re-checked the file and opened the review anew.
+        foreach ((array) Cache::get($this->refusals(), []) as $key => $reason) {
+            if (($entry = $this->entry((string) $key)) !== null && $this->open($entry)) {
+                $this->failed[(string) $key] = (string) $reason;
+            }
+        }
     }
 
     // ---- choosing --------------------------------------------------------------------------------------------------
@@ -122,13 +156,16 @@ class ReferenceReview extends Component
         if ($entry === null || ! $this->open($entry)) {
             return;
         }
-        $choice = in_array($choice, [self::NEW, self::NONE], true) ? $choice : (int) $choice;
+        $choice = in_array($choice, [self::NEW, self::NONE, self::SHARE], true) ? $choice : (int) $choice;
         if (($this->decision[$key] ?? null) == $choice && $this->decided($entry)) {
             $this->undecide($key);
         } else {
             $this->choose($entry, $choice);
+            // The screen moves on to the next name that waits for an answer.
+            $this->dispatch('pos-match-answered', key: $key, next: $this->nextOpen($key));
         }
         $this->picking = null;
+        $this->search = '';
     }
 
     /** The list of records (a select) was used: the choice counts for every company of the question. */
@@ -141,8 +178,32 @@ class ReferenceReview extends Component
         if ($value === null || $value === '') {
             $this->undecide($key);
         } else {
-            $this->choose($entry, in_array($value, [self::NEW, self::NONE], true) ? $value : (int) $value);
+            $this->choose($entry, in_array($value, [self::NEW, self::NONE, self::SHARE], true) ? $value : (int) $value);
         }
+    }
+
+    /** The next name of this view that waits for an answer, after this one; else the first of them; null when none is left. */
+    private function nextOpen(string $key): ?string
+    {
+        $keys = array_column($asked = $this->asked(), 'key');
+        $at = array_search($key, $keys, true);
+        $turn = $at === false ? $asked : [...array_slice($asked, $at + 1), ...array_slice($asked, 0, $at + 1)];
+        foreach ($turn as $question) {
+            if (! $this->decided($question)) {
+                return $question['key'];
+            }
+        }
+
+        return null;
+    }
+
+    /** Show the names of one kind of record ('' for every kind). */
+    public function show(string $kind): void
+    {
+        $this->kind = isset($this->groups()[$kind]) ? $kind : '';
+        $this->shown = self::PAGE;
+        $this->picking = null;
+        $this->search = '';
     }
 
     /** Clear the choice for one name. */
@@ -183,12 +244,13 @@ class ReferenceReview extends Component
     public function pick(string $key): void
     {
         $this->picking = $this->picking === $key ? null : $key;
+        $this->search = '';
     }
 
     /**
      * One choice for a whole group (a master, or '*' for every name): "new" adds every name that matched nothing (no
      * similar record: a near miss is never added as new in bulk, it may be a typo), "suggested" takes the closest
-     * suggestion of every near miss, "clear" forgets the group's choices.
+     * suggestion of every near miss, "clear" forgets the group's choices. An answer already given is never replaced.
      */
     public function decideAll(string $master, string $how): void
     {
@@ -196,9 +258,9 @@ class ReferenceReview extends Component
             if ($master !== '*' && $question['master'] !== $master) {
                 continue;
             }
-            if ($how === 'new' && $this->newable($question)) {
+            if ($how === 'new' && ! $this->decided($question) && $this->newable($question)) {
                 $this->choose($question, self::NEW);
-            } elseif ($how === 'suggested' && $this->suggestible($question)) {
+            } elseif ($how === 'suggested' && ! $this->decided($question) && $this->suggestible($question)) {
                 $this->choose($question, (int) $question['candidates'][0]['id']);
             } elseif ($how === 'clear') {
                 $this->undecide($question['key']);
@@ -221,6 +283,7 @@ class ReferenceReview extends Component
             $mine = match (true) {
                 $choice === self::NEW => $this->mayAdd($member) ? self::NEW : null,
                 $choice === self::NONE => $this->mayLeaveBlank($member) ? self::NONE : null,
+                $choice === self::SHARE => $this->sharable($member) !== null ? self::SHARE : null,
                 default => $choice > 0 ? (count($members) === 1 ? $choice : $this->recordIn($member, $choice)) : null,
             };
             unset($this->failed[$member['key']], $this->decision[$member['key']]);
@@ -269,8 +332,9 @@ class ReferenceReview extends Component
         $catalogue = app(MasterCatalogue::class);
         $mappings = app(ReferenceMappings::class);
         $actor = $this->actor();
-        $done = ['created' => 0, 'mapped' => [], 'blank' => []];
+        $done = ['created' => 0, 'mapped' => [], 'blank' => [], 'shared' => 0];
         $creates = [];
+        $shares = [];
         foreach ($this->decision as $key => $choice) {
             $entry = $this->entry((string) $key);
             if ($entry === null || ! $this->open($entry) || $choice === null || $choice === '') {
@@ -282,6 +346,11 @@ class ReferenceReview extends Component
                 $spec = $catalogue->for($entry['master']);
                 $shared = $spec->ownerColumn === null && ! $spec->isEmployee() && ! $spec->isCompany();
                 $creates[$shared ? $entry['master'].'|'.NameKey::key($this->value($entry)) : (string) $key][] = $entry;
+
+                continue;
+            }
+            if ($choice === self::SHARE) {
+                $shares[$entry['master'].'|'.($this->sharable($entry)['id'] ?? (string) $key)][] = $entry;
 
                 continue;
             }
@@ -324,16 +393,38 @@ class ReferenceReview extends Component
             $done['created']++;
         }
 
+        foreach ($shares as $entries) {
+            $record = $this->sharable($entries[0]);
+            try {
+                if ($record === null) {
+                    throw new ResolutionRefusedException("You may not change which companies use this {$entries[0]['master_label']}.");
+                }
+                $mappings->share($actor, $entries[0]['master'], $record['id'], array_values(array_map(fn (array $e) => (int) $e['company_id'], $entries)));
+            } catch (ResolutionRefusedException $e) {
+                foreach ($entries as $entry) {
+                    $this->failed[$entry['key']] = $e->getMessage();
+                }
+
+                continue;
+            }
+            foreach ($entries as $entry) {
+                $this->settle($entry['key'], $record['id'], 'created', $record['label']);
+            }
+            $done['shared']++;
+        }
+
+        $this->failed !== [] ? Cache::put($this->refusals(), $this->failed, now()->addDay()) : Cache::forget($this->refusals());
         $mapped = count($done['mapped']);
         $blank = count($done['blank']);
-        $settled = $done['created'] + $mapped + $blank;
-        $parts = array_filter([$done['created'] ? $done['created'].' added as new' : null, $mapped ? $mapped.' matched to existing records' : null, $blank ? $blank.' left blank' : null]);
+        $settled = $done['created'] + $mapped + $blank + $done['shared'];
+        $parts = array_filter([$done['created'] ? $done['created'].' added as new' : null, $mapped ? $mapped.' matched to existing records' : null,
+            $done['shared'] ? $done['shared'].' switched on for the company' : null, $blank ? $blank.' left blank' : null]);
         if ($this->failed !== []) {
             Notification::make()->warning()->title(count($this->failed).' name'.(count($this->failed) === 1 ? '' : 's').' could not be settled')
-                ->body(($parts !== [] ? 'Done: '.implode(', ', $parts).'. ' : '').'The reason is shown under each one; the others count.')->persistent()->send();
+                ->body(($parts !== [] ? 'Done: '.implode(', ', $parts).'. ' : '').'The reason is shown under each one.')->persistent()->send();
         } elseif ($settled > 0) {
             Notification::make()->success()->title('Names settled: '.implode(', ', $parts))
-                ->body('The rows are checked again with them'.($this->remember ? '; mappings are remembered for later uploads where you may.' : '.'))->send();
+                ->body('The rows are checked again.')->send();
         }
         if ($settled > 0) {
             $this->session = null;
@@ -362,22 +453,46 @@ class ReferenceReview extends Component
     // ---- what the view shows ---------------------------------------------------------------------------------------
 
     /**
-     * @return list<array<string, mixed>> what needs attention first (the names most rows use first), then the rest; a
-     *                                    name to decide is one line, whichever companies use it
+     * The names to answer, one line each whichever companies use them: kind by kind (groups()), the names most rows use
+     * first. `$kind` limits them to one kind ('' for every kind); by default the kind in view.
+     *
+     * @return list<array<string, mixed>>
      */
-    public function entries(): array
+    public function asked(?string $kind = null): array
     {
-        $rest = array_filter($this->report['entries'] ?? [], fn (array $e) => ! $this->open($e) && ! $this->empty($e)
-            // What needs attention, plus what was settled here (so the person sees the outcome of what they just did).
-            && ($this->all || ! ResolutionStatus::from($e['status'])->ok() || in_array($e['via'] ?? null, ['mapping', 'created'], true)));
-        $questions = array_filter($this->questions(), fn (array $q) => ! $this->empty($q));
-        usort($rest, fn (array $a, array $b) => [! ResolutionStatus::from($a['status'])->reviewable(), $a['master_label'], -(int) $a['count'], (string) $a['supplied']]
-            <=> [! ResolutionStatus::from($b['status'])->reviewable(), $b['master_label'], -(int) $b['count'], (string) $b['supplied']]);
+        $kind ??= $this->kind;
+        $order = array_flip(array_keys($this->groups()));
+        $questions = array_values(array_filter($this->questions(), fn (array $q) => ! $this->empty($q) && ($kind === '' || $q['master'] === $kind)));
         // The companies of a split question stay next to each other.
-        usort($questions, fn (array $a, array $b) => [$a['master_label'], -$a['rows'], (string) $a['supplied'], $a['question'], (string) $a['company']]
-            <=> [$b['master_label'], -$b['rows'], (string) $b['supplied'], $b['question'], (string) $b['company']]);
+        usort($questions, fn (array $a, array $b) => [$order[$a['master']], -$a['rows'], (string) $a['supplied'], $a['question'], (string) $a['company']]
+            <=> [$order[$b['master']], -$b['rows'], (string) $b['supplied'], $b['question'], (string) $b['company']]);
 
-        return [...$questions, ...$rest];
+        return $questions;
+    }
+
+    /**
+     * What is not a question: names to correct in the file, names settled here, and those HumIQ matched itself.
+     *
+     * @return array{fix: list<array<string, mixed>>, settled: list<array<string, mixed>>, matched: list<array<string, mixed>>}
+     */
+    public function rest(): array
+    {
+        $rest = ['fix' => [], 'settled' => [], 'matched' => []];
+        foreach ($this->report['entries'] ?? [] as $entry) {
+            if ($this->open($entry) || $this->empty($entry)) {
+                continue;
+            }
+            $rest[match (true) {
+                in_array($entry['via'] ?? null, ['mapping', 'created'], true) => 'settled',
+                ResolutionStatus::from($entry['status'])->ok() => 'matched',
+                default => 'fix',
+            }][] = $entry;
+        }
+        foreach ($rest as &$entries) {
+            usort($entries, fn (array $a, array $b) => [$a['master_label'], -(int) $a['count'], (string) $a['supplied']] <=> [$b['master_label'], -(int) $b['count'], (string) $b['supplied']]);
+        }
+
+        return $rest;
     }
 
     /** @return list<array<string, mixed>> the columns with empty cells that may stay empty (each can be filled for all rows) */
@@ -389,7 +504,7 @@ class ReferenceReview extends Component
         return $empties;
     }
 
-    /** @var list<array<string, mixed>>|null the questions, worked out once per change of the report or of */
+    /** @var list<array<string, mixed>>|null the questions, worked out once per change of the report or of the split */
     private ?array $questions = null;
 
     /** @var array<string, list<array<string, mixed>>>|null question => its open entries */
@@ -455,10 +570,13 @@ class ReferenceReview extends Component
         $first = $members[0];
         $names = array_values(array_unique(array_map(fn (array $m) => (string) ($m['company'] ?? 'Any'), $members)));
         $more = count($names) - 3;
-        $order = [ResolutionStatus::Ambiguous->value, ResolutionStatus::Suggested->value, ResolutionStatus::Unmatched->value, ResolutionStatus::Blank->value];
+        $order = [ResolutionStatus::Ambiguous->value, ResolutionStatus::Suggested->value, ResolutionStatus::NotApplicable->value, ResolutionStatus::Unmatched->value, ResolutionStatus::Blank->value];
         usort($members, fn (array $a, array $b) => array_search($a['status'], $order, true) <=> array_search($b['status'], $order, true));
         $candidates = [];
         foreach ($members as $member) {
+            if ($member['status'] === ResolutionStatus::NotApplicable->value) {
+                continue; // the record of that name is another company's: it cannot be the answer here
+            }
             foreach ($member['candidates'] ?? [] as $candidate) {
                 // "Finance" of each company is one candidate: what it would mean for each member tells them apart.
                 $means = count($members) === 1 ? (string) $candidate['id'] : implode('|', array_map(fn (array $m) => $this->recordIn($m, (int) $candidate['id']) ?? '', $members));
@@ -539,7 +657,9 @@ class ReferenceReview extends Component
      * The names to decide, by what they are: label, how many names and rows, how many are chosen, and what the group
      * actions would cover (names that matched nothing, near misses with a suggestion).
      *
-     * @return array<string, array{master: string, label: string, names: int, rows: int, decided: int, newable: int, suggested: int}>
+     * Companies come first (other names depend on them), then the kinds most rows use.
+     *
+     * @return array<string, array{master: string, label: string, icon: string, hue: string, names: int, rows: int, decided: int, newable: int, suggested: int}>
      */
     public function groups(): array
     {
@@ -549,15 +669,16 @@ class ReferenceReview extends Component
                 continue;
             }
             $g = &$groups[$question['master']];
-            $g ??= ['master' => $question['master'], 'label' => $question['master_label'], 'names' => 0, 'rows' => 0, 'decided' => 0, 'newable' => 0, 'suggested' => 0];
+            $g ??= ['master' => $question['master'], 'label' => $question['master_label'], 'icon' => self::LOOKS[$question['master']][0] ?? 'heroicon-o-tag',
+                'hue' => self::LOOKS[$question['master']][1] ?? 'slate', 'names' => 0, 'rows' => 0, 'decided' => 0, 'newable' => 0, 'suggested' => 0];
             $g['names']++;
             $g['rows'] += (int) $question['count'];
             $g['decided'] += $this->decided($question) ? 1 : 0;
-            $g['newable'] += $this->newable($question) ? 1 : 0;
-            $g['suggested'] += $this->suggestible($question) ? 1 : 0;
+            $g['newable'] += ! $this->decided($question) && $this->newable($question) ? 1 : 0;
+            $g['suggested'] += ! $this->decided($question) && $this->suggestible($question) ? 1 : 0;
             unset($g);
         }
-        uasort($groups, fn (array $a, array $b) => [-$a['rows'], $a['label']] <=> [-$b['rows'], $b['label']]);
+        uasort($groups, fn (array $a, array $b) => [$a['master'] !== MasterCatalogue::COMPANY, -$a['rows'], $a['label']] <=> [$b['master'] !== MasterCatalogue::COMPANY, -$b['rows'], $b['label']]);
 
         return $groups;
     }
@@ -568,13 +689,15 @@ class ReferenceReview extends Component
         $hidden = $this->report['hidden'] ?? [];
         // open_rows: the rows behind the names this review can settle (the banner and the tiles say the same number).
         // filled: empty cells of optional columns the person chose to fill (choices beyond the names to decide).
-        $counts = ['matched' => (int) ($hidden['matched_count'] ?? 0), 'attention' => (int) ($hidden['attention_count'] ?? 0), 'settled' => 0, 'open' => 0, 'open_rows' => 0, 'decided' => 0, 'new' => 0, 'map' => 0, 'blank' => 0, 'filled' => 0, 'records' => 0, 'remember' => 0];
+        $counts = ['matched' => (int) ($hidden['matched_count'] ?? 0), 'attention' => (int) ($hidden['attention_count'] ?? 0), 'settled' => 0, 'open' => 0, 'open_rows' => 0, 'decided' => 0, 'new' => 0, 'map' => 0, 'blank' => 0, 'share' => 0, 'filled' => 0, 'remember' => 0, 'names_matched' => (int) ($hidden['matched'] ?? 0)];
         foreach ($this->report['entries'] ?? [] as $e) {
             if ($this->empty($e)) {
                 continue;
             }
             $counts[ResolutionStatus::from($e['status'])->ok() ? 'matched' : 'attention'] += (int) $e['count'];
-            $counts['settled'] += in_array($e['via'] ?? null, ['mapping', 'created'], true) ? 1 : 0;
+            $mine = in_array($e['via'] ?? null, ['mapping', 'created'], true);
+            $counts['settled'] += $mine ? 1 : 0;
+            $counts['names_matched'] += ! $mine && ResolutionStatus::from($e['status'])->ok() ? 1 : 0;
         }
         foreach ($this->questions() as $question) {
             $choice = $this->decided($question) ? $this->decision[$question['key']] : null;
@@ -588,10 +711,8 @@ class ReferenceReview extends Component
             if ($choice !== null) {
                 $counts['decided']++;
                 $counts[match ($choice) {
-                    self::NEW => 'new', self::NONE => 'blank', default => 'map'
+                    self::NEW => 'new', self::NONE => 'blank', self::SHARE => 'share', default => 'map'
                 }]++;
-                // A shared list's new name is one record; a company's own (a department) is one in each company.
-                $counts['records'] += $choice !== self::NEW ? 0 : (app(MasterCatalogue::class)->for($question['master'])->ownerColumn === null ? 1 : count($this->members($question)));
                 $counts['remember'] += is_int($choice) && ! $this->blank($question) ? 1 : 0;
             }
         }
@@ -599,7 +720,7 @@ class ReferenceReview extends Component
         return $counts;
     }
 
-    /** What the question's choice reads as ("Add as new", "Finance (FIN)"), or null when undecided. */
+    /** What the question's choice reads as ("Full-time", "New department: Growth", "Leave empty"), or null when undecided. */
     public function choiceLabel(array $entry): ?string
     {
         if (! $this->decided($entry)) {
@@ -608,44 +729,176 @@ class ReferenceReview extends Component
         $members = $this->members($entry);
         $choice = $this->decision[$members[0]['key']];
         if ($choice === self::NONE) {
-            return 'Leave blank';
+            return 'Leave empty';
         }
         if ($choice === self::NEW) {
-            $owned = app(MasterCatalogue::class)->for($entry['master'])->ownerColumn !== null && count($members) > 1;
-
-            return 'Add '.$entry['supplied'].' as a new '.mb_strtolower($entry['master_label']).($owned ? ' in each company ('.$entry['company'].')' : '');
+            return 'New '.mb_strtolower($entry['master_label']).': '.$entry['supplied'];
         }
-        $verb = $this->blank($entry) ? 'Use ' : 'Means ';
+        if ($choice === self::SHARE) {
+            return $this->sharable($entry)['label'] ?? (string) $entry['supplied'];
+        }
         if (count(array_unique(array_map(fn (array $m) => (int) $this->decision[$m['key']], $members))) > 1) {
             $row = $this->session()->index($entry['master'])->find((int) $choice);
 
-            return $verb.($row['name'] ?? '#'.(int) $choice).', each company’s own';
+            return ($row['name'] ?? '#'.(int) $choice).', each company’s own';
         }
         foreach ($entry['candidates'] ?? [] as $candidate) {
             if ((int) $candidate['id'] === (int) $choice) {
-                return $verb.$candidate['name'].($candidate['code'] && $candidate['code'] !== $candidate['name'] ? ' ('.$candidate['code'].')' : '');
+                return $this->label($candidate);
             }
         }
         $row = $this->session()->index($entry['master'])->find((int) $choice);
 
-        return $verb.($row === null ? '#'.(int) $choice : $this->label($row));
+        return $row === null ? '#'.(int) $choice : $this->label($row);
     }
+
+    /** A line under the answer: what saving it does beyond the rows (a new record, a record switched on for a company). */
+    public function choiceNote(array $entry): ?string
+    {
+        $members = $this->members($entry);
+
+        return match ($this->decision[$members[0]['key'] ?? ''] ?? null) {
+            self::NEW => $this->owned($entry) && count($members) > 1 ? 'Added in '.$entry['company'] : null,
+            self::SHARE => 'Switched on for '.$entry['company'],
+            default => null,
+        };
+    }
+
+    /** What saving adds to HumIQ beyond the rows ("Also adds 2 departments"), or null: worth a second look. */
+    public function additions(): ?string
+    {
+        $new = $shared = [];
+        foreach ($this->questions() as $question) {
+            $choice = $this->decided($question) ? $this->decision[$question['key']] : null;
+            $label = mb_strtolower($question['master_label']);
+            if ($choice === self::NEW) {
+                // A shared list's new name is one record; a company's own (a department) is one in each company.
+                $new[$label] = ($new[$label] ?? 0) + ($this->owned($question) ? count($this->members($question)) : 1);
+            } elseif ($choice === self::SHARE) {
+                $shared[$label] = ($shared[$label] ?? 0) + 1;
+            }
+        }
+        $list = fn (array $counts) => collect($counts)->map(fn (int $n, string $label) => $n.' '.Str::plural($label, $n))->join(', ', ' and ');
+        $parts = array_filter([$new !== [] ? 'adds '.$list($new) : null, $shared !== [] ? 'switches on '.$list($shared).' for another company' : null]);
+
+        return $parts === [] ? null : 'Also '.implode(', and ', $parts);
+    }
+
+    /** What a person must know to answer this name, in a few words; mostly nothing. */
+    public function prompt(array $entry): ?string
+    {
+        return match (true) {
+            $this->blank($entry) => null,
+            $entry['status'] === ResolutionStatus::Ambiguous->value => 'More than one has this name.',
+            $entry['status'] === ResolutionStatus::NotApplicable->value && $this->owned($entry) => 'Only another company has it.',
+            $entry['status'] === ResolutionStatus::NotApplicable->value => 'Not switched on for '.$entry['company'].'.',
+            default => null,
+        };
+    }
+
+    /** "22 rows". */
+    public function rowsOf(array $entry): string
+    {
+        return number_format((int) $entry['count']).((int) $entry['count'] === 1 ? ' row' : ' rows');
+    }
+
+    /** Whether each company has its own records of this kind (departments, locations …) rather than sharing one list. */
+    private function owned(array $entry): bool
+    {
+        return app(MasterCatalogue::class)->for($entry['master'])->ownerColumn !== null;
+    }
+
+    /**
+     * The answers shown under a name: its closest records first; then, when the list is short, all the others. `total` is
+     * how many there are to look through when they are not all shown.
+     *
+     * @return array{picks: list<array{id: int, name: string, code: ?string, best: bool}>, total: int, whole: bool}
+     */
+    public function quick(array $entry): array
+    {
+        $person = $entry['master'] === MasterCatalogue::EMPLOYEE;
+        $picks = [];
+        foreach ($entry['candidates'] ?? [] as $i => $candidate) {
+            $name = $candidate['name'].($person && ($candidate['company'] ?? null) ? ' · '.$candidate['company'] : '');
+            $picks[(int) $candidate['id']] = ['id' => (int) $candidate['id'], 'name' => $name, 'code' => $this->code($candidate),
+                'best' => $i === 0 && $entry['status'] === ResolutionStatus::Suggested->value];
+        }
+        $options = $person ? [] : $this->optionsOf($entry);
+        $total = count($options);
+        $whole = ! $person && $total <= self::QUICK;
+        if ($whole) {
+            $shown = array_map(fn (array $p) => mb_strtolower($p['name']), $picks);
+            foreach ($options as $option) {
+                // "Finance" of each company is one line already shown as a candidate.
+                if (! isset($picks[$option['id']]) && ! (count($this->members($entry)) > 1 && in_array(mb_strtolower($option['name']), $shown, true))) {
+                    $picks[$option['id']] = ['id' => $option['id'], 'name' => $option['name'].$option['note'], 'code' => $option['code'], 'best' => false];
+                }
+            }
+        }
+
+        return ['picks' => array_values($picks), 'total' => $total, 'whole' => $whole];
+    }
+
+    /** @var array<string, list<array{id: int, name: string, code: ?string, note: string}>> master|companies => its records */
+    private array $optionsOf = [];
 
     /**
      * Records the person may pick for the question: those of its master they can see that apply to its companies, live
      * first. For several companies the same name in each is one line, those every company has come first, and one that
-     * only some have says which.
+     * only some have says which. What is typed narrows the list; a long one is listed in part until it is.
      *
      * @param  array<string, mixed>  $entry
-     * @return array<int, string>
+     * @return list<array{id: int, name: string, code: ?string, note: string}>
      */
     public function options(array $entry): array
+    {
+        $options = $this->optionsOf($entry);
+        $typed = NameKey::key($this->search);
+        if ($typed !== '' && $entry['master'] !== MasterCatalogue::EMPLOYEE) {
+            $options = array_filter($options, fn (array $o) => str_contains(NameKey::key($o['name'].' '.$o['code']), $typed));
+        }
+
+        return array_slice(array_values($options), 0, self::OPTIONS);
+    }
+
+    /** How many records there are to look through for the question (before typing narrows them). */
+    public function optionCount(array $entry): int
+    {
+        return count($this->optionsOf($entry));
+    }
+
+    /** @return list<array{id: int, name: string, code: ?string, note: string}> */
+    private function optionsOf(array $entry): array
     {
         $members = $this->members($entry);
         if ($members === []) {
             return [];
         }
         $index = $this->session()->index($entry['master']);
+        if ($index instanceof EmployeeIndex) {
+            return $this->people();
+        }
+        // Names of the same companies have the same answers: worked out once.
+        $same = $entry['master'].'|'.implode(',', array_map(fn (array $m) => $m['company_id'] ?? '', $members));
+
+        return $this->optionsOf[$same] ??= $this->listOptions($members, $index);
+    }
+
+    /** @return list<array{id: int, name: string, code: ?string, note: string}> people are never listed whole: what is typed finds them */
+    private function people(): array
+    {
+        $index = $this->session()->index(MasterCatalogue::EMPLOYEE);
+        $found = $index instanceof EmployeeIndex ? $index->search($this->search, self::OPTIONS) : [];
+
+        return array_map(fn (array $r) => ['id' => $r['id'], 'name' => $r['name'], 'code' => $r['code'], 'note' => $r['live'] ? '' : ' · has left'], $found);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $members
+     * @return list<array{id: int, name: string, code: ?string, note: string}>
+     */
+    private function listOptions(array $members, ReferenceIndex $index): array
+    {
         $rows = [];
         foreach ($index->suggestible() as $row) {
             $here = array_filter($members, fn (array $m) => ($m['company_id'] ?? null) === null || $index->appliesTo($row['id'], (int) $m['company_id']));
@@ -653,7 +906,7 @@ class ReferenceReview extends Component
                 continue;
             }
             if (count($members) === 1) {
-                $rows[] = $row + ['missing' => 0, 'text' => $this->label($row)];
+                $rows[] = $row + ['missing' => 0, 'shared' => false, 'note' => ''];
 
                 continue;
             }
@@ -661,12 +914,13 @@ class ReferenceReview extends Component
             $has = array_filter($means, fn (?int $id) => $id !== null);
             $only = array_values(array_unique(array_map(fn (array $m) => (string) ($m['company'] ?? 'Any'), array_intersect_key($members, $has))));
             $missing = count($members) - count($has);
-            $rows[implode('|', array_map(fn (?int $id) => $id ?? '', $means))] ??= $row + ['missing' => $missing,
-                'text' => (count(array_unique($has)) > 1 ? $row['name'] : $this->label($row)).($missing > 0 ? ' · only '.implode(', ', $only) : '')];
+            $rows[implode('|', array_map(fn (?int $id) => $id ?? '', $means))] ??= $row + ['missing' => $missing, 'shared' => count(array_unique($has)) > 1,
+                'note' => $missing > 0 ? ' · only '.implode(', ', $only) : ''];
         }
         usort($rows, fn (array $a, array $b) => [$a['missing'], ! $a['live'], mb_strtolower($a['name'])] <=> [$b['missing'], ! $b['live'], mb_strtolower($b['name'])]);
 
-        return array_column(array_map(fn (array $r) => ['id' => $r['id'], 'label' => $r['text'].($r['live'] ? '' : ' · inactive')], array_slice($rows, 0, self::OPTIONS)), 'label', 'id');
+        return array_map(fn (array $r) => ['id' => $r['id'], 'name' => $r['name'], 'code' => $r['shared'] ? null : $this->code($r),
+            'note' => $r['note'].($r['live'] ? '' : ' · inactive')], $rows);
     }
 
     /** Whether the name may be added as new, for at least one of its companies. */
@@ -689,12 +943,41 @@ class ReferenceReview extends Component
         }
         $catalogue = app(MasterCatalogue::class);
         $spec = $catalogue->for($entry['master']);
-        if (! $spec->creatable || ! in_array($entry['status'], [ResolutionStatus::Unmatched->value, ResolutionStatus::Suggested->value], true)
-            || ($spec->ownerColumn !== null && ($entry['company_id'] ?? null) === null)) {
+        // Another company's department does not stop this company having its own of that name; a shared list's record is
+        // extended to the company on its own screen instead of being added twice.
+        $addable = in_array($entry['status'], [ResolutionStatus::Unmatched->value, ResolutionStatus::Suggested->value], true)
+            || ($entry['status'] === ResolutionStatus::NotApplicable->value && $spec->ownerColumn !== null);
+        if (! $spec->creatable || ! $addable || ($spec->ownerColumn !== null && ($entry['company_id'] ?? null) === null)) {
             return false;
         }
 
         return $this->creatable[$spec->key.'|'.($entry['company_id'] ?? '')] ??= $catalogue->mayCreate($this->actor(), $spec, $entry['company_id'] ?? null);
+    }
+
+    /**
+     * The shared record of that name (a designation, an employment type …) which the company may not use yet, when this
+     * person may switch it on for the company. Null otherwise.
+     *
+     * @param  array<string, mixed>  $entry
+     * @return array{id: int, label: string}|null
+     */
+    public function sharable(array $entry): ?array
+    {
+        $spec = app(MasterCatalogue::class)->for($entry['master']);
+        $record = $entry['candidates'][0] ?? null;
+        foreach ($this->members($entry) ?: [$entry] as $member) {
+            if ($member['status'] === ResolutionStatus::NotApplicable->value && count($member['candidates'] ?? []) === 1) {
+                $record = $member['candidates'][0];
+
+                break;
+            }
+            $record = null;
+        }
+        if ($record === null || ($entry['company_id'] ?? null) === null || ! app(ReferenceMappings::class)->mayShare($this->actor(), $spec)) {
+            return null;
+        }
+
+        return ['id' => (int) $record['id'], 'label' => $this->label($record)];
     }
 
     /**
@@ -732,14 +1015,17 @@ class ReferenceReview extends Component
 
     public function render(): View
     {
-        $entries = $this->entries();
+        $groups = $this->groups();
+        $this->kind = isset($groups[$this->kind]) ? $this->kind : ''; // the last name of a kind was settled
+        $asked = $this->asked();
         $hidden = $this->report['hidden'] ?? [];
 
         return view('livewire.resolution.reference-review', [
-            'entries' => array_slice($entries, 0, $this->shown),
-            'more' => max(0, count($entries) - $this->shown),
+            'entries' => array_slice($asked, 0, $this->shown),
+            'more' => max(0, count($asked) - $this->shown),
             'counts' => $this->counts(),
-            'groups' => $this->groups(),
+            'groups' => $groups,
+            'rest' => $this->rest(),
             'empties' => $this->empties(),
             // Left out of the screen altogether (forReview): too many to settle here; the file is corrected instead.
             'unlisted' => (int) ($hidden['attention'] ?? 0) + (int) ($this->report['overflow'] ?? 0),
@@ -821,10 +1107,26 @@ class ReferenceReview extends Component
         $this->regroup();
     }
 
-    /** @param  array{name: string, code: ?string}  $row */
+    /** A record's name, with its code where that says more than the name ("Finance (FIN)", but only "Full-time" for FULL_TIME). */
     private function label(array $row): string
     {
-        return $row['name'].($row['code'] !== null && $row['code'] !== '' && $row['code'] !== $row['name'] ? " ({$row['code']})" : '');
+        $code = $this->code($row);
+
+        return $row['name'].($code !== null ? " ({$code})" : '');
+    }
+
+    /** @param  array{name: string, code: ?string}  $row */
+    private function code(array $row): ?string
+    {
+        $plain = fn (string $text) => preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower($text));
+
+        return blank($row['code'] ?? null) || $plain((string) $row['code']) === $plain($row['name']) ? null : (string) $row['code'];
+    }
+
+    /** Where the reasons of the last Apply are kept for this person and upload (the review is opened anew after a check). */
+    private function refusals(): string
+    {
+        return 'names-refused:'.$this->actor()->getKey().':'.($this->scope ?? '');
     }
 
     private function session(): ResolutionSession

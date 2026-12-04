@@ -79,12 +79,10 @@ class EmployeeCodeSeriesResource extends Resource
                                 default => 'This company already has a series. Edit that one instead.',
                             });
                         }
-                    })
-                    ->helperText('A company without its own series uses the default series.'),
+                    }),
                 // HROne setup parity (code series by employee type).
                 Select::make('employment_type_id')->label('Employment type')->visibleOn('create')->placeholder('Every employment type')
-                    ->options(fn () => EmploymentType::query()->orderBy('name')->pluck('name', 'id')->all())
-                    ->helperText('Only for this employment type (e.g. contractors). Blank: every type without a series of its own.'),
+                    ->options(fn () => EmploymentType::query()->orderBy('name')->pluck('name', 'id')->all()),
                 TextEntry::make('company_label')->label('Company')->visibleOn('edit')->columnSpan(2)
                     ->state(fn (?EmployeeCodeSeries $record) => $record?->company?->name ?? 'All companies (default series)'),
                 TextEntry::make('employment_type_label')->label('Employment type')->visibleOn('edit')
@@ -102,13 +100,10 @@ class EmployeeCodeSeriesResource extends Resource
                             $fail('Prefix, digits and suffix together must fit in 32 characters.');
                         }
                     }),
-                TextInput::make('next_number')->label('Next number')->required()->integer()->minValue(1)->default(1)->live(onBlur: true)
-                    ->helperText('Numbers already used in this pattern are never handed out again: numbering continues after the highest one.'),
+                TextInput::make('next_number')->label('Next number')->required()->integer()->minValue(1)->default(1)->live(onBlur: true),
                 TextEntry::make('first_code')->label('Next code will be')->fontFamily(FontFamily::Mono)->weight('bold')->columnSpan(2)
-                    ->state(fn (Get $get) => self::firstCode($get))
-                    ->helperText('Shown as it would be issued now, skipping codes already used.'),
-                Toggle::make('allow_manual')->label('Allow typing a code by hand when hiring')->default(true)->columnSpanFull()
-                    ->helperText('When on, HR can choose “Enter manually” on the hire form. A typed code is checked against every employee of every company before the hire can continue.'),
+                    ->state(fn (Get $get) => self::firstCode($get)),
+                Toggle::make('allow_manual')->label('Allow typing a code by hand when hiring')->default(true)->columnSpanFull(),
             ]),
             AuditReasonField::make()->visibleOn('edit'),
         ]);
@@ -134,8 +129,8 @@ class EmployeeCodeSeriesResource extends Resource
                     return $record;
                 }),
                 DeleteAction::make()->modalDescription(fn (EmployeeCodeSeries $record) => $record->company_id === null
-                    ? 'Companies without their own series will fall back to the employee.code settings. Codes already issued stay as they are.'
-                    : 'New joiners of '.$record->company?->name.' will take codes from the default series. Codes already issued stay as they are.'),
+                        ? 'Companies without a series use the employee.code settings.'
+                        : 'New joiners of '.$record->company?->name.' use the default series.'),
             ]);
     }
 

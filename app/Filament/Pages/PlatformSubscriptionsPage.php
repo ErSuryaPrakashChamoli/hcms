@@ -60,11 +60,6 @@ class PlatformSubscriptionsPage extends Page
     /** @var array<int, string> */
     private array $labels = [];
 
-    public function getSubheading(): ?string
-    {
-        return 'Each organisation\'s subscription and trial, today and over time.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -149,43 +144,42 @@ class PlatformSubscriptionsPage extends Page
 
         return [
             Action::make('startTrial')->label('Start trial')->icon(Heroicon::OutlinedBeaker)->visible($noLive)
-                ->modalDescription('none → trial. The trial uses the chosen published version; its end date is explicit. Nothing is converted or charged automatically.')
+                ->modalDescription('Nothing is converted or charged automatically.')
                 ->schema([$version(), $from('Trial starts'), $until(true, 'Trial ends'), $reference(), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => $service()->startTrial($this->selectedTenant(), PlanVersion::query()->findOrFail((int) $data['version']),
                     $this->date($data['from']), $this->date($data['until']), $data['reason'], auth()->user(), $data['reference'] ?? null), 'Trial started')),
             Action::make('startSubscription')->label('Start subscription')->icon(Heroicon::OutlinedPlay)->visible($noLive)
-                ->modalDescription('none → active on the chosen published version.')
                 ->schema([$version(), $from(), $until(false), $reference(), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => $service()->start($this->selectedTenant(), PlanVersion::query()->findOrFail((int) $data['version']),
                     $this->date($data['from']), $this->date($data['until'] ?? null), $data['reason'], auth()->user(), $data['reference'] ?? null), 'Subscription started')),
             Action::make('convert')->label('Convert trial')->icon(Heroicon::OutlinedCheckCircle)->color('success')->visible($is(CommercialStatus::Trial))
-                ->modalDescription(fn () => "Now: {$now()} → active from the chosen date (same plan version).")
+                ->modalDescription(fn () => "Now: {$now()} → active from the chosen date")
                 ->schema([$from(), $until(false), $reference(), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => $service()->convert($live(), $this->date($data['from']), $this->date($data['until'] ?? null), $data['reason'], auth()->user(), $data['reference'] ?? null), 'Trial converted')),
             Action::make('extend')->label('Extend')->icon(Heroicon::OutlinedArrowRightCircle)->visible($is(CommercialStatus::Trial, CommercialStatus::Active, CommercialStatus::Grace))
-                ->modalDescription(fn () => "Now: {$now()} → the same state continues after its current end, until the new last day.")
+                ->modalDescription(fn () => "Now: {$now()} → the same until the new last day")
                 // A trial or grace needs an explicit new end; an active term may become open-ended.
                 ->schema(fn () => [$until(($this->stateToday()['status'] ?? null) !== CommercialStatus::Active, 'New last day'), $reference(), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => $service()->extend($live(), $this->date($data['until'] ?? null), $data['reason'], auth()->user(), $data['reference'] ?? null), 'Extended')),
             Action::make('enterGrace')->label('Enter grace')->icon(Heroicon::OutlinedClock)->color('warning')->visible($is(CommercialStatus::Active))
-                ->modalDescription(fn () => "Now: {$now()} → grace from the chosen date until an explicit last day (still entitled). Nothing enters grace automatically.")
+                ->modalDescription(fn () => "Now: {$now()} → grace until the last day, still entitled")
                 ->schema([$from(), $until(true, 'Grace ends'), $reference(), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => $service()->enterGrace($live(), $this->date($data['from']), $this->date($data['until']), $data['reason'], auth()->user(), $data['reference'] ?? null), 'Grace entered')),
             Action::make('reactivate')->label('Reactivate')->icon(Heroicon::OutlinedArrowPath)->color('success')
                 ->visible(fn () => ($s = $this->stateToday()) !== null && in_array($s['status'], [CommercialStatus::Grace, CommercialStatus::Expired], true))
-                ->modalDescription(fn () => "Now: {$now()} → active from the chosen date (same plan version).")
+                ->modalDescription(fn () => "Now: {$now()} → active from the chosen date")
                 ->schema([$from(), $until(false), $reference(), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => $service()->reactivate($live(), $this->date($data['from']), $this->date($data['until'] ?? null), $data['reason'], auth()->user(), $data['reference'] ?? null), 'Reactivated')),
             Action::make('changePlan')->label('Change plan version')->icon(Heroicon::OutlinedArrowsRightLeft)->visible($is(CommercialStatus::Trial, CommercialStatus::Active, CommercialStatus::Grace))
-                ->modalDescription(fn () => "Now: {$now()} → the chosen version from the chosen date. States and dates stay as they are; tenants never move to a new version on their own.")
+                ->modalDescription(fn () => "Now: {$now()} → the chosen version from the chosen date")
                 ->schema([$version(), $from(), $reference(), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => $service()->changePlan($live(), PlanVersion::query()->findOrFail((int) $data['version']), $this->date($data['from']), $data['reason'], auth()->user(), $data['reference'] ?? null), 'Plan version changed')),
             Action::make('expire')->label('Expire')->icon(Heroicon::OutlinedStop)->color('gray')->visible($is(CommercialStatus::Trial, CommercialStatus::Active, CommercialStatus::Grace))
-                ->modalDescription(fn () => "Now: {$now()} → expired from the chosen date (the plan stops being in force; nothing is blocked).")
+                ->modalDescription(fn () => "Now: {$now()} → expired from the chosen date")
                 ->schema([$from(), $reference(), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => $service()->expire($live(), $this->date($data['from']), $data['reason'], auth()->user(), $data['reference'] ?? null), 'Expired')),
             Action::make('cancel')->label('Cancel subscription')->icon(Heroicon::OutlinedXCircle)->color('danger')->visible(fn () => $this->live() !== null)
-                ->modalDescription(fn () => "Now: {$now()} → cancelled from the chosen date. Cancellation is final for this subscription; a returning customer gets a new one.")
+                ->modalDescription(fn () => "Now: {$now()} → cancelled for good from the chosen date")
                 ->schema([$from('Cancelled from'), $reference(), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => $service()->cancel($live(), $this->date($data['from']), $data['reason'], auth()->user(), $data['reference'] ?? null), 'Subscription cancelled')),
         ];

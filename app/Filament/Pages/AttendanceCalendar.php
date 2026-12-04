@@ -116,11 +116,6 @@ class AttendanceCalendar extends Page
         'unpaid_leave' => 'LWP', 'wfh' => 'WFH', 'on_duty' => 'OD', 'field_duty' => 'FD', 'not_processed' => '–',
     ];
 
-    public function getSubheading(): ?string
-    {
-        return 'A month at a glance: each day\'s status and times, the paid days, and requests for the days that need one.';
-    }
-
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -564,8 +559,6 @@ class AttendanceCalendar extends Page
     {
         return Action::make('regularise')->label('Regularise')->icon(Heroicon::OutlinedClock)
             ->modalHeading(fn (array $arguments) => 'Regularise '.($this->argumentDate($arguments)?->format('D j M Y') ?? '').($this->isOwn() ? '' : ' for '.$this->subject()?->display_name))
-            ->modalDescription(fn () => $this->isOwn() ? 'Tell your manager what happened; the day is reprocessed once approved.'
-                : 'Raised on their behalf: approve it now (the day is reprocessed at once), or send it to their approver like their own request.')
             ->modalSubmitActionLabel(fn () => $this->isOwn() ? 'Send request' : 'Raise')
             ->visible(fn () => $this->subject() !== null && $this->mayRegularise())
             ->fillForm(function (array $arguments) {
@@ -625,8 +618,6 @@ class AttendanceCalendar extends Page
     {
         return Action::make('applyLeave')->label('Apply leave')->icon(Heroicon::OutlinedCalendarDays)
             ->modalHeading(fn () => $this->isOwn() ? 'Apply leave' : 'Apply leave for '.$this->subject()?->display_name)
-            ->modalDescription(fn () => $this->isOwn() ? 'Your balance updates as you pick dates. Your manager is notified when you submit.'
-                : 'Applied on their behalf: their balance updates as you pick dates, and the request goes to their approver.')
             ->modalSubmitActionLabel('Submit request')
             ->visible(fn () => $this->subject() !== null && $this->mayApplyLeave())
             // fillForm() replaces the form's defaults, so the leave form's own defaults are given here too.

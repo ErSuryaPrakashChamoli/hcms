@@ -118,9 +118,8 @@ final class LeaveHistoryImports extends RowImports
                 ['Reason', 'No', 'Shown on the request.', 'Taken before go-live'],
             ],
             'notes' => [
-                'Each row becomes an approved leave request, checked like any request (policy, balance, overlap, locked payroll days).',
-                'Load opening balances first (Leave balance upload) so the balance covers the leave.',
-                'Leave already on file for the same days is skipped.',
+                'Each row becomes an approved leave request.',
+                'Load opening balances first.',
                 ReferenceGuide::NOTE,
             ],
         ];

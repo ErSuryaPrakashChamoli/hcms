@@ -103,7 +103,7 @@ class CompensationChangeResource extends Resource
             ->defaultSort('id', 'desc')
             ->recordActions([CompensationActions::changeSteps(), self::printBreakupAction()])
             ->emptyStateHeading('No compensation changes')
-            ->emptyStateDescription('Propose a change from Current salary on an employee\'s Employee 360 (Rewards), or from Employee salary structures.');
+            ->emptyStateDescription('Propose a change from Current salary on the Employee 360.');
     }
 
     /** HROne parity PO-2: HROne's request cards (Approved / Pending / Rejected) over the change statuses. */

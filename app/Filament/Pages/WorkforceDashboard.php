@@ -29,11 +29,6 @@ class WorkforceDashboard extends Page
 
     protected string $view = 'filament.pages.workforce-dashboard';
 
-    public function getSubheading(): ?string
-    {
-        return 'Headcount, movement and positions across the organisation today.';
-    }
-
     public static function canAccess(): bool
     {
         $user = auth()->user();

@@ -65,11 +65,6 @@ class PayCyclePage extends Page implements HasSchemas
         return auth()->user()?->can('payroll.manage') ?? false;
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'The days each payroll month covers, for every company. Attendance, loss of pay, leave and proration are read for those days, and the monthly attendance upload follows them.';
-    }
-
     public function mount(): void
     {
         $this->form->fill(['until' => 'open']);
@@ -79,7 +74,7 @@ class PayCyclePage extends Page implements HasSchemas
     {
         $schema->statePath('data')->components([
             Section::make('Set the pay cycle')
-                ->description('Pick the first day of the first month on the cycle, and the payroll month it runs to. That day of the month then starts every month: pick 25 Nov 2026 and December runs from 25 November to 24 December, January from 25 December to 24 January. Pick the 1st of a month for calendar months.')
+                ->description('Pick the 1st of a month for calendar months.')
                 ->schema([
                     Grid::make(['default' => 1, 'md' => 2])->schema([
                         DatePicker::make('starts_on')->label('From: the cycle starts on')->native(false)->displayFormat('j M Y')->closeOnDateSelection()
@@ -89,7 +84,7 @@ class PayCyclePage extends Page implements HasSchemas
                             ->afterStateUpdated(fn (Get $get, Set $set) => array_key_exists((string) $get('until'), $this->untilOptions()) ? null : $set('until', 'open')),
                         Select::make('until')->label('To payroll month')->required()->live()->native(false)->searchable()
                             ->options(fn () => $this->untilOptions())
-                            ->helperText('Pick the same month for one month only. After the last month, months go back to the cycle they had.'),
+                            ->helperText('After it, months go back to the cycle they had'),
                     ]),
                     Text::make(fn () => $this->outcome()),
                 ]),
@@ -158,7 +153,7 @@ class PayCyclePage extends Page implements HasSchemas
                 ->visible(fn () => app(PayCycle::class)->scheduled() !== [])
                 ->requiresConfirmation()
                 ->modalDescription(fn () => (count(app(PayCycle::class)->scheduled()) > 1 ? 'The changes from ' : 'The change starting ').(app(PayCycle::class)->scheduled()[0]['from'] ?? today())->format('j M Y')
-                    .(count(app(PayCycle::class)->scheduled()) > 1 ? ' are' : ' is').' removed, and the months stay on the cycle in force now.')
+                    .(count(app(PayCycle::class)->scheduled()) > 1 ? ' are' : ' is').' removed.')
                 ->action(function () {
                     abort_unless(self::canAccess(), 403);
                     app(PayCycle::class)->cancelScheduled();
@@ -175,7 +170,7 @@ class PayCyclePage extends Page implements HasSchemas
         $from = $this->pickedStart();
         $until = $this->pickedUntil();
         if ($from === null) {
-            Notification::make()->danger()->title('Pay cycle not saved')->body('Pick a date from the 1st to the 28th, after the months that have a payroll run.')->send();
+            Notification::make()->danger()->title('Pay cycle not saved')->body('Pick the 1st to 28th, after months that have a payroll run.')->send();
 
             return;
         }
@@ -195,7 +190,7 @@ class PayCyclePage extends Page implements HasSchemas
 
         Notification::make()->success()->title('Pay cycle saved')
             ->body('From '.$from->format('j M Y').', payroll months run '.($from->day === 1 ? 'as calendar months' : 'from the '.PayCycle::describe($from->day))
-                .($until !== null ? ' to '.self::monthName($until).', then go back to the cycle they had' : '').'.')->send();
+                .($until !== null ? ' to '.self::monthName($until) : '').'.')->send();
         $this->startOver();
     }
 
@@ -264,7 +259,7 @@ class PayCyclePage extends Page implements HasSchemas
     {
         $from = $this->pickedStart();
         if ($from === null) {
-            return 'Pick the date the cycle starts and the month it runs to. Months that already have a payroll run keep their dates.';
+            return 'Months that already have a payroll run keep their dates.';
         }
         $first = PayCycle::firstMonth($from);
         $last = $this->pickedUntil();

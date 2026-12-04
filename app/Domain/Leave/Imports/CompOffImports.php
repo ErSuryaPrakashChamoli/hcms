@@ -124,9 +124,8 @@ final class CompOffImports extends RowImports
                 ['Reason', 'No', 'Shown on the claim.', 'Worked the Diwali weekend'],
             ],
             'notes' => [
-                'Each row becomes an approved comp-off claim in your name and is credited to the compensatory-off leave type; the leave balance screens show it.',
-                'Unused comp-off lapses on its expiry date (oldest first). Cancelling the claim takes the credit back, unless the days were used.',
-                'A day that already has a comp-off claim is skipped; a day with approved overtime is refused (one or the other).',
+                'Each row becomes an approved comp-off claim.',
+                'A day with approved overtime is refused.',
             ],
         ];
     }

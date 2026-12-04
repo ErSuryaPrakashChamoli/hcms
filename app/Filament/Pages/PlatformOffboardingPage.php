@@ -68,11 +68,6 @@ class PlatformOffboardingPage extends Page
 
     private ?array $planCache = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'Organisations leaving HumIQ: exports, legal holds, retention and deletion.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -147,28 +142,27 @@ class PlatformOffboardingPage extends Page
             Action::make('closeTenant')->label('Close tenant')->color('danger')->icon(Heroicon::OutlinedLockClosed)
                 ->visible(fn () => $case()?->status === OffboardingStatus::Requested)
                 ->requiresConfirmation()
-                ->modalDescription('Ends the service: nobody signs in, API keys stop, queued work waits, the warehouse feed stops, and retention starts. The tenant can be reopened until a deletion is approved or starts. The subscription must already have ended.')
+                ->modalDescription('Sign-in, API keys and queued work stop, and retention starts.')
                 ->schema([$this->reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(TenantOffboardings::class)->close($case(), auth()->user(), $data['reason']), 'Tenant closed')),
             Action::make('reopenTenant')->label('Reopen tenant')->color('gray')->icon(Heroicon::OutlinedLockOpen)
                 ->visible(fn () => $case()?->status === OffboardingStatus::Closed && $case()?->deletion_started_at === null)
                 ->requiresConfirmation()
-                ->modalDescription('Restores the status the tenant had before it closed and cancels this offboarding. Refused once a deletion is planned, approved or started.')
+                ->modalDescription('Restores the earlier status and cancels this offboarding.')
                 ->schema([$this->reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(TenantOffboardings::class)->reopen($case(), auth()->user(), $data['reason']), 'Tenant reopened')),
             Action::make('requestExport')->label('Request export')->icon(Heroicon::OutlinedArchiveBoxArrowDown)
                 ->visible(fn () => $tenant() !== null && $tenant()->status !== TenantStatus::Deleted)
-                ->modalDescription('Generates an encrypted package of the tenant\'s data in the background (never secrets). One export generates at a time per tenant.')
                 ->schema([$this->reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(TenantExports::class)->request($tenant(), auth()->user(), $data['reason'], $case()), 'Export requested')),
             Action::make('waiveExport')->label('Waive export')->color('gray')
                 ->visible(fn () => $case() !== null && $case()->export_waived_at === null)
-                ->modalDescription('Record that the customer declined the export, or received their data another way. A deletion then does not wait for a delivered export.')
+                ->modalDescription('A deletion then does not wait for a delivered export.')
                 ->schema([$this->reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(TenantOffboardings::class)->waiveExport($case(), auth()->user(), $data['reason']), 'Export waived')),
             Action::make('placeHold')->label('Place legal hold')->color('warning')->icon(Heroicon::OutlinedShieldExclamation)
                 ->visible(fn () => $tenant() !== null && $tenant()->status !== TenantStatus::Deleted)
-                ->modalDescription('Protects at once: nothing it covers is deleted or purged until a second operator approves its release.')
+                ->modalDescription('Protects at once, until a second operator approves release.')
                 ->schema([
                     CheckboxList::make('categories')->label('Categories (none ticked = the whole tenant)')->columns(2)
                         ->options(collect(DataInventory::CATEGORIES)->map(fn (array $c) => $c['label'])->all()),
@@ -180,13 +174,13 @@ class PlatformOffboardingPage extends Page
             Action::make('planDeletion')->label('Plan deletion')->color('danger')->icon(Heroicon::OutlinedTrash)
                 ->visible(fn () => $case()?->status === OffboardingStatus::Closed && $this->directory()->inFlightDeletion($this->tenant) === null)
                 ->modalDescription(fn () => $this->deletionEnabled()
-                    ? 'Records today\'s plan (shown on this page) for a second operator to approve. Nothing is deleted now; after approval and the cooling-off, a worker deletes only what is still eligible.'
-                    : 'Tenant deletion is switched off in this environment (HUMIQ_TENANT_DELETION_ENABLED): plans can be reviewed but not recorded.')
+                    ? 'A second operator approves, and deletion follows the cooling-off.'
+                    : 'Tenant deletion is off here, so a plan cannot be recorded.')
                 ->schema([$this->reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(TenantDeletions::class)->request($case(), auth()->user(), $data['reason']), 'Deletion planned: a second operator approves it')),
             Action::make('proposeRetentionTerm')->label('Contract retention')->color('gray')->icon(Heroicon::OutlinedDocumentText)
                 ->visible(fn () => $tenant() !== null && $tenant()->status !== TenantStatus::Deleted)
-                ->modalDescription('C: what this customer\'s contract requires, kept apart from the legal minimum and Markedge\'s policy. A minimum keeps the data at least that long after closure; a deletion deadline never deletes anything by itself (a retention running past it is shown as a conflict to resolve). Another operator approves it.')
+                ->modalDescription('Another operator approves, and a deadline never deletes by itself.')
                 ->schema([
                     Select::make('category')->label('Category')->required()->default(TenantRetentionTerm::ALL_CATEGORIES)
                         ->options([TenantRetentionTerm::ALL_CATEGORIES => 'Every category'] + collect(DataInventory::CATEGORIES)->map(fn (array $c) => $c['label'])->all()),
@@ -248,7 +242,7 @@ class PlatformOffboardingPage extends Page
     public function exportPassphraseAction(): Action
     {
         return Action::make('exportPassphrase')->label('Show passphrase')->requiresConfirmation()
-            ->modalDescription('The passphrase opens the encrypted package. Showing it is recorded in the audit trail.')
+            ->modalDescription('Showing it is recorded in the audit trail.')
             ->action(fn (array $arguments) => $this->attempt(function () use ($arguments) {
                 $this->revealed = app(TenantExports::class)->revealPassphrase($this->directory()->export((int) ($arguments['export'] ?? 0)), auth()->user());
             }, 'Passphrase shown below'));
@@ -287,7 +281,7 @@ class PlatformOffboardingPage extends Page
     public function deletionApproveAction(): Action
     {
         return Action::make('deletionApprove')->label('Approve deletion')->color('danger')->requiresConfirmation()
-            ->modalDescription('You approve exactly the plan shown (its fingerprint). It runs after the cooling-off, and only for what is still eligible then.')
+            ->modalDescription('Deletes what is still eligible after the cooling-off.')
             ->schema([$this->reason()])
             ->action(fn (array $data, array $arguments) => $this->attempt(fn () => app(TenantDeletions::class)->approve($this->directory()->deletion((int) ($arguments['deletion'] ?? 0)), auth()->user(), $data['reason']), 'Deletion approved and scheduled'));
     }

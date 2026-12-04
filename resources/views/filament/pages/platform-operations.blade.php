@@ -39,13 +39,13 @@
                             @endforeach
                         </tbody>
                     </table>
-                    <p class="mt-1 text-xs text-gray-500">Inspect and retry with <code>php artisan queue:failed</code> / <code>queue:retry</code>; pruned after the configured window.</p>
+                    <p class="mt-1 text-xs text-gray-500">Retry with <code>php artisan queue:retry</code>.</p>
                 @endif
             </div>
         </div>
     </x-filament::section>
 
-    <x-filament::section heading="Tenants" description="Tenants that need attention first. Counts only: an operator enters a tenant (audited) to see its records.">
+    <x-filament::section heading="Tenants">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <caption class="sr-only">Tenant operations</caption>
@@ -84,15 +84,14 @@
         <x-filament::section :heading="$selected['tenant']->name">
             <div class="space-y-1 text-sm">
                 <div><strong>Status:</strong> {{ $selected['tenant']->status->getLabel() }} · <a class="text-primary-600 underline dark:text-primary-400" href="{{ $this->tenantUrl($selected['tenant']) }}">Tenant record</a></div>
-                <div><strong>Deferred jobs:</strong> {{ $selected['deferred'] }} @if ($selected['deferred'] > 0 && ! $selected['tenant']->isAccessible()) (dispatched again when the tenant is reactivated) @endif</div>
-                <div><strong>Stuck notifications</strong> are marked failed by the recovery sweep; an administrator of the tenant can send a failed one again from its delivery log.</div>
-                @if ($selected['invitation_needed'])<div><strong>First administrator:</strong> no invitation they can accept: use <em>Send invitation</em> on the Tenants list.</div>@endif
+                <div><strong>Deferred jobs:</strong> {{ $selected['deferred'] }} @if ($selected['deferred'] > 0 && ! $selected['tenant']->isAccessible()) · sent again when the tenant is reactivated @endif</div>
+                @if ($selected['invitation_needed'])<div><strong>First administrator:</strong> no valid invitation, use <em>Send invitation</em> on Tenants.</div>@endif
                 @php($contacts = $this->contacts($selected['tenant']))
                 <div><strong>Contacts:</strong>
                     @forelse ($contacts as $contact)
                         {{ $contact['type'] }}: {{ $contact['name'] }}{{ $contact['email'] ? ' <'.$contact['email'].'>' : '' }}{{ $contact['mobile'] ? ' · '.$contact['mobile'] : '' }}{{ $contact['company'] ? ' ('.$contact['company'].')' : '' }}@if (! $loop->last); @endif
                     @empty
-                        none named (the organisation adds them at Core HR → Organisation contacts).
+                        none named
                     @endforelse
                 </div>
                 @if ($selected['audit'] && ! $selected['audit']->valid)<div class="text-danger-600 dark:text-danger-400"><strong>Audit chain broken</strong> at event {{ $selected['audit']->broken_event_id }}: {{ $selected['audit']->reason }}. Follow the incident runbook.</div>@endif

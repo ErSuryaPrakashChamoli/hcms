@@ -5,7 +5,7 @@
             <x-filament::button size="sm" :color="$key === $this->assistant ? 'primary' : 'gray'" wire:click="switchTo('{{ $key }}')">{{ $label }}</x-filament::button>
         @endforeach
     </div>
-    <div class="text-sm text-gray-500">{{ $this->getDescription() }} · Answers come only from data you may already see. Text marked AI-generated was phrased by a language model from those facts — verify before acting. The assistant never changes records, scores people or predicts outcomes.</div>
+    <div class="text-sm text-gray-500">{{ $this->getDescription() }} · Verify AI-generated text before acting.</div>
 
     <x-filament::section>
         <div class="space-y-4">
@@ -23,7 +23,7 @@
                     <div class="flex flex-wrap items-center gap-2 mt-2">
                         @php($open = $turn->openActions())
                         @if ($open !== [])
-                            <span class="text-xs text-gray-500">Suggested next steps (open, review and confirm there — the assistant changes nothing):</span>
+                            <span class="text-xs text-gray-500">Suggested next steps:</span>
                         @endif
                         @foreach ($open as $action)
                             <x-filament::link :href="$action['url']" size="sm">{{ $action['label'] }} →</x-filament::link>
@@ -38,7 +38,7 @@
                     </div>
                 </div>
             @empty
-                <div class="text-sm text-gray-500">Ask something, or try one of the examples below.</div>
+                <div class="text-sm text-gray-500">Ask something, or try an example below.</div>
             @endforelse
         </div>
     </x-filament::section>

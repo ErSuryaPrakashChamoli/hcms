@@ -49,13 +49,12 @@ class HolidayCalendarResource extends Resource
                 TextInput::make('year')->numeric()->minValue(2000)->maxValue(2100)->placeholder('Any'),
                 Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
                 // HROne parity MS-12: the calendar's "Note :" under the employee's holiday list (My holidays).
-                Textarea::make('employee_note')->label('Note for employees')->rows(2)->maxLength(1000)->columnSpanFull()
-                    ->helperText('Shown under the holiday list on My holidays. Leave blank for none.'),
+                Textarea::make('employee_note')->label('Note for employees')->rows(2)->maxLength(1000)->columnSpanFull(),
             ]),
             // HROne parity HP-1: restricted holidays — optional holidays become a holiday only for those who choose them.
             Section::make('Restricted holidays')->columns(2)->schema([
                 Toggle::make('optional_requires_selection')->label('Optional holidays must be chosen by each employee')
-                    ->helperText('Off: optional holidays are holidays for everyone, as before.'),
+                    ->helperText('Off makes optional holidays holidays for everyone.'),
                 TextInput::make('restricted_holiday_quota')->label('Optional holidays an employee may choose per year')->numeric()->minValue(0)->maxValue(50)->placeholder('No limit'),
                 // HROne setup parity (TO-6): proration for joiners, cancellation after processing, holidays without a shift.
                 Repeater::make('rh_prorate_rules')->label('Quota for employees joining in the year')->columns(3)->defaultItems(0)->columnSpanFull()->addActionLabel('Add a joining-month range')

@@ -129,10 +129,9 @@ final class AssetSubtypeImports extends MasterImports
                 ['Status', 'No', 'active or inactive; a new sub type is active.', 'active'],
             ],
             'notes' => [
-                ReferenceGuide::OWN_CODE_NOTE.' A sub type is found by its name within its asset type, so two asset types may each have a "Standard" sub type.',
-                ReferenceGuide::NOTE,
+                ReferenceGuide::OWN_CODE_NOTE,
                 'Load the asset types first.',
-                'Blank cells keep what is on file. A sub type used by assets or products stays under its asset type.',
+                'Blank cells keep what is on file.',
             ],
         ];
     }

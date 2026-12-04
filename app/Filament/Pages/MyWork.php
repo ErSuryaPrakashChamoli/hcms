@@ -171,14 +171,14 @@ class MyWork extends Page
         $safe = fn (callable $f, mixed $fallback) => rescue($f, $fallback);
         $url = fn (callable $u) => rescue($u, null, false);
         $lead = match ($experience) {
-            'employee' => ['About you', 'Dates and changes on your own record, from HumIQ.', $safe(fn () => $signals->personal($user), []), null, null],
-            'manager' => ['Your team', 'What needs you about the people who report to you.', collect($safe(fn () => $signals->team($user), []))->reject(fn ($s) => $s['key'] === 'decisions')->values()->all(),
+            'employee' => ['About you', '', $safe(fn () => $signals->personal($user), []), null, null],
+            'manager' => ['Your team', '', collect($safe(fn () => $signals->team($user), []))->reject(fn ($s) => $s['key'] === 'decisions')->values()->all(),
                 $url(fn () => MyTeam::canAccess() ? MyTeam::getUrl() : null), 'My team'],
-            'hr' => ['People operations', 'Lifecycle, service, documents and workflows for the people you look after.', $safe(fn () => $signals->operations($user), []), null, null],
-            'payroll' => ['Payroll', 'The current run and what blocks sign-off.', $safe(fn () => $signals->payroll($user), []),
+            'hr' => ['People operations', '', $safe(fn () => $signals->operations($user), []), null, null],
+            'payroll' => ['Payroll', '', $safe(fn () => $signals->payroll($user), []),
                 $url(fn () => RunPayroll::canAccess() ? RunPayroll::getUrl() : (PayrollControlRoom::canAccess() ? PayrollControlRoom::getUrl() : null)), RunPayroll::canAccess() ? 'Run payroll' : 'Payroll overview'],
             'executive' => $this->workforceLead($safe(fn () => $signals->workforce($user, false), null), $url),
-            'admin' => ['Governance', 'Configuration, access, security, integrations and failures that need an administrator.', $safe(fn () => $signals->governance($user)['attention'], []),
+            'admin' => ['Governance', '', $safe(fn () => $signals->governance($user)['attention'], []),
                 $url(fn () => AdminCentre::canAccess() ? AdminCentre::getUrl() : null), 'Admin Centre'],
             default => null,
         };
@@ -196,7 +196,7 @@ class MyWork extends Page
     {
         $link = $url(fn () => WorkforceCommandCentre::canAccess() ? WorkforceCommandCentre::getUrl() : null);
         $items = $workforce === null ? [] : [
-            ['key' => 'workforce_headline', 'count' => null, 'title' => $workforce['headline'], 'why' => 'Movement this month against last month, from HumIQ records.', 'severity' => 'info', 'url' => $link],
+            ['key' => 'workforce_headline', 'count' => null, 'title' => $workforce['headline'], 'why' => '', 'severity' => 'info', 'url' => $link],
             ...$workforce['decisions'],
         ];
 
@@ -219,7 +219,7 @@ class MyWork extends Page
         $prefix = $lead > 0 ? $lead.' '.mb_strtolower($this->role['lead']['title']).' '.($lead === 1 ? 'item needs' : 'items need').' attention. ' : '';
         $today = $w['decisions']->count() + $w['tasks']->count() + $w['followups']->count();
         if ($today === 0 && $w['waiting']->isEmpty()) {
-            return $prefix !== '' ? trim($prefix).' Nothing else needs you right now.' : 'You’re all caught up. No decisions require your attention right now.';
+            return $prefix !== '' ? trim($prefix) : 'You’re all caught up.';
         }
         $parts = array_filter([
             $w['next'] ? 'Start with '.(($w['next']['subject'] ?? null) ? $w['next']['subject'].'’s '.mb_strtolower($w['next']['title']) : '“'.$w['next']['title'].'”').'.' : null,

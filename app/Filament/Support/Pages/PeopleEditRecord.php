@@ -24,13 +24,6 @@ abstract class PeopleEditRecord extends EditRecord
     use ReturnsToListing;
     use ShowsMasterTabs;
 
-    protected function recordPageNote(): string
-    {
-        return $this->isFormWizard()
-            ? 'Open any step to change it. Your changes are listed for review before you save, and recorded in the audit trail.'
-            : 'Your changes are listed for review before you save, and recorded in the audit trail.';
-    }
-
     protected function getRedirectUrl(): ?string
     {
         return $this->listingUrl() ?? parent::getRedirectUrl();

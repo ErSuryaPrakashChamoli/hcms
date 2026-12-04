@@ -31,7 +31,7 @@ class ManageExchangeRates extends PeopleManageRecords
             // HROne setup parity EX-A (Expense → Currency): one effective date, many currencies, into the base currency.
             Action::make('severalRates')->label('Add several rates')->icon(Heroicon::OutlinedTableCells)->color('gray')
                 ->visible(fn () => ExchangeRateResource::canAccess())
-                ->modalDescription(fn () => 'Rates into the base currency ('.app(CurrencyRates::class)->baseCurrency().') from one date. A rate already set for that currency and date is replaced.')
+                ->modalDescription('A rate already set for that currency and date is replaced.')
                 ->schema([
                     DatePicker::make('effective_on')->label('Effective date')->native(false)->required()->default(now()),
                     Repeater::make('rates')->label('Exchange rate details')->columns(2)->minItems(1)->defaultItems(1)->addActionLabel('Add a currency')->schema([

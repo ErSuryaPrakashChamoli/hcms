@@ -37,7 +37,7 @@ class WorkforceScenarioResource extends Resource
             TextInput::make('name')->required(),
             Textarea::make('description')->rows(2),
             TextInput::make('assumptions.attrition_rate_percent')->label(config('humiq.workforce.scenario_assumptions.attrition_rate_percent'))->numeric()->minValue(0)->maxValue(100)
-                ->helperText('A planning assumption for the whole population — never a prediction about any employee.'),
+                ->helperText('A planning assumption, never a prediction about a person.'),
             TextInput::make('assumptions.growth_rate_percent')->label(config('humiq.workforce.scenario_assumptions.growth_rate_percent'))->numeric(),
             Textarea::make('assumptions.notes')->label(config('humiq.workforce.scenario_assumptions.notes'))->rows(2),
         ];
@@ -78,7 +78,7 @@ class WorkforceScenarioResource extends Resource
                     ->schema([Textarea::make('reason')->required()])
                     ->action(fn (WorkforceScenario $record, array $data) => WorkforceActions::run(fn () => app(WorkforceScenarios::class)->archive($record, $data['reason'], auth()->user()), 'Scenario archived')),
             ])
-            ->emptyStateHeading('No scenarios')->emptyStateDescription('Name your own scenarios (Baseline, Growth, Cost reduction …). They never change live data.');
+            ->emptyStateHeading('No scenarios');
     }
 
     public static function getPages(): array

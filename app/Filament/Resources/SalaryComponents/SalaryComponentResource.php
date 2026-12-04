@@ -53,7 +53,6 @@ class SalaryComponentResource extends Resource
             Section::make('Component')->columns(3)->schema([
                 TextInput::make('name')->required()->maxLength(255),
                 TextInput::make('code')->required()->maxLength(32)->alphaDash()->disabled(fn (string $operation) => $operation === 'edit')->dehydrated()
-                    ->helperText('Referenced in formulas as its lowercase name, e.g. basic')
                     ->rule(fn () => fn (string $attribute, $value, Closure $fail) => match (true) {
                         in_array(strtoupper($value), SalaryComponent::STATUTORY_CODES, true) => $fail('This code is reserved for a statutory line.'),
                         in_array(strtolower($value), FormulaVariables::reserved(), true) => $fail('This code is a formula variable or function name; choose another.'),
@@ -63,13 +62,12 @@ class SalaryComponentResource extends Resource
                 Select::make('classification')->options(config('humiq.payroll.classifications'))->required()->default('allowance')->disabled($locked)->dehydrated(),
                 Select::make('calculation_method')->label('Calculated')->options(collect(config('humiq.payroll.calculation_methods'))->except('statutory')->all())->default('fixed')->required()->live()->disabled($locked)->dehydrated()
                     // HROne setup parity BP-2 (CTC formula tags).
-                    ->helperText(fn (Get $get) => $get('calculation_method') === 'input' ? 'A value set on each employee\'s compensation (e.g. a rate or a target) that formulas read by the lowercase code. It is never paid or printed; its name is what people see.' : null),
-                TextInput::make('sort_order')->numeric()->default(0)->helperText('Default position in new structures; in a structure, a formula uses only the rows above it'),
+                    ->helperText(fn (Get $get) => $get('calculation_method') === 'input' ? 'Read by formulas, never paid or printed.' : null),
+                TextInput::make('sort_order')->numeric()->default(0)->helperText('A formula uses only the rows above it'),
                 Textarea::make('formula')->rows(2)->columnSpanFull()
                     ->visible(fn (Get $get) => $get('calculation_method') === 'formula')
                     ->required(fn (Get $get) => $get('calculation_method') === 'formula')
                     ->hintAction(SalaryFormulaUi::guideAction())
-                    ->helperText('The default formula for every structure; a structure can override it. E.g. ctc_monthly * 0.50, basic * 0.40, lookup(grade, "G1", 1600, 2400). Each structure checks the names it uses when its draft is saved.')
                     ->rule(fn () => function (string $attribute, $value, Closure $fail) {
                         try {
                             app(FormulaEngine::class)->validate((string) $value);
@@ -92,10 +90,10 @@ class SalaryComponentResource extends Resource
                 Toggle::make('is_proratable')->label('Prorated for LOP')->default(true),
                 Toggle::make('is_arrear_eligible')->label('Arrear eligible')->default(true),
                 // HROne parity PY-02: a reimbursement paid against claims (with bills) instead of every month.
-                Toggle::make('pay_on_claim')->label('Paid on claim')->helperText('Reimbursements only: the monthly amount builds up a balance employees claim against with bills.')
+                Toggle::make('pay_on_claim')->label('Paid on claim')->helperText('Builds a monthly balance employees claim with bills.')
                     ->visible(fn ($get) => $get('type') === 'reimbursement'),
                 // HROne setup parity 08.6 (Workforce → Transfer allowances): offered on transfer requests, paid once by payroll.
-                Toggle::make('transfer_allowance')->label('Transfer allowance')->helperText('Offered on transfer requests (the name is the label) and paid once with payroll, with this component\'s tax, PF and ESI treatment.')
+                Toggle::make('transfer_allowance')->label('Transfer allowance')->helperText('Paid once with payroll, with this component\'s tax, PF and ESI.')
                     ->visible(fn ($get) => in_array($get('type'), ['earning', 'reimbursement'], true)),
                 Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
             ]),

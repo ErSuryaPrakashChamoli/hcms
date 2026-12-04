@@ -51,7 +51,6 @@ final class RequestChrome
     public static function route(string|Closure $type, Closure $employee): Section
     {
         return Section::make('Who approves this')
-            ->description('Who decides it, who is informed, and the policy behind it. Nothing is sent until you submit.')
             ->collapsible()->collapsed()
             ->visible(fn (Get $get) => self::type($type, $get) !== null && ($e = self::employee($employee, $get)) !== null && $e->exists)
             ->schema([Text::make(fn (Get $get) => self::renderRoute(self::type($type, $get), self::employee($employee, $get)))]);

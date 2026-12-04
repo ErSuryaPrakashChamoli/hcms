@@ -67,7 +67,7 @@ class ListTransferRequests extends PeopleListRecords
                     // HROne setup parity 08.6: transfer allowances (pay components marked as such), paid once by payroll.
                     Repeater::make('allowances')->label('Transfer allowances')->columns(2)->defaultItems(0)->addActionLabel('Add an allowance')
                         ->visible(fn () => SalaryComponent::query()->where('status', 'active')->where('transfer_allowance', true)->exists())
-                        ->helperText('Paid once with the payroll of the month the transfer takes effect, after approval.')
+                        ->helperText('Paid with the payroll of the transfer month, once approved.')
                         ->schema([
                             Select::make('salary_component_id')->label('Allowance')->required()->native(false)
                                 ->options(fn () => SalaryComponent::query()->where('status', 'active')->where('transfer_allowance', true)->whereIn('type', ['earning', 'reimbursement'])->orderBy('name')->pluck('name', 'id')->all()),

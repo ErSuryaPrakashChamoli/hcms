@@ -67,9 +67,8 @@ class DashboardViewer extends Page
         }
         $parts = ['Applicable on: '.app(DashboardViews::class)->describe($dashboard)];
         if (($asOf = $dashboard->payrollAsOf()) !== null) {
-            $parts[] = 'Payroll figures as of '.$asOf->toFormattedDateString().' (they move on day '.$dashboard->refresh_day.' of each month)';
+            $parts[] = 'Payroll figures as of '.$asOf->toFormattedDateString();
         }
-        $parts[] = 'Figures follow your own access';
 
         return implode(' · ', $parts);
     }

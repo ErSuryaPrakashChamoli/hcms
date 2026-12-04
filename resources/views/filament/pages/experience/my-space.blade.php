@@ -19,7 +19,7 @@
         @endif
 
         @if ($c['favourites'] !== [])
-            <x-pos.section title="Favourites" :count="count($c['favourites'])" sub="The pages you hearted, first. They also sit at the top of your avatar menu.">
+            <x-pos.section title="Favourites" :count="count($c['favourites'])">
                 <ul class="pos-panel pos-panel-pad pos-action-grid md:grid-cols-2 lg:grid-cols-3" aria-label="Favourite pages">
                     @foreach ($c['favourites'] as $entry)
                         @include('filament.pages.experience.partials.myspace-tile', ['entry' => $entry, 'context' => 'favourite'])
@@ -38,9 +38,9 @@
             </x-pos.section>
         @empty
             @if (trim($this->search) !== '' || $this->group !== 'all')
-                <x-pos.state variant="filtered" title="No page matches." why="Try another word, or choose All to see every page you can open." />
+                <x-pos.state variant="filtered" title="No page matches." />
             @else
-                <x-pos.state variant="empty" title="There is nothing in My space for you yet." why="Your own pages appear here once your role gives you access to them." />
+                <x-pos.state variant="empty" title="There is nothing in My space for you yet." why="Pages appear once your role allows them." />
             @endif
         @endforelse
     </div>

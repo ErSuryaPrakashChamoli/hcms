@@ -215,9 +215,8 @@ final class OrganisationTreeImports extends RowImports
                 ['Parent', 'No', ReferenceGuide::name('parent unit', null, 'It is looked for among units of its Parent type.'), 'Technology'],
             ],
             'notes' => [
-                'One row per unit. A unit not in the tree yet is placed; one already placed moves under the new parent; one already there is skipped.',
-                'List parents before the units under them. The tree\'s rules apply: a team sits under a department, division, business unit, location or company, and so on.',
-                'The units themselves are added by their own uploads (Companies, Business units, Divisions, Departments, Teams, Branches).',
+                'A unit already placed moves under the new parent.',
+                'List parents before the units under them.',
                 ReferenceGuide::NOTE,
             ],
         ];

@@ -62,7 +62,7 @@ class SkillScaleResource extends Resource
             ->recordActions([
                 Action::make('publish')->label('Publish levels')->icon(Heroicon::OutlinedRocketLaunch)->color('success')
                     ->visible(fn () => auth()->user()->can('skills.manage'))
-                    ->modalDescription('Publishes a new immutable version. Existing skill records and assessments keep the version they used.')
+                    ->modalDescription('A published version cannot be changed.')
                     ->fillForm(fn (SkillScale $record) => ['levels' => $record->currentVersion?->levels ?? []])
                     ->schema([Repeater::make('levels')->required()->minItems(2)->columns(4)->schema([
                         TextInput::make('value')->numeric()->required(),

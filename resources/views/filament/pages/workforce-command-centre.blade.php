@@ -21,7 +21,7 @@
         <div class="pos-ws-cols">
             <div class="pos-ws-main">
                 {{-- Movement: the story of the month --}}
-                <x-pos.section title="Movement" sub="This month to date against last month. Select a figure to see the people behind it.">
+                <x-pos.section title="Movement">
                     <div class="pos-panel pos-panel-pad grid gap-4">
                         @if ($mv['rate'] !== null)
                             <p class="pos-section-title"><span class="pos-num">{{ $mv['rate'] }}%</span> of headcount moved this month
@@ -36,7 +36,6 @@
                                 <x-pos.figure :value="$mv['critical']" label="Critical positions affected" :delta="$mv['critical'] > 0 ? 'incumbent leaving or seat empty' : 'none at risk'" :meaning="$mv['critical'] > 0 ? 'bad' : 'good'" />
                             @endif
                         </div>
-                        <p class="pos-meta">Movement rate = joiners, exits, promotions and internal moves ÷ headcount. Moves and promotions are position changes effective in the month.</p>
                     </div>
                 </x-pos.section>
 
@@ -70,13 +69,13 @@
                                 <x-pos.figure :value="$fmt($m['learning_completion'])" label="Mandatory learning done" :meaning="(($m['learning_completion']['value'] ?? 100) < 80) ? 'bad' : null" />
                             </div>
                             @if (($m['high_performers']['restricted'] ?? false) || ($m['learning_completion']['restricted'] ?? false))
-                                <p class="pos-meta">Some figures need the matching analytics permission and show “—”.</p>
+                                <p class="pos-meta">“—” means you need the analytics permission.</p>
                             @endif
                         </div>
                     </x-pos.section>
                 </div>
 
-                <x-pos.section title="Critical skills" sub="Skills with the fewest advanced or expert holders.">
+                <x-pos.section title="Critical skills">
                     @if ($pulse['critical_skills'] === [])
                         <x-pos.state variant="empty" size="inline" title="No skills recorded yet." />
                     @else
@@ -95,13 +94,13 @@
                 {{-- Exceptions --}}
                 <x-pos.section title="Exceptions" :count="count($this->getRisks()) ?: null">
                     @if ($this->getRisks() === [])
-                        <x-pos.state variant="caught-up" size="inline" title="No workforce risk crosses its threshold." why="Attrition, absenteeism, mandatory learning, skills without an expert and open grievances are watched here." />
+                        <x-pos.state variant="caught-up" size="inline" title="No workforce risk crosses its threshold." />
                     @else
                         <div class="pos-panel pos-stream">
                             @foreach ($this->getRisks() as $r)
                                 <div class="pos-stream-row" data-tone="{{ $r['severity'] }}">
                                     <span class="pos-figure-value w-16 text-center">{{ $r['value'] }}</span>
-                                    <span class="pos-stream-body"><span class="pos-stream-title">{{ $r['title'] }}</span><span class="pos-stream-meta">{{ $r['why'] }}</span></span>
+                                    <span class="pos-stream-body"><span class="pos-stream-title">{{ $r['title'] }}</span>@if (filled($r['why']))<span class="pos-stream-meta">{{ $r['why'] }}</span>@endif</span>
                                     @if ($r['url'])<a href="{{ $r['url'] }}" wire:navigate class="pos-btn pos-btn-ghost pos-btn-sm">Open</a>@else<span></span>@endif
                                 </div>
                             @endforeach
@@ -140,12 +139,12 @@
                 <x-pos.section title="Go deeper">
                     <div class="pos-panel pos-stream">
                         @foreach (array_filter([
-                            \App\Filament\Pages\ChangeIntelligencePage::canAccess() ? ['Change intelligence', 'Every recorded change, by person and date', \App\Filament\Pages\ChangeIntelligencePage::getUrl()] : null,
-                            \App\Filament\Pages\WorkforceIntelligence::canAccess() ? ['Workforce intelligence', 'Signals and their reasons', \App\Filament\Pages\WorkforceIntelligence::getUrl()] : null,
-                            \App\Filament\Pages\PeopleAnalyticsPage::canAccess() ? ['People analytics', 'Breakdowns with privacy thresholds', \App\Filament\Pages\PeopleAnalyticsPage::getUrl()] : null,
-                            \App\Filament\Resources\Reports\ReportResource::canAccess() ? ['Reports', 'Build, run, schedule and export reports (CSV)', \App\Filament\Resources\Reports\ReportResource::getUrl()] : null,
-                        ]) as [$label, $hint, $url])
-                            <a href="{{ $url }}" wire:navigate class="pos-stream-row"><span class="pos-stream-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-presentation-chart-line" class="size-4" /></span><span class="pos-stream-body"><span class="pos-stream-title">{{ $label }}</span><span class="pos-stream-meta">{{ $hint }}</span></span><span aria-hidden="true" class="pos-muted">→</span></a>
+                            \App\Filament\Pages\ChangeIntelligencePage::canAccess() ? ['Change intelligence', \App\Filament\Pages\ChangeIntelligencePage::getUrl()] : null,
+                            \App\Filament\Pages\WorkforceIntelligence::canAccess() ? ['Workforce intelligence', \App\Filament\Pages\WorkforceIntelligence::getUrl()] : null,
+                            \App\Filament\Pages\PeopleAnalyticsPage::canAccess() ? ['People analytics', \App\Filament\Pages\PeopleAnalyticsPage::getUrl()] : null,
+                            \App\Filament\Resources\Reports\ReportResource::canAccess() ? ['Reports', \App\Filament\Resources\Reports\ReportResource::getUrl()] : null,
+                        ]) as [$label, $url])
+                            <a href="{{ $url }}" wire:navigate class="pos-stream-row"><span class="pos-stream-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-presentation-chart-line" class="size-4" /></span><span class="pos-stream-body"><span class="pos-stream-title">{{ $label }}</span></span><span aria-hidden="true" class="pos-muted">→</span></a>
                         @endforeach
                     </div>
                 </x-pos.section>

@@ -33,11 +33,6 @@ class PerformanceAnalyticsPage extends Page
     #[Url]
     public ?int $cycle = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'Rating distribution, review progress and goals across cycles.';
-    }
-
     public static function canAccess(): bool
     {
         $user = auth()->user();

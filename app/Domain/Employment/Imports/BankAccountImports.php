@@ -126,10 +126,9 @@ final class BankAccountImports
         return [
             'columns' => array_map(fn (string $field) => [self::FIELDS[$field][0], self::FIELDS[$field][1] ? 'Yes' : 'No', ...$what[$field]], array_keys(self::FIELDS)),
             'notes' => [
-                'Excel turns long account numbers into 5.01E+13 and drops leading zeros. Format the Account number column as Text before you type or paste, and check it before saving.',
-                'An added account becomes the employee\'s salary (primary) account. Updating changes the account with the same number if there is one, otherwise the salary account.',
-                'Each change is checked and recorded as on Employee 360: your organisation scope, a duplicate account, the audit trail and the employee\'s timeline.',
-                'Account numbers are stored encrypted while the file is staged; the file and the staged copies are deleted once the upload is run or discarded.',
+                'Format the Account number column as Text before you type.',
+                'An added account becomes the salary account.',
+                'Account numbers are encrypted and the file is deleted after use.',
             ],
         ];
     }

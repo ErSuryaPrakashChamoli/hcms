@@ -18,7 +18,7 @@
 
     @php($schedules = $this->schedules())
     @if ($schedules->isNotEmpty())
-        <x-filament::section heading="Recoveries through payroll" description="Scheduled from the Advance recovery desk. While one is open, the policy's automatic recovery of that advance waits.">
+        <x-filament::section heading="Recoveries through payroll" description="While one is open, the policy's automatic recovery waits.">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Recoveries through payroll">
                 <table class="w-full text-sm">
                     <thead>
@@ -64,7 +64,7 @@
         </x-filament::section>
     @endif
 
-    <x-filament::section heading="Ledger" description="Opening balance, the movement (dispensed +, settled, refunded, written off or recovered −) and the closing balance.">
+    <x-filament::section heading="Ledger">
         @php($rows = $this->ledgerRows())
         @if ($rows === [])
             <p class="text-sm text-gray-500">No advance has been dispensed to this employee.</p>

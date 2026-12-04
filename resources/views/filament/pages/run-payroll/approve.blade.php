@@ -1,18 +1,18 @@
 {{-- Step 5 · Review and approve: where approval stands (one banner), the calculated month's review, then the actions. --}}
 @if (! $run)
-    <x-pos.step-wait title="Run payroll first" text="The month is reviewed and approved here once it is calculated." go="calculate" go-label="Run payroll" />
+    <x-pos.step-wait title="Run payroll first" go="calculate" go-label="Run payroll" />
 @else
     @php
         [$tone, $icon, $title, $sub] = match ($run->status) {
-            'draft' => ['na', 'heroicon-o-calculator', 'Calculate the month first', 'Its result is reviewed here once it is calculated.'],
+            'draft' => ['na', 'heroicon-o-calculator', 'Calculate the month first', null],
             'calculated' => ['idle', 'heroicon-o-shield-check', 'Validate the result', 'A run with blocking exceptions cannot go further.'],
             'validated' => ['pending', 'heroicon-o-clock', 'Waiting for approval', 'Someone other than the person who ran it approves it.'],
-            default => ['clear', 'heroicon-o-check-badge', 'Approved'.($run->approved_at ? ' on '.$run->approved_at->format('j M Y') : ''), 'The month can be closed.'],
+            default => ['clear', 'heroicon-o-check-badge', 'Approved'.($run->approved_at ? ' on '.$run->approved_at->format('j M Y') : ''), null],
         };
     @endphp
 
     @if ($run->status === 'draft')
-        <x-pos.step-wait icon="heroicon-o-calculator" :title="$title" :text="$sub" go="calculate" go-label="Run payroll" />
+        <x-pos.step-wait icon="heroicon-o-calculator" :title="$title" go="calculate" go-label="Run payroll" />
     @else
         <x-pos.step-banner :tone="$tone" :icon="$icon" :title="$title" :sub="$sub" />
     @endif

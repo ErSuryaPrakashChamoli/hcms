@@ -83,7 +83,6 @@ class RecognitionResource extends Resource
                     ->query(fn (Builder $query, array $data) => $query->when($data['from'] ?? null, fn ($q, $d) => $q->whereDate('recognitions.created_at', '>=', $d))->when($data['until'] ?? null, fn ($q, $d) => $q->whereDate('recognitions.created_at', '<=', $d))),
             ])
             ->emptyStateHeading('No badges yet')
-            ->emptyStateDescription('Recognise a colleague with “Give a badge”.')
             ->recordActions([
                 Action::make('linkedin')->label('Share on LinkedIn')->icon(Heroicon::OutlinedShare)->color('gray')
                     ->visible(fn (Recognition $record) => app(Recognitions::class)->linkedInUrl($record, auth()->user()) !== null)
@@ -93,7 +92,7 @@ class RecognitionResource extends Resource
                     ->url(fn (Recognition $record) => ($document = self::certificateDocument($record)) ? app(Documents::class)->downloadUrl($document) : null)->openUrlInNewTab(),
                 Action::make('withdraw')->label('Withdraw')->icon(Heroicon::OutlinedArrowUturnLeft)->color('danger')
                     ->visible(fn (Recognition $record) => ! $record->isWithdrawn() && auth()->user()->can('recognition.manage'))
-                    ->modalDescription('The badge leaves the wall of fame and no longer counts. The record stays, marked withdrawn.')
+                    ->modalDescription('It leaves the wall of fame and no longer counts.')
                     ->schema([Textarea::make('reason')->required()->maxLength(255)])
                     ->action(function (Recognition $record, array $data) {
                         try {

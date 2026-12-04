@@ -51,7 +51,7 @@ class ViewArticle extends PeopleViewRecord
                     return $me && $article->isPublished() && $article->requires_acknowledgement
                         && ! ArticleRead::query()->where('article_id', $article->id)->where('employee_id', $me->id)->where('version', $article->published_version)->whereNotNull('acknowledged_at')->exists();
                 })
-                ->requiresConfirmation()->modalDescription(fn () => 'Your acknowledgement of version '.$this->getRecord()->published_version.' is recorded with the date, time and source.')
+                ->requiresConfirmation()->modalDescription(fn () => 'Your acknowledgement of version '.$this->getRecord()->published_version.' is recorded.')
                 ->action(fn () => ServiceDeskActions::run(fn () => app(KnowledgeBase::class)->acknowledge($this->getRecord(), ServiceDeskActions::me(), 'web', request()->ip()), 'Acknowledged')),
         ];
     }

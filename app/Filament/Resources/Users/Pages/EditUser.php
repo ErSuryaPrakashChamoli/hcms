@@ -19,9 +19,9 @@ use App\Filament\Support\SignInActions;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
-use Filament\Support\Enums\Width;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
+use Filament\Support\Enums\Width;
 use RuntimeException;
 
 class EditUser extends PeopleEditRecord
@@ -98,7 +98,6 @@ class EditUser extends PeopleEditRecord
                     ->visible(fn (User $record) => $record->status === UserStatus::Active && ! DemoOrganisation::isSharedAccount($record))
                     ->authorize($can('update'))
                     ->requiresConfirmation()
-                    ->modalDescription('The person receives a link to choose a new password. You never see it.')
                     ->action(fn (User $record) => $this->attempt(fn () => app(PasswordResets::class)->request($record->email), 'If the account can sign in, a reset link is on its way.')),
                 Action::make('resetMfa')
                     ->label('Reset multi-factor authentication')
@@ -107,7 +106,7 @@ class EditUser extends PeopleEditRecord
                     ->visible(fn (User $record) => $record->hasMfaEnabled() && auth()->user()->isNot($record))
                     ->authorize(fn (User $record) => auth()->user()->can('security.manage') && auth()->user()->can('update', $record))
                     ->requiresConfirmation()
-                    ->modalDescription('For a lost or replaced device. The authenticator and recovery codes are removed and the person is signed out everywhere; they set up a new authenticator at their next sign-in if your organisation requires one.')
+                    ->modalDescription('Removes their authenticator and signs them out everywhere.')
                     ->schema([$reason()])
                     ->action(fn (User $record, array $data) => $this->attempt(fn () => app(MultiFactor::class)->reset($record, $data['reason'], auth()->user()), 'Multi-factor authentication reset.')),
                 Action::make('signOutEverywhere')

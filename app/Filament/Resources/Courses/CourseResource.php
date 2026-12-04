@@ -87,10 +87,9 @@ class CourseResource extends Resource
                 TextInput::make('validity_months')->label('Certificate valid for')->numeric()->minValue(1)->suffix('months')->placeholder('No expiry'),
                 TextInput::make('passing_score')->numeric()->minValue(0)->maxValue(100)->suffix('%')->placeholder('Per assessment'),
                 TextInput::make('attempts_allowed')->numeric()->minValue(1)->default(3),
-                TextEntry::make('lifecycle')->label('Status')->state(fn (?Course $record) => Course::STATUSES[$record?->status ?? 'draft'] ?? '—')
-                    ->helperText('Changed through Submit → Approve → Publish / Retire actions; publishing creates a new immutable version.'),
+                TextEntry::make('lifecycle')->label('Status')->state(fn (?Course $record) => Course::STATUSES[$record?->status ?? 'draft'] ?? '—'),
             ]),
-            Section::make('Skill outcomes')->description('Skill levels a completion evidences (recorded as verified, from learning).')->schema([
+            Section::make('Skill outcomes')->schema([
                 Repeater::make('skill_outcomes')->hiddenLabel()->columns(2)->default([])->schema([
                     Select::make('skill_id')->label('Skill')->required()->searchable()->options(fn () => Skill::query()->orderBy('name')->pluck('name', 'id')->all()),
                     TextInput::make('level')->numeric()->required()->helperText('A value on the skill\'s scale'),

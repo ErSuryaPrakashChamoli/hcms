@@ -107,17 +107,16 @@ class ListExpenseReports extends PeopleListRecords
             ->visible(fn () => ExpenseOnBehalf::offered())
             ->modalHeading('New expense report for an employee')
             ->steps([
-                Step::make('Employee')->description('Whose report it is')->schema([
+                Step::make('Employee')->schema([
                     ExpenseOnBehalf::employeeSelect(),
                     RequestChrome::header($employee),
                 ]),
-                Step::make('Expenses')->description('Title and the expenses to report')->schema([
+                Step::make('Expenses')->schema([
                     TextInput::make('title')->required()->maxLength(160)->default(fn () => 'Expenses '.now()->format('M Y')),
                     CheckboxList::make('receipts')->label('Expenses to report')->columns(1)
-                        ->options(fn (Get $get) => self::unreported($employee($get)))
-                        ->helperText('The employee\'s expenses not yet in a report.'),
+                        ->options(fn (Get $get) => self::unreported($employee($get))),
                 ]),
-                Step::make('Submit')->description('Draft or straight to approval')->schema([
+                Step::make('Submit')->schema([
                     Toggle::make('submit_now')->label('Submit it for approval now')->default(false)->live(),
                     // What the switch does, said in the card under it (it follows the switch).
                     Text::make(fn (Get $get) => self::onBehalfOutcome($employee($get), (string) ($get('title') ?? ''), count((array) ($get('receipts') ?? [])), (bool) $get('submit_now'))),
@@ -160,8 +159,8 @@ class ListExpenseReports extends PeopleListRecords
             ->modalSubmitActionLabel('Prepare the zip')
             ->schema(fn () => [
                 Text::make(BulkRecordActions::isNarrowed($this)
-                    ? 'Reports matching the register\'s filters and search right now: '.BulkRecordActions::matchingCount($this).' (at most '.ExpenseDocumentDownloads::max().'). Only files you may open go in; each is recorded as downloaded. You are notified when the zip is ready.'
-                    : 'Apply a filter or a search first (for example a status and a period), so the zip holds the reports you mean.'),
+                    ? BulkRecordActions::matchingCount($this).' reports match, at most '.ExpenseDocumentDownloads::max().' go in, and each download is recorded.'
+                    : 'Apply a filter or a search first.'),
                 ExpenseReportResource::documentsField(),
             ])
             ->action(function (array $data) {
@@ -195,8 +194,8 @@ class ListExpenseReports extends PeopleListRecords
             ->headline($submit
                 ? $report.' is created for '.$who.' with '.$with.' and goes to their approvers.'
                 : $report.' is created for '.$who.' with '.$with.', as a draft.')
-            ->note($submit ? 'Submitted for approval now: their approvers decide it.' : 'The report is kept as a draft for the employee (or you) to complete and submit.', 'next', 'Next:')
-            ->note('Filed on the employee\'s behalf, it is not held to the submission windows.', 'info')
+            ->note($submit ? 'Submitted for approval now: their approvers decide it.' : 'Kept as a draft to complete and submit.', 'next', 'Next:')
+            ->note('Submission windows do not apply.', 'info')
             ->note('That you created'.($submit ? ' and submitted' : '').' it.', 'keep', 'Recorded:');
     }
 

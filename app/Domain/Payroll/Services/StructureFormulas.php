@@ -317,8 +317,8 @@ final class StructureFormulas
                 $row = ['code' => $component->code, 'name' => $component->name, 'type' => $component->type, 'sort_order' => (int) ($line['sort_order'] ?? 0),
                     'source' => null, 'formula' => null, 'monthly' => null, 'annual' => null, 'error' => null, 'note' => null];
                 if ($component->isInput() && ! $component->is_statutory) {
-                    $rows[] = ['source' => 'input', 'note' => 'Each employee’s own value, read by formulas as '.$component->variableName().'; never paid'
-                        .(array_key_exists($component->code, $values) ? ' (sample '.number_format($values[$component->code], 2).')' : '; enter a sample value to try it')] + $row;
+                    $rows[] = ['source' => 'input', 'note' => 'Each employee’s own '.$component->variableName().', never paid'
+                        .(array_key_exists($component->code, $values) ? ' (sample '.number_format($values[$component->code], 2).')' : '')] + $row;
 
                     continue;
                 }

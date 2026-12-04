@@ -67,7 +67,7 @@ class ApiKeyResource extends Resource
             ]),
             Section::make('Access limits')->schema([
                 Textarea::make('allowed_ips')->label('Allowed IP addresses')->rows(3)
-                    ->helperText('One per line (or comma separated): IPv4 / IPv6 addresses or CIDR blocks such as 203.0.113.0/24. Empty = any address. Calls from any other address are refused.')
+                    ->helperText('One address or CIDR block per line, empty for any address.')
                     ->formatStateUsing(fn ($state) => is_array($state) ? implode("\n", $state) : $state)
                     ->rule(fn () => function (string $attribute, mixed $value, Closure $fail): void {
                         $entries = IpAllowlist::normalise(is_array($value) ? $value : (string) $value);
@@ -78,8 +78,7 @@ class ApiKeyResource extends Resource
                         }
                     }),
                 TextInput::make('rate_limit_per_minute')->label('Requests per minute')->integer()->minValue(1)->maxValue(ApiKeys::MAX_RATE_LIMIT)
-                    ->placeholder(fn () => (string) config('humiq.api.rate_limit_per_minute'))
-                    ->helperText(fn () => 'Empty = the API-wide limit ('.config('humiq.api.rate_limit_per_minute').' a minute).'),
+                    ->placeholder(fn () => (string) config('humiq.api.rate_limit_per_minute')),
             ]),
             AuditReasonField::make()->visibleOn('edit'),
         ]);
@@ -101,8 +100,7 @@ class ApiKeyResource extends Resource
             ]),
             Section::make('Auth')->columns(2)->schema([
                 TextEntry::make('scopes')->badge()->separator(',')->columnSpanFull(),
-                TextEntry::make('secret_note')->label('Secret')->state('Shown once, when the key was issued')
-                    ->helperText('HumIQ keeps only a hash. Regenerate to replace it: the current key stops working at once.'),
+                TextEntry::make('secret_note')->label('Secret')->state('Shown once, when the key was issued'),
             ]),
             Section::make('IP addresses and rate limit')->columns(2)->schema([
                 TextEntry::make('allowed_ips')->label('Allowed IP addresses')->state(fn (ApiKey $record) => $record->ipAllowlist() === [] ? null : $record->ipAllowlist())
@@ -172,7 +170,7 @@ class ApiKeyResource extends Resource
             ->visible(fn (ApiKey $record) => $record->isUsable() && (auth()->user()?->can('update', $record) ?? false))
             ->requiresConfirmation()
             ->modalHeading('Regenerate this key?')
-            ->modalDescription('The current key is revoked at once: systems still using it stop working until they get the new key. The new key keeps the name, scopes, expiry, IP addresses and rate limit, and is shown only once.')
+            ->modalDescription('The current key stops working at once, and the new one is shown only once.')
             ->schema([Textarea::make('reason')->label('Reason')->required()->maxLength(255)])
             ->action(function (ApiKey $record, array $data, $livewire) {
                 try {

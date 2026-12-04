@@ -11,6 +11,6 @@
         </div>
     @else
         <x-pos.state variant="empty" size="inline" title="Your Word layout has no on-screen preview."
-            why="Payslips download as filled Word files. Use “Download a filled sample” under Your Word layout to check it." />
+            why="Use “Download a filled sample” to check it." />
     @endif
 </div>

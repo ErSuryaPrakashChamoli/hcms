@@ -46,11 +46,6 @@ class ReportLibraryPage extends Page
         return auth()->user()?->can('create', Report::class) ?? false;
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Ready-made HR reports. Pick one to add it to your reports, then run it, export it to CSV, change its filters or schedule it.';
-    }
-
     /** @return Collection<string, list<array<string, mixed>>> */
     public function categories(): Collection
     {
@@ -74,7 +69,6 @@ class ReportLibraryPage extends Page
             ->schema(fn (array $arguments) => [
                 TextInput::make('name')->label('Report name')->required()->maxLength(255),
                 Select::make('employee_code')->label('Only for one employee (optional)')->placeholder('All employees in your access')
-                    ->helperText('Leave empty for everyone. You can change filters later on the report.')
                     ->searchable()
                     ->getSearchResultsUsing(fn (string $search) => self::employeeOptions($search))
                     ->getOptionLabelUsing(fn ($value) => self::employeeOptions((string) $value)[$value] ?? $value)

@@ -41,7 +41,7 @@ class ViewPayslip extends PeopleViewRecord
         return [
             ...parent::getHeaderActions(),
             Action::make('pdf')->label($word ? 'Download payslip (Word)' : 'Download PDF')->icon(Heroicon::OutlinedArrowDownTray)
-                ->tooltip($word || ! app(PayslipPdf::class)->protects() ? null : 'Password: the first four letters of the name and the last four characters of the PAN')
+                ->tooltip($word || ! app(PayslipPdf::class)->protects() ? null : 'Password: first four letters of the name and last four of the PAN')
                 ->url(fn () => PayslipPdfController::url($this->getRecord())),
             Action::make('print')->label('Print')->icon(Heroicon::OutlinedPrinter)->color('gray')->visible(! $word)
                 ->url(fn () => PayslipPrintController::url($this->getRecord()), shouldOpenInNewTab: true),

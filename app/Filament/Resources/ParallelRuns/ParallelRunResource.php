@@ -77,7 +77,7 @@ class ParallelRunResource extends Resource
                     ->visible(fn (ParallelPayrollRun $record) => in_array($record->status, ['imported', 'compared'], true) && StatutoryReturnActions::user()->hasPermission('compliance.parallel.manage'))
                     ->action(fn (ParallelPayrollRun $record) => StatutoryReturnActions::run(fn () => app(ParallelPayroll::class)->compare($record, StatutoryReturnActions::user()), 'Compared')),
                 Action::make('reconcile')->icon('heroicon-m-check-badge')->color('success')->requiresConfirmation()
-                    ->modalDescription('Sign off only when every difference is explained and resolved. Matching totals alone are not a reconciliation. You cannot sign off reference values you imported.')
+                    ->modalDescription('Sign off only when every difference is explained and resolved.')
                     ->visible(fn (ParallelPayrollRun $record) => $record->status === 'compared' && StatutoryReturnActions::user()->hasPermission('compliance.parallel.manage'))
                     ->action(fn (ParallelPayrollRun $record) => StatutoryReturnActions::run(fn () => app(ParallelPayroll::class)->reconcile($record, StatutoryReturnActions::user()), 'Parallel run reconciled')),
             ])

@@ -132,7 +132,7 @@ class DevelopmentPlanResource extends Resource
                     ])
                     ->action(fn (DevelopmentPlan $record, array $data) => LearningActions::run(fn () => app(DevelopmentPlans::class)->transition($record, $data['to'], $data['reason'] ?? null, auth()->user()), 'Status changed')),
             ])
-            ->emptyStateHeading('No development plans')->emptyStateDescription('Plans turn development needs from reviews, check-ins and skill assessments into learning and milestones.');
+            ->emptyStateHeading('No development plans');
     }
 
     private static function describe(DevelopmentPlanItem $item): string

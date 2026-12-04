@@ -72,7 +72,7 @@ class LearningProviderResource extends Resource
             ])
             ->filters([SelectFilter::make('provider_type')->label('Type')->options(config('humiq.learning.provider_types'))])
             ->recordActions([EditAction::make()->visible(fn () => auth()->user()->can('learning.manage'))])
-            ->emptyStateHeading('No providers yet')->emptyStateDescription('Add your internal L&D team and any external training vendors.');
+            ->emptyStateHeading('No providers yet');
     }
 
     public static function getPages(): array

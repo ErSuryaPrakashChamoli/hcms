@@ -10,7 +10,6 @@ use App\Domain\Employment\Imports\EmployeeImportRow;
 use App\Domain\Employment\Imports\RowImports;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
-use App\Domain\Identity\Support\PermissionName;
 use App\Domain\People\Actions\ChangeFamilyMemberAction;
 use App\Domain\People\Models\PersonFamilyMember;
 use Illuminate\Support\Facades\Validator;
@@ -148,11 +147,7 @@ final class FamilyMemberImports extends RowImports
             ],
             'codes' => $relations,
             'codes_title' => 'Relations',
-            'notes' => [
-                'A row finds the family member on file with the same employee code, relation and name (not case-sensitive) and updates it; any other row adds a family member.',
-                'Blank cells keep what is on file. Nobody is removed by an upload: remove a family member on the Employee 360 (Family & nominees).',
-                ('Each change is checked and recorded as on the Employee 360: adding needs '.PermissionName::phrase('employee.create').', changing '.PermissionName::phrase('employee.update').', within your organisation scope; it is audited and shown on the employee\'s timeline.'),
-            ],
+            'notes' => ['Blank cells keep what is on file.'],
         ];
     }
 

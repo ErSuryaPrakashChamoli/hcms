@@ -46,8 +46,8 @@ class MembershipRulesRelationManager extends RelationManager
     {
         return $table
             ->description(fn () => app(RoleGrants::class)->ruleLocked($this->role())
-                ? 'No membership rule may grant this role: give it to people one by one (Members).'
-                : 'People who match a rule (employed, with an account that can sign in) hold this role while they match; grants given by hand are not affected.')
+                ? 'No membership rule may grant this role, so use Members.'
+                : null)
             ->columns([
                 TextColumn::make('name')->searchable(),
                 TextColumn::make('conditions')->label('Who')->wrap()
@@ -71,8 +71,8 @@ class MembershipRulesRelationManager extends RelationManager
                     ->icon('heroicon-o-power')->color(fn (RoleMembershipRule $record) => $record->isActive() ? 'danger' : 'success')
                     ->visible(fn () => auth()->user()->can('user.assign_roles'))
                     ->modalDescription(fn (RoleMembershipRule $record) => $record->isActive()
-                        ? 'Everyone who holds the role only through this rule loses it now. Audited.'
-                        : 'Everyone who matches gets the role now. Audited.')
+                        ? 'Everyone who holds the role only through this rule loses it now.'
+                        : 'Everyone who matches gets the role now.')
                     ->schema([Textarea::make('reason')->label('Reason')->required()->maxLength(500)])
                     ->action(fn (RoleMembershipRule $record, array $data) => $this->attempt(
                         fn () => app(RoleMembershipRules::class)->setStatus($record, $record->isActive() ? 'inactive' : 'active', auth()->user(), $data['reason']),
@@ -80,7 +80,7 @@ class MembershipRulesRelationManager extends RelationManager
                 Action::make('deleteRule')->label('Delete')->icon('heroicon-o-trash')->color('danger')
                     ->visible(fn () => auth()->user()->can('user.assign_roles'))
                     ->requiresConfirmation()
-                    ->modalDescription('Everyone who holds the role only through this rule loses it. Audited.')
+                    ->modalDescription('Everyone who holds the role only through this rule loses it.')
                     ->schema([Textarea::make('reason')->label('Reason')->required()->maxLength(500)])
                     ->action(fn (RoleMembershipRule $record, array $data) => $this->attempt(
                         fn () => app(RoleMembershipRules::class)->delete($record, auth()->user(), $data['reason']), 'Rule deleted.')),
@@ -90,14 +90,13 @@ class MembershipRulesRelationManager extends RelationManager
     private function ruleAction(string $name, string $label): Action
     {
         return Action::make($name)->label($label)
-            ->modalDescription('Who holds this role by rule: the people matching the conditions today, while they match.')
             ->steps([
                 Step::make('Rule')->schema([
                     TextInput::make('name')->required()->maxLength(120),
                     Textarea::make('description')->maxLength(1000),
                     Select::make('status')->options(RoleMembershipRule::STATUSES)->default('active')->required()->native(false),
                 ]),
-                Step::make('Who')->description('Organisation units (company, department, designation, grade, level, location …) or named employees')->schema([
+                Step::make('Who')->schema([
                     Radio::make('match')->options(['all' => 'Every condition matches', 'any' => 'Any condition matches'])->default('all')->required()->inline(),
                     RuleConditionsSchema::repeater(),
                 ]),
@@ -130,7 +129,7 @@ class MembershipRulesRelationManager extends RelationManager
         $outcome = Outcome::make('What happens when you submit')->data('membership-rule-review')
             ->headline('Matches '.$count.' '.str('person')->plural($count).' today.', $status === 'active'
                 ? 'They hold the role while they match.'
-                : 'The rule is switched off: nobody holds the role by it until it is switched on.');
+                : 'Switched off, so it grants nothing.');
         if ($problems !== []) {
             $outcome->status('blocked', 'Cannot be saved yet')->problems('blocked', 'Go back to Who', $problems);
         }
@@ -141,7 +140,7 @@ class MembershipRulesRelationManager extends RelationManager
             'Status' => RoleMembershipRule::STATUSES[$status] ?? $status,
         ])
             ->note('Grants given by hand (Members) are not affected.', 'keep', 'Kept:')
-            ->note('The rule is audited with the reason below, and the grants follow at once.', 'run', 'How it runs:');
+            ->note('The grants follow at once.', 'run', 'How it runs:');
     }
 
     private function mayWrite(): bool

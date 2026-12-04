@@ -26,7 +26,7 @@ final class EmployeeStartClearanceOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Starts the clearance stages of each employee\'s exit that is serving its notice, and tells the stage owners. Employees without an exit serving notice are refused.';
+        return 'The stage owners are told.';
     }
 
     public function model(): string

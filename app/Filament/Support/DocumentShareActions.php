@@ -30,7 +30,6 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Wizard\Step;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\HtmlString;
 use RuntimeException;
 
 /**
@@ -63,50 +62,46 @@ final class DocumentShareActions
             ->icon(Heroicon::OutlinedPaperAirplane)
             ->visible(fn () => self::allowed())
             ->modalHeading('Share documents with employees')
-            ->modalDescription('Files made outside HumIQ (Form 16, insurance e-cards, ID cards, circulars …) shared with many employees at once. Each employee finds theirs in My HR → Documents. Anything that cannot be shared is listed with the reason.')
             ->modalSubmitActionLabel('Share')
             ->fillForm(fn () => ['mode' => 'sheet', 'source' => 'filters', 'notify_in_app' => true, 'email' => false, 'email_to' => 'work'])
             ->steps(fn ($livewire) => [
-                Step::make('Document')->description('Type, title and message')->schema([
+                Step::make('Document')->schema([
                     Select::make('document_type_id')->label('Document type')->required()->searchable()
-                        ->options(fn () => DocumentType::grouped(DocumentShares::types()))
-                        ->helperText('Only active types employees may see (Setup → Document types).'),
+                        ->options(fn () => DocumentType::grouped(DocumentShares::types())),
                     TextInput::make('title')->label('Title')->required()->maxLength(255)->placeholder('e.g. Form 16 for 2025-26'),
                     Textarea::make('message')->label('Message to employees (optional)')->rows(3)->maxLength(DocumentShares::limit('message_max', 1000)),
                 ]),
-                Step::make('Files')->description('A zip with a sheet, or one file')->schema([
+                Step::make('Files')->schema([
                     Radio::make('mode')->label('How are the files given?')->options(DocumentShareBatch::MODES)->required()->live(),
-                    Text::make(new HtmlString('<strong>1.</strong> Download the sheet template (button "Sheet template" on the register) and fill one row per employee and file: the employee code and the file\'s name (with or without its extension). <strong>2.</strong> Upload the sheet. <strong>3.</strong> Upload all the files as one zip.'))
+                    Text::make('Fill the sheet template, one row per employee and file.')
                         ->visible($sheet),
                     FileUpload::make('sheet')->label('Sheet (employee code, file name)')->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(2048)
                         ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])->storeFileNamesIn('sheet_name')
                         ->visible($sheet)->required($sheet),
                     FileUpload::make('zip')->label('Zip of the files')->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(DocumentShares::limit('zip_max_kb', 12288))
                         ->acceptedFileTypes(['application/zip', 'application/x-zip-compressed', 'application/x-zip', 'multipart/x-zip'])->storeFileNamesIn('zip_name')
-                        ->helperText('At most '.DocumentShares::limit('zip_max_entries', 2000).' files; each one is checked like any upload ('.implode(', ', (array) config('humiq.documents.mimes')).', up to '.(int) config('humiq.documents.max_kb').' KB).')
+                        ->helperText('Up to '.DocumentShares::limit('zip_max_entries', 2000).' files, each up to '.(int) config('humiq.documents.max_kb').' KB: '.implode(', ', (array) config('humiq.documents.mimes')))
                         ->visible($sheet)->required($sheet),
                     FileUpload::make('file')->label('The file everyone gets')->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize((int) config('humiq.documents.max_kb'))
                         ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
                         ->storeFileNamesIn('file_name')->visible($common)->required($common),
                 ]),
-                Step::make('Who')->description('Employees who get the file')->schema([
-                    Text::make('The sheet names who gets which file: each row\'s employee code. Codes nobody in your access has are listed as failed.')->visible($sheet),
+                Step::make('Who')->schema([
+                    Text::make('Each row\'s employee code decides who gets the file.')->visible($sheet),
                     Group::make(WorkforceBulkWizards::whoFields($livewire, 'share', false))->visible($common),
                 ]),
-                Step::make('Notify')->description('In-app, e-mail')->schema([
+                Step::make('Notify')->schema([
                     Toggle::make('notify_in_app')->label('Tell each employee in HumIQ (notification)')->default(true),
                     Toggle::make('email')->label('Also e-mail the document to each employee')->default(false)->live()
-                        ->helperText('Off by default. Only to the employee, with the document attached — never a copy to anyone else.')
                         ->visible(fn () => DocumentShares::emailAvailable()),
                     Radio::make('email_to')->label('Share on')->required(fn (Get $get) => (bool) $get('email'))
                         ->options(fn () => auth()->user()?->hasPermission('employee.sensitive.view') ? DocumentShareBatch::EMAIL_TO : ['work' => DocumentShareBatch::EMAIL_TO['work']])
                         ->visible(fn (Get $get) => (bool) $get('email') && DocumentShares::emailAvailable()),
                 ]),
-                Step::make('Review')->description('What is shared, then confirm')->schema([
+                Step::make('Review')->schema([
                     Text::make(fn (Get $get) => self::summary($livewire, $get))->columnSpanFull(),
                     TextInput::make('confirm_count')
                         ->label(fn (Get $get) => 'Type '.(self::count($livewire, $get) ?? 0).' to confirm')
-                        ->helperText('More than '.BulkRuns::confirmOver().' employees get the same file: type the number to confirm.')
                         ->visible(fn (Get $get) => $common($get) && BulkRuns::needsTypedCount((int) self::count($livewire, $get)))
                         ->required(fn (Get $get) => $common($get) && BulkRuns::needsTypedCount((int) self::count($livewire, $get)))
                         ->in(fn (Get $get) => [(string) self::count($livewire, $get)])->validationMessages(['in' => 'Type exactly the number of employees.']),
@@ -144,7 +139,7 @@ final class DocumentShareActions
             ->visible(fn (DocumentShareBatch $record) => $record->isFinished() && $record->unpublished_at === null && DocumentShares::mayShare(auth()->user())
                 && DocumentShareItem::query()->where('document_share_batch_id', $record->id)->where('status', 'shared')->exists())
             ->modalHeading('Unpublish this share')
-            ->modalDescription('Every document of this share is hidden from the employees (they no longer see or open it). The documents and their files are kept, and the share stays in the register.')
+            ->modalDescription('The employees can no longer see or open its documents.')
             ->schema([self::reasonField()])
             ->action(fn (DocumentShareBatch $record, array $data) => self::report(fn () => app(DocumentShares::class)->unpublish($record, auth()->user(), (string) $data['reason'])));
     }
@@ -153,7 +148,7 @@ final class DocumentShareActions
     {
         return Action::make('unpublish')->label('Unpublish')->icon(Heroicon::OutlinedEyeSlash)->color('danger')
             ->visible(fn (DocumentShareItem $record) => $record->status === 'shared' && DocumentShares::mayShare(auth()->user()))
-            ->modalDescription('The employee no longer sees or opens this document. It is kept, with its file.')
+            ->modalDescription('The employee can no longer see or open it.')
             ->schema([self::reasonField()])
             ->action(fn (DocumentShareItem $record, array $data) => ServiceDeskActions::run(fn () => app(DocumentShares::class)->unpublishItem($record, auth()->user(), (string) $data['reason']), 'Document unpublished'));
     }
@@ -162,7 +157,7 @@ final class DocumentShareActions
     {
         return BulkAction::make('unpublishSelected')->label('Unpublish')->icon(Heroicon::OutlinedEyeSlash)->color('danger')
             ->visible(fn () => DocumentShares::mayShare(auth()->user()))
-            ->modalDescription('The employees no longer see or open these documents. They are kept, with their files. Documents no longer shared are skipped.')
+            ->modalDescription('The employees can no longer see or open them.')
             ->schema([self::reasonField()])
             ->deselectRecordsAfterCompletion()
             ->action(fn ($records, array $data) => self::report(fn () => app(DocumentShares::class)->unpublish($records, auth()->user(), (string) $data['reason'])));
@@ -215,7 +210,7 @@ final class DocumentShareActions
         $batch->refresh();
         $open = Action::make('open')->label('See each row')->url(DocumentShareBatchResource::getUrl('view', ['record' => $batch]));
         $notification = $batch->isFinished()
-            ? Notification::make()->title('Documents shared: '.$batch->summary())->body($batch->failed > 0 ? 'Some rows were not shared; the share lists each one with the reason.' : 'Shared with every employee.')
+            ? Notification::make()->title('Documents shared: '.$batch->summary())->body($batch->failed > 0 ? 'Open the share to see what was not shared.' : 'Shared with every employee.')
             : Notification::make()->title('Share queued for '.$batch->total.' row(s)')->body('You will be notified when it is done.');
         $notification->status($batch->status === 'failed' ? 'danger' : ($batch->failed > 0 ? 'warning' : 'success'))->actions([$open])->send();
     }
@@ -252,12 +247,11 @@ final class DocumentShareActions
         $facts = fn (Outcome $o) => $o->fact('Document', $title, $type?->name ?? 'No document type')
             ->fact('Files', DocumentShareBatch::MODES[$common ? 'common' : 'sheet'])
             ->fact('Employees get', $tell === [] ? 'No notification (they find it in My HR → Documents)' : ucfirst(implode(' and ', $tell)),
-                $email ? 'Only to the employee, with the document attached — never a copy to anyone else.' : null);
+                $email ? 'Only to the employee, with the document attached' : null);
 
         if (! $common) {
             return $facts($outcome->headline($title.' is shared from the zip, one file per row of the sheet.'))
                 ->fact('Who', 'The sheet: each row\'s employee code')
-                ->note('Each row when the share runs: the employee in your access, the file in the zip, the file\'s type and size.', 'check', 'Checked:')
                 ->note('Anything not shared is listed with the reason.', 'refuse', 'Not shared:');
         }
         try {
@@ -277,7 +271,6 @@ final class DocumentShareActions
         $preview = Employee::query()->with('person')->whereKey(array_slice($ids, 0, 10))->orderBy('employee_code')->get()->map(fn (Employee $e) => $e->auditLabel())->all();
 
         return $facts($outcome->headline($whom.' get '.$title.' ('.($type?->name ?? 'no document type').').'))
-            ->people($whom, $preview, $count - count($preview))
-            ->note('Each employee again when the share runs; anything not shared is listed with the reason.', 'check', 'Checked:');
+            ->people($whom, $preview, $count - count($preview));
     }
 }

@@ -76,16 +76,16 @@ class InsuranceRelationManager extends RelationManager
                 DatePicker::make('valid_until')->label('Valid until')->native(false)->afterOrEqual('issued_on'),
                 FileUpload::make('ecard_upload')->label('E-card')->disk(InsuranceRecords::disk())->directory(InsuranceRecords::UPLOAD_AREA)->visibility('private')
                     ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('humiq.documents.max_kb', 10240))->storeFileNamesIn('ecard_upload_name')
-                    ->helperText(fn (?InsurancePolicy $record) => $record?->hasEcard() ? 'On file: '.$record->ecard_name.'. A new file replaces it.' : 'PDF or image of the insurer’s card.'),
+                    ->helperText(fn (?InsurancePolicy $record) => $record?->hasEcard() ? 'On file: '.$record->ecard_name.', replaced by a new file.' : null),
             ]),
             Section::make('Insured members')->schema([
                 Repeater::make('members')->hiddenLabel()->columns(2)->addActionLabel('Add an insured person')->defaultItems(0)->reorderable(false)
-                    ->helperText('The employee or their family members (add family members on the Family tab first). Name and relation come from the profile.')
+                    ->helperText('Add family members on the Family tab first.')
                     ->schema([
                         Hidden::make('record_id'),
                         Select::make('family_member_id')->label('Insured person')->required()->live()->options(fn () => $this->insurable()),
                         TextInput::make('member_id')->label('Member id')->maxLength(64)->password()->revealable()
-                            ->helperText(fn (Get $get) => filled($get('record_id')) ? 'Leave blank to keep the member id on file.' : 'Stored encrypted; lists show the last four characters.'),
+                            ->helperText(fn (Get $get) => filled($get('record_id')) ? 'Blank keeps the member id on file.' : null),
                         DatePicker::make('date_of_birth')->label('Date of birth')->native(false)->maxDate(now())->helperText('Blank: as on the profile.'),
                         Select::make('gender')->options((array) config('humiq.people.genders')),
                         Toggle::make('is_parents_cover')->label('Under the parents’ cover')
@@ -123,7 +123,7 @@ class InsuranceRelationManager extends RelationManager
                     ->schema(fn (InsurancePolicy $record) => [
                         Select::make('member')->label('Member')->required()
                             ->options($record->members->filter(fn (InsuredMember $m) => $m->maskedMemberId() !== null)->mapWithKeys(fn (InsuredMember $m) => [$m->id => self::memberLine($m)])->all()),
-                        Textarea::make('purpose')->required()->maxLength(500)->helperText('Recorded in the audit trail with your name and time.'),
+                        Textarea::make('purpose')->required()->maxLength(500),
                     ])
                     ->action(function (InsurancePolicy $record, array $data, RelationManager $livewire) {
                         $member = $record->members->firstWhere('id', (int) $data['member']);

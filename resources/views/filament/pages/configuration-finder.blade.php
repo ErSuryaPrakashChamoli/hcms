@@ -9,7 +9,7 @@
 
     <x-pos.section :title="$searching ? 'Matches' : 'All modules'" :count="array_sum(array_map(fn ($m) => count($m['items']), $modules))">
         @if ($modules === [])
-            <x-pos.state variant="filtered" size="inline" title="Nothing matches “{{ trim($term) }}”." why="Try another word, or clear the search to see every module. Only settings you have access to are shown." />
+            <x-pos.state variant="filtered" size="inline" title="Nothing matches “{{ trim($term) }}”." why="Only settings you have access to are shown." />
         @else
             {{-- A new search starts afresh on its first area (the key replaces the browser instead of morphing it). --}}
             <div wire:key="config-browse-{{ md5(trim($term)) }}">

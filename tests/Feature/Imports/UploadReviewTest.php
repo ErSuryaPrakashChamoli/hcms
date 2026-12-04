@@ -97,7 +97,7 @@ it('shows the columns and the names to decide on the upload\'s own page', functi
     $import = urUpload("Employee code,Leave type,Days,Leave year\nEMP1,Zebra time,4,2026\n");
 
     $this->get(RecentUploads::urlFor($import))->assertOk()
-        ->assertSee('Columns in your file')->assertSee('Names in your file')->assertSee('Zebra time')->assertSee('Not available');
+        ->assertSee('Columns in your file')->assertSee('1 name needs your answer')->assertSee('Zebra time');
 });
 
 it('adds a value that is not available as a new record of a simple list, with the kind it was looked up in', function () {
@@ -107,7 +107,7 @@ it('adds a value that is not available as a new record of a simple list, with th
     $report = $session->report();
     $key = fn (string $master) => collect($report->entries(ResolutionStatus::Unmatched))->firstWhere('master', $master)['key'];
     $review = Livewire::test(ReferenceReview::class, ['report' => $report->toArray(), 'scope' => 'employee_imports:7'])
-        ->assertSee('Customer delight')->assertSee('Sustainability')->assertSee('Add all 2 not found as new');
+        ->assertSee('Customer delight')->assertSee('Sustainability')->assertSee('Add 2 names as new');
 
     $review->call('decideAll', '*', 'new')->call('apply')->assertDispatched('references-resolved', applied: true);
 
@@ -120,8 +120,7 @@ it('links a list that carries rules to its own screen instead of adding it from 
     $session->resolve('leave_type', 'Zebra time', sheet: null, row: 2, column: 'Leave type');
 
     Livewire::test(ReferenceReview::class, ['report' => $session->report()->toArray(), 'scope' => 'employee_imports:8'])
-        ->assertSee('Not available')->assertSee('Set up a new leave type')->assertDontSee('Add as new')
-        ->call('pick', collect($session->report()->entries())->first()['key'])->assertSee('Choose an existing leave type')
+        ->assertSee('Set up a new leave type')->assertDontSee('as new')
         ->assertSee('Check the file again')
         ->call('checkAgain')->assertDispatched('references-resolved', scope: 'employee_imports:8');
 });
@@ -132,6 +131,6 @@ it('does not offer to add a person, and says where people come from', function (
 
     $key = collect($session->report()->entries())->first()['key'];
     Livewire::test(ReferenceReview::class, ['report' => $session->report()->toArray(), 'scope' => 'employee_imports:9'])
-        ->assertSee('Not available')->assertSee('People are added by the employee upload')->assertDontSee('Add as new')->assertDontSee('Set up a new employee')
+        ->assertSee('Find a person')->assertDontSee('as new')->assertDontSee('Set up a new employee')
         ->call('decide', $key, ReferenceReview::NEW)->assertSet('decision', []);
 });

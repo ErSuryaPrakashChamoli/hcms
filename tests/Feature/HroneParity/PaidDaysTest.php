@@ -144,7 +144,7 @@ it('changes nothing while paid-day adjustments are off: AttendanceOutput is byte
     Livewire::withQueryParams(['company' => (string) $this->company->id, 'month' => '2026-10'])->test(PaidDays::class)
         ->assertOk()->assertTableActionHidden('adjust', $this->asha)->assertTableBulkActionHidden('adjustSelected')
         ->assertTableColumnHidden('adjustment')
-        ->assertSee('once "HR may adjust paid days" is switched on', false);
+        ->assertSee('Adjustments are off in Setup → Time office.');
 });
 
 // ---- Set and reduce, rounding, preview ---------------------------------------------------------------------------------

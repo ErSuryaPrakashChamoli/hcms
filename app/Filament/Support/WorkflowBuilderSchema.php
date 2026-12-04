@@ -32,7 +32,7 @@ final class WorkflowBuilderSchema
                 ->label('Nodes')
                 ->schema([
                     TextInput::make('id')->label('Node id')->required()->maxLength(64)->regex('/^[a-z][a-z0-9_]*$/')->distinct()
-                        ->helperText('Short stable key used by edges, e.g. manager_approval'),
+                        ->helperText('Lower case with underscores, e.g. manager_approval'),
                     Select::make('type')->options(config('humiq.workflows.node_types'))->required()->live(),
                     TextInput::make('name')->required()->maxLength(255)->live(onBlur: true)
                         ->afterStateUpdated(fn ($state, callable $set, Get $get) => filled($get('id')) ?: $set('id', Str::snake(Str::limit($state, 40, '')))),
@@ -56,7 +56,7 @@ final class WorkflowBuilderSchema
                     Select::make('from')->options(fn (Get $get) => self::nodeOptions($get('../../definition.nodes') ?? $get('../../nodes')))->required(),
                     Select::make('to')->options(fn (Get $get) => self::nodeOptions($get('../../definition.nodes') ?? $get('../../nodes')))->required(),
                     TextInput::make('label')->placeholder('yes / no / approved / rejected')->maxLength(32)
-                        ->helperText('Condition nodes need yes and no; approvals use approved and rejected (rejected defaults to End).'),
+                        ->helperText('Conditions use yes and no, approvals approved and rejected.'),
                 ])
                 ->columns(3)
                 ->itemLabel(fn (array $state) => ($state['from'] ?? '?').' → '.($state['to'] ?? '?').(filled($state['label'] ?? null) ? " [{$state['label']}]" : ''))
@@ -89,7 +89,7 @@ final class WorkflowBuilderSchema
     private static function fallbackSpec(): array
     {
         $fields = self::approverSpec('config.fallback', 'Fallback approver');
-        $fields[0]->helperText('Optional: used when the approver above cannot be found.');
+        $fields[0]->helperText('Used when the approver above cannot be found.');
 
         return $fields;
     }
@@ -119,7 +119,7 @@ final class WorkflowBuilderSchema
                 Radio::make('config.match')->options(['all' => 'All conditions', 'any' => 'Any condition'])->default('all')->inline(),
                 Repeater::make('config.conditions')->schema([
                     TextInput::make('field')->required()->placeholder('department_id, tenure_months, data.amount, subject.status')
-                        ->helperText('Employee dimensions, subject.* attributes, data.* form answers, or context keys.'),
+                        ->helperText('Employee fields, subject.*, data.* or context keys.'),
                     Select::make('operator')->options(config('humiq.rules.operators'))->required()->default('equals'),
                     TextInput::make('value')->placeholder('Comma-separate for "any of"'),
                 ])->columns(3)->minItems(1),
@@ -194,8 +194,7 @@ final class WorkflowBuilderSchema
         return [
             Fieldset::make('Document')->visible(fn (Get $get) => $get('type') === 'document')->columns(2)->columnSpanFull()->schema([
                 Select::make('config.letter_template_id')->label('Letter template')->searchable()
-                    ->options(fn () => LetterTemplate::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all())
-                    ->helperText('Written for the employee the run is about; numbered and approved as the template says.'),
+                    ->options(fn () => LetterTemplate::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all()),
                 Radio::make('config.issue')->label('Then')->options(['draft' => 'Keep the letter for HR to issue (it waits for approval when its template needs one)', 'issue' => 'Issue it to the employee at once when no approval is needed'])->default('draft'),
             ]),
         ];

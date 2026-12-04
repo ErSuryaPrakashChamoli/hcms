@@ -185,10 +185,8 @@ final class PaidDayAdjustmentImports extends RowImports
                 ['Company', 'No', ReferenceGuide::name('company', 'Organisation → Companies', 'The company of the attendance month; blank is the company the employee works for now.'), ''],
             ],
             'notes' => [
-                'Works only while paid-day adjustments are switched on (Setup → Time office); until then every row is refused.',
-                'One adjustment counts per employee and month: a row for a month that already has one replaces it (the earlier one is kept as reversed).',
-                'Partial reductions are rounded as the employee\'s attendance policy says (Paid days round-off). Late-mark penalty days still apply on top.',
-                'Needs the right to override attendance, the employee in your access, and never your own paid days.',
+                'Works only while paid-day adjustments are switched on.',
+                'A row replaces the month\'s earlier adjustment.',
                 ReferenceGuide::NOTE,
             ],
         ];

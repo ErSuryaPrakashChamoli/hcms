@@ -114,7 +114,7 @@ it('gives payroll its own contextual experience inside the shared platform', fun
 
     // Home and My Work lead with the run and send the person to Run payroll (Streamline S2); the control room still opens.
     $this->get(Home::getUrl())->assertOk()->assertSee(RunPayroll::getUrl(), false);
-    $this->get(MyWork::getUrl())->assertOk()->assertSee('The current run and what blocks sign-off.');
+    $this->get(MyWork::getUrl())->assertOk()->assertSee('Payroll');
     $this->get(PayrollControlRoom::getUrl())->assertOk();
 
     // Payroll is not HR operations: no people-operations lead, no administration.

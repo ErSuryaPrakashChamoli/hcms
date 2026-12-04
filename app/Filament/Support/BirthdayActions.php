@@ -22,7 +22,6 @@ final class BirthdayActions
     {
         return Action::make('wish')->label('Send wishes')->icon(Heroicon::OutlinedGift)
             ->modalHeading(fn (array $arguments) => 'Wish '.(self::celebrant($arguments)?->person?->display_name ?? 'them').' a happy birthday')
-            ->modalDescription('They see your name and message in their notifications and on their Birthdays page.')
             ->modalSubmitActionLabel('Send')
             ->fillForm(fn (array $arguments) => ['message' => 'Happy birthday, '.(self::celebrant($arguments)?->person?->first_name ?? '').'! Have a wonderful year ahead.'])
             ->schema([Textarea::make('message')->label('Your message')->required()->rows(3)->maxLength(Birthdays::MESSAGE_MAX)])
@@ -47,7 +46,6 @@ final class BirthdayActions
     {
         return Action::make('wishAnniversary')->label('Send wishes')->icon(Heroicon::OutlinedGift)
             ->modalHeading(fn (array $arguments) => 'Wish '.(self::anniversary($arguments)?->person?->display_name ?? 'them').' a happy '.strtolower(Anniversaries::KINDS[$arguments['kind'] ?? ''] ?? 'anniversary'))
-            ->modalDescription('They see your name and message in their notifications and on the Celebrations page.')
             ->modalSubmitActionLabel('Send')
             ->fillForm(fn (array $arguments) => ['message' => 'Happy '.strtolower(Anniversaries::KINDS[$arguments['kind'] ?? ''] ?? 'anniversary').', '.(self::anniversary($arguments)?->person?->first_name ?? '').'!'])
             ->schema([Textarea::make('message')->label('Your message')->required()->rows(3)->maxLength(Birthdays::MESSAGE_MAX)])

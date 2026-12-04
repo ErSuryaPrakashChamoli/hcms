@@ -78,11 +78,6 @@ class PerformanceDesk extends OperationsDeskPage
         abort_unless(static::canAccess(), 403);
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Every goal, review, feedback and improvement-plan register in one place, in the order HR works through a performance year. Open a register on its view, filter by employee, organisation or dates, save the views you use and report on what you see.';
-    }
-
     protected function registers(): array
     {
         return ['goal_sheets', 'goal_requests', 'review_requests', 'appraisals', 'improvement_plans', 'letters'];
@@ -95,7 +90,7 @@ class PerformanceDesk extends OperationsDeskPage
         return [
             ['label' => 'Goals', 'items' => [
                 ['label' => 'Employee goals', 'target' => GoalResource::class, 'params' => ['filters' => ['level' => ['value' => 'employee']]], 'description' => 'Every goal, KRA and KPI of every employee'],
-                ['label' => 'Goal sheets', 'target' => GoalSheetResource::class, 'description' => 'One sheet per employee and cycle: not created, draft, waiting, sent back, active'],
+                ['label' => 'Goal sheets', 'target' => GoalSheetResource::class, 'description' => ''],
                 ['label' => 'Company goal', 'target' => GoalResource::class, 'params' => ['filters' => ['level' => ['value' => 'company']]], 'description' => 'Organisation objectives and their key results'],
                 ['label' => 'Goal requests', 'target' => GoalPlanResource::class, 'params' => ['view' => 'pending'], 'description' => 'Goal sheets submitted for approval and their decisions',
                     'count' => fn () => GoalPlanResource::getEloquentQuery()->where('status', 'pending')->count()],

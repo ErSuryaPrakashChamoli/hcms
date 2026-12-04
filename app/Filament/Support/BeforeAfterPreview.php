@@ -46,7 +46,7 @@ final class BeforeAfterPreview
     {
         return View::make('filament.forms.before-after')->columnSpanFull()
             ->viewData(fn (Get $get, ?Employee $record) => ['changes' => self::positionChanges($record, $get), 'note' => self::effective($get('effective_from')),
-                'empty' => 'Choose what changes. Anything you leave empty carries forward from today’s position.']);
+                'empty' => 'Choose what changes.']);
     }
 
     public static function manager(): View
@@ -69,7 +69,7 @@ final class BeforeAfterPreview
     {
         return View::make('filament.forms.before-after')->columnSpanFull()
             ->viewData(function (Get $get) use ($employee) {
-                $empty = ['changes' => [], 'note' => null, 'empty' => 'Pick a leave type and dates to see the days and your balance after this request.'];
+                $empty = ['changes' => [], 'note' => null, 'empty' => 'Pick a leave type and dates.'];
                 $type = $get('leave_type_id') ? LeaveType::query()->find($get('leave_type_id')) : null;
                 if ($type === null || blank($get('from_date')) || blank($get('to_date'))) {
                     return $empty;
@@ -106,7 +106,7 @@ final class BeforeAfterPreview
             $changes[] = ['label' => $type->name.' available', 'before' => $fmt($available), 'after' => $fmt($after)];
         }
 
-        return ['changes' => $changes, 'note' => $after !== null && $after < 0 ? 'This is more than your balance; the request may be refused or need an approval.' : 'Weekends and holidays follow your leave policy.'];
+        return ['changes' => $changes, 'note' => $after !== null && $after < 0 ? 'Over your balance, so it may be refused or need approval.' : null];
     }
 
     /** @return list<array{label: string, before: ?string, after: string}> */

@@ -37,7 +37,7 @@
                 @if ($type === 'person' || $type === 'person-action')
                     @php($p = $this->person)
                     @if ($p === null)
-                        <x-pos.state icon="heroicon-o-eye-slash" title="Not available" why="This person is not in your directory view, or the record no longer exists." />
+                        <x-pos.state icon="heroicon-o-eye-slash" title="Not available" why="Not in your directory, or the record no longer exists." />
                     @else
                         <div class="flex items-start gap-4">
                             <x-pos.avatar :name="$p['name']" size="xl" />
@@ -90,8 +90,6 @@
                                 </button>
                             @endif
                         @else
-                            <x-pos.stepper class="mt-5" :steps="['Choose the change', 'Fill in', 'Review Before → After', 'Confirm']" :current="0" />
-                            <p class="pos-body-sm pos-muted mt-3">Choose what changes. The form opens on {{ \Illuminate\Support\Str::before($p['name'], ' ') }}’s profile with today’s values, and shows the Before → After before you save. Every change is audited.</p>
                             <ul class="mt-4 space-y-2">
                                 @forelse ($p['changes'] as $change)
                                     <li>
@@ -109,7 +107,7 @@
                 @elseif ($type === 'change')
                     @php($c = $this->change)
                     @if ($c === null)
-                        <x-pos.state variant="denied" title="Not available" why="This change is not in your view, or it is no longer recent." />
+                        <x-pos.state variant="denied" title="Not available" why="Not in your view, or no longer recent." />
                     @else
                         <div class="grid gap-5">
                             <div class="grid gap-2">
@@ -135,7 +133,6 @@
                                     </div>
                                 </div>
                             @endif
-                            <p class="pos-meta">Shown from the employee timeline, with the same visibility as their Employee 360. Sensitive categories need the matching permission.</p>
                             @if ($c['url'] && ! $c['person'])
                                 <a href="{{ $c['url'] }}" wire:navigate class="pos-btn pos-btn-secondary pos-btn-sm justify-self-start">Open</a>
                             @endif
@@ -168,11 +165,11 @@
                         <div class="pos-done" role="status">
                             <svg class="pos-check pos-check-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
                             <p class="pos-h3 mt-3">{{ $done }}</p>
-                            <p class="pos-body-sm pos-muted mt-1">The requester is notified. It moves to Completed in your approvals.</p>
+                            <p class="pos-body-sm pos-muted mt-1">The requester is notified.</p>
                             <button type="button" class="pos-btn pos-btn-secondary pos-btn-sm mt-4" x-on:click="open = false; $wire.close(); $nextTick(() => lastFocus?.focus?.())">Close</button>
                         </div>
                     @elseif ($this->approval === null)
-                        <x-pos.state icon="heroicon-o-check-circle" title="Nothing to decide" why="This item was already decided, withdrawn, or is not yours to decide." />
+                        <x-pos.state icon="heroicon-o-check-circle" title="Nothing to decide" why="Already decided, withdrawn or not yours to decide." />
                     @else
                         <x-pos.approval-card :item="$this->approval" class="pos-approval-flat" />
                     @endif

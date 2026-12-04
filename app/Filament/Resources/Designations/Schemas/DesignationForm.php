@@ -28,14 +28,13 @@ class DesignationForm
                     ->columns(2)
                     ->schema([
                         TextInput::make('name')->required()->maxLength(255),
-                        TextInput::make('code')->required()->maxLength(32)->alphaDash()->helperText('Short unique code.'),
+                        TextInput::make('code')->required()->maxLength(32)->alphaDash(),
                         Textarea::make('description')->rows(2)->maxLength(1000)->columnSpanFull(),
                         Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
                     ]),
                 // Master relationships R4: a designation is created with its name and code alone; links are optional and can
                 // be set now or later. Each company may have its own level, grade and job family ("Company values…").
                 Section::make('Links')
-                    ->description('Optional: set them now or later. Choosing this designation for someone prefills their level and grade from here. Designations without a grade are listed in Organisation → Unmapped masters.')
                     ->columns(2)
                     ->schema([
                         Select::make('level_id')->relationship('level', 'name')->searchable()->preload(),
@@ -48,8 +47,7 @@ class DesignationForm
                             }),
                         Select::make('job_family_id')->relationship('jobFamily', 'name')->label('Job family')->searchable()->preload(),
                         // OD-1: information only. A person's department comes from their own position; this never places anyone.
-                        Select::make('department_id')->relationship('department', 'name')->label('Usual department (information only)')
-                            ->helperText('Where people with this designation usually work. It never places anyone: each person\'s department comes from their own position.')->searchable()->preload(),
+                        Select::make('department_id')->relationship('department', 'name')->label('Usual department (information only)')->searchable()->preload(),
                         Select::make('default_reporting_level_id')->relationship('defaultReportingLevel', 'name')->label('Default reporting level')->searchable()->preload(),
                         Select::make('employmentTypes')->relationship('employmentTypes', 'name')->multiple()->preload()->label('Employment types')->columnSpanFull(),
                     ]),
@@ -60,14 +58,12 @@ class DesignationForm
                     ->schema([
                         TextInput::make('min_experience_years')->label('Minimum experience (years)')->numeric()->minValue(0)->maxValue(99)->step(0.5),
                         TextInput::make('max_experience_years')->label('Maximum experience (years)')->numeric()->minValue(0)->maxValue(99)->step(0.5)->gte('min_experience_years'),
-                        Select::make('wage_skill_category')->label('Minimum-wage skill category')->options(config('humiq.compliance.wage_skill_categories'))->placeholder('—')
-                            ->helperText('The skill class minimum wage checks and the wages register use. Rates come from the state rules.'),
+                        Select::make('wage_skill_category')->label('Minimum-wage skill category')->options(config('humiq.compliance.wage_skill_categories'))->placeholder('—'),
                         Toggle::make('is_hazardous')->label('Hazardous work')->inline(false),
                         RichEditor::make('job_description')->label('Job description')->columnSpanFull()
                             ->toolbarButtons([['bold', 'italic', 'underline', 'link'], ['h2', 'h3'], ['bulletList', 'orderedList'], ['undo', 'redo']]),
                     ]),
                 Section::make('Effective dates')
-                    ->description('Leave blank for open-ended. History is never overwritten.')
                     ->columns(2)
                     ->schema([
                         DatePicker::make('effective_from')->native(false),

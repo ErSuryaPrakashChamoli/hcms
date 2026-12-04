@@ -15,7 +15,7 @@
                 <span class="text-gray-500">Business date (UTC)</span>
                 <input type="date" wire:model.live="day" class="fi-input rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-900" />
             </label>
-            <p class="text-gray-600 dark:text-gray-300 max-w-xl">Shadow mode: decisions are evaluated and observed, never enforced. Nothing on this page changes what a tenant can use today.</p>
+            <p class="text-gray-600 dark:text-gray-300 max-w-xl">Shadow mode: decisions are observed, never enforced.</p>
         </div>
     </x-filament::section>
 
@@ -24,7 +24,7 @@
         @php($first = $catalog->first())
         <x-filament::section heading="Decisions for {{ $tenant->name }} on {{ $this->day }}">
             <p class="text-sm mb-2">Commercial configuration:
-                <strong>{{ $first['configured_from'] ? 'configured from '.$first['configured_from'] : 'unconfigured (commercial capabilities are UNKNOWN)' }}</strong>
+                <strong>{{ $first['configured_from'] ? 'configured from '.$first['configured_from'] : 'unconfigured' }}</strong>
                 · plan: <strong>{{ $first['plan'] ? $first['plan']['code'].' v'.$first['plan']['version'].' ('.$first['plan']['name'].'), assignment #'.$first['assignment']['id'].' from '.$first['assignment']['from'].($first['assignment']['to'] ? ' to '.$first['assignment']['to'] : '').(($first['assignment']['subscription_id'] ?? null) ? ' · '.$first['assignment']['commercial_status'].' · subscription #'.$first['assignment']['subscription_id'] : '') : 'none in force' }}</strong>
                 · version {{ $first['version'] }}</p>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Decisions">
@@ -118,7 +118,7 @@
                             <td>{{ $event->reason }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="py-2 text-gray-500">No commercial changes recorded for this tenant.</td></tr>
+                        <tr><td colspan="6" class="py-2 text-gray-500">No commercial changes recorded.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -127,7 +127,7 @@
     @endif
 
     <x-filament::section heading="Shadow observations, last 7 days{{ $tenant ? '' : ' (all tenants)' }}">
-        <p class="text-xs text-gray-500 mb-2">What would have been denied or could not be decided. Occurrences are a lower bound (sampled per 10-minute window).</p>
+        <p class="text-xs text-gray-500 mb-2">Occurrences are a lower bound.</p>
         <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Shadow observations">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-gray-500"><th scope="col" class="py-1">Capability</th><th scope="col">Decision</th><th scope="col">Reason</th><th scope="col">Surface</th><th scope="col">Occurrences</th><th scope="col">Tenants</th><th scope="col">Last seen</th></tr></thead>

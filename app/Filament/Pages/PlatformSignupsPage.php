@@ -56,11 +56,6 @@ class PlatformSignupsPage extends Page
     /** @var Collection<int, SignupApplication>|null */
     private ?Collection $rowsCache = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'Self-service signups: whether signup is open, and each application.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -107,7 +102,7 @@ class PlatformSignupsPage extends Page
         try {
             app(SignupEligibility::class)->assertProvisionable($application);
 
-            return ['ok' => true, 'code' => null, 'detail' => 'Eligible now: the offer, plan version, market and price are in force and the address has no account.'];
+            return ['ok' => true, 'code' => null, 'detail' => 'Eligible now'];
         } catch (SignupRefused $e) {
             return ['ok' => false, 'code' => $e->reason, 'detail' => $e->getMessage()];
         }

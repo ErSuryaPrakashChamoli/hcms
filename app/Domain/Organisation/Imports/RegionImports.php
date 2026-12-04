@@ -76,7 +76,7 @@ class RegionImports extends MasterImports
             'notes' => [
                 ReferenceGuide::OWN_CODE_NOTE,
                 ReferenceGuide::NOTE,
-                'A row whose values are already on file is skipped. Blank cells keep what is on file. Branches are put in a '.$what.' with the Branches upload or on the location screen.',
+                'Blank cells keep what is on file.',
             ],
         ];
     }

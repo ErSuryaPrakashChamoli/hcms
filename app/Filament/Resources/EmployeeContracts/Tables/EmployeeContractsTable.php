@@ -42,7 +42,6 @@ class EmployeeContractsTable
             ])
             ->defaultSort('start_date', 'desc')
             ->recordActions([EditAction::make()])
-            ->emptyStateHeading('No contracts yet')
-            ->emptyStateDescription('Record the contracts of contract staff here, or upload them from Data import → Workforce → Contract.');
+            ->emptyStateHeading('No contracts yet');
     }
 }

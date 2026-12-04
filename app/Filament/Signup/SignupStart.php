@@ -68,10 +68,10 @@ class SignupStart extends SimplePage
     public function getSubheading(): string|Htmlable|null
     {
         return match (true) {
-            ! $this->enabled => 'Self-service registration is not open. Contact Markedge to set up HumIQ for your organisation.',
-            $this->signedIn => 'You are signed in to HumIQ. Sign out first to register another organisation.',
+            ! $this->enabled => 'Self-service registration is not open, so contact Markedge.',
+            $this->signedIn => 'Sign out first to register another organisation.',
             $this->sent => SignupApplications::STARTED,
-            default => 'Start with your work e-mail address. We send you a link to confirm it; then you add your organisation\'s details.',
+            default => 'We e-mail you a link to confirm your address.',
         };
     }
 
@@ -86,7 +86,7 @@ class SignupStart extends SimplePage
             Radio::make('plan')->label('Plan')->required()->live()
                 ->options(fn (Get $get) => collect($this->offers($get('country')))->mapWithKeys(fn (array $o) => [$o['plan'] => $o['name']])->all())
                 ->descriptions(fn (Get $get) => collect($this->offers($get('country')))->mapWithKeys(fn (array $o) => [$o['plan'] => self::describe($o)])->all()),
-            Text::make('No plan is offered for self-service registration in this country yet. Contact Markedge.')
+            Text::make('No plan is offered in this country yet, so contact Markedge.')
                 ->visible(fn (Get $get) => filled($get('country')) && $this->offers($get('country')) === []),
             TextInput::make('email')->label('Work e-mail address')->email()->required()->maxLength(254)->autocomplete('email'),
             TextInput::make('name')->label('Your name')->required()->minLength(2)->maxLength(120)->autocomplete('name'),
@@ -132,7 +132,7 @@ class SignupStart extends SimplePage
                 ->livewireSubmitHandler('start')
                 ->footer([Actions::make([Action::make('start')->label('Send me a confirmation link')->submit('start')])->fullWidth()])
                 ->visible(fn () => $this->enabled && ! $this->signedIn && ! $this->sent),
-            Text::make('Did not receive it after a few minutes? Check your spam folder, then submit the same address again to get a new link.')
+            Text::make('Check spam if it is late, or submit the same address again.')
                 ->visible(fn () => $this->sent),
             Actions::make([Action::make('signIn')->label('Already using HumIQ? Sign in')->link()->url(fn () => Filament::getLoginUrl())])
                 ->visible(fn () => ! $this->signedIn),

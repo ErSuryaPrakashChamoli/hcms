@@ -108,11 +108,6 @@ class BonusProcessing extends Page implements HasTable
         }
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Statutory bonus for an accounting year from finalized payroll, under the verified BONUS rule: who is eligible, the wages for bonus, the bonus at your percentage and any ex gratia — sent for approval and paid with a payroll month.';
-    }
-
     public function updatedYear(): void
     {
         $this->forgetMemo();
@@ -277,7 +272,7 @@ class BonusProcessing extends Page implements HasTable
                 TextColumn::make('pay_month')->label('Pay month')->formatStateUsing(fn (?string $state) => $state ? Carbon::parse($state.'-01')->format('M Y') : '—'),
                 TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => BonusRunLine::STATUSES[$state] ?? $state)
                     ->color(fn (string $state) => $state === 'paid' ? 'success' : 'info')
-                    ->description(fn (BonusRunLine $r) => $r->status === 'paid' ? 'Paid with salary, payroll '.($r->paidRun?->period?->label() ?? '') : 'Paid by the payroll of its month'),
+                    ->description(fn (BonusRunLine $r) => $r->status === 'paid' ? 'Payroll '.($r->paidRun?->period?->label() ?? '') : null),
                 TextColumn::make('approver.name')->label('Approved by')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
             ];
         } else {
@@ -323,9 +318,7 @@ class BonusProcessing extends Page implements HasTable
             ])
             ->defaultSort('id')
             ->emptyStateHeading($processed ? 'No bonus processed yet' : ($this->run() === null ? 'Bonus not prepared for this year' : 'Every bonus of the year is processed'))
-            ->emptyStateDescription($this->ruleState()['ready']
-                ? ($processed ? 'Approved bonus appears here until it is paid, and after.' : 'Prepare bonus to list every employee with finalized payroll in the year.')
-                : 'Awaiting verification of the BONUS rule: bonus is not calculated for this year.')
+            ->emptyStateDescription($this->ruleState()['ready'] ? null : 'Awaiting verification of the BONUS rule.')
             ->recordActions($processed ? [$this->detailAction(), $this->unprocessAction()] : [$this->detailAction(), $this->payRateAction(), $this->exGratiaAction(), $this->includeAction(true), $this->includeAction(false)])
             ->toolbarActions($processed ? [$this->unprocessBulk()] : [$this->processBulk(), $this->approveBulk(), $this->sendBackBulk()]);
     }
@@ -347,7 +340,6 @@ class BonusProcessing extends Page implements HasTable
                 Select::make('company')->options(fn () => $this->companyOptions())->required(),
                 Select::make('year')->label('Accounting year')->options(fn () => $this->yearOptions())->required(),
             ])
-            ->modalDescription('Every employee with finalized payroll in the year, measured under the verified BONUS rule version of each month. Bonus already sent for approval, processed or paid is left as it is; your pay-rate, ex gratia and include decisions are kept.')
             ->action(function (array $data) {
                 $company = Company::query()->find($data['company']);
                 if ($company === null) {
@@ -372,7 +364,7 @@ class BonusProcessing extends Page implements HasTable
         return Action::make('processBonus')->label('Process bonus')->icon(Heroicon::OutlinedPaperAirplane)
             ->visible(fn () => auth()->user()?->hasPermission('payroll.calculate') && $this->run() !== null)
             ->schema(fn () => $this->payMonthSchema())
-            ->modalDescription(fn () => 'Sends every bonus not yet processed that has something to pay ('.number_format($this->toProcessTotal(), 2).') for approval. A second person approves it; it is then paid with the chosen payroll month.')
+            ->modalDescription(fn () => 'Sends '.number_format($this->toProcessTotal(), 2).' for approval by a second person.')
             ->action(fn (array $data) => $this->submit(null, (string) $data['pay_month']));
     }
 
@@ -415,7 +407,7 @@ class BonusProcessing extends Page implements HasTable
             ->fillForm(fn (BonusRunLine $record) => ['pay_rate' => $record->pay_rate_override !== null ? (float) $record->pay_rate_override : null])
             ->schema(fn (BonusRunLine $record) => [
                 TextInput::make('pay_rate')->label('Pay rate (a month)')->numeric()->minValue(0)
-                    ->helperText('The monthly wage the bonus is calculated as if: the applicable minimum wage when it is higher than the calculation ceiling of '.number_format((float) $record->pay_rate, 2).'. Blank: the ceiling.'),
+                    ->helperText('Blank uses the calculation ceiling of '.number_format((float) $record->pay_rate, 2)),
                 Textarea::make('reason')->label('Why')->required()->rows(2)->maxLength(500),
             ])
             ->action(fn (BonusRunLine $record, array $data) => $this->attempt(function () use ($record, $data) {
@@ -431,7 +423,7 @@ class BonusProcessing extends Page implements HasTable
             ->visible(fn (BonusRunLine $record) => $this->canChange($record))
             ->fillForm(fn (BonusRunLine $record) => ['amount' => (float) $record->ex_gratia, 'reason' => $record->ex_gratia_reason])
             ->schema([
-                TextInput::make('amount')->label('Ex gratia amount')->numeric()->minValue(0)->required()->helperText('Paid with the bonus as its own earning, never counted as statutory bonus. 0 clears it.'),
+                TextInput::make('amount')->label('Ex gratia amount')->numeric()->minValue(0)->required()->helperText('Never counted as statutory bonus'),
                 Textarea::make('reason')->label('Why (needed for an amount)')->rows(2)->maxLength(500),
             ])
             ->action(fn (BonusRunLine $record, array $data) => $this->attempt(function () use ($record, $data) {
@@ -447,7 +439,6 @@ class BonusProcessing extends Page implements HasTable
             ->icon($include ? Heroicon::OutlinedPlusCircle : Heroicon::OutlinedMinusCircle)
             ->visible(fn (BonusRunLine $record) => $this->canChange($record) && in_array($record->eligibility, ['eligible', 'review'], true) && $record->included !== $include)
             ->schema([Textarea::make('reason')->label('Why')->required()->rows(2)->maxLength(500)])
-            ->modalDescription($include ? 'Pay this employee\'s statutory bonus (for example after deciding eligibility for the months below the ceiling).' : 'Leave this employee\'s statutory bonus out of the run (for example a disqualification). Ex gratia stays possible.')
             ->action(fn (BonusRunLine $record, array $data) => $this->attempt(function () use ($record, $data, $include) {
                 app(BonusRuns::class)->setIncluded($record, $include, (string) $data['reason'], auth()->user());
 
@@ -460,7 +451,7 @@ class BonusProcessing extends Page implements HasTable
         return Action::make('unprocess')->label('Unprocess')->icon(Heroicon::OutlinedArrowUturnLeft)->color('danger')
             ->visible(fn (BonusRunLine $record) => auth()->user()?->hasPermission('payroll.calculate') && $record->status === 'processed' && $record->paid_payroll_run_id === null)
             ->schema([Textarea::make('reason')->label('Why')->required()->rows(2)->maxLength(500)])
-            ->modalDescription('Takes the bonus out of its payroll month and back to "Non processed". Paid bonus is never unprocessed.')
+            ->modalDescription('Takes the bonus out of its payroll month.')
             ->action(fn (BonusRunLine $record, array $data) => $this->unprocess([$record->id], (string) $data['reason']));
     }
 

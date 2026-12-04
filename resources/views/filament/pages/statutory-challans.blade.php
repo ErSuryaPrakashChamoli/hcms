@@ -6,7 +6,7 @@
     @php($stateGap = in_array($statute, ['pt', 'lwf'], true) && $coverage['state_missing'] > 0)
 
     @if ($coverage['locations'] !== [] || $stateGap)
-        <x-filament::section heading="Statutory coverage" description="Display only. People at a location with no establishment are reported under the company's principal establishment, or not at all. Map each location to its establishment under Organisation → Locations." data-coverage>
+        <x-filament::section heading="Statutory coverage" description="Map each location to its establishment, or its people may go unreported." data-coverage>
             @if ($coverage['locations'] !== [])
                 <p class="text-sm font-medium text-warning-600" data-coverage-locations="{{ count($coverage['locations']) }}">{{ count($coverage['locations']) }} location(s) not mapped to an establishment (statutory unit)</p>
                 <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Locations not mapped to an establishment">
@@ -31,7 +31,7 @@
                 </div>
             @endif
             @if ($stateGap)
-                <p class="mt-2 text-sm font-medium text-warning-600" data-coverage-state="{{ $coverage['state_missing'] }}">{{ $coverage['state_missing'] }} finalized salary(ies) of {{ $this->year }} had no state for professional tax (their establishment has no state).</p>
+                <p class="mt-2 text-sm font-medium text-warning-600" data-coverage-state="{{ $coverage['state_missing'] }}">{{ $coverage['state_missing'] }} finalized salary(ies) of {{ $this->year }} had no establishment state for professional tax.</p>
             @endif
         </x-filament::section>
     @endif
@@ -62,7 +62,7 @@
         </x-filament::section>
     @else
         @php($gridHeading = $this::TABS[$statute].' · '.$this->year)
-        @php($gridDescription = $entityLevel ? 'Per legal entity (TAN). The month is the month salaries were paid; the return is the quarter’s Form No. 138 statement. Below each cell: TDS deducted by finalized payroll / deposited through challans.' : 'Per establishment and wage month. Choose a month to see its return and challans and to record the payment.')
+        @php($gridDescription = $entityLevel ? 'By the month salaries were paid, with TDS deducted / deposited.' : null)
         <x-filament::section :heading="$gridHeading" :description="$gridDescription">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Challans by month">
                 <table class="w-full text-sm" data-challan-grid="{{ $statute }}">
@@ -101,7 +101,7 @@
                     </tbody>
                 </table>
             </div>
-            <p class="mt-2 text-xs text-gray-500">Not generated → generated (from finalized payroll) → approved (by someone other than the generator) → paid (a challan recorded here) → filed (the portal reference recorded on the return).</p>
+            <p class="mt-2 text-xs text-gray-500">Someone other than the generator approves a return.</p>
         </x-filament::section>
     @endif
 

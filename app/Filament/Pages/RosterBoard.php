@@ -115,11 +115,6 @@ class RosterBoard extends RegisterTablePage
         return ['day_roster_this_month'];
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Who works which shift, day by day: the rostered day first, then the work schedule.'.($this->canRoster() ? ' Click a day to change it, or select employees to assign a shift for a range.' : '');
-    }
-
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
@@ -225,7 +220,7 @@ class RosterBoard extends RegisterTablePage
             ->query(fn (): Builder => $this->population())
             ->modifyQueryUsing(fn (Builder $query) => $query->with('person'))
             ->heading(fn () => $this->periodLabel())
-            ->description('WO weekly off · H holiday · L leave (L? waiting for a decision) · A automatic shift correction · a highlighted day is rostered (it overrides the schedule) · struck-through days are locked or in a closed attendance month.')
+            ->description('WO weekly off · H holiday · L leave · L? leave waiting · A automatic shift · highlighted = rostered · struck through = locked')
             ->columns($columns)
             ->filters([
                 EmployeeFilters::codes(),
@@ -361,7 +356,7 @@ class RosterBoard extends RegisterTablePage
                     ->options(fn () => Shift::query()->orderBy('name')->get()->mapWithKeys(fn (Shift $s) => [$s->id => $s->name.' ('.$s->code.')'])->all())
                     ->visible(fn (Get $get) => $get('what') === 'shift')->required(fn (Get $get) => $get('what') === 'shift'),
                 Toggle::make('auto_shift')->label('Allow automatic shift correction on this day')
-                    ->helperText('The first check-in picks the nearest shift among the rostered one and those the work schedule lists for automatic correction.')
+                    ->helperText('The first check-in picks the nearest shift')
                     ->visible(fn (Get $get) => $get('what') !== 'schedule'),
                 Textarea::make('reason')->label('Reason')->required()->maxLength(255),
             ])
@@ -462,8 +457,8 @@ class RosterBoard extends RegisterTablePage
                 $count = $records->count();
 
                 return [
-                    Step::make('Shift')->description('The days, the shift and the weekly offs')->schema(AssignShiftOperation::fields($from->toDateString(), $to->toDateString())),
-                    Step::make('Review')->description('What happens, and why')->schema([
+                    Step::make('Shift')->schema(AssignShiftOperation::fields($from->toDateString(), $to->toDateString())),
+                    Step::make('Review')->schema([
                         Text::make(fn (Get $get) => $this->assignSummary($records, $get)),
                         ...$this->confirmFields($count),
                     ]),
@@ -485,11 +480,11 @@ class RosterBoard extends RegisterTablePage
                 $count = $records->count();
 
                 return [
-                    Step::make('Days')->description('The rostered days to remove')->schema([
+                    Step::make('Days')->schema([
                         DatePicker::make('from')->label('From')->native(false)->required()->default($from->toDateString()),
                         DatePicker::make('to')->label('To')->native(false)->required()->afterOrEqual('from')->default($to->toDateString()),
                     ]),
-                    Step::make('Review')->description('What happens, and why')->schema([
+                    Step::make('Review')->schema([
                         Text::make(fn (Get $get) => $this->removeSummary($records, $get)),
                         ...$this->confirmFields($count),
                     ]),
@@ -534,7 +529,7 @@ class RosterBoard extends RegisterTablePage
             'Recorded as' => 'Rostered days with the reason below; past days are recalculated',
         ])
             ->people($whom, $this->names($records), max(0, $count - 10))
-            ->note('Employees outside your access, not employed then, or with locked days or days of a closed attendance month; each one is listed.', 'refuse', 'Refused:')
+            ->note('Outside your access, not employed, locked or closed days.', 'refuse', 'Refused:')
             ->note($this->runNote($count), 'run', 'How it runs:');
     }
 
@@ -583,7 +578,7 @@ class RosterBoard extends RegisterTablePage
         }
 
         return app(BulkOperations::class)->allows(auth()->user(), $operation)
-            ? 'More than '.BulkRuns::confirmOver().' employees: it runs as a bulk run in the background (People → Bulk runs lists each employee).'
+            ? 'In the background, see People → Bulk runs.'
             : 'More than '.BulkRuns::confirmOver().(' employees need the bulk run right ('.PermissionName::phrase('bulk.run').'): select fewer employees.');
     }
 
@@ -620,7 +615,7 @@ class RosterBoard extends RegisterTablePage
             $run->refresh();
             Notification::make()->status($run->status === 'failed' ? 'danger' : ($run->refused + $run->failed > 0 ? 'warning' : 'success'))
                 ->title($run->operation_label.': '.($run->isFinished() ? $run->summary() : 'queued for '.$run->total.' employee(s)'))
-                ->body($run->isFinished() && $run->refused + $run->failed > 0 ? 'Some employees were not changed; the run lists each one with the reason.' : null)
+                ->body($run->isFinished() && $run->refused + $run->failed > 0 ? 'Some employees were not changed.' : null)
                 ->actions([Action::make('open')->label('See each employee')->url(BulkRunResource::getUrl('view', ['record' => $run]))])->send();
             $this->cellMemo = null;
 

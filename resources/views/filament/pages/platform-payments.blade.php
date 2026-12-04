@@ -18,7 +18,7 @@
         </x-filament::section>
     @endif
 
-    <x-filament::section heading="Payments" description="A payment settles its invoice only when a verified amount matches the amount due exactly (total less credit notes and declared TDS). Other short payments, overpayments and duplicates are exceptions, accepted or written off with a second operator's approval.">
+    <x-filament::section heading="Payments" description="Accepting or writing off an exception needs a second operator's approval.">
         <div class="mb-3 text-sm"><label class="inline-flex items-center gap-2"><input type="checkbox" wire:model.live="exceptions" class="fi-checkbox-input rounded"> <span>Exceptions only</span></label></div>
         <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Payments">
         <table class="w-full text-sm">
@@ -39,7 +39,7 @@
         </div>
     </x-filament::section>
 
-    <x-filament::section heading="Provider events" description="Verified notifications from payment providers: status and outcome only (payloads are encrypted and never shown). Chargebacks (disputes) are not processed yet (B-12, with the provider's activation): such an event is flagged here and logged, and is handled manually." collapsible>
+    <x-filament::section heading="Provider events" description="Chargebacks are not processed yet: handle them manually." collapsible>
         <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Provider events">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-gray-500 dark:text-gray-400"><th scope="col" class="py-1 pe-4">Received</th><th scope="col" class="pe-4">Provider</th><th scope="col" class="pe-4">Event</th><th scope="col" class="pe-4">Type</th><th scope="col" class="pe-4">Status</th><th scope="col">Outcome</th></tr></thead>

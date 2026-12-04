@@ -4,7 +4,7 @@
     <x-filament::section>
         <div class="flex flex-wrap items-center gap-3 text-sm">
             <x-filament::badge :color="$results['mode'] === 'anonymous' ? 'success' : ($results['mode'] === 'confidential' ? 'warning' : 'gray')">{{ ucfirst($results['mode']) }} responses</x-filament::badge>
-            <span>Privacy threshold: groups and questions need at least {{ $results['k'] }} respondents; complementary groups are suppressed too.</span>
+            <span>Groups and questions need at least {{ $results['k'] }} respondents.</span>
         </div>
         @isset($results['message'])
             <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">{{ $results['message'] }}</p>

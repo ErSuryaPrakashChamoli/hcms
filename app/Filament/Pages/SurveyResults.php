@@ -37,11 +37,6 @@ class SurveyResults extends Page
     #[Url]
     public ?int $version = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'A survey\'s answers as totals only. Small groups are hidden to protect anonymity.';
-    }
-
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -102,7 +97,7 @@ class SurveyResults extends Page
     {
         return Action::make('reveal')->label('Identify author')->icon('heroicon-m-identification')->color('danger')->size('xs')
             ->visible(fn () => $this->record()?->anonymity_mode === 'confidential' && auth()->user()->hasPermission('engagement.confidential_identity'))
-            ->modalDescription('Confidential responses are identified only for a serious, documented reason. The request, your reason and the item are audited.')
+            ->modalDescription('Only for a serious, documented reason, and it is audited.')
             ->schema([Textarea::make('reason')->required()->minLength(10)])
             ->action(function (array $data, array $arguments) {
                 try {

@@ -77,11 +77,11 @@ class SuccessionPlanResource extends Resource
                     ->visible(fn (SuccessionPlan $record) => (SuccessionPlan::TRANSITIONS[$record->status] ?? []) !== [] && auth()->user()->can('succession.manage'))
                     ->schema(fn (SuccessionPlan $record) => [
                         Select::make('to')->label('New status')->required()->options(collect(SuccessionPlan::TRANSITIONS[$record->status] ?? [])->mapWithKeys(fn ($s) => [$s => str_replace('_', ' ', ucfirst($s))])->all()),
-                        Textarea::make('reason')->maxLength(500)->helperText('Required when closing.'),
+                        Textarea::make('reason')->maxLength(500),
                     ])
                     ->action(fn (SuccessionPlan $record, array $data) => TalentActions::run(fn () => app(SuccessionPlans::class)->transition($record, $data['to'], $data['reason'] ?? null, auth()->user()), 'Status changed')),
             ])
-            ->emptyStateHeading('No succession plans')->emptyStateDescription('Create a plan from a critical position.');
+            ->emptyStateHeading('No succession plans');
     }
 
     public static function getPages(): array

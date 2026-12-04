@@ -53,7 +53,7 @@ class QualificationsRelationManager extends PersonSatelliteRelationManager
             TextInput::make('year_of_completion')->label('Year of passing')->numeric()->minValue(1950)->maxValue((int) now()->addYears(6)->format('Y')),
             Select::make('mode')->label('Mode of study')->options(fn () => app(OptionLists::class)->options('qualification_modes')),
             TextInput::make('grade_or_score')->maxLength(32),
-            Toggle::make('is_highest')->label('This is the highest qualification')->helperText('Marking it moves the mark from any other qualification.'),
+            Toggle::make('is_highest')->label('This is the highest qualification'),
             Toggle::make('is_verified')->label('Verified'),
         ]);
     }

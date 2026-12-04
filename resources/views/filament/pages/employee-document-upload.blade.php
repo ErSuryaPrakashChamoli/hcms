@@ -13,7 +13,6 @@
                 <div class="pos-di-hero-body">
                     <span class="pos-di-eyebrow">Workforce · Data import</span>
                     <h2 class="pos-di-title">Employee documents</h2>
-                    <p class="pos-di-sub">Zip each employee's documents, name the zip with their code and name, and upload all the zips together. Each file is matched to a document type by its name: “Aadhar card.pdf” goes to Aadhaar.</p>
                 </div>
                 <div class="pos-di-hero-side">
                     @if (\App\Filament\Pages\DataImport::canAccess())
@@ -30,7 +29,7 @@
                         <span class="pos-di-step" aria-hidden="true">1</span>
                         <div>
                             <h3 class="pos-di-card-title" id="edu-upload-title">Upload the zips</h3>
-                            <p class="pos-di-card-sub">Many zips at once, or one zip with a folder or zip per employee. Nothing reaches an employee until you have checked the matches.</p>
+                            <p class="pos-di-card-sub">Many zips, or one with a folder or zip per employee.</p>
                         </div>
                     </div>
                     {{ $this->form }}
@@ -46,7 +45,6 @@
                 <aside class="pos-di-card pos-di-kit" aria-labelledby="edu-kit-title">
                     <div>
                         <h3 class="pos-di-card-title" id="edu-kit-title">How to name the zips and files</h3>
-                        <p class="pos-di-card-sub">The zip's name finds the employee; each file's name finds its document type.</p>
                     </div>
                     <ul class="pos-edu-tree" aria-label="Example">
                         <li class="is-zip"><x-filament::icon icon="heroicon-m-archive-box" class="size-4" /><strong>EMP001_Asha Rao.zip</strong></li>
@@ -59,18 +57,18 @@
                     </ul>
                     <button type="button" class="pos-di-get" data-kind="sample" wire:click="downloadSample">
                         <span class="pos-di-get-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-archive-box" class="size-5" /></span>
-                        <span class="pos-di-get-body"><span class="pos-di-get-label">Download sample zip</span><span class="pos-di-get-meta">Two employees' zips, named as above</span></span>
+                        <span class="pos-di-get-body"><span class="pos-di-get-label">Download sample zip</span><span class="pos-di-get-meta">Two employees' zips</span></span>
                         <x-filament::icon icon="heroicon-m-arrow-down-tray" class="pos-di-get-go size-5" />
                     </button>
                     <button type="button" class="pos-di-get" data-kind="format" wire:click="downloadGuide">
                         <span class="pos-di-get-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-document-text" class="size-5" /></span>
-                        <span class="pos-di-get-body"><span class="pos-di-get-label">Download names guide</span><span class="pos-di-get-meta">Every document type and the file names it is recognised by</span></span>
+                        <span class="pos-di-get-body"><span class="pos-di-get-label">Download names guide</span><span class="pos-di-get-meta">The file names each type is recognised by</span></span>
                         <x-filament::icon icon="heroicon-m-arrow-down-tray" class="pos-di-get-go size-5" />
                     </button>
                     <ul class="pos-di-tips">
-                        <li><x-filament::icon icon="heroicon-m-check-circle" /><span>Name each zip or folder <strong>employee code_First Last name</strong> (EMP001_Asha_Rao), or with the first name only (EMP001_Asha). The code must be exactly the employee's and the name theirs as in HumIQ, or none of its files is uploaded.</span></li>
-                        <li><x-filament::icon icon="heroicon-m-check-circle" /><span>Name each file for what it is. Spelling slips (adhar, pasport) are understood; words like front, back and scan are ignored.</span></li>
-                        <li><x-filament::icon icon="heroicon-m-check-circle" /><span>A date in the name is read too: “valid till”, “exp” or a future date is the expiry date, “issued” or a past date the issue date.</span></li>
+                        <li><x-filament::icon icon="heroicon-m-check-circle" /><span>Name each zip or folder <strong>employee code_First Last name</strong> exactly as in HumIQ, or none of its files is uploaded.</span></li>
+                        <li><x-filament::icon icon="heroicon-m-check-circle" /><span>Name each file for what it is.</span></li>
+                        <li><x-filament::icon icon="heroicon-m-check-circle" /><span>A date in the name is read as the expiry or issue date.</span></li>
                         <li><x-filament::icon icon="heroicon-m-check-circle" /><span>{{ implode(', ', (array) config('humiq.documents.mimes')) }} files, up to {{ max(1, intdiv((int) config('humiq.documents.max_kb'), 1024)) }} MB each.</span></li>
                     </ul>
                 </aside>
@@ -96,24 +94,24 @@
             <div class="pos-edu" @if ($batch->isActive()) wire:poll.3s="refreshStatus" @endif>
                 @if ($batch->inReview())
                     @if ($batch->ready === 0 && $batch->needs_type === 0)
-                        <x-pos.step-banner tone="blocked" title="Nothing can be uploaded yet" sub="Every file is skipped or cannot be uploaded: each one says why. Include skipped files, or fix the zips and upload them again." />
+                        <x-pos.step-banner tone="blocked" title="Nothing can be uploaded yet" sub="Include skipped files, or fix the zips and upload them again." />
                     @elseif ($r['unmatched_folders'] > 0)
-                        <x-pos.step-banner tone="warning" title="{{ $r['unmatched_folders'] }} zip(s) or folder(s) do not match an employee" sub="The code and the name must both be an employee's (code_First_Last name). Their files are not uploaded: each says why. Rename them and upload them again." />
+                        <x-pos.step-banner tone="warning" title="{{ $r['unmatched_folders'] }} zip(s) or folder(s) do not match an employee" sub="Not uploaded. Rename them code_First_Last name and upload again." />
                     @elseif ($batch->needs_type > 0)
-                        <x-pos.step-banner tone="warning" title="{{ $batch->needs_type }} file(s) need a document type" sub="Choose one with Change, or tick several and use Set document type. Files left without a type are not uploaded." />
+                        <x-pos.step-banner tone="warning" title="{{ $batch->needs_type }} file(s) need a document type" sub="Files left without a type are not uploaded." />
                     @else
-                        <x-pos.step-banner tone="clear" title="Every file is matched" sub="Look through the list, change anything that is not right, then upload." />
+                        <x-pos.step-banner tone="clear" title="Every file is matched" />
                     @endif
                 @elseif ($batch->isActive())
                     @php($todo = $batch->ready + $batch->uploaded + $batch->failed)
                     @php($pct = $todo > 0 ? (int) floor(100 * ($batch->uploaded + $batch->failed) / $todo) : 0)
-                    <x-pos.step-banner tone="pending" title="Uploading" sub="{{ number_format($batch->uploaded + $batch->failed) }} of {{ number_format($todo) }} files done. This page updates by itself; you can also leave and come back.">
+                    <x-pos.step-banner tone="pending" title="Uploading" sub="{{ number_format($batch->uploaded + $batch->failed) }} of {{ number_format($todo) }} files done. You can leave this page.">
                         <span class="pos-step-meter" style="--pct: {{ $pct }}; --tone: var(--pos-primary)" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $pct }}" aria-label="Upload progress"><span></span></span>
                     </x-pos.step-banner>
                 @elseif ($batch->status === 'completed')
                     <x-pos.step-banner :tone="$batch->failed > 0 ? 'warning' : 'clear'"
                         :title="number_format($batch->uploaded).' document(s) uploaded'.($batch->failed > 0 ? ', '.number_format($batch->failed).' failed' : '')"
-                        :sub="$batch->failed > 0 ? 'Each failed file says why. Fix them and upload those files again in a new zip.' : 'Each employee finds theirs under Documents, waiting for verification.'" />
+                        :sub="$batch->failed > 0 ? 'Fix the failed files and upload them in a new zip.' : 'Waiting for verification.'" />
                 @elseif ($batch->status === 'failed')
                     <x-pos.step-banner tone="blocked" title="The upload stopped" :sub="$batch->error" />
                 @else
@@ -134,10 +132,10 @@
                 </dl>
 
                 @if ($batch->inReview() && $r['no_expiry'] > 0)
-                    <div class="pos-di-note" data-tone="warning"><x-filament::icon icon="heroicon-m-calendar" /><span>{{ $r['no_expiry'] }} ready file(s) are of a type with an expiry date but have none. Add it with Change so expiry reminders work, or upload them without it.</span></div>
+                    <div class="pos-di-note" data-tone="warning"><x-filament::icon icon="heroicon-m-calendar" /><span>{{ $r['no_expiry'] }} ready file(s) have no expiry date, add it with Change for reminders.</span></div>
                 @endif
                 @if ($batch->inReview() && $r['new_versions'] > 0)
-                    <div class="pos-di-note"><x-filament::icon icon="heroicon-m-information-circle" /><span>{{ $r['new_versions'] }} file(s) become the new version of a document the employee already has; the earlier one stays in its history.</span></div>
+                    <div class="pos-di-note"><x-filament::icon icon="heroicon-m-information-circle" /><span>{{ $r['new_versions'] }} file(s) become the new version of a document on file.</span></div>
                 @endif
 
                 <section class="pos-di-card" aria-labelledby="edu-files-title">
@@ -145,7 +143,6 @@
                         <span class="pos-di-step" aria-hidden="true">{{ $batch->inReview() ? 2 : 3 }}</span>
                         <div>
                             <h3 class="pos-di-card-title" id="edu-files-title">Files, by employee</h3>
-                            <p class="pos-di-card-sub">{{ $batch->inReview() ? 'Each file with the document type its name matched. Change, skip or include files before uploading.' : 'What happened to each file.' }}</p>
                         </div>
                     </div>
                     {{ $this->table }}
@@ -175,7 +172,6 @@
                     <span class="pos-di-step" aria-hidden="true"><x-filament::icon icon="heroicon-m-clock" class="size-4" /></span>
                     <div>
                         <h3 class="pos-di-card-title" id="edu-history-title">Previous document uploads</h3>
-                        <p class="pos-di-card-sub">Each file's result stays with its upload.</p>
                     </div>
                 </div>
                 <div class="pos-step-table-wrap" tabindex="0" role="region" aria-label="Previous document uploads">

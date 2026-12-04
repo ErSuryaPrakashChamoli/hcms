@@ -27,7 +27,7 @@ class ListTdsCertificates extends PeopleListRecords
 
         return [
             Action::make('verifyLedger')->label('Verify annual ledger')->requiresConfirmation()->visible($visible)->schema($schema())
-                ->modalDescription('Checks that all four Form No. 138 statements are acknowledged and match the ledger.')
+                ->modalDescription('All four Form No. 138 statements must be acknowledged and match.')
                 ->action(fn (array $data) => StatutoryReturnActions::run(fn () => app(TdsLedgers::class)->verify(LegalEntity::query()->findOrFail($data['legal_entity_id']), $data['financial_year'], StatutoryReturnActions::user()), 'Annual ledger verified')),
             Action::make('generateCertificates')->label('Prepare Form 130')->visible($visible)->schema($schema())
                 ->action(fn (array $data) => StatutoryReturnActions::run(fn () => app(TdsCertificates::class)->generate(LegalEntity::query()->findOrFail($data['legal_entity_id']), $data['financial_year'], StatutoryReturnActions::user()), 'Certificates prepared from the verified ledger')),

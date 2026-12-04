@@ -61,11 +61,6 @@ class PlatformTaxSetupPage extends Page
 
     protected string $view = 'filament.pages.platform-tax-setup';
 
-    public function getSubheading(): ?string
-    {
-        return 'Tax rules, suppliers and invoice series, country by country.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -201,7 +196,7 @@ class PlatformTaxSetupPage extends Page
         $registry = app(TaxRegistry::class);
         $regimes = collect(TaxRegime::cases())->filter(fn (TaxRegime $r) => $registry->outcomes($r) !== []);
         $outcomeFields = $regimes->flatMap(fn (TaxRegime $r) => collect($registry->outcomes($r))->map(fn (string $label, string $key) => TextInput::make("outcome_{$r->value}_{$key}")
-            ->label("{$key}: {$label}")->placeholder(implode(' ', [$r->taxTypes()[0], '0.00']))->helperText('Components as "TYPE rate; TYPE rate", or "none". Leave empty if the rule does not price this outcome.')
+            ->label("{$key}: {$label}")->placeholder(implode(' ', [$r->taxTypes()[0], '0.00']))->helperText('"TYPE rate; TYPE rate", "none", or empty if not priced')
             ->visible(fn (Get $get) => $get('regime') === $r->value)))->values()->all();
         $ruleOptions = fn (TaxRuleStatus ...$statuses) => fn () => TaxRule::query()->whereIn('status', $statuses)->orderBy('country')->orderBy('subdivision')->get()
             ->mapWithKeys(fn (TaxRule $r) => [$r->id => ($r->rule_code ? "{$r->rule_code} · " : '')."{$r->label()} · from {$r->effective_from->toDateString()}"])->all();
@@ -215,7 +210,7 @@ class PlatformTaxSetupPage extends Page
 
         return [
             Action::make('recordSupplier')->label('Propose selling entity version')->icon(Heroicon::OutlinedBuildingOffice2)
-                ->modalDescription('A new version of a Markedge selling entity (identity, tax registration, LUT and other registrations) from a date. It applies only once another operator approves it on the Approvals page; issued invoices keep the version they were issued under.')
+                ->modalDescription('It applies only once another operator approves it.')
                 ->schema([
                     TextInput::make('entity')->label('Entity code')->required()->maxLength(32),
                     TextInput::make('legal_name')->label('Legal name')->required()->maxLength(200),
@@ -228,14 +223,14 @@ class PlatformTaxSetupPage extends Page
                     TextInput::make('tax_id_value')->label('Tax registration number')->maxLength(32),
                     Textarea::make('registrations')->label('Registrations and undertakings (optional)')->rows(3)
                         ->placeholder("IN_LUT <LUT reference> <valid from> <valid to>\nUS_STATE:US-TX <permit number> <valid from>")
-                        ->helperText('One per line: TYPE reference valid-from [valid-to]. Types tax conditions require: IN_LUT, GB_VAT, EU_OSS_NON_UNION, AE_TRN, US_STATE:US-XX.'),
+                        ->helperText('One per line: IN_LUT, GB_VAT, EU_OSS_NON_UNION, AE_TRN or US_STATE:US-XX'),
                     DatePicker::make('from')->label('From')->native(false)->required()->default(now()->toDateString()),
                     $reason(),
                 ])
                 ->action(fn (array $data) => $this->attempt(fn () => app(SupplierProfiles::class)->propose($data['entity'], ['registrations' => $this->registrations((string) ($data['registrations'] ?? ''))] + $data,
                     substr((string) $data['from'], 0, 10), $data['reason'], auth()->user()), 'Selling entity version proposed: another operator approves it')),
             Action::make('loadDataset')->label('Load statutory dataset')->icon(Heroicon::OutlinedArrowDownTray)->visible(fn () => $datasets() !== [])
-                ->modalDescription('Loads the current statutory values shipped with HumIQ (with their official sources) as rules pending verification. Nothing applies until another operator verifies the dataset; values the dataset marks pending stay pending.')
+                ->modalDescription('Nothing applies until another operator verifies it.')
                 ->schema([Select::make('version')->label('Dataset')->required()->options($datasets)->default(config('humiq.commercial.statutory_dataset.current')), $reason()])
                 ->action(fn (array $data) => $this->attempt(function () use ($data) {
                     $counts = app(StatutoryDataset::class)->load($data['version'], $data['reason'], auth()->user());
@@ -244,7 +239,7 @@ class PlatformTaxSetupPage extends Page
             Action::make('activateDataset')->label('Verify statutory dataset')->icon(Heroicon::OutlinedShieldCheck)->color('success')
                 ->visible(fn () => TaxRule::query()->whereNotNull('dataset_version')->where('status', TaxRuleStatus::Review)->exists()
                     || ConfigurationVersion::query()->whereNotNull('dataset_version')->where('status', ConfigurationVersion::PENDING)->exists())
-                ->modalDescription('Maker-checker: an operator other than the one who loaded it verifies the dataset against its sources. Its source-verified values then apply from their effective dates; pending values stay pending.')
+                ->modalDescription('An operator who did not load it must verify it.')
                 ->schema([Select::make('version')->label('Dataset')->required()->options($datasets)->default(config('humiq.commercial.statutory_dataset.current')),
                     TextInput::make('reference')->label('Verification reference')->required()->minLength(5)->maxLength(200)])
                 ->action(fn (array $data) => $this->attempt(function () use ($data) {
@@ -252,14 +247,14 @@ class PlatformTaxSetupPage extends Page
                     Notification::make()->info()->title("{$counts['verified']} values verified; {$counts['pending']} stay pending verification")->send();
                 }, 'Dataset verified')),
             Action::make('draftRule')->label('Draft tax rule')->icon(Heroicon::OutlinedDocumentPlus)->visible($regimes->isNotEmpty())
-                ->modalDescription('Rates and classifications come from a tax review or an official source; nothing is pre-filled. A rule applies only after another operator verifies it.')
+                ->modalDescription('It applies only after another operator verifies it.')
                 ->schema(array_merge([
                     Select::make('regime')->label('Regime')->required()->live()->options($regimes->mapWithKeys(fn (TaxRegime $r) => [$r->value => $r->label()])->all()),
                     TextInput::make('country')->label('Country (ISO code)')->required()->length(2)->live(onBlur: true),
                     Select::make('subdivision')->label('State (US rules are per state)')->searchable()->options(fn (Get $get) => $registry->subdivisions(strtoupper((string) $get('country'))))
                         ->visible(fn (Get $get) => $get('regime') === TaxRegime::UsSalesTax->value),
                     TextInput::make('locality')->label('Local tax jurisdiction (optional: a county, city or district code from your rate source)')->maxLength(40)
-                        ->helperText('Leave empty for the state rule. A local rule applies to customers whose billing profile records the same code, where the state rule requires local rates.')
+                        ->helperText('Empty means the state rule')
                         ->visible(fn (Get $get) => $get('regime') === TaxRegime::UsSalesTax->value),
                     TextInput::make('category')->label('Tax category')->required()->default('humiq.subscription'),
                     TextInput::make('rule_code')->label('Rule code (optional)')->maxLength(64)->placeholder('IN-GST-9983-18'),
@@ -276,7 +271,7 @@ class PlatformTaxSetupPage extends Page
                     $this->details($data)), 'Tax rule drafted')),
             Action::make('amendRule')->label('New rule version')->icon(Heroicon::OutlinedDocumentDuplicate)
                 ->visible(fn () => TaxRule::query()->whereIn('status', [TaxRuleStatus::Verified, TaxRuleStatus::Review])->exists())
-                ->modalDescription('A change of law or policy is a new version of the rule from a date (the current one stays for earlier invoices and is superseded from that date). Pre-filled from the chosen rule; verified by another operator before it applies.')
+                ->modalDescription('Another operator verifies it before it applies.')
                 ->schema(array_merge([
                     Select::make('rule')->label('Rule to amend')->required()->live()->options($ruleOptions(TaxRuleStatus::Verified, TaxRuleStatus::Review))
                         ->afterStateUpdated(function ($state, Set $set) {
@@ -301,21 +296,19 @@ class PlatformTaxSetupPage extends Page
                 ->schema([Select::make('rule')->label('Draft rule')->required()->options($ruleOptions(TaxRuleStatus::Draft)), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(TaxRules::class)->submit(TaxRule::query()->findOrFail((int) $data['rule']), $data['reason'], auth()->user()), 'Submitted for review')),
             Action::make('verifyRule')->label('Verify rule')->icon(Heroicon::OutlinedShieldCheck)->color('success')->visible(fn () => TaxRule::query()->where('status', TaxRuleStatus::Review)->exists())
-                ->modalDescription('Only an operator other than its author and submitter can verify a rule, with a reference to the tax review.')
+                ->modalDescription('Its author and submitter cannot verify it.')
                 ->schema([Select::make('rule')->label('Rule in review')->required()->options($ruleOptions(TaxRuleStatus::Review)),
                     TextInput::make('reference')->label('Tax review reference')->required()->minLength(5)->maxLength(200), Textarea::make('notes')->label('Notes')->maxLength(1000)])
                 ->action(fn (array $data) => $this->attempt(fn () => app(TaxRules::class)->verify(TaxRule::query()->findOrFail((int) $data['rule']), $data['reference'], $data['notes'] ?? null, auth()->user()), 'Rule verified')),
             Action::make('rejectRule')->label('Reject rule')->icon(Heroicon::OutlinedXCircle)->color('danger')->visible(fn () => TaxRule::query()->where('status', TaxRuleStatus::Review)->exists())
-                ->modalDescription('A checker (not its author or submitter) sends a rule back: it never applies. A corrected rule is a new version.')
                 ->schema([Select::make('rule')->label('Rule in review')->required()->options($ruleOptions(TaxRuleStatus::Review)), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(TaxRules::class)->reject(TaxRule::query()->findOrFail((int) $data['rule']), $data['reason'], auth()->user()), 'Rule rejected')),
             Action::make('retireRule')->label('Retire rule')->icon(Heroicon::OutlinedArchiveBox)->color('gray')
                 ->visible(fn () => TaxRule::query()->whereIn('status', [TaxRuleStatus::Draft, TaxRuleStatus::Review, TaxRuleStatus::Verified])->exists())
-                ->modalDescription('A retired rule stops applying: invoices that would need it are refused until another is verified.')
+                ->modalDescription('Invoices that need it are refused until another is verified.')
                 ->schema([Select::make('rule')->label('Rule')->required()->options($ruleOptions(TaxRuleStatus::Draft, TaxRuleStatus::Review, TaxRuleStatus::Verified)), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(TaxRules::class)->retire(TaxRule::query()->findOrFail((int) $data['rule']), $data['reason'], auth()->user()), 'Rule retired')),
             Action::make('createSeries')->label('New number series')->icon(Heroicon::OutlinedHashtag)->visible(fn () => SupplierProfile::query()->where('status', SupplierProfile::APPROVED)->exists())
-                ->modalDescription('Gap-free numbers for one entity over an explicit window (e.g. a financial year). Open series never overlap.')
                 ->schema([
                     Select::make('entity')->label('Entity')->required()->options(fn () => SupplierProfile::query()->where('status', SupplierProfile::APPROVED)->distinct()->pluck('entity_code', 'entity_code')->all()),
                     TextInput::make('prefix')->label('Prefix')->required()->maxLength(16)->placeholder('PO/2027-28/'),

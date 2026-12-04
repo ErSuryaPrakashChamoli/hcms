@@ -1,6 +1,6 @@
 {{-- Step 4 · Run payroll: what still stops the run (with a jump to where it is fixed), or the calculated totals. --}}
 @if (! $run)
-    <x-pos.step-wait icon="heroicon-o-play-circle" :title="$this->monthLabel().' has not started'" text="Start the month to create its payroll run.">
+    <x-pos.step-wait icon="heroicon-o-play-circle" :title="$this->monthLabel().' has not started'">
         @if ($this->startRunAction->isVisible()) {{ $this->startRunAction }} @endif
     </x-pos.step-wait>
 @else
@@ -32,9 +32,9 @@
             </x-slot:aside>
         </x-pos.step-banner>
     @elseif ($run->calculated_at)
-        <x-pos.step-banner tone="clear" icon="heroicon-o-calculator" :title="'Calculated '.$run->calculated_at->format('j M Y, H:i')" sub="Look over the result, then review and approve it." />
+        <x-pos.step-banner tone="clear" icon="heroicon-o-calculator" :title="'Calculated '.$run->calculated_at->format('j M Y, H:i')" />
     @else
-        <x-pos.step-banner tone="idle" icon="heroicon-o-calculator" title="Ready to calculate" sub="Every employee of the month is calculated. Large months can run in the background." />
+        <x-pos.step-banner tone="idle" icon="heroicon-o-calculator" title="Ready to calculate" />
     @endif
 
     @if ($run->calculated_at)

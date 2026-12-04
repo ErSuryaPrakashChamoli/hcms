@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <x-filament::section heading="Region list" description="Each country's states, provinces, emirates or other regions, pre-filled from ISO 3166-2. Holiday library uploads may only use these codes (with or without the country prefix), and take the names shown here. Tenants' locations are matched to them by code or name, so the holiday picker can start on the region their offices are in.">
+    <x-filament::section heading="Region list" description="Holiday library uploads may only use these codes.">
         <label class="block max-w-sm text-sm">Country
             <select wire:model.live="country" class="mt-1 block w-full rounded-lg border-gray-300 text-sm dark:border-white/10 dark:bg-white/5">
                 @foreach ($this->countries() as $code => $name)
@@ -11,7 +11,7 @@
         @php($regions = $this->regions())
         @php($counts = $this->listCounts())
         @if ($regions->isEmpty())
-            <p class="mt-4 text-sm text-gray-600 dark:text-gray-300">This country has no regions on the list: its holidays can only be uploaded as a national list. Use Add region if it needs regional holidays.</p>
+            <p class="mt-4 text-sm text-gray-600 dark:text-gray-300">No regions: upload holidays as a national list.</p>
         @else
             <div class="mt-4 overflow-x-auto" tabindex="0" role="region" aria-label="Regions">
                 <table class="w-full text-sm">

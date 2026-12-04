@@ -1,11 +1,10 @@
 <x-filament-panels::page>
     <div class="pos-ws">
-        <p class="pos-body pos-secondary">Lists for now: the map arrives with the map component of the check-in location banks.</p>
         @php($panels = $this->panels())
         @if (isset($panels['checkins']))
             <x-pos.section title="Today's check-ins with a location" :sub="$panels['checkins'] === 'manager' ? 'Your team.' : 'Everyone in your access scope.'" :count="count($this->checkins) ?: null">
                 @if ($this->checkins === [])
-                    <x-pos.state title="No located check-ins today" why="Web and mobile check-ins that carry a location appear here." />
+                    <x-pos.state title="No located check-ins today" />
                 @else
                     <div class="pos-panel pos-stream">
                         @foreach ($this->checkins as $i => $row)

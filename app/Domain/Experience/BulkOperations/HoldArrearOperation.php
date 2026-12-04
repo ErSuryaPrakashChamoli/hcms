@@ -27,7 +27,7 @@ final class HoldArrearOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Holds each selected pending arrear: it is left out until it is released. Settled arrears never change.';
+        return 'Left out of payroll until released.';
     }
 
     public function model(): string

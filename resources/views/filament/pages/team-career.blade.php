@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <x-filament::section heading="Team career & development" description="Aspirations, goals and mobility appear only where the employee chose to share them with you.">
+    <x-filament::section heading="Team career & development">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-gray-500"><th class="py-1">Employee</th><th>Aspirations</th><th>Career goals</th><th>Mobility</th><th>Development plans (done / items)</th></tr></thead>
             <tbody>
@@ -17,7 +17,7 @@
     </x-filament::section>
 
     @if (auth()->user()->can('succession.team'))
-        <x-filament::section heading="Succession" description="Confidential. Your team members are not told about their candidacy.">
+        <x-filament::section heading="Succession" description="Confidential: your team members are not told.">
             <ul class="text-sm">
                 @forelse ($this->succession() as $s)
                     <li>{{ $s['name'] }} — successor for {{ $s['position'] }} ({{ config('humiq.talent.readiness_levels.'.$s['readiness'], 'not assessed') }})</li>

@@ -30,7 +30,7 @@ final class NormaliseReviewRatingsOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Each submitted periodic review gets the normalised rating entered for it, with the reason; the reviewer\'s own rating is kept.';
+        return 'The reviewer\'s own rating is kept.';
     }
 
     public function model(): string

@@ -4,7 +4,7 @@
     <x-pos.section title="What changed" :count="$c['count'] ?: null"
         :sub="$c['count'] === 0 ? null : (($c['since'] ? 'Since your last visit on '.$c['since']->format('j M') : 'In the last seven days').': '.$c['summary'].'.')">
         @if ($c['count'] === 0)
-            <x-pos.state variant="caught-up" size="inline" :title="$c['since'] ? 'Nothing changed since your last visit.' : 'Nothing changed in the last seven days.'" why="Joiners, moves, reporting changes, exits and announcements you can see appear here." />
+            <x-pos.state variant="caught-up" size="inline" :title="$c['since'] ? 'Nothing changed since your last visit.' : 'Nothing changed in the last seven days.'" />
         @else
             <x-pos.phone-cap :total="$c['items']->count()">
             <div class="pos-panel pos-stream">

@@ -29,7 +29,7 @@ trait GovernedEdit
             Notification::make()
                 ->warning()
                 ->title('Submitted for approval')
-                ->body("Change #{$change->id} is waiting in the Configuration Change Centre. The record stays unchanged until it is approved.")
+                ->body("Change #{$change->id} waits for approval in the Configuration Change Centre.")
                 ->persistent()
                 ->send();
 

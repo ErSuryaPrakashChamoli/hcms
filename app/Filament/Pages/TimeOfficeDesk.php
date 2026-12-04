@@ -84,11 +84,6 @@ class TimeOfficeDesk extends OperationsDeskPage
         abort_unless(static::canAccess(), 403);
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Every time-office and leave register in one place, in the order HR works through them. Open a register on its view, filter by employee, organisation or dates, save the views you use and report on what you see.';
-    }
-
     /**
      * HROne parity TX-8a (matrix 24 §24.1 #22): from `leave.carry_forward_alert_days` days before a leave year ends until
      * it is carried forward, a reminder for people who can carry forward leaves (off by default).
@@ -110,9 +105,7 @@ class TimeOfficeDesk extends OperationsDeskPage
             'title' => $alert['ended']
                 ? 'The '.$alert['name'].' leave year ended on '.$date.': leave still to carry forward'
                 : 'The '.$alert['name'].' leave year ends on '.$date.($alert['days_left'] === 0 ? ' (today)' : ' ('.$alert['days_left'].' '.($alert['days_left'] === 1 ? 'day' : 'days').' left)'),
-            'body' => $alert['ended']
-                ? $who.' leave of that year still to carry forward or lapse.'
-                : $who.' leave to carry forward or lapse. Check the preview; once the year has ended, carry it forward (the daily leave run also does on its first run after the year ends).',
+            'body' => $who.' leave to carry forward or lapse.',
             'url' => LeaveCarryForward::getUrl(['year' => $alert['period'], 'view' => 'pending']),
             'action' => 'Carry forward leaves',
         ]];
@@ -132,7 +125,7 @@ class TimeOfficeDesk extends OperationsDeskPage
             ['label' => 'Shift', 'items' => [
                 ['label' => 'Shift rosters', 'target' => ShiftOverrideResource::class, 'description' => 'Days rostered on a shift or a weekly off'],
                 // HROne parity TX-5: employees × days of the resolved shift; assign a shift for a range.
-                ['label' => 'Roster board', 'target' => RosterBoard::class, 'description' => 'Who works which shift, day by day; assign shifts and weekly offs'],
+                ['label' => 'Roster board', 'target' => RosterBoard::class, 'description' => ''],
                 ['label' => 'Shift requests', 'target' => TimeOfficeRequestResource::class, 'params' => ['view' => 'shift_requests'], 'description' => 'Shift and week-off changes', 'count' => $requests(['shift_change', 'week_off_change'])],
             ]],
             ['label' => 'Checkins', 'items' => [
@@ -160,7 +153,7 @@ class TimeOfficeDesk extends OperationsDeskPage
                 ['label' => 'Exception centre', 'target' => AttendanceExceptionCentre::class, 'description' => 'Missed punches, late marks, absences and overtime to look at'],
                 ['label' => 'Day overrides', 'target' => AttendanceOverrideResource::class, 'description' => 'A day\'s status or hours changed by HR'],
                 // HROne parity TX-6: Change attendance status (a range of days for chosen employees, the whole day or each half).
-                ['label' => 'Change attendance status', 'target' => AttendanceStatusChange::class, 'description' => 'Set the status of a range of days for chosen employees, the whole day or each half'],
+                ['label' => 'Change attendance status', 'target' => AttendanceStatusChange::class, 'description' => ''],
                 ['label' => 'Late-mark penalties', 'target' => AttendancePenaltyResource::class],
                 ['label' => 'Attendance arrears', 'target' => AttendanceArrearResource::class, 'count' => fn () => AttendanceArrear::query()->where('status', 'pending')->count()],
             ]],
@@ -183,14 +176,14 @@ class TimeOfficeDesk extends OperationsDeskPage
             ['label' => 'Holiday', 'items' => [
                 ['label' => 'Holiday calendars', 'target' => HolidayCalendarResource::class],
                 // HROne parity TX-12: Manage holiday — assign, remove or replace holidays for chosen employees, and the changes made.
-                ['label' => 'Holiday changes', 'target' => HolidayChanges::class, 'description' => 'Assign, remove or replace a holiday for chosen employees; undo a change'],
+                ['label' => 'Holiday changes', 'target' => HolidayChanges::class, 'description' => ''],
                 ['label' => 'Restricted holidays', 'target' => TimeOfficeRequestResource::class, 'params' => ['view' => 'restricted_holidays'], 'count' => $requests(['restricted_holiday'])],
                 ['label' => 'Restricted holiday cancellations', 'target' => TimeOfficeRequestResource::class, 'params' => ['view' => 'restricted_holiday_cancellations'], 'count' => $requests(['restricted_holiday'], ['cancel_requested'])],
             ]],
             ['label' => 'Reports and uploads', 'items' => [
                 ['label' => 'Report library', 'target' => ReportLibraryPage::class, 'description' => 'Ready-made attendance and leave reports'],
                 ['label' => 'My reports', 'target' => ReportResource::class],
-                ['label' => 'Time office uploads', 'target' => TimeOfficeImportResource::class, 'description' => 'Leave balances and history, shift roster, geo locations, overtime, day overrides'],
+                ['label' => 'Time office uploads', 'target' => TimeOfficeImportResource::class, 'description' => ''],
                 ['label' => 'Monthly attendance uploads', 'target' => AttendanceSheetImportResource::class],
                 ['label' => 'Punch uploads', 'target' => PunchImportResource::class],
                 ['label' => 'Recent uploads', 'target' => RecentUploads::class],

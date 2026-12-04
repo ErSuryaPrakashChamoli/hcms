@@ -23,8 +23,7 @@
         </button>
     </div>
 
-    <p class="pos-wizard-review-empty" x-show="! items.length"
-        x-text="mode === 'create' ? 'Nothing to review yet. Go back to a step to fill it in.' : 'Nothing to review yet. Open a step from the list.'"></p>
+    <p class="pos-wizard-review-empty" x-show="! items.length">Nothing to review yet.</p>
 
     <template x-for="group in groups" :key="group.label">
         <section class="pos-wizard-review-group" :aria-label="group.label || 'Details'">

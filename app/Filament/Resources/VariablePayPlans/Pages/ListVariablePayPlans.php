@@ -25,7 +25,7 @@ class ListVariablePayPlans extends PeopleListRecords
         return [
             Action::make('plan')->label('Plan variable pay')->icon(Heroicon::OutlinedPlus)
                 ->visible(fn () => auth()->user()->can('payroll.manage'))
-                ->modalDescription('On the day set in Setup → Payroll, the employee\'s manager is asked for each month\'s payout; what they enter is approved and paid like any variable pay.')
+                ->modalDescription('The employee\'s manager is asked for each month\'s payout.')
                 ->schema([
                     Select::make('employee_id')->label('Employee')->options(fn () => CreateEmployee::managerOptions())->searchable()->required(),
                     Select::make('salary_component_id')->label('Pay item')->required()->native(false)

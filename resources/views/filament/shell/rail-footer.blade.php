@@ -5,7 +5,6 @@
             <span class="pos-rail-ai-orb" aria-hidden="true"></span>
             <span class="min-w-0 text-start">
                 <span class="pos-rail-ai-title block">Ask HumIQ</span>
-                <span class="pos-rail-ai-text block">Explains with sources. Never decides.</span>
             </span>
         </button>
     @endif

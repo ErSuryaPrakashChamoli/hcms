@@ -141,9 +141,8 @@ final class GoalBankImports extends MasterImports
             ],
             'notes' => [
                 ReferenceGuide::OWN_CODE_NOTE,
-                ReferenceGuide::NOTE,
-                'A code may appear once per file; the code itself never changes.',
-                'Blank cells keep what is on file; a Suggested KPIs cell replaces all of its suggested KPIs.',
+                'Blank cells keep what is on file.',
+                'A Suggested KPIs cell replaces all suggested KPIs.',
             ],
         ];
     }

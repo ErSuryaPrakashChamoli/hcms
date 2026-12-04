@@ -732,7 +732,7 @@ return [
         // explicitly (RoleGrants: never Tenant Super Admin, which only a holder or Markedge can give).
         'account-owner' => [
             'name' => 'Account Owner',
-            'description' => 'Sets up the organisation, invites people and gives them roles. Payroll, statutory and sensitive data need a specialist role, given explicitly.',
+            'description' => 'Sets up the organisation, people and roles, without payroll or sensitive data.',
             'permissions' => ['company.view', 'company.create', 'company.update', 'organisation.view', 'organisation.create', 'organisation.update', 'organisation.design', 'legal_entity.view', 'legal_entity.create', 'legal_entity.update', 'establishment.view', 'establishment.create', 'establishment.update', 'people_setup.view', 'people_setup.create', 'people_setup.update', 'policy.view', 'employee.view', 'employee.create', 'employee.update', 'employee.import', 'user.view', 'user.create', 'user.update', 'user.assign_roles', 'role.view', 'settings.view', 'settings.update', 'features.view', 'security.manage', 'audit.view', 'notification.view', 'data.export', 'task.view', 'task.act', 'task.delegate', 'celebration.view', 'celebration.manage', 'product.feedback'],
         ],
         'tenant-hr-admin' => [
@@ -773,7 +773,7 @@ return [
         // HROne setup parity (Expense): expense masters, expense and advance policies, approvals and payments.
         'expense-admin' => [
             'name' => 'Expense Admin',
-            'description' => 'Configures expense categories, limits and policies; decides and pays expenses.',
+            'description' => 'Sets up expense policies, decides and pays expenses.',
             'permissions' => ['company.view', 'organisation.view', 'people_setup.view', 'employee.view', 'policy.view', 'policy.create', 'policy.update', 'policy.publish', 'configuration.clone', 'configuration.override', 'currency.manage', 'expense.*', 'task.view', 'task.act', 'task.delegate'],
         ],
         'manager' => [
@@ -788,7 +788,7 @@ return [
         ],
         'executive' => [
             'name' => 'Executive',
-            'description' => 'Workforce Command Centre and dashboards; no transactional access.',
+            'description' => 'Workforce Command Centre and dashboards, no transactions.',
             'permissions' => ['analytics.view', 'analytics.executive', 'analytics.reports', 'ai.workforce', 'company.view', 'organisation.view', 'workforce.analytics', 'compensation.analytics'],
         ],
         'alumni' => [
@@ -801,7 +801,7 @@ return [
         // allowed (owner decision PRV-9 / IP-04).
         'external' => [
             'name' => 'External user',
-            'description' => 'Business partner, consultant or vendor without an employee record: their own tasks only, no employee data.',
+            'description' => 'Outside partner: own tasks only, no employee data.',
             'permissions' => ['task.view', 'task.act'],
         ],
         'auditor' => [
@@ -816,16 +816,16 @@ return [
     | 'platform' => true is switched per tenant by a platform operator only (FeatureFlags::setForTenant).
     */
     'features' => [
-        'employee.import_export' => ['enabled' => false, 'platform' => true, 'description' => 'Bulk employee import (uploads of new hires and employee details), switched per organisation by Markedge'],
-        'employee.export' => ['enabled' => false, 'platform' => true, 'description' => 'Bulk employee export (Employees → Export, CSV in the import template format), switched per organisation by Markedge'],
+        'employee.import_export' => ['enabled' => false, 'platform' => true, 'description' => 'Bulk employee import, switched per organisation by Markedge'],
+        'employee.export' => ['enabled' => false, 'platform' => true, 'description' => 'Bulk employee export, switched per organisation by Markedge'],
         'organisation.designer' => ['enabled' => false, 'description' => 'Visual organisation designer'],
         'audit.sensitive_access' => ['enabled' => true, 'description' => 'Audit views of sensitive fields'],
-        'configuration.approval' => ['enabled' => false, 'description' => 'Route medium/high-risk configuration changes through the Change Centre for approval'],
-        'configuration.cloning' => ['enabled' => true, 'description' => 'Clone policies (and, later, other configuration) as inactive copies within or across companies'],
-        'ai.assistants' => ['enabled' => true, 'description' => 'Employee, Policy, Manager and HR assistants (grounded, permission-aware)'],
+        'configuration.approval' => ['enabled' => false, 'description' => 'Medium and high-risk configuration changes need approval'],
+        'configuration.cloning' => ['enabled' => true, 'description' => 'Clone policies as inactive copies'],
+        'ai.assistants' => ['enabled' => true, 'description' => 'Employee, Policy, Manager and HR assistants'],
         'ai.payroll_auditor' => ['enabled' => true, 'description' => 'Anomaly detection on payroll runs'],
-        'ai.workforce_intelligence' => ['enabled' => true, 'description' => 'Workforce Intelligence: trends, cost, skills and capacity as aggregate facts and a plain-language summary; never a prediction or risk score about a person'],
-        'ai.llm' => ['enabled' => false, 'description' => 'Send grounded facts to the configured language-model provider for natural-language answers (off = deterministic answers only)'],
+        'ai.workforce_intelligence' => ['enabled' => true, 'description' => 'Workforce trends and costs, never predictions about a person'],
+        'ai.llm' => ['enabled' => false, 'description' => 'Send grounded facts to the configured language-model provider'],
         'security.mfa' => ['enabled' => false, 'description' => 'Multi-factor authentication'],
     ],
 
@@ -2111,7 +2111,7 @@ return [
                 // HROne setup parity (TO-4): how the day is counted.
                 ['key' => 'calculation', 'label' => 'Calculation', 'type' => 'section', 'fields' => [
                     ['key' => 'punch_mode', 'label' => "How would you like to count 'check-in'?", 'type' => 'radio', 'options' => ['double' => 'Double (in and out)', 'single' => 'Single (one punch is a full day)', 'auto' => 'Auto (present unless on leave)', 'none' => 'None (attendance not marked)'],
-                        'help' => 'Auto and None mark working days present without punches; leave, on duty and HR overrides still apply.'],
+                        'help' => 'Auto and None mark working days present without punches.'],
                     ['key' => 'timing', 'label' => 'How would you like to keep the timings?', 'type' => 'radio', 'options' => ['strict' => 'Strict (late and early marks)', 'flexi' => 'Flexi (only the hours count)']],
                     ['key' => 'count_within_shift', 'label' => 'Count working hours only within the shift?', 'type' => 'yes_no'],
                     ['key' => 'weekly_off_paid', 'label' => 'Is weekly off paid?', 'type' => 'radio', 'options' => ['paid' => 'Paid', 'unpaid' => 'Unpaid']],
@@ -2162,13 +2162,13 @@ return [
                     ['key' => 'request_lock', 'label' => 'Restrict requesting and approving leave, AR, OD and short leave during attendance and payroll processing?', 'type' => 'yes_no'],
                     ['key' => 'request_lock_from_day', 'label' => 'Locked from day of the month', 'type' => 'number', 'min' => 1, 'max' => 31, 'visible_when' => ['key' => 'request_lock', 'in' => [true, 1, '1']]],
                     ['key' => 'request_lock_to_day', 'label' => 'Locked until day of the month', 'type' => 'number', 'min' => 1, 'max' => 31, 'visible_when' => ['key' => 'request_lock', 'in' => [true, 1, '1']],
-                        'help' => 'Requests for days of the month before are refused in these days.'],
+                        'help' => 'Requests for the month before are refused on these days.'],
                 ]],
                 // HROne parity TX-4: how a partial reduction of paid days is rounded (Paid days → adjust, with paid-day adjustments on).
                 ['key' => 'paid_days', 'label' => 'Paid days', 'type' => 'section', 'fields' => [
                     ['key' => 'paid_days_round_off', 'label' => 'Round a partial reduction of paid days to', 'type' => 'select',
                         'options' => ['none' => 'No rounding (two decimals)', 'nearest_half' => 'Nearest half day', 'down_half' => 'Down to a half day', 'up_half' => 'Up to a half day', 'nearest_whole' => 'Nearest whole day', 'down_whole' => 'Down to a whole day', 'up_whole' => 'Up to a whole day'],
-                        'help' => 'Used when HR reduces a share of present days, paid leave, holidays or weekly offs for a month. Blank = two decimals.'],
+                        'help' => 'Blank: two decimals.'],
                 ]],
             ]],
             'overtime' => ['label' => 'Overtime policy', 'fields' => [
@@ -2263,7 +2263,7 @@ return [
                 ['key' => 'guarantor_required', 'label' => 'A colleague must stand guarantor', 'type' => 'boolean'],
                 ['key' => 'disbursement', 'label' => 'Paid out', 'type' => 'select', 'options' => ['payroll' => 'With the next payroll', 'bank' => 'By bank, on approval']],
                 // HROne setup parity BP-9: request limits, the approver's edits and guarantors (every default keeps the earlier behaviour).
-                ['key' => 'requests', 'label' => 'Requests', 'type' => 'section', 'help' => 'When employees may ask for a loan and how much they may repay each month.', 'fields' => [
+                ['key' => 'requests', 'label' => 'Requests', 'type' => 'section', 'help' => '', 'fields' => [
                     ['key' => 'request_window', 'label' => 'Do you want to restrict loan requests to certain days of the month?', 'type' => 'yes_no'],
                     ['key' => 'request_day_from', 'label' => 'Requests from day', 'type' => 'number', 'min' => 1, 'max' => 31, 'visible_when' => ['key' => 'request_window', 'in' => [true, 1, '1']]],
                     ['key' => 'request_day_to', 'label' => 'Requests until day', 'type' => 'number', 'min' => 1, 'max' => 31, 'visible_when' => ['key' => 'request_window', 'in' => [true, 1, '1']]],
@@ -2271,10 +2271,10 @@ return [
                     ['key' => 'max_emi_percent_of_net', 'label' => 'Monthly recovery of all open loans at most (% of the latest net pay; 0 = no limit)', 'type' => 'number', 'min' => 0, 'max' => 100,
                         'help' => 'Before the first salary is paid, monthly CTC is used.'],
                     ['key' => 'allow_exception', 'label' => 'Do you want to let a request beyond these limits go to the approver as an exception?', 'type' => 'yes_no',
-                        'help' => 'Largest amount, most instalments, monthly recovery, requests a year and request days. No: such a request is refused.'],
+                        'help' => ''],
                 ]],
                 ['key' => 'approval', 'label' => 'Approval', 'type' => 'section', 'fields' => [
-                    ['key' => 'approver_may_edit', 'label' => 'Can the loan be edited by the approver?', 'type' => 'yes_no', 'help' => 'Amount, instalments and first recovery month, within this policy.'],
+                    ['key' => 'approver_may_edit', 'label' => 'Can the loan be edited by the approver?', 'type' => 'yes_no', 'help' => ''],
                     ['key' => 'interest_editable', 'label' => 'Can the interest rate be edited by the approver?', 'type' => 'yes_no'],
                 ]],
                 ['key' => 'guarantors', 'label' => 'Guarantors', 'type' => 'section', 'visible_when' => ['key' => 'guarantor_required', 'in' => [true, 1, '1']], 'fields' => [
@@ -2337,17 +2337,17 @@ return [
                 ['key' => 'letter_on_completion', 'label' => 'Letter drafted when the exit completes', 'type' => 'select', 'options_from' => 'letter_templates'],
                 // HROne parity WO-13 (§23.7.1 #27): a resignation acceptance letter when the resignation is accepted (blank = none, as before).
                 ['key' => 'letter_on_acceptance', 'label' => 'Letter drafted when the resignation is accepted', 'type' => 'select', 'options_from' => 'letter_templates', 'letter_types' => ['resignation_acceptance', 'relieving', 'custom'],
-                    'help' => 'Templates of type Resignation acceptance, Relieving or Custom. Drafted for review like any other letter; a missing template never blocks the acceptance.'],
+                    'help' => ''],
                 // HROne parity WO-11 (§23.6.1 #6): the notice shortfall recovered in the full and final settlement, on this
                 // policy's own rule. Blank keeps the organisation setting (gross pay ÷ 30, as before).
-                ['key' => 'notice_recovery', 'label' => 'Notice shortfall recovery', 'type' => 'section', 'help' => 'The days of notice not served (less any relaxation days HR grants) are recovered in the full and final settlement as days × a daily rate. Blank: the organisation setting "Recover unserved notice in full and final settlement" (gross pay ÷ 30).', 'fields' => [
+                ['key' => 'notice_recovery', 'label' => 'Notice shortfall recovery', 'type' => 'section', 'help' => 'Unserved notice is recovered at exit, as in Setup when blank.', 'fields' => [
                     ['key' => 'notice_recovery_rule', 'label' => 'Recover the notice shortfall', 'type' => 'select', 'options' => ['none' => 'Do not recover', 'policy' => 'On this policy\'s rule (below)'], 'help' => 'Blank: as the organisation setting.'],
                     ['key' => 'notice_recovery_basis', 'label' => 'Daily rate from', 'type' => 'select', 'options' => ['gross' => 'Gross pay', 'basic' => 'Basic', 'basic_da' => 'Basic + DA', 'ctc' => 'CTC (monthly)'], 'visible_when' => ['key' => 'notice_recovery_rule', 'in' => ['policy']]],
                     ['key' => 'notice_recovery_divisor', 'label' => 'Divided by', 'type' => 'select', 'options' => ['fixed' => 'A fixed number of days', 'month_days' => 'The days of the month of the last working day'], 'visible_when' => ['key' => 'notice_recovery_rule', 'in' => ['policy']]],
                     ['key' => 'notice_recovery_days', 'label' => 'Number of days (a fixed divisor)', 'type' => 'number', 'min' => 1, 'max' => 31, 'visible_when' => ['key' => 'notice_recovery_divisor', 'in' => ['fixed']]],
                 ]],
                 // HROne parity WO-11 (§23.6.3 #4): a due date per clearance stage; a mapped checklist's item due days come first.
-                ['key' => 'clearance_due', 'label' => 'Clearance due dates', 'type' => 'section', 'help' => 'Each stage is due this many days before the last working day (a negative number is after it). Blank: no due date. A mapped clearance checklist whose items carry due days sets the stage\'s date instead.', 'fields' => [
+                ['key' => 'clearance_due', 'label' => 'Clearance due dates', 'type' => 'section', 'help' => 'Days before the last working day, negative for after.', 'fields' => [
                     ['key' => 'clearance_due_manager', 'label' => 'Manager clearance due (days before the last working day)', 'type' => 'number', 'min' => -60, 'max' => 90],
                     ['key' => 'clearance_due_it', 'label' => 'IT clearance due (days before the last working day)', 'type' => 'number', 'min' => -60, 'max' => 90],
                     ['key' => 'clearance_due_finance', 'label' => 'Finance clearance due (days before the last working day)', 'type' => 'number', 'min' => -60, 'max' => 90],
@@ -2357,8 +2357,8 @@ return [
                 ['key' => 'retire_on', 'label' => 'Retire on', 'type' => 'radio', 'options' => ['birthday' => 'The birthday', 'month_end' => 'The end of the birthday month'], 'visible_when' => ['key' => 'retirement_age', 'in' => [55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, '55', '56', '57', '58', '59', '60', '61', '62', '63', '64', '65', '66', '67', '68', '69', '70']]],
                 // HROne setup parity P13 (08.3 #10–#12): exit interviews answered on feedback templates, each a task in My tasks
                 // raised when the exit starts and due on the last working day (FeedbackRequests::raiseForExit).
-                ['key' => 'interviews', 'label' => 'Exit interviews', 'type' => 'section', 'help' => 'Each exit interview is a task in My tasks for the person who gives it, raised when the exit starts and due on the last working day. HR with "Conduct and read exit interviews" reads every answer; the employee and the manager see only their own.', 'fields' => [
-                    ['key' => 'interview_employee_template_id', 'label' => 'Exit interview from the employee: feedback template', 'type' => 'select', 'options_from' => 'feedback_templates', 'process' => 'exit_interview', 'help' => 'Blank: the standard exit interview (reason, ratings and comments).'],
+                ['key' => 'interviews', 'label' => 'Exit interviews', 'type' => 'section', 'help' => 'HR reads every answer, others only their own.', 'fields' => [
+                    ['key' => 'interview_employee_template_id', 'label' => 'Exit interview from the employee: feedback template', 'type' => 'select', 'options_from' => 'feedback_templates', 'process' => 'exit_interview', 'help' => 'Blank: the standard exit interview.'],
                     ['key' => 'interview_manager', 'label' => 'Exit interview from the manager?', 'type' => 'yes_no'],
                     ['key' => 'interview_manager_template_id', 'label' => 'Manager\'s feedback template', 'type' => 'select', 'options_from' => 'feedback_templates', 'process' => 'exit_interview_manager', 'visible_when' => ['key' => 'interview_manager', 'in' => [true, 1, '1']]],
                     ['key' => 'interview_hr', 'label' => 'Exit interview from HR?', 'type' => 'yes_no'],
@@ -2375,11 +2375,11 @@ return [
                 ['key' => 'max_extensions', 'label' => 'Number of extensions allowed (0 = any)', 'type' => 'number', 'min' => 0, 'max' => 10, 'visible_when' => ['key' => 'allow_extend', 'in' => [true, 1, '1']]],
                 ['key' => 'allow_terminate', 'label' => 'During confirmation, give an option to terminate?', 'type' => 'yes_no'],
                 ['key' => 'letter_on_confirm', 'label' => 'Letter drafted on confirmation', 'type' => 'select', 'options_from' => 'letter_templates'],
-                ['key' => 'letter_on_extend', 'label' => 'Letter drafted on extension', 'type' => 'select', 'options_from' => 'letter_templates', 'help' => 'Any template; the type Probation extension lists these letters as Extension letters.'],
-                ['key' => 'letter_on_terminate', 'label' => 'Letter drafted on termination', 'type' => 'select', 'options_from' => 'letter_templates', 'help' => 'Any template; the type Termination lists these letters as Termination letters.'],
+                ['key' => 'letter_on_extend', 'label' => 'Letter drafted on extension', 'type' => 'select', 'options_from' => 'letter_templates', 'help' => ''],
+                ['key' => 'letter_on_terminate', 'label' => 'Letter drafted on termination', 'type' => 'select', 'options_from' => 'letter_templates', 'help' => ''],
                 // HROne setup parity P13 (08.1 #11–#12): feedback before the decision, on feedback templates (ConfirmationReviews).
-                ['key' => 'feedback', 'label' => 'Feedback', 'type' => 'section', 'help' => 'Raised as tasks in My tasks when the review opens, due on the probation end date.', 'fields' => [
-                    ['key' => 'feedback_template_id', 'label' => 'Would you like to add a feedback? The manager answers this template before the decision', 'type' => 'select', 'options_from' => 'feedback_templates', 'process' => 'confirmation', 'help' => 'The review cannot be decided while the manager\'s feedback is pending (HR may cancel it with a reason).'],
+                ['key' => 'feedback', 'label' => 'Feedback', 'type' => 'section', 'help' => '', 'fields' => [
+                    ['key' => 'feedback_template_id', 'label' => 'Would you like to add a feedback? The manager answers this template before the decision', 'type' => 'select', 'options_from' => 'feedback_templates', 'process' => 'confirmation', 'help' => 'The review cannot be decided until the manager answers.'],
                     ['key' => 'self_review_template_id', 'label' => 'Ask the employee for a probation self-review on this template', 'type' => 'select', 'options_from' => 'feedback_templates', 'process' => 'probation'],
                     ['key' => 'share_feedback_with_next_level', 'label' => 'Copy the feedback to the next level (the manager\'s own manager can read it)?', 'type' => 'yes_no', 'help' => 'Those who decide confirmations always read it.'],
                 ]],
@@ -2393,7 +2393,7 @@ return [
                 ['key' => 'required_on_hire', 'label' => 'Required when someone is hired or rehired (the company always is)', 'type' => 'checkboxes', 'options' => ['location_id' => 'Location', 'business_unit_id' => 'Business unit', 'division_id' => 'Division', 'department_id' => 'Department', 'team_id' => 'Team', 'designation_id' => 'Designation', 'level_id' => 'Level', 'grade_id' => 'Grade', 'employment_type_id' => 'Employment type', 'employee_category_id' => 'Employee category', 'work_mode_id' => 'Work mode', 'cost_centre_id' => 'Cost centre', 'dimension_value_id' => 'Dimension']],
                 ['key' => 'required_on_change', 'label' => 'Required on a transfer, promotion or other position change', 'type' => 'checkboxes', 'options' => ['location_id' => 'Location', 'business_unit_id' => 'Business unit', 'division_id' => 'Division', 'department_id' => 'Department', 'team_id' => 'Team', 'designation_id' => 'Designation', 'level_id' => 'Level', 'grade_id' => 'Grade', 'employment_type_id' => 'Employment type', 'employee_category_id' => 'Employee category', 'work_mode_id' => 'Work mode', 'cost_centre_id' => 'Cost centre', 'dimension_value_id' => 'Dimension']],
                 ['key' => 'required_mode', 'label' => 'When a required field is missing', 'type' => 'select', 'options' => ['off' => 'Off', 'warn' => 'Warn (the change goes through; the warning is shown and recorded)', 'block' => 'Block (refuse the change; switched on from the pre-flight only)'],
-                    'help' => 'Warn lets the change through and shows what is missing. Block refuses it, and can be switched on only from the pre-flight report.'],
+                    'help' => 'Block can be switched on only from the pre-flight report.'],
                 ['key' => 'check_grade_level', 'label' => 'Grade sits under the level', 'type' => 'select', 'options' => ['off' => 'Off', 'warn' => 'Warn (the change goes through; the warning is shown and recorded)', 'block' => 'Block (refuse the change; switched on from the pre-flight only)']],
                 ['key' => 'check_designation_defaults', 'label' => "Level and grade match the designation's defaults for the company", 'type' => 'select', 'options' => ['off' => 'Off', 'warn' => 'Warn (the change goes through; the warning is shown and recorded)', 'block' => 'Block (refuse the change; switched on from the pre-flight only)']],
                 ['key' => 'check_usual_department', 'label' => "Department matches the designation's usual department (information only: it never places anyone)", 'type' => 'select', 'options' => ['off' => 'Off', 'warn' => 'Warn (the change goes through; the warning is shown and recorded)', 'block' => 'Block (refuse the change; switched on from the pre-flight only)']],
@@ -2409,12 +2409,12 @@ return [
                 // when the transfer takes effect (on approval when the date has come, else on the effective date). Blank = none.
                 ['key' => 'letter_on_request_approval', 'label' => 'Transfer intimation letter drafted when the request is approved', 'type' => 'select', 'options_from' => 'letter_templates', 'letter_types' => ['transfer_intimation', 'transfer', 'custom']],
                 ['key' => 'letter_on_effect', 'label' => 'Transfer letter drafted when the transfer takes effect', 'type' => 'select', 'options_from' => 'letter_templates', 'letter_types' => ['transfer', 'transfer_intimation', 'custom'],
-                    'help' => 'On approval when the effective date has come, otherwise on the effective date (daily). A missing template never blocks the transfer.'],
+                    'help' => ''],
             ]],
             // HROne setup parity HD-C (Helpdesk → Helpdesk policy): which categories and services an employee group may
             // raise, and whether its managers raise requests for their team. No policy: everything as before.
             'helpdesk' => ['label' => 'Helpdesk access policy', 'fields' => [
-                ['key' => 'access', 'label' => 'Categories and services', 'type' => 'section', 'help' => 'What employees of this policy can raise for themselves (and their managers for them). HR raising on someone\'s behalf is not limited.', 'fields' => [
+                ['key' => 'access', 'label' => 'Categories and services', 'type' => 'section', 'help' => '', 'fields' => [
                     ['key' => 'categories', 'label' => 'Which ticket categories can they raise? (empty = all)', 'type' => 'multiselect', 'options_from' => 'ticket_categories'],
                     ['key' => 'services', 'label' => 'Which services (sub-categories) can they request? (empty = every service of the categories above)', 'type' => 'multiselect', 'options_from' => 'service_definitions'],
                 ]],
@@ -2427,7 +2427,7 @@ return [
             // Read by ExpenseLimits; an employee with no expense policy can claim no category.
             'expense' => ['label' => 'Expense policy', 'fields' => [
                 ['key' => 'categories', 'label' => 'Expense categories', 'type' => 'repeater', 'item_label' => 'options',
-                    'help' => 'The categories employees of this policy can claim. Changes made here apply to this policy only; they do not change the category\'s own settings. Leave an override blank to use the category\'s.',
+                    'help' => 'Blank override: the category\'s own setting.',
                     'fields' => [
                         ['key' => 'category', 'label' => 'Expense category', 'type' => 'select', 'options_from' => 'expense_categories'],
                         ['key' => 'exceptional_only', 'label' => 'Exceptional category (can be claimed only as an exceptional expense)', 'type' => 'boolean'],
@@ -2475,16 +2475,16 @@ return [
             // precedence over the review template's and the cycle's). Without a policy goals work exactly as before; a
             // blank answer keeps today's behaviour. `validator` checks the answers before they are saved or published.
             'goal_sheet' => ['label' => 'Goal sheet policy', 'validator' => 'App\\Domain\\Performance\\Services\\GoalSheetRules', 'fields' => [
-                ['key' => 'creation', 'label' => 'Goal creation', 'type' => 'section', 'help' => 'By default goals are created by hand. With system mapping, a goal template creates the draft goal sheet when a cycle is launched or reaches goal setting, and the reporting manager owns the final goal sheet: the employee proposes additions and changes, which the manager confirms (or changes directly).', 'fields' => [
+                ['key' => 'creation', 'label' => 'Goal creation', 'type' => 'section', 'help' => '', 'fields' => [
                     ['key' => 'goal_creation', 'label' => 'How are goals created? (blank = manually)', 'type' => 'radio', 'options' => ['manual' => 'Manually create goals', 'system' => 'Mapped by the system from a goal template']],
-                    ['key' => 'goal_template_code', 'label' => 'Choose template for system mapping', 'type' => 'select', 'options_from' => 'goal_templates', 'help' => 'Blank: the first active goal template whose "Applies to" matches the employee.', 'visible_when' => ['key' => 'goal_creation', 'equals' => 'system']],
+                    ['key' => 'goal_template_code', 'label' => 'Choose template for system mapping', 'type' => 'select', 'options_from' => 'goal_templates', 'help' => 'Blank: the first active template that matches.', 'visible_when' => ['key' => 'goal_creation', 'equals' => 'system']],
                     // Owner decision 2026-10-29: the reporting manager always confirms the mapped sheet; this only says who fills it in
                     // first (who is told it is ready). Stored values keep their meaning.
                     ['key' => 'goal_sheet_owner', 'label' => 'Choose role for system mapping: who fills in the mapped goal sheet first? (blank = the employee)', 'type' => 'radio', 'options' => ['employee' => 'The employee', 'manager' => 'The reporting manager'], 'visible_when' => ['key' => 'goal_creation', 'equals' => 'system'],
-                        'help' => 'Told the goal sheet is ready. Either way the reporting manager owns the final sheet: the employee\'s additions and changes wait for the manager\'s confirmation (goal sheet approval).'],
+                        'help' => 'Either way, the manager confirms the final sheet.'],
                     ['key' => 'plan_approval', 'label' => 'Does a submitted goal sheet need approval? (blank = no)', 'type' => 'radio', 'options' => ['none' => 'No: submitted goals become active', 'manager' => 'Yes: the reporting manager (or HR) approves it in the Approval Center', 'workflow' => 'Yes: a workflow on "Goal plan submitted" decides (the Approval Center when none runs)']],
                 ]],
-                ['key' => 'kra_weightage', 'label' => 'KRA weightage', 'type' => 'section', 'help' => 'Rules for the goals (KRAs) on an employee\'s goal sheet of a cycle. Blank = no rule.', 'fields' => [
+                ['key' => 'kra_weightage', 'label' => 'KRA weightage', 'type' => 'section', 'help' => '', 'fields' => [
                     ['key' => 'goal_weight_mode', 'label' => 'KRA details: weightage (blank = any)', 'type' => 'radio', 'options' => ['any' => 'Any', 'specific' => 'Specific (each KRA carries its own weightage)', 'equal' => 'Equal (all KRAs of equal weightage, set by the system)']],
                     ['key' => 'total_goal_weight', 'label' => 'Total KRA weightage', 'type' => 'number', 'min' => 1, 'max' => 1000],
                     ['key' => 'min_goal_weight', 'label' => 'Single KRA weightage: minimum value', 'type' => 'number', 'min' => 0, 'max' => 100],
@@ -2492,7 +2492,7 @@ return [
                     ['key' => 'min_goals', 'label' => 'Number of KRAs: minimum number (checked when the goal sheet is submitted)', 'type' => 'number', 'min' => 0, 'max' => 50],
                     ['key' => 'max_goals', 'label' => 'Number of KRAs: maximum number', 'type' => 'number', 'min' => 0, 'max' => 50],
                 ]],
-                ['key' => 'kpi_weightage', 'label' => 'KPI weightage', 'type' => 'section', 'help' => 'Rules for the KPIs (key results) inside each KRA. Blank = no rule.', 'fields' => [
+                ['key' => 'kpi_weightage', 'label' => 'KPI weightage', 'type' => 'section', 'help' => '', 'fields' => [
                     ['key' => 'kpi_weight_mode', 'label' => 'KPI details: weightage (blank = any)', 'type' => 'radio', 'options' => ['any' => 'Any', 'specific' => 'Specific (each KPI carries its own weightage)', 'equal' => 'All KPIs of equal weightage (set by the system)']],
                     ['key' => 'kpi_total_weight', 'label' => 'Total KPI weightage within a KRA', 'type' => 'select', 'options' => ['none' => 'No rule', 'equal_to_goal' => 'Equal to KRA weightage', 'hundred' => '100']],
                     ['key' => 'min_kpi_weight', 'label' => 'Single KPI weightage: minimum value', 'type' => 'number', 'min' => 0, 'max' => 100],
@@ -2501,7 +2501,7 @@ return [
                     ['key' => 'max_kpis', 'label' => 'Number of KPIs in a KRA: maximum number', 'type' => 'number', 'min' => 0, 'max' => 50],
                     ['key' => 'unit_and_target_required', 'label' => 'Are the UOM and the target mandatory?', 'type' => 'yes_no'],
                 ]],
-                ['key' => 'competency_weightage', 'label' => 'Competencies', 'type' => 'section', 'help' => 'Which competencies employees of this policy are rated on, and their weightage.', 'fields' => [
+                ['key' => 'competency_weightage', 'label' => 'Competencies', 'type' => 'section', 'help' => '', 'fields' => [
                     ['key' => 'include_competencies', 'label' => 'Include competency? (blank = yes)', 'type' => 'yes_no'],
                     ['key' => 'competency_codes', 'label' => 'Competency details (blank = the cycle\'s competencies)', 'type' => 'multiselect', 'options_from' => 'competencies'],
                     ['key' => 'competency_block_weight', 'label' => 'Total competency weightage in the overall rating (blank = the cycle\'s)', 'type' => 'number', 'min' => 0, 'max' => 100],
@@ -2510,7 +2510,7 @@ return [
                     ['key' => 'min_competencies', 'label' => 'Number of competencies: minimum number', 'type' => 'number', 'min' => 0, 'max' => 50],
                     ['key' => 'max_competencies', 'label' => 'Number of competencies: maximum number', 'type' => 'number', 'min' => 0, 'max' => 50],
                 ]],
-                ['key' => 'goal_creation_configuration', 'label' => 'Goal creation configuration', 'type' => 'section', 'help' => 'Per goal field, what the goal creator, the employee, the manager and the approver (while the goal sheet waits for approval) may do. Blank = view and edit (as before). Performance administrators are not limited.', 'fields' => [
+                ['key' => 'goal_creation_configuration', 'label' => 'Goal creation configuration', 'type' => 'section', 'help' => 'Blank: view and edit.', 'fields' => [
                     ['key' => 'field_rules', 'label' => 'Field rights', 'type' => 'repeater', 'item_label' => 'options', 'fields' => [
                         ['key' => 'field', 'label' => 'Goal field', 'type' => 'select', 'options' => ['title' => 'Title', 'description' => 'Description', 'kra' => 'From the KRA library', 'perspective' => 'Perspective', 'measure_type' => 'Measure', 'unit' => 'UOM', 'start_value' => 'Start value', 'target_value' => 'Target', 'weight' => 'Weightage', 'start_date' => 'Start date', 'due_date' => 'Due date', 'key_results' => 'KPIs (key results)']],
                         ['key' => 'creator', 'label' => 'Goal creator', 'type' => 'select', 'options' => ['edit' => 'View and edit', 'required' => 'Mandatory', 'view' => 'View only', 'hidden' => 'Hidden']],
@@ -2519,7 +2519,7 @@ return [
                         ['key' => 'approver', 'label' => 'Approver', 'type' => 'select', 'options' => ['edit' => 'View and edit', 'required' => 'Mandatory', 'view' => 'View only', 'hidden' => 'Hidden']],
                     ]],
                 ]],
-                ['key' => 'review_configuration', 'label' => 'Performance review configuration', 'type' => 'section', 'help' => 'For each review level: what is rated (each KRA, or each KPI of a KRA), how (on the rating scale, or as an achievement percentage) and whether evidence is uploaded. Blank = KRA, rating scale, no upload (as before).', 'fields' => [
+                ['key' => 'review_configuration', 'label' => 'Performance review configuration', 'type' => 'section', 'help' => 'Blank: KRA, rating scale, no upload.', 'fields' => [
                     ['key' => 'self_review_level', 'label' => 'Employee (self review): rate', 'type' => 'select', 'options' => ['goal' => 'Each KRA', 'key_result' => 'Each KPI (the KRA takes their weighted rating)']],
                     ['key' => 'self_review_input', 'label' => 'Employee: input type', 'type' => 'select', 'options' => ['scale' => 'Rating scale', 'percentage' => 'Achievement percentage']],
                     ['key' => 'self_evidence', 'label' => 'Employee: upload evidence', 'type' => 'select', 'options' => ['off' => 'No upload', 'optional' => 'Optional', 'required' => 'Mandatory']],
@@ -2530,10 +2530,10 @@ return [
                     ['key' => 'approver_review_input', 'label' => 'Approver: input type', 'type' => 'select', 'options' => ['scale' => 'Rating scale', 'percentage' => 'Achievement percentage']],
                     ['key' => 'approver_evidence', 'label' => 'Approver: upload evidence', 'type' => 'select', 'options' => ['off' => 'No upload', 'optional' => 'Optional', 'required' => 'Mandatory']],
                 ]],
-                ['key' => 'scorecard', 'label' => 'Performance scorecard configuration', 'type' => 'section', 'help' => 'What the employee does not see on their own appraisal and profile (HR and their managers see everything). The final rating and its label always show once published.', 'fields' => [
+                ['key' => 'scorecard', 'label' => 'Performance scorecard configuration', 'type' => 'section', 'help' => 'The final rating always shows once published.', 'fields' => [
                     ['key' => 'scorecard_hidden', 'label' => 'Hide from the employee', 'type' => 'checkboxes', 'options' => ['reviewer_ratings' => 'Reviewer ratings', 'goal_details' => 'KRA details', 'competency_details' => 'Competency details', 'goal_score' => 'KRA score', 'competency_score' => 'Competency score', 'computed_rating' => 'Computed rating']],
                 ]],
-                ['key' => 'other_setting', 'label' => 'Other setting', 'type' => 'section', 'help' => 'Blank = the organisation setting "Copy the previous review level\'s inputs" (Setup → Performance).', 'fields' => [
+                ['key' => 'other_setting', 'label' => 'Other setting', 'type' => 'section', 'help' => 'Blank: the setting in Setup → Performance.', 'fields' => [
                     ['key' => 'copy_goal_inputs', 'label' => 'Do you want to copy last level review inputs (achievement, comments etc.) to the next level?', 'type' => 'yes_no'],
                     ['key' => 'copy_competency_inputs', 'label' => 'Do you want to copy last level competency inputs (achievement, comments etc.) to the next level?', 'type' => 'yes_no'],
                 ]],
@@ -2543,16 +2543,16 @@ return [
             // ImprovementPlans through ImprovementPlanRules; without a policy plans work exactly as before.
             'pip' => ['label' => 'PIP policy', 'validator' => 'App\\Domain\\Performance\\Services\\ImprovementPlanRules', 'fields' => [
                 ['key' => 'period', 'label' => 'Settings', 'type' => 'section', 'fields' => [
-                    ['key' => 'duration_days', 'label' => 'PIP period (in days; blank = about two months)', 'type' => 'number', 'min' => 7, 'max' => 365, 'help' => 'A new plan ends this many days after it starts unless its end date is changed.'],
+                    ['key' => 'duration_days', 'label' => 'PIP period (in days; blank = about two months)', 'type' => 'number', 'min' => 7, 'max' => 365, 'help' => ''],
                     ['key' => 'max_extensions', 'label' => 'Number of extensions allowed (blank or 0 = any)', 'type' => 'number', 'min' => 0, 'max' => 10],
                 ]],
-                ['key' => 'letters', 'label' => 'Letters', 'type' => 'section', 'help' => 'Letters are drafted for review like any other letter (their approval is unchanged); a missing template never blocks the plan.', 'fields' => [
+                ['key' => 'letters', 'label' => 'Letters', 'type' => 'section', 'help' => '', 'fields' => [
                     ['key' => 'letter_on_activate', 'label' => 'Would you like to send a letter when the PIP starts?', 'type' => 'yes_no'],
                     ['key' => 'activate_letter_template', 'label' => 'PIP letter template', 'type' => 'select', 'options_from' => 'letter_templates', 'letter_types' => ['pip', 'performance'], 'visible_when' => ['key' => 'letter_on_activate', 'in' => [true, 1, '1']]],
                     ['key' => 'letter_on_close', 'label' => 'Would you like to send a letter when the PIP outcome is recorded?', 'type' => 'yes_no'],
                     ['key' => 'close_letter_template', 'label' => 'PIP evaluation (outcome) letter template', 'type' => 'select', 'options_from' => 'letter_templates', 'letter_types' => ['pip_outcome', 'performance'], 'visible_when' => ['key' => 'letter_on_close', 'in' => [true, 1, '1']]],
                 ]],
-                ['key' => 'checklists', 'label' => 'Advance settings', 'type' => 'section', 'help' => 'Checklist items become checkpoints of the plan: start items when the plan starts, close items once its outcome is recorded (the plan is closed only after they are reviewed).', 'fields' => [
+                ['key' => 'checklists', 'label' => 'Advance settings', 'type' => 'section', 'help' => 'A plan closes only after its close items are reviewed.', 'fields' => [
                     ['key' => 'map_start_checklist', 'label' => 'Would you like to map a pre (start) checklist?', 'type' => 'yes_no'],
                     ['key' => 'start_checklist', 'label' => 'Start checklist', 'type' => 'repeater', 'visible_when' => ['key' => 'map_start_checklist', 'in' => [true, 1, '1']], 'fields' => [
                         ['key' => 'title', 'label' => 'Item', 'type' => 'text'],
@@ -2566,9 +2566,9 @@ return [
                         ['key' => 'owner', 'label' => 'Owner', 'type' => 'select', 'options' => ['manager' => 'Manager', 'hr' => 'HR', 'employee' => 'Employee']],
                     ]],
                 ]],
-                ['key' => 'review', 'label' => 'Approval', 'type' => 'section', 'help' => 'Approvals are decided by HR with "Create and manage performance improvement plans" (never the person who asked), or by the steps of a published workflow on the trigger named.', 'fields' => [
+                ['key' => 'review', 'label' => 'Approval', 'type' => 'section', 'help' => 'Decided by HR, or by a published workflow.', 'fields' => [
                     ['key' => 'approval', 'label' => 'Does opening a PIP need approval? (blank = no)', 'type' => 'radio', 'options' => ['none' => 'No: the plan starts at once', 'workflow' => 'Yes: a workflow on "Improvement plan requested" decides (the Approval Center when none runs)']],
-                    ['key' => 'evaluation_approval', 'label' => 'Does the PIP evaluation (the outcome) need approval?', 'type' => 'yes_no', 'help' => 'Yes: the outcome waits for approval (a workflow on "Improvement plan evaluation requested", else the Approval Center) before it is recorded.'],
+                    ['key' => 'evaluation_approval', 'label' => 'Does the PIP evaluation (the outcome) need approval?', 'type' => 'yes_no', 'help' => ''],
                 ]],
             ]],
             // HROne setup parity HP-8h (SV-12, PF-1 … PF-5; Performance → 360 Feedback → 360 policy): how often 360 feedback
@@ -2579,7 +2579,7 @@ return [
             // feedback is shown to the employee aggregated, only after the round closes). Read through Feedback360Rules;
             // without a policy no 360 round runs and appraisals are unchanged.
             'feedback_360' => ['label' => '360 feedback policy', 'validator' => 'App\\Domain\\Performance\\Services\\Feedback360Rules', 'fields' => [
-                ['key' => 'frequency_duration', 'label' => 'Frequency & duration', 'type' => 'section', 'help' => 'A round covers one period of the frequency (e.g. a quarter). Its window opens on the day of the period chosen below and stays open for the number of days given; HR may extend it.', 'fields' => [
+                ['key' => 'frequency_duration', 'label' => 'Frequency & duration', 'type' => 'section', 'help' => '', 'fields' => [
                     ['key' => 'frequency', 'label' => 'Frequency (blank = yearly)', 'type' => 'radio', 'options' => ['yearly' => 'Yearly', 'half_yearly' => 'Half yearly', 'quarterly' => 'Quarterly', 'monthly' => 'Monthly']],
                     ['key' => 'window_start_day', 'label' => 'Window starts on day … of the cycle (blank = the first day)', 'type' => 'number', 'min' => 1, 'max' => 366],
                     ['key' => 'window_days', 'label' => 'Window to complete 360 feedback (days; blank = 14)', 'type' => 'number', 'min' => 1, 'max' => 120],
@@ -2605,24 +2605,24 @@ return [
                     ['key' => 'subordinate_anonymous', 'label' => 'Anonymous feedback (blank = yes)', 'type' => 'yes_no', 'visible_when' => ['key' => 'subordinate_feedback', 'in' => [true, 1, '1']]],
                     ['key' => 'subordinate_template_id', 'label' => 'Feedback template', 'type' => 'select', 'options_from' => 'feedback_templates', 'process' => 'feedback_360', 'visible_when' => ['key' => 'subordinate_feedback', 'in' => [true, 1, '1']]],
                 ]],
-                ['key' => 'client_section', 'label' => 'Client feedback', 'type' => 'section', 'help' => 'Clients answer through a signed link e-mailed to them, without signing in; only their name and e-mail are kept. The link expires when the window closes and works once.', 'fields' => [
+                ['key' => 'client_section', 'label' => 'Client feedback', 'type' => 'section', 'help' => 'Clients answer by e-mail link, and only name and e-mail are kept.', 'fields' => [
                     ['key' => 'client_feedback', 'label' => 'Collect feedback from clients', 'type' => 'yes_no'],
                     ['key' => 'client_max', 'label' => 'Maximum number of clients', 'type' => 'number', 'min' => 1, 'max' => 20, 'visible_when' => ['key' => 'client_feedback', 'in' => [true, 1, '1']]],
                     ['key' => 'client_anonymous', 'label' => 'Anonymous feedback (blank = no)', 'type' => 'yes_no', 'visible_when' => ['key' => 'client_feedback', 'in' => [true, 1, '1']]],
                     ['key' => 'client_template_id', 'label' => 'Feedback template', 'type' => 'select', 'options_from' => 'feedback_templates', 'process' => 'feedback_360', 'visible_when' => ['key' => 'client_feedback', 'in' => [true, 1, '1']]],
                 ]],
-                ['key' => 'nomination_settings', 'label' => 'Nomination settings', 'type' => 'section', 'help' => 'The same role nominates for peers, subordinates and clients feedback. Managers and functional managers are asked by the system.', 'fields' => [
+                ['key' => 'nomination_settings', 'label' => 'Nomination settings', 'type' => 'section', 'help' => '', 'fields' => [
                     ['key' => 'nominator', 'label' => 'Which role will nominate 360 feedback stakeholders? (blank = the employee)', 'type' => 'radio', 'options' => ['employee' => 'The employee', 'manager' => 'The reporting manager', 'role' => 'A role']],
                     ['key' => 'nominator_role', 'label' => 'Nominating role', 'type' => 'select', 'options_from' => 'roles', 'visible_when' => ['key' => 'nominator', 'equals' => 'role']],
                     ['key' => 'nomination_scope', 'label' => 'To whom do you want to send nomination requests? (blank = across the organisation)', 'type' => 'radio', 'options' => ['organisation' => 'Across the organisation', 'direct_reportees' => 'Direct reportees (peers share the reporting manager; subordinates report to the employee)']],
                     ['key' => 'min_nominations', 'label' => 'Minimum number of reviewers to nominate (peers, subordinates and clients together)', 'type' => 'number', 'min' => 0, 'max' => 40],
                     ['key' => 'nomination_approval', 'label' => 'Do nominations need approval? (blank = no)', 'type' => 'radio', 'options' => ['none' => 'No: the reviewers are asked at once', 'manager' => 'Yes: the reporting manager (or HR) approves them in the Approval Center', 'hr' => 'Yes: HR approves them in the Approval Center']],
                 ]],
-                ['key' => 'results_privacy', 'label' => 'Results and privacy', 'type' => 'section', 'help' => 'Anonymous sources are only ever shown aggregated, and only once enough people have answered; nobody, HR included, sees who gave an anonymous answer.', 'fields' => [
+                ['key' => 'results_privacy', 'label' => 'Results and privacy', 'type' => 'section', 'help' => 'Nobody, HR included, sees who gave an anonymous answer.', 'fields' => [
                     ['key' => 'employee_sees', 'label' => 'When does the employee see their 360 feedback? (blank = after the round closes)', 'type' => 'radio', 'options' => ['after_close' => 'After the round closes', 'never' => 'Never (HR and managers only)']],
                     ['key' => 'manager_sees', 'label' => 'Do the employee\'s performance managers see it after the round closes? (blank = yes)', 'type' => 'yes_no'],
                     ['key' => 'min_responses', 'label' => 'Minimum answers before an anonymous source is shown (blank = 3)', 'type' => 'number', 'min' => 2, 'max' => 20],
-                    ['key' => 'include_in_appraisal', 'label' => 'Blend the 360 rating into the appraisal rating? (blank = no)', 'type' => 'yes_no', 'help' => 'Rounds linked to a performance cycle: the average 360 score (peers, subordinates, functional managers and clients) is placed on the cycle\'s scale and weighed into the computed rating.'],
+                    ['key' => 'include_in_appraisal', 'label' => 'Blend the 360 rating into the appraisal rating? (blank = no)', 'type' => 'yes_no', 'help' => ''],
                     ['key' => 'appraisal_weight', 'label' => 'Weight of the 360 rating in the computed rating (%)', 'type' => 'number', 'min' => 1, 'max' => 50, 'visible_when' => ['key' => 'include_in_appraisal', 'in' => [true, 1, '1']]],
                 ]],
             ]],
@@ -2633,7 +2633,7 @@ return [
             // (and no policy) keeps today's appraisal behaviour. Answers marked "(recorded)" are kept on the policy for
             // the processes that will read them; the rest are applied.
             'performance' => ['label' => 'Performance policy', 'validator' => 'App\\Domain\\Performance\\Services\\PerformancePolicyRules', 'fields' => [
-                ['key' => 'goal_step', 'label' => 'Goal', 'type' => 'section', 'help' => 'Goal cycle, its window and new joiners. Goals of a cycle are set inside the goal window when one is given (performance administrators are not limited).', 'fields' => [
+                ['key' => 'goal_step', 'label' => 'Goal', 'type' => 'section', 'help' => 'Goals are set only inside the goal window, when given.', 'fields' => [
                     ['key' => 'goal_cycle', 'label' => 'Goal cycle (blank = one goal sheet per performance cycle) (recorded)', 'type' => 'radio', 'options' => ['yearly' => 'Yearly', 'half_yearly' => 'Half yearly', 'quarterly' => 'Quarterly', 'monthly' => 'Monthly']],
                     ['key' => 'goal_window_timing', 'label' => 'When do you want to start the goal cycle window? (blank = after the cycle starts)', 'type' => 'radio', 'options' => ['before' => 'Before the cycle starts', 'after' => 'After the cycle starts']],
                     ['key' => 'goal_window_offset_days', 'label' => 'Days before / after the cycle starts', 'type' => 'number', 'min' => 0, 'max' => 365],
@@ -2643,10 +2643,10 @@ return [
                     ['key' => 'joiner_goals', 'label' => 'Set goals for new joiners who join after goal cycle assignment (recorded)', 'type' => 'yes_no'],
                     ['key' => 'joiner_goal_cutoff_days', 'label' => 'If an employee joins … days before the end of goal cycle then assign goal sheet', 'type' => 'number', 'min' => 0, 'max' => 366, 'visible_when' => ['key' => 'joiner_goals', 'in' => [true, 1, '1']]],
                     ['key' => 'start_month', 'label' => 'Performance cycle start month (recorded; blank = Setup → Performance)', 'type' => 'select', 'options' => [1 => 'January', 2 => 'February', 3 => 'March', 4 => 'April', 5 => 'May', 6 => 'June', 7 => 'July', 8 => 'August', 9 => 'September', 10 => 'October', 11 => 'November', 12 => 'December']],
-                    ['key' => 'review_feedback', 'label' => 'Do you want to map the feedback template on the performance review?', 'type' => 'yes_no', 'help' => 'The manager answers it with the manager review (My tasks, Me → Feedback).'],
+                    ['key' => 'review_feedback', 'label' => 'Do you want to map the feedback template on the performance review?', 'type' => 'yes_no', 'help' => ''],
                     ['key' => 'review_feedback_template_id', 'label' => 'Feedback template', 'type' => 'select', 'options_from' => 'feedback_templates', 'process' => 'performance_review', 'visible_when' => ['key' => 'review_feedback', 'in' => [true, 1, '1']]],
                 ]],
-                ['key' => 'review_step', 'label' => 'Goal review', 'type' => 'section', 'help' => 'Review cycles shorter than the appraisal cycle add periodic reviews (rated by the reporting manager) inside it. If the goal cycle is half-yearly the review cycle cannot be yearly.', 'fields' => [
+                ['key' => 'review_step', 'label' => 'Goal review', 'type' => 'section', 'help' => 'A half-yearly goal cycle cannot have a yearly review cycle.', 'fields' => [
                     ['key' => 'review_cycle', 'label' => 'Review cycle (blank = yearly: one review per performance cycle, as before)', 'type' => 'radio', 'options' => ['yearly' => 'Yearly', 'half_yearly' => 'Half yearly', 'quarterly' => 'Quarterly', 'monthly' => 'Monthly']],
                     ['key' => 'review_window_timing', 'label' => 'When do you want to start the review cycle window? (blank = after the period ends)', 'type' => 'radio', 'options' => ['before' => 'Before the period ends', 'after' => 'After the period ends']],
                     ['key' => 'review_window_offset_days', 'label' => 'Days before / after the period ends', 'type' => 'number', 'min' => 0, 'max' => 90],
@@ -2665,19 +2665,19 @@ return [
                     ['key' => 'copy_last_level', 'label' => 'Copy last level inputs (achievement, comments etc.) to the next level? (blank = Setup → Performance)', 'type' => 'yes_no', 'help' => 'A goal sheet policy\'s own answer comes first.'],
                     ['key' => 'round_review_rating', 'label' => 'Round off review-wise rating? (recorded; Setup → Performance rounding applies)', 'type' => 'yes_no'],
                 ]],
-                ['key' => 'visibility', 'label' => 'Visibility', 'type' => 'section', 'help' => 'Who in the review chain (employee → manager → approver) sees the ratings and comments of the other levels. HR always sees everything; blank = all (as before).', 'fields' => [
+                ['key' => 'visibility', 'label' => 'Visibility', 'type' => 'section', 'help' => 'Blank shows all levels, and HR always sees everything.', 'fields' => [
                     ['key' => 'ratings_visible_to', 'label' => 'Ratings and comments are visible to', 'type' => 'radio', 'options' => ['all' => 'All (the employee once the rating is published)', 'preceding_level' => 'Preceding level (each level sees the level before it)', 'last_level' => 'Last level (only the final reviewer sees the other levels)', 'reviewer' => 'Reviewers (not the employee)', 'none' => 'None (HR only)']],
                     ['key' => 'final_rating_visible_to', 'label' => 'Final rating is visible to', 'type' => 'radio', 'options' => ['all' => 'All (the employee once published)', 'all_except_employee' => 'All except employee', 'last_level' => 'Last level (the final reviewer)', 'none' => 'None (HR only)']],
                     ['key' => 'final_comments_visible_to', 'label' => 'Final comments are visible to', 'type' => 'radio', 'options' => ['all' => 'All (the employee once published)', 'all_except_employee' => 'All except employee', 'last_level' => 'Last level (the final reviewer)', 'none' => 'None (HR only)']],
                 ]],
-                ['key' => 'advance', 'label' => 'Advance', 'type' => 'section', 'help' => 'Recommendations are entered with the manager (and approver) review and kept on the appraisal. They are suggestions: compensation cycles show the increment, finalized training needs become development needs; nothing is paid or decided by them.', 'fields' => [
+                ['key' => 'advance', 'label' => 'Advance', 'type' => 'section', 'help' => '', 'fields' => [
                     ['key' => 'recommend_training', 'label' => 'Do you want to enable TNI recommendation?', 'type' => 'yes_no'],
                     ['key' => 'recommend_promotion', 'label' => 'Do you want to enable promotion recommendation?', 'type' => 'yes_no'],
                     ['key' => 'recommend_increment', 'label' => 'Do you want to enable salary increment recommendations?', 'type' => 'yes_no'],
                     ['key' => 'increment_type', 'label' => 'How do you want to define salary increment? (blank = percentage)', 'type' => 'radio', 'options' => ['amount' => 'Amount', 'percentage' => 'Percentage'], 'visible_when' => ['key' => 'recommend_increment', 'in' => [true, 1, '1']]],
                     ['key' => 'recommend_variable', 'label' => 'Do you want to enable variable recommendations?', 'type' => 'yes_no'],
                 ]],
-                ['key' => 'competency_step', 'label' => 'Competency review', 'type' => 'section', 'help' => 'Blank weightages = the goal sheet policy\'s competency weightage, else the cycle\'s weights.', 'fields' => [
+                ['key' => 'competency_step', 'label' => 'Competency review', 'type' => 'section', 'help' => 'Blank: the goal sheet policy\'s weightage, else the cycle\'s.', 'fields' => [
                     ['key' => 'competency_with_review', 'label' => 'Is the competency cycle the same as the review cycle? (recorded)', 'type' => 'yes_no'],
                     ['key' => 'copy_competency_inputs', 'label' => 'Copy last level competency inputs to the next level? (blank = Setup → Performance)', 'type' => 'yes_no'],
                     ['key' => 'competency_above_max', 'label' => 'Allow a competency rating above the maximum of the competency rating scale?', 'type' => 'yes_no'],
@@ -2685,7 +2685,7 @@ return [
                     ['key' => 'competency_weight', 'label' => 'Competency weightage (%)', 'type' => 'number', 'min' => 0, 'max' => 100],
                     ['key' => 'goal_weight', 'label' => 'Goal weightage (%)', 'type' => 'number', 'min' => 0, 'max' => 100],
                 ]],
-                ['key' => 'appraisal_step', 'label' => 'Appraisal', 'type' => 'section', 'help' => 'How the appraisal rating is built from the periodic reviews (blank = the year-end review alone, as before) and who is eligible.', 'fields' => [
+                ['key' => 'appraisal_step', 'label' => 'Appraisal', 'type' => 'section', 'help' => 'Blank: the year-end review alone.', 'fields' => [
                     ['key' => 'eligibility', 'label' => 'Enable appraisal eligibility criteria', 'type' => 'yes_no'],
                     ['key' => 'joiner_cutoff_days', 'label' => 'If an employee joins after … days from the start of the performance cycle, they are not eligible for the current appraisal', 'type' => 'number', 'min' => 0, 'max' => 366, 'visible_when' => ['key' => 'eligibility', 'in' => [true, 1, '1']]],
                     ['key' => 'ack_overall_rating', 'label' => 'Send an acknowledgement of the overall review rating to the employee? (recorded; employees acknowledge published ratings)', 'type' => 'yes_no'],
@@ -2705,7 +2705,7 @@ return [
             // no policy = as before (any asset requested and assigned, nothing raised for joiners).
             'asset' => ['label' => 'Asset entitlement policy', 'fields' => [
                 ['key' => 'entitlements', 'label' => 'Asset assignment', 'type' => 'repeater', 'item_label' => 'options',
-                    'help' => 'Please select the assets to be assigned to employees of this policy. Each row is raised as an asset request when an employee joins.',
+                    'help' => 'Each row becomes an asset request when an employee joins.',
                     'fields' => [
                         ['key' => 'category', 'label' => 'Asset type', 'type' => 'select', 'options_from' => 'asset_categories'],
                         ['key' => 'subtype', 'label' => 'Asset sub type (blank = any)', 'type' => 'select', 'options_from' => 'asset_subtypes'],
@@ -2725,20 +2725,20 @@ return [
             // employees a different number of points. Read by RewardPoints (credit job humiq:engage:credit-points, awards);
             // no policy = nobody is credited points (awards from badges still post from the budget).
             'reward_points' => ['label' => 'Reward points policy', 'validator' => 'App\\Domain\\Recognition\\Services\\RewardPointRules', 'fields' => [
-                ['key' => 'basic', 'label' => 'Basic', 'type' => 'section', 'help' => 'The policy name and description are the policy\'s own. Points are credited at the start of each cycle by the daily credit run.', 'fields' => [
+                ['key' => 'basic', 'label' => 'Basic', 'type' => 'section', 'help' => '', 'fields' => [
                     ['key' => 'credit_cycle', 'label' => 'Credit cycle', 'type' => 'radio', 'options' => ['monthly' => 'Monthly', 'quarterly' => 'Quarterly', 'half_yearly' => 'Half yearly', 'yearly' => 'Yearly']],
                 ]],
                 ['key' => 'points', 'label' => 'Reward points', 'type' => 'section', 'fields' => [
                     ['key' => 'points_per_cycle', 'label' => 'Points per cycle (credited to each employee of this policy to give to colleagues)', 'type' => 'number', 'min' => 0, 'max' => 100000],
                     ['key' => 'max_per_award', 'label' => 'Employee reward limit: most points one award may carry (0 = no limit)', 'type' => 'number', 'min' => 0, 'max' => 100000],
                     ['key' => 'max_received_per_cycle', 'label' => 'Most points one employee may receive from colleagues in a cycle (0 = no limit)', 'type' => 'number', 'min' => 0, 'max' => 1000000],
-                    ['key' => 'carry_forward', 'label' => 'Do unused points carry forward to the next cycle?', 'type' => 'yes_no', 'help' => 'No: points not given by the end of the cycle lapse and go back to the points budget.'],
-                    ['key' => 'expiry_months', 'label' => 'Points received expire after (months; 0 = never)', 'type' => 'number', 'min' => 0, 'max' => 120, 'help' => 'The oldest points received go first; points redeemed count against them.'],
+                    ['key' => 'carry_forward', 'label' => 'Do unused points carry forward to the next cycle?', 'type' => 'yes_no', 'help' => 'No: unused points lapse at the end of the cycle.'],
+                    ['key' => 'expiry_months', 'label' => 'Points received expire after (months; 0 = never)', 'type' => 'number', 'min' => 0, 'max' => 120, 'help' => ''],
                 ]],
                 ['key' => 'eligibility_section', 'label' => 'Eligibility', 'type' => 'section', 'fields' => [
                     ['key' => 'eligibility_rules', 'label' => 'Do you want to give some employees a different number of points per cycle?', 'type' => 'yes_no'],
                     ['key' => 'eligibility', 'label' => 'Eligibility', 'type' => 'repeater', 'visible_when' => ['key' => 'eligibility_rules', 'in' => [true, 1, '1']],
-                        'help' => 'The first row an employee matches replaces the points per cycle for them.', 'fields' => [
+                        'help' => 'The first matching row replaces the points per cycle.', 'fields' => [
                             ['key' => 'criterion', 'label' => 'Eligibility', 'type' => 'select', 'options' => ['tenure_months' => 'Months of service', 'direct_reports' => 'Number of direct reports']],
                             ['key' => 'from', 'label' => 'From', 'type' => 'number', 'min' => 0, 'max' => 1000],
                             ['key' => 'to', 'label' => 'To (blank = no upper limit)', 'type' => 'number', 'min' => 0, 'max' => 1000],
@@ -3953,7 +3953,7 @@ return [
             'manager' => ['label' => 'Manager Assistant', 'permission' => 'ai.manager', 'feature' => 'ai.assistants', 'description' => 'Your team: attendance, leave, reviews, pending actions'],
             'hr' => ['label' => 'HR Copilot', 'permission' => 'ai.hr', 'feature' => 'ai.assistants', 'description' => 'Pending HR work and natural-language people questions'],
             'payroll_auditor' => ['label' => 'Payroll Auditor', 'permission' => 'ai.payroll_auditor', 'feature' => 'ai.payroll_auditor', 'description' => 'Anomalies in the latest payroll run'],
-            'workforce' => ['label' => 'Workforce Analyst', 'permission' => 'ai.workforce', 'feature' => 'ai.workforce_intelligence', 'description' => 'Trends, cost, skills, capacity — aggregate facts, never individual predictions'],
+            'workforce' => ['label' => 'Workforce Analyst', 'permission' => 'ai.workforce', 'feature' => 'ai.workforce_intelligence', 'description' => 'Trends, cost, skills and capacity, never individual predictions'],
         ],
         'payroll_audit' => ['net_change_pct' => 30, 'deduction_share_pct' => 60, 'lop_days' => 10, 'tds_jump_pct' => 100, 'salary_revision_pct' => 50],
         // Phase 14: the per-employee attrition-risk score was retired (no employee scoring or prediction).

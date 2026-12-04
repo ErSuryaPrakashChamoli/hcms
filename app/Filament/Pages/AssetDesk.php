@@ -61,11 +61,6 @@ class AssetDesk extends OperationsDeskPage
         abort_unless(static::canAccess(), 403);
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'The asset inventory, who holds what, acknowledgements and asset requests in one place. Open a register on its view, save the views you use and report on what you see.';
-    }
-
     protected function registers(): array
     {
         return ['assets'];
@@ -92,7 +87,7 @@ class AssetDesk extends OperationsDeskPage
                         ->whereHas('assignments', fn ($a) => $a->where('status', 'active')->whereNull('acknowledged_at'))->count()],
             ]],
             ['label' => 'Asset request', 'items' => [
-                ['label' => 'Asset requests', 'target' => AssetRequestResource::class, 'description' => 'New, replacement and return requests, waiting for approval or to fulfil',
+                ['label' => 'Asset requests', 'target' => AssetRequestResource::class, 'description' => '',
                     'count' => fn () => AssetRequestResource::getEloquentQuery()->whereIn('status', AssetRequest::OPEN)->count()],
             ]],
             ['label' => 'Reports', 'items' => [

@@ -99,11 +99,6 @@ class AdvanceRecovery extends RegisterTablePage
         abort_unless(static::canAccess(), 403);
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Employees who owe money on dispensed expense advances. Schedule a recovery through a payroll month, record money paid back outside payroll, or open the employee\'s ledger.';
-    }
-
     public static function registerKey(): string
     {
         return self::REGISTER;
@@ -227,10 +222,7 @@ class AdvanceRecovery extends RegisterTablePage
             ->query(fn (): Builder => static::rows($this->tab()))
             ->filters($this->filters())
             ->paginated([25, 50, 100])
-            ->emptyStateHeading($this->tab() === 'recovered' ? 'Nothing recovered yet' : 'Nothing outstanding')
-            ->emptyStateDescription($this->tab() === 'recovered'
-                ? 'Employees whose advances were recovered through payroll, in the full and final settlement or paid back appear here once nothing is outstanding.'
-                : 'Employees with money outstanding on dispensed expense advances appear here.');
+            ->emptyStateHeading($this->tab() === 'recovered' ? 'Nothing recovered yet' : 'Nothing outstanding');
 
         return $this->tab() === 'recovered' ? $this->recoveredTable($table) : $this->unrecoveredTable($table);
     }
@@ -252,8 +244,7 @@ class AdvanceRecovery extends RegisterTablePage
                     ->description(fn (Employee $r) => $this->missedNote((int) $r->id))
                     ->color(fn (Employee $r) => $this->missedNote((int) $r->id) !== null ? 'danger' : null),
                 TextColumn::make('automatic_from')->label('Automatic recovery')->placeholder('—')
-                    ->state(fn (Employee $r) => filled($r->getAttributes()['automatic_from'] ?? null) ? 'from '.CarbonImmutable::parse($r->getAttributes()['automatic_from'])->format('d M Y') : null)
-                    ->tooltip('Advances with no recovery scheduled are recovered by the payroll on or after this date (the policy\'s recovery date).'),
+                    ->state(fn (Employee $r) => filled($r->getAttributes()['automatic_from'] ?? null) ? 'from '.CarbonImmutable::parse($r->getAttributes()['automatic_from'])->format('d M Y') : null),
                 TextColumn::make('last_report_at')->label('Last report submitted')->date()->placeholder('Never')->sortable(query: $sortBy('last_report_at')),
                 TextColumn::make('recovered_total')->label('Recovered so far')->numeric(2)->toggleable(),
             ])

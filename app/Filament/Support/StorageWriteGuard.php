@@ -59,7 +59,7 @@ final class StorageWriteGuard
     {
         Notification::make()->danger()
             ->title('The file could not be saved')
-            ->body('The server could not store the file, so nothing was saved. This is a server setting, not a problem with your file: ask your system administrator to make the application\'s storage folder writable, then try again.')
+            ->body('Ask your system administrator to make storage writable.')
             ->persistent()
             ->send();
 

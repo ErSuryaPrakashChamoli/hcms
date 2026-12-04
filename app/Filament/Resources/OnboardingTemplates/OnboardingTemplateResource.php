@@ -55,13 +55,12 @@ class OnboardingTemplateResource extends Resource
                     ->afterStateUpdated(fn ($state, callable $set, string $operation) => $operation === 'create' ? $set('key', Str::slug($state, '_')) : null),
                 TextInput::make('key')->required()->maxLength(64)->regex('/^[a-z][a-z0-9_]*$/')->disabled(fn (string $operation) => $operation === 'edit')->dehydrated(),
                 Textarea::make('description')->rows(2)->columnSpanFull(),
-                TextInput::make('priority')->numeric()->default(100)->helperText('Lower wins when several templates match an employee.'),
+                TextInput::make('priority')->numeric()->default(100)->helperText('Lower wins when several templates match.'),
                 Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
                 // HROne setup parity 08.2 (Induction policy): an induction programme runs as its own plan next to the checklist.
-                Select::make('kind')->options(config('humiq.onboarding.kinds'))->default('onboarding')->required()->native(false)
-                    ->helperText('An induction programme starts as its own plan, next to the onboarding checklist.'),
+                Select::make('kind')->options(config('humiq.onboarding.kinds'))->default('onboarding')->required()->native(false),
                 TextInput::make('starts_days_before_joining')->label('Start this many days before joining')->numeric()->minValue(0)->maxValue(365)
-                    ->helperText('Blank: starts when the person enters preboarding (as before), with preboarding items due 3 days before joining.'),
+                    ->helperText('Blank starts when the person enters preboarding.'),
             ]),
             Section::make('Applies to')->description('Leave empty for everyone.')->collapsed()->schema([
                 RuleConditionsSchema::repeater()->label('Conditions')->minItems(0)->defaultItems(0),

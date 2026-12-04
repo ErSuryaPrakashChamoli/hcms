@@ -21,7 +21,7 @@ final class RegularTakeHome
     /** In the middle of a sentence. */
     public const WORDS = 'estimated regular monthly take-home';
 
-    public const MEANING = 'Gross pay less the deductions made every month, before income tax (TDS). It is an estimate: pay is different in a month with another deduction, income tax, loss of pay or a one-off payment.';
+    public const MEANING = 'An estimate before income tax (TDS), one-off pay and loss of pay.';
 
     public const SOME_MONTHS = 'Different in some months (not in the take-home above)';
 

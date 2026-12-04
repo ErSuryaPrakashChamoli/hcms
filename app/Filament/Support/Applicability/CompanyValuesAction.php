@@ -51,16 +51,15 @@ final class CompanyValuesAction
             ->color('gray')
             ->visible(fn () => ($user = auth()->user()) instanceof User && $user->hasPermission(ConfigurationOverrides::PERMISSION) && $user->hasPermission($type->permission))
             ->modalHeading(fn (Model $record) => 'Company values of '.$type->describe($record))
-            ->modalDescription('A company can keep this shared '.strtolower($type->label).' and set some values of its own. The shared record and other companies are not changed.')
             ->modalSubmitActionLabel('Save')
             ->modalWidth(Width::FourExtraLarge)
             ->fillForm(fn () => ['operation' => 'set', 'effective_from' => today()->toDateString()])
             ->steps(fn (Model $record) => [
-                Step::make('Company')->description('Whose values')->schema([
+                Step::make('Company')->schema([
                     Select::make('company_id')->label('Company')->required()->native(false)->live()->options(fn () => self::companies($record)),
                     Text::make(fn (Get $get) => self::table($record, $get)),
                 ]),
-                Step::make('Value')->description('What changes')->schema([
+                Step::make('Value')->schema([
                     Radio::make('operation')->label('Change')->required()->live()->options([
                         'set' => 'Give the company its own value', 'end' => 'Go back to the shared value',
                     ]),
@@ -86,7 +85,7 @@ final class CompanyValuesAction
                         ->minDate(fn (Get $get) => self::earliest($record, $get)['date'])
                         ->helperText(fn (Get $get) => self::dateHelp(self::earliest($record, $get))),
                 ]),
-                Step::make('Review')->description('Check and save')->schema([
+                Step::make('Review')->schema([
                     Text::make(fn (Get $get) => self::review($record, $get)),
                     // A back-dated change is acknowledged and explained (compliance: it reaches days already lived).
                     Checkbox::make('backdated_confirmed')
@@ -94,10 +93,7 @@ final class CompanyValuesAction
                         ->visible(fn (Get $get) => self::backdated($get))
                         ->accepted(fn (Get $get) => self::backdated($get)),
                     AuditReasonField::make()
-                        ->required(fn (Get $get) => self::backdated($get))
-                        ->helperText(fn (Get $get) => self::backdated($get)
-                            ? 'Required for a back-dated change. Recorded in the audit trail alongside the before/after values.'
-                            : 'Recorded in the audit trail alongside the before/after values.'),
+                        ->required(fn (Get $get) => self::backdated($get)),
                 ]),
             ])
             ->action(function (Model $record, array $data, Action $action) {
@@ -143,7 +139,7 @@ final class CompanyValuesAction
                     return;
                 }
                 Notification::make()->success()->title($data['operation'] === 'end' ? 'Back to the shared value' : 'Company value saved')
-                    ->body('From '.self::day($data['effective_from']).(self::isPast($data['effective_from']) ? ' (back-dated)' : '').'. Only this company is affected; recorded in the audit trail.')->send();
+                    ->body('From '.self::day($data['effective_from']).(self::isPast($data['effective_from']) ? ', back-dated' : ''))->send();
             });
     }
 
@@ -166,7 +162,7 @@ final class CompanyValuesAction
     private static function dateHelp(array $earliest): string
     {
         if ($earliest['reason'] === '') {
-            return 'Today by default. Choose the company and the field first: earlier days open as far as its payroll months allow.';
+            return 'Choose the company and the field first.';
         }
         if ($earliest['date'] >= today()->toDateString()) {
             return 'Today or later: it cannot be back-dated now ('.$earliest['reason'].').';

@@ -41,11 +41,6 @@ class PlatformRetentionPoliciesPage extends Page
 
     protected string $view = 'filament.pages.platform-retention-policies';
 
-    public function getSubheading(): ?string
-    {
-        return 'How long each kind of data is kept, per jurisdiction, approved by a second operator.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -86,7 +81,7 @@ class PlatformRetentionPoliciesPage extends Page
     {
         return [
             Action::make('propose')->label('Propose policy version')->icon(Heroicon::OutlinedPlus)
-                ->modalDescription('A new version applies from its date once another operator approves it. A: a legal minimum is entered only with its basis and reference, and counts as verified only with its authoritative source, reviewer and verification date (otherwise it stays pending verification and the category is not deleted). B: the company policy can never be below a legal minimum. C: a customer\'s contractual requirement is recorded per tenant on the Offboarding page.')
+                ->modalDescription('Another operator approves, and an unverified legal minimum stops deletion.')
                 ->schema([
                     Select::make('category')->options(collect(DataInventory::CATEGORIES)->map(fn (array $c) => $c['label'])->all())->required()->searchable(),
                     TextInput::make('jurisdiction')->label('Jurisdiction (two-letter country code, or * for all others)')->required()->default('IN')->maxLength(2),

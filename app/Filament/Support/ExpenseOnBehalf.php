@@ -34,7 +34,6 @@ final class ExpenseOnBehalf
     public static function employeeSelect(): Select
     {
         return Select::make('employee_id')->label('Employee')->required()->searchable()->live()
-            ->helperText('Employees in your access scope. For yourself, use your own request instead.')
             ->getSearchResultsUsing(fn (string $search) => self::candidates()->where(fn (Builder $q) => EmployeeFilters::search()($q, $search))
                 ->orderBy('employee_code')->limit(20)->get()->mapWithKeys(fn (Employee $e) => [$e->getKey() => $e->auditLabel()])->all())
             ->getOptionLabelUsing(fn ($value) => self::picked($value)?->auditLabel());

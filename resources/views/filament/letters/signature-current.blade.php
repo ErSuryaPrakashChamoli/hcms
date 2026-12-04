@@ -5,6 +5,6 @@
             <img alt="Current signature" class="h-16 w-auto" src="data:{{ $image['mime'] }};base64,{{ base64_encode($image['bytes']) }}">
         </div>
     @else
-        <p class="text-sm text-danger-600 dark:text-danger-400">The signature file is missing or is not a PNG or JPEG image. Upload it again.</p>
+        <p class="text-sm text-danger-600 dark:text-danger-400">The file is missing or not a PNG or JPEG. Upload it again.</p>
     @endif
 </div>

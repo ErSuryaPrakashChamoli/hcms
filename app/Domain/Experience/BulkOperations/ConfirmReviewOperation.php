@@ -26,7 +26,7 @@ final class ConfirmReviewOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Confirms each employee on their probation end date. Reviews already decided, your own, and those still waiting for the manager\'s feedback are refused.';
+        return 'Confirms each employee on their probation end date.';
     }
 
     public function model(): string

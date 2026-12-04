@@ -13,11 +13,6 @@ class ManageNumberSeries extends PeopleManageRecords
 {
     protected static string $resource = NumberSeriesResource::class;
 
-    public function getSubheading(): ?string
-    {
-        return 'Loans, letters, exit cases, alumni requests and tickets take the next number of their code type’s series: the company’s own, else the organisation-wide one, else the built-in format they have always used. Employee codes have their own screen.';
-    }
-
     protected function getHeaderActions(): array
     {
         return [

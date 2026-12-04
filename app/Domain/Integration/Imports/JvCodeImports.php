@@ -177,8 +177,8 @@ final class JvCodeImports extends RowImports
                 ['Accounting system code', 'No', 'Code of an integration system (Integrations → Systems) when the code is only for that system; blank for every system.', ''],
             ],
             'notes' => [
-                'Rows are matched on the dimension, the record and the accounting system. A record without a code gets one; a different code replaces the one on file; the same code is skipped.',
-                'JV codes are kept per record (Integrations → JV codes) for journal voucher exports; a code for one system wins over the code for every system.',
+                'A different code replaces the one on file.',
+                'A code for one system wins over the code for all.',
                 ReferenceGuide::NOTE,
             ],
         ];

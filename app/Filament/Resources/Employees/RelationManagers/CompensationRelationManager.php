@@ -99,7 +99,6 @@ class CompensationRelationManager extends RelationManager
                 Action::make('compare')->label('Compare')->icon(Heroicon::OutlinedArrowsRightLeft)->color('gray')
                     ->visible(fn (EmployeeSalaryAssignment $record) => $record->isActive() && app(CompensationAccess::class)->level(auth()->user(), $this->getOwnerRecord()) !== 'self')
                     ->modalHeading(fn (EmployeeSalaryAssignment $record) => 'Salary from '.$record->effective_from->format('j M Y'))
-                    ->modalDescription('Line by line against the salary before it, both on this date; with who proposed, reviewed, approved and executed it.')
                     ->modalWidth(Width::FourExtraLarge)->slideOver()
                     ->modalSubmitAction(false)->modalCancelActionLabel('Close')
                     ->modalContent(fn (EmployeeSalaryAssignment $record) => view('filament.compensation.salary-revision', [
@@ -115,7 +114,6 @@ class CompensationRelationManager extends RelationManager
                         Select::make('position_id')->label('Position')->required()->searchable()->options(fn () => WorkforceActions::positionOptions()),
                         DatePicker::make('effective_from')->native(false)->required()->default(now()->startOfMonth()->addMonth()),
                     ])
-                    ->modalDescription('Prefills a draft from the position\'s approved pay range. It changes nobody\'s position and still needs review, approval and execution.')
                     ->action(fn (array $data) => CompensationActions::run(fn () => app(CompensationPlanning::class)->proposeFromPosition($this->getOwnerRecord(), Position::query()->findOrFail($data['position_id']), auth()->user(), ['effective_from' => $data['effective_from']]), fn ($c) => 'Draft compensation change '.$c->reference.' created')),
             ]);
     }

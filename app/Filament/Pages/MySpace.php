@@ -57,11 +57,6 @@ class MySpace extends Page
         }
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Your own pages in one place. Heart the ones you use most: they come first here and in your avatar menu.';
-    }
-
     /** Filter by group ("All" or one of MySpace::GROUPS); anything else shows everything. */
     public function setGroup(string $group): void
     {

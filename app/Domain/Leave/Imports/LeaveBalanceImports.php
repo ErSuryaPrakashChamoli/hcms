@@ -141,9 +141,7 @@ final class LeaveBalanceImports extends RowImports
                 ['Leave category', 'No', 'Only leave types of this category: '.implode(', ', array_keys((array) config('humiq.leave.categories', []))).' (blank: any).', ''],
             ],
             'notes' => [
-                'Balances change only through the leave ledger: each row posts an opening or an adjustment entry, which the leave balance screens show.',
-                'An opening balance is posted once per employee, leave type and year; a second upload skips it.',
-                'Comp-off and restricted holiday balances are loaded the same way with their leave types.',
+                'An opening balance is posted once, a second upload skips it.',
                 ReferenceGuide::NOTE,
             ],
         ];

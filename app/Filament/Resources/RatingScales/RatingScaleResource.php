@@ -42,7 +42,7 @@ class RatingScaleResource extends Resource
             TextInput::make('name')->required()->maxLength(255),
             TextInput::make('code')->required()->maxLength(32)->alphaDash()->disabled(fn (string $operation) => $operation === 'edit')->dehydrated(),
             Repeater::make('levels')->columnSpanFull()->columns(5)->minItems(2)->reorderable(false)
-                ->helperText('Optional ranges: a rating between a level\'s "from" and "to" takes that level\'s label; without ranges, the nearest level\'s.')
+                ->helperText('Without ranges, the nearest level\'s label is used.')
                 ->schema([
                     TextInput::make('value')->numeric()->required(),
                     TextInput::make('label')->required()->maxLength(64),

@@ -129,10 +129,8 @@ final class ExperienceImports extends RowImports
                 ['Verified', 'No', 'yes or no: the experience has been checked.', 'no'],
             ],
             'notes' => [
-                'A row finds the job on file with the same employer (not case-sensitive) and from date and updates it; any other row adds a job. To correct a from date, change the job on the Employee 360.',
-                'Blank cells keep what is on file. Nothing is removed by an upload: remove a job on the Employee 360 (Previous employment).',
-                'A person marked as a fresher has no earlier employment: untick "Fresher" first.',
-                'Income and tax from a previous employer this financial year are loaded with the Previous employment upload.',
+                'Blank cells keep what is on file.',
+                'Untick "Fresher" before adding earlier employment.',
             ],
         ];
     }

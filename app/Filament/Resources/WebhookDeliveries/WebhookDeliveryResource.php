@@ -109,7 +109,7 @@ class WebhookDeliveryResource extends Resource
     {
         return Action::make('export')->label('Export CSV')->icon('heroicon-m-arrow-down-tray')->color('gray')
             ->visible(fn () => app(IntegrationLogExports::class)->mayExport('webhook_deliveries', auth()->user()))
-            ->modalDescription('The file is prepared in the background; you are told when it is ready under Integrations → Log exports. Payloads are not included.')
+            ->modalDescription('Payloads are not included.')
             ->schema([
                 DatePicker::make('from')->native(false)->default(now()->subDays(30)->toDateString()),
                 DatePicker::make('until')->native(false),

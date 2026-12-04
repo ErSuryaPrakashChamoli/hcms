@@ -154,10 +154,8 @@ final class EmployeeSkillImports extends RowImports
                 ['Target level', 'No', ('The level the employee should reach, on the same scale; gaps are worked out from it. Needs '.PermissionName::phrase('skills.manage').'.'), '4'],
             ],
             'notes' => [
-                'A skill is on a profile once: a row for a skill already on the employee\'s profile updates it; any other row adds it.',
-                'Blank cells keep what is on file. Nothing is removed by an upload.',
-                'An assessed or target level adds an "Imported" entry to the skill history (never verified; a manager\'s or a verified level still counts first). The same level again changes nothing.',
-                ('Profile changes need '.PermissionName::phrase('employee.create').' (adding) or '.PermissionName::phrase('employee.update').' (changing) within your organisation scope; they are audited and shown on the employee\'s timeline.'),
+                'Blank cells keep what is on file.',
+                'Levels from an upload are never verified.',
                 ReferenceGuide::NOTE,
             ],
         ];

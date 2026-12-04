@@ -132,7 +132,7 @@ class AttendancePunchResource extends Resource
             Action::make('exclude')->label('Exclude')->icon('heroicon-m-no-symbol')->color('danger')
                 ->visible(fn (AttendancePunch $record) => ! in_array($record->processing_status, AttendancePunch::NOT_COUNTED, true) && $may($record))
                 ->modalHeading('Exclude this punch')
-                ->modalDescription('The punch is kept as evidence (nothing is deleted, the device data stays) and the day is recalculated without it. It can be restored.')
+                ->modalDescription('The day is recalculated without this punch.')
                 ->schema([Textarea::make('reason')->label('Reason')->required()->maxLength(500)])
                 ->action(fn (AttendancePunch $record, array $data) => $run('exclude', $record, $data)),
             Action::make('restore')->label('Restore')->icon('heroicon-m-arrow-uturn-left')->color('gray')

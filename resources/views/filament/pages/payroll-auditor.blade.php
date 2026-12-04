@@ -19,7 +19,7 @@
 
     @if (! $run)
         <div class="pos-panel">
-            <x-pos.state variant="empty" title="No calculated payroll run to audit yet." why="Once a run is calculated, its unusual entries appear here for a reviewer." />
+            <x-pos.state variant="empty" title="No calculated payroll run to audit yet." />
         </div>
     @else
         <div class="pos-ws pos-audit">
@@ -39,14 +39,14 @@
                 </ul>
                 <p class="pos-audit-rules">
                     <x-filament::icon icon="heroicon-m-adjustments-horizontal" class="size-4" />
-                    <span>System-generated indicators for a reviewer. Thresholds: net change {{ $cfg('net_change_pct') }}%, deductions {{ $cfg('deduction_share_pct') }}% of gross, LOP {{ $cfg('lop_days') }} days, TDS jump {{ $cfg('tds_jump_pct') }}%, salary revision {{ $cfg('salary_revision_pct') }}%.</span>
+                    <span>Thresholds: net change {{ $cfg('net_change_pct') }}%, deductions {{ $cfg('deduction_share_pct') }}% of gross, LOP {{ $cfg('lop_days') }} days, TDS jump {{ $cfg('tds_jump_pct') }}%, salary revision {{ $cfg('salary_revision_pct') }}%.</span>
                 </p>
             </section>
 
-            <x-pos.section title="Findings" :count="count($findings) ?: null" sub="Most severe first. Each names the employee, what looks unusual and the evidence behind it.">
+            <x-pos.section title="Findings" :count="count($findings) ?: null">
                 @if ($findings === [])
                     <div class="pos-panel">
-                        <x-pos.state variant="caught-up" title="Nothing unusual against the configured thresholds." why="Every entry in this run is within the limits above." />
+                        <x-pos.state variant="caught-up" title="Nothing unusual against the configured thresholds." />
                     </div>
                 @else
                     <ul class="pos-panel pos-stream pos-audit-list">

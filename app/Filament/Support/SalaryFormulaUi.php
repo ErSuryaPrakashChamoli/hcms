@@ -83,10 +83,9 @@ final class SalaryFormulaUi
                 Toggle::make('preview_pf_ceiling')->label('PF on the wage ceiling only')->default(true)->live()->dehydrated(false)->inline(false),
             ])->columnSpanFull(),
             Grid::make(['default' => 1, 'md' => 2])->schema([
-                KeyValue::make('preview_values')->label('Fixed amounts and inputs (monthly)')->keyLabel('Component code')->valueLabel('Amount')->addActionLabel('Add amount')
-                    ->helperText('Fixed and input components take their value from each employee’s compensation; try CONV = 1600.')->live(onBlur: true)->dehydrated(false),
+                KeyValue::make('preview_values')->label('Fixed amounts and inputs (monthly)')->keyLabel('Component code')->valueLabel('Amount')->addActionLabel('Add amount')->live(onBlur: true)->dehydrated(false),
                 KeyValue::make('preview_attributes')->label('Employee values')->keyLabel('Name')->valueLabel('Value')->addActionLabel('Add value')
-                    ->helperText('For formulas that use employee values; try grade = G2, work_city = Mumbai, years_of_service = 3.')->live(onBlur: true)->dehydrated(false),
+                    ->helperText('For example grade = G2 or years_of_service = 3.')->live(onBlur: true)->dehydrated(false),
             ])->columnSpanFull(),
             View::make('filament.payroll.structure-preview')->columnSpanFull()
                 ->viewData(function (Get $get) use ($lines, $parameters, $on, $options) {

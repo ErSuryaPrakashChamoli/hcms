@@ -137,10 +137,8 @@ final class ShortcutImports extends RowImports
                 ['Remove', 'No', 'yes to unpin the page; blank or no to pin it.', ''],
             ],
             'notes' => [
-                'A shortcut is the star beside a page in the area bar: pinned pages lead the bar of their area and have their own row under "All in …".',
-                'Only pages the employee may open are pinned: each row is checked with the employee\'s own access.',
-                'A person keeps at most '.ExperiencePreferences::MAX_FAVOURITE_MODULES.' shortcuts; pinning another drops the oldest. People can change their shortcuts themselves at any time.',
-                ('Needs '.PermissionName::phrase('user.update').' (it changes people\'s sign-in preferences).'),
+                'Only pages the employee may open are pinned.',
+                'Beyond '.ExperiencePreferences::MAX_FAVOURITE_MODULES.' shortcuts, the oldest is dropped.',
             ],
         ];
     }

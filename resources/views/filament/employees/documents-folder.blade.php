@@ -25,7 +25,7 @@
     </div>
 
     @if ($folder['categories'] === [])
-        <x-pos.state variant="empty" size="inline" title="No document types yet." why="Document types are set up in Setup → Core HR → Document types." />
+        <x-pos.state variant="empty" size="inline" title="No document types yet." why="Set them up in Setup → Core HR → Document types." />
     @else
         <div class="pos-folder-filter">
             <label class="sr-only" for="pos-folder-q-docs">Find a document type</label>

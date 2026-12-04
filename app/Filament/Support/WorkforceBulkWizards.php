@@ -76,10 +76,9 @@ final class WorkforceBulkWizards
         return [
             self::employeeSelect('manager_id', 'New manager', true)->required()->live(),
             Select::make('type')->label('Relationship that changes')->options(fn () => (array) config('humiq.people.reporting_types'))->default('line')->required()->live(),
-            DatePicker::make('effective_from')->label('Effective from')->default(fn () => now()->toDateString())->required()
-                ->helperText('The current reporting line ends the day before and stays in the history.'),
+            DatePicker::make('effective_from')->label('Effective from')->default(fn () => now()->toDateString())->required(),
             Toggle::make('reassign_tasks')->label('Move their open approvals to the new manager')->default(false)
-                ->helperText('Only approvals waiting on the old manager because a workflow step chose the employee\'s line (or functional) manager. Anything the old manager holds for another reason stays. For a change effective today or earlier.')
+                ->helperText('Only approvals that came to the old manager as their manager.')
                 ->visible(fn () => auth()->user()?->hasPermission('task.reassign') ?? false),
             Textarea::make('reason')->label('Reason')->required()->rows(2)->maxLength(500),
         ];
@@ -115,7 +114,6 @@ final class WorkforceBulkWizards
                 return $teamOf === null || ($manager instanceof Employee && app(EmployeeSelection::class)->team($manager)->exists());
             })
             ->modalHeading($teamOf !== null ? 'Change manager of the team' : 'Change manager')
-            ->modalDescription('Move people to a new manager from a date. Each person is changed on their own and the earlier reporting line stays in the history; anyone who cannot move is listed with the reason.')
             ->modalSubmitActionLabel('Start')
             ->fillForm(function (array $arguments) use ($teamOf) {
                 $team = $teamOf !== null ? $teamOf() : (isset($arguments['team']) ? Employee::query()->find((int) $arguments['team']) : null);
@@ -130,9 +128,9 @@ final class WorkforceBulkWizards
                 ];
             })
             ->steps(fn ($livewire) => [
-                Step::make('Who')->description('A manager\'s team, filters or codes')->schema(self::whoFields($livewire, 'manager', $teamOf !== null)),
-                Step::make('Change')->description('New manager and from when')->schema(self::managerChangeFields()),
-                Step::make('Review')->description('Who moves, then confirm')->schema(self::reviewFields($livewire, 'manager')),
+                Step::make('Who')->schema(self::whoFields($livewire, 'manager', $teamOf !== null)),
+                Step::make('Change')->schema(self::managerChangeFields()),
+                Step::make('Review')->schema(self::reviewFields($livewire, 'manager')),
             ])
             ->action(fn ($livewire, array $data) => self::start($livewire, self::CHANGE_MANAGER, $data, ['manager_id', 'type', 'effective_from', 'reassign_tasks', 'reason']));
     }
@@ -148,7 +146,6 @@ final class WorkforceBulkWizards
             ->color('gray')
             ->visible(fn () => $fixedMode === 'reset' ? self::allowed(self::RESET) : (self::allowed(self::INVITE) || self::allowed(self::RESET)))
             ->modalHeading($fixedMode === 'reset' ? 'Send password reset links' : 'Invite employees to sign in')
-            ->modalDescription('Uses the same invitation and reset e-mails as Users. You never see a link or a password; anyone who cannot be sent one is listed with the reason, and the run keeps a delivery list.')
             ->modalSubmitActionLabel('Start')
             ->fillForm(fn () => [
                 'mode' => $modeFor(),
@@ -169,8 +166,8 @@ final class WorkforceBulkWizards
                     self::ccField(),
                     self::rolesField()->visible(fn (Get $get) => $get('mode') === 'new' && (auth()->user()?->hasPermission('user.assign_roles') ?? false)),
                 ]),
-                Step::make('Who')->description('Filters or codes')->schema(self::whoFields($livewire, 'invite', false)),
-                Step::make('Review')->description('Who is sent what, then confirm')->schema(self::reviewFields($livewire, 'invite')),
+                Step::make('Who')->schema(self::whoFields($livewire, 'invite', false)),
+                Step::make('Review')->schema(self::reviewFields($livewire, 'invite')),
             ])
             ->action(fn ($livewire, array $data) => self::start($livewire, ($data['mode'] ?? $modeFor()) === 'reset' ? self::RESET : self::INVITE, $data, ['cc', 'roles']));
     }
@@ -245,8 +242,7 @@ final class WorkforceBulkWizards
                 DatePicker::make('created_until')->label('Added on until'),
                 Toggle::make('everyone')->label('Everyone in my access (no other filter needed)')->columnSpanFull(),
             ]),
-            Textarea::make('codes')->label('Employee codes')->rows(3)->placeholder('e.g. EMP001, EMP002')->visible($is('codes'))->required($is('codes'))
-                ->helperText('Up to '.max(1, (int) config('humiq.bulk.pasted_codes_max', 1000)).' codes, separated by commas, spaces or new lines.'),
+            Textarea::make('codes')->label('Employee codes')->rows(3)->placeholder('e.g. EMP001, EMP002')->visible($is('codes'))->required($is('codes')),
         ];
     }
 
@@ -259,7 +255,6 @@ final class WorkforceBulkWizards
             Text::make(fn (Get $get) => self::summary($livewire, $get, $purpose))->columnSpanFull(),
             TextInput::make('confirm_count')
                 ->label(fn (Get $get) => 'Type '.($count($get) ?? 0).' to confirm')
-                ->helperText('More than '.BulkRuns::confirmOver().' employees: type the number to confirm. Anyone who cannot be done is listed in the result, not changed.')
                 ->required(fn (Get $get) => BulkRuns::needsTypedCount((int) $count($get)))
                 ->visible(fn (Get $get) => BulkRuns::needsTypedCount((int) $count($get)))
                 ->in(fn (Get $get) => [(string) $count($get)])->validationMessages(['in' => 'Type exactly the number of employees.']),
@@ -319,8 +314,7 @@ final class WorkforceBulkWizards
                     'before' => $type === 'line' ? ($e->currentManager?->manager?->person?->display_name ?? 'No line manager') : $typeLabel,
                     'after' => $newManager?->person?->display_name ?? '…',
                 ])->all(), $more)
-                ->note('Each employee is checked again when the run starts; anyone who cannot move is listed with the reason.', 'check', 'Checked:')
-                ->note('The current reporting line ends the day before and stays in the history.', 'keep', 'Kept:');
+                ->note('The current line ends the day before.', 'keep', 'Kept:');
         }
 
         $reset = $get('mode') === 'reset';
@@ -328,20 +322,19 @@ final class WorkforceBulkWizards
 
         return $outcome->headline($whom.' will '.($reset ? 'be sent a password reset link.' : 'be invited to sign in.'))
             ->fact('Sends', $reset ? 'The password reset link' : 'The invitation to sign in', $reset ? null : 'A sign-in is made from the work e-mail.')
-            ->fact('Copy (CC)', $cc, $cc === [] ? null : 'A separate notice that the e-mail was sent — never the sign-in or reset link.', 'Nobody')
+            ->fact('Copy (CC)', $cc, $cc === [] ? null : 'Told it was sent, without the link', 'Nobody')
             ->people($whom, $preview->map(fn (Employee $e) => [
                 'name' => $e->auditLabel(),
                 'detail' => ($e->user?->email ?? $e->work_email ?? 'no work e-mail').' · '.match ($e->user?->status) {
                     null => 'no sign-in', UserStatus::Invited => 'invited', UserStatus::Active => 'active sign-in', default => 'suspended sign-in',
                 },
-            ])->all(), $more)
-            ->note('Each employee is checked again when the run starts; anyone who cannot be sent one is listed with the reason.', 'check', 'Checked:');
+            ])->all(), $more);
     }
 
     private static function ccField(): TagsInput
     {
         return TagsInput::make('cc')->label('Copy (CC) a notice to')->placeholder('hr@example.com')
-            ->helperText('Up to '.BulkInvitations::CC_MAX.' addresses. They get a separate notice that the e-mail was sent — never the sign-in or reset link.')
+            ->helperText('Up to '.BulkInvitations::CC_MAX.' addresses, never sent the sign-in or reset link.')
             ->nestedRecursiveRules(['email', 'max:191']);
     }
 
@@ -356,7 +349,7 @@ final class WorkforceBulkWizards
             })
             ->default(fn () => app(BulkInvitations::class)->defaultRoleIds(auth()->user()))
             ->visible(fn () => auth()->user()?->hasPermission('user.assign_roles') ?? false)
-            ->helperText('Given to the sign-ins created now (someone already invited keeps their roles). Role membership rules apply as usual.');
+            ->helperText('Only for sign-ins created now.');
     }
 
     /** @return array<int, string> */
@@ -399,7 +392,7 @@ final class WorkforceBulkWizards
         $run->refresh();
         $open = Action::make('open')->label('See each record')->url(BulkRunResource::getUrl('view', ['record' => $run]));
         $notification = $run->isFinished()
-            ? Notification::make()->title($operation->label().': '.$run->summary())->body($run->refused + $run->failed > 0 ? 'Some employees were not done; the run lists each one with the reason.' : 'Done for every employee.')
+            ? Notification::make()->title($operation->label().': '.$run->summary())->body($run->refused + $run->failed > 0 ? 'Open the run to see who was not done.' : 'Done for every employee.')
             : Notification::make()->title($operation->label().' queued for '.$run->total.' employee(s)')->body('You will be notified with the result.');
         $notification->status($run->status === 'failed' ? 'danger' : ($run->refused + $run->failed > 0 ? 'warning' : 'success'))->actions([$open])->send();
     }

@@ -40,7 +40,7 @@ final class AssignShiftOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Rosters each selected employee from the first to the last day: the shift on every day except the weekly-off weekdays, which become weekly offs; past days are recalculated. Employees outside your access, not employed then, or with locked days or days of a closed attendance month are refused.';
+        return 'Rosters each employee and recalculates past days.';
     }
 
     public function model(): string
@@ -71,11 +71,10 @@ final class AssignShiftOperation extends BaseBulkOperation
             DatePicker::make('to')->label('To')->native(false)->required()->afterOrEqual('from')->default($to),
             Select::make('shift_id')->label('Shift')->native(false)->searchable()
                 ->options(fn () => Shift::query()->orderBy('name')->get()->mapWithKeys(fn (Shift $s) => [$s->id => $s->name.' ('.$s->code.')'])->all())
-                ->placeholder('Weekly off')->helperText('Leave empty to make every day of the range a weekly off.'),
-            CheckboxList::make('weekly_off_days')->label('Weekly off on')->options(ShiftRoster::WEEKDAYS)->columns(4)
-                ->helperText('These weekdays of the range become weekly offs; the other days take the shift.'),
+                ->placeholder('Weekly off')->helperText('Empty: every day of the range is a weekly off.'),
+            CheckboxList::make('weekly_off_days')->label('Weekly off on')->options(ShiftRoster::WEEKDAYS)->columns(4),
             Toggle::make('auto_shift')->label('Allow automatic shift correction on these days')
-                ->helperText('The day\'s first check-in picks the nearest shift among the rostered one and those the employee\'s work schedule lists for automatic correction (on weekly offs only when the schedule allows it).'),
+                ->helperText('The day\'s first check-in picks the nearest shift.'),
         ];
     }
 

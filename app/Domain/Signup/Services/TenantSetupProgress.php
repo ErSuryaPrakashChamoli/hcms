@@ -72,11 +72,11 @@ final class TenantSetupProgress
             ['label' => 'Organisation in HumIQ', 'state' => $tenant->status->getLabel(), 'tone' => $tenant->isAccessible() ? 'success' : 'warning',
                 'detail' => "{$tenant->name} is set up and isolated from every other organisation."],
             ['label' => 'Organisation set-up', 'state' => $done === $total ? 'Complete' : "{$done} of {$total} steps", 'tone' => $done === $total ? 'success' : 'warning',
-                'detail' => $done === $total ? 'Every set-up step below is done.' : 'Finish the steps below; you can come back to this page at any time.'],
+                'detail' => $done === $total ? 'Every step below is done.' : 'Finish the steps below.'],
             $commercial,
             ['label' => 'Payroll and statutory calculations', 'state' => 'Not active', 'tone' => 'gray',
-                'detail' => ($payrollAdmins > 0 ? 'A Payroll Admin is assigned. ' : 'Nobody has the Payroll Admin role yet: payroll stays closed until you give it to someone. ')
-                    ."Statutory calculations run only on rules Markedge has verified ({$verified} of {$rules} verified); payroll cannot be finalised on unverified rules."],
+                'detail' => ($payrollAdmins > 0 ? 'A Payroll Admin is assigned. ' : 'Nobody has the Payroll Admin role yet. ')
+                    ."Payroll cannot be finalised on unverified statutory rules ({$verified} of {$rules} verified)."],
         ];
     }
 
@@ -87,7 +87,7 @@ final class TenantSetupProgress
         $period = rescue(fn () => SubscriptionPeriod::query()->whereNull('voided_at')->whereDate('starts_on', '<=', $today)
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))->orderByDesc('starts_on')->first(), null, false);
         if ($period === null) {
-            return ['label' => 'Subscription', 'state' => 'Not started', 'tone' => 'warning', 'detail' => 'No plan is in force yet. Markedge agrees your subscription with you.'];
+            return ['label' => 'Subscription', 'state' => 'Not started', 'tone' => 'warning', 'detail' => 'No plan is in force yet, Markedge agrees it with you.'];
         }
         $plan = $period->planVersion?->loadMissing('plan')->plan?->name ?? 'your plan';
         $limit = PlanEntitlement::query()->where('plan_version_id', $period->plan_version_id)->where('capability', Capability::ActiveEmployeesMax->value)->value('value_int');
@@ -108,19 +108,19 @@ final class TenantSetupProgress
         $others = User::query()->where('tenant_id', $user->tenant_id)->whereKeyNot($user->id);
 
         return [
-            $this->item('company', 'Confirm your company', 'The employing company: its name, address and identifiers appear on letters and reports.',
+            $this->item('company', 'Confirm your company', 'Its details appear on letters and reports.',
                 Company::query()->exists(), CompanyResource::class, 'Account Owner'),
-            $this->item('structure', 'Set up your organisation structure', 'Departments or business units, so people, approvals and reports follow your organisation.',
+            $this->item('structure', 'Set up your organisation structure', 'Departments or business units.',
                 Department::query()->exists() || BusinessUnit::query()->exists(), DepartmentResource::class, 'Account Owner', BusinessUnitResource::class),
-            $this->item('legal', 'Add legal entities and establishments', 'Where statutory registrations apply. Payroll and returns read them from the establishment.',
+            $this->item('legal', 'Add legal entities and establishments', 'Payroll and returns need them.',
                 LegalEntity::query()->exists(), LegalEntityResource::class, 'Account Owner'),
             $this->item('locations', 'Add your locations', 'Offices and sites, for working days, holidays and reporting.', Location::query()->exists(), LocationResource::class, 'Account Owner'),
-            $this->item('working_days', 'Set working days and holidays', 'Shifts and holiday calendars. Attendance stays off until they exist.',
+            $this->item('working_days', 'Set working days and holidays', 'Attendance stays off until they exist.',
                 HolidayCalendar::query()->exists() || Shift::query()->exists(), HolidayCalendarResource::class, 'Attendance Admin'),
             $this->item('policies', 'Choose your policies', 'Leave and other policies people are measured against.', Policy::query()->exists(), PolicyResource::class, 'Tenant HR Admin'),
             $this->item('employees', 'Add your employees', 'One record per person for their whole working life with you.', Employee::query()->exists(), EmployeeResource::class, 'Account Owner'),
-            $this->item('invite', 'Invite managers and colleagues', 'They receive an e-mail to choose their own password; you never see it.', (clone $others)->exists(), UserResource::class, 'Account Owner'),
-            $this->item('roles', 'Give people their roles', 'Roles decide what each person can see and do. Payroll, attendance and HR administration are separate roles you give explicitly.',
+            $this->item('invite', 'Invite managers and colleagues', 'They choose their own password by e-mail.', (clone $others)->exists(), UserResource::class, 'Account Owner'),
+            $this->item('roles', 'Give people their roles', 'Payroll, attendance and HR are separate roles.',
                 (clone $others)->whereHas('roles')->exists(), RoleResource::class, 'Account Owner', UserResource::class),
         ];
     }

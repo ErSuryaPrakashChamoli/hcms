@@ -100,9 +100,8 @@ final class SalaryComponentImports extends CompensationRowImports
         }
 
         return ['columns' => $columns, 'notes' => [
-            'One row per employee with the amount of each fixed or input pay item; at least one amount is needed. Employees with no CTC on file get a first one (new); the rest are revised (existing).',
-            'Running the upload prepares a draft compensation cycle per company. Nobody\'s pay changes until that cycle is submitted, reviewed, approved and executed by different people.',
-            'Only you (the uploader) see, approve and run this file, unless another person checks compensation uploads.',
+            'Give at least one amount per row.',
+            'Pay changes only after other people approve and execute the cycle.',
             ReferenceGuide::NOTE,
         ]];
     }

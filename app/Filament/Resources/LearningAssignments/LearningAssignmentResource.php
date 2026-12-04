@@ -61,7 +61,7 @@ class LearningAssignmentResource extends Resource
                 Select::make('course_id')->label('Course')->searchable()->options(fn () => Course::query()->whereIn('status', Course::ENROLLABLE)->orderBy('title')->pluck('title', 'id')->all())->requiredWithout('learning_path_id')->live(),
                 Select::make('learning_path_id')->label('or learning path')->options(fn () => LearningPath::query()->where('status', 'active')->pluck('name', 'id')->all())->visible(fn (Get $get) => blank($get('course_id'))),
             ]),
-            Section::make('Who')->description(('Managers assign to employees and teams they manage; organisation units and rule-defined populations need '.PermissionName::phrase('learning.manage').'. Conditions narrow any target.'))->columns(2)->schema([
+            Section::make('Who')->description(('Organisation units and rules need '.PermissionName::phrase('learning.manage').'.'))->columns(2)->schema([
                 Select::make('target_type')->label('Target')->options(LearningAssignment::TARGETS)->default('employee')->required()->live(),
                 Select::make('employee_id')->label('Employee')->searchable()->options(fn () => LearningActions::peopleOptions())
                     ->visible(fn (Get $get) => $get('target_type') === 'employee')->required(fn (Get $get) => $get('target_type') === 'employee'),
@@ -117,7 +117,7 @@ class LearningAssignmentResource extends Resource
                 EditAction::make()->visible(fn (LearningAssignment $record) => $record->status !== 'cancelled' && auth()->user()->can('learning.manage')),
                 Action::make('cancel')->label('Cancel')->icon('heroicon-m-no-symbol')->color('danger')
                     ->visible(fn (LearningAssignment $record) => $record->status !== 'cancelled' && (auth()->user()->can('learning.manage') || (int) $record->created_by === (int) auth()->id()))
-                    ->modalDescription('Enrolments from this assignment that have not started are cancelled with it; started learning continues.')
+                    ->modalDescription('Enrolments that have not started are cancelled too.')
                     ->schema([Textarea::make('reason')->required()->maxLength(500)])
                     ->action(fn (LearningAssignment $record, array $data) => LearningActions::run(fn () => app(Learning::class)->cancelAssignment($record, $data['reason'], auth()->user()), fn ($n) => "Cancelled ({$n} enrolment(s))")),
             ]);

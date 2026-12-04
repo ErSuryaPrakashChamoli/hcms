@@ -330,8 +330,8 @@ it('asks for the names first, settles them in bulk, then checks the rows once wi
     $names = WorkbookImports::names($import);
     expect($import->status)->toBe('validated')->and($names)->decide->toBe(2)->decide_rows->toBe(3)->first->toBeTrue();
     $page = Livewire::test(MasterImport::class, ['upload' => $import->id])
-        ->assertSee('2 names in your workbook are not in HumIQ yet')->assertSee('Match the names in your file')
-        ->assertSee('Principal')->assertSee('Senor')->assertDontSee('Worksheets, in the order they run')->assertDontSee('Approve and import');
+        ->assertSee('2 names need your answer')->assertSee('Match names')
+        ->assertSee('Principal')->assertSee('Senor')->assertDontSee('mu-sheets-title')->assertDontSee('Approve and import');
     expect($page->instance()->step())->toBe(2)->and($page->instance()->canApprove())->toBeFalse();
 
     $sheet = EmployeeImport::query()->where('parent_id', $import->id)->where('status', '!=', 'discarded')->sole();
@@ -353,7 +353,7 @@ it('asks for the names first, settles them in bulk, then checks the rows once wi
         // What is left is a real error, grouped by kind.
         ->and($import->options['error_kinds'])->toHaveCount(1)->and($import->options['error_kinds'][0])->rows->toBe(1)->sheets->toBe(['Grades' => [5]]);
 
-    $page->assertSee('What to fix, most common first')->assertSee('Worksheets, in the order they run')->assertSee('1 settled by you')->assertSee('Approve and import 3');
+    $page->assertSee('What to fix')->assertSee('mu-sheets-title')->assertSee('1 answered by you')->assertSee('Approve and import 3');
     expect($page->instance()->step())->toBe(3);
 });
 
@@ -363,12 +363,12 @@ it('moves on to the rows without deciding, and back to the names', function () {
     Storage::disk('local')->put($path, namesWorkbookBytes(['Grades' => [['Code', 'Name', 'Level code'], ['GA', 'Grade A', 'Principal']]]));
     $import = app(WorkbookImports::class)->queueCheck(ImportTypes::register(WorkbookCatalogue::type('organisation'), $path, 'skip.xlsx', $this->hr, ['mode' => 'both']));
 
-    $page = Livewire::test(MasterImport::class, ['upload' => $import->id])->assertSee('Match the names in your file')
+    $page = Livewire::test(MasterImport::class, ['upload' => $import->id])->assertSee('1 name needs your answer')
         ->dispatch('references-skipped', scope: 'employee_imports:'.$import->id)
-        ->assertSee('Worksheets, in the order they run')->assertSee('1 left to decide')->assertSee('Match the 1 name left');
+        ->assertSee('mu-sheets-title')->assertSee('1 not answered')->assertSee('Match it now');
     expect(WorkbookImports::names($import->refresh())['first'])->toBeFalse();
 
-    $page->call('matchNames')->assertSee('Match the names in your file');
+    $page->call('matchNames')->assertSee('1 name needs your answer');
     expect(WorkbookImports::names($import->refresh())['first'])->toBeTrue();
 });
 

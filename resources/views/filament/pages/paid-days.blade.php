@@ -23,7 +23,7 @@
         <p class="text-sm text-gray-500">Add a company first.</p>
     @else
         @unless ($this->adjustmentsOn())
-            <p class="text-xs text-gray-500">Paid days are what attendance processing gives; loss of pay is adjusted in payroll. HR adjusts paid days here once "HR may adjust paid days" is switched on (Setup → Time office).</p>
+            <p class="text-xs text-gray-500">Adjustments are off in Setup → Time office.</p>
         @endunless
 
         {{ $this->table }}
@@ -32,7 +32,7 @@
         @if ($breakdown)
             @php($employee = $breakdown['employee'])
             <x-filament::section :heading="'Breakdown · '.$employee->employee_code.' · '.($employee->person?->display_name ?? '')"
-                :description="$breakdown['year_to_date'] ? $breakdown['year_label'].': each month up to '.$breakdown['label'].', then '.$breakdown['label'].' in detail.' : $breakdown['label'].' in detail: what makes the paid days, and why they are lower.'">
+                :description="$breakdown['year_to_date'] ? $breakdown['year_label'].' up to '.$breakdown['label'] : $breakdown['label']">
                 <div class="space-y-4 text-sm" data-breakdown="{{ $employee->id }}">
                     <div class="flex flex-wrap items-center justify-end gap-2">
                         <x-filament::button size="sm" color="gray" icon="heroicon-o-x-mark" wire:click="closeDetail">Close</x-filament::button>
@@ -88,7 +88,7 @@
                     @endif
 
                     <div>
-                        <p class="font-medium">Arrear days · corrections to days of {{ $breakdown['label'] }} after they were locked</p>
+                        <p class="font-medium">Arrear days · corrected after {{ $breakdown['label'] }} was locked</p>
                         @forelse ($breakdown['arrears'] as $arrear)
                             <p>{{ \Illuminate\Support\Carbon::parse($arrear['date'])->format('j M Y') }} · {{ $arrear['before'] }} → {{ $arrear['after'] }} · {{ ($arrear['days'] > 0 ? '+' : '').\App\Domain\Attendance\Models\PaidDayAdjustment::number($arrear['days']) }} · {{ $arrear['status'] }}@if ($this->canOpenDays()) · <button type="button" class="text-xs text-primary-600 hover:underline" data-open-day="{{ $arrear['date'] }}" wire:click="$dispatch('pos-day-drawer-open', { employee: {{ (int) $employee->id }}, date: '{{ \Illuminate\Support\Carbon::parse($arrear['date'])->toDateString() }}' })">Change</button>@endif</p>
                         @empty
@@ -110,7 +110,7 @@
                                 @endif
                             </div>
                         @empty
-                            <p class="text-gray-500">None.{{ $this->adjustmentsOn() ? '' : ' (Paid-day adjustments are switched off.)' }}</p>
+                            <p class="text-gray-500">None.</p>
                         @endforelse
                         @if ($this->canAdjust() && $breakdown['refusal'] !== null)<p class="mt-1 text-xs text-warning-600">{{ $breakdown['refusal'] }}</p>@endif
                     </div>

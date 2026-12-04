@@ -114,7 +114,7 @@ final class LearningActions
                 ->action(fn (LearningEnrolment $record, array $data) => self::run(fn () => app(Learning::class)->completeModule($record, $record->course->modules()->findOrFail($data['module_id'])), 'Module completed')),
             Action::make('progress')->label('Update progress')->icon(Heroicon::OutlinedChartBar)->color('gray')
                 ->visible(fn (LearningEnrolment $record) => $record->isOpen() && ($staff() || ($own($record) && in_array($record->courseVersion?->delivery_mode, config('humiq.learning.self_reported_progress_modes', []), true))))
-                ->schema([TextInput::make('progress')->numeric()->minValue(0)->maxValue(100)->suffix('%')->required()->helperText('Progress is not completion: completion is recorded separately.')])
+                ->schema([TextInput::make('progress')->numeric()->minValue(0)->maxValue(100)->suffix('%')->required()])
                 ->action(fn (LearningEnrolment $record, array $data) => self::run(fn () => app(Learning::class)->updateProgress($record, (float) $data['progress'], auth()->user()), 'Progress updated')),
             Action::make('takeAssessment')->label('Take assessment')->icon(Heroicon::OutlinedAcademicCap)->color('success')
                 ->visible(fn (LearningEnrolment $record) => $record->isOpen() && $own($record) && $assessment($record) !== null && $record->attempts < ($record->courseVersion?->attempts_allowed ?? $record->course->attempts_allowed))
@@ -150,7 +150,7 @@ final class LearningActions
                 ->action(fn (LearningEnrolment $record, array $data) => self::run(fn () => app(Learning::class)->decide($record, false, $data['note'], auth()->user()), 'Rejected')),
             Action::make('complete')->label('Record completion')->icon(Heroicon::OutlinedCheckBadge)->color('success')
                 ->visible(fn (LearningEnrolment $record) => $record->isOpen() && auth()->user()->can('learning.manage'))
-                ->modalDescription('Completion is final: it pins the course version and can only be corrected by a new, audited record.')
+                ->modalDescription('Completion is final and can only be corrected by a new record.')
                 ->schema([
                     TextInput::make('score')->numeric()->minValue(0)->maxValue(100)->suffix('%'),
                     Select::make('grade')->options(config('humiq.learning.grades')),

@@ -85,7 +85,6 @@ class RewardPointEntryResource extends Resource
                 Filter::make('redemptions_unpaid')->label('Redemptions not yet paid')->query(fn (Builder $query) => $query->where('kind', 'redeem')->whereNull('payroll_run_id')),
             ])
             ->emptyStateHeading('No reward points yet')
-            ->emptyStateDescription('Points appear here once they are deposited, credited, given or received.')
             ->recordActions([RewardPointActions::cancelRedemption()]);
     }
 

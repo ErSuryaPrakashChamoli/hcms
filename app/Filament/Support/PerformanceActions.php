@@ -60,7 +60,7 @@ final class PerformanceActions
                 ->action(fn (PerformanceCycle $record, array $data) => self::run(fn () => app(Appraisals::class)->schedule($record, $data['scheduled_for'], auth()->user()), 'Cycle scheduled')),
             Action::make('launch')->label('Launch cycle')->icon(Heroicon::OutlinedRocketLaunch)->color('success')
                 ->visible(fn (PerformanceCycle $record) => in_array($record->status, ['draft', 'scheduled'], true) && auth()->user()->can('performance.manage'))
-                ->requiresConfirmation()->modalDescription(fn (PerformanceCycle $record) => 'Pins the template version and creates an appraisal for every eligible employee ('.app(Appraisals::class)->eligible($record)->count().'), then opens the first stage. The configuration cannot change afterwards.')
+                ->requiresConfirmation()->modalDescription(fn (PerformanceCycle $record) => 'Creates '.app(Appraisals::class)->eligible($record)->count().' appraisal(s), and the configuration can no longer change.')
                 ->action(fn (PerformanceCycle $record) => self::run(fn () => app(Appraisals::class)->launch($record, auth()->user()), 'Cycle launched')),
             Action::make('advance')->label(fn (PerformanceCycle $record) => $record->nextStage() ? 'Move to '.config('humiq.performance.stages.'.$record->nextStage()) : 'Close cycle')->icon(Heroicon::OutlinedForward)->color('primary')
                 ->visible(fn (PerformanceCycle $record) => $record->status === 'active' && auth()->user()->can('performance.manage'))
@@ -150,7 +150,7 @@ final class PerformanceActions
                     fn (Appraisal $a) => self::withDistributionWarning($a, 'Appraisal finalized'))),
             Action::make('publishRating')->label('Publish rating')->icon(Heroicon::OutlinedMegaphone)->color('success')
                 ->visible(fn (Appraisal $record) => $record->isFinal() && ! $record->isPublished() && $user()->can('performance.calibrate'))
-                ->requiresConfirmation()->modalDescription('The employee sees the rating, the summary and the reviews by others, and is told.')
+                ->requiresConfirmation()->modalDescription('The employee is told and sees the rating, summary and others’ reviews.')
                 ->action(fn (Appraisal $record) => self::run(fn () => app(Appraisals::class)->publish($record->cycle, [$record->id], auth()->user()), fn (int $n) => $n > 0 ? 'Rating published' : 'Already published')),
             // HP-8b: the employee acknowledges a published rating.
             Action::make('acknowledge')->label('Acknowledge')->icon(Heroicon::OutlinedHandThumbUp)->color('success')
@@ -454,8 +454,7 @@ final class PerformanceActions
                     Select::make('key_result_id')->label(PerformanceLabels::get('kpi', 'Key result'))->options($krs->pluck('title', 'id')->all())->placeholder('The goal itself')->visible($krs->isNotEmpty()),
                     TextInput::make('value')->label(PerformanceLabels::get('achievement', 'Current value'))->numeric()->required(),
                     Select::make('confidence')->options(GoalCheckIn::CONFIDENCE)->default('on_track'),
-                    Select::make('health')->label('Goal status')->options(config('humiq.performance.goal_health'))->placeholder('Unchanged')
-                        ->helperText('Shown on the goal and in its filters (not started, on track, behind, at risk).'),
+                    Select::make('health')->label('Goal status')->options(config('humiq.performance.goal_health'))->placeholder('Unchanged'),
                     DatePicker::make('period_start')->label('Period from')->native(false),
                     DatePicker::make('period_end')->label('Period to')->native(false),
                     TextInput::make('measurement')->label('How it was measured')->maxLength(255),
@@ -479,7 +478,7 @@ final class PerformanceActions
     {
         return Action::make('overrideAchievement')->label('Actual achievement')->icon(Heroicon::OutlinedAdjustmentsHorizontal)->color('gray')
             ->visible(fn (Goal $record) => $record->status !== 'cancelled' && auth()->user()->can('overrideAchievement', $record))
-            ->modalDescription(fn (Goal $record) => 'System calculated achievement: '.number_format($record->systemAchievement(), 2).' %. The system value is kept beside the actual one; leave the actual achievement blank to go back to the system\'s.')
+            ->modalDescription(fn (Goal $record) => 'System calculated achievement: '.number_format($record->systemAchievement(), 2).' %, used when left blank.')
             ->fillForm(fn (Goal $record) => ['actual' => $record->achievement_override === null ? null : (float) $record->achievement_override])
             ->schema([
                 TextInput::make('actual')->label('Actual achievement')->numeric()->minValue(0)->maxValue(1000)->suffix('%'),
@@ -502,7 +501,7 @@ final class PerformanceActions
 
         return [
             Action::make('submitGoalSheet')->label('Submit goal sheet')->icon(Heroicon::OutlinedPaperAirplane)->color('gray')->visible($mayPlan)
-                ->modalDescription('The goal sheet is checked (weightage and number of KRAs); its draft goals become active, or wait for approval when the goal sheet policy asks for it. A goal sheet mapped by the system always waits for the reporting manager to confirm the employee\'s changes.')
+                ->modalDescription('Draft goals become active, or wait for approval.')
                 ->schema([self::sheetEmployeeField(), Select::make('performance_cycle_id')->label('Cycle')->required()->options($cycles)->default($activeCycle)])
                 ->action(fn (array $data) => self::run(fn () => app(Goals::class)->submitPlan(Employee::query()->findOrFail($data['employee_id']), (int) $data['performance_cycle_id'], auth()->user()), fn (int $n) => "{$n} goal(s) submitted")),
             self::useGoalTemplate(),
@@ -513,7 +512,6 @@ final class PerformanceActions
     {
         return Action::make('useGoalTemplate')->label('Use template')->icon(Heroicon::OutlinedDocumentDuplicate)->color('gray')
             ->visible(fn () => (auth()->user()->can('performance.goals') || auth()->user()->can('performance.team') || auth()->user()->can('performance.manage')) && GoalTemplate::query()->where('status', 'active')->exists())
-            ->modalDescription('Adds the template\'s KRAs and KPIs as draft goals (KRAs already on the goal sheet are skipped).')
             ->schema([
                 Select::make('goal_template_id')->label('Goal template')->required()->native(false)
                     ->options(fn () => GoalTemplate::query()->where('status', 'active')->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all()),

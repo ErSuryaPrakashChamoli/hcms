@@ -105,11 +105,6 @@ class LeaveCarryForward extends RegisterTablePage
         ];
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'The leave year end: what each employee carries into the next leave year and what lapses, by the leave policy (all of it, none, or up to the limit). Check it, select the rows and carry forward; the daily leave run also closes the year that ended on its first run after it.';
-    }
-
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
@@ -211,9 +206,7 @@ class LeaveCarryForward extends RegisterTablePage
             ->query(fn (): Builder => $this->population())
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['person', 'currentPosition.department', 'currentPosition.designation']))
             ->heading(fn () => 'Leave year '.$this->yearLabel())
-            ->description(fn () => $this->yearEnded()
-                ? 'The year has ended. Rows "To carry forward" are posted when you carry them forward; rows already carried forward show what was posted.'
-                : 'The year ends on '.$this->endsOn().': the figures are the balances so far, and carrying forward opens once the year has ended.')
+            ->description(fn () => $this->yearEnded() ? null : 'Opens once the year ends on '.$this->endsOn().'.')
             ->columns([
                 TextColumn::make('employee_code')->label('Employee code')->sortable(),
                 TextColumn::make('person.display_name')->label('Employee name')->searchable(query: EmployeeFilters::search())->wrap(),
@@ -247,7 +240,6 @@ class LeaveCarryForward extends RegisterTablePage
             ])
             ->toolbarActions([$this->carryForwardAction()])
             ->emptyStateHeading('No one to show')
-            ->emptyStateDescription('Nobody in your access has a balance in these leave types for the year, or the filters leave everyone out.')
             ->defaultSort('employee_code')
             ->paginated([25, 50, 100]);
     }
@@ -373,7 +365,7 @@ class LeaveCarryForward extends RegisterTablePage
         return $outcome->facts([
             'Leave year' => $this->yearLabel(),
             'Leave types' => $types ?? 'Every leave type a leave policy carries',
-            'Posts' => 'The days to carry forward go into the next leave year and the rest lapse, as the preview shows',
+            'Posts' => 'Days carry forward and the rest lapse, as previewed',
         ])
             ->people($whom, $people, $count - count($people))
             ->note('Rows already carried forward.', 'keep', 'Left as they are:')
@@ -405,7 +397,7 @@ class LeaveCarryForward extends RegisterTablePage
         }
 
         return app(BulkOperations::class)->allows(auth()->user(), CarryForwardLeaveOperation::KEY)
-            ? 'More than '.BulkRuns::confirmOver().' employees: it runs as a bulk run in the background (People → Bulk runs lists each employee).'
+            ? 'In the background, see People → Bulk runs.'
             : 'More than '.BulkRuns::confirmOver().(' employees need the bulk run right ('.PermissionName::phrase('bulk.run').'): select fewer employees.');
     }
 
@@ -434,7 +426,7 @@ class LeaveCarryForward extends RegisterTablePage
             $run->refresh();
             Notification::make()->status($run->status === 'failed' ? 'danger' : ($run->refused + $run->failed > 0 ? 'warning' : 'success'))
                 ->title($run->operation_label.': '.($run->isFinished() ? $run->summary() : 'queued for '.$run->total.' employee(s)'))
-                ->body($run->isFinished() && $run->refused + $run->failed > 0 ? 'Some employees were not carried forward; the run lists each one with the reason.' : null)
+                ->body($run->isFinished() && $run->refused + $run->failed > 0 ? 'Some employees were not carried forward.' : null)
                 ->actions([Action::make('open')->label('See each employee')->url(BulkRunResource::getUrl('view', ['record' => $run]))])->send();
             $this->afterPosting();
 

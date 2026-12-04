@@ -102,17 +102,17 @@ class WorkforceCommandCentre extends Page
             $risks[] = ['title' => 'Attrition is high', 'why' => 'More than 15% of people left in the last 12 months.', 'value' => round($a, 1).'%', 'severity' => $a >= 25 ? 'danger' : 'warning', 'url' => null];
         }
         if (($ab = $value('absenteeism_rate')) !== null && $ab >= 5) {
-            $risks[] = ['title' => 'Absenteeism above 5%', 'why' => 'Unplanned absence is eating into scheduled days.', 'value' => round($ab, 1).'%', 'severity' => 'warning', 'url' => null];
+            $risks[] = ['title' => 'Absenteeism above 5%', 'why' => '', 'value' => round($ab, 1).'%', 'severity' => 'warning', 'url' => null];
         }
         if (($l = $value('learning_completion')) !== null && $l < 80) {
             $risks[] = ['title' => 'Mandatory learning behind', 'why' => 'Fewer than 80% of mandatory enrolments are complete.', 'value' => round($l).'%', 'severity' => $l < 50 ? 'danger' : 'warning', 'url' => null];
         }
         $noExperts = collect($this->pulse['critical_skills'])->where('experts', 0)->count();
         if ($noExperts > 0) {
-            $risks[] = ['title' => 'Skills without an expert', 'why' => 'No advanced or expert holder: a succession and delivery risk.', 'value' => (string) $noExperts, 'severity' => 'warning', 'url' => null];
+            $risks[] = ['title' => 'Skills without an expert', 'why' => 'No advanced or expert holder.', 'value' => (string) $noExperts, 'severity' => 'warning', 'url' => null];
         }
         if (($g = $value('open_grievances')) !== null && $g > 0) {
-            $risks[] = ['title' => 'Open grievance cases', 'why' => 'Cases still being handled; details stay with authorised handlers.', 'value' => (string) $g, 'severity' => 'info', 'url' => null];
+            $risks[] = ['title' => 'Open grievance cases', 'why' => '', 'value' => (string) $g, 'severity' => 'info', 'url' => null];
         }
 
         return $risks;

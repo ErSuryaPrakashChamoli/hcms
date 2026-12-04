@@ -142,9 +142,8 @@ final class PreviousSalaryImports extends RowImports
                 ['Reference', 'No', 'Your reference.', ''],
             ],
             'notes' => [
-                'One row per employee and month. A month already recorded is replaced (choose Update existing records or Insert and update); the same amounts are skipped.',
-                'Salary TDS counts these months from the next calculation, like income paid outside payroll. They are not payslips: payroll registers and My salary YTD show HumIQ months only.',
-                'Cancel a wrong month on Payroll → Perquisites and other income.',
+                'A row replaces the month already recorded.',
+                'Salary TDS counts these months from the next calculation.',
             ],
         ];
     }

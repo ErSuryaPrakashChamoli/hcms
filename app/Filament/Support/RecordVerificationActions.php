@@ -43,7 +43,7 @@ final class RecordVerificationActions
                     }
                 }, 'Submitted for verification')),
             Action::make('verifyRecord')->label('Verify')->icon(Heroicon::OutlinedCheckBadge)->color('success')->requiresConfirmation()
-                ->modalDescription('Confirm the legal name, identifiers, state and address match the certificate. You cannot verify details you submitted.')
+                ->modalDescription('Someone who did not submit it checks it against the certificate.')
                 ->visible(fn (LegalEntity|Establishment $record) => $record->verification_status === 'review' && StatutoryReturnActions::user()->hasPermission("{$permissionPrefix}.verify"))
                 ->schema([Textarea::make('notes')->label('Verification notes')->required()->rows(2)])
                 ->action(fn (LegalEntity|Establishment $record, array $data) => StatutoryReturnActions::run(fn () => app(RecordVerifications::class)->verify($record, StatutoryReturnActions::user(), $data['notes']), 'Verified')),

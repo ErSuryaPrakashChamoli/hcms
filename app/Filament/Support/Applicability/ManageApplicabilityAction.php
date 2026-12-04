@@ -42,12 +42,12 @@ final class ManageApplicabilityAction
             ->color('gray')
             ->visible(fn () => ($user = auth()->user()) instanceof User && $user->hasPermission($type->permission))
             ->modalHeading(fn (Model $record) => 'Where '.$type->describe($record).' applies')
-            ->modalDescription('One record can serve several companies. Changing where it applies never changes finalized payroll or closed attendance; people already using it in a company keep it until they are moved.')
+            ->modalDescription('People already using it keep it until they are moved.')
             ->modalSubmitActionLabel('Apply')
             ->modalWidth(Width::ThreeExtraLarge)
             ->fillForm(fn (Model $record) => app(EntityApplicability::class)->state($record))
             ->steps(fn (Model $record) => [
-                Step::make('Companies')->description('Where it applies')->schema([
+                Step::make('Companies')->schema([
                     Text::make(fn () => 'Today: '.app(EntityApplicability::class)->summary($record))->weight('medium'),
                     ...ApplicabilityUi::selectorFields($type),
                     // Today by default; back-dating only as far as the payroll months still open for the companies it
@@ -56,10 +56,10 @@ final class ManageApplicabilityAction
                         ->minDate(fn (Get $get) => self::earliest($record, $get)['date'])
                         ->helperText(fn (Get $get) => self::dateHelp(self::earliest($record, $get))),
                 ]),
-                Step::make('Review')->description('What changes')->schema([
+                Step::make('Review')->schema([
                     Text::make(fn (Get $get) => self::review($record, $get)),
                     Checkbox::make('with_dependencies')->label('Also apply what it uses (its parent, cost centre, …) to the companies joining')
-                        ->helperText('Leave ticked to bring them along in the same change; untick to keep them as they are (the change then waits until they apply there).')
+                        ->helperText('Unticked, the change waits until they apply there.')
                         ->default(true)->live()
                         ->visible(fn (Get $get) => self::plan($record, $get)?->canBringAlong() ?? false),
                     Checkbox::make('confirmed')->label('I understand this changes a configuration used by several companies')
@@ -71,10 +71,7 @@ final class ManageApplicabilityAction
                         ->visible(fn (Get $get) => self::plan($record, $get)?->backdated() ?? false)
                         ->accepted(fn (Get $get) => self::plan($record, $get)?->backdated() ?? false),
                     AuditReasonField::make()
-                        ->required(fn (Get $get) => self::plan($record, $get)?->backdated() ?? false)
-                        ->helperText(fn (Get $get) => (self::plan($record, $get)?->backdated() ?? false)
-                            ? 'Required for a back-dated change. Recorded in the audit trail alongside the before/after values.'
-                            : 'Recorded in the audit trail alongside the before/after values.'),
+                        ->required(fn (Get $get) => self::plan($record, $get)?->backdated() ?? false),
                 ]),
             ])
             ->action(function (Model $record, array $data, Action $action) {
@@ -88,7 +85,7 @@ final class ManageApplicabilityAction
                     return;
                 }
                 Notification::make()->success()->title('Applies to '.$plan->names($plan->after))
-                    ->body(($plan->changesCompanies() ? 'From '.self::day($plan->effectiveFrom).($plan->backdated() ? ' (back-dated)' : '').'. Recorded in the audit trail.' : 'The companies did not change; the choice was recorded.')
+                    ->body(($plan->changesCompanies() ? 'From '.self::day($plan->effectiveFrom).($plan->backdated() ? ', back-dated' : '').'.' : 'The companies did not change.')
                         .($plan->broughtAlong() === [] ? '' : ' '.implode(' ', $plan->broughtAlong())))->send();
             });
     }

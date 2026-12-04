@@ -176,15 +176,15 @@ final class MyPay
 
         $rule = $this->thresholds->value($shareCode, $shareParameter, $on);
         $share = match (true) {
-            $rule === null => ['state' => 'no_rule', 'text' => 'No verified rule: the Code on Wages check does not run until a verified wage rule exists.', 'threshold' => null, 'rule' => null],
-            $latest['wage_share'] >= $rule['value'] => ['state' => 'ok', 'text' => 'Compliant with the Code on Wages: wages are greater than the exclusions the rule allows.', 'threshold' => $rule['value'], 'rule' => $rule['rule']],
-            default => ['state' => 'attention', 'text' => 'Exclusions are greater than the rule allows. Payroll may want to review the salary structure breakup.', 'threshold' => $rule['value'], 'rule' => $rule['rule']],
+            $rule === null => ['state' => 'no_rule', 'text' => 'No verified rule, so the Code on Wages is not checked.', 'threshold' => null, 'rule' => null],
+            $latest['wage_share'] >= $rule['value'] => ['state' => 'ok', 'text' => 'Compliant with the Code on Wages.', 'threshold' => $rule['value'], 'rule' => $rule['rule']],
+            default => ['state' => 'attention', 'text' => 'Exclusions are greater than the Code on Wages rule allows.', 'threshold' => $rule['value'], 'rule' => $rule['rule']],
         };
 
         $state = $latest['state'] ?? null;
         $minimumRule = $state ? $this->thresholds->value($minimumCode, $minimumParameter, $on, $state) : null;
         $minimum = match (true) {
-            $minimumRule === null => ['state' => 'no_rule', 'text' => 'No verified minimum wage rule'.($state ? ' for '.$state : '').': the minimum wage check does not run.', 'threshold' => null, 'rule' => null],
+            $minimumRule === null => ['state' => 'no_rule', 'text' => 'No verified minimum wage rule'.($state ? ' for '.$state : '').', so not checked.', 'threshold' => null, 'rule' => null],
             ($latest['wages_full_month'] ?? $latest['wages']) >= $minimumRule['value'] => ['state' => 'ok', 'text' => 'Wages are at or above the minimum wage of '.$state.'.', 'threshold' => $minimumRule['value'], 'rule' => $minimumRule['rule']],
             default => ['state' => 'attention', 'text' => 'Wages are less than the minimum wage of '.$state.'.', 'threshold' => $minimumRule['value'], 'rule' => $minimumRule['rule']],
         };

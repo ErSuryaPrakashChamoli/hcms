@@ -190,36 +190,51 @@ characters, null once retired) keeps one active mapping per value.
 
 `@livewire(\App\Livewire\Resolution\ReferenceReview::class, ['report' => $report->toArray(), 'scope' => "employee_imports:{$id}"], key(...))`
 
-**What it shows (bulk review, 2026-12-02):**
+**What it shows (redesigned 2026-12-03, owner request: easy to understand, beautiful):**
 
-- each name that needs a decision once, whichever companies use it ("Ask once" below), grouped by master, most-used
-  first, with its rows;
-  counts: names to decide, rows that use them, matched, settled here;
-- names the review cannot settle (a name and code that disagree, another company's record) under "Correct these in
-  the file"; "Show matched names too" shows everything;
-- 100 names at a time ("Show more"); what `forReview()` left out is counted, with a note to correct the file instead.
+- a slim dark panel: how many names need an answer and a progress ring (answered of all). No how-to text;
+- the **kinds of name** down the left (department, employment type …), each with what is left to answer. `show($kind)`
+  opens one kind; "Everything" shows all;
+- **one card per name**: what the file says and on how many rows on the left, the answers on the right. Each name is
+  asked once, whichever companies use it ("Ask once" below);
+- folded below: names already matched, names settled earlier, and names to correct in the file (a name and code in one
+  cell that disagree);
+- 100 names at a time ("Show more"). What `forReview()` left out is counted, with a note to correct the file instead;
+- a **Save bar** that stays in view and says what saving will do. Saving that creates records asks once more, in the bar.
 
-**What a person can do (choices are drafts until Apply):**
+**What a person can do (choices are drafts until Save):**
 
-- per group, or for every group: **add the names that matched nothing as new** (`decideAll(master, 'new')`: Unmatched
-  only, never a near miss) and **use the closest match** for every near miss (`decideAll(master, 'suggested')`);
-- per name: a suggestion or namesake (one button each), **Choose another…** (a list of up to 300 records that apply to
-  the row's company, opened for one name at a time), or **Add as new** (only when allowed);
-- **Remember my matches for later uploads**: one switch, applied where the person has the master's manage right, never
+- **one click per answer**: the likely record first ("Best match"). A list of up to 12 records (`QUICK`) is shown whole as
+  buttons, so "Confirmed" → "Full-time" is one click;
+- a longer list opens **under the card with a search** (`options()`, 60 at a time, `OPTIONS`). People are found by name or
+  code, and only those the person may see (`EmployeeIndex::search()`);
+- **Add as new** (only when allowed) or **Leave empty** (blank cells of an optional column). **Change** takes an answer back;
+- **"Use it in {company} too"** (`SHARE`): a shared record that another company has is switched on for the row's company
+  through `EntityApplicability::apply` (`ReferenceMappings::share()`, offered only when `mayShare()`; rights re-checked,
+  audited);
+- in bulk, per kind or for all: **add what matched nothing as new** (`decideAll(master, 'new')`, never a near miss) and
+  **use the closest match** (`decideAll(master, 'suggested')`). Bulk buttons never replace an answer already given;
+- **Remember for next uploads**: one switch, applied where the person has the master's manage right, never
   for people;
-- **Apply** (`apply()`): every choice through `ReferenceMappings` (each re-checked: rights, access, applicability); a
+- **Save** (`apply()`): every choice goes through `ReferenceMappings` (each re-checked: rights, access, applicability). A
   name of a shared master typed for several companies becomes one record applying to all of them
-  (`ReferenceMappings::create(..., companyIds:)`); a refused choice stays open with its reason, the rest count.
+  (`ReferenceMappings::create(..., companyIds:)`). A refused choice stays open with its reason and the rest count. The
+  reason is kept (cache, per person and upload) so it is still shown after the host has checked the rows again.
 
 **Behaviour:**
 
-- `report`, `scope`, `namesFirst`, the row count and the refusals are `#[Locked]`, so the browser cannot point a
+- After an answer the page moves to the next unanswered name by itself: `decide()` dispatches `pos-match-answered`
+  (key, next) and `posMatch` in `resources/js/humiq.js` scrolls and focuses. Keyboard only works too: Enter answers, and
+  the open list has arrows and Esc (`posMatchList`).
+- A code that says the same as its name is not shown (`label()`, `code()`).
+- `report`, `scope`, `namesFirst`, `kind`, the row count and the refusals are `#[Locked]`, so the browser cannot point a
   mapping at another upload. The host page authorises the upload and passes its scope.
-- After Apply it dispatches `references-resolved` `{scope, key, applied: true}` **once**; the host checks the upload
+- After Save it dispatches `references-resolved` `{scope, key, applied: true}` **once**. The host checks the upload
   again (a master upload: the rows only, without reading the workbook again). "Check the file again" (after adding a
   record on its own screen) dispatches it with `applied: false`.
-- With `namesFirst` (master uploads) it is the upload's own step and offers "Continue to the rows" (`references-skipped`).
-- Styles: `.pos-names-*` in the theme (before §V).
+- With `namesFirst` (master uploads) it is the upload's own step and offers "Skip for now" (`references-skipped`).
+- Views: `livewire/resolution/reference-review.blade.php`, `match-card.blade.php`, `match-list.blade.php`. Styles:
+  `.pos-match*` in the theme, §AA (light, dark, phone, reduced motion).
 
 ## Ask once (owner request 2026-12-03)
 
@@ -228,12 +243,12 @@ An Employee Master whose employment type was a `VLOOKUP` asked 145 questions, on
 | Case | What happens |
 |---|---|
 | A formula with an answer | Read as the answer Excel shows (`WorkbookReader::cell()`). |
-| A formula with no saved answer (or 0), `#N/A` and other Excel errors, `-`, `NA`, `NULL` | One question for the whole column ("No employment type given"). Choose one record for all its rows, or **Leave blank** if the column is optional. |
+| A formula with no saved answer (or 0), `#N/A` and other Excel errors, `-`, `NA`, `NULL` | One question for the whole column ("No employment type given"). Choose one record for all its rows, or **Leave empty** if the column is optional. |
 | A real code or name such as `NA` | Still matched first; it is never treated as "no value". |
 | An empty cell in a required column (Company) | One question. It cannot be left blank. |
 | An empty cell in an optional column | Stays empty and is not asked. "Empty cells you can fill in one go" lets a person fill the column. |
 | The same name in several companies | One question. A shared list gets one new record; a department is added to (or matched in) each company. |
-| A choice one company does not have | The question splits; only that company is left to answer. "Answer each company separately" splits it by hand. |
+| A choice one company does not have | The question splits; only that company is left to answer. "Answer per company" splits it by hand. |
 | A formula with no answer in a text column (middle name) | An error on the row. The formula is never saved as the value. |
 
 How it is built:
@@ -247,7 +262,7 @@ How it is built:
 - In Blade, never put `@js()` inside an attribute of an `<x-…>` component: it reaches the browser unread and the button
   does nothing. Print the value instead.
 
-Tests: `tests/Feature/Imports/AskOnceTest.php`.
+Tests: `tests/Feature/Imports/AskOnceTest.php` (23 tests).
 
 ## Security
 
@@ -312,7 +327,7 @@ counted.
   - the report round trip;
   - the query budget;
   - catalogue coverage of every registered type.
-- `tests/Feature/Imports/NameResolution/ReferenceReviewTest.php` (7 tests) covers:
+- `tests/Feature/Imports/NameResolution/ReferenceReviewTest.php` (9 tests) covers:
   - the table;
   - taking a suggestion;
   - picking a record and remembering it;
@@ -362,8 +377,8 @@ upload pages, which reload after a decision: `RechecksUploadReview`):
   "Save and check again" maps the file with the chosen fields (and the upload's own options: mode, month, company …) and
   checks every row again. Only the person who may prepare the upload changes it, before approval; a workbook's worksheet
   is read-only here (its columns follow the template).
-- **Names in your file** (`ReferenceReview`): a value that matches nothing is **Not available**; one that only resembles
-  records is "Not found: similar names". For each: take a suggestion, **choose an existing record**, or:
+- **Names in your file** (`ReferenceReview`): a value that matches nothing asks "Not in HumIQ. Which … is it?"; one that
+  only resembles records asks "Did you mean this?". For each: click a record, search the list, or:
   - **add it as new** for lists a name and a code fully describe — the organisation units and people-setup lists as
     before, and now skills, qualifications, asset types, customers, KRAs, perspectives, initiative types and PIP reasons
     (`MasterCatalogue::CREATABLE`; right: the list's create policy, else its management right, `.update` read as

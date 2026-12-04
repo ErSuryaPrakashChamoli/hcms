@@ -32,7 +32,7 @@ final class CarryForwardLeaveOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Posts the year close of the leave year for each selected employee: the days to carry forward go into the next leave year and the rest lapse, as the leave policy says (all of it, none, or up to the limit). Rows already carried forward are left as they are; employees outside your access or no longer employed are refused.';
+        return 'Days carry forward and the rest lapse, as the policy says.';
     }
 
     public function model(): string

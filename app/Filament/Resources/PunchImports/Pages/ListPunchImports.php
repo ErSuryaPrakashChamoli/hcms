@@ -27,7 +27,6 @@ class ListPunchImports extends PeopleListRecords
                 ->label('Upload punches CSV')
                 ->modalWidth('4xl')->modalSubmitActionLabel('Upload and continue')->createAnother(false)->modalContentFooter(null)
                 ->modalHeading('Upload a raw punch file')
-                ->modalDescription('CSV with a header row (employee code, timestamp, optional timezone/direction/external id/device). Rows become raw punches only after mapping, validation and approval; attendance is recalculated from them.')
                 ->schema([ImportActions::fileField(), ImportActions::formatSection(PunchImports::TYPE)])
                 ->using(fn (array $data) => app(PunchImports::class)->register($data['file'], ImportActions::originalName($data), auth()->user()))
                 ->successRedirectUrl(fn ($record) => PunchImportResource::getUrl('view', ['record' => $record])),

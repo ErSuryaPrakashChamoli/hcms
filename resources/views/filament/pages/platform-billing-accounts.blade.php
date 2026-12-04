@@ -11,12 +11,12 @@
                     @endforeach
                 </select>
             </label>
-            <p class="text-gray-600 dark:text-gray-300 max-w-3xl">A billing profile is the tenant's commercial identity (never its HR or employer records). A tenant without one cannot be invoiced; none is created by default. Unpaid invoices never restrict anything.</p>
+            <p class="text-gray-600 dark:text-gray-300 max-w-3xl">A tenant without a billing profile cannot be invoiced.</p>
         </div>
     </x-filament::section>
 
     @if ($tenantModel)
-        <x-filament::section heading="{{ $tenantModel->name }}: billing profile versions" description="The version in force on a day is the latest started one; invoices copy it when issued.">
+        <x-filament::section heading="{{ $tenantModel->name }}: billing profile versions" description="Invoices copy the version in force when issued.">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Billing profile versions">
             <table class="w-full text-sm">
                 <thead><tr class="text-left text-gray-500 dark:text-gray-400"><th scope="col" class="py-1 pe-4">Version</th><th scope="col" class="pe-4">From</th><th scope="col" class="pe-4">Market</th><th scope="col" class="pe-4">Customer</th><th scope="col" class="pe-4">Legal name</th><th scope="col" class="pe-4">Jurisdiction</th><th scope="col">Tax registration</th></tr></thead>
@@ -35,7 +35,7 @@
             </div>
         </x-filament::section>
 
-        <x-filament::section heading="Negotiated prices" description="Customer-specific deals (PEPM or fixed, minimum, discount, contract window). Agreed terms take precedence over the standard price for the same plan version, market and interval; they never change the catalogue or another customer. Versions are published by maker-checker and never change.">
+        <x-filament::section heading="Negotiated prices" description="Agreed prices take precedence over the standard price.">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Negotiated prices">
             <table class="w-full text-sm">
                 <thead><tr class="text-left text-gray-500 dark:text-gray-400"><th scope="col" class="py-1 pe-4">Deal</th><th scope="col" class="pe-4">Contract</th><th scope="col">Versions</th></tr></thead>
@@ -63,7 +63,7 @@
             </div>
         </x-filament::section>
 
-        <x-filament::section heading="Billing terms" description="The price each subscription is billed at, from a date: a negotiated (agreed) or a standard version. Today's applicable price and its source are shown; a plan change without a new pin is flagged, never re-priced. No terms means NO PRICE CONFIGURED: nothing is billed.">
+        <x-filament::section heading="Billing terms" description="NO PRICE CONFIGURED means nothing is billed.">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Billing terms">
             <table class="w-full text-sm">
                 <thead><tr class="text-left text-gray-500 dark:text-gray-400"><th scope="col" class="py-1 pe-4">Subscription</th><th scope="col" class="pe-4">Applies today</th><th scope="col">Terms</th></tr></thead>
@@ -84,7 +84,7 @@
             </div>
         </x-filament::section>
 
-        <x-filament::section heading="Billing periods" description="Calculated by the billing run: monthly in arrears on the month's peak employed count, annual terms in advance on the commitment, and monthly true-up above it. The quantity and its evidence are frozen when calculated.">
+        <x-filament::section heading="Billing periods" description="Quantities are frozen when calculated.">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Billing periods">
             <table class="w-full text-sm">
                 <thead><tr class="text-left text-gray-500 dark:text-gray-400"><th scope="col" class="py-1 pe-4">Period</th><th scope="col" class="pe-4">Kind</th><th scope="col" class="pe-4">Days billed</th><th scope="col" class="pe-4">Quantity</th><th scope="col" class="pe-4">Amount</th><th scope="col" class="pe-4">Status</th><th scope="col">Evidence</th></tr></thead>
@@ -109,7 +109,7 @@
             </div>
         </x-filament::section>
 
-        <x-filament::section heading="Price notices" description="Written notices of standard price increases (at least the configured period ahead: {{ \App\Domain\Billing\Services\PriceNotices::noticeDays(now()->toDateString()) }} days today, Commercial policies). Pending notices are the re-pin worklist: set the new terms from the date shown.">
+        <x-filament::section heading="Price notices" description="Price increases need {{ \App\Domain\Billing\Services\PriceNotices::noticeDays(now()->toDateString()) }} days' written notice today.">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Price notices">
             <table class="w-full text-sm">
                 <thead><tr class="text-left text-gray-500 dark:text-gray-400"><th scope="col" class="py-1 pe-4">Subscription</th><th scope="col" class="pe-4">Sent</th><th scope="col" class="pe-4">New price from</th><th scope="col" class="pe-4">Change</th><th scope="col">Status</th></tr></thead>

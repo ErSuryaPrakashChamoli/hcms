@@ -49,9 +49,9 @@ class WorkforceBudgetResource extends Resource
                     Select::make('workforce_plan_version_id')->label('Plan version (for planned cost)')->options(fn () => WorkforcePlanVersion::query()->with('plan')->whereHas('plan')->latest('id')->limit(200)->get()->mapWithKeys(fn ($v) => [$v->id => $v->plan?->code.' v'.$v->version])->all()),
                     DatePicker::make('period_start')->native(false)->required(),
                     DatePicker::make('period_end')->native(false)->required()->afterOrEqual('period_start'),
-                    Select::make('cost_basis')->options(config('humiq.workforce.cost_bases'))->required()->helperText('Actual payroll cost is compared only with an employer-cost budget.'),
+                    Select::make('cost_basis')->options(config('humiq.workforce.cost_bases'))->required(),
                     TextInput::make('amount')->numeric()->minValue(0)->required(),
-                    TextInput::make('currency')->maxLength(3)->helperText('Defaults to the company currency.'),
+                    TextInput::make('currency')->maxLength(3),
                     Textarea::make('notes')->rows(2),
                 ])
                 ->action(fn (array $data) => WorkforceActions::run(fn () => app(WorkforceBudgets::class)->create(WorkforceActions::filled($data), auth()->user()), 'Budget recorded as a draft')),

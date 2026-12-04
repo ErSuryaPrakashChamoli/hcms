@@ -27,7 +27,7 @@ class ViewPosition extends PeopleViewRecord
             ->visible(fn (Position $record) => in_array($status, config("humiq.workforce.position_transitions.{$record->status}", []), true)
                 && auth()->user()->can($status === 'approved' ? 'workforce.approve' : 'workforce.manage'))
             ->color(in_array($status, ['abolished', 'closed', 'frozen'], true) ? 'danger' : 'primary')
-            ->schema([WorkforceActions::effectiveFrom()->default(null)->helperText('Leave empty for today (never before the latest version).'), Textarea::make('reason')->rows(2)->required(in_array($status, ['frozen', 'on_hold', 'abolished', 'closed'], true) || $this->record->status === 'frozen')])
+            ->schema([WorkforceActions::effectiveFrom()->default(null)->helperText('Empty means today.'), Textarea::make('reason')->rows(2)->required(in_array($status, ['frozen', 'on_hold', 'abolished', 'closed'], true) || $this->record->status === 'frozen')])
             ->requiresConfirmation(in_array($status, ['abolished', 'closed'], true))
             ->action(fn (Position $record, array $data) => WorkforceActions::run(fn () => app(Positions::class)->transition($record, $status, $data['reason'] ?? null, auth()->user(), $data['effective_from'] ?? null, $record->lock_version), 'Position is now '.strtolower($label))))->values()->all();
 
@@ -40,7 +40,7 @@ class ViewPosition extends PeopleViewRecord
                 ->action(fn (Position $record, array $data) => WorkforceActions::run(fn () => app(Positions::class)->updateDraft($record, $data, auth()->user()), 'Draft saved')),
             Action::make('change')->label('Change from a date')->icon(Heroicon::OutlinedCalendarDays)->color('gray')
                 ->visible(fn (Position $record) => ! in_array($record->status, ['draft', 'abolished', 'closed'], true) && auth()->user()->can('update', $record))
-                ->modalDescription('Only fill what changes. Changes configured for approval become a change request for a second person.')
+                ->modalDescription('Fill only what changes, which may need a second person.')
                 ->schema([WorkforceActions::effectiveFrom()->required(), ...WorkforceActions::definitionFields(false), Textarea::make('reason')->required()->rows(2)])
                 ->action(fn (Position $record, array $data) => WorkforceActions::run(fn () => app(Positions::class)->change($record, WorkforceActions::filled(collect($data)->except(['effective_from', 'reason'])->all()), $data['effective_from'], $data['reason'], auth()->user()),
                     fn ($result) => $result instanceof PositionChangeRequest ? 'Change request sent for approval' : 'New version recorded')),

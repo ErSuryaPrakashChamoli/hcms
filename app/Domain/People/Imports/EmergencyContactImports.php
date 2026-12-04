@@ -127,10 +127,7 @@ final class EmergencyContactImports extends RowImports
                 ['E-mail', 'No', 'An e-mail address.', 'kiran@example.com'],
                 ['Priority', 'No', '1 to 9; 1 is called first. Blank: after the contacts on file.', '1'],
             ],
-            'notes' => [
-                'A row finds the contact with the same name on the employee\'s profile and updates it; any other row adds a contact.',
-                'Blank cells keep what is on file. Nothing is removed by an upload: remove a contact on the Employee 360 (Emergency contacts).',
-            ],
+            'notes' => ['Blank cells keep what is on file.'],
         ];
     }
 

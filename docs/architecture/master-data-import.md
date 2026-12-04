@@ -192,16 +192,20 @@ type with `parent_id`, `sheet` and `stage` (migration `2027_02_07_100001`).
    (checksum) when both uploads have one, and name + size only otherwise.
 3. **Match names first (2026-12-02, owner request).** When the check finds names the workbook uses that are not in
    HumIQ (departments, units, divisions, companies, designations, locations …), the page shows them **before any
-   rows** (stepper: Choose → Upload → **Match names** → Check rows → Import; `WorkbookImports::names()`):
+   rows** (four-step bar, `imports/master-upload-flow.blade.php`: Upload → **Match names** → Check rows → Import;
+   `WorkbookImports::names()`). The screen itself is described in [name-resolution.md](name-resolution.md), "The review":
    - each distinct name once (per company), with the rows that use it, grouped by kind, most-used first;
    - group buttons: **add every name that matched nothing as new** (never a near miss: it may be a typo) and **use the
-     closest match** for every near miss; or per name: a suggestion, any other record ("Choose another…"), add as new;
-   - choices are drafts; **Apply** settles them all through `ReferenceMappings` (each re-checked) — a name of a list
+     closest match** for every near miss; or per name, in one click: the best match, any other record, add as new;
+   - choices are drafts; **Save** settles them all through `ReferenceMappings` (each re-checked) — a name of a list
      shared by companies (designation, grade …) is created once for every company that names it — then the rows are
      **checked again once**, without reading the workbook again (`queueCheck(reread: false)`: `validate` only, on the
      worksheets already taken in; the live status says "Checking the rows again");
-   - "Continue to the rows without these" moves on (`options.names_done`); the rows step offers "Match the *n* names
-     left" to come back. Approval waits until the person has passed the names step.
+   - The step stays until **every name is settled** (2026-12-03). After Save, names left undecided, refused (the reason is
+     shown) or found only by the new check (the departments of a company that was matched first) are asked next.
+   - "Skip for now" is the only way past it. The names skipped are kept (`options.names_skipped`), so
+     a name that was never asked is still asked. The rows step then opens with "1 name is not matched" and **Match it now**.
+     Approval waits until the person has passed the names step.
    - A code that belongs to **another company's** record no longer hides the row company's own record of that name or
      the review's choice (`EmployeeImports`, `PositionChangeImports`, `MasterImports::lookup`, `ReferenceCells`): bulk
      "add as new" gives the second company GROWTH_2, and its rows typing "Growth" still find their own Growth.
@@ -294,7 +298,7 @@ Single uploads behave as before, with two exceptions, both deliberate:
 - **Recent uploads**: listing and visibility.
 - **Pages**: the Data import band and Template download, and the master upload page from upload to finished import.
 
-`WorkbookVolumeTest.php` measures volume. It is off by default; run it with `WORKBOOK_VOLUME=100,1000,10000`.
+`WorkbookVolumeTest.php` measures volume. Every run checks 100 rows; `WORKBOOK_VOLUME=100,1000,10000` measures more.
 Measured 2026-11-23 on SQLite in memory (indicative; the workstation was shared with other sessions). Check and run
 are the background job's time, and peak memory includes the test framework's ~160 MB:
 

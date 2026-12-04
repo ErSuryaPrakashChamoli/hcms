@@ -57,7 +57,6 @@ final class CloneAction
             ->color('gray')
             ->visible(fn () => ($user = auth()->user()) instanceof User && app(CloneScope::class)->mayClone($user, self::adapter($adapter)))
             ->modalHeading(fn (Model $record) => 'Clone '.(string) ($record->getAttribute(self::nameColumn(self::adapter($adapter))) ?? self::adapter($adapter)->label()))
-            ->modalDescription('The copy is created inactive under its own code, for the companies you choose. You activate it afterwards, the way you publish anything new. The original does not change, and later changes to either never reach the other.')
             ->modalSubmitActionLabel('Create inactive copy')
             ->modalWidth(Width::FiveExtraLarge)
             ->fillForm(fn (Model $record) => self::initialState($adapter, $record))
@@ -75,8 +74,8 @@ final class CloneAction
                 $todo = collect((array) ($result->operation->result['notes'] ?? []))->flatten()->filter()->unique()->values();
                 Notification::make()->success()
                     ->title(count($copies) === 1 ? 'Created '.$copies[0]->getAttribute(self::nameColumn(self::adapter($adapter))).' (inactive)' : 'Created '.count($copies).' inactive copies')
-                    ->body($result->repeated ? 'This clone had already been made; nothing was copied twice.'
-                        : 'Open each copy to finish it and publish it when it is ready.'.($todo->isEmpty() ? '' : ' Still to do: '.$todo->implode(' ')))
+                    ->body($result->repeated ? 'Already made, so nothing was copied again.'
+                        : 'Finish and publish each copy.'.($todo->isEmpty() ? '' : ' Still to do: '.$todo->implode(' ')))
                     ->actions(collect($copies)->take(5)->map(fn (Model $copy) => Action::make('open'.$copy->getKey())->label('Open '.$copy->getAttribute(self::codeColumn(self::adapter($adapter))))
                         ->url(CloneLinks::open($adapter, (int) $copy->getKey())))->all())
                     ->persistent()
@@ -95,7 +94,7 @@ final class CloneAction
         $ruleBased = $adapter->applicability() === ApplicabilityKind::RuleConditions;
 
         return [
-            Step::make('Source')->description('What is copied')->schema([
+            Step::make('Source')->schema([
                 Hidden::make('idempotency_key'),
                 Hidden::make('source_checksum'),
                 Text::make(fn (Get $get) => self::sourcePanel($adapter, $record, (array) ($get('options') ?? [])))->columnSpanFull(),
@@ -126,22 +125,21 @@ final class CloneAction
                     ->addable($cross)->deletable($cross)->reorderable(false)
                     ->addActionLabel('Add another company')
                     ->live()
-                    ->helperText($cross ? 'One independent copy per company, each with its own code. All are made together, or none.'
-                        : 'You may clone into a company this already applies to. Cloning into other companies needs the cross-company clone permission.'),
+                    ->helperText($cross ? null : 'Other companies need the cross-company clone permission.'),
             ]),
-            Step::make('Dependencies')->description('What it points at')->schema([
+            Step::make('Dependencies')->schema([
                 Text::make(fn (Get $get) => self::panel('references', ['references' => self::references($adapter, $record, $get)]))->columnSpanFull(),
             ])->visible(fn (Get $get) => self::references($adapter, $record, $get) !== []),
-            Step::make('Applicability')->description('Who each copy applies to')->schema([
+            Step::make('Applicability')->schema([
                 Group::make(fn (Get $get) => self::unitFields($adapter, $record, $get))->columns(2)->columnSpanFull(),
                 Text::make(fn (Get $get) => self::applicabilityPanel($key, $record, $get))->columnSpanFull(),
             ])->visible($adapter->applicability() !== ApplicabilityKind::None),
-            Step::make('Review')->description('Check, then create')->schema([
+            Step::make('Review')->schema([
                 Text::make(fn (Get $get) => self::reviewPanel($key, $record, $get))->columnSpanFull(),
                 Checkbox::make('acknowledge')->label('I have read the warnings')
                     ->visible(fn (Get $get) => ($plan = self::plan($key, $record, $get)) instanceof ClonePlan && $plan->warnings() !== [] && $plan->blockers() === [])
                     ->accepted(),
-                AuditReasonField::make()->required()->helperText('Recorded in the audit trail with what was copied, where to, and every choice made.'),
+                AuditReasonField::make()->required(),
             ]),
         ];
     }
@@ -309,7 +307,7 @@ final class CloneAction
                             ->placeholder($suggested !== null ? 'Suggested: '.$units->name($field, $suggested) : "Choose the {$label}")
                             ->required($suggested === null)
                             ->native(false)->searchable()->live()
-                            ->helperText($suggested !== null ? 'Leave it to use the suggestion.' : 'No '.strtolower($label).' of the same name there: choose one, or remove it (the rule then reaches more people).');
+                            ->helperText($suggested !== null ? null : 'Removing it makes the rule reach more people.');
                     }
                 }
             }

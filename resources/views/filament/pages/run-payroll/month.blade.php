@@ -37,7 +37,7 @@
 </div>
 
 @if (! $run)
-    <x-pos.step-banner tone="idle" :title="'Start '.$date?->format('F Y')" sub="Starting the month creates its payroll run. Nothing is calculated until Run payroll, after attendance and the checks.">
+    <x-pos.step-banner tone="idle" :title="'Start '.$date?->format('F Y')">
         <x-slot:aside>@if ($this->startRunAction->isVisible()) {{ $this->startRunAction }} @endif</x-slot:aside>
     </x-pos.step-banner>
 @endif

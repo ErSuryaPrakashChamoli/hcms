@@ -63,7 +63,7 @@ class MyInvestmentProofResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->description(fn () => 'Attach the proof of each item you declared. Proofs can be submitted '.app(TaxSettings::class)->proofWindow().'.')
+            ->description(fn () => 'Proofs can be submitted '.app(TaxSettings::class)->proofWindow().'.')
             ->columns([
                 TextColumn::make('financial_year')->label('FY'),
                 TextColumn::make('section')->formatStateUsing(fn (string $state) => InvestmentCatalogue::SECTIONS[$state]['code'] ?? $state),

@@ -175,7 +175,7 @@ it('reads as cards on phones and keeps the filters one tap away in the directory
     $html = $this->actingAs($this->hr)->get(People::getUrl(['view' => 'list']))->assertOk()->getContent();
 
     expect($html)->toContain('pos-table-cards')->toContain('pos-card-status')->toContain('aria-controls="pos-people-filters"')
-        ->toContain('id="pos-people-filters"')->toContain('Tap a name for more.')->toContain('Hover a name to peek');
+        ->toContain('id="pos-people-filters"');
 });
 
 it('gives the command center a Cancel button and a sheet sized to the visible viewport, keeping Ctrl+K', function () {

@@ -10,14 +10,12 @@
     @endphp
 
     <p class="text-sm text-gray-600 dark:text-gray-400" style="max-width: 60rem">
-        What a hire or a position change must name, checked for every hire, rehire, transfer and promotion on screens,
-        in uploads and through the API. Warn lets the change through and shows what is missing; Block refuses it and is
-        switched on only after the pre-flight below. Without a policy only the company is required.
+        Warn lets the change through, Block refuses it.
     </p>
 
     @if ($policies->isEmpty())
         <x-pos.state variant="empty" title="No employment data requirements yet."
-            why="Only the company is required on a hire or a change. Create a policy to require more, starting on Warn." />
+            why="Only the company is required until you create a policy." />
     @else
         <nav class="pos-tabs" aria-label="Requirements policies">
             @foreach ($policies as $id => $item)
@@ -62,10 +60,9 @@
                     <x-filament::badge :color="$states[$run->status][1] ?? 'gray'" class="min-w-max">{{ $states[$run->status][0] ?? $run->status }}</x-filament::badge>
                 </div>
                 <p class="text-sm text-gray-600 dark:text-gray-400">
-                    This organisation has more than {{ number_format(app(\App\Domain\Employment\Requirements\EmploymentRequirementsPreflight::class)->threshold()) }} people,
-                    so the pre-flight reads them on the queue. Asked {{ $run->created_at?->diffForHumans() }}{{ $run->requester ? ' by '.$run->requester->name : '' }}.
+                    Asked {{ $run->created_at?->diffForHumans() }}{{ $run->requester ? ' by '.$run->requester->name : '' }}.
                     @if ($run->isOpen() && $run->progress() !== null) {{ number_format($run->processed) }} of {{ number_format($run->total) }} people read ({{ $run->progress() }}%). @endif
-                    @if ($run->status === 'completed' && ! $report) It no longer matches the policy, the companies it reaches or their own values, or it is older than {{ (int) config('humiq.employment_requirements.preflight_evidence_hours', 24) }} hours: run it again before switching to Block. @endif
+                    @if ($run->status === 'completed' && ! $report) Out of date, run it again before switching to Block. @endif
                 </p>
                 @if ($run->isOpen() && $run->progress() !== null)
                     <div class="mt-2 h-2 rounded-full bg-gray-100 dark:bg-white/10" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $run->progress() }}" aria-label="Pre-flight progress">
@@ -81,7 +78,7 @@
             {{-- Remediation I.7: Block holds for a company only while a pre-flight covers its settings as they are now. --}}
             <section data-preflight-coverage>
                 <h2 class="text-base font-semibold">Companies under Block</h2>
-                <p class="text-sm text-gray-600 dark:text-gray-400">A rule on Block blocks for a company only while a pre-flight covers its settings as they are now, its own values included. Otherwise it warns.</p>
+                <p class="text-sm text-gray-600 dark:text-gray-400">Without a current pre-flight, a rule on Block only warns.</p>
                 <div class="pos-step-table-wrap mt-2" tabindex="0" role="region" aria-label="Companies under Block">
                     <table class="pos-step-table">
                         <thead><tr><th>Company</th><th>Own values</th><th>Block</th></tr></thead>
@@ -116,10 +113,9 @@
                 <p class="text-sm text-gray-600 dark:text-gray-400">
                     {{ $report['employees'] }} current {{ $report['employees'] === 1 ? 'person' : 'people' }} this policy reaches,
                     in {{ count($report['companies']) }} {{ count($report['companies']) === 1 ? 'company' : 'companies' }}{{ $report['companies'] === [] ? '' : ': '.implode(', ', $named).($others > 0 ? ($named === [] ? '' : ' and ').$others.' outside your access' : '') }}.
-                    A rule is safe to block when every company can meet it and nobody fails it today.
                 </p>
                 @if ($report['rules'] === [])
-                    <x-pos.state variant="caught-up" title="No rule is switched on." why="Every rule of this policy is Off." />
+                    <x-pos.state variant="caught-up" title="No rule is switched on." />
                 @else
                     <div class="pos-step-table-wrap mt-2" tabindex="0" role="region" aria-label="Pre-flight">
                         <table class="pos-step-table">

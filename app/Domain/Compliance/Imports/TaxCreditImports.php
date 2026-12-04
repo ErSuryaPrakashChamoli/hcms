@@ -138,9 +138,8 @@ final class TaxCreditImports extends RowImports
                 ['Reference', 'No', 'Your reference, e.g. the certificate number.', ''],
             ],
             'notes' => [
-                'Each row declares one certificate line (Form 12BAA); the same line already declared is skipped. Cancel a wrong one on Payroll → Perquisites and other income.',
-                'Salary TDS counts the tax as already deducted from the next calculation (the tax computation shows it), unless the TDS rule in force turns the credit off.',
-                'The income the tax was deducted from is declared as Other income on the investment declaration (Investments upload, item OTHER_INCOME.other).',
+                'TDS counts this tax as paid, unless the rule turns it off.',
+                'Declare the income itself with the Investments upload.',
             ],
         ];
     }

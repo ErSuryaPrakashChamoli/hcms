@@ -7,6 +7,8 @@ use App\Domain\Employment\Enums\ImportMode;
 use App\Domain\Employment\Imports\EmployeeImport;
 use App\Domain\Employment\Imports\EmployeeImports;
 use App\Domain\Employment\Imports\ImportGovernance;
+use App\Domain\Employment\Imports\Workbooks\WorkbookImports;
+use App\Filament\Pages\MasterImport;
 use App\Filament\Resources\EmployeeImports\Pages\ListEmployeeImports;
 use App\Filament\Resources\EmployeeImports\Pages\ViewEmployeeImport;
 use App\Filament\Resources\EmployeeImports\RelationManagers\RowsRelationManager;
@@ -87,6 +89,7 @@ class EmployeeImportResource extends Resource
                     'columns' => true,
                     // A worksheet's names are reviewed with its workbook (Master import), not one sheet at a time.
                     'references' => ! $record->isSheet() && $record->status === 'validated' && ($record->options['references']['entries'] ?? []) !== [] ? $record->options['references'] : null,
+                    'namesAt' => self::namesAt($record),
                 ]),
             Section::make('Approval and run')->columns(4)->schema([
                 // HROne setup parity P2: who approves this upload type, its workflow, and when the run started.
@@ -100,6 +103,15 @@ class EmployeeImportResource extends Resource
                 TextEntry::make('operation_id')->label('Audit operation')->placeholder('—')->fontFamily('mono'),
             ]),
         ]);
+    }
+
+    /** A worksheet whose workbook still has names to match: the workbook's page, where they are asked. */
+    private static function namesAt(EmployeeImport $record): ?string
+    {
+        $workbook = $record->isSheet() && $record->status === 'validated' ? $record->parent()->first() : null;
+
+        return $workbook !== null && $workbook->status === 'validated' && WorkbookImports::names($workbook)['decide'] > 0 && MasterImport::canAccess()
+            ? MasterImport::getUrl(['upload' => $workbook->getKey()]) : null;
     }
 
     public static function table(Table $table): Table

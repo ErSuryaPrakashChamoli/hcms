@@ -10,7 +10,6 @@ use App\Domain\Employment\Imports\Concerns\WorkforceRows;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Services\ProfileChangeGuard;
 use App\Domain\Identity\Models\User;
-use App\Domain\Identity\Support\PermissionName;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -118,11 +117,7 @@ final class CustomFieldValueImports extends RowImports
             ],
             'codes' => $definitions->isEmpty() ? null : $definitions->mapWithKeys(fn (CustomField $f) => [$f->key => $f->label.' · '.$this->describe($f)])->all(),
             'codes_title' => 'Employee fields',
-            'notes' => [
-                'One row per employee and field. A value on file is replaced; a row whose value is already on file is skipped.',
-                'Only active employee fields count. A value is checked against its field\'s type, options and rules, as on the employee\'s edit screen.',
-                ('Changes need '.PermissionName::phrase('employee.update').' within your organisation scope and are audited.'),
-            ],
+            'notes' => ['A row replaces the value on file.'],
         ];
     }
 

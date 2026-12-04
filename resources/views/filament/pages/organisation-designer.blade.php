@@ -58,7 +58,7 @@
                     @if (filled($search))
                         No units match “{{ $search }}”.
                     @else
-                        No organisation units placed yet. Start with <strong>Add root unit</strong> and place a company at the top.
+                        No organisation units placed yet. Start with <strong>Add root unit</strong>.
                     @endif
                 </div>
             @else

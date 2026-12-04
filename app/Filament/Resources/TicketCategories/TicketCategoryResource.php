@@ -57,8 +57,7 @@ class TicketCategoryResource extends Resource
                 TextInput::make('sort_order')->numeric()->default(0),
                 Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),
                 // HROne setup parity HD-A.
-                Select::make('purpose')->options(fn () => config('humiq.servicedesk.category_purposes'))->default('general')->required()
-                    ->helperText('Travel or accommodation booking desks and asset requests find their category by it.'),
+                Select::make('purpose')->options(fn () => config('humiq.servicedesk.category_purposes'))->default('general')->required(),
                 Textarea::make('description')->rows(2)->columnSpanFull(),
             ]),
             Section::make('Service levels')->columns(2)->schema([
@@ -72,10 +71,8 @@ class TicketCategoryResource extends Resource
                 Select::make('workflow_key')->label('Start workflow')->placeholder('None')->options(fn () => Workflow::query()->where('status', 'active')->pluck('name', 'key')->all())->helperText('e.g. an approval flow for letter requests'),
             ]),
             Section::make('Closing requests')->columns(2)->schema([
-                Toggle::make('rca_required')->label('Is helpdesk RCA mandatory?')->default(false)
-                    ->helperText('Yes: a request of this category is resolved only with its root cause.'),
-                Toggle::make('feedback_enabled')->label('Do you want to provide feedback for this category?')->default(true)
-                    ->helperText('No: the employee is not asked to rate the help when closing.'),
+                Toggle::make('rca_required')->label('Is helpdesk RCA mandatory?')->default(false),
+                Toggle::make('feedback_enabled')->label('Do you want to provide feedback for this category?')->default(true),
             ]),
             AuditReasonField::make()->visibleOn('edit'),
         ]);

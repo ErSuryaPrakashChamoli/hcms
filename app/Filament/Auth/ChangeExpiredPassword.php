@@ -58,8 +58,8 @@ class ChangeExpiredPassword extends SimplePage
     public function getSubheading(): string|Htmlable|null
     {
         return $this->temporary()
-            ? 'You signed in with a temporary password. Choose your own password to continue.'
-            : 'Your password has expired under your organisation’s security policy. Choose a new one to continue.';
+            ? 'You signed in with a temporary password.'
+            : 'Your password has expired under your organisation’s policy.';
     }
 
     public function form(Schema $schema): Schema

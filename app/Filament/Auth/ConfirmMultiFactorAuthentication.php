@@ -45,11 +45,6 @@ class ConfirmMultiFactorAuthentication extends SimplePage
         return 'Confirm it is you';
     }
 
-    public function getSubheading(): string|Htmlable|null
-    {
-        return 'Enter the code from your authenticator app, or one of your recovery codes.';
-    }
-
     public function form(Schema $schema): Schema
     {
         $user = $this->user();

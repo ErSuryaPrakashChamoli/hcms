@@ -55,7 +55,6 @@ class OnboardingRelationManager extends RelationManager
             ->filters([SelectFilter::make('status')->options(OnboardingTask::STATUSES)])
             ->defaultSort('sort_order')
             ->recordActions(OnboardingTaskActions::forTable())
-            ->emptyStateHeading('No onboarding plan')
-            ->emptyStateDescription('Start one from the Action menu at the top of the page, or add an onboarding template that matches this employee.');
+            ->emptyStateHeading('No onboarding plan');
     }
 }

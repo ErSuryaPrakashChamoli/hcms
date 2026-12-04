@@ -75,7 +75,7 @@ class TaxDeclarationResource extends Resource
                     ->fillForm(fn (EmployeeTaxDeclaration $record) => ['employer_nps' => $record->amount('80CCD2') ?: null])
                     ->schema([
                         TextInput::make('employer_nps')->label('Employer’s NPS contribution for the year (80CCD(2))')->prefix('₹')->numeric()->minValue(0)->maxValue(1_000_000_000)
-                            ->helperText('Counts in both regimes. The employee files everything else in the guided declaration.'),
+                            ->helperText('Counts in both tax regimes.'),
                     ])
                     ->action(function (EmployeeTaxDeclaration $record, array $data) {
                         $amount = round((float) ($data['employer_nps'] ?? 0), 2);

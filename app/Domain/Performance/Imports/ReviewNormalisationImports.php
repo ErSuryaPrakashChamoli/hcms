@@ -152,8 +152,8 @@ final class ReviewNormalisationImports extends RowImports
                 ['Current rating', 'No', 'The rating you saw (the normalised one, else the reviewer\'s); a row whose rating changed since is refused.', '4'],
             ],
             'notes' => [
-                'Only submitted periodic reviews are normalised; the reviewer\'s rating stays on file beside the normalised one, and the appraisal is worked out again.',
-                'Needs the calibrate right; never your own rating. The same normalised rating again is skipped.',
+                'Only submitted periodic reviews are normalised.',
+                'The appraisal is worked out again.',
                 ReferenceGuide::NOTE,
             ],
         ];

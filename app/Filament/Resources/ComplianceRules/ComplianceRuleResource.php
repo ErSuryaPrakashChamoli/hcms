@@ -121,7 +121,7 @@ class ComplianceRuleResource extends Resource
                             ->modalDescription(fn (ComplianceRule $record) => self::putInForceNote($record))
                             ->modalSubmitActionLabel('Put in force')
                             ->schema([Textarea::make('reason')->label('Why now, before its verification')->required()->rows(3)->maxLength(2000)
-                                ->placeholder('e.g. The Code on Social Security, 2020 is in force from 21 Nov 2025 and replaced the Payment of Gratuity Act')])
+                                ->placeholder('e.g. The Code on Social Security, 2020 is in force')])
                             ->action(fn (ComplianceRule $record, array $data) => StatutoryRegistrationResource::attempt(fn () => app(RuleVerifications::class)->putInForce($record, self::user(), (string) $data['reason']), 'Put in force')),
                     ])->dropdown(false),
                     ActionGroup::make([
@@ -149,13 +149,13 @@ class ComplianceRuleResource extends Resource
                                 DatePicker::make('effective_date')->required(),
                                 DatePicker::make('retrieved_at')->label('Retrieved on')->required()->default(now())->maxDate(now()),
                                 Textarea::make('requirement_text')->label('Requirement text (quoted)')->required()->rows(4),
-                                KeyValue::make('mapping')->label('Payload parameter → requirement')->helperText('Quote the requirement for each parameter. Start with "NOT CONFIRMED" if the source does not establish it, or "NOT APPLICABLE: <why>".')->default(array_fill_keys(array_keys($record->payload()), ''))->required(),
+                                KeyValue::make('mapping')->label('Payload parameter → requirement')->helperText('Quote it, or start with "NOT CONFIRMED" or "NOT APPLICABLE: <why>".')->default(array_fill_keys(array_keys($record->payload()), ''))->required(),
                                 TextInput::make('evidence_reference')->label('Evidence reference (file / retrieval note)'),
                                 Textarea::make('notes')->rows(2),
                             ])
                             ->action(fn (ComplianceRule $record, array $data) => StatutoryRegistrationResource::attempt(fn () => app(RuleVerifications::class)->submit($record, $data, self::user()), 'Submitted for review')),
                         Action::make('verify')->icon('heroicon-m-check-badge')->color('success')->requiresConfirmation()
-                            ->modalDescription('Confirm that the official evidence supports every payload parameter. Verified versions can be used for production payroll and can never be edited.')
+                            ->modalDescription('You confirm the evidence for every parameter, and it can never be edited.')
                             ->visible(fn (ComplianceRule $record) => $record->verification_status === ComplianceRule::REVIEW && self::platformAdmin())
                             ->schema([Textarea::make('notes')->label('Verification notes')->required()->rows(3)])
                             ->action(fn (ComplianceRule $record, array $data) => StatutoryRegistrationResource::attempt(fn () => app(RuleVerifications::class)->verify($record, self::user(), $data['notes']), 'Rule verified')),
@@ -164,10 +164,10 @@ class ComplianceRuleResource extends Resource
                             ->schema([Textarea::make('reason')->required()->rows(2)])
                             ->action(fn (ComplianceRule $record, array $data) => StatutoryRegistrationResource::attempt(fn () => app(RuleVerifications::class)->reject($record, self::user(), $data['reason']), 'Rule rejected')),
                     ])->dropdown(false),
-                ])->label('Manage')->tooltip('Change or verify this rule')->color('gray'),
+                ])->label('Manage')->color('gray'),
             ])
             ->emptyStateHeading('No statutory rules loaded')
-            ->emptyStateDescription('Run humiq:compliance:sync on the platform to load the compliance packs.');
+            ->emptyStateDescription('Run humiq:compliance:sync on the platform.');
     }
 
     /** An authority's name (the packs use codes such as EPFO; versions published on screen may name it in full). */
@@ -196,9 +196,8 @@ class ComplianceRuleResource extends Resource
         $today = $resolver->resolve($record->code, now(), $record->state, $record->jurisdiction);
         $from = $record->effective_from->format('j M Y');
 
-        return "Payroll, salary previews, exits and the compliance reports use it for every date from {$from}"
-            .($today ? ' — today in place of '.$today->label() : '').'; earlier months keep the version that applied then. '
-            .'Its figures do not change, and it still needs a second platform administrator’s verification: while verified rules are enforced (always in production), payroll that uses it can be calculated but not finalized until then.';
+        return "Used for every date from {$from}"
+            .($today ? ' — today in place of '.$today->label() : '').'. Payroll cannot be finalized until a second platform administrator verifies it.';
     }
 
     /** Where a version stands today; the list page works it out for every version at once. */

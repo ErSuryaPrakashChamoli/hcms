@@ -46,14 +46,12 @@ class ItemsRelationManager extends RelationManager
             // HROne setup parity P13: a profile section to complete, a feedback template to answer (e.g. the induction
             // evaluation), a declaration the owner confirms.
             Select::make('profile_section')->label('Profile section')->options(config('humiq.onboarding.profile_sections'))->native(false)
-                ->visible(fn (Get $get) => $get('type') === 'profile_section')->required(fn (Get $get) => $get('type') === 'profile_section')
-                ->helperText('The item can be completed once this section of the profile is filled in.'),
+                ->visible(fn (Get $get) => $get('type') === 'profile_section')->required(fn (Get $get) => $get('type') === 'profile_section'),
             Select::make('feedback_template_id')->label('Feedback template')->options(fn () => FeedbackTemplates::options())->native(false)
-                ->visible(fn (Get $get) => $get('type') === 'feedback')->required(fn (Get $get) => $get('type') === 'feedback')
-                ->helperText('The owner answers it (Feedback, My tasks); answering completes the item.'),
+                ->visible(fn (Get $get) => $get('type') === 'feedback')->required(fn (Get $get) => $get('type') === 'feedback'),
             Toggle::make('is_mandatory')->label('Mandatory')->default(true),
             Textarea::make('declaration_text')->label('Declaration statement')->rows(2)->maxLength(2000)->columnSpanFull()->visible(fn (Get $get) => $get('type') !== 'feedback')
-                ->placeholder('Write declaration statement here…')->helperText('Optional. The owner confirms it ("I confirm …") to complete the item; the time and address are recorded.'),
+                ->placeholder('Write declaration statement here…')->helperText('The owner confirms it, with the time and address recorded.'),
         ]);
     }
 

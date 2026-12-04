@@ -95,7 +95,6 @@ final class WebhookDeliveryActions
     public static function bulkReplay(): BulkAction
     {
         return BulkAction::make('replaySelected')->label('Replay selected')->icon('heroicon-m-arrow-uturn-right')->requiresConfirmation()
-            ->modalDescription('Dead letters among the selected deliveries go back to the queue with a fresh attempt budget; the others are left as they are.')
             ->action(fn (Collection $records) => ServiceDeskActions::run(fn () => app(Webhooks::class)->replayMany($records, auth()->user()),
                 fn (array $counts) => "{$counts['replayed']} replayed".($counts['skipped'] > 0 ? ", {$counts['skipped']} skipped (not dead letters)" : '')))
             ->deselectRecordsAfterCompletion();

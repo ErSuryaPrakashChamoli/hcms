@@ -71,9 +71,4 @@ class Login extends BaseLogin
 
         return ($brand = $this->branding()) === null ? 'Sign in to HumIQ' : 'Sign in to '.$brand['name'];
     }
-
-    public function getSubheading(): string|Htmlable|null
-    {
-        return parent::getSubheading() ?? (filled($this->userUndertakingMultiFactorAuthentication) ? null : 'Use your work e-mail address and password.');
-    }
 }

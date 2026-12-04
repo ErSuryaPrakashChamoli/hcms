@@ -33,11 +33,6 @@ class AlumniPortal extends Page
 
     protected string $view = 'filament.pages.alumni-portal';
 
-    public function getSubheading(): ?string
-    {
-        return 'Your documents, payslips and news from your former employer, and how to stay in touch.';
-    }
-
     public static function canAccess(): bool
     {
         return (auth()->user()?->can('alumni.portal') ?? false) && self::profile() !== null;

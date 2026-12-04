@@ -36,25 +36,24 @@ final class PlacementActions
             ->icon(Heroicon::OutlinedArrowTrendingUp)
             ->authorize(fn (Employee $record) => auth()->user()->can('assignPosition', $record))
             ->modalHeading('Transfer or promote')
-            ->modalDescription('A guided change: what is true today, what changes, then the Before → After on its effective date. Audited.')
             ->modalSubmitActionLabel('Confirm change')
             ->fillForm(fn (Employee $record) => ['effective_from' => now()->toDateString(), 'change_type' => 'transfer'])
             // UX.15: context → change → review → confirm (same fields, validation and AssignPositionAction).
             ->steps([
-                Step::make('Context')->description('Today, and the kind of change')->schema([
+                Step::make('Context')->schema([
                     self::context(),
                     Grid::make(3)->schema([
                         Select::make('change_type')->options(config('humiq.people.position_change_types'))->required(),
                         DatePicker::make('effective_from')->label('Effective from')->required()->live(),
                     ]),
                 ]),
-                Step::make('Change')->description('Only what is different')->schema([
+                Step::make('Change')->schema([
                     Grid::make(3)->schema(array_map(fn ($field) => $field->live(), CreateEmployee::positionFields())),
                     // Master-relationships R1: remove optional fields from the effective date; fields left blank stay as they are.
                     Select::make('clear')->label('Remove from the effective date')->multiple()->live()
                         ->options(fn (Employee $record) => collect(EmployeePosition::DIMENSIONS)->except('company_id')
                             ->filter(fn (array $d, string $column) => filled($record->currentPosition?->{$column}))->map(fn (array $d) => $d[1])->all())
-                        ->helperText('Fields to leave empty from the effective date. Fields left blank above stay as they are.'),
+                        ->helperText('Fields left blank above stay as they are.'),
                     // Phase 10: occupy a position (seat) — validated for status and capacity — or vacate it.
                     Grid::make(3)->schema([
                         Select::make('position_id')->label('Position (seat)')->searchable()
@@ -64,7 +63,7 @@ final class PlacementActions
                         Toggle::make('vacate_position')->label('Vacate current position')->live(),
                     ]),
                 ]),
-                Step::make('Review')->description('Before → After, then confirm')->schema([
+                Step::make('Review')->schema([
                     BeforeAfterPreview::position(),
                     AuditReasonField::make()->required(),
                 ]),
@@ -90,20 +89,19 @@ final class PlacementActions
             ->icon(Heroicon::OutlinedUserCircle)
             ->authorize(fn (Employee $record) => auth()->user()->can('assignPosition', $record))
             ->modalHeading('Change manager')
-            ->modalDescription('A guided change: today’s reporting lines, the new one, then the Before → After on its effective date. Audited.')
             ->modalSubmitActionLabel('Confirm reporting change')
             ->fillForm(fn () => ['effective_from' => now()->toDateString(), 'type' => 'line'])
             // UX.15: context → change → review → confirm (same fields, validation and ChangeManagerAction).
             ->steps([
-                Step::make('Context')->description('Today, and which relationship')->schema([
+                Step::make('Context')->schema([
                     self::context(true),
                     Select::make('type')->label('Relationship')->options(config('humiq.people.reporting_types'))->required(),
                 ]),
-                Step::make('Change')->description('Who, and from when')->schema([
+                Step::make('Change')->schema([
                     Select::make('manager_id')->label('Manager')->options(fn (Employee $record) => CreateEmployee::managerOptions($record->id))->searchable()->required()->live(),
                     DatePicker::make('effective_from')->label('Effective from')->required()->live(),
                 ]),
-                Step::make('Review')->description('Before → After, then confirm')->schema([
+                Step::make('Review')->schema([
                     BeforeAfterPreview::manager(),
                     AuditReasonField::make(),
                 ]),
@@ -144,7 +142,7 @@ final class PlacementActions
                     ? ['Reports to' => $record?->currentManager?->manager?->person?->display_name ?? 'No line manager', 'Designation' => $p?->designation?->name, 'Department' => $p?->department?->name]
                     : ['Designation' => $p?->designation?->name, 'Department' => $p?->department?->name, 'Location' => $p?->location?->name, 'Grade' => $p?->grade?->name, 'In role since' => $p?->effective_from?->format('j M Y')];
 
-                return ['record' => $record, 'facts' => $facts, 'hint' => $reporting ? 'Choose the relationship that changes: line, functional, dotted line, project, mentor, buddy or HR partner.' : null];
+                return ['record' => $record, 'facts' => $facts, 'hint' => ''];
             });
     }
 }

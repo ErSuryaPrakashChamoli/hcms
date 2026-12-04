@@ -16,7 +16,7 @@
     </div>
 
     <div class="grid gap-4 md:grid-cols-2">
-        <x-filament::section heading="Certificates" description="Expiring credentials are renewed through recertification, never extended.">
+        <x-filament::section heading="Certificates">
             <dl class="grid grid-cols-2 gap-2 text-sm">
                 <dt class="text-gray-500">Valid</dt><dd>{{ $s['certificates']['valid'] }}</dd>
                 <dt class="text-gray-500">Expiring in 30 days</dt><dd>{{ $s['certificates']['expiring_30'] }}</dd>
@@ -37,7 +37,7 @@
         </x-filament::section>
     </div>
 
-    <x-filament::section heading="Mandatory training" description="Per course: assigned, completed and overdue.">
+    <x-filament::section heading="Mandatory training">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-gray-500"><th class="py-1">Course</th><th>Assigned</th><th>Completed</th><th>Overdue</th><th>Compliance</th></tr></thead>
             <tbody>

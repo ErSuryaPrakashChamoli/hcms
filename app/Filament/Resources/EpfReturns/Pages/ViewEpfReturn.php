@@ -29,7 +29,7 @@ class ViewEpfReturn extends PeopleViewRecord
         return [
             ...StatutoryReturnActions::forReturn(),
             Action::make('revise')->label('Revise members')->color('warning')->requiresConfirmation()
-                ->modalDescription('EPFO allows a revised return only when no other return of the month is in process; a downward revision only before payment is initiated.')
+                ->modalDescription('Only while no other return is in process, and downward only before payment.')
                 ->visible(fn (StatutoryReturn $record) => in_array($record->status, [StatutoryReturn::APPROVED, StatutoryReturn::EXPORTED, StatutoryReturn::SUBMITTED, StatutoryReturn::ACKNOWLEDGED, StatutoryReturn::RECONCILED], true) && StatutoryReturnActions::user()->hasPermission('compliance.returns.generate'))
                 ->schema(fn (StatutoryReturn $record) => [
                     Select::make('employee_ids')->label('Members to revise')->multiple()->required()

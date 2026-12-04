@@ -16,7 +16,7 @@
                 </tbody>
             </table>
         </div>
-        <p class="text-xs text-gray-500">Set or clear links on the General tab. A business process that needs one (hiring with the employment data requirements, payroll readiness) says so when it runs.</p>
+        <p class="text-xs text-gray-500">Set or clear links on the General tab.</p>
     @endif
     @if ($placement !== null)
         <section class="grid gap-1" data-placement>
@@ -24,7 +24,7 @@
             @if ($placement['placed'])
                 <p class="text-sm">{{ implode(' › ', $placement['path']) }}</p>
             @else
-                <p class="text-sm text-warning-600">Not placed yet. That is fine to create it; place it when the structure is ready (it is listed in Organisation → Unmapped masters).</p>
+                <p class="text-sm text-warning-600">Not placed yet.</p>
             @endif
             @if ($placement['url'])
                 <a class="pos-link text-sm" href="{{ $placement['url'] }}">{{ $placement['placed'] ? 'Move it in the Organisation Designer' : 'Place it in the Organisation Designer' }}</a>
@@ -37,7 +37,7 @@
             @if ($establishment['name'])
                 <p class="text-sm">{{ $establishment['name'] }}</p>
             @elseif ($establishment['several'])
-                <p class="text-sm text-warning-600">None. {{ $establishment['company'] }} has more than one establishment, so people here take the head office's for PF, ESI, PT and LWF. Set the establishment on the General tab.</p>
+                <p class="text-sm text-warning-600">{{ $establishment['company'] }} has more than one establishment, so the head office's applies here.</p>
             @else
                 <p class="text-sm text-gray-500">None (the company's only establishment applies).</p>
             @endif

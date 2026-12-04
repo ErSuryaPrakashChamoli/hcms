@@ -140,9 +140,8 @@ final class CompanyImports extends MasterImports
             ],
             'notes' => [
                 ReferenceGuide::OWN_CODE_NOTE,
-                'A new company is set up with its legal entity and primary establishment, as the company form does.',
-                'Blank cells keep what is on file. Logo, contact person and statutory registrations are set on the company\'s own screen.',
-                'Changes to an existing company follow the Configuration Change Centre when your organisation approves configuration changes.',
+                'Blank cells keep what is on file.',
+                'Changes may wait for approval in the Change Centre.',
             ],
         ];
     }

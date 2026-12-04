@@ -17,7 +17,6 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -88,13 +87,6 @@ class EmployeeDocumentUpload extends Page implements HasTable
         $this->form->fill(['existing' => 'version', 'notify' => false]);
     }
 
-    public function getSubheading(): ?string
-    {
-        return $this->batch === null
-            ? 'Many employees\' documents at once: a zip per employee, named by employee code. Each file goes to the document type its name says.'
-            : null;
-    }
-
     public function form(Schema $schema): Schema
     {
         $zipKb = DocumentBulkUploads::limit('zip_max_kb', 12288);
@@ -112,7 +104,7 @@ class EmployeeDocumentUpload extends Page implements HasTable
                 ->options(array_map(fn (array $o) => $o[0], DocumentUploadBatch::EXISTING))->descriptions(array_map(fn (array $o) => $o[1], DocumentUploadBatch::EXISTING))
                 ->visible(fn () => $this->batch === null),
             Toggle::make('notify')->label('Send the usual “document uploaded” notifications')
-                ->helperText('Off by default: a bulk upload would otherwise send one for every file.')->visible(fn () => $this->batch === null),
+                ->helperText('One notification goes out for every file')->visible(fn () => $this->batch === null),
         ]);
     }
 
@@ -219,15 +211,13 @@ class EmployeeDocumentUpload extends Page implements HasTable
                 Action::make('changeItem')->label('Change')->icon(Heroicon::OutlinedPencilSquare)->color('gray')
                     ->visible(fn (DocumentUploadItem $record) => $open() && $record->isOpen())
                     ->modalHeading(fn (DocumentUploadItem $record) => $record->file_name)
-                    ->modalDescription('The document type this file is uploaded as, and its dates.')
                     ->modalSubmitActionLabel('Save')
                     ->fillForm(fn (DocumentUploadItem $record) => ['document_type_id' => $record->document_type_id, 'issued_on' => $record->issued_on?->toDateString(), 'expires_on' => $record->expires_on?->toDateString()])
                     ->schema([
                         Select::make('document_type_id')->label('Document type')->required()->searchable()->live()
                             ->options(fn (DocumentUploadItem $record) => self::typeOptions(app(DocumentBulkUploads::class)->typesFor($record->employee))),
                         DatePicker::make('issued_on')->label('Issued on')->native(false),
-                        DatePicker::make('expires_on')->label('Expires on')->native(false)->afterOrEqual('issued_on')
-                            ->helperText(fn (Get $get) => DocumentType::query()->find($get('document_type_id'))?->requires_expiry ? 'This type has an expiry date: expiry reminders need it.' : null),
+                        DatePicker::make('expires_on')->label('Expires on')->native(false)->afterOrEqual('issued_on'),
                     ])
                     ->action(fn (DocumentUploadItem $record, array $data) => $this->attempt(fn () => app(DocumentBulkUploads::class)->edit($record, auth()->user(), $data), 'File updated')),
                 Action::make('skipItem')->label('Skip')->icon(Heroicon::OutlinedMinusCircle)->color('gray')
@@ -245,21 +235,20 @@ class EmployeeDocumentUpload extends Page implements HasTable
                     ->action(function ($records, array $data) {
                         $result = app(DocumentBulkUploads::class)->setType($records, (int) $data['document_type_id'], auth()->user());
                         $this->forget();
-                        Notification::make()->title($result['done'].' file(s) changed')->body($result['refused'] > 0 ? $result['refused'].' could not take this type (the file cannot be uploaded, or the employee\'s company does not use the type).' : null)
+                        Notification::make()->title($result['done'].' file(s) changed')->body($result['refused'] > 0 ? $result['refused'].' could not take this type.' : null)
                             ->{$result['refused'] > 0 ? 'warning' : 'success'}()->send();
                     }),
                 BulkAction::make('skipSelected')->label('Skip')->icon(Heroicon::OutlinedMinusCircle)->color('gray')->visible($open)
                     ->deselectRecordsAfterCompletion()
                     ->action(fn ($records) => $this->attempt(fn () => app(DocumentBulkUploads::class)->skip($records, auth()->user()), 'Files skipped')),
                 BulkAction::make('includeSelected')->label('Include')->icon(Heroicon::OutlinedPlusCircle)->visible($open)
-                    ->requiresConfirmation()->modalDescription('Skipped files are taken into the upload. Files that cannot be uploaded stay out.')
+                    ->requiresConfirmation()
                     ->deselectRecordsAfterCompletion()
                     ->action(fn ($records) => $this->attempt(fn () => app(DocumentBulkUploads::class)->include($records, auth()->user()), 'Files included')),
             ])
             ->paginated([25, 50, 100])
             ->defaultPaginationPageOption(50)
-            ->emptyStateHeading('No files')
-            ->emptyStateDescription('Nothing matches the filter.');
+            ->emptyStateHeading('No files');
     }
 
     // ---- actions ---------------------------------------------------------------------------------------------------

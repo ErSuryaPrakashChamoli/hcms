@@ -6,7 +6,7 @@
         $visible = $pending->take($this->shown);
         $onPage = $visible->pluck('id')->flip();
         $remaining = $pending->count() - $visible->count();
-        $labels = ['urgent' => ['Urgent', 'Overdue, starting within a day, or flagged'], 'today' => ['This week', 'Due soon or waiting two days'], 'upcoming' => ['Later', 'Later this month and beyond']];
+        $labels = ['urgent' => 'Urgent', 'today' => 'This week', 'upcoming' => 'Later'];
         $posAi = app(\App\Domain\Ai\Services\AiGateway::class)->assistantsFor(auth()->user());
         // HROne setup parity P3: items that may be approved together, and the discussions of the listed items in one read.
         $bulk = collect($this->bulkIds())->flip();
@@ -23,10 +23,10 @@
         <x-pos.masthead icon="heroicon-m-check-badge" eyebrow="Approval Center" :title="$this->getHeading()" :brief="$this->getSubheading()">
             <x-slot:glance>
                 <x-pos.glance label="Decisions at a glance" :rows="[
-                    ['label' => 'Urgent', 'value' => $groups['urgent']->count(), 'icon' => 'heroicon-o-fire', 'tone' => $groups['urgent']->isNotEmpty() ? 'danger' : 'success', 'meta' => 'Overdue, starting within a day, or flagged'],
-                    ['label' => 'This week', 'value' => $groups['today']->count(), 'icon' => 'heroicon-o-clock', 'tone' => $groups['today']->isNotEmpty() ? 'warning' : 'success', 'meta' => 'Due soon or waiting two days'],
-                    ['label' => 'Later', 'value' => $groups['upcoming']->count(), 'icon' => 'heroicon-o-calendar-days', 'tone' => 'info', 'meta' => 'Later this month and beyond'],
-                    ['label' => 'Decided', 'value' => $groups['completed']->count(), 'icon' => 'heroicon-o-check-circle', 'tone' => 'success', 'meta' => 'By you in the last two weeks'],
+                    ['label' => 'Urgent', 'value' => $groups['urgent']->count(), 'icon' => 'heroicon-o-fire', 'tone' => $groups['urgent']->isNotEmpty() ? 'danger' : 'success'],
+                    ['label' => 'This week', 'value' => $groups['today']->count(), 'icon' => 'heroicon-o-clock', 'tone' => $groups['today']->isNotEmpty() ? 'warning' : 'success'],
+                    ['label' => 'Later', 'value' => $groups['upcoming']->count(), 'icon' => 'heroicon-o-calendar-days', 'tone' => 'info'],
+                    ['label' => 'Decided', 'value' => $groups['completed']->count(), 'icon' => 'heroicon-o-check-circle', 'tone' => 'success', 'meta' => 'Last two weeks'],
                 ]" />
             </x-slot:glance>
             <x-slot:band>
@@ -34,8 +34,6 @@
                     <button type="button" class="pos-btn pos-btn-secondary pos-btn-sm" x-on:click="$dispatch('pos-ai-open', { assistant: 'manager', prompt: 'What is pending for me?' })">
                         <span class="pos-ai-orb pos-ai-orb-sm" aria-hidden="true"></span> Summarise what is pending
                     </button>
-                @else
-                    <span class="pos-mast-note">{{ $pending->isEmpty() ? 'Leave, attendance corrections, pay changes, letters and workflow steps that need you arrive here.' : 'Select a decision to see its context beside the queue.' }}</span>
                 @endif
                 <span class="pos-mw-keys hidden lg:inline-flex" aria-hidden="true"><span class="pos-kbd">J</span><span class="pos-kbd">K</span> move <span class="pos-kbd">A</span> approve <span class="pos-kbd">R</span> reject <span class="pos-kbd">Esc</span> cancel</span>
             </x-slot:band>
@@ -44,7 +42,7 @@
         {{-- Keyboard list navigation (J/K move, A/R decide, Enter open) over the queue, always wired --}}
         <div class="contents" x-data="posListNav('.pos-approval')" x-on:keydown.window="handle($event)">
         @if ($pending->isEmpty())
-            <div class="pos-panel pos-mw-empty"><x-pos.state variant="caught-up" title="You’re all caught up." why="No decisions require your attention right now. Leave, attendance corrections, pay changes, letters and workflow steps that need you will appear here, with the context to decide." /></div>
+            <div class="pos-panel pos-mw-empty"><x-pos.state variant="caught-up" title="You’re all caught up." /></div>
         @else
             <div class="pos-decide-ws">
                 {{-- The queue: most urgent first; selecting shows the decision beside it (a drawer on smaller screens) --}}
@@ -69,12 +67,11 @@
                                 wire:loading.attr="disabled" wire:target="approveSelected">Approve selected</button>
                         </div>
                     @endif
-                    @foreach ($labels as $key => [$label, $hint])
+                    @foreach ($labels as $key => $label)
                         @if ($groups[$key]->isNotEmpty())
                             <section class="pos-sec" aria-labelledby="pos-q-{{ $key }}">
                                 <header class="pos-sec-head">
                                     <h2 id="pos-q-{{ $key }}" class="pos-sec-title">{{ $label }}<span class="pos-sec-count">{{ $groups[$key]->count() }}</span></h2>
-                                    <span class="pos-sec-sub">{{ $hint }}</span>
                                 </header>
                                 {{-- UX.18: a real list; each decision button sits in its own list item (role=listitem is not allowed on a button) --}}
                                 <ul class="pos-panel pos-stream pos-queue-list" role="list">

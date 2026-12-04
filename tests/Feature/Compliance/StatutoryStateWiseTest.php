@@ -289,7 +289,7 @@ it('labels the estimate everywhere as the estimated regular monthly take-home', 
 
     $employee = salariedEmployee(480000);
     Livewire::test(CurrentSalary::class, ['ownerRecord' => $employee, 'pageClass' => ViewEmployee::class])->assertSee('Estimated regular monthly take-home')
-        ->assertSee('Different in some months (not in the take-home above)')->assertSee('It is an estimate');
+        ->assertSee('Different in some months (not in the take-home above)');
 });
 
 it('shows the gratuity provision over and above CTC by default, and takes it out of the balancing component when the company keeps it inside CTC', function () {
@@ -353,8 +353,6 @@ it('lets the salary change wizard pick the state from a list, shows PT and LWF a
         ->assertMountedActionModalSee('Karnataka levies professional tax and has a labour welfare fund.')
         ->assertMountedActionModalSee('Cannot be switched on: the salary in force gives wages under the Labour Codes of ₹23,585 a month, above the ₹21,000 ESI ceiling')
         ->fillForm(['pt_state_code' => 'UP'])
-        ->assertMountedActionModalSee('Professional tax: not applicable.')
         ->assertMountedActionModalSee('Uttar Pradesh has no professional tax on salaries.')
-        ->assertMountedActionModalSee('Labour welfare fund: not applicable.')
         ->assertMountedActionModalSee('Uttar Pradesh has no labour welfare fund contribution.');
 });

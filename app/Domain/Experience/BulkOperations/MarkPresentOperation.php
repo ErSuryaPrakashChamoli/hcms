@@ -28,7 +28,7 @@ final class MarkPresentOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Sets each selected absent or half day to present as an HR day override with this reason; the day is recalculated. Locked days and days of a closed month are refused.';
+        return 'Overrides each day as present and recalculates it.';
     }
 
     public function model(): string

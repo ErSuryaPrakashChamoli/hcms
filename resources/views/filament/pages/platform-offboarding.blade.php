@@ -3,7 +3,7 @@
     @php($tenant = $this->selectedTenant())
     @if (! $this->deletionEnabled())
         <div class="rounded-lg border border-warning-300 bg-warning-50 p-3 text-sm text-warning-800 dark:border-warning-700 dark:bg-warning-950 dark:text-warning-200" role="status">
-            Tenant deletion is <strong>switched off</strong> in this environment (HUMIQ_TENANT_DELETION_ENABLED). Offboarding, exports, legal holds and retention work; deletion plans can be reviewed but not recorded, approved or executed.
+            Tenant deletion is <strong>switched off</strong> by HUMIQ_TENANT_DELETION_ENABLED.
         </div>
     @endif
 
@@ -40,10 +40,10 @@
                     <dt class="text-gray-500">End of service</dt><dd>{{ $case->service_end_date?->toDateString() ?? '—' }}</dd>
                     <dt class="text-gray-500">Closed</dt><dd>{{ $case->closed_at ? $case->closed_at->format('Y-m-d H:i').' (was '.$case->closed_from_status.')' : '—' }}</dd>
                     <dt class="text-gray-500">Export waived</dt><dd>{{ $case->export_waived_at ? $case->export_waived_at->format('Y-m-d').': '.$case->export_waiver_reason : '—' }}</dd>
-                    <dt class="text-gray-500">Deletion started</dt><dd>{{ $case->deletion_started_at?->format('Y-m-d H:i') ?? 'No (the tenant can be reopened while no deletion is planned)' }}</dd>
+                    <dt class="text-gray-500">Deletion started</dt><dd>{{ $case->deletion_started_at?->format('Y-m-d H:i') ?? 'No' }}</dd>
                 </dl>
             @else
-                <p class="text-sm text-gray-600 dark:text-gray-300">No offboarding. Start one when the customer gives notice.</p>
+                <p class="text-sm text-gray-600 dark:text-gray-300">No offboarding.</p>
             @endif
             @if ($case?->status === \App\Domain\Offboarding\Enums\OffboardingStatus::Requested && ($blockers = $this->closureBlockers()) !== [])
                 <div class="mt-3 text-sm" role="note"><strong>Before closing:</strong>
@@ -55,7 +55,7 @@
         @if ($plan)
             <x-filament::section heading="Retention and deletion eligibility" :description="'Evaluated '.$plan['evaluated_on'].($plan['closed_at'] ? ', retention counted from the closure on '.\Illuminate\Support\Carbon::parse($plan['closed_at'])->toDateString() : '')">
                 @if (($plan['conflicts'] ?? []) !== [])
-                    <div class="mb-3 text-sm text-danger-700 dark:text-danger-400" role="note"><strong>Contract conflicts (decide; nothing is deleted automatically):</strong>
+                    <div class="mb-3 text-sm text-danger-700 dark:text-danger-400" role="note"><strong>Contract conflicts to decide:</strong>
                         <ul class="ms-5 list-disc">@foreach ($plan['conflicts'] as $c)<li><code>{{ $c['code'] }}</code> {{ $c['category'] }}: {{ $c['detail'] }}</li>@endforeach</ul>
                     </div>
                 @endif
@@ -90,7 +90,7 @@
             @php($exports = $this->directory()->exports($tenant->id))
             @if ($this->revealed)
                 <div class="mb-3 rounded-lg border border-primary-300 p-3 text-sm dark:border-primary-700" role="status">
-                    Package passphrase (recorded in the audit trail; share it with the customer separately from the file): <code class="select-all break-all text-base">{{ $this->revealed }}</code>
+                    Package passphrase, to share separately from the file: <code class="select-all break-all text-base">{{ $this->revealed }}</code>
                 </div>
             @endif
             @if ($exports->isEmpty())
@@ -122,7 +122,7 @@
             @endif
         </x-filament::section>
 
-        <x-filament::section heading="Customer contract retention" description="C: what this customer's contract requires, kept apart from the legal minimum (A) and Markedge's policy (B). Approved by a second operator; a deletion deadline never deletes anything by itself.">
+        <x-filament::section heading="Customer contract retention" description="A second operator approves each term.">
             @php($terms = $this->retentionTerms())
             @if ($terms->isEmpty())
                 <p class="text-sm text-gray-600 dark:text-gray-300">No contractual retention term recorded.</p>
@@ -200,7 +200,7 @@
                     @php($steps = $this->directory()->steps($deletion->id))
                     @if ($deletion->status->value === 'completed')
                         @php($outstanding = $steps->where('kind', 'external')->where('status', '!=', \App\Domain\Offboarding\Models\TenantDeletionStep::EXTERNAL_CONFIRMED))
-                        <div class="mt-1 text-sm" role="status">{{ ($deletion->certificate['final'] ?? false) ? 'No customer data remains in HumIQ.' : 'Partly deleted: some categories are retained (see the certificate).' }}
+                        <div class="mt-1 text-sm" role="status">{{ ($deletion->certificate['final'] ?? false) ? 'No customer data remains in HumIQ.' : 'Partly deleted: some categories are retained.' }}
                             @if ($outstanding->isNotEmpty())<strong>Not complete outside HumIQ:</strong> {{ $outstanding->count() }} external {{ $outstanding->count() === 1 ? 'copy is' : 'copies are' }} not confirmed deleted ({{ $outstanding->map(fn ($s) => $s->target.': '.(\App\Domain\Offboarding\Models\TenantDeletionStep::EXTERNAL_LABELS[$s->status] ?? $s->status))->implode('; ') }}).@else All external copies are confirmed deleted.@endif
                         </div>
                     @endif

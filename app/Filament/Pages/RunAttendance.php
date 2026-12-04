@@ -102,11 +102,6 @@ class RunAttendance extends Page implements HasTable
         return $user !== null && $user->hasPermission('attendance.view') && ($user->hasPermission('attendance.process') || $user->hasPermission('attendance.arrears'));
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Check the month, take or hold arrears, process attendance in the background'.(app(AttendanceMonthCloses::class)->enabled() ? ' and close the month before payroll.' : '.');
-    }
-
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
@@ -225,7 +220,6 @@ class RunAttendance extends Page implements HasTable
             ->query(fn (): Builder => $this->absenceQuery())
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['employee.person', 'shift']))
             ->heading('Absent and half days')
-            ->description('Select days to mark present'.(ApplyLeaveOperation::enabled() ? ' or to apply leave for the employees' : '').'; each day is handled on its own and refusals are listed in Bulk runs.')
             ->columns([
                 TextColumn::make('employee.employee_code')->label('Employee code'),
                 TextColumn::make('employee.person.display_name')->label('Employee')->searchable(query: EmployeeFilters::search('employee')),
@@ -286,7 +280,6 @@ class RunAttendance extends Page implements HasTable
         return Action::make('processMonth')->label('Process')->icon(Heroicon::OutlinedArrowPath)
             ->authorize(fn () => $this->canProcess())
             ->modalHeading(fn () => 'Process attendance · '.$this->monthLabel())
-            ->modalDescription('Calculates every day of the month so far, in the background, for the employees chosen (leave everything blank for everyone in the month). You are told in the app and by e-mail when it is done.')
             ->modalSubmitActionLabel('Process')
             ->schema([
                 Select::make('employee_ids')->label('Employees')->multiple()->searchable()->options(fn () => $this->employeeOptions())->placeholder('Everyone in the month'),
@@ -296,7 +289,7 @@ class RunAttendance extends Page implements HasTable
                 Select::make('employment_type_ids')->label('Employee types')->multiple()->options(fn () => EmploymentType::query()->orderBy('name')->pluck('name', 'id')->all()),
                 Select::make('attendance_policy_id')->label('Attendance policy')->options(fn () => Policy::query()->where('type', 'attendance')->orderBy('name')->pluck('name', 'id')->all() + ['none' => 'No attendance policy']),
                 Select::make('punch_mode')->label('Punch type')->options(AttendancePolicyFilters::punchModes()),
-                Textarea::make('codes')->label('Only these employee codes')->rows(2)->helperText('Paste codes separated by commas, spaces or new lines.'),
+                Textarea::make('codes')->label('Only these employee codes')->rows(2)->helperText('Separated by commas, spaces or new lines'),
                 Textarea::make('exclude_codes')->label('Leave out these employee codes')->rows(2),
             ])
             ->action(function (array $data) {
@@ -306,7 +299,7 @@ class RunAttendance extends Page implements HasTable
                     $employees = app(AttendanceMonthPopulation::class)->filtered((int) $this->companyId(), $start, $end, $data);
                     $run = app(AttendanceMonthRuns::class)->start((int) $this->companyId(), $year, $month, $employees, auth()->user(), $this->filterLabels($data));
                     Notification::make()->success()->title('Your request to process in background has been submitted')
-                        ->body("{$run->total} employee(s) queued for {$run->label()}. Once processed, you will be notified in the app and by e-mail.")->persistent()->send();
+                        ->body("{$run->total} employee(s) queued for {$run->label()}.")->persistent()->send();
                     $this->afterChange();
                 } catch (RuntimeException $e) {
                     Notification::make()->danger()->title('Cannot process')->body($e->getMessage())->persistent()->send();
@@ -323,7 +316,7 @@ class RunAttendance extends Page implements HasTable
             ->visible(fn () => app(AttendanceMonthCloses::class)->enabled())
             ->requiresConfirmation()
             ->modalHeading(fn () => 'Close attendance · '.$this->monthLabel())
-            ->modalDescription('Requests, corrections, overrides and uploads on the month\'s days stop (with corrections after lock allowed they become arrears), and the days keep their values. Payroll then reads a closed month. You can reopen it until a finalized payroll covers it.')
+            ->modalDescription('Requests, corrections, overrides and uploads for the month stop.')
             ->schema([Textarea::make('note')->label('Note (optional)')->maxLength(255)])
             ->action(function (array $data) {
                 try {
@@ -344,7 +337,7 @@ class RunAttendance extends Page implements HasTable
             ->visible(fn () => app(AttendanceMonthCloses::class)->enabled())
             ->requiresConfirmation()
             ->modalHeading(fn () => 'Reopen attendance · '.$this->monthLabel())
-            ->modalDescription('Requests and corrections on the month\'s days are possible again; arrears recorded while it was closed are voided and those days recalculated. Not possible once a finalized payroll covers the month.')
+            ->modalDescription('Arrears recorded while it was closed are voided.')
             ->schema([Textarea::make('reason')->label('Reason')->required()->maxLength(255)])
             ->action(function (array $data) {
                 try {
@@ -375,7 +368,7 @@ class RunAttendance extends Page implements HasTable
         return Action::make($name)->label($hold ? 'Hold' : 'Release')->size('sm')->color($hold ? 'warning' : 'success')
             ->authorize(fn () => $this->canWorkArrears())
             ->modalHeading(fn (array $arguments) => ($hold ? 'Hold' : 'Release').' arrears for '.($this->arrearGroup($arguments)['label'] ?? 'the month'))
-            ->modalDescription($hold ? 'Pending arrears of this month are left out of the next payroll until you release them.' : 'Held arrears of this month are pending again and taken by the next payroll.')
+            ->modalDescription($hold ? 'Left out of the next payroll until you release them.' : 'The next payroll takes them.')
             ->schema([Textarea::make('reason')->label('Reason')->required()->maxLength(255)])
             ->action(function (array $data, array $arguments) use ($hold) {
                 try {
@@ -463,7 +456,7 @@ class RunAttendance extends Page implements HasTable
         }
         [$year, $month] = $this->period();
         if (app(AttendanceMonthCloses::class)->isClosed((int) $this->companyId(), $year, $month)) {
-            Notification::make()->warning()->title('The month is closed')->body('Its days keep their values. Reopen the month to process it again.')->send();
+            Notification::make()->warning()->title('The month is closed')->body('Reopen the month to process it again.')->send();
 
             return;
         }

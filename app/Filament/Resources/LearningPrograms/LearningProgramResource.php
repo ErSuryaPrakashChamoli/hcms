@@ -74,7 +74,7 @@ class LearningProgramResource extends Resource
                 EditAction::make()->visible(fn () => auth()->user()->can('learning.manage')),
                 Action::make('publish')->label('Publish version')->icon(Heroicon::OutlinedRocketLaunch)->color('success')
                     ->visible(fn () => auth()->user()->can('learning.manage'))
-                    ->modalDescription('A published version is immutable; participants stay on the version they joined.')
+                    ->modalDescription('A published version cannot be changed.')
                     ->schema([
                         DatePicker::make('starts_on')->native(false),
                         DatePicker::make('ends_on')->native(false)->afterOrEqual('starts_on'),

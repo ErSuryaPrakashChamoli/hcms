@@ -114,10 +114,10 @@ final class ExpenseReceiptForm
             FileUpload::make('attachments')->label('Receipts and photos')->multiple()->disk(config('humiq.documents.disk', 'local'))->directory(fn () => ExpenseReceipts::directory())->visibility('private')
                 ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize((int) config('humiq.documents.max_kb', 10240))
                 ->visible(fn (Get $get) => $category($get) !== null)
-                ->helperText(fn (Get $get) => $category($get)?->odometer_required ? 'Attach the two odometer photos (start and end).' : null),
+                ->helperText(fn (Get $get) => $category($get)?->odometer_required ? 'Attach the two odometer photos.' : null),
             Textarea::make('exceptional_reason')->label('Reason for an exceptional expense')->maxLength(500)->rows(2)
                 ->visible(fn () => (bool) app(SettingsRepository::class)->get('expense.exceptional.enabled', false))
-                ->helperText('Over the limit (where the category allows it) or in an exceptional-only category: the expense is filed as exceptional and approved on its own.'),
+                ->helperText('For expenses over the limit or in exceptional categories.'),
             Checkbox::make('declaration_accepted')->label(fn (Get $get) => (string) $category($get)?->declaration_text)
                 ->visible(fn (Get $get) => (bool) $category($get)?->declaration_required)->accepted(fn (Get $get) => (bool) $category($get)?->declaration_required),
         ];

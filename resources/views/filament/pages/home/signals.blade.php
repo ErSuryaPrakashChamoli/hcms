@@ -21,7 +21,7 @@
                         <div class="pos-stream-body">
                             {{-- The sentence follows its count ("7 people approve…"); shown beside a count tile, it starts with a capital (CSS) --}}
                             <p class="pos-stream-title">@if ($s['count'] !== null)<span class="sr-only">{{ number_format($s['count']) }} </span>@endif<span class="pos-signal-text">{{ $s['title'] }}</span></p>
-                            <p class="pos-stream-meta">{{ $s['why'] }}</p>
+                            @if (filled($s['why']))<p class="pos-stream-meta">{{ $s['why'] }}</p>@endif
                         </div>
                         <div class="pos-stream-end">
                             @if ($s['url'])<a href="{{ $s['url'] }}" wire:navigate class="pos-btn pos-btn-secondary pos-btn-sm pos-signal-link"><span class="pos-signal-verb">{{ $verb ?? 'Open' }}<span class="sr-only">: {{ $s['title'] }}</span></span><x-filament::icon icon="heroicon-m-chevron-right" class="pos-signal-chevron size-5" /></a>@endif

@@ -61,7 +61,7 @@ class CareerProfileResource extends Resource
                         ->map(fn (CareerAspirationEntry $a) => TextEntry::make("a{$a->id}")->label(config("humiq.career.aspiration_terms.{$a->term}", $a->term).' · '.$a->effective_from?->toDateString().($a->status === 'superseded' ? ' (superseded)' : ''))
                             ->state(trim(($a->targetDesignation?->name ? $a->targetDesignation->name.' — ' : '').(string) $a->aspiration) ?: '—'))->all() ?: [TextEntry::make('none')->hiddenLabel()->state('No aspirations recorded.')]),
             ])
-            ->emptyStateHeading('No career profiles yet')->emptyStateDescription('Employees create their profile on My Career.');
+            ->emptyStateHeading('No career profiles yet');
     }
 
     public static function getPages(): array

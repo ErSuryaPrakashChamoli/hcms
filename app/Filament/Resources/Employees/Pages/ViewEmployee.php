@@ -190,9 +190,9 @@ class ViewEmployee extends PeopleViewRecord
             ->label('Show numbers')->icon(Heroicon::OutlinedEye)
             ->authorize(fn () => auth()->user()->can('viewSensitive', $this->getRecord()))
             ->modalHeading(fn (array $arguments) => 'Show '.$what($arguments))
-            ->modalDescription('The full numbers stay on this page until you leave it or hide them. Your name, the time and the purpose are recorded in the audit trail.')
+            ->modalDescription('Your name, the time and the purpose are recorded in the audit trail.')
             ->modalSubmitActionLabel('Show numbers')
-            ->schema([Textarea::make('purpose')->label('Purpose')->required()->rows(2)->maxLength(500)->helperText('For example: checking the UAN for a PF transfer.')])
+            ->schema([Textarea::make('purpose')->label('Purpose')->required()->rows(2)->maxLength(500)])
             ->action(function (array $data, array $arguments) {
                 $area = (string) ($arguments['area'] ?? '');
                 if (! array_key_exists($area, EmployeeProfileDetails::REVEALABLE)) {
@@ -431,7 +431,7 @@ class ViewEmployee extends PeopleViewRecord
     {
         return Action::make('sendEmail')->label('Send e-mail')->icon(Heroicon::OutlinedEnvelope)
             ->visible(fn () => auth()->user()?->hasPermission('employee.message') ?? false)
-            ->modalDescription('Sent from HumIQ to the employee\'s e-mail and listed on the delivery log. The audit trail keeps the subject, not the message.')
+            ->modalDescription('The audit trail keeps the subject, not the message.')
             ->fillForm(['to' => ['work']])
             ->schema([
                 TextInput::make('subject')->required()->maxLength(200),
@@ -453,7 +453,7 @@ class ViewEmployee extends PeopleViewRecord
         return Action::make('rehire')->label('Rehire / reactivate')->icon(Heroicon::OutlinedArrowUturnLeft)
             ->authorize(fn () => auth()->user()->can('transition', $this->getRecord()) && auth()->user()->can('assignPosition', $this->getRecord()))
             ->visible(fn (Employee $record) => in_array($record->lifecycle_state, [LifecycleState::Exited, LifecycleState::Alumni], true))
-            ->modalDescription('The same employee returns as active from the rejoining date: employee code, person, documents and history are kept. Blank position fields stay as they were. Their login stays as it is (invite them again from Users if needed).')
+            ->modalDescription('Code and history are kept, and blank position fields stay as they were.')
             ->fillForm(fn () => ['rejoin_date' => now()->toDateString()])
             ->schema([
                 DatePicker::make('rejoin_date')->label('Rejoining date')->native(false)->required(),
@@ -482,7 +482,6 @@ class ViewEmployee extends PeopleViewRecord
             ->authorize(fn () => auth()->user()->can('exit.manage'))
             ->visible(fn (Employee $record) => $record->lifecycle_state->isEmployed() && $record->lifecycle_state !== LifecycleState::NoticePeriod
                 && $record->exitCases()->whereIn('status', ExitCase::OPEN)->doesntExist())
-            ->modalDescription('Opens an exit case for this employee (notice, clearance stages, exit interviews and letters as the exit policy says).')
             ->schema(fn () => $operation->schema())
             ->action(fn (Employee $record, array $data) => ServiceDeskActions::run(fn () => $operation->handle($record, $operation->prepare($data, auth()->user()), auth()->user()), fn (string $line) => $line));
     }
@@ -584,7 +583,7 @@ class ViewEmployee extends PeopleViewRecord
                 Select::make('template_id')->label('Template')
                     ->options(fn () => OnboardingTemplate::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all())
                     ->placeholder('Best match by rules')
-                    ->helperText('Leave empty to pick the highest-priority template whose conditions match.'),
+                    ->helperText('Empty picks the highest-priority matching template.'),
                 AuditReasonField::make(),
             ])
             ->action(function (Employee $record, array $data) {

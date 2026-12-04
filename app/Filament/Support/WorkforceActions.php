@@ -27,7 +27,7 @@ final class WorkforceActions
     public static function definitionFields(bool $withCompany = true): array
     {
         return array_values(array_filter([
-            TextInput::make('title')->maxLength(255)->helperText('Defaults to the designation name.'),
+            TextInput::make('title')->maxLength(255),
             Select::make('designation_id')->label('Designation (job / role)')->options(fn () => Designation::query()->orderBy('name')->pluck('name', 'id')->all())->searchable(),
             Select::make('job_family_id')->label('Job family')->options(fn () => JobFamily::query()->orderBy('name')->pluck('name', 'id')->all())->searchable(),
             Select::make('career_track_id')->label('Career track')->options(fn () => CareerTrack::query()->orderBy('name')->pluck('name', 'id')->all()),

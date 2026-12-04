@@ -49,13 +49,13 @@ class DocumentTypeResource extends Resource
                 ->placeholder('Organisation setting')->visible(fn (Get $get) => (bool) $get('requires_expiry')),
             Section::make('Employee')->columns(2)->compact()->columnSpanFull()->schema([
                 Toggle::make('employee_can_view')->label('Employee can view')->default(true),
-                Toggle::make('employee_can_upload')->label('Employee can upload')->helperText('From My HR; HR verifies it.'),
-                Toggle::make('mandatory_for_employee')->label('Mandatory for every employee')->helperText('Missing ones are a reminder and appear in the Missing documents report.'),
-                Toggle::make('mandatory_for_onboarding')->label('Mandatory for onboarding')->helperText('Enforced before joining when Setup → Core HR asks for it.'),
+                Toggle::make('employee_can_upload')->label('Employee can upload'),
+                Toggle::make('mandatory_for_employee')->label('Mandatory for every employee'),
+                Toggle::make('mandatory_for_onboarding')->label('Mandatory for onboarding')->helperText('Enforced only when Setup → Core HR asks for it.'),
             ]),
             Section::make('Sample and profile field')->columns(2)->compact()->columnSpanFull()->schema([
                 FileUpload::make('sample_path')->label('Sample file')->disk(fn () => config('humiq.documents.disk'))->directory(fn () => DocumentType::sampleDirectory())->visibility('private')
-                    ->maxSize(5120)->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->helperText('Shown in every upload dialog of this type.'),
+                    ->maxSize(5120)->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png']),
                 Textarea::make('sample_instructions')->label('Instructions')->rows(3)->maxLength(1000),
                 Select::make('linked_field')->label('Profile field')->options(fn () => DocumentType::linkedFields())->searchable()->placeholder('None')->live(),
                 Toggle::make('required_with_field')->label('Required when the field is entered or changed')->visible(fn (Get $get) => filled($get('linked_field'))),

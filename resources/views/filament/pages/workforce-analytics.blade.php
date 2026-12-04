@@ -16,7 +16,7 @@
             </x-filament::section>
         @endforeach
     </div>
-    <x-filament::section heading="Planned vs actual (active plans)" description="Net planned change from plan lines against the seats in each plan's scope today.">
+    <x-filament::section heading="Planned vs actual (active plans)">
         <table class="w-full text-sm">
             <thead><tr class="text-left text-gray-500"><th class="py-1">Plan</th><th>Period</th><th>Planned net change</th><th>Approved seats</th><th>Occupied</th><th>Vacant</th></tr></thead>
             <tbody>
@@ -29,7 +29,7 @@
         </table>
     </x-filament::section>
     @if ($s['budgets'] !== null)
-        <x-filament::section heading="Budget vs actual" description="Same basis and currency only; actual is finalized payroll employer cost; small populations are suppressed.">
+        <x-filament::section heading="Budget vs actual" description="Actual is employer cost from finalized payroll.">
             <ul class="text-sm">
                 @forelse ($s['budgets'] as $b)
                     <li>{{ $b['name'] }} — budget {{ number_format($b['budget'], 2) }} {{ $b['currency'] }}, planned {{ $b['planned'] === null ? '—' : number_format($b['planned'], 2) }}, actual {{ $b['actual'] === null ? '—' : number_format($b['actual'], 2) }}{{ $b['note'] ? ' · '.$b['note'] : '' }}</li>
@@ -39,5 +39,5 @@
             </ul>
         </x-filament::section>
     @endif
-    <p class="text-xs text-gray-500">{{ $s['critical_positions'] }} critical role(s) in Succession. Facts only — nobody is ranked, scored or predicted.</p>
+    <p class="text-xs text-gray-500">{{ $s['critical_positions'] }} critical role(s) in Succession.</p>
 </x-filament-panels::page>

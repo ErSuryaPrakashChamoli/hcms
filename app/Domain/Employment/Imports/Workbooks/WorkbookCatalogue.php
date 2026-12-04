@@ -99,7 +99,7 @@ final class WorkbookCatalogue
     public const WORKBOOKS = [
         'organisation' => [
             'label' => 'Organisation Master', 'head' => 'core', 'icon' => 'heroicon-o-building-office-2',
-            'about' => 'Companies, cost and profit centres, places, branches, business units, divisions, departments, teams, people setup masters, skills and where each unit sits.',
+            'about' => 'Companies, branches, departments and other masters.',
             'use' => 'Setting up HumIQ, adding a company, or reshaping the organisation.',
             'sheets' => [
                 'Companies' => ['process' => 'core.companies', 'provides' => ['company' => 'code']],
@@ -135,7 +135,7 @@ final class WorkbookCatalogue
         ],
         'employees' => [
             'label' => 'Employee Master', 'head' => 'workforce', 'icon' => 'heroicon-o-users',
-            'about' => 'Employees with their job, reporting manager, addresses, emergency contacts, government IDs, family, education, experience, nominees, skills, bank, settings, contracts and insurance.',
+            'about' => 'Employees with their job, family, bank and other details.',
             'use' => 'Moving employees into HumIQ, a batch of joiners, or a profile clean-up. Load the Organisation Master first.',
             'sheets' => [
                 'Employees' => ['process' => 'workforce.new_hire_advance', 'provides' => ['employee' => 'employee.employee_code'],
@@ -161,7 +161,7 @@ final class WorkbookCatalogue
         ],
         'time_office' => [
             'label' => 'Attendance & Time Office', 'head' => 'time_office', 'icon' => 'heroicon-o-clock',
-            'about' => 'Holiday calendars and their holidays, opening leave balances, leave already taken, comp-off credits, the shift roster and geo work locations.',
+            'about' => 'Holidays, leave balances, comp-off, rosters and places.',
             'use' => 'Going live on attendance and leave, or the start of a leave year. Monthly attendance and overtime stay separate uploads.',
             'sheets' => [
                 'Holiday calendars' => ['process' => 'time_office.holiday_calendars', 'provides' => ['holiday_calendar' => 'code'], 'needs' => ['company' => 'applies_to']],
@@ -175,7 +175,7 @@ final class WorkbookCatalogue
         ],
         'payroll' => [
             'label' => 'Payroll & Compensation', 'head' => 'payroll', 'icon' => 'heroicon-o-banknotes',
-            'about' => 'Statutory details, PF options, salaries, previous employment and year-to-date salary, declarations, loans, reimbursement and perquisite openings.',
+            'about' => 'Statutory details, salaries, tax, loans and openings.',
             'use' => 'Starting payroll in HumIQ part-way through a financial year. Monthly inputs (variable pay, arrears, overrides) stay separate uploads.',
             'sheets' => [
                 'Statutory details' => ['process' => 'payroll.employee_statutory', 'needs' => ['employee' => 'employee_code']],
@@ -193,7 +193,7 @@ final class WorkbookCatalogue
         ],
         'goals' => [
             'label' => 'Performance Goals', 'head' => 'performance', 'icon' => 'heroicon-o-chart-bar',
-            'about' => 'The goal bank (KRA library), employees\' goals and the initiatives they take part in.',
+            'about' => 'Goal bank, goals and initiatives.',
             'use' => 'The start of a performance cycle. Ratings and normalisation stay separate uploads at the cycle\'s end.',
             'sheets' => [
                 'Goal bank' => ['process' => 'performance.goal_bank', 'provides' => ['kra' => 'code']],
@@ -203,7 +203,7 @@ final class WorkbookCatalogue
         ],
         'assets' => [
             'label' => 'Asset Master', 'head' => 'asset', 'icon' => 'heroicon-o-computer-desktop',
-            'about' => 'Asset types, sub types, products and the assets themselves, with who holds each one.',
+            'about' => 'Asset types, sub types, products and assets.',
             'use' => 'Bringing an asset register into HumIQ, or a large purchase.',
             'sheets' => [
                 'Asset types' => ['process' => 'asset.types', 'provides' => ['asset_type' => 'code']],
@@ -214,7 +214,7 @@ final class WorkbookCatalogue
         ],
         'accounting' => [
             'label' => 'Accounting Codes (JV)', 'head' => 'integration', 'icon' => 'heroicon-o-link',
-            'about' => 'The ledger codes of companies, branches, departments and every other master, and of pay components, for the payroll journal voucher.',
+            'about' => 'Ledger codes for the payroll journal voucher.',
             'use' => 'Connecting payroll to your accounting system.',
             'sheets' => [
                 'Companies' => ['process' => 'integration.jv_company'],

@@ -156,7 +156,7 @@ final class SignupCatalogue
     {
         $day ??= $this->today();
         $offers = $this->offers($day);
-        $rows = [['item' => 'Public registration switch', 'state' => $this->enabled() ? 'on' : 'off', 'detail' => $this->enabled() ? 'HUMIQ_PUBLIC_SIGNUP_ENABLED is on in this environment' : 'Off (D10-1): the signup pages show a notice and refuse every action']];
+        $rows = [['item' => 'Public registration switch', 'state' => $this->enabled() ? 'on' : 'off', 'detail' => $this->enabled() ? 'HUMIQ_PUBLIC_SIGNUP_ENABLED is on' : 'Off, so the signup pages refuse every action']];
         $rows[] = ['item' => 'Offers (signup.offers)', 'state' => $offers === [] ? 'missing' : 'configured', 'detail' => ConfigurationKey::SignupOffers->describe($offers)];
         foreach ($offers as $offer) {
             foreach ($offer['countries'] as $country) {

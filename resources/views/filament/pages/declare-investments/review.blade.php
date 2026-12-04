@@ -8,7 +8,7 @@
     $outcome = \App\Filament\Support\Review\Outcome::make('What payroll counts when you submit')->data('investment-review');
 
     if ($rows === []) {
-        $outcome->headline('You have not declared anything.', 'That is fine if nothing applies to you: payroll then deducts tax on your full salary.');
+        $outcome->headline('You have not declared anything.', 'Payroll will deduct tax on your full salary.');
     } else {
         $outcome->headline('You declared amounts in '.count($rows).' '.\Illuminate\Support\Str::plural('section', count($rows)).'.');
     }
@@ -18,7 +18,7 @@
         $outcome->status('warning', 'Read before submitting');
     }
     if ($newRegimeNote) {
-        $outcome->problems('warning', 'You chose the new regime', ['Under the new regime these amounts are recorded but do not reduce your tax. Go back to Start if you want the old regime.']);
+        $outcome->problems('warning', 'You chose the new regime', ['These amounts do not reduce your tax under the new regime.']);
     }
     if ($warnings !== []) {
         $outcome->problems('warning', 'Read before submitting', $warnings);
@@ -35,7 +35,7 @@
     if (! empty($estimate)) {
         $outcome->figures(collect($estimate)->mapWithKeys(fn (array $e) => ['Estimated tax for the year · '.$e['regime'] => $e['tax']])->all(),
             'Estimated tax for the year · '.$regime)
-            ->note('A rough guide from your recent salary and these amounts; payroll works out the tax deducted each month.', 'info', 'Estimated tax:');
+            ->note('A rough guide, payroll works out the tax each month.', 'info', 'Estimated tax:');
     }
 
     if ($previous) {
@@ -45,14 +45,14 @@
                 ($previous['gratuity_exempt'] ?? null) ? 'gratuity '.$previous['gratuity_exempt'] : null,
                 ($previous['leave_encashment_exempt'] ?? null) ? 'leave encashment '.$previous['leave_encashment_exempt'] : null,
             ])), ($previous['exemptions_counted'] ?? false)
-                ? 'Counted against the verified tax rule’s limits; the monthly tax on your salary does not change.'
-                : 'Kept for your Form 12BB; they do not change your tax until a verified tax rule carries the limits.');
+                ? 'Counted within the verified limits, your monthly tax does not change.'
+                : 'Kept for Form 12BB, no tax effect until a verified rule sets the limits.');
         }
     }
 
     if ($proofs !== []) {
         $outcome->problems('pending', 'Proofs to keep ready', $proofs,
-            'Payroll will ask for these later in the year. An item without a proof may stop counting, which means more tax from your salary.');
+            'An item without a proof may mean more tax from your salary.');
     }
 @endphp
 {{ $outcome }}

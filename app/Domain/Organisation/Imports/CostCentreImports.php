@@ -73,7 +73,7 @@ final class CostCentreImports extends MasterImports
             'notes' => [
                 ReferenceGuide::OWN_CODE_NOTE,
                 ReferenceGuide::NOTE,
-                'A row whose values are already on file is skipped. Blank cells keep what is on file.',
+                'Blank cells keep what is on file.',
             ],
         ];
     }

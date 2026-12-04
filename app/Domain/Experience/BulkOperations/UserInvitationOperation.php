@@ -29,8 +29,8 @@ abstract class UserInvitationOperation extends BaseBulkOperation
     public function description(): string
     {
         return $this->mode === 'new'
-            ? 'Each invited user who has not accepted yet gets a new invitation; the earlier link stops working. Active or suspended users are refused.'
-            : 'Each active user receives a link to choose a new password (you never see it). Invited or suspended users are refused.';
+            ? 'Each earlier invitation link stops working.'
+            : 'Each gets a link to choose a new password.';
     }
 
     public function model(): string

@@ -19,16 +19,13 @@ require_once __DIR__.'/PayrollTestHelpers.php';
 | employees then copy that person's position, statutory details and approved salary assignment (bulk inserts, no model
 | events). Every 20th leaves in the pay month (their compensation is read on their last day), every 7th has no salary,
 | every 3rd works at a location of a second establishment (the others fall back to the head office).
-| Off by default (minutes of set-up):
+| Every run checks 100 employees (seconds). To measure larger sizes (minutes of set-up):
 | READINESS_VOLUME=1000,10000 vendor/bin/pest tests/Feature/Payroll/ReadinessVolumeTest.php
-| Each line (READINESS_VOLUME_OUT, JSON) has the time, queries, memory and a hash of the whole readiness result, so the
+| Each line (printed when READINESS_VOLUME is set, and appended to READINESS_VOLUME_OUT, JSON) has the time, queries, memory and a hash of the whole readiness result, so the
 | same seed on different code can be compared result for result.
 */
 
 beforeEach(function () {
-    if (blank(env('READINESS_VOLUME'))) {
-        $this->markTestSkipped('Set READINESS_VOLUME=1000,10000 to measure payroll readiness at volume.');
-    }
     $this->travelTo('2026-11-20 10:00:00');
     syncComplianceRules();
     $this->tenant = provisionTenant();
@@ -97,11 +94,13 @@ it('evaluates payroll readiness at volume', function (int $size) {
     if (filled(env('READINESS_VOLUME_OUT'))) {
         file_put_contents((string) env('READINESS_VOLUME_OUT'), json_encode($line).PHP_EOL, FILE_APPEND);
     }
-    fwrite(STDERR, json_encode($line).PHP_EOL);
+    if (filled(env('READINESS_VOLUME'))) {
+        fwrite(STDERR, json_encode($line).PHP_EOL);
+    }
     if (filled(env('READINESS_PROFILE'))) {
         arsort($patterns);
         foreach (array_slice($patterns, 0, 20, true) as $sql => $n) {
             fwrite(STDERR, str_pad((string) $n, 7).mb_substr($sql, 0, 220).PHP_EOL);
         }
     }
-})->with(fn () => array_map('intval', array_filter(explode(',', (string) env('READINESS_VOLUME', '1')))));
+})->with(fn () => array_map('intval', array_filter(explode(',', (string) env('READINESS_VOLUME', '100')))));

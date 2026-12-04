@@ -82,8 +82,8 @@ class ListLetters extends PeopleListRecords
             ->modalHeading('Download the issued letters matching the filters')
             ->modalSubmitActionLabel('Prepare the zip')
             ->schema(fn () => [Text::make(BulkRecordActions::isNarrowed($this)
-                ? 'Issued letters matching the register\'s filters and search right now: '.$this->issuedMatching()->count().' (at most '.LetterDownloads::max().'). Only letters you may open go in; each is recorded as downloaded. You are notified when the zip is ready.'
-                : 'Apply a filter or a search first (for example a type and a generated date range), so the zip holds the letters you mean.')])
+                    ? $this->issuedMatching()->count().' issued letters match, at most '.LetterDownloads::max().' go in, and each download is recorded.'
+                    : 'Apply a filter or a search first.')])
             ->action(function () {
                 if (! BulkRecordActions::isNarrowed($this)) {
                     Notification::make()->warning()->title('Apply a filter or a search first')->send();

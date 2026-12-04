@@ -163,7 +163,7 @@ it('shows the salary in force and the new one right under the hike, as it is typ
     // Before a hike is typed: the salary in force alone, and what to do.
     $now = SalaryChangeWizard::impact($this->employee, csRevise(['basis' => 'gross', 'reason' => null]), 'revise');
     $rows = collect($now['rows'])->keyBy('key');
-    expect($now['hasBefore'])->toBeTrue()->and($now['hasAfter'])->toBeFalse()->and($now['hint'])->toContain('hike %')
+    expect($now['hasBefore'])->toBeTrue()->and($now['hasAfter'])->toBeFalse()->and($now['hint'])->toBe('')
         ->and($rows['ctc']['before'])->toBe(600000.0)
         ->and(abs($rows['gross']['before'] - csFigures($this->employee, 600000)['gross']))->toBeLessThan(0.01)
         ->and($rows['gross']['after'])->toBeNull();

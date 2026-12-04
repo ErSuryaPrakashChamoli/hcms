@@ -137,9 +137,8 @@ final class OkrTotalImports extends RowImports
                 ['Reason', 'Yes', 'Why the achievement is given by hand (at most 500 characters).', 'Year-end review panel'],
             ],
             'notes' => [
-                'Works only while overriding the calculated achievement is switched on (Setup → Performance); until then every row is refused.',
-                'The achievement given becomes the objective\'s final achievement; the system\'s own figure is kept beside it, and roll-ups to parent goals still use the system figure.',
-                'Needs performance HR rights, or being the manager of the goal\'s owner; never on your own goal. Cancelled goals and goals of closed cycles are refused.',
+                'Works only while achievement override is on in Setup.',
+                'The achievement given becomes the final one.',
                 ReferenceGuide::NOTE,
             ],
         ];

@@ -202,9 +202,8 @@ final class IdentityDocumentImports extends RowImports
                 ['Place of issue', 'No', 'Where it was issued (up to 128 characters).', 'Bengaluru'],
             ],
             'notes' => [
-                'A row finds the ID of that type on the employee\'s profile and updates it; any other row adds the ID. One row per employee and ID type.',
-                'Needs the right to change sensitive employee data for the employees in your scope. Numbers are sealed while the upload waits, shown with their last four characters only and never repeated in a check result; the file is deleted once the upload is run or discarded.',
-                'Blank cells keep what is on file. Nothing is removed by an upload: remove an ID on the Employee 360 (Government IDs). Copies of the IDs are uploaded with the Employee documents upload.',
+                'ID numbers are sealed and the file is deleted after use.',
+                'Blank cells keep what is on file.',
             ],
         ];
     }

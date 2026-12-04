@@ -76,9 +76,8 @@ final class SkillImports extends MasterImports
             ],
             'notes' => [
                 ReferenceGuide::OWN_CODE_NOTE,
-                ReferenceGuide::NOTE,
-                'A row whose values are already on file is skipped.',
-                'Blank cells keep what is on file. Changes to an existing skill follow the Configuration Change Centre when your organisation approves configuration changes.',
+                'Blank cells keep what is on file.',
+                'Changes may wait for approval in the Change Centre.',
             ],
         ];
     }

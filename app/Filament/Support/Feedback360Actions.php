@@ -59,7 +59,7 @@ final class Feedback360Actions
             // HROne parity GO-2 (HROne "Extend 360"): for everyone (the round's window, as before) or for chosen employees.
             PerformanceCycleActions::extendRound(),
             Action::make('close')->label('Close round')->icon(Heroicon::OutlinedLockClosed)->color('warning')->requiresConfirmation()
-                ->modalDescription('Answers stop; employees and managers may read the results as the policy says. Clients\' links stop working.')
+                ->modalDescription('Answers and client links stop, and results open as the policy says.')
                 ->visible(fn (FeedbackRound $record) => $record->isOpen() && FeedbackRounds::mayManage(auth()->user()))
                 ->action(fn (FeedbackRound $record) => PerformanceActions::run(fn () => app(FeedbackRounds::class)->close($record, auth()->user(), 'Closed by HR'), 'Round closed')),
             Action::make('cancelRound')->label('Cancel round')->icon(Heroicon::OutlinedXMark)->color('danger')
@@ -130,7 +130,7 @@ final class Feedback360Actions
             Action::make('give')->label('Give feedback')->icon(Heroicon::OutlinedPencilSquare)->color('primary')
                 ->visible(fn (FeedbackNomination $record) => $record->status === 'requested' && (int) $record->reviewer_user_id === (int) auth()->id() && $record->round?->windowOpen())
                 ->modalHeading(fn (FeedbackNomination $record) => '360 feedback for '.($record->employee?->person?->full_name ?? ''))
-                ->modalDescription(fn (FeedbackNomination $record) => $record->is_anonymous ? 'Anonymous: your answers are shown only together with others\', never with your name.' : 'Your name is shown with your answers.')
+                ->modalDescription(fn (FeedbackNomination $record) => $record->is_anonymous ? 'Anonymous: your name is never shown with your answers.' : 'Your name is shown with your answers.')
                 ->schema(fn (FeedbackNomination $record) => FeedbackRequestResource::answerFields((array) ($record->round?->templateFor($record->relation)['questions'] ?? [])))
                 ->action(fn (FeedbackNomination $record, array $data) => PerformanceActions::run(fn () => $service()->respond($record, (array) ($data['answers'] ?? []), auth()->user()), 'Feedback given')),
             Action::make('decline')->label('Not taking part')->icon(Heroicon::OutlinedXMark)->color('gray')->requiresConfirmation()

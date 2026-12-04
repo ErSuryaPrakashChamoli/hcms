@@ -42,8 +42,7 @@
 
     @if ($rows->isEmpty())
         <x-pos.state class="mt-6" icon="heroicon-o-bell"
-            :title="$snoozedOnly ? 'Nothing snoozed' : ($unread || $group !== 'all' ? 'Nothing here with these filters' : 'No notifications yet')"
-            :why="$snoozedOnly ? 'Snoozed notifications come back on their own at the time you chose.' : ($unread || $group !== 'all' ? 'Try All, or include read notifications.' : 'Approvals, reminders, announcements and updates about your work will appear here.')" />
+            :title="$snoozedOnly ? 'Nothing snoozed' : ($unread || $group !== 'all' ? 'Nothing here with these filters' : 'No notifications yet')" />
     @else
         <ul class="pos-card pos-list mt-4 p-2" aria-label="Notifications" x-data="posListNav('.pos-notif')" x-on:keydown.window="handle($event)">
             @foreach ($rows as $n)

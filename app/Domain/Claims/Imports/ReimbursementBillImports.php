@@ -143,8 +143,7 @@ final class ReimbursementBillImports extends RowImports
             'codes' => SalaryComponent::query()->where('type', 'reimbursement')->where('pay_on_claim', false)->where('status', 'active')->orderBy('name')->pluck('name', 'code')->all(),
             'codes_title' => 'Reimbursements paid with salary',
             'notes' => [
-                'Each row adds one bill; the same bill already on file is skipped. Cancel a wrong one on Payroll → Reimbursement bills.',
-                'From the date set in Setup → Payroll ("monthly reimbursements are taxable beyond their bills"), TDS treats what the reimbursement pays in the year beyond its bills as taxable salary. Blank date: bills are kept, and tax is as before.',
+                'From the date in Setup → Payroll, pay beyond the bills is taxed.',
                 ReferenceGuide::NOTE,
             ],
         ];

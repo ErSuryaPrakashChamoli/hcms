@@ -94,7 +94,7 @@ class RoleRequirementResource extends Resource
                 TextColumn::make('effective_to')->date()->placeholder('open'),
             ])
             ->defaultSort('id', 'desc')
-            ->emptyStateHeading('No role requirements')->emptyStateDescription('Publish what a role needs; gaps are then shown as facts on career pages.');
+            ->emptyStateHeading('No role requirements');
     }
 
     public static function getPages(): array

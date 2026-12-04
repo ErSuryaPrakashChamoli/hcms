@@ -114,13 +114,6 @@ class Inbox extends Page
         return $count === 0 ? 'Inbox' : 'Inbox · '.$count.' new';
     }
 
-    public function getSubheading(): ?string
-    {
-        return $this->counts['all'] === 0
-            ? 'Nothing is waiting for you. Decisions and tasks that need you appear here.'
-            : 'Everything waiting for you in one place: decisions and your own tasks, by request type.';
-    }
-
     // ---- reads -------------------------------------------------------------------------------------------------------
 
     /** @return Collection<int, InboxEntry> the current view, searched and filtered (every request type) */

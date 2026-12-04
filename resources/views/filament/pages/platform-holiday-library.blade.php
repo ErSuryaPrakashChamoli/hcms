@@ -1,8 +1,8 @@
 <x-filament-panels::page>
-    <x-filament::section heading="Holiday lists" description="Upload each country's holidays per year: national holidays plus each region's own. A list is offered to tenants once published; each tenant then picks the holidays its organisation observes into its own calendar. Later uploads never change a tenant's calendar.">
+    <x-filament::section heading="Holiday lists" description="Tenants see a list once it is published.">
         @php($lists = $this->lists())
         @if ($lists->isEmpty())
-            <p class="text-sm text-gray-600 dark:text-gray-300">No holiday list has been uploaded. Open Upload holiday list: it shows the CSV format and offers a template to download.</p>
+            <p class="text-sm text-gray-600 dark:text-gray-300">No holiday list has been uploaded.</p>
         @else
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Holiday lists">
                 <table class="w-full text-sm">

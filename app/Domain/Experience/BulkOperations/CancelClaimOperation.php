@@ -27,7 +27,7 @@ final class CancelClaimOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Cancels each claim still pending or approved and not yet paid, as "Cancel" on the register does. Paid, rejected or cancelled claims are refused.';
+        return 'Only claims not yet paid are cancelled.';
     }
 
     public function model(): string

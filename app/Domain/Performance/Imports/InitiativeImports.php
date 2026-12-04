@@ -181,8 +181,7 @@ final class InitiativeImports extends RowImports
                 ['Progress (%)', 'No', '0 to 100; progress on a planned initiative starts it.', '0'],
             ],
             'notes' => [
-                'An open initiative (planned or in progress) with the same employee and title is updated; otherwise a planned one is created and assigned in your name.',
-                'Complete or cancel initiatives on their page. Only employees working here now are given new initiatives.',
+                'New initiatives are assigned in your name.',
                 ReferenceGuide::NOTE,
             ],
             'codes' => PerformanceLookup::codeOptions('initiative_type'),

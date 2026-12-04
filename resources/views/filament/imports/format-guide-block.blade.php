@@ -6,7 +6,6 @@
             <span class="pos-di-guide-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-book-open" class="size-5" /></span>
             <span>
                 <span class="pos-di-card-title block">File format and example</span>
-                <span class="pos-di-card-sub block">Every column, what to enter, and how the file looks.</span>
             </span>
             <x-filament::icon icon="heroicon-m-chevron-down" class="pos-di-chevron size-5" />
         </summary>

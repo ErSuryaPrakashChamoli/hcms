@@ -88,7 +88,10 @@ final class StatutoryOverrideImports extends RowImports
             ],
             'codes' => collect(StatutoryOverride::CODES)->map(fn ($c) => $c[0])->all(),
             'codes_title' => 'Line codes',
-            'notes' => ['A new override of the same line and month replaces the earlier one.', 'Recalculate the run after the upload for the overrides to apply.'],
+            'notes' => [
+                'A row replaces the earlier override of that line and month.',
+                'Recalculate the run after the upload.',
+            ],
         ];
     }
 

@@ -64,7 +64,7 @@ class MissionStatementResource extends Resource
                 Textarea::make('vision')->rows(3)->maxLength(2000)->columnSpanFull(),
                 Textarea::make('purpose')->rows(3)->maxLength(2000)->columnSpanFull(),
             ]),
-            Section::make('Advance details')->description('The organisation’s core values, and how the statement is shown.')->schema([
+            Section::make('Advance details')->schema([
                 Repeater::make('core_values')->label('Core values')->defaultItems(0)->reorderable()->columns(3)->schema([
                     TextInput::make('title')->required()->maxLength(80),
                     Select::make('icon')->options(self::ICONS)->default('heroicon-o-star')->native(false),
@@ -72,7 +72,7 @@ class MissionStatementResource extends Resource
                 ])->itemLabel(fn (array $state) => $state['title'] ?? null),
                 Toggle::make('show_on_home')->label('Show on employees’ Home')->default(true),
             ]),
-            Section::make('Applicability')->description('Who sees this statement. Empty = everyone; when several apply, the most specific one is shown.')->columns(2)->schema([
+            Section::make('Applicability')->description('Empty means everyone.')->columns(2)->schema([
                 RuleConditionsSchema::repeater()->statePath('audience')->label('Applies to')->defaultItems(0)->minItems(0),
                 DatePicker::make('effective_from')->label('In force from')->native(false)->helperText('Blank = at once.'),
                 Select::make('status')->options(MissionStatement::STATUSES)->default('active')->required()->native(false),
@@ -99,7 +99,6 @@ class MissionStatementResource extends Resource
             ])
             ->defaultSort('name')
             ->emptyStateHeading('No mission statement')
-            ->emptyStateDescription('Add the organisation’s mission, vision and core values; employees see them on Home.')
             ->recordActions([EditAction::make()]);
     }
 

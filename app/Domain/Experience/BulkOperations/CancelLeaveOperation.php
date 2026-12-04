@@ -28,7 +28,7 @@ final class CancelLeaveOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Cancels each leave request still pending or approved, as "Cancel" on the register does; the balance is restored through the leave ledger. Leave already cancelled or rejected is refused.';
+        return 'Cancels each request and gives the days back.';
     }
 
     public function model(): string

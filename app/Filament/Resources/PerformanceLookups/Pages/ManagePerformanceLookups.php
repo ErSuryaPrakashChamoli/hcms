@@ -22,7 +22,7 @@ class ManagePerformanceLookups extends PeopleManageRecords
             CreateAction::make(),
             Action::make('standard')->label('Add standard entries')->icon(Heroicon::OutlinedSparkles)->color('gray')
                 ->visible(fn () => auth()->user()->can('performance.manage'))
-                ->requiresConfirmation()->modalDescription('Adds the standard perspectives, initiative types, PIP reasons and units of measurement that are missing. Entries you already have are left as they are.')
+                ->requiresConfirmation()
                 ->action(fn () => PerformanceActions::run(fn () => app(PerformanceDefaults::class)->seedMasters(), fn (int $added) => "{$added} standard entr".($added === 1 ? 'y' : 'ies').' added')),
         ];
     }

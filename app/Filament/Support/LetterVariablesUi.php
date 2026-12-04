@@ -19,7 +19,7 @@ final class LetterVariablesUi
     public static function guideAction(string $name = 'letterVariables'): Action
     {
         return Action::make($name)->label('Variables')->icon('heroicon-m-code-bracket')->color('gray')
-            ->modalHeading('Letter variables')->modalDescription('Put a variable anywhere in a letter, its subject or your Word file; each letter is filled in with the employee’s own details.')
+            ->modalHeading('Letter variables')
             ->modalWidth('5xl')->slideOver()
             ->modalSubmitAction(false)->modalCancelActionLabel('Close')
             ->modalContent(fn () => view('filament.letters.variables-guide', ['groups' => LetterVariables::catalogue()]))

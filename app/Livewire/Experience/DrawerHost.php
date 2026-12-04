@@ -94,7 +94,7 @@ class DrawerHost extends Component
         $changes = [];
         if ($open) {
             $changes = array_values(array_filter([
-                $user->can('assignPosition', $e) ? ['key' => 'assignPosition', 'label' => 'Transfer or promote', 'hint' => 'New department, designation, grade, location or seat. You see the Before → After before saving.', 'icon' => 'heroicon-o-arrow-trending-up'] : null,
+                $user->can('assignPosition', $e) ? ['key' => 'assignPosition', 'label' => 'Transfer or promote', 'hint' => 'New department, designation, grade, location or seat.', 'icon' => 'heroicon-o-arrow-trending-up'] : null,
                 $user->can('assignPosition', $e) ? ['key' => 'changeManager', 'label' => 'Change manager', 'hint' => 'New reporting line from a date you choose.', 'icon' => 'heroicon-o-user-circle'] : null,
                 $user->can('transition', $e) ? ['key' => 'lifecycle', 'label' => 'Change lifecycle state', 'hint' => 'Confirm probation, start notice, and other life events.', 'icon' => 'heroicon-o-arrow-path'] : null,
                 $user->can('onboarding.manage') ? ['key' => 'startOnboarding', 'label' => 'Start onboarding', 'hint' => 'From a template, with tasks for everyone involved.', 'icon' => 'heroicon-o-rocket-launch'] : null,

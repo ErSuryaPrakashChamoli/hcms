@@ -157,9 +157,8 @@ final class OkrFinalImports extends RowImports
                 ['Note', 'No', 'Kept on the check-in.', 'Year-end survey'],
             ],
             'notes' => [
-                'Each row is a check-in on the key result (source: import): its value and progress change, and the objective\'s progress is worked out again from its key results.',
-                'Only objectives you may see and check in on are matched; closed goals and goals locked in a closed cycle are refused. The same value again is skipped.',
-                'To give an objective\'s total achievement by hand, use the OKR total achievement upload.',
+                'Each row changes the objective\'s progress.',
+                'Closed goals and goals of a closed cycle are refused.',
                 ReferenceGuide::NOTE,
             ],
         ];

@@ -61,11 +61,6 @@ class StatePtLwf extends Page implements HasTable
 
     protected string $view = 'filament.pages.state-pt-lwf';
 
-    public function getSubheading(): ?string
-    {
-        return 'Which states charge professional tax and the labour welfare fund, and the rule in force for each. A state without a levy is “not applicable” there: payroll deducts nothing. When a state brings one in or ends it, choose Change.';
-    }
-
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -174,7 +169,7 @@ class StatePtLwf extends Page implements HasTable
         return Action::make('change')->label('Change')->icon(Heroicon::OutlinedPencilSquare)
             ->visible(fn () => (bool) auth()->user()?->isPlatformAdmin())
             ->modalHeading(fn (array $record) => 'Change PT & LWF for '.$record['name'])
-            ->modalDescription('From the date you give. Months before it keep what applied then.')
+            ->modalDescription('Months before the date keep what applied then.')
             ->modalWidth(Width::TwoExtraLarge)->modalSubmitActionLabel('Record the change')
             ->fillForm(fn (array $record) => ['pt' => $record['pt'], 'lwf' => $record['lwf'], 'effective_from' => today()->toDateString()])
             ->steps(fn (array $record) => [
@@ -182,9 +177,9 @@ class StatePtLwf extends Page implements HasTable
                     Toggle::make('pt')->label('Charges professional tax on salaries')->live(),
                     Toggle::make('lwf')->label('Has a labour welfare fund contribution')->live(),
                     DatePicker::make('effective_from')->label('From')->required()->live()
-                        ->helperText('The date the Act, amendment or repeal takes effect.'),
+                        ->helperText('When the Act, amendment or repeal takes effect'),
                     Textarea::make('reason')->label('Under which Act, amendment or notification')->required()->rows(3)->maxLength(2000)
-                        ->placeholder('e.g. Odisha Repeal Act, 2026 (Ex. Gazette No. 4793 of 23 Oct 2026): professional tax repealed from 1 April 2026'),
+                        ->placeholder('e.g. Odisha Repeal Act, 2026, Gazette No. 4793 of 23 Oct 2026'),
                     TextInput::make('source_url')->label('Official source (link)')->url()->maxLength(500),
                 ]),
                 Step::make('Review')->schema([Text::make(fn (Get $get) => $this->review($record, $get))->columnSpanFull()]),
@@ -199,7 +194,7 @@ class StatePtLwf extends Page implements HasTable
                     return;
                 }
                 Notification::make()->success()->title($record['name'].': change recorded')
-                    ->body(implode(' ', $changed).' It applies once a second platform administrator verifies it (Verify change on this row).')->send();
+                    ->body(implode(' ', $changed).' It applies once a second platform administrator verifies it.')->send();
             });
     }
 
@@ -305,7 +300,7 @@ class StatePtLwf extends Page implements HasTable
             $changes++;
             $outcome->change($label, $before ? 'Charged' : 'Not charged', $after ? 'Charged' : 'Not charged');
             if ($after && $rules->resolve($levy, $from, $record['code']) === null) {
-                $outcome->problems('warning', 'No '.lcfirst($label)." rule is held for {$record['name']} on that date", ['Payroll reports a missing rule there until one is added: use Add rule for a state (top of the page).']);
+                $outcome->problems('warning', 'No '.lcfirst($label)." rule is held for {$record['name']} on that date", ['No rule there yet. Use Add rule for a state.']);
             }
         }
         $outcome->fact('From', $from->format('j M Y'))->fact('Under', $get('reason'))->fact('Official source', $get('source_url'), empty: 'Not given');
@@ -314,8 +309,7 @@ class StatePtLwf extends Page implements HasTable
         }
 
         return $outcome->headline("Changes {$record['name']} from {$from->format('j M Y')}.")->status('clear', 'Ready to record')
-            ->note('Months before '.$from->format('j M Y').' keep what applied then: back-dated reruns are not affected.', 'keep', 'Earlier months:')
-            ->note('It waits until a second platform administrator verifies it (Verify change on this row); then payroll, the salary wizard’s state list, the reports and the website calculator follow it from that date.', 'check', 'Second check:')
-            ->note('Recorded in the audit trail with your reason. Nothing is ever deleted: to undo it, record another change.', 'check', 'Trail:');
+            ->note('Months before '.$from->format('j M Y').' keep what applied then.', 'keep', 'Earlier months:')
+            ->note('A second platform administrator verifies it first.', 'check', 'Second check:');
     }
 }

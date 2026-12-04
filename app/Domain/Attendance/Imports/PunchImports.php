@@ -74,11 +74,7 @@ final class PunchImports
 
         return [
             'columns' => array_map(fn (string $field) => [self::FIELDS[$field][0], self::FIELDS[$field][1] ? 'Yes' : 'No', ...$what[$field]], array_keys(self::FIELDS)),
-            'notes' => [
-                'Each row is one punch. Attendance is recalculated from the punches; the file never writes attendance days directly.',
-                'Punches are events, not records to update: a punch already loaded is skipped. To correct a day, add the missing punch or approve a regularisation.',
-                'Without a biometric device, use Monthly attendance uploads instead: one row per employee with a code for each day of the month.',
-            ],
+            'notes' => ['Punches are only added, never changed.'],
         ];
     }
 

@@ -150,10 +150,8 @@ final class HolidayImports extends RowImports
             'codes' => $this->types(),
             'codes_title' => 'Holiday types',
             'notes' => [
-                'One row per holiday, matched on its calendar and date: a new date adds the holiday, a date on file updates it, a row already on file is skipped.',
-                'An upload never removes a holiday: remove it on the calendar\'s Holidays tab.',
-                'Optional holidays on a calendar whose optional holidays need choosing count only for employees whose restricted-holiday request is approved.',
-                'Who gets a calendar is set on its Rules tab. A calendar without a rule applies to nobody; the result says so.',
+                'An upload never removes a holiday.',
+                'A calendar without a rule applies to nobody.',
                 ReferenceGuide::NOTE,
             ],
         ];

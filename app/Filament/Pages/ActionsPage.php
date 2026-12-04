@@ -37,9 +37,4 @@ class ActionsPage extends Page
     {
         abort_unless(static::canAccess(), 403);
     }
-
-    public function getSubheading(): ?string
-    {
-        return 'Every HR action you can run, by module. Pin the ones you use most.';
-    }
 }

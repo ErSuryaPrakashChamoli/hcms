@@ -47,11 +47,6 @@ class PlatformOperationsPage extends Page
     /** @var list<array<string, mixed>>|null */
     private ?array $rows = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'Each organisation\'s status, failed notifications and deferred work.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -104,7 +99,7 @@ class PlatformOperationsPage extends Page
                 ->label('Release deferred work')
                 ->icon(Heroicon::OutlinedPlayCircle)
                 ->visible(fn () => ($row = $this->selected()) !== null && $row['deferred'] > 0 && $row['tenant']->isAccessible())
-                ->modalDescription(fn () => "Dispatches again the {$this->selected()['deferred']} job(s) queued for {$this->selected()['tenant']->name} while it was suspended. Each runs once.")
+                ->modalDescription(fn () => "Runs the {$this->selected()['deferred']} job(s) held for {$this->selected()['tenant']->name} while it was suspended.")
                 ->schema([Textarea::make('reason')->required()->minLength(5)->maxLength(1000)])
                 ->action(function (array $data, TenantDeferredWork $work) {
                     try {

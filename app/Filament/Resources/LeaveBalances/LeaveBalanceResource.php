@@ -81,7 +81,7 @@ class LeaveBalanceResource extends Resource
                 Action::make('adjust')->label('Adjust')->icon('heroicon-m-adjustments-horizontal')
                     ->authorize(fn (LeaveBalance $record) => auth()->user()->can('adjust', $record))
                     ->schema([
-                        TextInput::make('days')->numeric()->required()->helperText('Positive credits, negative debits (halves allowed).'),
+                        TextInput::make('days')->numeric()->required()->helperText('Positive credits, negative debits, halves allowed.'),
                         Textarea::make('note')->required()->maxLength(255),
                     ])
                     ->action(function (LeaveBalance $record, array $data) {

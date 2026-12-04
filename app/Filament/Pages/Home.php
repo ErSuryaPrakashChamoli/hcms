@@ -81,10 +81,10 @@ class Home extends Dashboard
     public function getSubheading(): ?string
     {
         if (! app(TenantContext::class)->has()) {
-            return 'Choose a tenant to work in, or check platform readiness.';
+            return 'Choose a tenant to work in.';
         }
 
-        return 'Here’s what matters today, '.now()->format('j F Y');
+        return now()->format('j F Y');
     }
 
     /** The hero inside the page carries the greeting; the default header is not rendered (outside a tenant it is). */
@@ -216,7 +216,6 @@ class Home extends Dashboard
     {
         return Action::make('requestLeave')->label('Request leave')->icon(Heroicon::OutlinedCalendarDays)
             ->modalHeading('Request leave')
-            ->modalDescription('Your balance updates as you pick dates. Your manager is notified when you submit.')
             ->modalSubmitActionLabel('Submit request')
             ->visible(fn () => $this->home['employee'] !== null && auth()->user()->can('leave.apply'))
             ->schema(LeaveActions::applyForm(fn () => $this->home['employee']))
@@ -231,7 +230,6 @@ class Home extends Dashboard
     {
         return Action::make('regularise')->label('Fix my attendance')->icon(Heroicon::OutlinedClock)
             ->modalHeading('Fix my attendance')
-            ->modalDescription('Tell your manager what happened; attendance is reprocessed once approved.')
             ->visible(fn () => $this->home['employee'] !== null && auth()->user()->can('attendance.regularise'))
             ->schema([
                 // HROne parity RQ-2: whose request it is.
@@ -279,8 +277,8 @@ class Home extends Dashboard
     {
         return Action::make('moodCheckIn')->label('Share my mood')->icon(Heroicon::OutlinedFaceSmile)
             ->modalHeading('How’s your mood today?')
-            ->modalDescription(fn () => ['anonymous' => 'Your answer is anonymous: it is never linked to you, and results show only for groups large enough.',
-                'confidential' => 'Your answer is confidential: results show only for groups large enough.', 'identified' => 'HR sees your answer.'][app(MoodCheckIns::class)->privacy()])
+            ->modalDescription(fn () => ['anonymous' => 'Your answer is never linked to you.',
+                'confidential' => 'Confidential, with results only for large enough groups.', 'identified' => 'HR sees your answer.'][app(MoodCheckIns::class)->privacy()])
             ->modalSubmitActionLabel('Submit')
             ->fillForm(fn (array $arguments) => ['mood' => (int) ($arguments['mood'] ?? 3)])
             ->schema([
@@ -338,7 +336,6 @@ class Home extends Dashboard
 
     public function askHrAction(): Action
     {
-        return ServiceDeskActions::askHr()->label('Raise an HR request')->modalHeading('Raise an HR request')
-            ->modalDescription('HR sees it in their queue with an SLA; you can follow it from My work.');
+        return ServiceDeskActions::askHr()->label('Raise an HR request')->modalHeading('Raise an HR request');
     }
 }

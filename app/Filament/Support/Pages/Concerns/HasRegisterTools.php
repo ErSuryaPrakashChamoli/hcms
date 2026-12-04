@@ -123,7 +123,6 @@ trait HasRegisterTools
         }
         $actions[] = Action::make('posSaveView')->label('Save this view…')->icon(Heroicon::OutlinedBookmarkSquare)
             ->modalHeading('Save this view')
-            ->modalDescription('Keeps the filters, search, sort and visible columns of this register under a name, for you only.')
             ->schema([
                 TextInput::make('name')->required()->maxLength(60),
                 Toggle::make('is_default')->label('Open this register with this view'),

@@ -75,8 +75,7 @@ class ComplianceControlRoom extends Page implements HasTable
 
     public function getSubheading(): ?string
     {
-        return (ComplianceRules::enforced() ? 'Verified-rule enforcement is ON.' : 'Verified-rule enforcement is OFF (development / test only; always on in production).')
-            .' Software ready ≠ statutory rules verified ≠ production payroll ready ≠ return filed. Exported files are not filings: a return is filed only when its portal reference is recorded.';
+        return (ComplianceRules::enforced() ? 'Verified-rule enforcement is ON' : 'Verified-rule enforcement is OFF').' · Exported files are not filings';
     }
 
     /** @return array<string, int> */
@@ -165,7 +164,6 @@ class ComplianceControlRoom extends Page implements HasTable
             ->recordActions([
                 Action::make('open')->icon('heroicon-m-arrow-top-right-on-square')->url(fn (StatutoryReturn $record) => (self::RESOURCES[$record->return_type])::getUrl('view', ['record' => $record])),
             ])
-            ->emptyStateHeading('No statutory returns yet')
-            ->emptyStateDescription('Generate EPF, ESI, PT, LWF or TDS returns from finalized payroll.');
+            ->emptyStateHeading('No statutory returns yet');
     }
 }

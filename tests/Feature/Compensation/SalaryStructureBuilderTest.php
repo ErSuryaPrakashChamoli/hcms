@@ -238,7 +238,7 @@ it('walks a first-time user through the five steps, in plain English, to a struc
 
     $page->set('data.input_mode', 'english')
         ->set('data.english', "Basic is 50% of CTC\nHRA is 40% of Basic\nFood coupons is entered for each employee\nSpecial allowance is the rest\nBasic is generous")
-        ->call('next')->assertSet('step', 2)->assertSee('Some lines were not understood')->assertSee('Could not tell how Basic is worked out')
+        ->call('next')->assertSet('step', 2)->assertSee('Change or remove the lines not understood.')->assertSee('Could not tell how Basic is worked out')
         ->set('data.english', "Basic is 50% of CTC\nHRA is 40% of Basic\nFood coupons is entered for each employee\nSpecial allowance is the rest")
         ->call('next')->assertSet('step', 3)->assertSee('Food coupons a month')->assertSee('Adds up')->assertSee('25,000');
 

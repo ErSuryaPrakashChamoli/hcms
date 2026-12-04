@@ -88,7 +88,7 @@ final class OutsideIncomeImports extends RowImports
                 ['Professional tax deducted', 'No', 'Counts like payroll PT.', '600'],
                 ['Reference', 'No', 'Your reference.', ''],
             ],
-            'notes' => ['Each row adds an entry; cancel a wrong one on Payroll → Perquisites and other income.', 'TDS counts the income and the tax already deducted from the next calculation.'],
+            'notes' => ['TDS counts each entry from the next calculation.'],
         ];
     }
 

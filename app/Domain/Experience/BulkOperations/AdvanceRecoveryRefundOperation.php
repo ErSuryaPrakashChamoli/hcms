@@ -37,7 +37,7 @@ final class AdvanceRecoveryRefundOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Records each employee\'s whole outstanding (on advances no payroll is recovering) as paid back, with the mode, reference and date you give. Employees with nothing to recover are listed with the reason.';
+        return 'Each whole outstanding is recorded as paid back.';
     }
 
     public function model(): string

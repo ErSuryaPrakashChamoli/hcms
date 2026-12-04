@@ -41,7 +41,7 @@ class AttendanceDeviceResource extends Resource
     {
         return $schema->columns(2)->components([
             TextInput::make('name')->required()->maxLength(255),
-            TextInput::make('code')->required()->maxLength(32)->alphaDash()->helperText('Used in the push URL.'),
+            TextInput::make('code')->required()->maxLength(32)->alphaDash(),
             Select::make('adapter')->options(collect(config('humiq.attendance.adapters'))->map(fn ($a) => $a['label'])->all())->default('generic')->required(),
             Select::make('location_id')->label('Location')->options(fn () => Location::query()->orderBy('name')->pluck('name', 'id')->all())->searchable(),
             Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),

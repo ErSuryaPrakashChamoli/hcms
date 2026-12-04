@@ -23,7 +23,7 @@ class SuccessionRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->description('Confidential. Readiness is a label recorded by an authorised person, not a prediction.')
+            ->description('Confidential, and readiness is not a prediction.')
             ->modifyQueryUsing(fn ($query) => $query->with('plan.position')->withCurrentReadiness())
             ->columns([
                 TextColumn::make('plan.position.title')->label('Critical position'),

@@ -149,7 +149,7 @@ class LeaveEncashmentBatchResource extends Resource
         return Action::make('approveBatch')->label('Approve')->icon('heroicon-m-check')->color('success')
             ->visible(fn (LeaveEncashmentBatch $record) => $record->status === 'pending' && ($user = auth()->user()) !== null && app(LeaveEncashmentBatches::class)->approvalRefusal($record, $user) === null)
             ->modalHeading('Approve the encashment batch')
-            ->modalDescription(fn (LeaveEncashmentBatch $record) => 'Creates '.$record->employee_count.' approved encashment(s) of '.($record->leaveType?->name ?? 'leave').' and takes the days off the balances. Each employee is checked again against the encashment rule now.')
+            ->modalDescription(fn (LeaveEncashmentBatch $record) => 'Creates '.$record->employee_count.' approved encashment(s) of '.($record->leaveType?->name ?? 'leave').' and takes the days off balances.')
             ->schema([Textarea::make('note')->label('Note')->maxLength(500)])
             ->action(fn (LeaveEncashmentBatch $record, array $data) => self::run(fn () => app(LeaveEncashmentBatches::class)->approve($record, auth()->user(), $data['note'] ?? null), 'Encashment batch approved'));
     }
@@ -176,7 +176,7 @@ class LeaveEncashmentBatchResource extends Resource
         return Action::make('unprocessBatch')->label('Unprocess')->icon('heroicon-m-arrow-uturn-left')->color('danger')
             ->visible(fn (LeaveEncashmentBatch $record) => $record->status === 'processed' && (auth()->user()?->hasPermission('leave.manage') ?? false))
             ->modalHeading('Do you want to unprocess?')
-            ->modalDescription('Cancels the batch\'s encashments that are not paid yet and gives the days back to the balances. Paid encashments, and ones a payroll run being prepared already carries, stay.')
+            ->modalDescription('Cancels those not yet paid or in payroll, and gives the days back.')
             ->modalSubmitActionLabel('Yes, unprocess')
             ->schema(fn (LeaveEncashmentBatch $record) => [
                 Radio::make('who')->label('Unprocess for')->options(['all' => 'All employees', 'some' => 'Select employee'])->default('all')->required()->live(),

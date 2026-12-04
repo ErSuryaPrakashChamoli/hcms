@@ -51,7 +51,7 @@ it('opens every resource list with the HumIQ context, no "List" breadcrumb and b
             continue;
         }
         $html = $this->get($resource::getUrl('index'))->assertOk()->getContent();
-        expect($html)->toMatch('/you can see[ .·]/u', $resource)
+        expect($html)->toMatch('/you can see[ .·]|No [^<]+ yet/u', $resource)
             ->and($html)->not->toContain('fi-breadcrumbs')
             ->and($html)->toContain(e(HumIqText::sentence((string) $resource::getTitleCasePluralModelLabel())));
         $rendered++;
@@ -104,11 +104,11 @@ it('turns record forms into a flow: context, review, and a button that names the
 
     $this->get(DepartmentResource::getUrl('create'))->assertOk()
         ->assertSee('New department')->assertSee('Create department')
-        ->assertSee("posFormReview('create', 'all')", false)->assertSee('You review the details before creating');
+        ->assertSee("posFormReview('create', 'all')", false);
 
     $edit = $this->get(DepartmentResource::getUrl('edit', ['record' => $department]))->assertOk()
         ->assertSee("posFormReview('edit', 'all')", false)
-        ->assertSee('Active · in effect since 1 Apr 2024')->assertSee('Your changes are listed for review before you save');
+        ->assertSee('Active · in effect since 1 Apr 2024');
     expect(Livewire::test(EditDepartment::class, ['record' => $department->id])->instance()->getBreadcrumbs())
         ->toBe([DepartmentResource::getUrl('index') => 'Departments', 'Engineering']);
     expect(Livewire::test(CreateDepartment::class)->instance()->getTitle())->toBe('New department');
@@ -119,7 +119,7 @@ it('words empty and filtered lists honestly', function () {
     $page = Livewire::test(ListLeaveRequests::class)->instance();
 
     expect($page->getTable()->getEmptyStateHeading())->toBe('No leave requests yet')
-        ->and($page->getTable()->getEmptyStateDescription())->toBe('Leave requests you can see will appear here.')
+        ->and($page->getTable()->getEmptyStateDescription())->toBeNull()
         ->and($page->moduleContext()['sentence'])->toBe('Nothing here yet that you can see.')
         ->and($page->getTable()->getPaginationPageOptions())->toBe([10, 25, 50, 100]);
 });

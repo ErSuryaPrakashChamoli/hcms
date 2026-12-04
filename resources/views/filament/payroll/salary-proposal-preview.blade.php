@@ -15,12 +15,12 @@
             @endif
         </dl>
 
-        <x-filament::section heading="Salary breakup" description="A full month of the effective date, from the structure's own formulas with this employee's values and PF options.">
+        <x-filament::section heading="Salary breakup">
             @include('filament.payroll.structure-preview', ['result' => $result['preview'], 'failure' => null])
         </x-filament::section>
 
         @php($est = $result['estimate'])
-        <x-filament::section heading="Statutory deductions (estimate)" :description="'For '.$est['month'].'. Read-only: worked out by the statutory engine from the rule versions in force'.(($est['provisional'] ?? false) ? ' (drafts still waiting for verification are marked)' : '').', nothing stored. Income tax (TDS) is not estimated.'">
+        <x-filament::section heading="Statutory deductions (estimate)" :description="'For '.$est['month'].', without income tax (TDS)'.(($est['provisional'] ?? false) ? ', unverified rules marked' : '')">
             <div class="space-y-3 text-sm" data-estimate>
                 @if ($est['note'])
                     <p class="text-gray-500">{{ $est['note'] }}</p>
@@ -71,7 +71,7 @@
             </div>
         </x-filament::section>
 
-        <x-filament::section heading="Salary insights" description="Advisory checks; they never stop a proposal. Statutory figures come only from verified rules.">
+        <x-filament::section heading="Salary insights">
             <ul class="space-y-1 text-sm" data-checks>
                 @foreach ($result['checks'] as $check)
                     <li data-check="{{ $check['check'] }}" data-check-state="{{ $check['state'] }}" class="{{ $check['state'] === 'attention' ? 'text-warning-600' : 'text-gray-600 dark:text-gray-300' }}">{{ $check['text'] }}</li>

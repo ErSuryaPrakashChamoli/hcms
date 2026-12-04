@@ -217,9 +217,8 @@ final class LoanImports extends RowImports
             'codes' => (array) config('humiq.loans.types'),
             'codes_title' => 'Loan types',
             'notes' => [
-                'Each row raises one loan under the employee\'s loan policy (amount, instalments, open loans, guarantors, service); the same open loan is skipped.',
-                'Approving needs payroll in your scope and is never for your own loan. A loan beyond the policy stays requested for the approver to decide.',
-                'Instalments are recovered by payroll from the recovery month. A loan paid by payroll is paid out with the next run unless "Paid out on" is given.',
+                'Loans beyond the policy wait for the approver.',
+                'A loan paid by payroll goes out next run, unless Paid out on is given.',
                 ReferenceGuide::NOTE,
             ],
         ];

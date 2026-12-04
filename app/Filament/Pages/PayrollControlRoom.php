@@ -64,12 +64,6 @@ class PayrollControlRoom extends Page implements HasTable
         return auth()->user()?->can('payroll.view') ?? false;
     }
 
-    public function getSubheading(): ?string
-    {
-        // Streamline review: one name for the read-only view of every company's month (it used to carry three).
-        return 'Every company\'s pay month and its runs at a glance. Run a month in Run payroll.';
-    }
-
     /**
      * The unverified statutory rules, said on the page itself (it was the subheading, which the module's own pages no
      * longer draw: the area bar names them, so the warning had disappeared, 2026-12-02).
@@ -87,8 +81,8 @@ class PayrollControlRoom extends Page implements HasTable
         return [
             'tone' => $enforced ? 'blocked' : 'warning',
             'title' => $enforced ? 'Payroll cannot be finalised yet: statutory rules are not verified' : 'Statutory rules are not verified (enforcement is off here)',
-            'sub' => 'Not yet checked against official sources: '.$unverified->implode(', ').'. Runs can be calculated and reviewed; '
-                .($enforced ? 'finalising waits until two platform administrators verify the rules a run uses.' : 'this environment lets them be finalised anyway.'),
+            'sub' => 'Not yet checked against official sources: '.$unverified->implode(', ')
+                .($enforced ? '. Two platform administrators must verify the rules a run uses.' : '.'),
         ];
     }
 
@@ -222,7 +216,6 @@ class PayrollControlRoom extends Page implements HasTable
             ->recordActions([
                 Action::make('open')->label('Open')->icon('heroicon-m-arrow-top-right-on-square')->url(fn (PayrollRun $record) => PayrollRunResource::getUrl('view', ['record' => $record])),
             ])
-            ->emptyStateHeading('No payroll runs yet')
-            ->emptyStateDescription('Open a run for a company and month to start the pipeline.');
+            ->emptyStateHeading('No payroll runs yet');
     }
 }

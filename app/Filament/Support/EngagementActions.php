@@ -68,12 +68,12 @@ final class EngagementActions
     public static function giveFeedback(): Action
     {
         return Action::make('giveFeedback')->label('Give feedback')->icon(Heroicon::OutlinedChatBubbleLeftRight)
-            ->modalDescription('Identified: HR knows it is from you and can follow up. Confidential: your name is kept apart and revealed only for a serious, audited reason. Anonymous: nobody can ever see who sent it — and nobody can reply.')
+            ->modalDescription('HR sees your name if identified, for serious reasons if confidential, never if anonymous.')
             ->schema([
                 Radio::make('mode')->label('How do you want to send it?')->options(config('humiq.engagement.feedback_modes'))->default('identified')->required(),
                 Select::make('category')->options(config('humiq.engagement.feedback_categories'))->required(),
                 Textarea::make('body')->label('Your feedback')->required()->minLength(5)->maxLength(5000)->rows(5)
-                    ->helperText('For a complaint that needs investigation, raise a grievance; for a request, use Services.'),
+                    ->helperText('For a complaint, raise a grievance instead.'),
             ])
             ->action(function (array $data) {
                 try {
@@ -91,8 +91,8 @@ final class EngagementActions
             return null;
         }
         $mode = match ($version->anonymity_mode) {
-            'anonymous' => 'Anonymous: your answers are stored without any link to you, and results are shown only for groups of at least '.config('humiq.engagement.analytics_min_group').' people. Anonymous responses cannot be changed after you submit.',
-            'confidential' => 'Confidential: your name is kept apart from your answers and revealed only for a serious, audited reason.',
+            'anonymous' => 'Anonymous: not linked to you, shown only for groups of '.config('humiq.engagement.analytics_min_group').' or more, and final once sent.',
+            'confidential' => 'Confidential: your name is revealed only for a serious, audited reason.',
             default => 'Identified: HR can see your answers.',
         };
 

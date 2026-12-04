@@ -50,7 +50,7 @@ class CustomerResource extends Resource
         return $schema->components([
             Section::make('Customer')->columns(2)->schema([
                 TextInput::make('name')->required()->maxLength(160),
-                TextInput::make('code')->required()->maxLength(32)->alphaDash()->helperText('Short unique code, used by projects and uploads.')
+                TextInput::make('code')->required()->maxLength(32)->alphaDash()
                     ->unique(ignoreRecord: true, modifyRuleUsing: TenantUnique::rule()),
                 TextInput::make('tax_id')->label('Tax registration number')->helperText('e.g. the customer\'s GST or VAT number.')->maxLength(32),
                 Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),

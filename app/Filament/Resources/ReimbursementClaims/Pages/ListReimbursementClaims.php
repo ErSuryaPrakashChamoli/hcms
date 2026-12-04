@@ -107,12 +107,12 @@ class ListReimbursementClaims extends PeopleListRecords
             ->visible(fn () => OnBehalfPicker::offered('payroll.manage'))
             ->modalHeading('Claim a reimbursement for an employee')
             ->steps([
-                Step::make('Employee')->description('Whose claim it is')->schema([
+                Step::make('Employee')->schema([
                     OnBehalfPicker::select('payroll'),
                     RequestChrome::header($employee),
                 ]),
-                Step::make('Claim')->description('Reimbursement, amount and bills')->schema(self::claimFields($employee)),
-                Step::make('Review')->description('Who approves it')->schema([
+                Step::make('Claim')->schema(self::claimFields($employee)),
+                Step::make('Review')->schema([
                     Text::make(fn (Get $get) => self::onBehalfOutcome($employee($get))),
                     RequestChrome::route('reimbursement', $employee),
                 ]),
@@ -139,7 +139,7 @@ class ListReimbursementClaims extends PeopleListRecords
 
         return Outcome::make('What happens when you submit')->data('on-behalf-review')
             ->headline('The claim is made in '.(filled($name) ? $name.'\'s' : 'the employee\'s').' name and goes to their approvers.')
-            ->note('Against their balance and the bill rules, as if they had claimed it themselves.', 'check', 'Checked:')
+            ->note('Against their balance and the bill rules.', 'check', 'Checked:')
             ->note('Their approvers decide it; it is never approved here.', 'next', 'Approvers:')
             ->note('That you filed it on their behalf.', 'keep', 'Recorded:');
     }

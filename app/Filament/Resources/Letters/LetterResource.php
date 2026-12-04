@@ -98,8 +98,7 @@ class LetterResource extends Resource
                 Select::make('letter_signatory_id')->label('Signing authority')->placeholder('As on the template')->options(fn () => LetterTemplateResource::signatories()),
                 // HROne parity WO-13 (§23.7.1 #8): up to four signatories; blank = the template's.
                 ...self::moreSignatoryFields(),
-                KeyValue::make('extra')->label('Extra variables')->keyLabel('Variable')->valueLabel('Value')
-                    ->helperText('Values for variables the template asks for that are not employee details, such as purpose = Visa application.'),
+                KeyValue::make('extra')->label('Extra variables')->keyLabel('Variable')->valueLabel('Value'),
             ])
             ->action(fn (array $data) => ServiceDeskActions::run(fn () => app(Letters::class)->generate(LetterTemplate::query()->findOrFail($data['template_id']), Employee::query()->findOrFail($data['employee_id']), $data['extra'] ?? [], auth()->user(),
                 signatory: filled($data['letter_signatory_id'] ?? null) ? LetterSignatory::query()->findOrFail($data['letter_signatory_id']) : null, others: self::othersFrom($data)), fn ($l) => "Letter {$l->number} ".($l->status === 'approved' ? 'ready to issue' : 'sent for approval')));
@@ -153,7 +152,7 @@ class LetterResource extends Resource
                 ->action(fn (Letter $record, array $data) => ServiceDeskActions::run(fn () => app(Letters::class)->reject($record, auth()->user(), $data['note']), 'Rejected')),
             Action::make('issue')->label('Issue')->icon(Heroicon::OutlinedPaperAirplane)->color('primary')
                 ->visible(fn (Letter $record) => $record->status === 'approved' && $issue())
-                ->requiresConfirmation()->modalDescription('Stores the letter in the employee\'s documents and notifies them.')
+                ->requiresConfirmation()->modalDescription('The employee is told and gets it in their documents.')
                 ->action(fn (Letter $record) => ServiceDeskActions::run(fn () => app(Letters::class)->issue($record, auth()->user()), 'Letter issued')),
             Action::make('download')->label('Download')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
                 ->visible(fn (Letter $record) => $record->status === 'issued' || ($record->status === 'revoked' && self::readsLetters()))
@@ -186,7 +185,6 @@ class LetterResource extends Resource
         return [
             Action::make('email')->label('E-mail the letter')->icon(Heroicon::OutlinedEnvelope)->color('gray')
                 ->visible(fn (Letter $record) => $record->status === 'issued' && $issue() && app(LetterEmails::class)->enabled())
-                ->modalDescription('The letter goes as an attachment, from your organisation\'s e-mail. The message is not kept in the audit trail.')
                 ->schema([
                     CheckboxList::make('to')->label('Send to')->required()->default(['work'])
                         ->options(fn () => auth()->user()?->hasPermission('employee.sensitive.view') ? LetterEmails::RECIPIENTS : ['work' => LetterEmails::RECIPIENTS['work']]),
@@ -203,7 +201,7 @@ class LetterResource extends Resource
                 ], $data['subject'] ?? null, $data['message'] ?? null), 'Letter e-mailed')),
             Action::make('supersede')->label('Generate again')->icon(Heroicon::OutlinedArrowPath)->color('gray')
                 ->visible(fn (Letter $record) => in_array($record->status, ['pending_approval', 'approved', 'issued'], true) && $issue() && $record->replacement === null)
-                ->modalDescription('A new letter is generated and linked to this one — nothing is overwritten. A letter not yet issued is revoked now; an issued one stays with the employee until its replacement is issued, then it is revoked (kept, hidden from the employee).')
+                ->modalDescription('The old letter is revoked, now or when its replacement is issued.')
                 ->schema([
                     Select::make('template_id')->label('Template')->placeholder('The same template')
                         ->options(fn () => LetterTemplate::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all()),
@@ -217,7 +215,7 @@ class LetterResource extends Resource
                     }, fn (Letter $new) => [Action::make('open')->label('Open')->url(self::getUrl('view', ['record' => $new]))])),
             Action::make('revoke')->label('Revoke')->icon(Heroicon::OutlinedNoSymbol)->color('danger')
                 ->visible(fn (Letter $record) => $record->status === 'issued' && $issue())
-                ->modalDescription('The letter is withdrawn from the employee: it is marked revoked and its document is hidden from them. The letter and its file are kept; nothing is deleted.')
+                ->modalDescription('The letter is revoked and hidden from the employee.')
                 ->schema([Textarea::make('reason')->required()->maxLength(500)])
                 ->action(fn (Letter $record, array $data) => ServiceDeskActions::run(fn () => app(Letters::class)->revoke($record, auth()->user(), (string) $data['reason']), 'Letter revoked')),
         ];
@@ -327,7 +325,7 @@ class LetterResource extends Resource
             ->visible(fn () => LetterDownloads::mayDownload(auth()->user()))
             ->fetchSelectedRecords(false)->deselectRecordsAfterCompletion()
             ->requiresConfirmation()->modalHeading('Download the selected letters')
-            ->modalDescription('Issued letters you may open go in one zip, prepared in the background (you are notified when it is ready). Each letter in it is recorded as downloaded.')
+            ->modalDescription('Each letter is recorded as downloaded.')
             ->action(fn (BulkAction $action) => self::requestDownload(collect($action->getSelectedRecords())->all(), 'selected'));
     }
 

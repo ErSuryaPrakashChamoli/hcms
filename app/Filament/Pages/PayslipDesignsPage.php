@@ -67,11 +67,6 @@ class PayslipDesignsPage extends Page implements HasSchemas
         return PayslipDesigns::mayManage(auth()->user());
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'How every employee\'s payslip looks — on screen, printed and in the password-protected PDF. Only payroll chooses it; employees get this design. The figures are always the payslip\'s own; a design only changes how they are laid out.';
-    }
-
     public function mount(): void
     {
         $s = app(PayslipDesigns::class)->settings();
@@ -86,7 +81,6 @@ class PayslipDesignsPage extends Page implements HasSchemas
     {
         $schema->statePath('data')->components([
             Section::make('Design')
-                ->description('Pick the layout every payslip prints in. The previews use your latest payslip (or a sample when there is none yet).')
                 ->schema([
                     Radio::make('layout')->label('Design')->required()->live()->options(fn () => $this->designOptions())
                         ->extraAttributes(['class' => 'sr-only']),
@@ -94,27 +88,24 @@ class PayslipDesignsPage extends Page implements HasSchemas
                         ->viewData(fn () => ['cards' => $this->cards(), 'selected' => (string) ($this->data['layout'] ?? 'classic')]),
                 ]),
             Section::make('Look and content')
-                ->description('The accent colour, the title and footer, and which details the payslip shows. The preview below follows every change.')
                 ->schema([
                     Grid::make(['default' => 1, 'lg' => 2])->schema([
                         Grid::make(1)->schema([
                             Radio::make('accent')->label('Accent colour')->inline()->required()->live()
                                 ->options(collect(PayslipDesigns::ACCENTS)->map(fn (array $a) => $a[0])->all()),
-                            TextInput::make('title')->label('Title')->maxLength(60)->live(onBlur: true)->placeholder('Payslip')
-                                ->helperText('Printed at the top, e.g. "Payslip" or "Salary slip".'),
-                            Textarea::make('footer')->label('Footer')->rows(2)->maxLength(300)->live(onBlur: true)
-                                ->helperText('Printed at the bottom of every payslip. Blank: no footer.'),
+                            TextInput::make('title')->label('Title')->maxLength(60)->live(onBlur: true)->placeholder('Payslip'),
+                            Textarea::make('footer')->label('Footer')->rows(2)->maxLength(300)->live(onBlur: true),
                         ]),
                         CheckboxList::make('show')->label('Show on the payslip')->live()
                             ->options(collect(PayslipDesigns::OPTIONS)->map(fn (array $o) => $o[0])->all())
-                            ->helperText('Detailed always shows the year to date, employer contributions and the tax summary.'),
+                            ->helperText('Detailed always shows year to date, contributions and tax'),
                     ]),
                     View::make('filament.pages.payslip-designs.preview')->columnSpanFull()
                         ->viewData(fn () => ['html' => $this->previewHtml(), 'design' => (string) ($this->data['layout'] ?? 'classic'),
                             'name' => $this->designOptions()[$this->data['layout'] ?? 'classic'] ?? 'Classic']),
                 ]),
             Section::make('Salary structures')
-                ->description('Optional: another design for the people on some salary structures — for example Compact for workers and Detailed for managers. Everyone else gets the design above.')
+                ->description('Everyone else gets the design above.')
                 ->schema([
                     Repeater::make('by_structure')->hiddenLabel()->defaultItems(0)->addActionLabel('Add a salary structure')->columns(2)
                         ->schema([
@@ -142,7 +133,7 @@ class PayslipDesignsPage extends Page implements HasSchemas
     {
         $cards = collect(PayslipDesigns::DESIGNS)->map(fn (array $d, string $key) => ['key' => $key, 'name' => $d[0], 'about' => $d[1], 'html' => $this->previewHtml($key)])->values()->all();
         if (($custom = app(PayslipDesigns::class)->settings()['custom']) !== null) {
-            $cards[] = ['key' => PayslipDesigns::CUSTOM, 'name' => 'Your Word layout', 'about' => $custom['name'].': payslips download as filled Word files (no PDF password).', 'html' => null];
+            $cards[] = ['key' => PayslipDesigns::CUSTOM, 'name' => 'Your Word layout', 'about' => $custom['name'].', a filled Word file with no PDF password', 'html' => null];
         }
 
         return $cards;
@@ -221,12 +212,12 @@ class PayslipDesignsPage extends Page implements HasSchemas
             Action::make('word')->label(fn () => $designs->settings()['custom'] === null ? 'Upload your own Word layout' : 'Your Word layout')
                 ->icon(Heroicon::OutlinedDocumentArrowUp)->color('gray')
                 ->modalHeading('Your own payslip layout in Word')
-                ->modalDescription('Make the payslip in Word with your letterhead, type variables such as {{ employee.name }} where values go, put {{ payslip.earnings }} and {{ payslip.deductions }} on lines of their own for the tables, and save it as .docx. Each payslip downloads as a filled Word copy — not password-protected: for protected PDFs choose one of the five designs.')
+                ->modalDescription('Type the variables where values go. Word payslips have no password.')
                 ->modalWidth('3xl')
                 ->schema([
                     FileUpload::make('file')->label('Word file (.docx)')->required()->storeFiles(false)
                         ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.wordprocessingml.document'])->maxSize(5120)
-                        ->helperText(fn () => ($c = $designs->settings()['custom']) !== null ? 'In use: '.$c['name'].'. Uploading another replaces it.' : null),
+                        ->helperText(fn () => ($c = $designs->settings()['custom']) !== null ? 'Replaces '.$c['name'] : null),
                     View::make('filament.pages.payslip-designs.variables')->viewData(fn () => ['variables' => PayslipWordTemplate::VARIABLES]),
                 ])
                 ->modalSubmitActionLabel('Upload')
@@ -252,7 +243,7 @@ class PayslipDesignsPage extends Page implements HasSchemas
 
                         return;
                     }
-                    Notification::make()->success()->title('Word layout uploaded')->body('Choose "Your Word layout" as the design (or for some salary structures) and save, to use it.')->send();
+                    Notification::make()->success()->title('Word layout uploaded')->body('Choose "Your Word layout" as the design and save.')->send();
                     $this->startOver();
                 }),
         ];
@@ -289,7 +280,7 @@ class PayslipDesignsPage extends Page implements HasSchemas
         $layout = $s['layout'] === PayslipDesigns::CUSTOM ? 'classic' : $s['layout'];
         $designs->save(['layout' => $layout, 'custom' => null, 'by_structure' => array_filter($s['by_structure'], fn ($d) => $d !== PayslipDesigns::CUSTOM)] + $s,
             auth()->user(), 'Word payslip layout removed');
-        Notification::make()->success()->title('Word layout no longer used')->body($s['layout'] === PayslipDesigns::CUSTOM ? 'Payslips print in Classic until you choose another design.' : null)->send();
+        Notification::make()->success()->title('Word layout no longer used')->body($s['layout'] === PayslipDesigns::CUSTOM ? 'Payslips now print in Classic.' : null)->send();
         $this->startOver();
     }
 }

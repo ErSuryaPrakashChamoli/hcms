@@ -93,7 +93,7 @@ class ListAttendanceRegularisations extends PeopleListRecords
                     ->options(['approve' => 'Approve now', 'send' => 'Send for approval'])
                     ->descriptions([
                         'approve' => 'Applied and approved by you; the day is reprocessed at once.',
-                        'send' => 'Waits for the approver (the Approval Center or the regularisation workflow), like the employee\'s own request.',
+                        'send' => 'Waits for the approver.',
                     ]),
                 // HROne parity RQ-2: who approves it when sent for approval (a read-only preview).
                 RequestChrome::route('attendance_regularisation', fn (?Get $get) => RequestChrome::picked($get?->__invoke('employee_id'))),

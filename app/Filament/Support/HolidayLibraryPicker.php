@@ -47,7 +47,6 @@ final class HolidayLibraryPicker
                         $set('library_entries', []);
                     }),
                 Select::make('library_region')->label('Region (state, province…)')->options(fn (Get $get) => self::regionOptions($get('library_country'), (int) $get('library_year')))->required()->live()
-                    ->helperText('National holidays are always listed; a region adds its own. Regions where you have locations name them.')
                     ->afterStateUpdated(function (Get $get, Set $set) use ($suggestCalendar) {
                         $set('library_entries', self::publicIds($get('library_country'), (int) $get('library_year'), $get('library_region')));
                         if ($suggestCalendar && blank($get('name')) && filled($get('library_region'))) {
@@ -63,8 +62,7 @@ final class HolidayLibraryPicker
                 ->options(fn (Get $get) => self::entries($get)->mapWithKeys(fn (HolidayLibraryEntry $e) => [$e->id => HolidayLibrary::optionLabel($e)])->all())
                 ->descriptions(fn (Get $get) => self::entries($get)->mapWithKeys(fn (HolidayLibraryEntry $e) => [$e->id => HolidayLibrary::optionDescription($e)])->all())
                 ->bulkToggleable()->columns(2)->required()
-                ->visible(fn (Get $get) => filled($get('library_region')))
-                ->helperText('Public holidays start ticked. Tick the optional ones your organisation also gives and untick any it does not. Dates already in the calendar are skipped.'),
+                ->visible(fn (Get $get) => filled($get('library_region'))),
         ];
     }
 

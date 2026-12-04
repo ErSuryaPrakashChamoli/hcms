@@ -44,9 +44,8 @@ final class SignInActions
                 ->authorize(fn () => ($u = $user()) !== null && auth()->user()->can('update', $u))
                 ->requiresConfirmation()
                 ->modalHeading(fn () => $invited() ? 'Send a new invitation' : 'E-mail a temporary password')
-                ->modalDescription(fn () => 'A new temporary password is e-mailed to '.$user()?->email.'. '
-                    .($invited() ? 'An earlier invitation stops working. ' : 'Their current password stops working and they are signed out everywhere. ')
-                    .'They choose their own password when they sign in. You never see it.')
+                ->modalDescription(fn () => 'E-mails a temporary password to '.$user()?->email
+                    .($invited() ? ' and ends an earlier invitation.' : ', ends their current one and signs them out everywhere.'))
                 ->modalSubmitActionLabel('Send')
                 ->action(fn () => self::attempt(fn () => app(TemporaryPasswords::class)->email($user(), auth()->user(), $invited() ? 'Invitation resent' : 'Temporary password e-mailed'),
                     'Temporary password e-mailed to '.$user()?->email.'.')),
@@ -56,9 +55,8 @@ final class SignInActions
                 ->visible($open)
                 ->authorize(fn () => ($u = $user()) !== null && auth()->user()->can('update', $u) && auth()->user()->can('security.manage'))
                 ->requiresConfirmation()
-                ->modalDescription(fn () => 'HumIQ makes a temporary password and shows it to you once, to hand over. '
-                    .($invited() ? 'An earlier invitation stops working. ' : 'Their current password stops working and they are signed out everywhere. ')
-                    .'They choose their own password when they sign in'.($user()?->hasVerifiedEmail() ? '.' : ', then confirm their e-mail address.'))
+                ->modalDescription(fn () => 'Shows a temporary password once'
+                    .($invited() ? ' and ends an earlier invitation.' : ', ends their current one and signs them out everywhere.'))
                 ->modalSubmitActionLabel('Generate')
                 ->action(function ($livewire) use ($user) {
                     $target = $user();
@@ -90,7 +88,7 @@ final class SignInActions
             ->tooltip($refusal)
             ->requiresConfirmation()
             ->modalHeading('Invite to sign in')
-            ->modalDescription(fn () => 'A sign-in is created for '.$employee()?->work_email.' and a temporary password is e-mailed there. They choose their own password when they sign in.')
+            ->modalDescription(fn () => 'Creates a sign-in and e-mails a temporary password to '.$employee()?->work_email.'.')
             ->modalSubmitActionLabel('Send invitation')
             ->action(fn () => self::attempt(fn () => app(BulkInvitations::class)->invite($employee(), auth()->user(),
                 ['roles' => app(BulkInvitations::class)->defaultRoleIds(auth()->user())], 'Invitation from the employee profile'), 'Invitation sent to '.$employee()?->work_email.'.'));

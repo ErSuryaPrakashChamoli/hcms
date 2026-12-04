@@ -77,7 +77,7 @@ class ListTaxIncomeEntries extends PeopleListRecords
                 ])
                 ->action($run(fn (array $d) => app(TaxIncomeEntries::class)->recordPerquisite(Employee::query()->findOrFail($d['employee_id']), $d['financial_year'], $d['perquisite_type'], $d['description'], (float) $d['value'], (float) ($d['recovered'] ?? 0), auth()->user(), $d['reference'] ?? null), 'Perquisite recorded')),
             Action::make('outside')->label('Record income paid outside payroll')->icon(Heroicon::OutlinedBanknotes)->color('gray')
-                ->modalDescription('A payment made outside the payroll run, or salary paid on another system earlier in the year (going live mid-year).')
+                ->modalDescription('For pay outside payroll, or on another system this year.')
                 ->schema([Grid::make(2)->schema([
                     $employee,
                     DatePicker::make('paid_on')->label('Paid on')->native(false)->required(),

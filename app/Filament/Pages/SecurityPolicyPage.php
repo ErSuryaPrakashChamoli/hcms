@@ -50,11 +50,6 @@ class SecurityPolicyPage extends Page implements HasSchemas
         'security.password_expiry_warning_days', 'security.password_require_symbol', 'security.password_block_personal', 'security.password_history_count', 'security.disable_login_states',
         'retention.ai_interactions_days', 'retention.notification_deliveries_days', 'retention.report_runs_days', 'retention.api_request_logs_days', 'warehouse.export_enabled', 'warehouse.retention_days'];
 
-    public function getSubheading(): ?string
-    {
-        return 'Who can sign in and how: IP allowlist, MFA, passwords, sessions, and how long data is kept.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->can('security.manage') ?? false;
@@ -86,14 +81,14 @@ class SecurityPolicyPage extends Page implements HasSchemas
     {
         return [
             Section::make('Access')->columns(2)->schema([
-                Textarea::make('security__ip_allowlist')->label('IP allowlist')->rows(3)->helperText('Comma or newline separated: exact IPs, 10.0.* wildcards or CIDR (10.0.0.0/8). Empty = no restriction. Platform admins are never blocked.')->columnSpanFull(),
+                Textarea::make('security__ip_allowlist')->label('IP allowlist')->rows(3)->helperText('One IP, 10.0.* or 10.0.0.0/8 per line. Empty = no restriction')->columnSpanFull(),
                 Toggle::make('security__mfa_required')->label('Require authenticator-app MFA for every tenant login'),
                 TextInput::make('security__session_idle_minutes')->label('Sign out after idle minutes')->numeric()->minValue(0)->helperText('0 = never'),
             ]),
             Section::make('Passwords')->columns(2)->schema([
                 TextInput::make('security__password_min_length')->label('Minimum length')->numeric()->minValue(8)->maxValue(64),
                 TextInput::make('security__password_expiry_days')->label('Expire after days')->numeric()->minValue(0)->maxValue(365)
-                    ->helperText('0 = never. An expired password is changed at the next sign-in (single sign-on sessions are not affected).'),
+                    ->helperText('0 = never'),
                 TextInput::make('security__password_expiry_warning_days')->label('Remind before expiry (days)')->numeric()->minValue(0)->maxValue(60)->helperText('0 = no reminder'),
                 TextInput::make('security__password_history_count')->label('Recently used passwords that cannot be reused')->numeric()->minValue(0)->maxValue(24)->helperText('0 = no restriction'),
                 Toggle::make('security__password_require_symbol')->label('Strict password: also require a symbol'),
@@ -103,9 +98,9 @@ class SecurityPolicyPage extends Page implements HasSchemas
             Section::make('Disable login')->schema([
                 Select::make('security__disable_login_states')->label('Employees in these statuses cannot sign in')->multiple()
                     ->options(SecurityPolicy::loginDisableOptions())
-                    ->helperText('Sign-in is turned off when an employee enters a status and back on when they leave it (only when this rule turned it off). Completing an exit keeps its own rule.'),
+                    ->helperText('Sign-in comes back when they leave the status'),
             ]),
-            Section::make('Retention')->description('Days each kind of record is kept. Audit events are never purged.')->columns(3)->schema([
+            Section::make('Retention')->description('In days, and audit events are never purged.')->columns(3)->schema([
                 TextInput::make('retention__ai_interactions_days')->label('AI interactions')->numeric()->minValue(0),
                 TextInput::make('retention__notification_deliveries_days')->label('Notification deliveries')->numeric()->minValue(0),
                 TextInput::make('retention__report_runs_days')->label('Report runs & exports')->numeric()->minValue(0),
@@ -115,7 +110,7 @@ class SecurityPolicyPage extends Page implements HasSchemas
             // SaaS.8: the daily data-warehouse feed is opt-in, and its snapshots are kept only for the window below.
             Section::make('Data warehouse feed')->columns(2)->schema([
                 Toggle::make('warehouse__export_enabled')->label('Export datasets to the warehouse disk every day')
-                    ->helperText('Off: nothing is exported. Non-sensitive fields only.'),
+                    ->helperText('Non-sensitive fields only'),
                 TextInput::make('warehouse__retention_days')->label('Keep daily snapshots for (days)')->numeric()->minValue(0)->helperText('0 = keep'),
             ]),
         ];

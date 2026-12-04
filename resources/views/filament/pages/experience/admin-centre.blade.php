@@ -7,11 +7,11 @@
         // Governance at a glance: one row per figure the viewer may see (null = no access to the screen behind it).
         $glance = array_values(array_filter([
             $g['pending_count'] !== null ? ['label' => 'Changes awaiting approval', 'value' => $g['pending_count'], 'icon' => 'heroicon-o-clipboard-document-check',
-                'tone' => $g['pending_count'] > 0 ? 'warning' : 'success', 'meta' => $g['pending_count'] > 0 ? 'Review in the Change Centre' : 'Nothing waiting', 'href' => $g['links']['config'] ?? null] : null,
+                'tone' => $g['pending_count'] > 0 ? 'warning' : 'success', 'href' => $g['links']['config'] ?? null] : null,
             $g['dead_letters'] !== null ? ['label' => 'Integration messages to fix', 'value' => $g['dead_letters'], 'icon' => 'heroicon-o-arrows-right-left',
-                'tone' => $g['dead_letters'] > 0 ? 'danger' : 'success', 'meta' => $g['dead_letters'] > 0 ? 'Open the inbound events' : 'Every message delivered', 'href' => $g['links']['integrations'] ?? null] : null,
+                'tone' => $g['dead_letters'] > 0 ? 'danger' : 'success', 'href' => $g['links']['integrations'] ?? null] : null,
             $g['failed_jobs'] !== null ? ['label' => 'Failed background jobs', 'value' => $g['failed_jobs'], 'icon' => 'heroicon-o-cpu-chip',
-                'tone' => $g['failed_jobs'] > 0 ? 'danger' : 'success', 'meta' => $g['failed_jobs'] > 0 ? 'Check platform readiness' : 'Queues are healthy', 'href' => $g['links']['readiness'] ?? null] : null,
+                'tone' => $g['failed_jobs'] > 0 ? 'danger' : 'success', 'href' => $g['links']['readiness'] ?? null] : null,
         ]));
         $attention = count(array_filter($glance, fn (array $row): bool => $row['value'] > 0));
     @endphp
@@ -29,7 +29,7 @@
                         <span>{{ $eyebrow }}</span>
                     </p>
                     <h1 class="pos-ws-title pos-ws-title-display">{{ $this->getHeading() }}</h1>
-                    <p class="pos-ws-brief">{{ $this->getSubheading() }}</p>
+                    @if (filled($this->getSubheading()))<p class="pos-ws-brief">{{ $this->getSubheading() }}</p>@endif
                 </div>
 
                 <div class="pos-adm-find" x-data="{ open: true }" x-on:click.outside="open = false" x-on:focusin="open = true" x-on:keydown.escape="open = false">
@@ -43,7 +43,7 @@
                     @if (trim($find) !== '')
                         <div class="pos-adm-results" x-show="open" x-transition.opacity.duration.150ms>
                             @if ($this->matches === [])
-                                <x-pos.state variant="filtered" size="inline" title="Nothing matches “{{ $find }}”." why="Try another word, or choose an area below. Only settings you have access to are shown." />
+                                <x-pos.state variant="filtered" size="inline" title="Nothing matches “{{ $find }}”." why="Only settings you have access to are shown." />
                             @else
                                 <p class="pos-adm-results-head" aria-live="polite">{{ count($this->matches) }} best {{ count($this->matches) === 1 ? 'match' : 'matches' }}</p>
                                 <div class="pos-stream" role="list" aria-label="Best matches">
@@ -83,7 +83,7 @@
                                     <span class="pos-adm-stat-icon" aria-hidden="true"><x-filament::icon :icon="$row['icon']" class="size-5" /></span>
                                     <span class="pos-adm-stat-body">
                                         <span class="pos-adm-stat-label">{{ $row['label'] }}</span>
-                                        <span class="pos-adm-stat-meta">{{ $row['meta'] }}</span>
+                                        @if (filled($row['meta'] ?? null))<span class="pos-adm-stat-meta">{{ $row['meta'] }}</span>@endif
                                     </span>
                                     <span class="pos-adm-stat-value">{{ $row['value'] }}</span>
                                 </{{ $row['href'] ? 'a' : 'div' }}>
@@ -132,9 +132,9 @@
         @endif
 
         {{-- The areas down the left, the open one across the rest of the page (full width: two or three columns). --}}
-        <x-pos.section title="Manage" sub="Choose an area to see everything in it.">
+        <x-pos.section title="Manage">
             <x-pos.browse label="Areas to manage" remember="admin-centre"
-                :groups="array_map(fn (array $cat) => ['key' => $cat['key'], 'label' => $cat['label'], 'sub' => $cat['why'], 'icon' => $cat['icon'], 'items' => $cat['modules']], $categories)" />
+                :groups="array_map(fn (array $cat) => ['key' => $cat['key'], 'label' => $cat['label'], 'icon' => $cat['icon'], 'items' => $cat['modules']], $categories)" />
         </x-pos.section>
     </div>
 </x-filament-panels::page>

@@ -203,7 +203,7 @@ class GoalResource extends Resource
                 self::governed(TextInput::make('title')->maxLength(255)->columnSpan(2), 'title', $rights, required: true),
                 self::governed(TextInput::make('weight')->numeric()->minValue(0)->maxValue(100)->default(0)->suffix('%'), 'weight', $rights)
                     ->disabled(fn (Get $get, ?Goal $record) => ! $rights($get, $record)->editable('weight') || $equalWeights($get, $record))
-                    ->helperText(fn (Get $get, ?Goal $record) => $equalWeights($get, $record) ? 'Equal weightage: set by the system for every goal of the sheet.' : null),
+                    ->helperText(fn (Get $get, ?Goal $record) => $equalWeights($get, $record) ? 'Set by the system, equal for every goal.' : null),
                 self::governed(Textarea::make('description')->rows(2)->columnSpanFull(), 'description', $rights),
             ]),
             Section::make('Measure')->columns(4)->schema([
@@ -232,7 +232,7 @@ class GoalResource extends Resource
                 self::governed(DatePicker::make('due_date')->native(false), 'due_date', $rights),
                 // HP-8d: "pending approval" is set only by submitting the goal sheet.
                 Select::make('status')->options(fn (?Goal $record) => collect(config('humiq.performance.goal_statuses'))->except($record?->status === 'pending_approval' ? [] : ['pending_approval'])->all())->default('active')->required()
-                    ->disabled($proposes)->helperText(fn (Get $get, ?Goal $record) => $proposes($get, $record) ? 'Your reporting manager owns this goal sheet: your changes wait for their confirmation.' : null),
+                    ->disabled($proposes)->helperText(fn (Get $get, ?Goal $record) => $proposes($get, $record) ? 'Your changes wait for your reporting manager to confirm.' : null),
                 Toggle::make('is_reverse')->label('Lower is better (reverse '.PerformanceLabels::get('kpi').')')->inline(false)->visible($showReverse),
                 Select::make('kpi_rating_formula_id')->label(PerformanceLabels::get('kpi').' rating formula')->placeholder('The unit\'s formula, if any')->native(false)
                     ->options(fn (?Goal $record) => KpiRatingFormula::query()->where(fn ($q) => $q->where('status', 'active')->orWhere('id', $record?->kpi_rating_formula_id ?? 0))->orderBy('name')->pluck('name', 'id')->all())
@@ -241,20 +241,19 @@ class GoalResource extends Resource
             // HROne parity GO-4: who owns an organisation goal, who sees it (D-GO5) and how it is grouped.
             Section::make('Owner, visibility and tags')->columns(2)->schema([
                 Select::make('owner_employee_id')->label('Owner')->searchable()->placeholder('No owner person')
-                    ->helperText('The person accountable for this organisation goal: they see it and check in on it.')
                     ->visible(fn (Get $get) => ($get('level') ?? 'employee') !== 'employee')
                     ->options(fn (?Goal $record) => self::employeeOptions($record?->owner_employee_id ? [$record->owner_employee_id] : [])),
                 Radio::make('visibility')->label('Visibility')->options(config('humiq.performance.goal_visibility'))->default('public')->required()->live()
                     ->visible(fn (Get $get) => ($get('level') ?? 'employee') !== 'employee'),
                 Select::make('visible_to')->label('Visible to')->multiple()->searchable()->columnSpanFull()
-                    ->helperText('Besides these people, the owner, the creator and performance HR in scope always see a private goal. Owners of goals aligned to it see only its title.')
+                    ->helperText('The owner, the creator and performance HR always see it too.')
                     ->visible(fn (Get $get) => ($get('level') ?? 'employee') !== 'employee' && $get('visibility') === 'private')
                     ->afterStateHydrated(fn (Select $component, ?Goal $record) => $component->state($record === null ? [] : $record->viewers()->withoutGlobalScope(AccessScope::class)->pluck('employee_id')->map(fn ($id) => (int) $id)->all()))
                     ->options(fn (?Goal $record) => self::employeeOptions($record === null ? [] : $record->viewers()->withoutGlobalScope(AccessScope::class)->pluck('employee_id')->all())),
                 TagsInput::make('tags')->label('Tags')->columnSpanFull()->placeholder('Add a tag')
                     ->suggestions(fn () => array_values(self::tagOptions())),
             ]),
-            Section::make(PerformanceLabels::plural('kpi', 'Key results'))->description('For objectives: progress rolls up from the key results by weight.')
+            Section::make(PerformanceLabels::plural('kpi', 'Key results'))
                 ->visible(fn (Get $get, ?Goal $record) => $rights($get, $record)->visible('key_results'))->schema([
                     Repeater::make('keyResults')->relationship()->hiddenLabel()->columns(5)->default([])->reorderable()
                         // HP-8d: field rights on KPIs (a disabled repeater is not saved) and "KPIs mandatory".

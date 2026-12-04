@@ -108,11 +108,6 @@ class UpcomingJoiners extends RegisterTablePage
         return ['upcoming_joiners'];
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'People hired before their first day. Change a joining date, mark someone as not joining, download their documents or ask them for missing details; "Mark as joined" is on the Employee 360.';
-    }
-
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);

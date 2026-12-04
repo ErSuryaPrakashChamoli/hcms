@@ -25,7 +25,7 @@
         @php $desk = $this->overview(); @endphp
         @if ($desk === null)
             @if ($this->companyId() === null)
-                <x-pos.step-wait icon="heroicon-o-building-office-2" title="Add a company first" text="Attendance months run per company." />
+                <x-pos.step-wait icon="heroicon-o-building-office-2" title="Add a company first" />
             @else
                 <div class="pos-step-loading" role="status" wire:loading.remove><x-filament::loading-indicator class="pos-step-loading-icon" /> Loading the month…</div>
             @endif
@@ -60,26 +60,26 @@
                 @if ($close['status'] === 'closed')
                     <x-pos.step-banner tone="clear" icon="heroicon-o-lock-closed"
                         :title="'Closed'.($close['closed_by'] ? ' by '.$close['closed_by'] : '').($close['closed_at'] ? ' on '.$close['closed_at']->format('j M Y, H:i') : '')"
-                        :sub="$close['note'] ?: 'Its days refuse requests and corrections, and payroll reads a closed month.'">
-                        @if ($close['window_changed'])<p class="pos-step-note">The pay cycle has changed since the month was closed: the closed days are the dates it had then.</p>@endif
-                        @if ($close['final'])<p class="pos-step-note">A finalized payroll covers this month: it can no longer be reopened.</p>@endif
+                        :sub="$close['note'] ?: 'Its days refuse requests and corrections.'">
+                        @if ($close['window_changed'])<p class="pos-step-note">The pay cycle has changed since the month was closed.</p>@endif
+                        @if ($close['final'])<p class="pos-step-note">Cannot be reopened: a finalized payroll covers this month.</p>@endif
                     </x-pos.step-banner>
                 @else
                     <x-pos.step-banner :tone="$close['blockers'] === [] ? 'idle' : 'warning'" icon="heroicon-o-lock-open" title="Open"
-                        sub="Close the month when it is ready: its days then refuse requests and corrections, and payroll reads a closed month.">
+                        sub="Once closed, its days refuse requests and corrections.">
                         @if ($close['reopened_at'])<p class="pos-step-note">Reopened{{ $close['reopened_by'] ? ' by '.$close['reopened_by'] : '' }} on {{ $close['reopened_at']->format('j M Y') }}: {{ $close['reopen_reason'] }}</p>@endif
                         @if ($close['blockers'] !== [])
                             <ul class="pos-step-reasons">@foreach ($close['blockers'] as $blocker)<li>{{ $blocker }}</li>@endforeach</ul>
                         @endif
-                        @if ($close['final'])<p class="pos-step-note">A finalized payroll covers this month: it can no longer be reopened.</p>@endif
+                        @if ($close['final'])<p class="pos-step-note">Cannot be reopened: a finalized payroll covers this month.</p>@endif
                     </x-pos.step-banner>
                 @endif
             @else
-                <p class="pos-step-note"><x-filament::icon icon="heroicon-m-information-circle" class="pos-step-note-icon" />Attendance months are not closed in this organisation: days lock when payroll is finalized.</p>
+                <p class="pos-step-note"><x-filament::icon icon="heroicon-m-information-circle" class="pos-step-note-icon" />Days lock when payroll is finalized.</p>
             @endif
 
             {{-- "Please review following errors" and "Reminders": a tile each; open one for its list and CSV. --}}
-            <x-filament::section heading="Before you close the month" description="Open a tile for its list and CSV.">
+            <x-filament::section heading="Before you close the month">
                 @php
                     $tiles = [
                         'Errors to review' => collect(\App\Domain\Attendance\Services\AttendanceMonthDesk::READINESS)->mapWithKeys(fn ($key) => [$key => $desk['readiness'][$key]])->all(),
@@ -111,7 +111,7 @@
 
             {{-- Step 1 --}}
             @if ($this->canProcess())
-                <x-filament::section heading="1 · Attendance pre-verification (optional)" description="Review absent and half days: mark days present or apply leave below.">
+                <x-filament::section heading="1 · Attendance pre-verification (optional)">
                     <div class="pos-step">
                         <dl class="pos-step-stats">
                             <div class="pos-step-stat" data-tone="{{ $desk['absences']['absent_days'] > 0 ? 'warning' : 'clear' }}"><dt>Absent days</dt><dd>{{ $desk['absences']['absent_days'] }}</dd></div>
@@ -136,7 +136,7 @@
     @if ($desk !== null && ! isset($desk['error']))
         {{-- Step 2 --}}
         @if ($this->canWorkArrears())
-            <x-filament::section heading="2 · Attendance correction arrears" description="Corrections to days of earlier months that this month takes. Hold a month to leave its arrears for later; release it to take them again. Settled arrears never change.">
+            <x-filament::section heading="2 · Attendance correction arrears" description="Arrears on hold are left for later.">
                 @php
                     $pendingRows = collect($desk['arrears'])->sum('pending');
                     $heldRows = collect($desk['arrears'])->sum('held');
@@ -184,7 +184,7 @@
                 $p = $desk['processing'];
                 $pct = $p['total'] > 0 ? (int) round($p['complete'] * 100 / $p['total']) : 100;
             @endphp
-            <x-filament::section heading="3 · Process attendance" description="Calculate the month so far for everyone or the people you choose, in the background. Days locked by payroll or in a closed month keep their values.">
+            <x-filament::section heading="3 · Process attendance" description="Locked days and closed months do not change.">
                 <div class="pos-step">
                     <dl class="pos-step-stats">
                         <div class="pos-step-stat" data-tone="{{ $p['incomplete'] > 0 ? 'warning' : 'clear' }}">
@@ -224,7 +224,7 @@
             </x-filament::section>
 
             {{-- Review one employee --}}
-            <x-filament::section heading="Review an employee's month" description="Totals, requests still waiting and arrears for one employee; process just their month.">
+            <x-filament::section heading="Review an employee's month">
                 <div class="pos-step">
                     <label class="pos-step-picker is-narrow">
                         <span>Employee</span>
@@ -283,7 +283,7 @@
                                 </section>
                                 <section class="pos-step-panel">
                                     <h3 class="pos-step-subhead">Arrear days</h3>
-                                    <p>{{ $n($m['arrear_days']) }} (corrections to this month's locked days) · penalty days {{ $n($m['penalty_days']) }}</p>
+                                    <p>{{ $n($m['arrear_days']) }} from corrections to this month · penalty days {{ $n($m['penalty_days']) }}</p>
                                 </section>
                             </div>
                         @endif

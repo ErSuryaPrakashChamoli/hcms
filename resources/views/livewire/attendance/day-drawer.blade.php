@@ -32,7 +32,7 @@
             <div wire:loading.remove wire:target="show, __dispatch" class="grid gap-5">
                 @if ($d === null)
                     @if ($employeeId !== null)
-                        <x-pos.state variant="denied" title="Not available" why="This employee is not in your view, or the day could not be read." />
+                        <x-pos.state variant="denied" title="Not available" why="Not in your view, or the day could not be read." />
                     @endif
                 @else
                     @php($canPunch = $this->canChangePunches())
@@ -72,7 +72,6 @@
                         @if ($this->canReprocess())
                             <div class="flex flex-wrap items-center gap-2">
                                 <button type="button" class="pos-btn pos-btn-secondary pos-btn-sm" wire:click="reprocess" wire:loading.attr="disabled" wire:target="reprocess" data-day-reprocess>Reprocess</button>
-                                <span class="pos-caption pos-muted">Recalculate the day from its punches, leave, requests and overrides.</span>
                             </div>
                         @endif
                     </section>
@@ -133,7 +132,7 @@
                                                 @if ($p['ip_address'])IP {{ $p['ip_address'] }} · @endif
                                                 @if ($p['wifi'])Wi-Fi {{ $p['wifi'] }} · @endif
                                             @elseif ($p['has_location'] || $p['photo_count'] > 0)
-                                                Check-in evidence kept (location / photos shown only to the geo-access audience) ·
+                                                Check-in evidence kept, not shown to you ·
                                             @endif
                                             @if ($p['recorded_by'])Recorded by {{ $p['recorded_by'] }} · @endif
                                             @if ($p['note']){{ $p['note'] }}@endif
@@ -173,7 +172,7 @@
                                     </li>
                                 @endforeach
                             </ul>
-                            <p class="pos-caption pos-muted">Punches are never deleted: an excluded punch is kept as evidence and skipped when the day is calculated.</p>
+                            <p class="pos-caption pos-muted">An excluded punch is kept but not counted.</p>
                         @endif
                     </section>
 
@@ -198,7 +197,7 @@
                                                 <button type="submit" class="pos-btn pos-btn-danger pos-btn-sm">Cancel this leave</button>
                                                 <button type="button" class="pos-btn pos-btn-ghost pos-btn-sm" wire:click="cancelForm">Keep it</button>
                                             </div>
-                                            <p class="pos-caption pos-muted">The whole request is cancelled the way Leave requests cancels it; the balance and the days are put right.</p>
+                                            <p class="pos-caption pos-muted">The whole request is cancelled.</p>
                                         </form>
                                     @else
                                         <div><button type="button" class="pos-btn pos-btn-ghost pos-btn-sm" wire:click="startForm('cancel:{{ $leave['id'] }}')" data-leave-cancel="{{ $leave['id'] }}">Cancel leave</button></div>
@@ -238,7 +237,7 @@
                                 </form>
                             @endif
                         @else
-                            <p class="pos-body-sm pos-muted">No override: the day is calculated from its punches, leave and requests.</p>
+                            <p class="pos-body-sm pos-muted">No override.</p>
                         @endif
                         @if ($form === 'override')
                             <form class="pos-panel pos-panel-pad grid gap-3" wire:submit="saveOverride" data-day-form="override">
@@ -247,7 +246,7 @@
                                     <button type="submit" class="pos-btn pos-btn-primary pos-btn-sm" wire:loading.attr="disabled" wire:target="saveOverride">Save</button>
                                     <button type="button" class="pos-btn pos-btn-ghost pos-btn-sm" wire:click="cancelForm">Cancel</button>
                                 </div>
-                                <p class="pos-caption pos-muted">The day is recalculated when saved; approved full-day leave keeps the day.</p>
+                                <p class="pos-caption pos-muted">Approved full-day leave keeps the day.</p>
                             </form>
                         @endif
                         @foreach ($d['regularisations'] as $reg)

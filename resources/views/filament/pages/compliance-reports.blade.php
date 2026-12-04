@@ -16,10 +16,10 @@
             <div class="pos-figure"><span class="pos-figure-value">{{ $applicable->where('legal', 'LEGAL_SOURCE_VERIFIED')->count() }}</span><span class="pos-figure-label">Legal source verified</span><span class="pos-figure-delta">the rest need legal review</span></div>
         </div>
 
-        <p class="mt-2 text-xs text-gray-500">These are registers, statements and working sheets prepared from HumIQ data. None of them is a filing: returns and challans are filed by the employer or its authorised representative on the authority's portal.</p>
+        <p class="mt-2 text-xs text-gray-500">Not a filing: returns and challans are filed on the authority's portal.</p>
 
         @if (count($gaps) > 0)
-            <x-filament::section heading="Configuration required" description="Facts HumIQ needs and does not assume. Affected reports are marked; unaffected reports still run." class="mt-4">
+            <x-filament::section heading="Configuration required" class="mt-4">
                 <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Configuration required">
                     <table class="w-full text-sm">
                         <thead><tr class="text-left text-gray-500"><th class="py-1 px-2">Where</th><th class="px-2">Missing</th><th class="px-2">What it affects</th><th class="px-2">What to do</th></tr></thead>
@@ -76,11 +76,11 @@
             </x-filament::section>
         @empty
             <x-filament::section class="mt-4">
-                <p class="text-sm text-gray-500">Nothing falls due: the company has no active establishment in your scope for this selection.</p>
+                <p class="text-sm text-gray-500">Nothing falls due: no active establishment in your scope.</p>
             </x-filament::section>
         @endforelse
 
-        <x-filament::section heading="Kept outside HumIQ" description="Obligations of the period that are kept on the authority's portal, in physical registers or in other systems. They are listed in every pack's index too." class="mt-4" collapsible collapsed>
+        <x-filament::section heading="Kept outside HumIQ" class="mt-4" collapsible collapsed>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Checklist">
                 <table class="w-full text-sm">
                     <thead><tr class="text-left text-gray-500"><th class="py-1 px-2">Obligation</th><th class="px-2">Where</th><th class="px-2">Frequency</th><th class="px-2">Form / legal basis</th><th class="px-2">Due</th></tr></thead>
@@ -101,7 +101,7 @@
             </div>
         </x-filament::section>
 
-        <x-filament::section heading="Packs" description="Everything due for a period in one ZIP: a workbook per report and target, an index with each report's status, the configuration gaps, the rule versions used and the checklist. A pack holds what its requester could see, so only they can download it, and only while their access is unchanged." class="mt-4">
+        <x-filament::section heading="Packs" description="Only the requester can download a pack, while their access is unchanged." class="mt-4">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Packs">
                 <table class="w-full text-sm">
                     <thead><tr class="text-left text-gray-500"><th class="py-1 px-2">Period</th><th class="px-2">Company</th><th class="px-2">Status</th><th class="px-2">Reports</th><th class="px-2">Requested</th><th class="px-2">Review</th><th class="px-2"></th></tr></thead>
@@ -132,7 +132,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="py-1 px-2 text-gray-500">No packs yet. Use "Generate all (ZIP)" to build every report of a period at once.</td></tr>
+                            <tr><td colspan="7" class="py-1 px-2 text-gray-500">No packs yet.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

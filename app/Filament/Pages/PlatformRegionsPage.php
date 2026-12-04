@@ -42,11 +42,6 @@ class PlatformRegionsPage extends Page
     /** @var array{0: string, 1: Collection<int, CountryRegion>}|null per-request memo: visible() runs several times a render */
     private ?array $memo = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'The states, provinces and regions of each country that holidays and locations use.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -98,7 +93,7 @@ class PlatformRegionsPage extends Page
         return [
             Action::make('addRegion')->label('Add region')->icon(Heroicon::OutlinedPlus)
                 ->modalHeading(fn () => 'Add a region to '.Countries::name($this->country))
-                ->modalDescription('For a region the standard list lacks. Use its official code where it has one; the code cannot be changed later.')
+                ->modalDescription('Use its official code, which cannot be changed later.')
                 ->schema([
                     TextInput::make('code')->label('Code (without the country prefix)')->required()->maxLength(19)->placeholder('MH'),
                     TextInput::make('name')->required()->maxLength(255)->placeholder('Maharashtra'),
@@ -111,7 +106,6 @@ class PlatformRegionsPage extends Page
             Action::make('syncStandard')->label('Add missing ISO regions')->icon(Heroicon::OutlinedArrowPath)->color('gray')
                 ->visible(fn () => $this->missingStandard() > 0)
                 ->requiresConfirmation()
-                ->modalDescription('Adds the standard ISO 3166-2 regions this country\'s list does not have. Nothing is renamed, restored or removed.')
                 ->action(fn () => $this->attempt(function () {
                     $added = app(CountryRegions::class)->syncStandard($this->country, auth()->user());
 
@@ -124,7 +118,6 @@ class PlatformRegionsPage extends Page
     {
         return Action::make('rename')->label('Rename')->color('gray')->size('sm')
             ->fillForm(fn (array $arguments) => ['name' => $this->find($arguments)->name])
-            ->modalDescription('The new name shows wherever the region is offered, holiday lists included. The code stays.')
             ->schema([TextInput::make('name')->required()->maxLength(255)])
             ->action(fn (array $data, array $arguments) => $this->attempt(function () use ($data, $arguments) {
                 app(CountryRegions::class)->rename($this->find($arguments), (string) $data['name'], auth()->user());
@@ -136,7 +129,7 @@ class PlatformRegionsPage extends Page
     public function retireAction(): Action
     {
         return Action::make('retire')->label('Retire')->color('gray')->size('sm')->requiresConfirmation()
-            ->modalDescription('New holiday uploads can no longer use this region. Lists already uploaded for it stay as they are.')
+            ->modalDescription('New holiday uploads can no longer use this region.')
             ->action(fn (array $arguments) => $this->attempt(function () use ($arguments) {
                 app(CountryRegions::class)->retire($this->find($arguments), auth()->user());
 

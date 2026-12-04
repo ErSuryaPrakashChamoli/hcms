@@ -12,7 +12,7 @@ use App\Domain\Configuration\Models\PolicyVersion;
  */
 final class ExpenseAdvanceRules
 {
-    public const NO_POLICY = 'Expense advance policy needs to be configured to enable employee to request advance for work related expenses.';
+    public const NO_POLICY = 'Set up an expense advance policy first.';
 
     public function __construct(
         public readonly ?int $policyVersionId,

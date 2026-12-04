@@ -74,11 +74,6 @@ class PlatformInvoicesPage extends Page
 
     private bool $resolved = false;
 
-    public function getSubheading(): ?string
-    {
-        return 'Every organisation\'s invoices, and each invoice as it was issued.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -173,10 +168,10 @@ class PlatformInvoicesPage extends Page
 
         return [
             Action::make('issue')->label('Issue invoice')->icon(Heroicon::OutlinedCheckBadge)->color('success')->visible($is(InvoiceStatus::Draft))
-                ->modalDescription('Fixes the number, tax, totals and the supplier, customer and tax snapshots, dated today. Nothing financial changes afterwards.')
+                ->modalDescription('Number, tax and totals are fixed for good, dated today.')
                 ->schema([DatePicker::make('due')->label('Due date (optional; the configured payment terms when empty)')->native(false),
                     TextInput::make('reporting_rate')->label('Reporting rate (foreign-currency invoices where the law requires the value in local currency)')
-                        ->placeholder('rate with up to 8 decimals')->helperText('Units of the local currency per unit of the invoice currency on the date of supply, as used in Markedge\'s accounts. Recorded on the invoice; prices are never converted.'),
+                        ->placeholder('rate with up to 8 decimals')->helperText('Local currency per invoice-currency unit on the supply date'),
                     TextInput::make('reporting_source')->label('Source of the rate')->maxLength(150)->placeholder('where the rate comes from (as recorded in the accounts)'),
                     DatePicker::make('reporting_date')->label('Rate date')->native(false),
                     $reason()])
@@ -187,11 +182,11 @@ class PlatformInvoicesPage extends Page
                 ->schema([$reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(Invoices::class)->discard($this->selected(), $data['reason'], auth()->user()), 'Draft discarded')),
             Action::make('startPayment')->label('Start payment')->icon(Heroicon::OutlinedCreditCard)->visible(fn () => $is(InvoiceStatus::Issued)() && $starters() !== [])
-                ->modalDescription('Asks the provider to collect the exact amount due. The payment is confirmed only by the provider\'s verified notification or a server-side check.')
+                ->modalDescription('Asks the provider to collect the exact amount due.')
                 ->schema([Select::make('provider')->label('Provider')->required()->options($starters), $reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(Payments::class)->initiate($this->selected(), $data['provider'], $data['reason'], auth()->user()), 'Payment started')),
             Action::make('recordTransfer')->label('Record bank transfer')->icon(Heroicon::OutlinedBuildingLibrary)->visible($is(InvoiceStatus::Issued, InvoiceStatus::PartiallyPaid, InvoiceStatus::Paid))
-                ->modalDescription('Records money received outside HumIQ. It settles the invoice only if it is exactly the amount due in the invoice\'s currency; anything else becomes a reconciliation exception. A short payment is never assumed to be TDS: declare TDS first.')
+                ->modalDescription('Settles only the exact amount due, so declare TDS first.')
                 ->schema([
                     TextInput::make('amount')->label('Amount received (major units)')->required(),
                     Select::make('currency')->label('Currency received')->required()->options(Currency::options())->default(fn () => $this->selected()?->currency->value),
@@ -205,7 +200,7 @@ class PlatformInvoicesPage extends Page
                     (string) $data['bank_reference'], substr((string) $data['received_on'], 0, 10), $data['reason'], auth()->user(),
                     blank($data['settlement_amount'] ?? null) ? null : (string) $data['settlement_amount'], $data['settlement_currency'] ?? null), 'Transfer recorded')),
             Action::make('declareTds')->label('Declare customer TDS')->icon(Heroicon::OutlinedReceiptPercent)->visible(fn () => $is(InvoiceStatus::Issued)() && $this->tdsClaim() === null)
-                ->modalDescription('The income-tax TDS the customer deducted, as shown on its statement (no rate is assumed). The amount due becomes the total less it; the invoice is paid once the remainder is received and the certificate recorded.')
+                ->modalDescription('It lowers the amount due by the TDS on their statement.')
                 ->schema([
                     TextInput::make('amount')->label('TDS deducted (major units)')->required(),
                     TextInput::make('certificate')->label('Certificate or statement reference (optional now)')->maxLength(100),
@@ -217,7 +212,7 @@ class PlatformInvoicesPage extends Page
                 ->action(fn (array $data) => $this->attempt(fn () => app(TdsSettlement::class)->certify($this->tdsClaim(), (string) $data['certificate'], $data['reason'], auth()->user()), 'TDS certificate recorded')),
             Action::make('requestCreditNote')->label('Request credit note')->icon(Heroicon::OutlinedReceiptRefund)->color('warning')
                 ->visible($is(InvoiceStatus::Issued, InvoiceStatus::PartiallyPaid, InvoiceStatus::Paid))
-                ->modalDescription('Maker-checker: another operator approves it on the Approvals page. A full credit note cancels the invoice; a partial one credits an amount of one line. Tax mirrors the invoice at its original rates.')
+                ->modalDescription('Another operator approves, and a full credit cancels the invoice.')
                 ->schema([
                     Select::make('kind')->label('Credit')->required()->live()->options(['full' => 'Everything still uncredited (cancels the invoice)', 'partial' => 'Part of one line'])->default('full'),
                     Select::make('line')->label('Line')->options(fn () => $this->lines()->mapWithKeys(fn (InvoiceLine $l) => [$l->line_no => "{$l->line_no}. ".mb_substr($l->description, 0, 80)])->all())
@@ -228,12 +223,12 @@ class PlatformInvoicesPage extends Page
                 ->action(fn (array $data) => $this->attempt(fn () => app(CreditNotes::class)->request($this->selected(), $data['kind'] === 'full' ? null : [(int) $data['line'] => (string) $data['amount']],
                     $data['reason'], auth()->user()), 'Credit note requested: another operator approves it')),
             Action::make('requestWriteOff')->label('Request write-off')->icon(Heroicon::OutlinedNoSymbol)->color('danger')->visible($is(InvoiceStatus::Issued, InvoiceStatus::PartiallyPaid))
-                ->modalDescription('Maker-checker: another operator approves it. The unpaid invoice is closed as written off; the tax document itself is unchanged.')
+                ->modalDescription('Another operator approves, then the invoice is written off.')
                 ->schema([$reason()])
                 ->action(fn (array $data) => $this->attempt(fn () => app(Invoices::class)->requestWriteOff($this->selected(), $data['reason'], auth()->user()), 'Write-off requested: another operator approves it')),
             Action::make('requestRefund')->label('Request refund')->icon(Heroicon::OutlinedArrowUturnLeft)->color('warning')
                 ->visible(fn () => $this->selected()?->status?->isIssuedDocument() && $this->creditNotes()->isNotEmpty())
-                ->modalDescription('Maker-checker. A refund returns money only against an issued credit note, from a succeeded payment of this invoice; through the provider, or for a bank transfer by a transfer recorded afterwards.')
+                ->modalDescription('Another operator approves, and it needs an issued credit note.')
                 ->schema([
                     Select::make('credit_note')->label('Credit note')->required()->options(fn () => $this->creditNotes()->mapWithKeys(fn (CreditNote $n) => [$n->id => "{$n->number} · {$n->currency->value} {$n->total()->toDecimal()}"])->all()),
                     Select::make('payment')->label('Payment')->required()->options(fn () => $this->invoicePayments()->where('status', PaymentStatus::Succeeded)->mapWithKeys(fn (Payment $p) => [$p->id => "{$p->provider} · {$p->currency->value} {$p->amount()->toDecimal()}"])->all()),
@@ -244,7 +239,6 @@ class PlatformInvoicesPage extends Page
                     $this->invoicePayments()->firstWhere('id', (int) $data['payment']), (string) $data['amount'], $data['reason'], auth()->user()), 'Refund requested: another operator approves it')),
             Action::make('recordRefundTransfer')->label('Record refund transfer')->icon(Heroicon::OutlinedBuildingLibrary)->color('gray')
                 ->visible(fn () => $this->selected()?->status?->isIssuedDocument() && $this->refunds()->contains(fn (Refund $r) => $r->status === Refund::PROCESSING && $r->provider === 'manual'))
-                ->modalDescription('An approved refund of a bank transfer is paid outside HumIQ: record the outgoing transfer\'s reference.')
                 ->schema([
                     Select::make('refund')->label('Refund')->required()->options(fn () => $this->refunds()->filter(fn (Refund $r) => $r->status === Refund::PROCESSING && $r->provider === 'manual')
                         ->mapWithKeys(fn (Refund $r) => [$r->id => "{$r->currency->value} {$r->amount()->toDecimal()} ({$r->reference})"])->all()),

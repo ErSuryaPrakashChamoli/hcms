@@ -46,7 +46,6 @@ final class OnBehalfPicker
     public static function select(string $module, ?Closure $base = null, string $name = 'employee_id'): Select
     {
         return Select::make($name)->label('Employee')->required()->searchable()->live()
-            ->helperText('Employees in your access scope. For yourself, use your own request instead.')
             ->getSearchResultsUsing(fn (string $search) => self::candidates($module, $base)->where(fn (Builder $q) => EmployeeFilters::search()($q, $search))
                 ->orderBy('employee_code')->limit(20)->get()->mapWithKeys(fn (Employee $e) => [$e->getKey() => $e->auditLabel()])->all())
             // Any employee in the access scope has a label (one's own too, so the form can say to use one's own request).

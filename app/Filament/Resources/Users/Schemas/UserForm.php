@@ -82,12 +82,12 @@ class UserForm
                                     $fail(app(RoleGrants::class)->refusal($refused->first()));
                                 }
                             })
-                            ->helperText('Tenant-wide role assignments. Organisational restrictions are set under Access scope below. You can give a custom role only if you hold all its permissions; only a Tenant Super Admin gives that role.'),
+                            ->helperText('A custom role needs you to hold all its permissions.'),
                         Text::make(fn (?User $record) => self::ruleGrantsText($record))
                             ->visible(fn (?User $record) => $record !== null && app(RoleMembers::class)->ruleGrants($record) !== []),
                     ]),
                 Section::make('Access scope')
-                    ->description('Leave empty for tenant-wide access. Selections restrict the employees and organisation units this user can reach; dimensions combine with AND.')
+                    ->description('Empty reaches the whole organisation, otherwise all must match.')
                     ->schema([
                         Select::make('access_scope.company')->label('Companies')->multiple()->searchable()->preload()
                             ->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')),

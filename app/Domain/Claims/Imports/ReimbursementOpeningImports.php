@@ -143,8 +143,7 @@ final class ReimbursementOpeningImports extends RowImports
             'codes' => SalaryComponent::query()->where('type', 'reimbursement')->where('pay_on_claim', true)->where('status', 'active')->orderBy('name')->pluck('name', 'code')->all(),
             'codes_title' => 'Reimbursements paid on claim',
             'notes' => [
-                'One opening per employee, reimbursement and year; one already posted is skipped and never changed (the ledger is append-only).',
-                'Employees then claim against the balance it gives; payroll adds each month\'s accrual after go-live.',
+                'An opening already posted is skipped, never changed.',
                 ReferenceGuide::NOTE,
             ],
         ];

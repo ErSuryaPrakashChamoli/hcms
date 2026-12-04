@@ -30,7 +30,7 @@
 
     @if (! $summary['ready'])
         <x-filament::section icon="heroicon-o-exclamation-triangle" icon-color="warning" heading="Awaiting verification of the BONUS rule" data-bonus-awaiting>
-            <p class="text-sm text-gray-600 dark:text-gray-400">Statutory bonus for FY {{ $this->year }} is not calculated, processed or approved until a verified version of the BONUS statutory rule applies to every month of the year. The eligibility and calculation ceilings, the minimum and maximum rate, the minimum amount, the minimum days and the payment deadline come only from that rule — never typed here.</p>
+            <p class="text-sm text-gray-600 dark:text-gray-400">Statutory bonus waits until a verified BONUS rule covers every month of FY {{ $this->year }}.</p>
             <ul class="mt-1 list-disc ps-5 text-sm text-warning-600">
                 @foreach ($summary['problems'] as $problem)
                     <li>{{ $problem }}</li>
@@ -53,7 +53,7 @@
                 @endif
             </dl>
             @if ($summary['open_year'])
-                <p class="mt-1 text-xs text-gray-500">The year has not ended: only the months whose payroll is finalized count so far.</p>
+                <p class="mt-1 text-xs text-gray-500">Year not ended, only months with finalized payroll count.</p>
             @endif
         </x-filament::section>
     @endif

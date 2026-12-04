@@ -50,14 +50,14 @@ final class SeparationActions
         return Action::make('decideResignation')->label('Accept / reject resignation')->icon(Heroicon::OutlinedCheckCircle)->color('primary')
             ->visible(fn (ExitCase $record) => app(SeparationDesk::class)->awaitsAcceptance($record) && app(SeparationDesk::class)->mayDecide(auth()->user(), $record))
             ->steps([
-                Step::make('Decision')->description('Accept the resignation, or do not accept it (it is withdrawn)')->schema([
+                Step::make('Decision')->schema([
                     Radio::make('decision')->options(['accept' => 'Yes, accept', 'reject' => 'Do not accept (the resignation is withdrawn)'])->default('accept')->required()->live(),
                     Select::make('approver_reason_id')->label('Approver\'s separation reason')->native(false)->placeholder('—')
                         ->options(fn () => self::approverReasons())->visible(fn (Get $get) => $get('decision') === 'accept' && self::approverReasons() !== []),
                     Textarea::make('approver_remark')->label('Approver\'s remark')->rows(2)->maxLength(2000)->visible(fn (Get $get) => $get('decision') === 'accept' && self::approverReasons() !== []),
                     Textarea::make('note')->label('Note')->rows(2)->maxLength(1000)->required(fn (Get $get) => $get('decision') === 'reject'),
                 ]),
-                Step::make('Last working day')->description('Only when it changes')->schema([
+                Step::make('Last working day')->schema([
                     DatePicker::make('last_working_day')->label('Last working day')->native(false)->default(fn (ExitCase $record) => $record->last_working_day),
                     Textarea::make('last_working_day_reason')->label('Why the last working day changes')->rows(2)->maxLength(500),
                     TextInput::make('notice_relaxation_days')->label('Notice relaxation (days)')->numeric()->minValue(0)
@@ -93,7 +93,8 @@ final class SeparationActions
         return Action::make('noticeRelaxation')->label('Notice relaxation')->icon(Heroicon::OutlinedAdjustmentsHorizontal)->color('gray')
             ->visible(fn (ExitCase $record) => $record->type === 'resignation' && $record->isOpen() && self::manages($record) && ! in_array($record->settlement?->status, ['approved', 'paid'], true))
             ->modalDescription(fn (ExitCase $record) => ($n = NoticeShortfall::for($record)) !== null
-                ? "Notice {$n['notice_days']} day(s); served {$n['served_days']}; relaxed {$n['relaxation_days']}; shortfall {$n['shortfall_days']} day(s). Relaxation days are added, for instance, when the last day falls on a holiday or weekly off." : null)
+                ? "Notice {$n['notice_days']} day(s); served {$n['served_days']}; relaxed {$n['relaxation_days']}; shortfall {$n['shortfall_days']} day(s)."
+                : null)
             ->schema([
                 TextInput::make('days')->label('Relaxation (days)')->numeric()->minValue(0)->required()->default(fn (ExitCase $record) => (int) $record->notice_relaxation_days),
                 Textarea::make('reason')->label('Reason')->required()->rows(2)->maxLength(500),
@@ -179,7 +180,7 @@ final class SeparationActions
     {
         return Action::make('cancelStage')->label('Cancel stage')->icon(Heroicon::OutlinedNoSymbol)->color('danger')
             ->visible(fn (ExitClearance $record) => $record->isOpen() && $record->exitCase?->isOpen() && self::manages($record->exitCase))
-            ->requiresConfirmation()->modalDescription('The stage is closed as cancelled (not applicable) and kept with its history; nothing is deleted.')
+            ->requiresConfirmation()
             ->schema([Textarea::make('reason')->required()->maxLength(500)])
             ->action(fn (ExitClearance $record, array $data) => ServiceDeskActions::run(fn () => app(SeparationDesk::class)->cancelStage($record, auth()->user(), (string) $data['reason']), 'Stage cancelled'));
     }
@@ -209,7 +210,7 @@ final class SeparationActions
     {
         return Action::make('changeTeamManager')->label('Change manager of the team')->icon(Heroicon::OutlinedUsers)->color('gray')
             ->visible(fn (ExitClearance $record) => $record->stage === 'hr' && $record->exitCase?->isOpen() && self::manages($record->exitCase) && auth()->user()->can('employee.position'))
-            ->modalDescription(fn (ExitClearance $record) => 'Effective '.$record->exitCase->last_working_day->copy()->addDay()->format('d M Y').' (the day after the last working day). Reassigning a team is permanent.')
+            ->modalDescription(fn (ExitClearance $record) => 'Effective '.$record->exitCase->last_working_day->copy()->addDay()->format('d M Y').'. Reassigning a team is permanent.')
             ->schema(fn (ExitClearance $record) => [
                 Select::make('employee_ids')->label('Team members')->multiple()->required()
                     ->options(fn () => app(ExitHandover::class)->reportees($record->exitCase)->mapWithKeys(fn ($r) => [$r->employee_id => trim(($r->employee?->employee_code ?? '').' · '.($r->employee?->person?->full_name ?? ''), ' ·')])->all()),
@@ -228,7 +229,7 @@ final class SeparationActions
         return [
             Action::make('approveWithdrawal')->label('Approve')->icon(Heroicon::OutlinedCheck)->color('success')
                 ->visible(fn (ExitWithdrawalRequest $record) => $record->isPending() && app(ExitWithdrawals::class)->mayDecide(auth()->user(), $record))
-                ->requiresConfirmation()->modalDescription('The resignation is withdrawn: the employee is active again and the open clearance stages become not applicable.')
+                ->requiresConfirmation()->modalDescription('The employee becomes active again and open clearances close.')
                 ->schema([Textarea::make('note')->maxLength(1000)])
                 ->action(fn (ExitWithdrawalRequest $record, array $data) => ServiceDeskActions::run(fn () => app(ExitWithdrawals::class)->approve($record, auth()->user(), $data['note'] ?? null), 'Withdrawal approved')),
             Action::make('rejectWithdrawal')->label('Reject')->icon(Heroicon::OutlinedXMark)->color('danger')
@@ -296,7 +297,7 @@ final class SeparationActions
                 ->options(fn () => WorkforceReason::query()->ofKind('blacklist')->pluck('name', 'id')->all())
                 ->visible(fn (Get $get) => ! $get('is_rehire_eligible') && WorkforceReason::query()->ofKind('blacklist')->exists())->required(fn (Get $get) => ! $get('is_rehire_eligible')),
             Textarea::make('rehire_comment')->label('Comment')->rows(2)->maxLength(500),
-            Text::make('Not eligible: the alumni profile (if any) follows, and the pre-employee check shows it when the person applies again.'),
+            Text::make('If not eligible, it shows when the person applies again.'),
         ];
     }
 

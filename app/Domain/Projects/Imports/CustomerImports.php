@@ -84,8 +84,7 @@ final class CustomerImports extends MasterImports
             ],
             'notes' => [
                 ReferenceGuide::OWN_CODE_NOTE,
-                'A row whose values are already on file is skipped.',
-                'Blank cells keep what is on file. Customers are organisations; individual contacts of vendors and partners are kept as business partners.',
+                'Blank cells keep what is on file.',
             ],
         ];
     }

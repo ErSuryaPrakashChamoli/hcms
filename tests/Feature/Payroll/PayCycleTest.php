@@ -206,5 +206,5 @@ it('lets the admin pick the months a cycle runs from and to, from any month back
     // Once a month has a payroll run, the first month can only be after it.
     app(PayrollRuns::class)->open($this->company, 2026, 10);
     Livewire::test(PayCyclePage::class)->assertSee('Months up to 24 Oct 2026 have a payroll run and keep their dates.')
-        ->set('data.starts_on', '2026-10-01')->assertSee('Pick the date the cycle starts and the month it runs to.');
+        ->set('data.starts_on', '2026-10-01')->assertSee('Months that already have a payroll run keep their dates.');
 });

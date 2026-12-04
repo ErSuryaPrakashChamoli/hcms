@@ -25,11 +25,6 @@ class WorkforceAnalyticsPage extends Page
 
     protected string $view = 'filament.pages.workforce-analytics';
 
-    public function getSubheading(): ?string
-    {
-        return 'Headcount, joiners, leavers and movement over time.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->can('workforce.analytics') ?? false;

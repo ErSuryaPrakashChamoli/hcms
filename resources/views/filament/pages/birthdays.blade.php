@@ -30,7 +30,7 @@
 
         <x-pos.section title="Today" :count="$this->today->count() ?: null">
             @if ($this->today->isEmpty())
-                <x-pos.state title="No birthdays today" why="When it is someone’s birthday you can send them your wishes from here." />
+                <x-pos.state title="No birthdays today" />
             @else
                 <div class="pos-panel pos-stream">
                     @foreach ($this->today as $e)

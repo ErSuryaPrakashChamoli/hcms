@@ -45,8 +45,7 @@ final class ReportBuilderSchema
 
         return [
             Section::make('Dataset & fields')->columns(1)->schema([
-                Select::make('dataset')->label('Dataset')->required()->live()->searchable()->options(fn () => $registry->groupedOptions(auth()->user()))->disabled(fn (string $operation) => $operation === 'edit')->dehydrated()
-                    ->helperText('Or start from a ready-made report in the Report library.'),
+                Select::make('dataset')->label('Dataset')->required()->live()->searchable()->options(fn () => $registry->groupedOptions(auth()->user()))->disabled(fn (string $operation) => $operation === 'edit')->dehydrated(),
                 CheckboxList::make('definition.fields')->label('Fields')->columns(3)->options(fn (Get $get) => $get('dataset') ? collect($registry->get($get('dataset'))->catalogue(auth()->user()))->map(fn ($f) => $f['label'])->all() : [])->required(),
             ]),
             Section::make('Filters')->schema([
@@ -76,7 +75,7 @@ final class ReportBuilderSchema
                                 $fail($e->getMessage());
                             }
                         }),
-                ])->helperText('Numeric fields by key, e.g. gross, net_pay, paid_days; functions min, max, round, if.'),
+                ])->helperText('Field keys such as net_pay, with min, max, round or if.'),
             ])->collapsed(),
             Section::make('Visualization & order')->columns(4)->schema([
                 Select::make('definition.visualization.type')->label('Show as')->options(config('humiq.analytics.visualizations'))->default('table')->required(),

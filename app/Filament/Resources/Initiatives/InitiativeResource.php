@@ -199,7 +199,6 @@ class InitiativeResource extends Resource
                 SelectFilter::make('initiative_type_id')->label('Initiative type')->options(fn () => PerformanceLookup::query()->ofKind('initiative_type')->orderBy('sort_order')->pluck('name', 'id')->all()),
             ])
             ->emptyStateHeading('No initiatives yet')
-            ->emptyStateDescription('Create an initiative: something you take on, such as being a buddy, an induction or a training need.')
             ->recordActions([
                 ViewAction::make(),
                 // HROne parity GO-1 (§27.4.3 #2, "Goals and initiative" flyer): the employee's goals and initiatives of a cycle,
@@ -216,7 +215,7 @@ class InitiativeResource extends Resource
                     ->action(fn (Initiative $record, array $data) => PerformanceActions::run(fn () => $initiatives()->update($record, ['progress' => $data['progress']], auth()->user()), 'Completion updated')),
                 Action::make('complete')->label('Complete')->icon(Heroicon::OutlinedCheckCircle)->color('success')
                     ->visible(fn (Initiative $record) => auth()->user()->can('update', $record))
-                    ->requiresConfirmation()->modalDescription('Are you sure you want to complete this initiative? It cannot be changed afterwards.')
+                    ->requiresConfirmation()->modalDescription('It cannot be changed afterwards.')
                     ->schema([Textarea::make('outcome')->maxLength(2000)])
                     ->action(fn (Initiative $record, array $data) => PerformanceActions::run(fn () => $initiatives()->complete($record, $data['outcome'] ?? null, auth()->user()), 'Initiative completed')),
                 Action::make('cancel')->label('Cancel')->icon(Heroicon::OutlinedXCircle)->color('danger')
@@ -225,7 +224,6 @@ class InitiativeResource extends Resource
                     ->action(fn (Initiative $record, array $data) => PerformanceActions::run(fn () => $initiatives()->cancel($record, $data['reason'], auth()->user()), 'Initiative cancelled')),
                 Action::make('requestFeedback')->label('Request feedback')->icon(Heroicon::OutlinedChatBubbleLeftRight)->color('gray')
                     ->visible(fn (Initiative $record) => $record->status !== 'cancelled' && $record->employee !== null && $initiatives()->mayAssignTo(auth()->user(), $record->employee))
-                    ->modalDescription('Choose an employee to get feedback from. They are told, and answer from My tasks.')
                     ->schema(fn (Initiative $record) => [Select::make('reviewer_id')->label('Employee')->required()->searchable()
                         ->options(fn () => Employee::query()->with('person')->employed()->whereKeyNot($record->employee_id)->orderBy('employee_code')->get()
                             ->mapWithKeys(fn (Employee $e) => [$e->id => "{$e->employee_code} · {$e->person?->full_name}"])->all())])

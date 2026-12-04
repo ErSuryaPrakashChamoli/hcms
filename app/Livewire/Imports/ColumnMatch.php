@@ -5,6 +5,7 @@ namespace App\Livewire\Imports;
 use App\Domain\Employment\Imports\EmployeeImport;
 use App\Domain\Employment\Imports\ImportGovernance;
 use App\Domain\Employment\Imports\ImportTypes;
+use App\Domain\Employment\Imports\Workbooks\WorkbookImports;
 use App\Domain\Identity\Models\User;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
@@ -91,6 +92,9 @@ class ColumnMatch extends Component
 
         $columns = [];
         foreach ($headers as $i => $header) {
+            if ($header === WorkbookImports::ROW_COLUMN) {
+                continue; // HumIQ's own note of the worksheet row, not a column of the file
+            }
             $chosen = $this->mapping[(string) $i] ?? null;
             $columns[] = [
                 'index' => (string) $i,

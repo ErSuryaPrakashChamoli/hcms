@@ -57,11 +57,6 @@ class DispenseAdvances extends Page implements HasTable
     #[Url(as: 'tab')]
     public string $dispenseTab = 'to_dispense';
 
-    public function getSubheading(): ?string
-    {
-        return 'Approved expense advances waiting to be paid. Record each payment made outside payroll.';
-    }
-
     public static function canAccess(): bool
     {
         return (bool) auth()->user()?->can('expense.pay');
@@ -131,7 +126,6 @@ class DispenseAdvances extends Page implements HasTable
                     ->state(fn (ExpenseAdvance $r) => $r->status === 'approved' ? (float) $r->approved_amount : $r->remainingToDispense())
                     ->description(fn (ExpenseAdvance $r) => $r->status === 'disbursed' ? number_format((float) $r->dispensed_amount, 2).' of '.number_format((float) $r->approved_amount, 2).' paid out' : null),
                 TextColumn::make('employee_outstanding')->label('Employee\'s outstanding')->numeric(2)
-                    ->tooltip('What the employee already owes across their dispensed advances')
                     // HROne parity XO-6 (§26.3.2 #5, "View ledger"): the employee's advance ledger.
                     ->url(fn (ExpenseAdvance $r) => AdvanceLedger::getUrl(['employee' => $r->employee_id])),
                 TextColumn::make('disbursement_channel')->label('Policy says')->formatStateUsing(fn (string $state) => $state === 'payroll' ? 'With payroll' : 'By bank'),
@@ -187,7 +181,6 @@ class DispenseAdvances extends Page implements HasTable
             ])
             ->defaultSort('disbursed_on', 'desc')
             ->emptyStateHeading('Nothing dispensed yet')
-            ->emptyStateDescription('Advances paid out outside payroll, with payroll or in the full and final settlement appear here.')
             ->recordActions([ExpenseAdvanceResource::dispenseAction()]);
     }
 

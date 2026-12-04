@@ -66,7 +66,7 @@ class ServiceResolverRuleResource extends Resource
             Section::make('Resolver details')->columns(2)->schema([
                 TextInput::make('name')->label('Rule name')->required()->maxLength(120),
                 TextInput::make('priority')->numeric()->minValue(0)->maxValue(9999)->default(100)->required()
-                    ->helperText('Lower numbers are tried first; among equals, the most specific rule wins.'),
+                    ->helperText('Lower numbers are tried first.'),
                 Select::make('category_ids')->label('Applicable categories')->multiple()->placeholder('Any category')
                     ->options(fn () => TicketCategory::query()->where('status', 'active')->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all()),
                 Select::make('service_ids')->label('Applicable subcategories (services)')->multiple()->placeholder('Any service')
@@ -76,18 +76,15 @@ class ServiceResolverRuleResource extends Resource
                 Select::make('location_ids')->label('Only for employees at these locations')->multiple()->placeholder('Any location')
                     ->options(fn () => Location::query()->orderBy('name')->pluck('name', 'id')->all()),
                 Select::make('assignee_role_id')->label('Assigned to (role)')->required()
-                    ->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all())
-                    ->helperText('Requests go to the least-loaded member who may work them.'),
+                    ->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all()),
                 Select::make('assignee_user_id')->label('Default resolver (optional)')->placeholder('Least loaded member of the role')->searchable()
                     ->options(fn () => User::forCurrentTenant()->get()->filter(fn (User $u) => $u->isActive() && $u->hasPermission('servicedesk.agent'))->pluck('name', 'id')->all()),
                 Select::make('notify_role_id')->label('Intimate this role when a request is assigned')->placeholder('No one')
-                    ->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all())
-                    ->helperText('Its members who may see the request are told (at most 25).'),
+                    ->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all()),
             ]),
             Section::make('Define SLA')->columns(2)->schema([
                 Select::make('sla_policy_id')->label('SLA policy')->placeholder('The service\'s or category\'s SLA')
-                    ->options(fn () => ServiceSlaPolicy::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all())
-                    ->helperText('Its due times per priority, service days ("will not resolve on" the others) and working hours apply. Change them on SLA policies.'),
+                    ->options(fn () => ServiceSlaPolicy::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all()),
                 Select::make('status')->options(['active' => 'Active', 'inactive' => 'Inactive'])->default('active')->required(),
                 DatePicker::make('effective_from')->native(false)->default(now()),
                 DatePicker::make('effective_to')->native(false)->placeholder('Open-ended'),

@@ -22,5 +22,4 @@
         </template>
     </ul>
     <p class="sr-only" aria-live="polite" x-text="items.length === 1 ? '1 change to review' : `${items.length} changes to review`"></p>
-    <p class="pos-meta">Recorded in the audit trail when saved. Nothing changes until you save.</p>
 </section>

@@ -79,7 +79,7 @@ class BadgeResource extends Resource
                 Select::make('core_value')->label('Core value it stands for')->options(fn () => self::coreValues())->searchable()->placeholder('None'),
                 Select::make('status')->label('Badge allowed')->options(Badge::STATUSES)->default('active')->required()->native(false),
             ]),
-            Section::make('Badge applicability')->description('Who may give and receive this badge. Empty = everyone who may give badges / any colleague.')->visible($custom)->schema([
+            Section::make('Badge applicability')->description('Empty means everyone.')->visible($custom)->schema([
                 Select::make('giver_roles')->label('Roles that may give it')->multiple()->options(fn () => Role::query()->orderBy('name')->pluck('name', 'slug')->all())->placeholder('Any role'),
                 RuleConditionsSchema::repeater()->statePath('givers')->label('Givers must match')->defaultItems(0)->minItems(0),
                 RuleConditionsSchema::repeater()->statePath('receivers')->label('Receivers must match')->defaultItems(0)->minItems(0),
@@ -96,17 +96,16 @@ class BadgeResource extends Resource
                 Toggle::make('reason_required')->label('Is reason mandatory while giving this badge?'),
                 Toggle::make('attachment_required')->label('Is attachment mandatory while giving this badge?'),
                 Select::make('certificate_template_id')->label('Map certificate for this badge')->options(fn () => self::certificateTemplates())->placeholder('No certificate (or the default in Setup → Engage)')
-                    ->helperText('A letter template of type Badge certificate or Appreciation. It can use {{ badge.name }}, {{ recognition.date }}, {{ recognition.given_by }} and {{ recognition.reason }}.')->columnSpanFull(),
+                    ->helperText('Can use {{ badge.name }}, {{ recognition.date }}, {{ recognition.given_by }} and {{ recognition.reason }}.')->columnSpanFull(),
             ]),
             // HROne setup parity HP-9d (Custom badges → Reward applicability).
-            Section::make('Reward applicability')->columns(2)->visible($custom)
-                ->description('Points come from the reward points budget while reward points are on (Setup → Engage).')->schema([
-                    Toggle::make('linked_reward')->label('Do you want to link this badge with reward points?')->live()->dehydrated()->columnSpanFull()
-                        ->afterStateHydrated(fn (Toggle $component, ?Badge $record) => $component->state(($record?->reward_points ?? 0) > 0)),
-                    TextInput::make('reward_points')->label('Reward amount (points)')->numeric()->integer()->minValue(1)->maxValue(100000)->default(10)
-                        ->visible(fn (Get $get) => (bool) $get('linked_reward'))->required(fn (Get $get) => (bool) $get('linked_reward')),
-                    Toggle::make('show_points_on_wall')->label('Do you want to show the reward amount on the social wall?')->visible(fn (Get $get) => (bool) $get('linked_reward')),
-                ]),
+            Section::make('Reward applicability')->columns(2)->visible($custom)->schema([
+                Toggle::make('linked_reward')->label('Do you want to link this badge with reward points?')->live()->dehydrated()->columnSpanFull()
+                    ->afterStateHydrated(fn (Toggle $component, ?Badge $record) => $component->state(($record?->reward_points ?? 0) > 0)),
+                TextInput::make('reward_points')->label('Reward amount (points)')->numeric()->integer()->minValue(1)->maxValue(100000)->default(10)
+                    ->visible(fn (Get $get) => (bool) $get('linked_reward'))->required(fn (Get $get) => (bool) $get('linked_reward')),
+                Toggle::make('show_points_on_wall')->label('Do you want to show the reward amount on the social wall?')->visible(fn (Get $get) => (bool) $get('linked_reward')),
+            ]),
             AuditReasonField::make()->visibleOn('edit'),
         ]);
     }
@@ -143,7 +142,7 @@ class BadgeResource extends Resource
                 TextColumn::make('recognitions_count')->counts('recognitions')->label('Given'),
                 TextColumn::make('status')->label('Allowed')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray')->formatStateUsing(fn (string $state) => $state === 'active' ? 'Yes' : 'No'),
             ])
-            ->description(fn () => 'Badge quota: '.(($per = app(Recognitions::class)->perMonth()) === 0 ? 'no limit' : "{$per} badges per person per month").'. Change it in Setup → Engage.')
+            ->description(fn () => 'Badge quota: '.(($per = app(Recognitions::class)->perMonth()) === 0 ? 'no limit' : "{$per} per person per month"))
             ->filters([SelectFilter::make('status')->label('Allowed')->options(['active' => 'Yes', 'inactive' => 'No'])])
             ->defaultSort('sort_order')
             ->recordActions([

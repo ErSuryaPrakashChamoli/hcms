@@ -87,10 +87,8 @@ final class SubBranchImports extends LocationImports
             'columns' => $columns,
             'notes' => [
                 ReferenceGuide::OWN_CODE_NOTE,
-                ReferenceGuide::NOTE,
-                'A new sub branch is added in the parent branch\'s company; a location on file moves under the parent branch (it must be in the same company).',
-                'A new sub branch takes the branch\'s country, time zone, region and business region for the cells left blank. Blank cells of a location on file keep what is on file.',
-                'A location never sits inside itself or one of its own sub branches. List a branch before the sub branches under it when both are in the file.',
+                'A location on file moves under the parent branch.',
+                'Blank cells keep what is on file or follow the parent.',
             ],
         ];
     }

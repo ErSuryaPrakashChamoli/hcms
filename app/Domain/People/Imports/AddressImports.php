@@ -136,9 +136,8 @@ final class AddressImports extends RowImports
                 ['Living here since', 'No', 'YYYY-MM-DD, DD-MM-YYYY or DD/MM/YYYY.', ''],
             ],
             'notes' => [
-                'A row finds the address of that type in effect today and updates it; any other row adds the address. One row per employee and address type.',
-                'Blank cells keep what is on file. Nothing is removed by an upload: remove an address on the Employee 360 (Addresses).',
-                'If your organisation requires an address proof with an address, upload the document first (Employee documents upload).',
+                'Blank cells keep what is on file.',
+                'If an address proof is required, upload the document first.',
             ],
         ];
     }

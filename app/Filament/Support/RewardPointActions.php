@@ -28,7 +28,7 @@ final class RewardPointActions
         return Action::make('givePoints')->label('Give points')->icon(Heroicon::OutlinedGift)
             ->visible(fn () => app(RewardPoints::class)->enabled() && (auth()->user()?->can('recognition.give') ?? false) && self::me() !== null)
             ->modalHeading('Give reward points')
-            ->modalDescription(fn () => 'You have '.app(RewardPoints::class)->givingBalance(self::me()).' points to give. The colleague is told at once.')
+            ->modalDescription(fn () => 'You have '.app(RewardPoints::class)->givingBalance(self::me()).' points to give.')
             ->modalSubmitActionLabel('Give points')
             // HROne parity RQ-8: opened from the inbox's "More" with ['employee' => id], the colleague is picked already.
             ->fillForm(fn (array $arguments) => ['employee_id' => $arguments['employee'] ?? null])
@@ -70,7 +70,7 @@ final class RewardPointActions
         return Action::make('depositPoints')->label('Deposit points')->icon(Heroicon::OutlinedPlusCircle)
             ->visible(fn () => auth()->user()?->can('recognition.points') ?? false)
             ->modalHeading('Deposit points into the budget')
-            ->modalDescription(fn () => 'The budget has '.app(RewardPoints::class)->budgetAvailable().' points. Cycle credits, badge points and positive adjustments are paid from it.')
+            ->modalDescription(fn () => 'The budget has '.app(RewardPoints::class)->budgetAvailable().' points.')
             ->schema([
                 TextInput::make('points')->label('Points')->required()->numeric()->integer()->minValue(1)->maxValue(100000000),
                 Textarea::make('note')->label('Note')->rows(2)->maxLength(RewardPoints::MESSAGE_MAX),
@@ -89,7 +89,7 @@ final class RewardPointActions
         return Action::make('redeemFor')->label('Redeem for an employee')->icon(Heroicon::OutlinedBanknotes)->color('gray')
             ->visible(fn () => (auth()->user()?->can('recognition.points') ?? false) && app(RewardPoints::class)->redemptionRefusal() === null)
             ->modalHeading('Redeem points through payroll')
-            ->modalDescription(fn () => 'One point is worth '.app(RewardPoints::class)->valuePerPoint().' '.app(RewardPoints::class)->currency().'. The amount is paid with the next payroll as a taxable earning.')
+            ->modalDescription(fn () => 'One point is '.app(RewardPoints::class)->valuePerPoint().' '.app(RewardPoints::class)->currency().', paid with the next payroll as a taxable earning.')
             ->schema([
                 Select::make('employee_id')->label('Employee')->required()->searchable()
                     ->getSearchResultsUsing(fn (string $search) => RecognitionActions::colleagues($search))
@@ -112,7 +112,6 @@ final class RewardPointActions
         return Action::make('adjustPoints')->label('Adjust points')->icon(Heroicon::OutlinedAdjustmentsHorizontal)->color('gray')
             ->visible(fn () => auth()->user()?->can('recognition.points') ?? false)
             ->modalHeading('Adjust an employee\'s points')
-            ->modalDescription('Points added come from the budget; points taken away go back to it.')
             ->schema([
                 Select::make('employee_id')->label('Employee')->required()->searchable()
                     ->getSearchResultsUsing(fn (string $search) => RecognitionActions::colleagues($search))
@@ -134,7 +133,6 @@ final class RewardPointActions
     {
         return Action::make('cancelRedemption')->label('Cancel redemption')->icon(Heroicon::OutlinedArrowUturnLeft)->color('danger')
             ->visible(fn (RewardPointEntry $record) => $record->kind === 'redeem' && $record->payroll_run_id === null && (auth()->user()?->can('recognition.points') ?? false))
-            ->modalDescription('The points come back to the employee. A redemption a payroll run already carries cannot be cancelled.')
             ->schema([Textarea::make('reason')->required()->maxLength(255)])
             ->action(fn (RewardPointEntry $record, array $data) => self::attempt(function () use ($record, $data) {
                 app(RewardPoints::class)->cancelRedemption($record, auth()->user(), (string) $data['reason']);

@@ -52,10 +52,8 @@ class AssetCategoryResource extends Resource
             ]),
             // HROne setup parity AS-A (Asset type: role, due days).
             Section::make('Request handling')->columns(2)->schema([
-                Select::make('owner_role_id')->label('Role')->placeholder('—')->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all())
-                    ->helperText('Owns this type: fulfils asset requests and is told when a leaving employee still holds one.'),
-                TextInput::make('fulfilment_days')->label('Due days')->numeric()->minValue(0)->maxValue(365)->suffix('days')
-                    ->helperText('Days the role has to fulfil a request for this type.'),
+                Select::make('owner_role_id')->label('Role')->placeholder('—')->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all()),
+                TextInput::make('fulfilment_days')->label('Due days')->numeric()->minValue(0)->maxValue(365)->suffix('days'),
             ]),
             AuditReasonField::make()->visibleOn('edit'),
         ]);

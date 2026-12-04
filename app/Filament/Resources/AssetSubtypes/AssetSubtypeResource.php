@@ -66,8 +66,7 @@ class AssetSubtypeResource extends Resource
             ]),
             Section::make('Serial numbers and receipt')->columns(2)->schema([
                 Toggle::make('allow_duplicate_serial')->label('Can two assets of this sub type have the same serial number?')->default(true),
-                Toggle::make('acknowledgement_required')->label('Must the employee acknowledge receiving an asset of this sub type?')->default(false)
-                    ->helperText('Yes: the employee gets a task on My tasks and reminders until they acknowledge it.'),
+                Toggle::make('acknowledgement_required')->label('Must the employee acknowledge receiving an asset of this sub type?')->default(false),
             ]),
             AuditReasonField::make()->visibleOn('edit'),
         ]);

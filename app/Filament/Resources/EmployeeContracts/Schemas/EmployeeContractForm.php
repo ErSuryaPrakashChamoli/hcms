@@ -25,8 +25,7 @@ class EmployeeContractForm
                         WorkforceBulkWizards::employeeSelect('employee_id', 'Employee', false)->required()->disabledOn('edit'),
                         Select::make('vendor_id')->label('Agency (vendor)')->searchable()->placeholder('None (contracted directly)')
                             ->options(fn () => Vendor::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all())
-                            ->getOptionLabelUsing(fn ($value) => Vendor::query()->find((int) $value)?->name)
-                            ->helperText('Vendors are kept on Workforce → Vendors.'),
+                            ->getOptionLabelUsing(fn ($value) => Vendor::query()->find((int) $value)?->name),
                     ]),
                 Section::make('Contract')
                     ->columns(2)

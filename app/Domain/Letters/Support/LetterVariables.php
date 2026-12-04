@@ -177,7 +177,7 @@ final class LetterVariables
             $components["salary.{$code}.name"] = ["Name of the component ({$name})", $name];
         }
         if ($components !== []) {
-            $groups['components'] = ['title' => 'Salary components', 'intro' => 'One set per component of your salary structures. Empty when the employee’s structure does not have the component; statutory lines (PF, ESI, PT, TDS) are worked out in payroll, so only employer PF has an amount here.', 'variables' => $components];
+            $groups['components'] = ['title' => 'Salary components', 'intro' => 'Of statutory lines, only employer PF has an amount here.', 'variables' => $components];
         }
 
         $custom = [];

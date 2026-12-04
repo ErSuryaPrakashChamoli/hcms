@@ -60,12 +60,12 @@ class AccessScopeGroupResource extends Resource
             Section::make('Group')->columns(2)->schema([
                 TextInput::make('name')->required()->maxLength(120),
                 Select::make('module')->options(AccessScopes::modules())->required()->native(false)
-                    ->helperText('Workforce narrows what members see about people everywhere; another module narrows only that module\'s records.'),
+                    ->helperText('Workforce narrows what members see about people everywhere.'),
                 Select::make('status')->options(AccessScopeGroup::STATUSES)->default('active')->required()->native(false),
                 Textarea::make('description')->maxLength(1000)->columnSpanFull(),
             ]),
             Section::make('Data the group reaches')
-                ->description('Members see only these people in the module (and themselves), and never more than their own access scope allows.')
+                ->description('Members see only these people and themselves.')
                 ->columns(2)->schema([
                     Radio::make('basis')->options(AccessScopeGroup::BASES)->default('organisation')->required()->inline()->live()->columnSpanFull(),
                     ...array_map(fn (Select $field) => $field->visible(fn (Get $get) => $get('basis') !== 'employees'), $units),
@@ -108,7 +108,7 @@ class AccessScopeGroupResource extends Resource
                 Action::make('deleteGroup')->label('Delete')->icon('heroicon-o-trash')->color('danger')
                     ->authorize(fn (AccessScopeGroup $record) => auth()->user()->can('delete', $record))
                     ->requiresConfirmation()
-                    ->modalDescription('Members get back what their own access scope allows. Audited.')
+                    ->modalDescription('Members get back what their own access scope allows.')
                     ->schema([Textarea::make('reason')->label('Reason')->required()->maxLength(500)])
                     ->action(function (AccessScopeGroup $record, array $data): void {
                         try {

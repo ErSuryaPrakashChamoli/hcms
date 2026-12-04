@@ -31,7 +31,7 @@ final class ChangeHolidayOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Assigns, removes or replaces a holiday for each selected employee on top of their holiday calendar, with this reason; days already processed are recalculated. Employees outside your access and your own holidays are refused; so are days not employed, days before the back-dating limit, locked days and days of a closed attendance month, and days already changed.';
+        return 'Processed days are recalculated.';
     }
 
     public function model(): string

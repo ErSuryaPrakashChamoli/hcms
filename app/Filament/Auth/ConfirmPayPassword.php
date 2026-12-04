@@ -47,7 +47,7 @@ class ConfirmPayPassword extends SimplePage
 
     public function getSubheading(): string|Htmlable|null
     {
-        return 'Your pay details are protected. Enter the password you sign in to HumIQ with to open them.';
+        return 'Your pay details are protected.';
     }
 
     public function form(Schema $schema): Schema
@@ -56,7 +56,7 @@ class ConfirmPayPassword extends SimplePage
             ->components([
                 TextInput::make('password')->label('Password')->password()->revealable(filament()->arePasswordsRevealable())
                     ->autocomplete('current-password')->required()->currentPassword(guard: Filament::getAuthGuard())
-                    ->helperText('Your login password. It is asked again after '.intdiv(PayPasswordGate::TIMEOUT_SECONDS, 60).' minutes.'),
+                    ->helperText('The password you sign in with.'),
             ])
             ->statePath('data');
     }

@@ -378,9 +378,7 @@ final class AssetImports extends RowImports
                 ['Notes', 'No', 'Free text; for a new asset in repair, lost or retired it is the reason recorded.', ''],
             ],
             'notes' => [
-                'A new tag is received into stock and then assigned, sent for repair, marked lost or retired as its status says, each step recorded as a movement.',
-                'A tag on file is updated like the asset\'s edit page: register details and the location (as a move). Status and custodian change only with the asset\'s actions.',
-                'Serial numbers are unique per product (make and model) — per asset type for assets without a product — in the file and against the assets on file.',
+                'Status and custodian of a tag on file never change here.',
                 'Blank cells keep what is on file.',
                 ReferenceGuide::NOTE,
             ],

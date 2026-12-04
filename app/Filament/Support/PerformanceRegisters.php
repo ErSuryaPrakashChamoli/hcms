@@ -149,7 +149,7 @@ final class PerformanceRegisters
         return Action::make('reopenReview')->label('Reopen')->icon(Heroicon::OutlinedArrowUturnLeft)->color('warning')
             ->visible(fn (AppraisalReview $record) => self::mayReopen($record))
             ->modalHeading('Reopen this review')
-            ->modalDescription('The review goes back to its reviewer to fill in again. The earlier submission stays in the audit trail and the reviewer is told. HR does not fill in the review.')
+            ->modalDescription('The reviewer is told and fills it in again.')
             ->schema([Textarea::make('reason')->label('Why is the review reopened?')->required()->maxLength(500)])
             ->action(fn (AppraisalReview $record, array $data) => PerformanceActions::run(fn () => app(Appraisals::class)->reopenReview($record, (string) $data['reason'], auth()->user()), 'Review reopened; the reviewer was told'));
     }
@@ -167,7 +167,6 @@ final class PerformanceRegisters
         return Action::make('remindReviewer')->label('Remind')->icon(Heroicon::OutlinedBellAlert)->color('gray')
             ->visible(fn (AppraisalReview $record) => self::mayRemind($record))
             ->requiresConfirmation()->modalHeading('Remind the reviewer')
-            ->modalDescription('The reviewer is reminded now (at most once a day for each review).')
             ->action(fn (AppraisalReview $record) => PerformanceActions::run(fn () => app(PerformanceReminders::class)->remindReviewer($record), fn (bool $sent) => $sent ? 'Reviewer reminded' : 'Already reminded today'));
     }
 

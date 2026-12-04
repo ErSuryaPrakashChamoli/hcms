@@ -53,7 +53,6 @@ final class FundraiserActions
         return Action::make(self::START)->label('Start a fundraiser')->icon(Heroicon::OutlinedHeart)
             ->visible(fn () => self::service()->manages(auth()->user()))
             ->modalHeading('Start a fundraiser')
-            ->modalDescription('Describe the cause, set the target and the dates, and choose who may donate. Employees see an open fundraiser on Home and pledge an amount they choose.')
             ->modalWidth('4xl')
             ->fillForm(fn () => ['starts_on' => self::service()->today()->toDateString(), 'currency' => self::service()->baseCurrency(), 'open_now' => true, 'payroll_deduction' => false])
             ->steps([...self::steps(), self::reviewStep(true)])
@@ -92,7 +91,7 @@ final class FundraiserActions
             ->visible(fn (?Model $record) => $record instanceof FundraiserCampaign && $record->status === 'draft' && self::service()->manages(auth()->user()))
             ->requiresConfirmation()
             ->modalHeading('Open the fundraiser')
-            ->modalDescription('Its audience is fixed now, within your scope; the people in it see the fundraiser on Home and may pledge between its dates. An open fundraiser is no longer changed.')
+            ->modalDescription('The audience sees it on Home, and it can no longer be changed.')
             ->action(fn (FundraiserCampaign $record) => ServiceDeskActions::run(fn () => self::service()->open($record, auth()->user()), 'Fundraiser opened'));
     }
 
@@ -101,7 +100,7 @@ final class FundraiserActions
         return Action::make('closeFundraiser')->label('Close')->icon(Heroicon::OutlinedStopCircle)->color('gray')
             ->visible(fn (?Model $record) => $record instanceof FundraiserCampaign && $record->status === 'open' && self::service()->manages(auth()->user()))
             ->modalHeading('Close the fundraiser')
-            ->modalDescription('No more pledges are taken. Pledges already made are still collected: deducted in their payroll month, or recorded when paid outside payroll.')
+            ->modalDescription('Pledges already made are still collected.')
             ->schema([Textarea::make('note')->label('Note (optional)')->rows(2)->maxLength(Fundraisers::NOTE_MAX)])
             ->action(fn (FundraiserCampaign $record, array $data) => ServiceDeskActions::run(fn () => self::service()->close($record, auth()->user(), $data['note'] ?? null), 'Fundraiser closed'));
     }
@@ -111,7 +110,7 @@ final class FundraiserActions
         return Action::make('cancelFundraiser')->label('Cancel fundraiser')->icon(Heroicon::OutlinedXCircle)->color('danger')
             ->visible(fn (?Model $record) => $record instanceof FundraiserCampaign && in_array($record->status, ['draft', 'open'], true) && self::service()->manages(auth()->user()))
             ->modalHeading('Cancel the fundraiser')
-            ->modalDescription('Every pledge still to be collected is cancelled with it (nothing is deducted). Pledges already deducted or paid stay as they are.')
+            ->modalDescription('Pledges not yet collected are cancelled too.')
             ->schema([Textarea::make('reason')->label('Reason')->required()->rows(3)->maxLength(Fundraisers::NOTE_MAX)])
             ->action(fn (FundraiserCampaign $record, array $data) => ServiceDeskActions::run(
                 fn () => self::service()->cancel($record, auth()->user(), (string) $data['reason']),
@@ -165,8 +164,8 @@ final class FundraiserActions
                         $data['payroll_month'] ?? null, (bool) ($data['consent'] ?? false), $data['note'] ?? null);
                     Notification::make()->success()->title('Thank you for your pledge')
                         ->body(number_format((float) $pledge->amount, 2).' '.$pledge->currency.($pledge->mode === 'one_time_payroll'
-                            ? ' is deducted once from your salary in the payroll of '.FundraiserCampaign::monthLabel($pledge->payroll_month).'.'
-                            : ' — pay it as the fundraiser describes; HR records the payment.'))->send();
+                            ? ' is deducted once in the '.FundraiserCampaign::monthLabel($pledge->payroll_month).' payroll.'
+                            : ' to pay as the fundraiser describes.'))->send();
                 } catch (RuntimeException $e) {
                     Notification::make()->danger()->title('Not pledged')->body($e->getMessage())->send();
                 }
@@ -199,8 +198,8 @@ final class FundraiserActions
                 && (self::service()->manages(auth()->user()) || (int) (app(CurrentEmployee::class)->of(auth()->user())?->id ?? 0) === (int) $record->employee_id))
             ->modalHeading('Cancel the pledge')
             ->modalDescription(fn (FundraiserPledge $record) => ($carried = self::service()->carriedBy($record)) !== null
-                ? "The payroll being prepared ({$carried}) already shows this deduction: once cancelled, that payroll is recalculated before it is finalized, and nothing is deducted."
-                : 'Nothing is collected for a cancelled pledge.')
+                ? "The payroll being prepared ({$carried}) is recalculated without it."
+                : null)
             ->schema([Textarea::make('reason')->label('Reason (optional)')->rows(2)->maxLength(Fundraisers::NOTE_MAX)])
             ->action(fn (FundraiserPledge $record, array $data) => ServiceDeskActions::run(fn () => self::service()->cancelPledge($record, auth()->user(), $data['reason'] ?? null), 'Pledge cancelled'));
     }
@@ -213,30 +212,30 @@ final class FundraiserActions
         $disk = config('humiq.documents.disk', 'local');
 
         return [
-            Step::make('Cause')->description('Campaign name, purpose and who it helps')->schema([
+            Step::make('Cause')->schema([
                 TextInput::make('name')->label('Campaign name')->required()->maxLength(150),
                 Textarea::make('purpose')->label('Purpose')->required()->rows(4)->maxLength(Fundraisers::PURPOSE_MAX),
-                TextInput::make('beneficiary')->label('Beneficiary (optional)')->maxLength(200)->helperText('The person, family or organisation the money goes to.'),
+                TextInput::make('beneficiary')->label('Beneficiary (optional)')->maxLength(200),
                 FileUpload::make('document_path')->label('Upload document')->disk($disk)->directory(fn () => Fundraisers::directory())->visibility('private')
                     ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize((int) config('humiq.documents.max_kb', 10240))->storeFileNamesIn('document_name')
-                    ->helperText('Optional: an appeal letter, a poster or a receipt from the beneficiary. Employees who see the fundraiser may open it.'),
+                    ->helperText('Employees who see the fundraiser may open it.'),
             ]),
-            Step::make('Target and dates')->description('How much, and when pledges are taken')->columns(2)->schema([
+            Step::make('Target and dates')->columns(2)->schema([
                 DatePicker::make('starts_on')->label('Start date')->required()->native(false),
                 DatePicker::make('ends_on')->label('End date')->required()->native(false)->afterOrEqual('starts_on'),
                 TextInput::make('target_amount')->label('Target amount')->required()->numeric()->minValue(1)->maxValue(Fundraisers::AMOUNT_MAX),
                 TextInput::make('currency')->label('Currency')->required()->maxLength(3)->helperText('Three letters, e.g. INR.'),
             ]),
-            Step::make('Who can donate')->description('A saved audience, criteria, or everyone employed in your scope')->schema([
+            Step::make('Who can donate')->schema([
                 Select::make('audience_id')->label('Saved audience')->placeholder('— criteria below (empty = everyone employed in your scope) —')
                     ->options(fn () => Audience::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all()),
                 AudienceCriteriaSchema::section('audience_criteria', 'Or choose by criteria'),
             ]),
-            Step::make('Payroll')->description('Collect pledges with salaries (only where the organisation allows it)')
+            Step::make('Payroll')
                 ->visible(fn () => self::service()->payrollAllowed())
                 ->schema([
                     Toggle::make('payroll_deduction')->label('Do you want to collect through payroll?')->live()
-                        ->helperText('Donors may then choose to have their pledge deducted once from their salary; each such pledge needs their consent. Pledges paid outside payroll stay possible.'),
+                        ->helperText('Each donor must consent to the salary deduction.'),
                     Select::make('deduction_month')->label('Salary deduction month')->placeholder('Each donor chooses the month')
                         ->options(fn () => app(PledgePayroll::class)->upcoming())->visible(fn (Get $get) => (bool) $get('payroll_deduction')),
                 ]),
@@ -245,9 +244,9 @@ final class FundraiserActions
 
     private static function reviewStep(bool $creating): Step
     {
-        return Step::make('Review')->description('Check, then open it or keep it as a draft')->schema(array_values(array_filter([
+        return Step::make('Review')->schema(array_values(array_filter([
             Text::make(fn (Get $get) => self::review($get, $creating)),
-            $creating ? Toggle::make('open_now')->label('Open it now')->helperText('Off: saved as a draft; open it from the fundraiser when it is ready.') : null,
+            $creating ? Toggle::make('open_now')->label('Open it now') : null,
         ])));
     }
 
@@ -277,7 +276,7 @@ final class FundraiserActions
             ->fact('Who can donate', $saved !== null ? $saved : AudienceCriteriaSchema::describe($criteria), $saved !== null ? 'Saved audience' : null)
             ->fact('Payroll', $payroll ? 'Collected through payroll' : 'Paid outside payroll',
                 $payroll ? (filled($get('deduction_month')) ? 'In '.FundraiserCampaign::monthLabel((string) $get('deduction_month')) : 'In the month each donor chooses').', with consent per pledge.' : null)
-            ->note('Its audience is fixed; the people in it see the fundraiser on Home and may pledge an amount they choose between its dates. An open fundraiser is no longer changed.', 'next', 'Once open:')
+            ->note('It shows on Home and can no longer be changed.', 'next', 'Once open:')
             ->note($payroll ? 'Pledges paid outside payroll stay possible.' : null, 'money', 'Payroll:');
     }
 

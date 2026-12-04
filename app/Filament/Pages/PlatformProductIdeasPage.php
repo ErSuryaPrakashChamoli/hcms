@@ -68,11 +68,6 @@ class PlatformProductIdeasPage extends Page
 
     private ?ProductIdea $selectedCache = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'Ideas organisations sent to improve HumIQ, by module and status.';
-    }
-
     public static function canAccess(): bool
     {
         return auth()->user()?->isPlatformAdmin() ?? false;
@@ -142,12 +137,12 @@ class PlatformProductIdeasPage extends Page
     {
         return Action::make('changeStatus')->label('Change status')->icon(Heroicon::OutlinedArrowPath)
             ->modalHeading(fn () => 'Change status · '.($this->selected()?->reference ?? ''))
-            ->modalDescription('The organisation sees the status and your response as written, and the person who sent the idea is told in the app and by e-mail.')
+            ->modalDescription('The organisation sees this, and the sender is told.')
             ->fillForm(fn () => ['status' => $this->selected()?->status?->value, 'platform_response' => $this->selected()?->platform_response])
             ->schema([
                 Select::make('status')->label('Status')->options(collect(ProductIdeaStatus::options())->except(ProductIdeaStatus::Submitted->value)->all())->native(false)->required(),
                 Textarea::make('platform_response')->label('Markedge\'s response (the organisation reads it)')->rows(5)->maxLength(5000)
-                    ->helperText('Required when declining. Leave it as it is to keep the earlier response.'),
+                    ->helperText('Required when declining'),
             ])
             ->action(function (array $data) {
                 $idea = $this->selected();

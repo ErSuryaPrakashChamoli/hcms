@@ -70,8 +70,7 @@ final class WebsiteForms
 
     public static function visual(string $name = 'visual', string $default = 'workspace'): Select
     {
-        return Select::make($name)->label('Illustration')->options(SiteDefaults::VISUALS)->native(false)->default($default)->selectablePlaceholder(false)
-            ->helperText('Drawn by the site (no image to upload), in the HumIQ style.');
+        return Select::make($name)->label('Illustration')->options(SiteDefaults::VISUALS)->native(false)->default($default)->selectablePlaceholder(false);
     }
 
     /**
@@ -98,10 +97,9 @@ final class WebsiteForms
         return [
             FileUpload::make('files')->label($multiple ? 'Pictures' : 'Picture')->required()->storeFiles(false)->multiple($multiple)->maxFiles($multiple ? 20 : 1)
                 ->image()->acceptedFileTypes(array_keys(MediaLibrary::MIMES))->maxSize(MediaLibrary::MAX_KB)
-                ->helperText('JPEG, PNG, WebP or GIF, up to 5 MB each. About 2000 pixels wide is plenty; share images work best at 1200 × 630.'),
+                ->helperText('JPEG, PNG, WebP or GIF, up to 5 MB each.'),
             TextInput::make('title')->label($multiple ? 'Title (blank: from the file name)' : 'Title')->maxLength(160),
-            TextInput::make('alt')->label('Alt text')->maxLength(250)
-                ->helperText('What the picture shows, for people using screen readers and for image search. Leave blank for pure decoration.'),
+            TextInput::make('alt')->label('Alt text')->maxLength(250),
         ];
     }
 
@@ -153,23 +151,23 @@ final class WebsiteForms
     public static function siteSteps(): array
     {
         return [
-            Step::make('Site')->description('Whether the website is on, and its name')->schema([
+            Step::make('Site')->schema([
                 Toggle::make('enabled')->label('Public website is on')
-                    ->helperText('Off: "/" goes straight to the workspace sign-in and site pages are not found. Takes effect when you publish.'),
-                TextInput::make('name')->label('Site name')->required()->maxLength(40)->helperText('Shown in the header, footer and browser tab. A name ending in "OS" keeps the two-tone wordmark.'),
+                    ->helperText('Off: "/" opens the workspace sign-in once you publish.'),
+                TextInput::make('name')->label('Site name')->required()->maxLength(40),
                 TextInput::make('tagline')->label('Tagline')->maxLength(80),
             ]),
-            Step::make('Contact')->description('Shown in the footer')->schema([
+            Step::make('Contact')->schema([
                 TextInput::make('contact_email')->label('Sales e-mail')->email()->maxLength(190),
                 TextInput::make('contact_phone')->label('Sales phone')->tel()->maxLength(40),
             ]),
-            Step::make('Logo and icon')->description('Your own logo instead of the HumIQ wordmark')->schema([
-                self::image('logo', 'Logo')->helperText('A wide PNG or WebP with a transparent background, about 64 pixels tall or more. Blank keeps the HumIQ monogram.'),
-                self::image('logo_on_dark', 'Logo for dark backgrounds (optional)')->helperText('A light version, used on the dark hero and in the footer.'),
+            Step::make('Logo and icon')->schema([
+                self::image('logo', 'Logo')->helperText('Wide transparent PNG or WebP, about 64 pixels tall or more.'),
+                self::image('logo_on_dark', 'Logo for dark backgrounds (optional)'),
                 Toggle::make('logo_name')->label('Show the site name beside the logo')->default(true),
-                self::image('favicon', 'Browser tab icon (favicon)')->helperText('A square PNG, 512 × 512 pixels works everywhere.'),
+                self::image('favicon', 'Browser tab icon (favicon)')->helperText('Square PNG, 512 × 512 pixels.'),
             ]),
-            Step::make('Page not found')->description('What visitors see at an address that does not exist (404)')->schema([
+            Step::make('Page not found')->schema([
                 TextInput::make('not_found_title')->label('Heading')->maxLength(80),
                 Textarea::make('not_found_text')->label('Text')->rows(2)->maxLength(240),
             ]),
@@ -194,8 +192,8 @@ final class WebsiteForms
     public static function headerButtonsSchema(): array
     {
         return [
-            TextInput::make('sign_in_label')->label('Sign-in button text')->maxLength(30)->helperText('Blank hides the button. It always opens the workspace sign-in.'),
-            TextInput::make('cta_label')->label('Main button text')->maxLength(30)->helperText('The highlighted button, e.g. Book a demo. Blank hides it.'),
+            TextInput::make('sign_in_label')->label('Sign-in button text')->maxLength(30)->helperText('Blank hides the button.'),
+            TextInput::make('cta_label')->label('Main button text')->maxLength(30)->helperText('Blank hides the button.'),
             self::link('cta_url', 'Main button link'),
         ];
     }
@@ -204,11 +202,11 @@ final class WebsiteForms
     public static function menuSteps(): array
     {
         return [
-            Step::make('Menu')->description('Its name in the header')->schema([
+            Step::make('Menu')->schema([
                 TextInput::make('label')->label('Menu name')->required()->maxLength(30),
-                self::link('url', 'Link')->helperText('For a menu without columns, where the name goes. For a menu with columns, an optional "see all" page for phones.'),
+                self::link('url', 'Link'),
             ]),
-            Step::make('Columns')->description('Groups of links in the panel')->schema([
+            Step::make('Columns')->schema([
                 Repeater::make('columns')->label('Columns')->hiddenLabel()
                     ->schema([
                         TextInput::make('heading')->label('Column heading')->maxLength(40)->placeholder('e.g. Time & pay'),
@@ -225,10 +223,9 @@ final class WebsiteForms
                             ->addActionLabel('Add link')->defaultItems(1)->maxItems(12),
                     ])
                     ->itemLabel(fn (array $state) => filled($state['heading'] ?? null) ? $state['heading'] : 'Column')
-                    ->collapsible()->reorderableWithButtons()->addActionLabel('Add column')->defaultItems(0)->maxItems(4)
-                    ->helperText('No columns: the menu is a plain link. One column without a feature card: a small dropdown. Up to four columns.'),
+                    ->collapsible()->reorderableWithButtons()->addActionLabel('Add column')->defaultItems(0)->maxItems(4),
             ]),
-            Step::make('Feature card')->description('The highlighted card beside the links')->schema([
+            Step::make('Feature card')->schema([
                 Toggle::make('feature.enabled')->label('Show a feature card')->live(),
                 Grid::make(['default' => 1, 'md' => 2])->visible(fn (Get $get) => (bool) $get('feature.enabled'))->schema([
                     TextInput::make('feature.eyebrow')->label('Small heading')->maxLength(30),
@@ -239,7 +236,7 @@ final class WebsiteForms
                     self::visual('feature.visual', 'none')->columnSpan(['md' => 2]),
                 ]),
             ]),
-            Step::make('Footer strip')->description('An optional line under the panel')->schema([
+            Step::make('Footer strip')->schema([
                 TextInput::make('footer_text')->label('Text')->maxLength(80),
                 TextInput::make('footer_link_label')->label('Link text')->maxLength(40),
                 self::link('footer_link_url', 'Link'),
@@ -256,10 +253,10 @@ final class WebsiteForms
     public static function pageSteps(bool $editing = false, bool $withSeo = true): array
     {
         return array_values(array_filter([
-            Step::make('Page')->description('Title, address and whether visitors see it')->schema([
+            Step::make('Page')->schema([
                 TextInput::make('title')->label('Page title')->required()->maxLength(80),
                 TextInput::make('slug')->label('Address')->prefix(url('/').'/')->maxLength(120)
-                    ->helperText('Lower-case words joined by hyphens, up to three parts (e.g. product/payroll). Blank is the home page.')
+                    ->helperText('Lower case like product/payroll, blank for the home page.')
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail): void {
                         try {
                             app(Website::class)->assertSlugAllowed(trim(mb_strtolower((string) $value), '/'));
@@ -271,10 +268,10 @@ final class WebsiteForms
                 ...($editing ? [Toggle::make('redirect_old')->label('If the address changes, send the old address to the new one (301 redirect)')->default(true)
                     ->helperText('Keeps search rankings and links people saved.')] : []),
             ]),
-            Step::make('Sections')->description('The page from top to bottom')->schema([
+            Step::make('Sections')->schema([
                 self::blocks(),
             ]),
-            $withSeo ? Step::make('Search and sharing')->description('How the page appears in search results and links')->schema(self::pageSeoSchema()) : null,
+            $withSeo ? Step::make('Search and sharing')->schema(self::pageSeoSchema()) : null,
         ]));
     }
 
@@ -286,12 +283,12 @@ final class WebsiteForms
             TextInput::make('seo_title')->label('Title in search results')->maxLength(70)->live(debounce: 600)
                 ->helperText(fn (?string $state) => 'Blank uses the page title. '.mb_strlen((string) $state).' / 60 characters.'),
             Textarea::make('seo_description')->label('Description in search results')->rows(2)->maxLength(170)->live(debounce: 600)
-                ->helperText(fn (?string $state) => 'Aim for 120–155 characters: what the page offers and why to click. Blank uses the site description. '.mb_strlen((string) $state).' / 155.'),
-            self::image('share_image', 'Share image')->helperText('Shown when the page is shared on LinkedIn, WhatsApp, X or Slack. 1200 × 630 pixels. Blank uses the site’s share image.'),
+                ->helperText(fn (?string $state) => mb_strlen((string) $state).' of 120–155 characters'),
+            self::image('share_image', 'Share image')->helperText('1200 × 630 pixels.'),
             TextInput::make('canonical')->label('Canonical address (advanced)')->maxLength(300)->placeholder('Blank: this page’s own address')->rule(fn () => SiteLink::rule())
-                ->helperText('Only when the same content also lives at another address that search engines should prefer.'),
+                ->helperText('Only if search engines should prefer another address.'),
             Grid::make(['default' => 1, 'md' => 2])->schema([
-                Toggle::make('noindex')->label('Hide from search engines')->helperText('For thank-you pages, campaign landing pages and drafts in the open.'),
+                Toggle::make('noindex')->label('Hide from search engines'),
                 Toggle::make('hide_from_sitemap')->label('Leave out of the sitemap'),
             ]),
         ];
@@ -318,8 +315,8 @@ final class WebsiteForms
             Radio::make('figures')->label('Statutory figures')->default('rules')->live()->visible($ruled)
                 ->options(['rules' => 'Follow Compliance rules (recommended)', 'page' => 'Set them on this page'])
                 ->descriptions([
-                    'rules' => 'The rule version in force today: the figures payroll uses. A law change published on Compliance rules reaches this page by itself.',
-                    'page' => 'Your own figures for this calculator only. Payroll and every other page keep the rules; update these yourself when the law changes.',
+                    'rules' => 'The figures payroll uses today.',
+                    'page' => 'Your own figures. Update them when the law changes.',
                 ])
                 ->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
                     $kind = (string) $get('kind');
@@ -340,8 +337,8 @@ final class WebsiteForms
         $fields[] = Radio::make('wages')->label('Minimum wages by state')->default('humiq')->live()
             ->options(['humiq' => 'HumIQ table', 'page' => 'Set them on this page'])
             ->descriptions([
-                'humiq' => 'One general monthly rate per state and skill, with its date and source, updated with HumIQ releases. Visitors can type their own.',
-                'page' => 'Your own table: change any figure, or add a state’s latest notification as soon as it is out.',
+                'humiq' => 'Updated with HumIQ releases.',
+                'page' => 'Your own table.',
             ])
             ->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
                 if ($state === 'page' && self::allBlank($get('minimum_wages'))) {
@@ -352,7 +349,7 @@ final class WebsiteForms
         $fields[] = Text::make(function (Get $get): string {
             $c = MinimumWages::coverage(MinimumWages::table());
 
-            return "HumIQ holds minimum wages for {$c['held']} of {$c['of']} (states, union territories and the Central sphere)".($c['latest'] ? ', the latest from '.Carbon::parse($c['latest'])->format('j M Y') : '').'. For the others, visitors type the figure.';
+            return "Minimum wages held for {$c['held']} of {$c['of']} areas".($c['latest'] ? ', latest from '.Carbon::parse($c['latest'])->format('j M Y') : '').'. Visitors type the rest.';
         })->visible(fn (Get $get) => $get('kind') === 'bonus' && $get('wages') !== 'page');
         // One collapsed row per state (its rates on the row), opening into the fields: 39 states fit on a screen.
         $fields[] = Repeater::make('minimum_wages')->label('Minimum wages (₹ a month)')->columnSpanFull()
@@ -365,7 +362,7 @@ final class WebsiteForms
             ])->columns(4)
             ->collapsed()->itemLabel(fn (array $state): string => self::wageRowLabel($state))
             ->addActionLabel('Add a state')->reorderable(false)->defaultItems(0)->dehydratedWhenHidden()
-            ->helperText('Leave a skill blank when no rate is held: the visitor types it. The note under the calculator reminds visitors to check their own notification.')
+            ->helperText('Blank: the visitor types the rate.')
             ->visible(fn (Get $get) => $get('kind') === 'bonus' && $get('wages') === 'page');
 
         return $fields;
@@ -398,14 +395,14 @@ final class WebsiteForms
         $rule = $figures['rule'];
         $head = $rule['name'] !== null
             ? e($rule['name']).' v'.$rule['version'].($rule['from'] ? ', in force from '.e($rule['from']) : '').($rule['verified'] ? '' : ' — not yet verified by a second administrator')
-            : 'No rule version is loaded yet: the calculator uses the figures HumIQ ships with.';
+            : 'No rule loaded yet, so HumIQ\'s own figures are used.';
         $website = array_flip((array) ($figures['website_only'] ?? []));
         $rows = '';
         foreach (RuleParameters::rows($code, CalculatorRules::editable($kind)) as $row) {
             $note = isset($website[$row['path']]) ? ' (a website figure: the rule does not set it)' : '';
             $rows .= '<div class="pos-site-figures-row"><dt>'.e($row['label']).'</dt><dd>'.e($row['text']).e($note).'</dd></div>';
         }
-        $change = WebsiteAccess::isPlatformAdmin(auth()->user()) ? ' Change them on Compliance rules (People → Pay → Compliance rules): Law change.' : ' A platform administrator changes them on Compliance rules.';
+        $change = WebsiteAccess::isPlatformAdmin(auth()->user()) ? ' Change them on Compliance rules.' : ' A platform administrator changes them on Compliance rules.';
 
         return new HtmlString('<dl class="pos-site-figures" aria-label="Figures in force"><p class="pos-site-figures-head">'.$head.'.'.e($change).'</p>'.$rows.'</dl>');
     }
@@ -500,7 +497,7 @@ final class WebsiteForms
                         TextInput::make('secondary_label')->label('Second button text')->maxLength(30),
                         self::link('secondary_url', 'Second button link'),
                         self::visual(),
-                        self::image('image', 'Or your own picture')->helperText('Replaces the illustration (a screenshot or photo).'),
+                        self::image('image', 'Or your own picture'),
                         TextInput::make('image_alt')->label('Picture alt text')->maxLength(250)->columnSpan(['md' => 2]),
                     ]),
                     self::lines('chips', 'Proof points under the buttons', 'Add point', 4),
@@ -554,7 +551,7 @@ final class WebsiteForms
                 Block::make('logos')->label('Customer names')->icon('heroicon-o-building-office')->schema([
                     TextInput::make('heading')->label('Heading')->maxLength(60)->placeholder('Trusted by teams at'),
                     self::storedAs('name', Repeater::make('names')->label('Names')->simple(TextInput::make('name')->required()->maxLength(40))->addActionLabel('Add name')->maxItems(24)
-                        ->helperText('Only list customers who have agreed to be named. Shown as a gently scrolling row of names.')),
+                        ->helperText('Only customers who have agreed to be named.')),
                 ]),
                 Block::make('pricing')->label('Pricing plans')->icon('heroicon-o-currency-rupee')->schema([
                     ...$heading,
@@ -572,7 +569,7 @@ final class WebsiteForms
                         ]),
                         self::lines('features', 'What is included', 'Add line', 12),
                     ])->itemLabel(fn (array $state) => $state['name'] ?? null)->collapsible()->collapsed()->cloneable()->reorderableWithButtons()->maxItems(4)->addActionLabel('Add plan')
-                        ->helperText('Shown on the website only; invoices use Billing → Catalogue.'),
+                        ->helperText('Website only, invoices use Billing → Catalogue.'),
                     TextInput::make('footnote')->label('Footnote')->maxLength(200),
                 ]),
                 Block::make('quote')->label('Quote')->icon('heroicon-o-chat-bubble-bottom-center-text')->schema([
@@ -593,8 +590,7 @@ final class WebsiteForms
                 Block::make('text')->label('Text')->icon('heroicon-o-document-text')->schema([
                     TextInput::make('heading')->label('Heading')->maxLength(100),
                     MarkdownEditor::make('body')->label('Text')->maxLength(12000)
-                        ->toolbarButtons(['bold', 'italic', 'link', 'heading', 'bulletList', 'orderedList', 'blockquote', 'undo', 'redo'])
-                        ->helperText('Formatting is kept; any HTML typed in is shown as plain text.'),
+                        ->toolbarButtons(['bold', 'italic', 'link', 'heading', 'bulletList', 'orderedList', 'blockquote', 'undo', 'redo']),
                 ]),
                 Block::make('legal')->label(fn (?array $state) => 'Legal document'.(filled($state['title'] ?? null) ? ' · '.$state['title'] : ''))->icon('heroicon-o-scale')->schema([
                     Grid::make(['default' => 1, 'md' => 2])->schema([
@@ -604,7 +600,7 @@ final class WebsiteForms
                     Textarea::make('intro')->label('Introduction')->rows(2)->maxLength(400),
                     Grid::make(['default' => 1, 'md' => 3])->schema([
                         TextInput::make('version')->label('Version')->maxLength(20)->placeholder('2026.1')
-                            ->helperText('Sign-up records the version people accept (signup.terms / signup.privacy_notice).'),
+                            ->helperText('Sign-up records the version people accept.'),
                         DatePicker::make('effective')->label('Effective from'),
                         DatePicker::make('updated')->label('Last updated')->required(),
                     ]),
@@ -612,12 +608,11 @@ final class WebsiteForms
                     Repeater::make('sections')->label('Sections')->schema([
                         Grid::make(['default' => 1, 'md' => 2])->schema([
                             TextInput::make('heading')->label('Heading')->required()->maxLength(120),
-                            TextInput::make('anchor')->label('Link name')->maxLength(60)->rule('regex:/^[a-z0-9]+(-[a-z0-9]+)*$/')
-                                ->helperText('The part after # in links to this section, e.g. cookies for /privacy-policy#cookies. Blank: made from the heading.'),
+                            TextInput::make('anchor')->label('Link name')->maxLength(60)->rule('regex:/^[a-z0-9]+(-[a-z0-9]+)*$/'),
                         ]),
                         MarkdownEditor::make('body')->label('Text')->required()->maxLength(20000)
                             ->toolbarButtons(['bold', 'italic', 'link', 'heading', 'bulletList', 'orderedList', 'table', 'undo', 'redo'])
-                            ->helperText('Use ### for sub-headings. {company}, {site}, {city}, {hosting}, {email}, {privacy_email} and {grievance_email} are filled in from Legal details. HTML typed in is shown as plain text.'),
+                            ->helperText('Use ### for sub-headings and {company}, {site}, {city}, {hosting}, {email}, {privacy_email} or {grievance_email}.'),
                         Toggle::make('card')->label('Show the company and Grievance Officer details under this section'),
                     ])->itemLabel(fn (array $state) => $state['heading'] ?? null)->collapsible()->collapsed()->reorderableWithButtons()->addActionLabel('Add section')->maxItems(40),
                 ]),
@@ -626,15 +621,14 @@ final class WebsiteForms
                     TextInput::make('heading')->label('Heading')->required()->maxLength(100),
                     Textarea::make('text')->label('Introduction')->rows(2)->maxLength(300),
                     self::lines('points', 'Points beside the form', 'Add point', 5),
-                    Toggle::make('work_email_only')->label('Work e-mail only')->default(true)->live()
-                        ->helperText('Refuse personal and throwaway addresses (Gmail, Yahoo, Outlook, Hotmail, iCloud, Rediffmail, …).'),
+                    Toggle::make('work_email_only')->label('Work e-mail only')->default(true)->live(),
                     Textarea::make('blocked_domains')->label('Also refuse these domains')->rows(2)->maxLength(2000)->placeholder('example-mail.com, another.in')
                         ->visible(fn (Get $get) => (bool) $get('work_email_only')),
                     Radio::make('phone')->label('Mobile number')->default('verify')->required()->options([
                         'verify' => 'Required, and verified with a code sent by SMS',
                         'optional' => 'Optional, not verified',
                         'hidden' => 'Not asked',
-                    ])->helperText('Full name and work e-mail are always required. Verification needs an SMS provider on the server (HUMIQ_SMS_DRIVER); without one the code is only written to the log.'),
+                    ])->helperText('Verification needs an SMS provider (HUMIQ_SMS_DRIVER).'),
                     TextInput::make('success')->label('Thank-you message')->maxLength(160),
                 ])->maxItems(1),
                 Block::make('letter')->label(fn (?array $state) => 'Letter generator'.(filled($state['heading'] ?? null) ? ' · '.$state['heading'] : ''))->icon('heroicon-o-envelope')->schema([
@@ -642,7 +636,7 @@ final class WebsiteForms
                     TextInput::make('heading')->label('Heading')->required()->maxLength(100),
                     Textarea::make('text')->label('Introduction')->rows(2)->maxLength(300),
                     Textarea::make('template')->label('Letter template')->required()->rows(14)->maxLength(8000)
-                        ->helperText('Write the letter with {placeholders} in lower case, e.g. {employee_name}. Each placeholder becomes a field for visitors; one ending in _date becomes a date picker. Visitors fill it in their own browser; nothing is sent.'),
+                        ->helperText('Write fields as {employee_name}, ending in _date for a date.'),
                 ])->maxItems(1),
                 Block::make('calculator')->label(fn (?array $state) => 'Calculator'.(filled($state['heading'] ?? null) ? ' · '.$state['heading'] : ''))->icon('heroicon-o-calculator')->schema([
                     Select::make('kind')->label('Calculator')->options(SiteDefaults::CALCULATORS)->required()->native(false)->live(),
@@ -650,21 +644,22 @@ final class WebsiteForms
                     TextInput::make('heading')->label('Heading')->required()->maxLength(100),
                     Textarea::make('text')->label('Introduction')->rows(2)->maxLength(300),
                     TextInput::make('ceiling')->label('Gratuity ceiling (₹)')->numeric()->minValue(0)
-                        ->helperText('The largest amount the calculator shows. Keep it in line with the current statutory limit; 0 for no limit.')
+                        ->helperText('The current statutory limit, or 0 for no limit.')
                         ->visible(fn (Get $get) => $get('kind') === 'gratuity'),
                     TextInput::make('interest_rate')->label('EPF interest rate the calculator starts with')->numeric()->minValue(0)->maxValue(20)->step('0.01')->suffix('% a year')
                         ->default(CalculatorRules::PF_INTEREST_RATE)
-                        ->helperText('Declared each year by the EPFO (8.25% for 2025-26). Visitors can change it for their own estimate.')
+                        ->helperText('Declared each year by the EPFO, 8.25% for 2025-26.')
                         ->visible(fn (Get $get) => $get('kind') === 'pf'),
                     ...self::calculatorFigures(),
                     Textarea::make('note')->label('Assumptions shown under the result')->rows(4)->maxLength(2400)
                         ->helperText(fn (Get $get) => array_key_exists((string) $get('kind'), CalculatorRules::RULES)
-                            ? 'As first written, the note follows the figures (it is written again from them when they change). Once you rewrite its opening, it stays exactly as you wrote it.' : null),
+                            ? 'Follows the figures until you rewrite its opening.'
+                            : null),
                 ])->maxItems(1),
                 Block::make('image')->label(fn (?array $state) => 'Picture'.(filled($state['caption'] ?? null) ? ' · '.$state['caption'] : ''))->icon('heroicon-o-photo')->schema([
                     self::image('image')->required(),
                     Grid::make(['default' => 1, 'md' => 2])->schema([
-                        TextInput::make('alt')->label('Alt text')->maxLength(250)->helperText('Blank uses the picture’s alt text from Media.'),
+                        TextInput::make('alt')->label('Alt text')->maxLength(250),
                         TextInput::make('caption')->label('Caption')->maxLength(200),
                         Radio::make('size')->label('Width')->options(['content' => 'Reading width', 'wide' => 'Wide', 'full' => 'Full width'])->default('wide')->inline(),
                         self::link('url', 'Link (optional)'),
@@ -677,7 +672,7 @@ final class WebsiteForms
                         TextInput::make('title')->label('Video title (for screen readers)')->maxLength(120),
                         TextInput::make('caption')->label('Caption')->maxLength(200),
                     ]),
-                    self::image('poster', 'Cover picture')->helperText('Shown until the visitor presses play; the video provider is only contacted then.'),
+                    self::image('poster', 'Cover picture')->helperText('The video provider is contacted only when play is pressed.'),
                 ]),
                 Block::make('posts')->label('Latest blog posts')->icon('heroicon-o-newspaper')->schema([
                     ...$heading,
@@ -727,16 +722,16 @@ final class WebsiteForms
         ])->itemLabel(fn (array $state) => $state['label'] ?? null)->reorderableWithButtons()->addActionLabel($add)->maxItems($max)->defaultItems(0);
 
         return [
-            Step::make('About')->description('Beside the wordmark')->schema([
+            Step::make('About')->schema([
                 Textarea::make('blurb')->label('Short description')->rows(3)->maxLength(200),
             ]),
-            Step::make('Columns')->description('Groups of links')->schema([
+            Step::make('Columns')->schema([
                 Repeater::make('columns')->hiddenLabel()->schema([
                     TextInput::make('heading')->label('Heading')->required()->maxLength(30),
                     $links('links', 'Add link', 10),
                 ])->itemLabel(fn (array $state) => $state['heading'] ?? null)->collapsible()->reorderableWithButtons()->addActionLabel('Add column')->maxItems(5),
             ]),
-            Step::make('Legal and social')->description('The bottom line')->schema([
+            Step::make('Legal and social')->schema([
                 TextInput::make('legal')->label('Copyright line')->maxLength(120)->helperText('{year} becomes the current year.'),
                 Fieldset::make('Legal links')->schema([$links('legal_links', 'Add legal link', 6)->hiddenLabel()->columnSpanFull()]),
                 Repeater::make('social')->label('Social profiles')->schema([
@@ -757,33 +752,32 @@ final class WebsiteForms
     public static function legalSteps(): array
     {
         return [
-            Step::make('Company')->description('Named on the Terms & Conditions and the Privacy Policy')->schema([
+            Step::make('Company')->schema([
                 TextInput::make('company')->label('Company’s legal name')->required()->maxLength(160)
-                    ->helperText('Exactly as registered. Also fills {company} in the footer’s copyright line.'),
+                    ->helperText('Exactly as registered.'),
                 TextInput::make('cin')->label('Corporate Identity Number (CIN)')->maxLength(21)->rule('regex:/^[A-Za-z0-9]{21}$/')
-                    ->helperText('21 letters and digits, from the Ministry of Corporate Affairs record. Optional.'),
+                    ->helperText('21 letters and digits.'),
                 Textarea::make('registered_office')->label('Registered office address')->rows(3)->maxLength(400)
-                    ->helperText('As on the company’s record. The law requires it on the legal pages; legal notices go here.'),
+                    ->helperText('Required by law, as on the company’s record.'),
                 TextInput::make('city')->label('City of the registered office')->maxLength(60)
-                    ->helperText('Disputes go to arbitration seated in this city, and its courts have jurisdiction. Blank reads “the city in which our registered office is situated”.'),
+                    ->helperText('Arbitration and court cases happen in this city.'),
                 Textarea::make('office_address')->label('Office address, if different')->rows(2)->maxLength(400),
                 TextInput::make('email')->label('General e-mail for legal and contract matters')->email()->maxLength(190),
             ]),
-            Step::make('Grievance Officer')->description('Required by the IT Rules 2011 (rule 5(9)) and the DPDP Rules 2025 (rule 9)')->schema([
-                Text::make('The pages promise that grievances are acknowledged within 24 hours and resolved within 7 days. Use a monitored mailbox, such as grievance@ or privacy@ your domain.'),
+            Step::make('Grievance Officer')->description('Required by the IT Rules 2011 and the DPDP Rules 2025')->schema([
+                Text::make('The pages promise acknowledgement in 24 hours and resolution in 7 days.'),
                 Grid::make(['default' => 1, 'md' => 2])->schema([
                     TextInput::make('grievance_name')->label('Name')->maxLength(120),
                     TextInput::make('grievance_designation')->label('Title shown')->maxLength(60)->placeholder('Grievance Officer'),
                     TextInput::make('grievance_email')->label('E-mail')->email()->maxLength(190),
                     TextInput::make('grievance_phone')->label('Phone (optional)')->tel()->maxLength(40),
                 ]),
-                TextInput::make('privacy_email')->label('Privacy e-mail, if separate')->email()->maxLength(190)
-                    ->helperText('For rights requests. Blank uses the Grievance Officer’s e-mail.'),
+                TextInput::make('privacy_email')->label('Privacy e-mail, if separate')->email()->maxLength(190),
             ]),
-            Step::make('Hosting')->description('Where customer data is stored')->schema([
+            Step::make('Hosting')->schema([
                 TextInput::make('hosting')->label('Hosting, as it reads after “We host HumIQ …”')->maxLength(160)
                     ->placeholder('in India, on a cloud provider’s Mumbai region')
-                    ->helperText('Enter only what your hosting contract confirms. Blank reads “with a third-party cloud infrastructure provider”.'),
+                    ->helperText('Enter only what your hosting contract confirms.'),
             ]),
         ];
     }
@@ -792,22 +786,22 @@ final class WebsiteForms
     public static function signInSteps(): array
     {
         return [
-            Step::make('Welcome panel')->description('The left half of the HumIQ sign-in page')->schema([
+            Step::make('Welcome panel')->schema([
                 TextInput::make('headline')->label('Headline')->required()->maxLength(40),
                 TextInput::make('highlight')->label('Highlighted line')->maxLength(50)->helperText('Shown on its own line in gold italic.'),
                 Textarea::make('text')->label('Text')->rows(2)->maxLength(200),
             ])->columns(1),
-            Step::make('Notice')->description('A message above the sign-in form, e.g. planned maintenance')->schema([
+            Step::make('Notice')->schema([
                 Toggle::make('notice_enabled')->label('Show a notice')->live(),
                 Radio::make('notice_tone')->label('Kind')->options(['info' => 'Information', 'warning' => 'Warning'])->default('info')->inline()
                     ->visible(fn (Get $get) => (bool) $get('notice_enabled')),
                 Textarea::make('notice_text')->label('Notice')->rows(2)->maxLength(240)->required(fn (Get $get) => (bool) $get('notice_enabled'))
                     ->visible(fn (Get $get) => (bool) $get('notice_enabled')),
             ]),
-            Step::make('Help and apps')->description('Under the form')->schema([
+            Step::make('Help and apps')->schema([
                 TextInput::make('help_label')->label('Help link text')->maxLength(40),
                 TextInput::make('help_url')->label('Help link')->maxLength(300)->placeholder('https://… or mailto:…')->rule(fn () => SiteLink::rule())
-                    ->helperText('A web address or mailto:. Blank hides the help link.'),
+                    ->helperText('A web address or mailto:, blank hides the link.'),
                 Toggle::make('apps_enabled')->label('Show app store badges')->live(),
                 Grid::make(['default' => 1, 'md' => 2])->visible(fn (Get $get) => (bool) $get('apps_enabled'))->schema([
                     TextInput::make('play_store_url')->label('Google Play link')->url()->maxLength(300)->rule(fn () => SiteLink::rule()),
@@ -821,24 +815,23 @@ final class WebsiteForms
     public static function seoSteps(): array
     {
         return [
-            Step::make('Search results')->description('The home page and the defaults for every page')->schema([
+            Step::make('Search results')->schema([
                 TextInput::make('title')->label('Home page title in search results')->required()->maxLength(70),
-                Textarea::make('description')->label('Site description')->rows(3)->maxLength(170)->helperText('Used by pages without their own description. Aim for 120–155 characters.'),
+                Textarea::make('description')->label('Site description')->rows(3)->maxLength(170),
                 Grid::make(['default' => 1, 'md' => 2])->schema([
-                    TextInput::make('org_name')->label('Organisation’s legal name')->maxLength(120)->helperText('For search engines’ knowledge panel. Blank uses the site name.'),
+                    TextInput::make('org_name')->label('Organisation’s legal name')->maxLength(120),
                     TextInput::make('lang')->label('Language of the site')->maxLength(6)->placeholder('en or en-IN')->rule('regex:/^[a-z]{2,3}(-[A-Z]{2})?$/'),
                 ]),
             ]),
-            Step::make('Sharing')->description('How links look on LinkedIn, WhatsApp, X and Slack')->schema([
-                self::image('share_image', 'Default share image')->helperText('1200 × 630 pixels. Used by every page without its own.'),
+            Step::make('Sharing')->schema([
+                self::image('share_image', 'Default share image')->helperText('1200 × 630 pixels.'),
                 TextInput::make('x_handle')->label('X (Twitter) account')->prefix('@')->maxLength(16)->rule('regex:/^@?[A-Za-z0-9_]{1,15}$/'),
             ]),
-            Step::make('Indexing')->description('Whether search engines may list the site')->schema([
-                Toggle::make('allow_indexing')->label('Allow search engines to list the website')
-                    ->helperText('Off (the default) keeps every page out of search results. On: the published site pages and blog posts may be indexed and a sitemap is offered at /sitemap.xml; the workspace (/admin, /studio and everything signed in) is never indexed either way.'),
+            Step::make('Indexing')->schema([
+                Toggle::make('allow_indexing')->label('Allow search engines to list the website'),
             ]),
-            Step::make('Verification')->description('Prove you own the site to search and social tools')->schema([
-                Text::make('Paste the code each tool gives you (or its whole <meta> tag). Only the code is kept.'),
+            Step::make('Verification')->schema([
+                Text::make('Paste each tool’s code or its whole <meta> tag.'),
                 TextInput::make('verify_google')->label('Google Search Console')->maxLength(300),
                 TextInput::make('verify_bing')->label('Bing Webmaster Tools')->maxLength(300),
                 TextInput::make('verify_yandex')->label('Yandex Webmaster')->maxLength(300),
@@ -864,8 +857,8 @@ final class WebsiteForms
         }
 
         return [
-            Step::make('Analytics and ads')->description('Identifiers only: the site writes the code itself')->schema([
-                Text::make('Paste the identifier from each tool. Nothing loads in preview, and nothing loads for visitors until they accept cookies (when the banner asks).'),
+            Step::make('Analytics and ads')->schema([
+                Text::make('Nothing loads until visitors accept cookies, when the banner asks.'),
                 Grid::make(['default' => 1, 'md' => 2])->schema($ids),
             ]),
             Step::make('Cookie banner')->description('Consent before tracking (DPDP Act, GDPR)')->schema([
@@ -889,7 +882,7 @@ final class WebsiteForms
     public static function blogSettingsSchema(): array
     {
         return [
-            Toggle::make('enabled')->label('The blog is on')->helperText('Off: the blog’s pages are not found and “Latest blog posts” sections stay empty. Takes effect when you publish the site.'),
+            Toggle::make('enabled')->label('The blog is on'),
             Grid::make(['default' => 1, 'md' => 2])->schema([
                 TextInput::make('base')->label('Blog address')->prefix(url('/').'/')->required()->maxLength(30)->rule('regex:/^[a-z0-9]+(-[a-z0-9]+)*$/'),
                 TextInput::make('per_page')->label('Posts per page')->numeric()->minValue(3)->maxValue(24)->default(9),
@@ -911,7 +904,7 @@ final class WebsiteForms
     public static function postSteps(bool $canPublish): array
     {
         return [
-            Step::make('Post')->description('Title, address, category and author')->schema([
+            Step::make('Post')->schema([
                 TextInput::make('title')->label('Title')->required()->maxLength(160)->live(onBlur: true)
                     ->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
                         if (blank($get('slug'))) {
@@ -919,31 +912,31 @@ final class WebsiteForms
                         }
                     }),
                 TextInput::make('slug')->label('Address')->prefix(fn () => url('/'.app(Website::class)->draft()->blogBase()).'/')->maxLength(120)
-                    ->rule('regex:/^[a-z0-9]+(-[a-z0-9]+)*$/')->helperText('Lower-case words joined by hyphens. Blank: made from the title.'),
+                    ->rule('regex:/^[a-z0-9]+(-[a-z0-9]+)*$/')->helperText('Lower-case words joined by hyphens, blank uses the title.'),
                 Grid::make(['default' => 1, 'md' => 2])->schema([
                     TextInput::make('category')->label('Category')->maxLength(60)->datalist(fn () => app(Posts::class)->categoryNames())->placeholder('e.g. Payroll'),
                     TagsInput::make('tags')->label('Tags')->splitKeys(['Tab', ','])->placeholder('Add a tag'),
                     TextInput::make('author_name')->label('Author')->maxLength(80)->default(fn () => auth()->user()?->name),
                     TextInput::make('author_role')->label('Author’s role')->maxLength(80),
                 ]),
-                Textarea::make('excerpt')->label('Summary')->rows(2)->maxLength(400)->helperText('Shown on the blog page and under the title; also the search description when none is set.'),
+                Textarea::make('excerpt')->label('Summary')->rows(2)->maxLength(400),
             ]),
-            Step::make('Article')->description('The text, in Markdown')->schema([
+            Step::make('Article')->schema([
                 MarkdownEditor::make('body')->label('Article')->hiddenLabel()->maxLength(100000)
                     ->toolbarButtons(['bold', 'italic', 'strike', 'link', 'heading', 'blockquote', 'codeBlock', 'bulletList', 'orderedList', 'table', 'undo', 'redo'])
-                    ->helperText('Use headings (##) for sections. To add a picture, upload it in Media, then write ![what it shows](/media/its-key.jpg). HTML is shown as plain text.'),
+                    ->helperText('Use ## for headings, ![text](/media/key.jpg) for pictures.'),
             ]),
-            Step::make('Picture and SEO')->description('Cover picture and how the post appears in search')->schema([
-                self::image('cover', 'Cover picture')->helperText('Shown on the blog page, at the top of the post and when it is shared. 1200 × 630 pixels works everywhere.'),
+            Step::make('Picture and SEO')->schema([
+                self::image('cover', 'Cover picture')->helperText('1200 × 630 pixels.'),
                 TextInput::make('seo_title')->label('Title in search results')->maxLength(70)->helperText('Blank uses the post title.'),
                 Textarea::make('seo_description')->label('Description in search results')->rows(2)->maxLength(170)->helperText('Blank uses the summary.'),
                 Toggle::make('noindex')->label('Hide from search engines'),
             ]),
-            Step::make('Publishing')->description($canPublish ? 'Draft, publish now or schedule' : 'Saved as a draft; a manager publishes it')->schema([
+            Step::make('Publishing')->description($canPublish ? null : 'A manager publishes it')->schema([
                 Radio::make('status')->label('Status')->options(['draft' => 'Draft: only the website team can preview it', 'published' => 'Published (on the date below)'])
                     ->default('draft')->required()->disabled(! $canPublish)->dehydrated($canPublish),
                 DateTimePicker::make('published_at')->label('Publish date')->seconds(false)->native(false)
-                    ->helperText('Blank publishes it now. A date in the future schedules it.')->disabled(! $canPublish)->dehydrated($canPublish),
+                    ->helperText('Blank publishes now, a future date schedules it.')->disabled(! $canPublish)->dehydrated($canPublish),
                 Toggle::make('featured')->label('Feature it first on the blog page')->disabled(! $canPublish)->dehydrated($canPublish),
             ]),
         ];
@@ -954,7 +947,7 @@ final class WebsiteForms
     {
         return [
             TextInput::make('from')->label('Old address')->required()->maxLength(300)->placeholder('/old-page or /blog/2019/hello.html')->prefix(url('/')),
-            self::link('to', 'Send visitors to', true)->helperText('A page on this site (/pricing) or a full https:// address.'),
+            self::link('to', 'Send visitors to', true)->helperText('/pricing or a full https:// address.'),
             Radio::make('code')->label('Kind')->options(['301' => 'Permanent (301): the page has moved for good', '302' => 'Temporary (302): it will come back'])->default('301')->required(),
             TextInput::make('note')->label('Note')->maxLength(120)->placeholder('Why, for the team'),
         ];
@@ -969,7 +962,7 @@ final class WebsiteForms
             Grid::make(['default' => 1, 'md' => 2])->schema([
                 TextInput::make('name')->label('Name')->required()->maxLength(120),
                 TextInput::make('email')->label('Work e-mail')->email()->required($creating)->maxLength(190)->disabled(! $creating)->dehydrated($creating)
-                    ->helperText($creating ? 'The invitation goes here; it is also their sign-in.' : 'To change it, remove the member and invite the new address.'),
+                    ->helperText($creating ? null : 'To change it, remove them and invite the new address.'),
             ]),
             Radio::make('role')->label('Role')->options($roles)->required()->live()
                 ->descriptions(collect(WebsiteAccess::ROLES)->mapWithKeys(fn ($r, $key) => [$key => $r[1]])->all() + ['custom' => 'Pick the permissions yourself.'])
@@ -977,8 +970,7 @@ final class WebsiteForms
             CheckboxList::make('permissions')->label('Permissions')->required()->live()
                 ->options(collect(WebsiteAccess::CAPABILITIES)->mapWithKeys(fn ($c, $key) => [$key => $c[0]])->all())
                 ->descriptions(collect(WebsiteAccess::CAPABILITIES)->mapWithKeys(fn ($c, $key) => [$key => $c[1]])->all())
-                ->afterStateUpdated(fn (?array $state, Set $set) => $set('role', WebsiteAccess::roleFor((array) $state)))
-                ->helperText('Members never see the workspace, organisations’ data, the sign-in page or this team list.'),
+                ->afterStateUpdated(fn (?array $state, Set $set) => $set('role', WebsiteAccess::roleFor((array) $state))),
         ];
     }
 

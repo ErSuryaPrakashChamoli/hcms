@@ -33,18 +33,18 @@ class ConfigurationFinder extends Page
 
     /** The modules, in order: key → [label, what it covers, icon]. Each configuration map entry names its module. */
     public const MODULES = [
-        'organisation' => ['Organisation structure', 'Companies, legal entities, establishments, locations, departments, teams and cost centres.', 'heroicon-o-building-office-2'],
-        'people' => ['Jobs and people data', 'Designations, levels, grades, job families, employee categories, document types, custom fields and forms.', 'heroicon-o-identification'],
-        'lifecycle' => ['Joining, letters and exit', 'Onboarding and letter templates, probation, notice and clearance rules.', 'heroicon-o-arrow-path'],
-        'time' => ['Time and leave rules', 'Shifts, work schedules, holidays, leave types, attendance policies and devices.', 'heroicon-o-calendar-days'],
-        'pay' => ['Pay and compensation', 'Salary components and structures, pay ranges and payroll rules.', 'heroicon-o-banknotes'],
-        'compliance' => ['Statutory compliance', 'Statutory profiles, registrations and rules, TDS deductors and export layouts.', 'heroicon-o-shield-check'],
-        'growth' => ['Performance, learning and careers', 'Performance cycles and templates, rating scales, competencies, skills, courses and career paths.', 'heroicon-o-arrow-trending-up'],
-        'service' => ['Service desk and assets', 'The HR service catalogue, ticket categories and SLAs, grievance handlers and asset categories.', 'heroicon-o-lifebuoy'],
-        'workflows' => ['Workflows and notifications', 'Approval workflows, notification rules and templates, and audiences.', 'heroicon-o-arrows-right-left'],
-        'access' => ['Access and security', 'Users, roles, single sign-on, the security policy and password rules.', 'heroicon-o-key'],
-        'data' => ['Integrations, reports and data', 'API keys, webhooks, the integration hub, exchange rates, reports, dashboards and retention.', 'heroicon-o-circle-stack'],
-        'general' => ['Company-wide settings', 'Settings, features, branding and locale, country and configuration packs, and the change centre.', 'heroicon-o-cog-6-tooth'],
+        'organisation' => ['Organisation structure', 'Companies, locations, departments and teams.', 'heroicon-o-building-office-2'],
+        'people' => ['Jobs and people data', 'Designations, grades, document types and forms.', 'heroicon-o-identification'],
+        'lifecycle' => ['Joining, letters and exit', 'Onboarding, letters, probation and notice.', 'heroicon-o-arrow-path'],
+        'time' => ['Time and leave rules', 'Shifts, holidays, leave types and devices.', 'heroicon-o-calendar-days'],
+        'pay' => ['Pay and compensation', 'Salary structures and payroll rules.', 'heroicon-o-banknotes'],
+        'compliance' => ['Statutory compliance', 'Statutory profiles, registrations and rules.', 'heroicon-o-shield-check'],
+        'growth' => ['Performance, learning and careers', 'Cycles, rating scales, skills and courses.', 'heroicon-o-arrow-trending-up'],
+        'service' => ['Service desk and assets', 'Services, tickets, grievances and assets.', 'heroicon-o-lifebuoy'],
+        'workflows' => ['Workflows and notifications', 'Approvals, notifications and audiences.', 'heroicon-o-arrows-right-left'],
+        'access' => ['Access and security', 'Users, roles, sign-on and passwords.', 'heroicon-o-key'],
+        'data' => ['Integrations, reports and data', 'API keys, webhooks, reports and retention.', 'heroicon-o-circle-stack'],
+        'general' => ['Company-wide settings', 'Settings, features, branding and packs.', 'heroicon-o-cog-6-tooth'],
     ];
 
     /** Tenant setting key prefix → module; the longest matching prefix wins, anything else is company-wide. */
@@ -67,11 +67,6 @@ class ConfigurationFinder extends Page
         $user = auth()->user();
 
         return $user !== null && ($user->can('configuration.view') || $user->can('settings.view') || $user->can('people_setup.view') || $user->can('organisation.view'));
-    }
-
-    public function getSubheading(): ?string
-    {
-        return 'Everything you can set up, by module. Type to narrow it down, or choose a module to see all of it.';
     }
 
     /**
@@ -118,21 +113,21 @@ class ConfigurationFinder extends Page
      * under its own name ("Payroll · Tax" → "Form 12BB visibility"). While searching, "All matches" comes first: every
      * matching screen (with the module it belongs to) and every matching setting.
      *
-     * @return list<array{key: string, label: string, sub: string, icon: string, items: list<array<string, mixed>>, sets: list<array{label: string, items: list<array<string, mixed>>}>}>
+     * @return list<array{key: string, label: string, icon: string, items: list<array<string, mixed>>, sets: list<array{label: string, items: list<array<string, mixed>>}>}>
      */
     public function browseGroups(): array
     {
-        $groups = array_map(fn (array $m) => ['key' => $m['key'], 'label' => $m['label'], 'sub' => $m['why'], 'icon' => $m['icon'],
+        $groups = array_map(fn (array $m) => ['key' => $m['key'], 'label' => $m['label'], 'icon' => $m['icon'],
             'items' => array_values(array_filter($m['items'], fn (array $item) => ! $item['setting'])),
             'sets' => $this->settingSets(array_filter($m['items'], fn (array $item) => $item['setting']))], $this->modules);
         $term = trim($this->term);
         if ($term === '' || $groups === []) {
             return $groups;
         }
-        $screens = array_merge(...array_map(fn (array $g) => array_map(fn (array $item) => $item + ['description' => $g['label']], $g['items']), $groups));
+        $screens = array_merge(...array_map(fn (array $g) => array_map(fn (array $item) => $item + ['meta' => $g['label']], $g['items']), $groups));
         $settings = array_merge(...array_map(fn (array $m) => array_filter($m['items'], fn (array $item) => $item['setting']), $this->modules));
 
-        return [['key' => 'matches', 'label' => 'All matches', 'sub' => 'Everything that matches “'.$term.'”, from every module.', 'icon' => 'heroicon-o-magnifying-glass',
+        return [['key' => 'matches', 'label' => 'All matches', 'icon' => 'heroicon-o-magnifying-glass',
             'items' => $screens, 'sets' => $this->settingSets($settings)], ...$groups];
     }
 

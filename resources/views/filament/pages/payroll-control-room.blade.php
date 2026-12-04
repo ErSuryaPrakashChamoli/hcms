@@ -47,7 +47,7 @@
     </div>
 
     {{-- HROne parity PO-3: pre-run readiness (read-only; informs, never blocks a run). Loads after the page. --}}
-    <x-filament::section heading="Before you run payroll" description="Read-only checks for each company's pay month. They inform and never stop a run; statutory thresholds come only from verified rules.">
+    <x-filament::section heading="Before you run payroll">
         <div wire:init="loadReadiness" class="pos-step">
             <div class="pos-step-pickers is-row">
                 <label class="pos-step-picker">

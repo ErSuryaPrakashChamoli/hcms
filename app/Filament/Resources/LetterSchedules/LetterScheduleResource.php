@@ -67,8 +67,7 @@ class LetterScheduleResource extends Resource
                     ->options(fn () => LetterTemplate::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all()),
                 Select::make('signatory_ids')->label('Signatories (up to four, in signing order)')->multiple()->maxItems(4)->placeholder('As on the template')
                     ->options(fn () => LetterTemplateResource::signatories())->columnSpanFull(),
-                KeyValue::make('extra')->label('Extra variables')->keyLabel('Variable')->valueLabel('Value')->columnSpanFull()
-                    ->helperText('Values for variables the template asks for that are not employee details.'),
+                KeyValue::make('extra')->label('Extra variables')->keyLabel('Variable')->valueLabel('Value')->columnSpanFull(),
             ]),
             Section::make('When')->columns(2)->schema([
                 Radio::make('trigger')->label('Select event frequency')->options(LetterSchedule::TRIGGERS)->default('one_time')->required()->live()->inline(),
@@ -90,8 +89,7 @@ class LetterScheduleResource extends Resource
                 AudienceCriteriaSchema::section('audience_criteria', 'Employees organisation-wise')->visible(fn (Get $get) => $get('audience') === 'criteria'),
             ]),
             Section::make('Publishing')->columns(2)->schema([
-                Toggle::make('issue')->label('Issue each letter at once when the template needs no approval')->default(true)->inline(false)
-                    ->helperText('Letters whose template needs approval wait for it, as usual.'),
+                Toggle::make('issue')->label('Issue each letter at once when the template needs no approval')->default(true)->inline(false),
                 CheckboxList::make('email_to')->label('Also e-mail the issued letter to')->visible(fn () => app(LetterEmails::class)->enabled())
                     ->options(fn () => auth()->user()?->hasPermission('employee.sensitive.view') ? LetterEmails::RECIPIENTS : ['work' => LetterEmails::RECIPIENTS['work']]),
                 Toggle::make('save_for_later')->label('Save for later use (does not run until started)')->default(false)->inline(false),

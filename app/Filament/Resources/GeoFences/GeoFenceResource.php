@@ -63,7 +63,7 @@ class GeoFenceResource extends Resource
                     ->schema([TextInput::make('latitude')->numeric()->minValue(-90)->maxValue(90)->required(), TextInput::make('longitude')->numeric()->minValue(-180)->maxValue(180)->required()])
                     ->visible(fn (Get $get) => $get('shape') === 'polygon')->addActionLabel('Add a point'),
             ]),
-            Section::make('When and for whom')->columns(2)->description('Blank work location and employee: it applies to everyone.')->schema([
+            Section::make('When and for whom')->columns(2)->description('Blank location and employee means everyone.')->schema([
                 DatePicker::make('valid_from')->label('Valid from')->native(false),
                 DatePicker::make('valid_until')->label('Valid until')->native(false)->afterOrEqual('valid_from')->helperText('Blank: no end.'),
                 Select::make('location_id')->label('For a work location')->options(fn () => Location::query()->orderBy('name')->pluck('name', 'id'))->placeholder('—')->native(false),

@@ -32,7 +32,7 @@ final class RemindReviewersOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Each reviewer of a pending review is reminded now (at most once a day for each review). Submitted reviews and reviews of finalized appraisals are refused.';
+        return 'At most one reminder a day for each review.';
     }
 
     public function model(): string

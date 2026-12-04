@@ -85,11 +85,9 @@ final class DimensionImports extends MasterImports
                 ...self::applicabilityColumns(),
             ],
             'notes' => [
-                'Your dimension is your own extra way to group the organisation (verticals, practices, programmes …). Each row is one of its values.',
                 ReferenceGuide::OWN_CODE_NOTE,
-                ReferenceGuide::NOTE,
-                'A row whose values are already on file is skipped.',
-                'Blank cells keep what is on file. List a parent value before the values under it when both are in the file.',
+                'List a parent value before the values under it.',
+                'Blank cells keep what is on file.',
             ],
         ];
     }

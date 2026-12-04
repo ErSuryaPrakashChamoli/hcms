@@ -152,8 +152,8 @@ final class RatingNormalisationImports extends RowImports
                 ['Current rating', 'No', 'The rating you saw (the normalised one, else the system\'s); a row whose rating changed since is refused.', '4'],
             ],
             'notes' => [
-                'Each row goes through the normalisation grid\'s path: a calibration adjustment with the reason, and the appraisal\'s normalised rating. The same rating again is skipped.',
-                'Withdrawn, finalized and locked appraisals are refused, as is your own rating; ratings are normalised while the cycle is active (and its calibration stage has opened).',
+                'Each row sets the appraisal\'s normalised rating.',
+                'Works only while the cycle is active.',
                 ReferenceGuide::NOTE,
             ],
         ];

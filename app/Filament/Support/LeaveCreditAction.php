@@ -35,7 +35,6 @@ final class LeaveCreditAction
             ->visible(fn () => self::allowed(auth()->user()))
             ->authorize(fn () => self::allowed(auth()->user()))
             ->modalHeading('Credit leave to an employee')
-            ->modalDescription('Adds days to an employee’s leave balance, also when they have no balance for that leave type and year yet. To take days away, use Adjust on the balance row.')
             ->modalSubmitActionLabel('Credit leave')
             ->schema([
                 WorkforceBulkWizards::employeeSelect('employee_id', 'Employee', true)->required()->live(),
@@ -47,8 +46,7 @@ final class LeaveCreditAction
                     ->visible(fn (Get $get) => filled($get('employee_id')) && filled($get('leave_type_id'))),
                 TextInput::make('days')->label('Days to credit')->numeric()->required()->minValue(0.5)->maxValue(366)->step(0.5)->rule('multiple_of:0.5')
                     ->helperText('Half days allowed.'),
-                Textarea::make('note')->label('Reason')->required()->maxLength(255)->rows(2)
-                    ->helperText('Kept with the entry and shown in the leave transactions and the audit trail.'),
+                Textarea::make('note')->label('Reason')->required()->maxLength(255)->rows(2),
             ])
             ->action(function (array $data, Action $action) {
                 try {
@@ -132,7 +130,7 @@ final class LeaveCreditAction
             ? "No {$type->name} balance for {$year} yet: this credit starts it."
             : sprintf('%s balance for %d: %s day%s available now.', $type->name, (int) $year, self::days($balance->available()), $balance->available() === 1.0 ? '' : 's');
         $policy = app(LeaveEntitlements::class)->forType($employee, $type) === null
-            ? " No leave policy gives this employee {$type->name}: the days are credited all the same."
+            ? " No leave policy gives this employee {$type->name}, but the days are credited."
             : '';
 
         return $now.$policy;

@@ -26,7 +26,7 @@ final class InviteUsersOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Each employee without a sign-in gets one from their work e-mail and an invitation to choose a password (someone still invited gets a new invitation). Employees with no work e-mail, an address used by another user, an active sign-in, or who have left are refused with the reason.';
+        return 'Each gets a sign-in and an invitation by e-mail.';
     }
 
     public function model(): string

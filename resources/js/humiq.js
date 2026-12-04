@@ -199,6 +199,60 @@ components.posListNav = (selector) => ({
         },
     });
 
+/*
+ * Match names (ReferenceReview). After an answer the next name that waits for one takes the focus and comes into view, or
+ * Save when none is left. `sure`: what saving adds to HumIQ is confirmed in the dock.
+ */
+components.posMatch = (first = false) => ({
+        sure: false,
+        calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        init() {
+            // Opened anew after a check: start at its top, not where the previous list was scrolled to.
+            if (first) this.$nextTick(() => { if (this.$root.getBoundingClientRect().top < 0) window.scrollTo({ top: 0, behavior: 'instant' }); });
+        },
+        ask() {
+            this.sure = true;
+            this.$nextTick(() => this.$refs.yes?.focus({ preventScroll: true }));
+        },
+        toTop() {
+            const body = this.$refs.body;
+            if (body && body.getBoundingClientRect().top < 160) body.scrollIntoView({ block: 'start', behavior: this.calm ? 'auto' : 'smooth' });
+        },
+        advance({ next }) {
+            this.sure = false;
+            setTimeout(() => {
+                const card = next ? document.getElementById(`match-${next}`) : null;
+                if (next && !card) return; // further down than what is listed
+                (card ? card.querySelector('[data-pick]') : this.$refs.save)?.focus({ preventScroll: true });
+                if (!card) return;
+                const box = card.getBoundingClientRect();
+                const dock = this.$refs.dock?.offsetHeight ?? 0;
+                if (box.top < 150 || box.bottom > window.innerHeight - dock - 32) card.scrollIntoView({ block: 'center', behavior: this.calm ? 'auto' : 'smooth' });
+            }, 60);
+        },
+    });
+
+/* The records one name can mean: type to narrow, arrows to move, Enter for the first, Esc to close. */
+components.posMatchList = () => ({
+        init() { this.$nextTick(() => this.$refs.find?.focus({ preventScroll: true })); },
+        keys(e) {
+            const options = Array.from(this.$root.querySelectorAll('[data-option]'));
+            const at = options.indexOf(document.activeElement);
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                const next = at + (e.key === 'ArrowDown' ? 1 : -1);
+                if (next < 0) this.$refs.find?.focus(); else options[Math.min(next, options.length - 1)]?.focus();
+            } else if (e.key === 'Enter' && e.target === this.$refs.find) {
+                e.preventDefault();
+                if (options.length === 1) options[0].click(); else options[0]?.focus();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                this.$root.closest('.pos-match-card')?.querySelector('.pos-match-find')?.click();
+            }
+        },
+    });
+
 /* Drawer shell: focus trap, Esc, return focus, stacking (data-depth). */
 components.posDrawer = () => ({
         open: false,

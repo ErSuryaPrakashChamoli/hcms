@@ -110,7 +110,7 @@ class StatutoryChallansPage extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Each statute\'s challans by month for the financial year: generate the return from finalized payroll, download the challan file or working sheet, and record the payment as made (challan no., date, mode, bank, amount, interest, penalty, receipt). Recording a payment files nothing: returns are approved and filed on their own pages.';
+        return 'Recording a payment files nothing.';
     }
 
     public function setStatute(string $statute): void
@@ -231,7 +231,7 @@ class StatutoryChallansPage extends Page
         return Action::make('recordPayment')->label('Record payment')->icon(Heroicon::OutlinedBanknotes)
             ->visible(fn () => $this->canFile())
             ->modalHeading('Record a challan payment')
-            ->modalDescription('The payment as made on the portal or at the bank. You cannot record the payment of a return you approved.')
+            ->modalDescription('You cannot record the payment of a return you approved.')
             ->fillForm(function (array $arguments) {
                 $statute = array_key_exists($arguments['statute'] ?? '', self::TABS) ? $arguments['statute'] : $this->statute;
                 $month = is_string($arguments['month'] ?? null) ? $arguments['month'] : now()->subMonthNoOverflow()->format('Y-m');
@@ -255,12 +255,12 @@ class StatutoryChallansPage extends Page
                         ->options(fn (Get $get) => $this->unitOptions((string) $get('statute')))
                         ->afterStateUpdated(fn (Get $get, Set $set) => $this->refreshAllocation($get, $set)),
                     Select::make('month')->label('Month the challan pays')->required()->native(false)->live()->options(fn () => $this->monthOptions())
-                        ->helperText('For income tax, the month whose salaries the TDS was deducted from (by payment date).')
+                        ->helperText('For income tax, the month the salaries were paid in')
                         ->afterStateUpdated(fn (Get $get, Set $set) => $this->refreshAllocation($get, $set)),
                     Text::make(fn (Get $get) => $this->returnHint((string) $get('statute'), $get('unit_id'), $get('month')))->columnSpanFull(),
                 ]),
                 Step::make('Employees')->visible(fn (Get $get) => $get('statute') === 'tds')->schema([
-                    Text::make('Each employee\'s TDS as finalized payroll deducted it, less what other challans of the month already deposited. The amounts are never edited here: a difference is corrected by a TDS override in an open payroll month.')->columnSpanFull(),
+                    Text::make('Correct an amount with a TDS override in an open payroll month.')->columnSpanFull(),
                     CheckboxList::make('employee_ids')->label('Deposit the TDS of')->required(fn (Get $get) => $get('statute') === 'tds')->bulkToggleable()->live()
                         ->options(fn (Get $get) => $this->allocationOptions((string) $get('statute'), $get('unit_id'), $get('month')))
                         ->descriptions(fn (Get $get) => $this->allocationDescriptions((string) $get('statute'), $get('unit_id'), $get('month'))),
@@ -271,7 +271,7 @@ class StatutoryChallansPage extends Page
                     TextInput::make('challan_number')->label(fn (Get $get) => StatutoryChallans::numberLabel((string) $get('statute')))->required()->maxLength(64),
                     TextInput::make('acknowledgement_number')->label('Acknowledgement no. / CRN / CIN (optional)')->maxLength(64),
                     TextInput::make('bsr_code')->label('BSR code')->visible(fn (Get $get) => $get('statute') === 'tds')->required(fn (Get $get) => $get('statute') === 'tds')
-                        ->length(7)->regex('/^\d{7}$/')->helperText('The 7-digit code of the bank branch where the tax was deposited.'),
+                        ->length(7)->regex('/^\d{7}$/')->helperText('7-digit code of the bank branch'),
                     TextInput::make('nature_of_payment')->label('Nature of payment (section)')->visible(fn (Get $get) => $get('statute') === 'tds')->maxLength(16),
                     DatePicker::make('paid_on')->label('Challan date (paid on)')->required()->native(false)->maxDate(now()),
                     Select::make('payment_mode')->label('Payment mode')->options((array) config('humiq.compliance.challan_payment_modes', []))->required()->native(false),
@@ -316,8 +316,9 @@ class StatutoryChallansPage extends Page
     {
         return Action::make('generateReturn')->label(fn (array $arguments) => $this->cellReturn($arguments) !== null ? 'Regenerate return' : 'Generate return')
             ->icon(Heroicon::OutlinedArrowPath)->color('gray')->size('sm')->requiresConfirmation()
-            ->modalDescription(fn (array $arguments) => ($this->statuteOf($arguments) === 'tds' ? 'Builds the quarter\'s Form No. 138 statement from the TDS ledger (finalized payroll) with the challans recorded here.' : 'Builds the month\'s return from finalized payroll.')
-                .' Validate it, have someone else approve it, then export and file it on the return\'s page.')
+            ->modalDescription(fn (array $arguments) => $this->statuteOf($arguments) === 'tds'
+                ? 'Builds the quarter\'s Form No. 138 for someone else to approve.'
+                : 'Builds the month\'s return for someone else to approve.')
             ->visible(function (array $arguments) {
                 $return = $this->cellReturn($arguments);
 
@@ -332,7 +333,7 @@ class StatutoryChallansPage extends Page
                         ? app(TdsQuarterlyReturns::class)->generate($unit, $this->service()->financialYearOf($month), $this->service()->quarterOf($month), $this->user())
                         : app(self::GENERATORS[$statute])->generate($unit, $month->year, $month->month, $this->user());
                     $this->gridMemo = null;
-                    Notification::make()->success()->title('Return generated')->body($return->label().' is '.config("humiq.compliance.return_statuses.{$return->status}", $return->status).'. Validate and approve it on its page.')->send();
+                    Notification::make()->success()->title('Return generated')->body($return->label().' is '.config("humiq.compliance.return_statuses.{$return->status}", $return->status).'.')->send();
                 } catch (RuntimeException $e) {
                     Notification::make()->danger()->title('Not generated')->body($e->getMessage())->persistent()->send();
                 }
@@ -398,7 +399,7 @@ class StatutoryChallansPage extends Page
     {
         return Action::make('verifyChallan')->label('Verify')->icon(Heroicon::OutlinedCheckBadge)->color('success')->size('sm')->link()
             ->modalHeading('Verify the challan')
-            ->modalDescription('Confirm the payment against the bank statement or the portal receipt. You cannot verify a challan you recorded.')
+            ->modalDescription('Check it against the bank statement or portal receipt.')
             ->visible(fn (array $arguments) => ($c = $this->challan($arguments)) !== null && $c->status === StatutoryChallan::RECORDED && $this->canFile() && (int) $c->recorded_by !== (int) $this->user()->getKey())
             ->schema([Textarea::make('note')->label('Note (optional)')->rows(2)->maxLength(500)])
             ->action(fn (array $arguments, array $data) => $this->attempt(fn () => $this->service()->verify($this->challan($arguments) ?? throw new RuntimeException('That challan was not found.'), $this->user(), $data['note'] ?? null), 'Challan verified'));
@@ -408,7 +409,7 @@ class StatutoryChallansPage extends Page
     {
         return Action::make('cancelChallan')->label('Cancel')->icon(Heroicon::OutlinedXCircle)->color('danger')->size('sm')->link()
             ->modalHeading('Cancel the challan')
-            ->modalDescription('For a challan recorded by mistake: it stays in the register as cancelled and no longer counts as paid (its TDS allocation is freed). Record the right one again.')
+            ->modalDescription('It no longer counts as paid, and its TDS is freed.')
             ->visible(fn (array $arguments) => ($c = $this->challan($arguments)) !== null && $c->status === StatutoryChallan::RECORDED && $this->canFile())
             ->schema([Textarea::make('reason')->label('Reason')->required()->rows(2)->maxLength(500)])
             ->action(fn (array $arguments, array $data) => $this->attempt(fn () => $this->service()->cancel($this->challan($arguments) ?? throw new RuntimeException('That challan was not found.'), $this->user(), (string) $data['reason']), 'Challan cancelled'));
@@ -524,7 +525,7 @@ class StatutoryChallansPage extends Page
             ->fact('Interest', '+ '.number_format((float) $get('interest'), 2))
             ->fact('Penalty', '+ '.number_format((float) $get('penalty'), 2))
             ->fact('Total paid', new HtmlString('<strong>'.e(number_format($total, 2)).'</strong>'), 'Amount + interest + penalty.')
-            ->note('It is recorded as you entered it and cannot be edited later (cancel it with a reason if it is wrong).', 'keep', 'Kept as entered:');
+            ->note('It cannot be edited later, only cancelled.', 'keep', 'Kept as entered:');
     }
 
     // ---------------------------------------------------------------------------------------------------------------------

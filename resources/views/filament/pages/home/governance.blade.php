@@ -6,7 +6,7 @@
 @include('filament.pages.home.signals', [
     'items' => $g['attention'], 'title' => 'Governance', 'verb' => 'Review',
     'link' => \App\Filament\Pages\AdminCentre::canAccess() ? \App\Filament\Pages\AdminCentre::getUrl() : null, 'linkLabel' => 'Admin Centre',
-    'emptyTitle' => 'Nothing needs governance attention.', 'emptyWhy' => 'Configuration awaiting approval, access gaps, security settings and integration, delivery or workflow failures appear here.',
+    'emptyTitle' => 'Nothing needs governance attention.',
 ])
 @if ($g['facts'] !== [])
     {{-- Each fact as a tile: its own icon and hue (wayfinding only); the sign-in policy is a setting, so its value says

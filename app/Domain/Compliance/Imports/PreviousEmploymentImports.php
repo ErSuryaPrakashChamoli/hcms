@@ -154,9 +154,8 @@ final class PreviousEmploymentImports extends DeclarationRowImports
                 ['Leave encashment exemption used there', 'No', 'Tax-free leave encashment already given there, if any.', ''],
             ],
             'notes' => [
-                'One row per employee and year: it replaces the previous employer on the declaration (choose Update existing records or Insert and update). The same details are skipped.',
-                'The declaration screen\'s rules apply (payroll in your scope, payroll may edit submitted declarations); a verified declaration is never changed.',
-                'The details stay encrypted on the declaration and print on Form 12BB.',
+                'A row replaces the previous employer on the declaration.',
+                'A verified declaration is never changed.',
             ],
         ];
     }

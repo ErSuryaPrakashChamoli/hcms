@@ -63,11 +63,6 @@ class NineBoxGrid extends Page
     /** @var list<int>|null per-request memo: employees the viewer may assign an initiative to */
     private ?array $assignable = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'Performance against potential for a cycle, and the actions agreed for each box.';
-    }
-
     public static function canAccess(): bool
     {
         return NineBox::viewMode(auth()->user()) !== null;
@@ -157,7 +152,7 @@ class NineBoxGrid extends Page
             // HROne Setup → Performance → 9 box: where the moderate and the high band of each axis start.
             Action::make('bands')->label('Bands')->icon(Heroicon::OutlinedAdjustmentsHorizontal)->color('gray')
                 ->visible(fn () => $this->getCycle() !== null && auth()->user()->can('performance.manage'))
-                ->modalDescription('A value at or above a band\'s start (and below the next band) falls in that band. Without bands of its own a cycle uses the default bands, else the thirds of each scale.')
+                ->modalDescription('A value at or above a band\'s start falls in that band.')
                 ->schema(fn () => $this->bandFields())
                 ->action(function (array $data) {
                     $cycle = ($data['scope'] ?? 'cycle') === 'cycle' ? $this->getCycle() : null;
@@ -170,7 +165,7 @@ class NineBoxGrid extends Page
                 }),
             Action::make('resetBands')->label('Use thirds')->icon(Heroicon::OutlinedArrowUturnLeft)->color('gray')
                 ->visible(fn () => ($cycle = $this->getCycle()) !== null && auth()->user()->can('performance.manage') && collect(app(NineBox::class)->axes($cycle))->contains('source', 'cycle'))
-                ->requiresConfirmation()->modalDescription('Removes this cycle\'s own bands: it uses the default bands, else the thirds of each scale.')
+                ->requiresConfirmation()->modalDescription('The cycle then uses the default bands, or thirds if none.')
                 ->action(function () {
                     PerformanceActions::run(fn () => app(NineBox::class)->resetBands($this->getCycle(), auth()->user()), 'This cycle\'s bands removed');
                     $this->grid = null;

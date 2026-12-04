@@ -38,20 +38,17 @@ class RoleForm
                             ->maxLength(64)
                             ->alphaDash()
                             ->disabled(fn (string $operation, $record) => $operation === 'edit' && $record?->is_system)
-                            ->dehydrated()
-                            ->helperText('Stable identifier used by policies and integrations.'),
+                            ->dehydrated(),
                         TextInput::make('description')->maxLength(255)->columnSpanFull(),
                         // HROne setup parity (Automation → Role): status and the reliever who takes the role's approvals.
                         Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active->value)->required()
                             ->disabled(fn (?Role $record) => (bool) $record?->is_system)->dehydrated(fn (?Role $record) => ! $record?->is_system)
-                            ->helperText(fn (?Role $record) => $record?->is_system ? 'System roles stay active; remove their members instead.' : 'An inactive role grants no permissions and receives no new workflow tasks.'),
+                            ->helperText(fn (?Role $record) => $record?->is_system ? 'System roles stay active, so remove their members instead.' : 'An inactive role grants nothing and gets no new tasks.'),
                         Select::make('reliever_user_id')->label('Reliever')->searchable()->placeholder('Nobody')
-                            ->options(fn () => User::forCurrentTenant()->where('status', UserStatus::Active->value)->where('is_platform_admin', false)->orderBy('name')->pluck('name', 'id')->all())
-                            ->helperText('Takes the role\'s new workflow approvals while nobody active holds it (or the role is inactive).'),
+                            ->options(fn () => User::forCurrentTenant()->where('status', UserStatus::Active->value)->where('is_platform_admin', false)->orderBy('name')->pluck('name', 'id')->all()),
                     ]),
                 // Owner 2026-11-19: permissions by area and module, each explained, with a live "what this role can do".
                 Section::make('Permissions')
-                    ->description('What people with this role may see and do, grouped by area of HumIQ and then by module. Open an area, read what it covers and tick what the job needs.')
                     ->schema([
                         GroupedCheckboxList::make('permissions')
                             ->label('What this role allows')
@@ -61,11 +58,10 @@ class RoleForm
                             ->groups(fn () => PermissionAreas::groups(Permission::query()->pluck('key', 'id')->all()))
                             ->groupsCollapsed()
                             ->countWord('allowed')
-                            ->summary('This role can work in:', 'Nothing ticked yet: on its own, this role lets people do nothing.')
+                            ->summary('This role can work in:', 'Nothing ticked yet.')
                             ->explainer('How permissions work', [
-                                'Ticked means people with this role may do it. Unticked means this role does not give it (another of their roles still might).',
-                                'Roles add up: someone with several roles can do everything any one of them allows.',
-                                'Rights over one\'s own things (apply for leave, own payslips, own goals) suit every employee; team rights suit managers; set-up, approve and run rights suit HR, payroll and admins.',
+                                'Ticked: people with this role may do it.',
+                                'Roles add up.',
                                 'You can only give permissions you hold yourself.',
                             ])
                             ->searchPrompt('Find a permission, e.g. payslip, approve leave or export')
@@ -85,19 +81,17 @@ class RoleForm
                 // HROne parity CA-9 (Page access per My space item): the self pages left out of My space for this role's holders,
                 // by My space group (owner 2026-11-19), with what hiding does and does not do.
                 Section::make('Pages in My space')
-                    ->description('Choose the self-service pages people with this role should not see in My space. Nothing is hidden unless you tick it.')
                     ->schema([
                         GroupedCheckboxList::make('myspace_hidden_items')->label('Hide from My space')
                             ->options(fn () => app(MySpace::class)->grouped()['options'])
                             ->descriptions(fn () => app(MySpace::class)->grouped()['descriptions'])
                             ->groups(fn () => app(MySpace::class)->grouped()['groups'])
                             ->countWord('hidden')
-                            ->summary('Hidden for this role:', 'Nothing hidden: people with this role see every My space page their permissions allow.')
+                            ->summary('Hidden for this role:', 'Nothing hidden.')
                             ->explainer('What “Hide from My space” means', [
-                                'My space is each person\'s self-service corner: their payslips, leave, profile, goals and requests.',
-                                'Tick a page to keep it out of My space, its favourites and its search for people with this role, e.g. Loans and advances for interns, or Alumni portal for current staff.',
-                                'Hiding only tidies the menu. It never gives or takes away access: what people can open is still decided by the permissions on the previous step.',
-                                'Someone with several roles still sees a page if any one of their roles keeps it.',
+                                'Ticked: the page is kept out of My space for this role.',
+                                'Hiding does not change access.',
+                                'A page stays if any of their roles keeps it.',
                             ])
                             ->searchPrompt('Find a page, e.g. payslip or leave')
                             ->bulkToggleable()->columns(3)->gridDirection('row'),

@@ -19,7 +19,7 @@
             <div class="pos-360-ribbon">
                 @if ($state)<x-pos.status :tone="$tone" :label="$state->getLabel()" />@endif
                 @if ($life && $life['joined'])
-                    <span class="pos-moment" title="A rehire continues the same record; nothing is duplicated.">
+                    <span class="pos-moment">
                         <x-filament::icon icon="heroicon-m-sparkles" class="size-3.5" />One lifetime record
                     </span>
                     <span class="pos-meta">Joined {{ $life['joined']->format('M Y') }}@if ($life['tenure']) · {{ $life['tenure'] }}@endif @if ($life['employments'] > 1) · {{ $life['employments'] }} periods of employment @endif</span>

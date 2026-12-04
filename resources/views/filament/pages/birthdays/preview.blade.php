@@ -10,6 +10,6 @@
             <span></span>
         </div>
     @empty
-        <x-pos.state title="No messages are switched on" why="Turn on a greeting in Set up or Setup → Engage." />
+        <x-pos.state title="No messages are switched on" why="Turn one on in Set up or Setup → Engage." />
     @endforelse
 </div>

@@ -84,7 +84,7 @@ class OneOnOneResource extends Resource
                     ->afterStateHydrated(fn (Textarea $component, ?OneOnOne $record) => $component->state($record ? app(OneOnOnes::class)->privateNotesFor($record, auth()->user()) : null))
                     ->disabled(fn (?OneOnOne $record) => $record === null || ! app(OneOnOnes::class)->isOwningManager($record, auth()->user()))
                     ->dehydrated(fn (?OneOnOne $record) => $record !== null && app(OneOnOnes::class)->isOwningManager($record, auth()->user()))
-                    ->helperText('Only you can read these. The employee never sees them.'),
+                    ->helperText('Only you can read these.'),
                 Repeater::make('action_items')->columnSpanFull()->columns(3)->default([])->schema([
                     TextInput::make('item')->required()->columnSpan(2),
                     Toggle::make('done')->inline(false),

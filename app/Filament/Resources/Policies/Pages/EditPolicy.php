@@ -42,10 +42,10 @@ class EditPolicy extends PeopleEditRecord
                 ->authorize(fn () => auth()->user()->can('policy.publish'))
                 ->visible(fn (Policy $record) => $record->draft()->exists())
                 ->modalDescription(fn (Policy $record) => app(Policies::class)->awaitsCloneActivation($record)
-                    ? 'This is a copy that has not been published yet: publishing it also turns on its '.$record->assignmentRules()->count().' applicability rule(s).' : null)
+                    ? 'Publishing also turns on its '.$record->assignmentRules()->count().' applicability rule(s).' : null)
                 ->fillForm(['effective_from' => now()->toDateString()])
                 ->schema([
-                    DatePicker::make('effective_from')->native(false)->required()->helperText('The previous version ends the day before.'),
+                    DatePicker::make('effective_from')->native(false)->required(),
                     AuditReasonField::make(),
                 ])
                 ->action(function (Policy $record, array $data) {
@@ -92,7 +92,7 @@ class EditPolicy extends PeopleEditRecord
     {
         $policy = $this->getRecord();
         $lines = [self::lineage($policy)];
-        $lines[] = $policy->assignmentRules()->exists() ? null : 'This policy applies to nobody yet: choose who it applies to in the wizard (Applicability) or add a rule under Assignment rules.';
+        $lines[] = $policy->assignmentRules()->exists() ? null : 'It applies to nobody yet, so choose who under Applicability.';
 
         return implode(' ', array_filter($lines)) ?: null;
     }

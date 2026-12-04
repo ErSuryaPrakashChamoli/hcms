@@ -268,11 +268,6 @@ final class FormWizard
     {
         return Step::make($label)->columns(1)->schema([
             Section::make($label)
-                ->description(match ($mode) {
-                    self::CREATE => 'Every detail you went through, step by step. Go back to any step to change it, then create.',
-                    self::ACTION => 'Every detail you went through, step by step. Go back to any step to change it, then confirm.',
-                    default => 'Every detail of the record, with your changes marked before → after. Open any step to change more, then save.',
-                })
                 // The review lists what was filled in for creating and for actions, and what changed for editing.
                 ->schema([self::summary($mode), ...$reason]),
             ...$hidden,

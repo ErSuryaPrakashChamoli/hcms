@@ -54,11 +54,6 @@ class TeamIncrements extends Page implements HasTable
     /** @var Collection<int, CompensationCycleProposal>|null this manager's proposals by line (per request) */
     private ?Collection $proposals = null;
 
-    public function getSubheading(): ?string
-    {
-        return 'Increment plans HR shared with you for your team.';
-    }
-
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -148,10 +143,10 @@ class TeamIncrements extends Page implements HasTable
         $cycle = $line->cycle;
         $current = $cycle && $line->employee ? app(CompensationOutput::class)->on($line->employee, $cycle->effective_from) : null;
         if ($cycle === null || $current === null) {
-            return 'Propose an annual CTC within the plan\'s grid and what it gives your team.';
+            return 'An annual CTC within the plan\'s grid.';
         }
         $range = app(IncrementCalculator::class)->range($cycle, $line->employee, $current);
 
-        return 'An increase between '.number_format($range['low'], 2).' and '.number_format($range['high'], 2).' a year (the plan\'s grid for this person), and your team\'s proposals together within what the plan gives your team.';
+        return 'An increase between '.number_format($range['low'], 2).' and '.number_format($range['high'], 2).' a year.';
     }
 }

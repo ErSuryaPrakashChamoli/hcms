@@ -85,7 +85,7 @@ class SuccessorResource extends Resource
                     ->visible(fn (Successor $record) => $record->status === 'active' && auth()->user()->can('succession.manage'))
                     ->schema([
                         Select::make('type')->options(config('humiq.talent.development_action_types'))->required(),
-                        TextInput::make('title')->required()->maxLength(255)->helperText('Shown to the employee in their development plan — keep it neutral; do not mention succession.'),
+                        TextInput::make('title')->required()->maxLength(255)->helperText('Shown to the employee, so do not mention succession.'),
                         Select::make('skill_id')->label('Skill')->options(fn () => Skill::query()->orderBy('name')->pluck('name', 'id')->all())->searchable(),
                         TextInput::make('target_level')->numeric(),
                         Select::make('course_id')->label('Course')->options(fn () => Course::query()->whereIn('status', Course::ENROLLABLE)->orderBy('title')->pluck('title', 'id')->all())->searchable(),
@@ -98,7 +98,7 @@ class SuccessorResource extends Resource
                     ->schema([Textarea::make('reason')->required()->maxLength(500)])
                     ->action(fn (Successor $record, array $data) => TalentActions::run(fn () => app(SuccessionPlans::class)->removeSuccessor($record, $data['reason'], auth()->user()), 'Successor removed')),
             ])
-            ->emptyStateHeading('No successors')->emptyStateDescription(('Successors are added to succession plans by people with '.PermissionName::phrase('succession.manage').'.'));
+            ->emptyStateHeading('No successors')->emptyStateDescription(('Added by people with '.PermissionName::phrase('succession.manage').'.'));
     }
 
     public static function getPages(): array

@@ -3,7 +3,7 @@
 @include('filament.pages.home.signals', [
     'items' => $h['team_signals'], 'title' => 'Your team', 'verb' => 'Open',
     'link' => \App\Filament\Pages\MyTeam::canAccess() ? \App\Filament\Pages\MyTeam::getUrl() : null, 'linkLabel' => 'My team',
-    'emptyTitle' => 'Nothing else about your team needs you.', 'emptyWhy' => 'Attendance exceptions, probation, reviews and team changes appear here. Decisions are listed under Decisions.',
+    'emptyTitle' => 'Nothing else about your team needs you.',
 ])
 {{-- HROne parity RQ-4 (§20.4.2 #6): the team's planned leave, shown only when there is some. A private leave reads "Away"
      for a viewer who may not see it in full; reasons are never shown. --}}

@@ -274,9 +274,8 @@ final class VendorImports extends RowImports
                 ['Status', 'No', 'active (default) or inactive. A vendor is never deleted: one no longer used is made inactive.', 'active'],
             ],
             'notes' => [
-                'Rows are matched by vendor code. The vendor code may be left blank: the row then changes the vendor of that name, or adds one with a code made from the name. Give the code to rename a vendor or to choose a code of your own.',
-                'Updating changes only the columns that have a value.',
-                'People of a vendor who sign in (business partners) are added on Workforce → Business partners.',
+                'With no vendor code, the row finds or adds the vendor by name.',
+                'Blank cells keep what is on file.',
             ],
         ];
     }

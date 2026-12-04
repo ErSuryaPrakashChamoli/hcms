@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <p class="text-sm text-gray-500">Approved expense advances waiting to be paid. Record the payment made outside HumIQ with its reference; the employee then settles the advance with expense reports by the settle-by date their policy sets. Advances whose policy pays them with payroll are paid by the next payroll unless you dispense them here first; once a payroll being prepared includes one, that payroll pays it.</p>
+    <p class="text-sm text-gray-500">Advances paid with payroll go out in the next run unless dispensed here first.</p>
 
     {{-- HROne parity XO-5: what is waiting to be paid out, and what was paid out. --}}
     <x-filament::tabs>

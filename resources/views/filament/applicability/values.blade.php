@@ -5,7 +5,7 @@
     @elseif ($rows === [])
         <p class="pos-body-sm text-gray-500">This record has no values a company can set for itself.</p>
     @else
-        <p class="pos-body-sm"><span class="font-medium">{{ $company }}</span> uses {{ $overridden }} value(s) of its own; every other value is inherited from the shared record.</p>
+        <p class="pos-body-sm"><span class="font-medium">{{ $company }}</span> uses {{ $overridden }} value(s) of its own.</p>
         <div class="max-h-80 overflow-y-auto rounded-lg border border-gray-200 dark:border-white/10">
             <table class="pos-body-sm w-full text-start">
                 <thead class="bg-gray-50 dark:bg-white/5"><tr><th class="px-3 py-2 text-start">Field</th><th class="px-3 py-2 text-start">Shared value</th><th class="px-3 py-2 text-start">{{ $company }}</th></tr></thead>

@@ -76,8 +76,7 @@ class PerformanceCycleResource extends Resource
                 DatePicker::make('period_end')->native(false)->required()->afterOrEqual('period_start')->disabled($locked)->dehydrated()->live()
                     ->default(fn () => (PerformancePeriods::containing(PerformancePeriods::defaultType())[1] ?? null)?->toDateString()),
                 Select::make('performance_template_version_id')->label('Template version')->placeholder('Pin this cycle\'s own configuration at launch')->disabled($locked)->dehydrated()
-                    ->options(fn () => PerformanceTemplateVersion::query()->with('template')->where('status', 'published')->orderByDesc('id')->get()->mapWithKeys(fn ($v) => [$v->id => $v->template?->name.' · v'.$v->version])->all())
-                    ->helperText('The scale, competencies, workflow and weights of the chosen version are pinned when the cycle launches.'),
+                    ->options(fn () => PerformanceTemplateVersion::query()->with('template')->where('status', 'published')->orderByDesc('id')->get()->mapWithKeys(fn ($v) => [$v->id => $v->template?->name.' · v'.$v->version])->all()),
                 Select::make('rating_scale_id')->label('Rating scale')->required()->disabled($locked)->dehydrated()
                     ->options(fn () => RatingScale::query()->where('status', 'active')->pluck('name', 'id')->all())
                     ->default(fn () => RatingScale::default()?->id),
@@ -106,12 +105,10 @@ class PerformanceCycleResource extends Resource
             Section::make('Options')->columns(3)->disabled($locked)->schema([
                 Toggle::make('settings.allow_resubmit')->label('Allow reviewers to resubmit'),
                 // HP-8b: both options are read (AppraisalVisibility::selfReviewVisible, Appraisals::addPeerReview).
-                Toggle::make('settings.show_self_to_manager')->label('Show self review to manager')->default(true)
-                    ->helperText('Off: managers do not see the self review or self rating (HR still does).'),
-                Toggle::make('settings.peer_anonymous')->label('Peer reviews anonymous by default')
-                    ->helperText('New reviewers are anonymous to the employee unless chosen otherwise.'),
+                Toggle::make('settings.show_self_to_manager')->label('Show self review to manager')->default(true),
+                Toggle::make('settings.peer_anonymous')->label('Peer reviews anonymous by default'),
             ]),
-            Section::make('Eligibility')->description('Leave empty to include every employed person as of the period end.')->disabled($locked)->schema([
+            Section::make('Eligibility')->description('Empty includes everyone employed at the period end.')->disabled($locked)->schema([
                 RuleConditionsSchema::repeater()->statePath('eligibility')->minItems(0)->defaultItems(0)->hiddenLabel(),
             ])->collapsed(),
             AuditReasonField::make()->visibleOn('edit'),

@@ -22,7 +22,7 @@ class RegionForm
                     ->columns(2)
                     ->schema([
                         TextInput::make('name')->required()->maxLength(120),
-                        TextInput::make('code')->required()->maxLength(32)->alphaDash()->helperText('Short unique code, used by uploads.')
+                        TextInput::make('code')->required()->maxLength(32)->alphaDash()
                             ->unique(ignoreRecord: true, modifyRuleUsing: TenantUnique::rule()),
                         Textarea::make('description')->rows(2)->maxLength(1000)->columnSpanFull(),
                         Select::make('status')->options(ActiveStatus::class)->default(ActiveStatus::Active)->required(),

@@ -167,8 +167,8 @@ final class VariablePayImports extends RowImports
             'codes' => SalaryComponent::query()->where('type', 'earning')->where('is_statutory', false)->where('status', 'active')->orderBy('sort_order')->pluck('name', 'code')->all(),
             'codes_title' => 'Pay items',
             'notes' => [
-                'Each row raises one variable pay request; someone other than you approves it (Approval Center or Payroll → Variable pay). The same request still open is skipped.',
-                'Approved variable pay is paid by the payroll of its month with the pay item\'s own tax, PF and ESI treatment.',
+                'Someone else approves each variable pay request.',
+                'Payroll pays it in its month, taxed as the pay item.',
                 ReferenceGuide::NOTE,
             ],
         ];

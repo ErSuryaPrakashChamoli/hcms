@@ -7,7 +7,7 @@
         <div class="pos-figure"><span class="pos-figure-label">Exits by type</span><dl class="pos-figure-list">@foreach ($this->getExitsByType() as $type => $n)<div><dt>{{ config('humiq.exit.types.' . $type, $type) }}</dt><dd class="pos-num">{{ $n }}</dd></div>@endforeach</dl></div>
     </div>
     <div class="grid gap-4 md:grid-cols-2">
-        <x-filament::section heading="Reasons for leaving" description="Employee answers are shown separately from HR-inferred reasons.">
+        <x-filament::section heading="Reasons for leaving">
             <table class="w-full text-sm">
                 <thead><tr class="text-gray-500"><th class="text-left py-1">Reason</th><th class="text-right">Employee</th><th class="text-right">HR inferred</th></tr></thead>
                 <tbody>

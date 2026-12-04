@@ -46,17 +46,17 @@
             <x-filament::icon :icon="$live['stopped'] ? 'heroicon-m-exclamation-circle' : 'heroicon-m-clock'" />
             <div class="pos-mu-live-help">
                 @if ($live['stopped'])
-                    <span><strong>What to do.</strong> Check it again. If it stops again, tell your HumIQ administrator that the background worker stops part-way (its log names the cause).</span>
+                    <span><strong>What to do.</strong> Check it again, or tell your HumIQ administrator.</span>
                 @elseif ($live['worker'] === 'running')
-                    <span><strong>It is in the queue.</strong> The background worker is running other work first. You can wait here or leave this page; the check starts on its own.</span>
+                    <span><strong>It is in the queue.</strong> The check starts on its own.</span>
                 @else
-                    <span><strong>No background worker is running.</strong> Tell your HumIQ administrator that the queue worker on the server is stopped (it runs <code>php artisan queue:work</code>). Until then, check it here: this page does the check itself and shows the result.</span>
+                    <span><strong>No background worker is running.</strong> Your HumIQ administrator must start <code>php artisan queue:work</code>; until then, check it here.</span>
                 @endif
                 @if ((int) $import->uploaded_by === (int) auth()->id())
                     <span class="pos-mu-live-help-actions">
                         @if ($live['can_check_here'])
                             <x-filament::button size="sm" icon="heroicon-m-play" wire:click="checkHere" wire:target="checkHere"
-                                wire:confirm="Check this workbook here, on this page? Keep the page open until it finishes; for a large workbook it can take a minute or two.">
+                                wire:confirm="Check this workbook here? Keep the page open until it finishes.">
                                 <span wire:loading.remove wire:target="checkHere">Check it here now</span><span wire:loading wire:target="checkHere">Checking… keep this page open</span>
                             </x-filament::button>
                         @endif
@@ -71,6 +71,6 @@
 
     <p class="pos-mu-live-foot">
         <x-filament::icon icon="heroicon-m-information-circle" />
-        <span>You can leave this page: the check carries on, and this upload stays in Recent uploads with its status. Please don't upload the same file again while it is checked; it would only be checked twice.</span>
+        <span>You can leave this page. Please don't upload the same file again.</span>
     </p>
 </section>

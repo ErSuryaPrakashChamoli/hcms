@@ -26,7 +26,9 @@ class ViewConfigurationChange extends PeopleViewRecord
                 ->authorize(fn () => $can('approve'))
                 ->visible(fn (ConfigurationChange $record) => $record->status === ChangeStatus::PendingApproval)
                 ->requiresConfirmation()
-                ->modalDescription(fn (ConfigurationChange $record) => ($record->impact['summary'] ?? '').' '.($record->effective_from && $record->effective_from->isFuture() ? 'It will publish on '.$record->effective_from->toFormattedDateString().'.' : 'It publishes immediately.'))
+                ->modalDescription(fn (ConfigurationChange $record) => ($record->impact['summary'] ?? '').' '.($record->effective_from && $record->effective_from->isFuture()
+                        ? 'Publishes on '.$record->effective_from->toFormattedDateString().'.'
+                        : 'Publishes now.'))
                 ->schema([Textarea::make('note')->maxLength(255)])
                 ->action(fn (ConfigurationChange $record, array $data) => $this->run(fn () => app(ConfigurationChanges::class)->approve($record, $data['note'] ?? null), 'Approved')),
             Action::make('reject')->label('Reject')->icon(Heroicon::OutlinedXCircle)->color('danger')
@@ -49,7 +51,6 @@ class ViewConfigurationChange extends PeopleViewRecord
                 ->authorize(fn () => $can('rollback'))
                 ->visible(fn (ConfigurationChange $record) => $record->status === ChangeStatus::Published)
                 ->requiresConfirmation()
-                ->modalDescription('Creates a new change that restores the previous values. History is never deleted.')
                 ->schema([Textarea::make('reason')->required()->maxLength(255)])
                 ->action(fn (ConfigurationChange $record, array $data) => $this->run(fn () => app(ConfigurationChanges::class)->rollback($record, $data['reason']), 'Rollback created')),
         ];

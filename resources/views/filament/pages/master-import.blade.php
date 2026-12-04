@@ -1,8 +1,11 @@
 <x-filament-panels::page>
-    <div class="pos-toolbar">
-        <x-pos.data-import-tabs current="import" />
-        <x-pos.stepper class="ms-auto" :steps="\App\Filament\Pages\MasterImport::STEPS" :current="$this->step()" />
-    </div>
+    {{-- An upload being followed shows only its own steps, in full (master-upload-flow). --}}
+    @if ($this->upload === null)
+        <div class="pos-toolbar">
+            <x-pos.data-import-tabs current="import" />
+            <x-pos.stepper class="ms-auto" :steps="\App\Filament\Pages\MasterImport::STEPS" :current="$this->step()" />
+        </div>
+    @endif
 
     @if ($this->workbook === null)
         {{-- Step 1: choose the workbook --}}
@@ -13,6 +16,7 @@
     @else
         @php($wb = $this->describe($this->workbook))
         <div class="pos-di" style="{{ $this->tone() }}">
+            @if ($this->upload === null)
             <header class="pos-di-hero">
                 <span class="pos-di-hero-icon" aria-hidden="true"><x-filament::icon :icon="$wb['icon']" class="size-6" /></span>
                 <div class="pos-di-hero-body">
@@ -22,11 +26,10 @@
                 </div>
                 <div class="pos-di-hero-side">
                     <span class="pos-di-chip" data-tone="tone"><x-filament::icon icon="heroicon-m-table-cells" class="size-4" />{{ count($wb['sheets']) }} worksheets</span>
-                    @if ($this->upload === null)
-                        <a class="pos-btn pos-btn-ghost pos-btn-sm" href="{{ \App\Filament\Pages\MasterImport::getUrl() }}" wire:navigate>Choose another</a>
-                    @endif
+                    <a class="pos-btn pos-btn-ghost pos-btn-sm" href="{{ \App\Filament\Pages\MasterImport::getUrl() }}" wire:navigate>Choose another</a>
                 </div>
             </header>
+            @endif
 
             @if ($this->upload === null)
                 {{-- Step 2: template and upload. A workbook of this kind still being checked is pointed at first, so it is not uploaded twice. --}}
@@ -45,7 +48,6 @@
                             <span class="pos-di-step" aria-hidden="true">2</span>
                             <div>
                                 <h3 class="pos-di-card-title" id="mu-upload-title">Upload your workbook</h3>
-                                <p class="pos-di-card-sub">Fill in only the worksheets you need. Nothing changes until every row is checked and you approve it.</p>
                             </div>
                         </div>
                         {{ $this->form }}
@@ -62,22 +64,20 @@
                     <aside class="pos-di-card pos-di-kit" aria-labelledby="mu-kit-title">
                         <div>
                             <h3 class="pos-di-card-title" id="mu-kit-title">Start from the template</h3>
-                            <p class="pos-di-card-sub">One tab per worksheet, a Read me and a Columns guide. Required columns have a dark header; hover a header for what to enter.</p>
                         </div>
                         <button type="button" class="pos-di-get" data-kind="format" wire:click="downloadTemplate">
                             <span class="pos-di-get-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-document-text" class="size-5" /></span>
-                            <span class="pos-di-get-body"><span class="pos-di-get-label">Download template</span><span class="pos-di-get-meta">Empty worksheets, ready to fill in</span></span>
+                            <span class="pos-di-get-body"><span class="pos-di-get-label">Download template</span></span>
                             <x-filament::icon icon="heroicon-m-arrow-down-tray" class="pos-di-get-go size-5" />
                         </button>
                         <button type="button" class="pos-di-get" data-kind="sample" wire:click="downloadSample">
                             <span class="pos-di-get-icon" aria-hidden="true"><x-filament::icon icon="heroicon-o-table-cells" class="size-5" /></span>
-                            <span class="pos-di-get-body"><span class="pos-di-get-label">Download sample workbook</span><span class="pos-di-get-meta">The same with example rows</span></span>
+                            <span class="pos-di-get-body"><span class="pos-di-get-label">Download sample workbook</span></span>
                             <x-filament::icon icon="heroicon-m-arrow-down-tray" class="pos-di-get-go size-5" />
                         </button>
                         <ul class="pos-di-tips">
-                            <li><x-filament::icon icon="heroicon-m-check-circle" />Name other records as they appear on screen (Markedge Technologies, Finance); codes work too.</li>
-                            <li><x-filament::icon icon="heroicon-m-check-circle" />Leave a master's Code blank and one is made from its name. A record added in one worksheet can be named in later ones: HumIQ works out the order.</li>
-                            <li><x-filament::icon icon="heroicon-m-check-circle" />Dates as YYYY-MM-DD or DD-MM-YYYY; Excel dates are read as dates.</li>
+                            <li><x-filament::icon icon="heroicon-m-check-circle" />Use names or codes</li>
+                            <li><x-filament::icon icon="heroicon-m-check-circle" />Dates: YYYY-MM-DD or DD-MM-YYYY</li>
                         </ul>
                     </aside>
                 </div>
@@ -86,8 +86,8 @@
                     <div class="pos-di-card-head">
                         <span class="pos-di-step" aria-hidden="true"><x-filament::icon icon="heroicon-m-arrows-up-down" class="size-4" /></span>
                         <div>
-                            <h3 class="pos-di-card-title" id="mu-order-title">What the workbook holds, in the order it runs</h3>
-                            <p class="pos-di-card-sub">Worksheets of the same step do not depend on each other. Only worksheets you may upload are listed{{ count($wb['sheets']) < $wb['all'] ? ' ('.count($wb['sheets']).' of '.$wb['all'].')' : '' }}.</p>
+                            <h3 class="pos-di-card-title" id="mu-order-title">Worksheets, in run order</h3>
+                            @if (count($wb['sheets']) < $wb['all'])<p class="pos-di-card-sub">{{ count($wb['sheets']) }} of {{ $wb['all'] }} worksheets: the ones you may upload</p>@endif
                         </div>
                     </div>
                     <div class="pos-step-table-wrap" tabindex="0" role="region" aria-label="Worksheets in run order">
@@ -113,6 +113,7 @@
                 @php($r = $this->review())
                 @php($import = $r['import'])
                 <div class="pos-mu" @if ($r['active']) wire:poll.3s="refreshStatus" @endif>
+                    @include('filament.imports.master-upload-flow', ['at' => $this->step()])
                     @if ($r['checking'])
                         @include('filament.imports.workbook-check-live', ['live' => $r['live'], 'import' => $import])
                     @elseif ($import->status === 'failed' && $import->imported_at === null)
@@ -120,47 +121,46 @@
                             <x-slot name="aside"><x-filament::button icon="heroicon-m-arrow-path" wire:click="uploadAgain">Upload a corrected workbook</x-filament::button></x-slot>
                         </x-pos.step-banner>
                     @elseif ($r['names']['first'])
-                        {{-- Step 3: names first. Every name the workbook uses that is not in HumIQ, once each, decided in bulk; then the rows are checked again once. --}}
-                        <x-pos.step-banner tone="warning"
-                            title="{{ $r['names']['decide'] }} {{ $r['names']['decide'] === 1 ? 'name' : 'names' }} in your workbook {{ $r['names']['decide'] === 1 ? 'is' : 'are' }} not in HumIQ yet"
-                            sub="{{ number_format($r['names']['decide_rows']) }} {{ $r['names']['decide_rows'] === 1 ? 'row uses' : 'rows use' }} them. Match each name once (to a record you have, or add it as new) instead of correcting rows one by one. Then the rows are checked again in one go, and only real errors are left." />
-                        <section class="pos-di-card" aria-label="Match the names">
-                            @livewire(\App\Livewire\Resolution\ReferenceReview::class, ['report' => $r['references'], 'scope' => 'employee_imports:'.$import->id, 'namesFirst' => true], key('names-'.$import->id.'-'.$this->referencesRevision))
-                        </section>
-                        <div class="pos-di-actions">
-                            <x-filament::button color="gray" icon="heroicon-m-arrow-path" wire:click="uploadAgain">Upload a corrected workbook</x-filament::button>
-                            <x-filament::button color="gray" icon="heroicon-m-document-arrow-down" wire:click="downloadErrors">Download error workbook</x-filament::button>
-                        </div>
+                        {{-- Step 3: names first. Every name the workbook uses that HumIQ does not know, once each; then the rows are checked again once. --}}
+                        @livewire(\App\Livewire\Resolution\ReferenceReview::class, ['report' => $r['references'], 'scope' => 'employee_imports:'.$import->id, 'namesFirst' => true], key('names-'.$import->id.'-'.$this->referencesRevision))
+                        <p class="pos-flow-else">
+                            <button type="button" class="pos-link" wire:click="downloadErrors">Download the errors</button>
+                            <button type="button" class="pos-link" wire:click="uploadAgain">Upload a corrected file</button>
+                        </p>
                     @else
                         @php($running = in_array($import->status, ['importing', 'imported', 'failed'], true))
                         @php($errorRows = (int) $import->error_count)
                         @if ($import->status === 'validated')
                             @if ($r['blocked'] !== [])
-                                <x-pos.step-banner tone="blocked" title="{{ count($r['blocked']) }} worksheet(s) cannot be imported" sub="Fix them in the workbook and upload it again: {{ implode(', ', $r['blocked']) }}." />
+                                <x-pos.step-banner tone="blocked" title="{{ count($r['blocked']) }} worksheet(s) cannot be imported" sub="Fix: {{ implode(', ', $r['blocked']) }}" />
                             @elseif ($r['review_rows'] > 0)
-                                <x-pos.step-banner tone="warning" title="{{ $r['review_rows'] }} row(s) may be people already on file" sub="Decide each one on its worksheet's upload (Open), then come back to approve." />
+                                <x-pos.step-banner tone="warning" title="{{ $r['review_rows'] }} row(s) may be people already on file" sub="Open each worksheet to decide." />
+                            @elseif ($r['names']['decide'] > 0)
+                                <x-pos.step-banner tone="warning" title="{{ $r['names']['decide'] }} {{ $r['names']['decide'] === 1 ? 'name is' : 'names are' }} not matched" sub="Their rows stay out until matched.">
+                                    <x-slot name="aside"><x-filament::button icon="heroicon-m-check" wire:click="matchNames">Match {{ $r['names']['decide'] === 1 ? 'it' : 'them' }} now</x-filament::button></x-slot>
+                                </x-pos.step-banner>
                             @elseif ($errorRows > 0)
-                                <x-pos.step-banner tone="warning" title="{{ $errorRows }} row(s) have errors and will not be imported" sub="Download the error workbook to fix them, or import the rest now and fix them in a later upload." />
+                                <x-pos.step-banner tone="warning" title="{{ $errorRows }} row(s) have errors and will not be imported" />
                             @elseif ((int) $import->create_count + (int) $import->update_count + $r['waiting'] === 0)
-                                <x-pos.step-banner tone="warning" title="Nothing to import" sub="Every row is already on file with these values, or outside what this workbook is for." />
+                                <x-pos.step-banner tone="warning" title="Nothing to import" sub="Every row is already on file." />
                             @else
-                                <x-pos.step-banner tone="clear" title="Every row checked out" sub="Approve it to import the worksheets in order." />
+                                <x-pos.step-banner tone="clear" title="Every row checked out" />
                             @endif
                         @elseif ($import->status === 'approved' && $r['can_start'])
-                            <x-pos.step-banner tone="pending" title="Approved{{ $import->approver ? ' by '.$import->approver->name : '' }}" sub="Start the import when you are ready.">
+                            <x-pos.step-banner tone="pending" title="Approved{{ $import->approver ? ' by '.$import->approver->name : '' }}">
                                 <x-slot name="aside"><x-filament::button color="success" icon="heroicon-m-play" wire:click="startImport">Start import</x-filament::button></x-slot>
                             </x-pos.step-banner>
                         @elseif ($import->status === 'approved')
-                            <x-pos.step-banner tone="pending" title="Approved{{ $import->approver ? ' by '.$import->approver->name : '' }}" sub="The person who uploaded it or approved it starts the import." />
+                            <x-pos.step-banner tone="pending" title="Approved{{ $import->approver ? ' by '.$import->approver->name : '' }}" sub="The uploader or approver starts it." />
                         @elseif ($import->status === 'importing')
-                            <x-pos.step-banner tone="pending" title="Importing{{ $r['progress']['sheet'] ? ': '.$r['progress']['sheet'] : '' }}" sub="{{ number_format($r['progress']['done']) }} of {{ number_format($r['progress']['total']) }} rows done. This page updates by itself.">
+                            <x-pos.step-banner tone="pending" title="Importing{{ $r['progress']['sheet'] ? ': '.$r['progress']['sheet'] : '' }}" sub="{{ number_format($r['progress']['done']) }} of {{ number_format($r['progress']['total']) }} rows done">
                                 <span class="pos-step-meter" style="--pct: {{ $r['progress']['percent'] }}; --tone: var(--pos-primary)" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $r['progress']['percent'] }}" aria-label="Import progress"><span></span></span>
                             </x-pos.step-banner>
                         @else
                             @php($notDone = ($r['outcomes']['partial'] ?? 0) + ($r['outcomes']['failed'] ?? 0))
                             <x-pos.step-banner :tone="$import->status === 'failed' ? 'blocked' : ($notDone > 0 || (int) $import->failure_count > 0 ? 'warning' : 'clear')"
                                 :title="$import->status === 'failed' ? 'The import did not finish' : ($notDone > 0 ? 'Imported, with '.$notDone.' worksheet(s) partly done or failed' : ((int) $import->failure_count > 0 ? 'Imported, with '.$import->failure_count.' row(s) that failed' : 'Import finished'))"
-                                :sub="$import->error ?? ($notDone > 0 ? 'Rows with errors, and rows that failed when their worksheet ran, stayed out; every other row went in. The error workbook lists each one with what to fix.' : 'Every worksheet ran in order; each row\'s result is kept with its worksheet.')" />
+                                :sub="$import->error ?? ($notDone > 0 ? 'The error workbook lists what to fix.' : null)" />
                         @endif
 
                         <dl class="pos-step-stats">
@@ -184,31 +184,24 @@
                             <div class="pos-di-note" data-tone="warning"><x-filament::icon icon="heroicon-m-information-circle" /><span>{{ $warning }}</span></div>
                         @endforeach
                         @if ($r['waiting_for'])
-                            <div class="pos-di-note"><x-filament::icon icon="heroicon-m-user-group" /><span>{{ $r['waiting_for'] }} ({{ $r['approval'] }} approval: a workbook takes the strictest rule of the uploads it holds.)</span></div>
+                            <div class="pos-di-note"><x-filament::icon icon="heroicon-m-user-group" /><span>{{ $r['waiting_for'] }}</span></div>
                         @endif
 
                         @if (! $running && ! empty($r['references']['entries'] ?? []))
                             @php($n = $r['names'])
-                            <section class="pos-di-card" aria-labelledby="mu-names-title">
-                                <div class="pos-di-card-head">
-                                    <span class="pos-di-step" aria-hidden="true"><x-filament::icon icon="heroicon-m-magnifying-glass" class="size-4" /></span>
-                                    <div>
-                                        <h3 class="pos-di-card-title" id="mu-names-title">Names in the workbook</h3>
-                                        <p class="pos-di-card-sub">{{ collect([
-                                            $n['matched'] ? number_format($n['matched']).' matched' : null,
-                                            $n['settled'] ? $n['settled'].' settled by you' : null,
-                                            $n['decide'] ? $n['decide'].' left to decide ('.number_format($n['decide_rows']).' rows keep an error until then)' : null,
-                                            $n['fix'] ? $n['fix'].' to correct in the file' : null,
-                                        ])->filter()->implode(' · ') ?: 'Every name matched.' }}</p>
-                                    </div>
+                            <section class="pos-flow-names" aria-label="Names in the workbook" @if ($this->namesOpen) data-open @endif>
+                                <div class="pos-flow-names-line">
+                                    <x-filament::icon icon="heroicon-o-arrows-right-left" />
+                                    <p><strong>Names</strong> {{ collect([
+                                        $n['matched'] ? number_format($n['matched']).' matched by HumIQ' : null,
+                                        $n['settled'] ? $n['settled'].' answered by you' : null,
+                                        $n['decide'] ? $n['decide'].' not answered' : null,
+                                        $n['fix'] ? $n['fix'].' to correct in the file' : null,
+                                    ])->filter()->implode(' · ') ?: 'Every name is matched.' }}</p>
+                                    {{-- Unanswered names are matched on their own step ("Match them now" above). --}}
+                                    @if ($n['decide'] === 0)<button type="button" class="pos-btn pos-btn-ghost pos-btn-sm" wire:click="toggleNames" aria-expanded="{{ $this->namesOpen ? 'true' : 'false' }}">{{ $this->namesOpen ? 'Hide' : 'See the names' }}</button>@endif
                                 </div>
-                                <div class="pos-di-actions">
-                                    @if ($n['decide'] > 0 && $import->status === 'validated')
-                                        <x-filament::button icon="heroicon-m-check" wire:click="matchNames">Match the {{ $n['decide'] }} {{ $n['decide'] === 1 ? 'name' : 'names' }} left</x-filament::button>
-                                    @endif
-                                    <x-filament::button color="gray" :icon="$this->namesOpen ? 'heroicon-m-chevron-up' : 'heroicon-m-chevron-down'" wire:click="toggleNames">{{ $this->namesOpen ? 'Hide the names' : 'Show the names' }}</x-filament::button>
-                                </div>
-                                @if ($this->namesOpen)
+                                @if ($this->namesOpen && $n['decide'] === 0)
                                     @livewire(\App\Livewire\Resolution\ReferenceReview::class, ['report' => $r['references'], 'scope' => 'employee_imports:'.$import->id], key('refs-'.$import->id.'-'.$this->referencesRevision))
                                 @endif
                             </section>
@@ -219,8 +212,7 @@
                                 <div class="pos-di-card-head">
                                     <span class="pos-di-step" aria-hidden="true"><x-filament::icon icon="heroicon-m-list-bullet" class="size-4" /></span>
                                     <div>
-                                        <h3 class="pos-di-card-title" id="mu-kinds-title">What to fix, most common first</h3>
-                                        <p class="pos-di-card-sub">Rows with the same problem are counted together, so one fix covers them all. The error workbook lists every row, with each error in its own column: filter a column to see everyone with that error, correct the rows there (dark headers must be filled in), then upload the corrected workbook. Or import the rest now and fix these in a later upload.</p>
+                                        <h3 class="pos-di-card-title" id="mu-kinds-title">What to fix</h3>
                                     </div>
                                 </div>
                                 <div class="pos-step-table-wrap" tabindex="0" role="region" aria-label="Problems, most common first">
@@ -244,7 +236,7 @@
                                 <div class="pos-di-actions">
                                     <x-filament::button color="gray" icon="heroicon-m-document-arrow-down" wire:click="downloadErrors">Download error workbook</x-filament::button>
                                     @if (count($r['error_kinds']) >= \App\Domain\Employment\Imports\Workbooks\WorkbookImports::ERROR_KINDS)
-                                        <span class="pos-di-card-sub">The {{ count($r['error_kinds']) }} most common problems are listed; the error workbook has every one.</span>
+                                        <span class="pos-di-card-sub">Top {{ count($r['error_kinds']) }} only</span>
                                     @endif
                                 </div>
                             </section>
@@ -254,7 +246,7 @@
                             <div class="pos-di-card-head">
                                 <span class="pos-di-step" aria-hidden="true">{{ $running ? 4 : 3 }}</span>
                                 <div>
-                                    <h3 class="pos-di-card-title" id="mu-sheets-title">Worksheets, in the order they run</h3>
+                                    <h3 class="pos-di-card-title" id="mu-sheets-title">Worksheets</h3>
                                     <p class="pos-di-card-sub">{{ $import->original_name }} · uploaded by {{ $import->uploader?->name ?? '—' }} · {{ \App\Domain\Employment\Imports\Workbooks\WorkbookImports::MODES[$import->options['mode'] ?? 'both'][0] ?? '' }}</p>
                                 </div>
                             </div>
@@ -323,7 +315,7 @@
                                                                 @endforeach
                                                             </tbody>
                                                         </table>
-                                                        <p class="pos-di-card-sub">The first 50; the error workbook lists every row.</p>
+                                                        <p class="pos-di-card-sub">First 50 rows</p>
                                                     </td>
                                                 </tr>
                                             @endif
@@ -331,10 +323,6 @@
                                     </tbody>
                                 </table>
                             </div>
-
-                            @if (! $running && ($r['waiting'] > 0 || array_sum(array_column($r['sheets'], 'blocked')) > 0))
-                                <div class="pos-di-note"><x-filament::icon icon="heroicon-m-clock" /><span><strong>When the final check happens.</strong> Rows marked <em>Waiting</em> point at records an earlier worksheet adds: their required columns are checked now, and they get their complete check immediately before their own worksheet runs, once those records exist. A row that fails then is not imported and is listed in the error workbook; the other rows still go in. Rows marked <em>Blocked</em> depend on a row with errors in an earlier worksheet and are not imported until that row is fixed. Nothing in one worksheet changes the successful rows of another.</span></div>
-                            @endif
 
                             @if ($r['can_approve'])
                                 {{ $this->form }}
@@ -352,7 +340,7 @@
                                     @php($rowsToGo = (int) $import->create_count + (int) $import->update_count + $r['waiting'])
                                     <div class="pos-di-actions-end">
                                         <x-filament::button size="lg" color="success" icon="heroicon-m-play" wire:click="approve" wire:target="approve"
-                                            wire:confirm="Approve and import this workbook? Up to {{ $rowsToGo }} row(s) will be written, worksheet by worksheet. Rows with errors are left out.">
+                                            wire:confirm="Import {{ $rowsToGo }} row(s)? Rows with errors stay out.">
                                             Approve and import {{ number_format($rowsToGo) }} row(s)
                                         </x-filament::button>
                                     </div>

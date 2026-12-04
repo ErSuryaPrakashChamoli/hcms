@@ -90,10 +90,8 @@ class DepartmentImports extends MasterImports
             ],
             'notes' => [
                 ReferenceGuide::OWN_CODE_NOTE,
-                ReferenceGuide::NOTE,
-                'A row whose values are already on file is skipped.',
-                'Blank cells keep what is on file. A department\'s parent (for a sub department) is never changed here: use the Sub departments upload.',
-                'Changes to an existing department follow the Configuration Change Centre when your organisation approves configuration changes.',
+                'Blank cells keep what is on file.',
+                'Changes may wait for approval in the Change Centre.',
             ],
         ];
     }

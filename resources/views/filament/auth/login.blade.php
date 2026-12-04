@@ -53,7 +53,6 @@
             </div>
             <div class="pos-signin-art-copy">
                 <p class="pos-signin-art-title">Welcome to<br><em>your workplace.</em></p>
-                <p class="pos-signin-art-lead">Payslips, leave, attendance and your team at {{ $brand['name'] }}, all in one place.</p>
             </div>
         </aside>
     @endif

@@ -64,7 +64,7 @@ class VersionsRelationManager extends RelationManager
             ->headerActions([
                 Action::make('newVersion')->label('New version')->icon('heroicon-m-document-duplicate')
                     ->visible(fn () => auth()->user()->can('engagement.manage'))
-                    ->requiresConfirmation()->modalDescription('Copies the latest version (settings and questions) into a new draft. Earlier responses stay with their version.')
+                    ->requiresConfirmation()
                     ->action(fn () => $run(fn () => app(Surveys::class)->newVersion($this->getOwnerRecord(), auth()->user()), 'Draft version created')),
             ])
             ->recordActions([
@@ -97,7 +97,7 @@ class VersionsRelationManager extends RelationManager
                                 ->disabled(fn (SurveyVersion $record) => $record->status !== 'draft')
                                 ->schema([
                                     TextInput::make('id')->hidden(),
-                                    TextInput::make('key')->required()->maxLength(64)->helperText('Stable key: answers and trends follow it across versions.'),
+                                    TextInput::make('key')->required()->maxLength(64)->helperText('Answers and trends follow this key across versions.'),
                                     Select::make('type')->options(config('humiq.engagement.question_types'))->required()->live(),
                                     Toggle::make('required'),
                                     Textarea::make('prompt')->required()->rows(2)->columnSpanFull(),
@@ -111,7 +111,7 @@ class VersionsRelationManager extends RelationManager
                         ])
                         ->action(fn (SurveyVersion $record, array $data) => $run(fn () => $this->saveQuestions($record, $data['questions'] ?? []), 'Questions saved')),
                     Action::make('submit')->label('Submit for approval')->icon('heroicon-m-paper-airplane')->requiresConfirmation()
-                        ->modalDescription('Content, audience and privacy settings are frozen from now on; a change needs a new version.')
+                        ->modalDescription('Content, audience and privacy are frozen from now on.')
                         ->visible(fn (SurveyVersion $record) => $record->status === 'draft' && auth()->user()->can('engagement.manage'))
                         ->action(fn (SurveyVersion $record) => $run(fn () => app(Surveys::class)->submit($record, auth()->user()), 'Submitted for approval')),
                     Action::make('approve')->label('Approve')->icon('heroicon-m-check')->color('success')
@@ -123,7 +123,7 @@ class VersionsRelationManager extends RelationManager
                         ->schema([Textarea::make('note')->required()])
                         ->action(fn (SurveyVersion $record, array $data) => $run(fn () => app(Surveys::class)->returnToDraft($record, $data['note'], auth()->user()), 'Returned to draft')),
                     Action::make('publish')->label('Publish')->icon('heroicon-m-calendar')->color('success')->requiresConfirmation()
-                        ->modalDescription('Schedules the version for its opening date. On opening, the audience is snapshotted and invitations are sent.')
+                        ->modalDescription('Invitations are sent on its opening date.')
                         ->visible(fn (SurveyVersion $record) => $record->status === 'approved' && (auth()->user()->can('engagement.manage') || auth()->user()->can('engagement.approve')))
                         ->action(fn (SurveyVersion $record) => $run(fn () => app(Surveys::class)->publish($record, auth()->user()), 'Published')),
                     Action::make('close')->label('Close now')->icon('heroicon-m-lock-closed')->color('warning')->requiresConfirmation()

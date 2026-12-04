@@ -46,7 +46,7 @@
                 <div class="pos-law-heading">
                     <p class="pos-law-eyebrow">{{ $law ? $scopes[$law['scope']]['label'].' · '.$scopes[$law['scope']]['note'] : 'Statutory rules payroll uses' }}</p>
                     <h2 id="pos-law-title" class="pos-law-title">{{ $law['label'] ?? 'All rules, by law' }}</h2>
-                    <p class="pos-law-summary">{{ $law['summary'] ?? 'Each law has its own rule; a rule has versions, one for each period the law set different figures. Choose a law on the left to see what it is for and its versions.' }}</p>
+                    @if (filled($law['summary'] ?? null))<p class="pos-law-summary">{{ $law['summary'] }}</p>@endif
                 </div>
                 <div class="pos-law-tools">
                     <div class="pos-law-lens" role="group" aria-label="Show versions">
@@ -85,7 +85,6 @@
                     <div class="pos-law-now">
                         <p class="pos-law-now-title">
                             In force today in {{ count($law['states']) }} {{ count($law['states']) === 1 ? 'state' : 'states' }}
-                            <span>Choose a state to see only its versions.</span>
                             @if ($stateLevies)<a href="{{ $stateLevies }}" wire:navigate class="pos-law-link">Which states charge it, and from when →</a>@endif
                         </p>
                         <div class="pos-law-states">
@@ -106,13 +105,13 @@
                         @endif
                     </div>
                 @else
-                    <div class="pos-law-now"><p class="pos-law-now-title">Not in force today <span>No active version applies today; proposed versions take effect only once they are accepted.</span></p></div>
+                    <div class="pos-law-now"><p class="pos-law-now-title">Not in force today <span>Proposed versions count only once accepted.</span></p></div>
                 @endif
             @else
                 <dl class="pos-law-glossary">
                     <div>
                         <dt>Versions</dt>
-                        <dd>A version is never edited. When the law changes, a new version takes over from the date the change applies; months before it keep the version that applied then.</dd>
+                        <dd>A law change adds a new version from its date.</dd>
                     </div>
                     <div>
                         <dt>Today</dt>

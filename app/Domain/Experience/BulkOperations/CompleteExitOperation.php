@@ -26,7 +26,7 @@ final class CompleteExitOperation extends BaseBulkOperation
 
     public function description(): string
     {
-        return 'Marks each employee as exited on their last working day and disables their login. Exits with clearance stages still open, or without an approved settlement, are refused.';
+        return 'Marks each as exited and disables their login.';
     }
 
     public function model(): string

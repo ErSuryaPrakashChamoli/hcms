@@ -19,5 +19,4 @@
             </x-filament::section>
         @endforeach
     </div>
-    <p class="text-xs text-gray-500">Positions, seats / FTE and employees are different measures and are never interchanged. Vacancies are unfilled capacity, not requisitions.</p>
 </x-filament-panels::page>

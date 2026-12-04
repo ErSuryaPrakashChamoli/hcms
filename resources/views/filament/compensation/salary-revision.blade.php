@@ -23,7 +23,7 @@
 
         @if ($revision['compare'])
             @include('filament.compensation.salary-compare', ['compare' => $revision['compare'], 'caption' => 'This salary against the one before it'])
-            @if ($revision['compare']['first'])<p class="pos-caption">The first salary: nothing before it to compare.</p>@endif
+            @if ($revision['compare']['first'])<p class="pos-caption">First salary, nothing to compare.</p>@endif
         @else
             <x-pos.state variant="partial" size="inline" title="The breakup cannot be shown." :why="$revision['failure']" />
         @endif
@@ -43,7 +43,6 @@
                     </tbody>
                     <tfoot><tr><th scope="row" colspan="2">Total</th><td class="is-num">{{ \App\Filament\Support\Compensation\SalaryFormat::signed(array_sum(array_column($arrears, 'amount'))) }}</td><td colspan="2"></td></tr></tfoot>
                 </table>
-                <p class="pos-caption">Each month already paid was worked out again on this salary; the difference of every pay item is paid (or recovered) with the payroll month shown. They are on Payroll → Adjustments.</p>
             </section>
         @endif
 
@@ -51,7 +50,7 @@
             <section class="pos-sal-card" aria-label="Audit trail">
                 <h4 class="pos-sal-card-title">Audit trail</h4>
                 @if ($row['audit'] === [])
-                    <p class="pos-caption">Recorded before compensation changes (no proposal behind it).</p>
+                    <p class="pos-caption">Recorded without a proposal.</p>
                 @else
                     <ol class="pos-sal-audit">
                         @foreach ($row['audit'] as $step)

@@ -11,7 +11,6 @@
     if ($copies > 0) {
         $outcome->note('Cloned '.$copies.' time(s) before.', 'info', 'Earlier copies:');
     }
-    $outcome->note('One shared record is easier to keep up than two copies: extend this record\'s applicability instead.', 'next', 'Same rules for another company?');
 @endphp
 <div class="pos-clone">
     {{ $outcome }}

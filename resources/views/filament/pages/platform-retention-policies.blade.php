@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <x-filament::section heading="Policy in force today" description="Three inputs stay separate: A. a verified legal minimum (or LEGAL_MINIMUM_NOT_CONFIGURED; an unverified one keeps the category from deletion), B. Markedge's company policy, counted from its start event, C. a customer's contractual requirement (per tenant, on the Offboarding page). A category without an approved policy is never deleted.">
+    <x-filament::section heading="Policy in force today" description="A category without an approved policy is never deleted.">
         <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Retention policy in force per category">
             <table class="w-full text-sm">
                 <caption class="sr-only">Retention policy in force per category</caption>
@@ -26,7 +26,7 @@
     <x-filament::section heading="Versions">
         @php($versions = $this->versions())
         @if ($versions->isEmpty())
-            <p class="text-sm text-gray-600 dark:text-gray-300">No policy has been proposed. Use Propose policy version.</p>
+            <p class="text-sm text-gray-600 dark:text-gray-300">No policy has been proposed.</p>
         @else
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Retention policy versions">
                 <table class="w-full text-sm">

@@ -4,13 +4,13 @@
     @php($team = $this->getDistribution())
     @if (! $cycle || ! $team)
         <x-filament::section heading="No team distribution yet">
-            <p class="text-sm text-gray-500">None of the people you manage has an appraisal in a performance cycle you can open.</p>
+            <p class="text-sm text-gray-500">No one you manage is in a performance cycle you can open.</p>
         </x-filament::section>
     @else
         @php($format = fn ($v) => \App\Domain\Performance\Services\PerformanceDistribution::format($v))
         <x-filament::section :heading="$cycle->name" :description="$team['members'] . ' in your team · ' . $team['counted'] . ' counted · groups under ' . $team['min_group'] . ' are not shown'">
             @if ($team['hidden'] > 0)
-                <p class="text-sm text-warning-600">{{ $team['hidden'] }} team {{ $team['hidden'] === 1 ? 'member is' : 'members are' }} not counted: the performance policy keeps their ratings from you.</p>
+                <p class="text-sm text-warning-600">{{ $team['hidden'] }} team {{ $team['hidden'] === 1 ? 'member is' : 'members are' }} not counted: policy keeps their ratings from you.</p>
             @endif
             <div class="grid gap-3 mt-4" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
                 @foreach (['system' => 'System calculated rating', 'final' => 'Normalised / final rating'] as $curveKey => $curveLabel)
@@ -18,7 +18,7 @@
                     <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
                         <div class="text-sm font-medium">{{ $curveLabel }}</div>
                         @if ($curve['suppressed'])
-                            <p class="mt-2 text-xs text-gray-500">Fewer than {{ $team['min_group'] }} ratings ({{ $curve['rated'] }}): not shown, so no one's rating can be worked out.</p>
+                            <p class="mt-2 text-xs text-gray-500">Fewer than {{ $team['min_group'] }} ratings ({{ $curve['rated'] }}): not shown.</p>
                         @else
                             <div class="text-xs text-gray-500">{{ $curve['rated'] }} rated</div>
                             <div class="grid gap-2 mt-2" style="grid-template-columns: repeat({{ max(1, count($curve['rows'])) }}, minmax(0, 1fr));">

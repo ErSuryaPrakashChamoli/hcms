@@ -51,8 +51,7 @@ final class GeoDistrictImports extends GeoPlaceImports
                 $this->statusNote(),
             ],
             'notes' => [
-                'Rows are matched on Code (any case) among districts. A new code adds a district; a code on file updates it; a row whose values are already on file is skipped.',
-                'The state must be on the list first (States upload). A district takes its state\'s country.',
+                'The state must be on the list first.',
                 ReferenceGuide::NOTE,
             ],
         ];

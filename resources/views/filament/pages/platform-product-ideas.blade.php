@@ -2,7 +2,7 @@
     @php($counts = $this->counts())
     @php($selected = $this->selected())
 
-    <x-filament::section heading="Ideas" description="What organisations asked Markedge to build or improve, newest first (the latest 100 that match). Choose a reference to read the idea and answer it.">
+    <x-filament::section heading="Ideas" description="The latest 100 that match.">
         <div class="mb-3 flex flex-wrap items-end gap-4 text-sm" role="group" aria-label="Filter product ideas">
             <label class="flex flex-col gap-1">
                 <span class="text-gray-500 dark:text-gray-400">Organisation</span>
@@ -67,7 +67,7 @@
     </x-filament::section>
 
     @if ($selected)
-        <x-filament::section :heading="$selected->reference.' · '.$selected->title" description="As the organisation wrote it. Your status and response are shown to the organisation.">
+        <x-filament::section :heading="$selected->reference.' · '.$selected->title" description="The organisation sees your status and response.">
             <dl class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[14rem_1fr]">
                 <dt class="text-gray-500">Status</dt><dd><x-filament::badge size="sm" :color="$selected->status->getColor()">{{ $selected->status->getLabel() }}</x-filament::badge>@if ($selected->status_changed_at) since {{ $selected->status_changed_at->format('Y-m-d H:i') }}@endif</dd>
                 <dt class="text-gray-500">Organisation</dt><dd>{{ $selected->tenant?->name ?? '—' }}@if ($selected->tenant) ({{ $selected->tenant->slug }}, {{ $selected->tenant->status?->getLabel() }})@endif</dd>

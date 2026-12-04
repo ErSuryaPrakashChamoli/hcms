@@ -92,13 +92,6 @@ class MasterImport extends Page implements HasSchemas
         return WorkbookCatalogue::find($this->workbook)['label'] ?? 'Master uploads';
     }
 
-    public function getSubheading(): ?string
-    {
-        return $this->workbook === null
-            ? 'One Excel workbook for many kinds of data, checked together and imported in the order they need.'
-            : 'Master upload · '.(WorkbookCatalogue::find($this->workbook)['about'] ?? '');
-    }
-
     public function form(Schema $schema): Schema
     {
         $uploading = fn () => $this->workbook !== null && $this->upload === null;
@@ -113,7 +106,7 @@ class MasterImport extends Page implements HasSchemas
                 ->placeholder(fn () => '<span class="pos-di-drop-icon">'.svg('heroicon-o-arrow-up-tray')->toHtml().'</span><span class="pos-di-drop-main">Drop your Excel workbook here</span>'
                     .'<span class="pos-di-drop-hint">or <span class="filepond--label-action">browse your computer</span> · .xlsx</span>')
                 ->extraAttributes(['class' => 'pos-di-dropzone'])->visible($uploading),
-            Textarea::make('reason')->label('Reason')->helperText('Kept in the audit trail with the upload.')->required()->maxLength(500)->rows(2)
+            Textarea::make('reason')->label('Reason')->required()->maxLength(500)->rows(2)
                 ->visible(fn () => $this->canApprove()),
         ]);
     }
@@ -249,8 +242,9 @@ class MasterImport extends Page implements HasSchemas
 
     /**
      * Name review (ReferenceReview): the person applied their choices (or added what was missing on its own screen and
-     * asked to check again). The rows are checked again ONCE, without reading the workbook again; after applied choices
-     * the review moves on to the rows. Only this upload, and only while it is checked and not yet approved.
+     * asked to check again). The rows are checked again ONCE, without reading the workbook again. Names left undecided,
+     * refused or found only now are asked next; with none left, the review moves on to the rows. Only this upload, and
+     * only while it is checked and not yet approved.
      */
     #[On('references-resolved')]
     public function referencesResolved(string $scope, string $key = '', bool $applied = false): void
@@ -261,9 +255,6 @@ class MasterImport extends Page implements HasSchemas
         $import = $this->current();
         if ($import->status !== 'validated' || WorkbookImports::checking($import)) {
             return;
-        }
-        if ($applied) {
-            WorkbookImports::namesDone($import, true);
         }
         try {
             app(WorkbookImports::class)->queueCheck($import->refresh(), reread: false);
@@ -278,7 +269,7 @@ class MasterImport extends Page implements HasSchemas
     public function referencesSkipped(string $scope): void
     {
         if ($this->upload !== null && $scope === 'employee_imports:'.$this->upload) {
-            WorkbookImports::namesDone($this->current(), true);
+            WorkbookImports::skipNames($this->current(), true);
             $this->namesOpen = false;
         }
     }
@@ -288,7 +279,7 @@ class MasterImport extends Page implements HasSchemas
     {
         $import = $this->current();
         if ($import->status === 'validated' && ! WorkbookImports::checking($import)) {
-            WorkbookImports::namesDone($import, false);
+            WorkbookImports::skipNames($import, false);
             $this->referencesRevision++;
         }
     }
@@ -388,7 +379,7 @@ class MasterImport extends Page implements HasSchemas
         if ($same !== null) {
             rescue(fn () => $disk->delete($path), null, false);
             Notification::make()->warning()->title('This workbook is already being checked')->persistent()
-                ->body('You uploaded the same file at '.$same->created_at?->copy()->setTimezone(CheckProgress::zone())->format('H:i').' and it is still being checked, so it was not taken again. Its live status is below.')->send();
+                ->body('You uploaded the same file at '.$same->created_at?->copy()->setTimezone(CheckProgress::zone())->format('H:i').'.')->send();
             $this->redirect(static::getUrl(['upload' => $same->getKey()]), navigate: true);
 
             return;
@@ -491,9 +482,9 @@ class MasterImport extends Page implements HasSchemas
             return;
         }
         match (true) {
-            ! $here => Notification::make()->info()->title('Queued again')->body('The check starts from the beginning as soon as the background worker takes it.')->send(),
+            ! $here => Notification::make()->info()->title('Queued again')->body('It starts again from the beginning.')->send(),
             $import->status === 'failed' => Notification::make()->danger()->title('The workbook could not be checked')->body((string) $import->error)->send(),
-            WorkbookImports::checking($import) => Notification::make()->warning()->title('The check is running elsewhere')->body('Another check of this workbook took over; this page follows it.')->send(),
+            WorkbookImports::checking($import) => Notification::make()->warning()->title('The check is running elsewhere')->body('This page follows the other check.')->send(),
             default => Notification::make()->success()->title('Checked')->body('Every row was checked. Review the result below.')->send(),
         };
     }

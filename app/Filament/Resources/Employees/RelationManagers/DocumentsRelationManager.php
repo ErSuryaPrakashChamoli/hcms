@@ -84,7 +84,7 @@ class DocumentsRelationManager extends RelationManager
                             ->when(NumberSeries::companyOf($this->getOwnerRecord()), fn ($q, $company) => app(EntityApplicability::class)->constrain($q, $company))
                             ->orderBy('name')->get()))->searchable()->live(),
                         DocumentUploadHint::make(),
-                        TextInput::make('title')->maxLength(255)->helperText('Defaults to the document type name.'),
+                        TextInput::make('title')->maxLength(255),
                         FileUpload::make('file')->required()->disk(StagedUpload::disk())->directory('tmp-uploads')->maxSize(config('humiq.documents.max_kb'))
                             ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
                             // The file keeps the name it had on the uploader's computer (not the staging name).

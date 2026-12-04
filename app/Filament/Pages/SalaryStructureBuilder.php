@@ -49,11 +49,11 @@ class SalaryStructureBuilder extends Page implements HasSchemas
     use InteractsWithSchemas;
 
     public const STEPS = [
-        ['key' => 'basics', 'label' => 'Name and company', 'help' => 'What the structure is called, who it is for, and when it starts.'],
-        ['key' => 'basis', 'label' => 'How pay is set', 'help' => 'Whether each employee gets a CTC to split, or an amount for each component.'],
-        ['key' => 'components', 'label' => 'Components', 'help' => 'What the salary is made of, and how each part is worked out.'],
+        ['key' => 'basics', 'label' => 'Name and company', 'help' => ''],
+        ['key' => 'basis', 'label' => 'How pay is set', 'help' => ''],
+        ['key' => 'components', 'label' => 'Components', 'help' => ''],
         ['key' => 'check', 'label' => 'Check', 'help' => 'Try it on a sample salary. Nothing is saved here.'],
-        ['key' => 'save', 'label' => 'Save', 'help' => 'Read it through, then save it or send it for approval.'],
+        ['key' => 'save', 'label' => 'Save', 'help' => ''],
     ];
 
     protected static bool $shouldRegisterNavigation = false;
@@ -109,11 +109,6 @@ class SalaryStructureBuilder extends Page implements HasSchemas
         return $this->structure() ? 'Change '.$this->structure()->name : 'New salary structure';
     }
 
-    public function getSubheading(): ?string
-    {
-        return $this->locked() ? null : 'Five short steps. You can go back to any step you have done.';
-    }
-
     protected function getHeaderActions(): array
     {
         return [
@@ -149,7 +144,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
                 $this->convert();
             }
             if (($this->data['input_mode'] ?? 'list') === 'english' && collect($this->report)->contains('status', 'error')) {
-                $this->problems = ['Some lines were not understood. Change them (see the notes under the text), or remove them.'];
+                $this->problems = ['Change or remove the lines not understood.'];
 
                 return;
             }
@@ -286,7 +281,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
         $name = $version->structure?->name ?? (string) ($this->data['name'] ?? '');
         Notification::make()->success()
             ->title($submit ? "{$name} sent for approval" : "{$name} saved as a draft")
-            ->body($submit ? 'Someone with approval rights (not you) approves it. Then you can give it to employees.' : 'Send it for approval when it is ready; nothing changes for anyone until it is approved.')
+            ->body($submit ? 'Someone else with approval rights approves it.' : 'Send it for approval when it is ready.')
             ->send();
         $this->redirect(SalaryStructureResource::getUrl('index'));
     }
@@ -328,8 +323,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
         return [
             TextInput::make('name')->label('Structure name')->required()->maxLength(255)->placeholder('e.g. Staff – Mumbai')->columnSpanFull(),
             ...StructureApplicabilitySchema::fields(),
-            DatePicker::make('effective_from')->label('Starts from')->native(false)->required()->displayFormat('j M Y')
-                ->helperText('Payroll uses it for pay from this date.'),
+            DatePicker::make('effective_from')->label('Starts from')->native(false)->required()->displayFormat('j M Y'),
         ];
     }
 
@@ -341,11 +335,11 @@ class SalaryStructureBuilder extends Page implements HasSchemas
         return [
             Radio::make('ctc_mode')->label('How do you fix an employee’s salary?')->required()->live()
                 ->options(['ctc' => 'I give a yearly CTC, and this structure splits it', 'components' => 'I give an amount for each component, and the CTC is added up'])
-                ->descriptions(['ctc' => 'Most companies do this. For example, CTC 6,00,000 → Basic, HRA and Special allowance.', 'components' => 'For example, Basic 20,000 and Special allowance 8,000 a month, typed in for each employee.']),
+                ->descriptions(['ctc' => 'Most companies do this.', 'components' => 'Typed in for each employee.']),
             Radio::make('start')->label('Start with')->required()->live()->visible($new)
                 ->options(['ready' => 'A ready-made structure', 'copy' => 'A copy of another structure', 'blank' => 'An empty list'])
                 ->descriptions(fn (Get $get) => [
-                    'ready' => $get('ctc_mode') === 'components' ? 'Basic and Special allowance per employee, HRA 40% of Basic. Change anything next.' : 'Basic 50% of CTC, HRA 40% of Basic, and Special allowance takes the rest. Change anything next.',
+                    'ready' => $get('ctc_mode') === 'components' ? 'Basic and Special allowance per employee, HRA 40% of Basic.' : 'Basic 50% of CTC, HRA 40% of Basic, and Special allowance takes the rest.',
                     'copy' => 'Begin from a structure you already have, e.g. for another company.',
                     'blank' => 'Add every component yourself.',
                 ]),
@@ -385,8 +379,8 @@ class SalaryStructureBuilder extends Page implements HasSchemas
                 ->deleteAction(fn (Action $action) => $action->icon('heroicon-m-x-mark')->color('gray')->tooltip('Remove'))
                 ->afterStateUpdated(fn () => $this->convertedText = null),
             Textarea::make('english')->hiddenLabel()->rows(9)->visible($english)
-                ->placeholder("Basic is 50% of CTC\nHRA is 40% of Basic\nConveyance is a fixed 1,600 a month\nPerformance bonus is 10% of CTC, variable\nSpecial allowance is whatever is left of the CTC")
-                ->helperText('One component per line. Say how each is worked out: “% of CTC”, “% of Basic”, “a fixed 1,600 a month”, “15,000 a year”, “entered for each employee”, or “whatever is left of the CTC”. Add “at most 20,000” for a cap and “variable” for variable pay. PF, ESI, PT and TDS are added by payroll.'),
+                ->placeholder("Basic is 50% of CTC\nHRA is 40% of Basic, at most 20,000\nConveyance is a fixed 1,600 a month\nMedical allowance is 15,000 a year\nFood coupons is entered for each employee\nPerformance bonus is 10% of CTC, variable\nSpecial allowance is whatever is left of the CTC")
+                ->helperText('One per line, and payroll adds PF, ESI, PT and TDS'),
         ];
     }
 
@@ -467,7 +461,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
                 Text::make(fn (Get $get) => match ($how($get)) {
                     'per_employee' => 'Typed in on each employee’s salary',
                     'balance' => 'Balances to the CTC',
-                    'input' => 'Typed in; used only in formulas',
+                    'input' => 'Used only in formulas',
                     default => '',
                 })->badge()->color(fn (Get $get) => $how($get) === 'balance' ? 'info' : 'gray')
                     ->icon(fn (Get $get) => $how($get) === 'balance' ? 'heroicon-m-scale' : 'heroicon-m-pencil-square')

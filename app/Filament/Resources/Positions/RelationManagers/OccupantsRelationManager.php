@@ -29,6 +29,6 @@ class OccupantsRelationManager extends RelationManager
                 TextColumn::make('change_type')->badge()->color('gray'),
             ])
             ->defaultSort('effective_from', 'desc')
-            ->emptyStateHeading('Never occupied')->emptyStateDescription('Assign an employee from their Employee 360 page ("Transfer / promote" → position).');
+            ->emptyStateHeading('Never occupied')->emptyStateDescription('Use Transfer / promote on the employee\'s Employee 360.');
     }
 }

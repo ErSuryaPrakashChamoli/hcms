@@ -3,7 +3,7 @@
     <div class="flex flex-wrap items-center gap-3">
         <div class="w-full sm:max-w-md">
             <x-filament::input.wrapper prefix-icon="heroicon-m-magnifying-glass">
-                <x-filament::input type="search" wire:model.live.debounce.300ms="search" placeholder="Search reports — e.g. leave balance, PF, late coming" aria-label="Search reports" />
+                <x-filament::input type="search" wire:model.live.debounce.300ms="search" placeholder="Search reports" aria-label="Search reports" />
             </x-filament::input.wrapper>
         </div>
         <span class="text-sm text-gray-500">{{ $categories->flatten(1)->count() }} reports</span>
@@ -39,9 +39,9 @@
         </x-filament::section>
     @empty
         <x-filament::section>
-            <p class="text-sm text-gray-500">{{ $this->search !== '' ? 'No report matches "' . $this->search . '".' : 'No ready-made report is available with your permissions.' }}</p>
+            <p class="text-sm text-gray-500">{{ $this->search !== '' ? 'No report matches "' . $this->search . '".' : 'No report is available with your permissions.' }}</p>
         </x-filament::section>
     @endforelse
 
-    <p class="text-xs text-gray-500">Reports only show data you are allowed to see. Statutory identifiers and bank accounts are always masked; full values are in the compliance reports and the payroll bank advice.</p>
+    <p class="text-xs text-gray-500">Statutory identifiers and bank accounts are always masked.</p>
 </x-filament-panels::page>

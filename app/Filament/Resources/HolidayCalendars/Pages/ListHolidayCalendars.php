@@ -25,7 +25,6 @@ class ListHolidayCalendars extends PeopleListRecords
             Action::make('createFromLibrary')->label('Create from holiday library')->icon(Heroicon::OutlinedBookOpen)->color('gray')
                 ->visible(fn () => (auth()->user()?->can('create', HolidayCalendar::class) ?? false) && HolidayLibraryPicker::offered())
                 ->modalHeading('Create a calendar from the holiday library')
-                ->modalDescription('Pick the region and year, then tick the holidays your organisation observes. Afterwards, set who the calendar applies to on its Applies to tab.')
                 ->modalWidth('4xl')->modalSubmitActionLabel('Create calendar')
                 ->fillForm(fn () => HolidayLibraryPicker::defaults(now()->year))
                 ->schema([

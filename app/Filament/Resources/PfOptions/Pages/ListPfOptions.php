@@ -43,7 +43,7 @@ class ListPfOptions extends PeopleListRecords
             ...$this->registerToolActions(),
             PayrollRegisters::uploads(['pf_options']),
             Action::make('set')->label('Set PF options')->icon(Heroicon::OutlinedBuildingLibrary)
-                ->modalDescription('Applies from the date given until a later change. Voluntary PF is deducted on top of the statutory share and counts under 80C.')
+                ->modalDescription('Deducted on top of the statutory share and counted under 80C.')
                 ->schema([
                     Select::make('employee_id')->label('Employee')->options(fn () => CreateEmployee::managerOptions())->searchable()->required(),
                     DatePicker::make('effective_from')->label('From')->native(false)->default(now()->startOfMonth())->required(),

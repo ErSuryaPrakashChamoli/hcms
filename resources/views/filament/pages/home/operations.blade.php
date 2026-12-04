@@ -15,14 +15,14 @@
                     @foreach ($h['operations'] as $op)
                         <div class="pos-stream-row pos-signal-row" data-tone="{{ $op['severity'] }}">
                             <span class="pos-figure-value pos-signal-count">{{ $op['count'] }}</span>
-                            <div class="pos-stream-body"><p class="pos-stream-title"><span class="pos-signal-text">{{ $op['title'] }}</span></p><p class="pos-stream-meta">{{ $op['why'] }}</p></div>
+                            <div class="pos-stream-body"><p class="pos-stream-title"><span class="pos-signal-text">{{ $op['title'] }}</span></p>@if (filled($op['why']))<p class="pos-stream-meta">{{ $op['why'] }}</p>@endif</div>
                             @if ($op['url'])<a href="{{ $op['url'] }}" wire:navigate class="pos-btn pos-btn-secondary pos-btn-sm pos-signal-link"><span class="pos-signal-verb">Open<span class="sr-only">: {{ $op['title'] }}</span></span><x-filament::icon icon="heroicon-m-chevron-right" class="pos-signal-chevron size-5" /></a>@else<span></span>@endif
                         </div>
                     @endforeach
                 </div>
                 </x-pos.phone-cap>
             @else
-                <x-pos.state variant="caught-up" size="inline" class="pos-home-flush" title="Nothing is at risk today." why="Joiners, probation, onboarding, SLAs, documents, workflows and exits are on track." />
+                <x-pos.state variant="caught-up" size="inline" class="pos-home-flush" title="Nothing is at risk today." />
             @endif
         </div>
     </x-pos.section>

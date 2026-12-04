@@ -22,7 +22,7 @@
     </div>
 
     @if ($this->typeOptions() === [])
-        <p class="text-sm text-gray-500">No active leave policy lists a leave type for this leave year, so there is nothing to carry forward.</p>
+        <p class="text-sm text-gray-500">No active leave policy lists a leave type for this year.</p>
     @endif
 
     @if ($this->result)

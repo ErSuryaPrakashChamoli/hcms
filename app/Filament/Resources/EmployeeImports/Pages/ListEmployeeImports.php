@@ -34,7 +34,6 @@ class ListEmployeeImports extends PeopleListRecords
                 ->label('Upload CSV')
                 ->modalWidth('4xl')->modalSubmitActionLabel('Upload and continue')->createAnother(false)->modalContentFooter(null)
                 ->modalHeading('Upload an employee file')
-                ->modalDescription('CSV with a header row; start from Download sample file and replace the example row with your people. To update people already on file, Employees › Export gives them in this format. Nothing is written to employees until the file is mapped, validated, approved and run.')
                 ->schema([
                     ImportActions::fileField(),
                     ImportActions::modeField(EmployeeImports::MODES),

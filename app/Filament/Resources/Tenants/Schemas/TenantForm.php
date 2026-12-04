@@ -64,7 +64,7 @@ class TenantForm
                         TextInput::make('currency')->required()->default('INR')->length(3),
                     ]),
                 Section::make('First administrator')
-                    ->description('Provisioned as Tenant Super Admin together with the system roles, default features and settings. They receive an invitation e-mail and choose their own password.')
+                    ->description('They get an invitation e-mail as Tenant Super Admin.')
                     ->columns(2)
                     ->visibleOn('create')
                     ->schema([

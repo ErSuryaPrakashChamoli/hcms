@@ -46,7 +46,6 @@ class AttendanceRelationManager extends RelationManager
                     ->visible(fn () => TimeOfficeRegisters::hrSide('attendance.view') && AttendanceCalendar::canAccess())
                     ->url(fn () => AttendanceCalendar::getUrl(['employee' => $this->getOwnerRecord()->getKey(), 'month' => now()->format('Y-m')])),
             ])
-            ->emptyStateHeading('No attendance yet')
-            ->emptyStateDescription('Records appear once punches are processed. Assign a work schedule from the Action menu at the top of the page.');
+            ->emptyStateHeading('No attendance yet');
     }
 }

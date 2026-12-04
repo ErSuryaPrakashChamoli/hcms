@@ -5,7 +5,6 @@
             <span class="pos-di-step" aria-hidden="true"><x-filament::icon icon="heroicon-m-clock" class="size-4" /></span>
             <div>
                 <h3 class="pos-di-card-title" id="mu-history-title">Previous master uploads</h3>
-                <p class="pos-di-card-sub">Every worksheet's rows and results stay with its upload. All uploads are also in Recent uploads.</p>
             </div>
         </div>
         <div class="pos-step-table-wrap" tabindex="0" role="region" aria-label="Previous master uploads">
