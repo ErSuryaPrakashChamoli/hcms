@@ -165,7 +165,7 @@ it('fills an uploaded Word template, joining the runs Word split a variable over
 
     $parts = docxParts($this->letters->draft($letter, $this->hr)['content']);
     $document = $parts['word/document.xml'];
-    expect($document)->toContain('<w:t xml:space="preserve">Dear </w:t></w:r><w:r><w:t xml:space="preserve">'.$first.'</w:t>')
+    expect($document)->toContain('<w:t xml:space="preserve">Dear </w:t></w:r><w:r><w:t xml:space="preserve">'.htmlspecialchars($first, ENT_XML1 | ENT_QUOTES, 'UTF-8').'</w:t>')
         ->toContain('<w:tbl>')->toContain('Cost to company (CTC)')->toContain('566,040.00')
         ->toContain('r:embed="rIdHumIQSignature"')->toContain('Neha Kapoor, Head of HR &amp; a visa')
         ->not->toContain('{{')
