@@ -1372,6 +1372,9 @@ return [
         'tenant.base_currency' => 'INR',
         // Phase 11: employees see their own approved compensation (with compensation.self).
         'compensation.self_service' => true,
+        // Owner, 2026-12-07: people a change of pay needs (salary changes, pay review cycles, salary uploads): 4 = preparer,
+        // reviewer, approver and executor all different; 2 = the preparer and one other person (CompensationDuties).
+        'compensation.approval_people' => 4,
         'tenant.locale' => 'en',
         'security.ip_allowlist' => '',
         'security.session_idle_minutes' => 0,

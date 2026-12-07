@@ -261,6 +261,8 @@ return [
                 ['key' => 'payroll.encashment.batch_approval', 'group' => 'Payroll run', 'label' => 'Leave encashment batches need another person\'s approval', 'type' => 'boolean', 'help' => ''],
                 ['key' => 'payroll.claims.attachment_required', 'group' => 'Reimbursements', 'label' => 'Reimbursement claims need bill attachments', 'type' => 'boolean'],
                 ['key' => 'payroll.claims.allow_beyond_balance', 'group' => 'Reimbursements', 'label' => 'Allow claims beyond the balance built up so far', 'type' => 'boolean'],
+                // Owner, 2026-12-07: four people (default) or two for salary changes, pay review cycles and salary uploads.
+                ['key' => 'compensation.approval_people', 'group' => 'Salary changes', 'label' => 'People needed to change pay', 'type' => 'select', 'options' => [4 => 'Four: preparer, reviewer, approver and executor', 2 => 'Two: preparer, and another person who reviews, approves and executes'], 'help' => 'Salary changes, pay review cycles and salary uploads.'],
                 ['key' => 'compensation.self_service', 'group' => 'Employees\' view of pay', 'label' => 'Employees see their own approved compensation', 'type' => 'boolean'],
                 ['key' => 'compensation.self_service.show_history', 'group' => 'Employees\' view of pay', 'label' => 'My compensation: show earlier and scheduled compensation', 'type' => 'boolean'],
                 ['key' => 'compensation.self_service.show_net_take_home', 'group' => 'Employees\' view of pay', 'label' => 'My compensation: show the net pay of the latest payslip', 'type' => 'boolean'],

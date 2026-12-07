@@ -10,6 +10,7 @@ use App\Domain\Compensation\Models\CompensationBudget;
 use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Models\EmployeeSalaryAssignment;
 use App\Domain\Compensation\Models\SalaryStructure;
+use App\Domain\Compensation\Support\CompensationDuties;
 use App\Domain\Configuration\Applicability\EntityApplicability;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeePosition;
@@ -38,7 +39,8 @@ use Throwable;
  *     └──── return ───────┴─────────────────────┘          reject / cancel                 cancel (until it takes effect)
  *
  * Four different people: the proposer, the reviewer, the approver and the executor (who schedules the
- * approved change into the canonical timeline). No one acts on their own compensation. Every step locks
+ * approved change into the canonical timeline) — or, when the organisation asks for two (CompensationDuties, owner
+ * 2026-12-07), the proposer and one other person who reviews, approves and executes. No one acts on their own compensation. Every step locks
  * the change row, re-checks its status on the locked row and bumps lock_version; the executor's step
  * writes the canonical row through AssignmentWriter, which also locks the employee and the payroll
  * runs concerned. Nothing here is automatic: performance or planning data can prefill a proposal, never
@@ -149,7 +151,7 @@ final class CompensationChanges
         return $this->transition($change, ['submitted'], $actor, function (CompensationChange $change, Employee $employee) use ($actor, $note) {
             $change->update(['status' => 'under_review', 'reviewed_by' => $actor->id, 'reviewed_at' => now(), 'review_note' => $note ?: null]);
             $this->audit->record(AuditAction::Reviewed, 'compensation', $change, [['field' => 'status', 'before' => 'submitted', 'after' => 'under_review']], null, actor: $actor, effectiveDate: $change->effective_from, metadata: ['reference' => $change->reference]);
-            $this->event('compensation.change.reviewed', $change, $employee, $this->holders('compensation.approve', $employee, [$change->proposed_by, $actor->id]));
+            $this->event('compensation.change.reviewed', $change, $employee, $this->holders('compensation.approve', $employee, CompensationDuties::except($change->proposed_by, [$actor->id])));
         });
     }
 
@@ -169,7 +171,7 @@ final class CompensationChanges
             }
             $change->update(['status' => 'approved', 'approved_by' => $actor->id, 'approved_at' => now(), 'decision_note' => $note ?: null]);
             $this->audit->record(AuditAction::Approved, 'compensation', $change, [['field' => 'status', 'before' => 'under_review', 'after' => 'approved']], null, actor: $actor, effectiveDate: $change->effective_from, metadata: ['reference' => $change->reference]);
-            $this->event('compensation.change.approved', $change, $employee, [(int) $change->proposed_by, ...$this->holders('compensation.execute', $employee, [$change->proposed_by, $change->reviewed_by, $actor->id])]);
+            $this->event('compensation.change.approved', $change, $employee, [(int) $change->proposed_by, ...$this->holders('compensation.execute', $employee, CompensationDuties::except($change->proposed_by, [$change->reviewed_by, $actor->id]))]);
         });
     }
 
@@ -519,7 +521,8 @@ final class CompensationChanges
     /** @param  list<string>  $duties  proposer / reviewer / approver / executor */
     private function assertNotActor(CompensationChange $change, User $actor, array $duties, string $step): void
     {
-        foreach ($duties as $duty) {
+        // Owner, 2026-12-07: with two people (compensation.approval_people) only the proposer is kept apart.
+        foreach (CompensationDuties::apart($duties) as $duty) {
             if ((int) ($change->actors()[$duty] ?? 0) === (int) $actor->id) {
                 throw new CompensationRuleViolation("The {$duty} of a compensation change cannot {$step} it.");
             }

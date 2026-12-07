@@ -6,6 +6,7 @@ use App\Domain\Compensation\Events\CompensationEvent;
 use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Models\CompensationCycle;
 use App\Domain\Compensation\Models\CompensationReminderLog;
+use App\Domain\Compensation\Support\CompensationDuties;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
@@ -38,7 +39,7 @@ final class CompensationReminders
                 if ($employee === null || ! $this->once('pending_change', $change, 7)) {
                     return;
                 }
-                $recipients = $this->holders($duty[$change->status], array_values($change->actors()), $employee);
+                $recipients = $this->holders($duty[$change->status], CompensationDuties::except($change->proposed_by, [$change->reviewed_by, $change->approved_by, $change->scheduled_by]), $employee);
                 if ($recipients !== []) {
                     CompensationEvent::dispatch('compensation.reminder.pending_change', $employee, $change, ['reference' => $change->reference, 'status' => $change->status, 'employee_code' => $employee->employee_code], $recipients);
                     $sent['changes']++;
@@ -50,7 +51,7 @@ final class CompensationReminders
                 if (! $this->once('pending_cycle', $cycle, 7)) {
                     return;
                 }
-                $recipients = $this->holders($duty[$cycle->status], array_filter([$cycle->prepared_by, $cycle->reviewed_by, $cycle->approved_by]));
+                $recipients = $this->holders($duty[$cycle->status], CompensationDuties::except($cycle->prepared_by, [$cycle->reviewed_by, $cycle->approved_by]));
                 if ($recipients !== []) {
                     CompensationEvent::dispatch('compensation.reminder.pending_cycle', null, $cycle, ['cycle' => $cycle->code, 'status' => $cycle->status], $recipients);
                     $sent['cycles']++;

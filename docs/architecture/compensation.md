@@ -713,3 +713,25 @@ Owner request: employer ESI can be part of CTC, the way employer PF already is.
   (`esi_in_ctc`). The letter annexure lists "Employer ESI" under employer contributions.
 - **Tests:** `tests/Feature/Payroll/EmployerEsiInCtcTest.php`.
 
+
+## Two people for a change of pay (`compensation.approval_people`, 2026-12-07)
+
+Owner request: four people is too many for a small company.
+
+- **Setting.** Setup → Payroll → Salary changes → "People needed to change pay".
+  - **Four** (default): the preparer, reviewer, approver and executor are four different people, as before.
+  - **Two**: the preparer, and one other person who reviews, approves and executes.
+- **What it covers.** Single salary changes (`CompensationChanges`), pay review cycles and salary uploads
+  (`CompensationCycles`; an upload's lines go through `CompensationChanges` too). One rule, in
+  `Compensation\Support\CompensationDuties`:
+  - `apart()` narrows the duties `assertNotActor` keeps apart: with two people, only the proposer / preparer.
+  - `mayAct()` decides button visibility for changes and cycles and the approval centre's Approve.
+  - `except()` decides who is told about, or reminded of, the next step.
+- **What does not change.**
+  - The preparer never decides their own change.
+  - Nobody acts on their own compensation.
+  - A change is still reviewed before it is approved.
+  - Each step still needs its own permission (`compensation.review` / `approve` / `execute`) and writes its own audit
+    record.
+  - Structure versions, ranges and budgets keep their own two-person approval.
+- **Tests:** `tests/Feature/Compensation/TwoPersonPayApprovalTest.php`.

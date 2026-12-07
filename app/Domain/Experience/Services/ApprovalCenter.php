@@ -5,6 +5,7 @@ namespace App\Domain\Experience\Services;
 use App\Domain\Attendance\Models\AttendanceRegularisation;
 use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Services\CompensationAccess;
+use App\Domain\Compensation\Support\CompensationDuties;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\ReportingRelationship;
 use App\Domain\Experience\Contracts\ApprovalSource;
@@ -473,13 +474,12 @@ final class ApprovalCenter
             if ((int) $change->proposed_by === (int) $user->id || in_array((int) $change->id, $inWorkflow, true)) {
                 continue;
             }
-            $actors = array_map('intval', $change->actors());
             $decisions = [];
             $labels = [];
             if ($change->status === 'submitted' && $reviewer) {
                 $decisions[] = 'approve';
                 $labels['approve'] = 'Mark reviewed';
-            } elseif ($change->status === 'under_review' && $approver && ! in_array((int) $user->id, $actors, true)) {
+            } elseif ($change->status === 'under_review' && $approver && CompensationDuties::mayAct($user->id, $change->proposed_by, [$change->reviewed_by, $change->approved_by, $change->scheduled_by])) {
                 $decisions[] = 'approve';
             }
             $decisions[] = 'reject';

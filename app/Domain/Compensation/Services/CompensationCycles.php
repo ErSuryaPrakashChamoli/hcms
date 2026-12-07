@@ -9,6 +9,7 @@ use App\Domain\Compensation\Events\CompensationEvent;
 use App\Domain\Compensation\Exceptions\CompensationRuleViolation;
 use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Models\CompensationCycle;
+use App\Domain\Compensation\Support\CompensationDuties;
 use App\Domain\Compensation\Support\CompensationSnapshot;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeePosition;
@@ -45,7 +46,8 @@ use Illuminate\Support\Facades\DB;
  * are still proposed. A cycle can be cloned as the starting point of a new one; sharing it with managers and their
  * proposals is IncrementPlanSharing.
  *
- * Preparer, reviewer, approver and executor are four different people. Execution runs under one audit
+ * Preparer, reviewer, approver and executor are four different people — or, when the organisation asks for two
+ * (CompensationDuties, owner 2026-12-07), the preparer and one other person who takes the other steps. Execution runs under one audit
  * operation id in one transaction (all lines or none) and is idempotent: executing an executed cycle
  * returns the same operation id and changes nothing.
  */
@@ -378,7 +380,7 @@ final class CompensationCycles
             $this->changes->quietly(fn () => $this->lines($cycle, ['submitted'])->each(fn (CompensationChange $c) => $this->changes->review($c, $actor)));
             $cycle->update(['reviewed_by' => $actor->id, 'reviewed_at' => now()]);
 
-            return $this->holders('compensation.approve', [$cycle->prepared_by, $actor->id]);
+            return $this->holders('compensation.approve', CompensationDuties::except($cycle->prepared_by, [$actor->id]));
         });
     }
 
@@ -393,7 +395,7 @@ final class CompensationCycles
             $cycle->update(['approved_by' => $actor->id, 'approved_at' => now()]);
             CompensationEvent::dispatch('compensation.cycle.approved', null, $cycle, ['cycle' => $cycle->code, 'lines' => $cycle->employee_count, 'effective_date' => $cycle->effective_from->toDateString()], array_filter([(int) $cycle->prepared_by]));
 
-            return $this->holders('compensation.execute', [$cycle->prepared_by, $cycle->reviewed_by, $actor->id]);
+            return $this->holders('compensation.execute', CompensationDuties::except($cycle->prepared_by, [$cycle->reviewed_by, $actor->id]));
         });
     }
 
@@ -566,7 +568,8 @@ final class CompensationCycles
     /** @param  list<string>  $columns */
     private function assertNotActor(CompensationCycle $cycle, User $actor, array $columns, string $step): void
     {
-        foreach ($columns as $column) {
+        // Owner, 2026-12-07: with two people (compensation.approval_people) only the preparer is kept apart.
+        foreach (CompensationDuties::apart($columns) as $column) {
             if ($cycle->getAttribute($column) !== null && (int) $cycle->getAttribute($column) === (int) $actor->id) {
                 throw new CompensationRuleViolation('The '.str_replace(['prepared_by', 'reviewed_by', 'approved_by'], ['preparer', 'reviewer', 'approver'], $column)." of a compensation cycle cannot {$step} it.");
             }

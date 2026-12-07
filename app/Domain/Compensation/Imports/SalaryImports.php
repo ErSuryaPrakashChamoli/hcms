@@ -47,7 +47,7 @@ use Throwable;
  *
  * Running the import changes nobody's pay: it prepares a draft "salary upload" compensation cycle whose
  * lines are the rows, and that cycle is submitted, reviewed, approved and executed by four different
- * people (CompensationCycles). Only the uploader works on a salary import, because its rows hold pay.
+ * people, or two when the organisation asks for two (CompensationCycles, CompensationDuties). Only the uploader works on a salary import, because its rows hold pay.
  */
 final class SalaryImports
 {

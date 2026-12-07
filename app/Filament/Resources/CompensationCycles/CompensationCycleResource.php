@@ -7,6 +7,7 @@ use App\Domain\Compensation\Models\CompensationCycle;
 use App\Domain\Compensation\Services\CompensationCycles;
 use App\Domain\Compensation\Services\IncrementCalculator;
 use App\Domain\Compensation\Services\IncrementPlanSharing;
+use App\Domain\Compensation\Support\CompensationDuties;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Location;
 use App\Domain\Performance\Models\PerformanceCycle;
@@ -96,7 +97,7 @@ class CompensationCycleResource extends Resource
                 ->visible(fn (CompensationCycle $record) => $record->status === 'submitted' && auth()->user()->can('compensation.review') && (int) $record->prepared_by !== (int) auth()->id())
                 ->action(fn (CompensationCycle $record) => CompensationActions::run(fn () => $service()->review($record, $user()), 'Cycle reviewed')),
             Action::make('approve')->label('Approve')->icon('heroicon-m-check')->color('success')->requiresConfirmation()
-                ->visible(fn (CompensationCycle $record) => $record->status === 'under_review' && auth()->user()->can('compensation.approve') && ! in_array((int) auth()->id(), [(int) $record->prepared_by, (int) $record->reviewed_by], true))
+                ->visible(fn (CompensationCycle $record) => $record->status === 'under_review' && auth()->user()->can('compensation.approve') && CompensationDuties::mayAct(auth()->id(), $record->prepared_by, [$record->reviewed_by]))
                 ->action(fn (CompensationCycle $record) => CompensationActions::run(fn () => $service()->approve($record, $user()), 'Cycle approved')),
             Action::make('reject')->label('Reject')->icon('heroicon-m-x-mark')->color('danger')
                 ->visible(fn (CompensationCycle $record) => in_array($record->status, ['submitted', 'under_review'], true) && (auth()->user()->can('compensation.review') || auth()->user()->can('compensation.approve')) && (int) $record->prepared_by !== (int) auth()->id())
@@ -104,7 +105,7 @@ class CompensationCycleResource extends Resource
                 ->action(fn (CompensationCycle $record, array $data) => CompensationActions::run(fn () => $service()->reject($record, $user(), $data['note']), 'Cycle rejected')),
             Action::make('execute')->label('Execute')->icon('heroicon-m-play')->color('warning')->requiresConfirmation()
                 ->modalDescription('Every line changes pay, or none if one cannot be executed.')
-                ->visible(fn (CompensationCycle $record) => $record->status === 'approved' && auth()->user()->can('compensation.execute') && ! in_array((int) auth()->id(), [(int) $record->prepared_by, (int) $record->reviewed_by, (int) $record->approved_by], true))
+                ->visible(fn (CompensationCycle $record) => $record->status === 'approved' && auth()->user()->can('compensation.execute') && CompensationDuties::mayAct(auth()->id(), $record->prepared_by, [$record->reviewed_by, $record->approved_by]))
                 ->action(fn (CompensationCycle $record) => CompensationActions::run(fn () => $service()->execute($record, $user()), fn ($op) => "Cycle executed (operation {$op})")),
             Action::make('cancel')->label('Cancel')->icon('heroicon-m-no-symbol')->color('danger')
                 ->visible(fn (CompensationCycle $record) => in_array($record->status, ['draft', 'submitted', 'under_review', 'approved'], true) && ((int) $record->prepared_by === (int) auth()->id() || auth()->user()->can('compensation.approve')))
