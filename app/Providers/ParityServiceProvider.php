@@ -195,6 +195,7 @@ use App\Domain\Experience\Sources\LeaveEncashmentBatchApprovalSource;
 use App\Domain\Experience\Sources\PayrollRequestsApprovalSource;
 use App\Domain\Experience\Sources\PerformanceApprovalSource;
 use App\Domain\Experience\Sources\ProfileChangeApprovalSource;
+use App\Domain\Experience\Sources\SalaryStructureApprovalSource;
 use App\Domain\Experience\Sources\TimeOfficeApprovalSource;
 use App\Domain\Experience\Sources\TransferApprovalSource;
 use App\Domain\Feedback\Models\FeedbackRequest;
@@ -388,7 +389,9 @@ class ParityServiceProvider extends ServiceProvider
             // HROne parity WO-11: resignation withdrawals and acceptances (only where the organisation switched them on).
             ExitApprovalSource::class,
             // HROne parity PO-8: HR leave encashment batches waiting for a second person's approval.
-            LeaveEncashmentBatchApprovalSource::class], 'humiq.approval_sources');
+            LeaveEncashmentBatchApprovalSource::class,
+            // Salary structure versions waiting for a second person's approval.
+            SalaryStructureApprovalSource::class], 'humiq.approval_sources');
         // HROne parity PO-8: a batch unprocess leaves alone the encashments a payroll run not yet finalized carries.
         $this->app->bind(EncashmentsBeingPaid::class, PendingEncashmentPayments::class);
         $this->app->tag([LeaveEncashmentInput::class, AttendanceArrearInput::class, LoanDisbursementInput::class, LoanRecoveryInput::class, VariablePayInput::class, ReimbursementClaimInput::class, ShiftAllowanceInput::class,

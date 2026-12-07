@@ -4,6 +4,7 @@ namespace App\Domain\Experience\Services;
 
 use App\Domain\Attendance\Models\AttendanceRegularisation;
 use App\Domain\Compensation\Models\CompensationChange;
+use App\Domain\Compensation\Models\SalaryStructureVersion;
 use App\Domain\Experience\Support\ApprovalItem;
 use App\Domain\Experience\Support\ExperienceTask;
 use App\Domain\Identity\Models\User;
@@ -15,6 +16,7 @@ use App\Filament\Resources\AttendanceRegularisations\AttendanceRegularisationRes
 use App\Filament\Resources\CompensationChanges\CompensationChangeResource;
 use App\Filament\Resources\LeaveRequests\LeaveRequestResource;
 use App\Filament\Resources\Letters\LetterResource;
+use App\Filament\Resources\SalaryStructures\SalaryStructureResource;
 use App\Filament\Resources\Tickets\TicketResource;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -127,6 +129,12 @@ final class WorkInbox
                 ->each(fn (CompensationChange $c) => $rows->push($this->row(key: 'mine-comp:'.$c->id, kind: 'request', domain: 'Compensation',
                     title: $c->typeLabel().' · '.$c->employee?->display_name, detail: CompensationChange::STATUSES[$c->status] ?? $c->status, due: $c->effective_from,
                     url: $this->url(fn () => CompensationChangeResource::getUrl('index')), severity: 'normal')));
+        }
+        if ($user->hasPermission('compensation.configure')) {
+            SalaryStructureVersion::query()->with('structure')->where('prepared_by', $user->id)->where('status', 'pending_approval')->limit(10)->get()
+                ->each(fn (SalaryStructureVersion $v) => $rows->push($this->row(key: 'mine-structure:'.$v->id, kind: 'request', domain: 'Compensation',
+                    title: ($v->structure?->name ?? 'Salary structure').' · version '.$v->version, detail: 'Waiting for approval', due: $v->effective_from,
+                    url: $this->url(fn () => SalaryStructureResource::getUrl('edit', ['record' => $v->salary_structure_id])), severity: 'normal')));
         }
         // HROne parity RQ-1: the person's other pending requests, from the request registry (types not already listed above).
         if ($employeeId !== null) {

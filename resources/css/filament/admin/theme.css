@@ -4273,7 +4273,14 @@ input[type='checkbox'].border-gray-300 { border: 1px solid var(--pos-border-stro
    (SalaryStructureBuilder, Repeater ->extraAttributes(class pos-rules)). Rows read like a sentence — component, how, value,
    pay — with a stripe in the component's type tone, quiet chips for amounts that come from elsewhere, and limits only
    when asked for. Filament's table repeater turns rows into labelled cards on narrow screens; this keeps that. */
-.pos-rules > table { overflow: hidden; border-radius: var(--pos-radius-lg); background: var(--pos-surface); box-shadow: var(--pos-shadow-soft); }
+/* No overflow clip on the table: the component picker's list must hang out of it (a clipped table also made the list
+   flip upward under the header). The corner cells round themselves instead. */
+.pos-rules > table { border-radius: var(--pos-radius-lg); background: var(--pos-surface); box-shadow: var(--pos-shadow-soft); }
+.pos-rules > table > thead > tr > th:first-child { border-start-start-radius: var(--pos-radius-lg); }
+.pos-rules > table > thead > tr > th:last-child { border-start-end-radius: var(--pos-radius-lg); }
+.pos-rules > table > tbody > tr:last-child { border-end-start-radius: var(--pos-radius-lg); border-end-end-radius: var(--pos-radius-lg); }
+.pos-rules > table > tbody > tr:last-child > td:first-child { border-end-start-radius: var(--pos-radius-lg); }
+.pos-rules > table > tbody > tr:last-child > td:last-child { border-end-end-radius: var(--pos-radius-lg); }
 .pos-rules > table > thead > tr > th { padding: 10px 16px; border: 0 !important; background: var(--pos-surface-muted); text-align: start;
     font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption); font-weight: var(--pos-fw-semibold); letter-spacing: var(--pos-tracking-label);
     text-transform: uppercase; color: var(--pos-text-muted); }
@@ -4287,6 +4294,10 @@ input[type='checkbox'].border-gray-300 { border: 1px solid var(--pos-border-stro
 .pos-rules tr:has(.pos-rule-name[data-pos-type='employer_contribution']) { --pos-rule-tone: var(--pos-hue-gold); }
 .pos-rules tr:has(.pos-rule-name[data-pos-type='reimbursement']) { --pos-rule-tone: var(--pos-hue-teal); }
 @container (min-width: 36rem) {
+    /* As a table the hover tint sits on the cells, so the last row keeps the rounded corners */
+    .pos-rules > table > tbody > tr:hover { background: none; }
+    .pos-rules > table > tbody > tr > td { transition: background-color var(--pos-dur-1) var(--pos-ease); }
+    .pos-rules > table > tbody > tr:hover > td { background: color-mix(in srgb, var(--pos-surface-muted) 55%, transparent); }
     .pos-rules > table > tbody > tr > td { padding: 12px 10px; }
     .pos-rules > table > tbody > tr > td:first-child { padding-inline-start: 16px; }
 }
