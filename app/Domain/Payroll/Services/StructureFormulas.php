@@ -4,6 +4,7 @@ namespace App\Domain\Payroll\Services;
 
 use App\Domain\Compensation\Services\CompensationDefaults;
 use App\Domain\Compliance\Services\StatutoryEngine;
+use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Support\CodeWages;
 use App\Domain\Payroll\Support\FormulaVariables;
@@ -18,8 +19,8 @@ use RuntimeException;
  * Both follow PayrollCalculator's rules: lines run in sort order (ties in the order given), a line's
  * formula is SalaryComponent::formulaFor(override), a fixed line takes the amount on the employee's
  * compensation, results are rounded and never negative, and statutory and one-off lines are not
- * calculated here. Statutory deductions stay with the compliance engine; only the employer-PF estimate
- * used for balancing to CTC (pf_employer) is shown.
+ * calculated here. Statutory deductions stay with the compliance engine; the employer-PF and employer-ESI estimates
+ * used for balancing to CTC (pf_employer, esi_employer) and a full month's employee PF and ESI are shown.
  *
  * A line is ['component' => SalaryComponent, 'formula_override' => ?string, 'sort_order' => int].
  */
@@ -109,7 +110,7 @@ final class StructureFormulas
 
             $names = $this->formulas->variablesIn($formula);
             foreach ($names as $name) {
-                if ($componentsMode && in_array($name, ['ctc_annual', 'ctc_monthly', 'pf_employer', 'gratuity_ctc'], true)) {
+                if ($componentsMode && in_array($name, ['ctc_annual', 'ctc_monthly', 'pf_employer', 'esi_employer', 'gratuity_ctc'], true)) {
                     $errors[] = "{$code} uses {$name}: this structure is built from component amounts, and its CTC is worked out from them. Use amounts, inputs or parameters instead.";
 
                     continue;
@@ -127,7 +128,7 @@ final class StructureFormulas
                         $errors[] = "{$code} uses {$other->code}, which is calculated after it. Give {$other->code} a lower sort order than {$code}.";
                     }
                 } elseif (in_array($name, FormulaVariables::statutory(), true)) {
-                    $errors[] = "{$code} uses ".strtoupper($name).': statutory amounts are worked out after earnings by the compliance engine and cannot be used in formulas (pf_employer is available for balancing to CTC).';
+                    $errors[] = "{$code} uses ".strtoupper($name).': statutory amounts are worked out after earnings by the compliance engine and cannot be used in formulas (pf_employer and esi_employer are available for balancing to CTC).';
                 } elseif (in_array($name, $catalogue, true)) {
                     $errors[] = "{$code} uses ".strtoupper($name).", which is not in this structure. Add it above {$code}.";
                 } else {
@@ -156,17 +157,20 @@ final class StructureFormulas
     /**
      * HROne setup parity BP-2 (CTC balancing component): the remainder formula for a balancing component — CTC less every
      * other line of the structure that is part of CTC, and less the employer PF estimate when the structure has PF wages.
+     * Owner, 2026-12-07: with $esiInCtc, less the employer ESI estimate too when the structure has ESI wages.
      *
      * @param  list<array{component: SalaryComponent, formula_override?: ?string, sort_order?: int}>  $lines
      */
-    public function balancingFormula(array $lines, SalaryComponent $balancing): string
+    public function balancingFormula(array $lines, SalaryComponent $balancing, bool $esiInCtc = false): string
     {
         $ordered = self::ordered($lines);
         $others = collect($ordered)->filter(fn ($l) => self::calculated($l['component']) && $l['component']->include_in_ctc && $l['component']->code !== $balancing->code)
             ->map(fn ($l) => $l['component']->variableName())->values()->all();
         $pf = collect($ordered)->contains(fn ($l) => self::calculated($l['component']) && $l['component']->pf_applicable && $l['component']->type === 'earning');
+        $esi = $esiInCtc && collect($ordered)->contains(fn ($l) => self::calculated($l['component']) && $l['component']->type === 'earning'
+            && ($l['component']->esi_applicable || $l['component']->esi_eligibility_wages));
 
-        return 'max(0, '.implode(' - ', ['ctc_monthly', ...$others, ...($pf ? ['pf_employer'] : [])]).')';
+        return 'max(0, '.implode(' - ', ['ctc_monthly', ...$others, ...($pf ? ['pf_employer'] : []), ...($esi ? ['esi_employer'] : [])]).')';
     }
 
     /**
@@ -231,7 +235,7 @@ final class StructureFormulas
      *
      * @param  list<array{component: SalaryComponent, formula_override?: ?string, sort_order?: int}>  $lines
      * @param  array<string, float|int|string>  $parameters
-     * @param  array{ctc_annual?: float|int|string|null, variable_target_annual?: float|int|string|null, values?: array<string, mixed>, attributes?: array<string, mixed>, days?: int|string|null, pf_applies?: bool, pf_restrict_to_ceiling?: bool, on?: mixed}  $inputs
+     * @param  array{ctc_annual?: float|int|string|null, variable_target_annual?: float|int|string|null, values?: array<string, mixed>, attributes?: array<string, mixed>, days?: int|string|null, pf_applies?: bool, pf_restrict_to_ceiling?: bool, esi_applies?: bool, esi_disability?: bool, esi_relief_from?: mixed, on?: mixed}  $inputs
      * @return array{rows: list<array<string, mixed>>, totals: array<string, mixed>, errors: list<string>, warnings: list<string>}
      */
     public function preview(array $lines, array $parameters, array $inputs): array
@@ -244,6 +248,10 @@ final class StructureFormulas
         $on = Carbon::parse($inputs['on'] ?? now())->startOfDay();
         $pfApplies = (bool) ($inputs['pf_applies'] ?? true);
         $restrict = (bool) ($inputs['pf_restrict_to_ceiling'] ?? true);
+        // 2026-12-07: ESI as payroll applies it — the employee's switch, the disability ceiling and the employer's relief.
+        $esiApplies = (bool) ($inputs['esi_applies'] ?? true);
+        $esiDisability = (bool) ($inputs['esi_disability'] ?? false);
+        $esiReliefFrom = $inputs['esi_relief_from'] ?? null;
         $values = [];
         foreach ((array) ($inputs['values'] ?? []) as $code => $amount) {
             if (filled($code) && is_numeric($amount)) {
@@ -283,16 +291,34 @@ final class StructureFormulas
 
             return CodeWages::of(round(array_sum(array_intersect_key($full, array_flip($pfCoreNames))), 2), round(array_sum(array_intersect_key($full, array_flip($pfCounted))), 2), $on);
         };
+        // ESI as StatutoryEngine::apply() reads it: the eligibility test over the earnings counted for the ceiling, contributions
+        // over the ESI-applicable ones — under the Labour Codes the core in full and the rest above half of the total.
+        $esiCeilingNames = $earningNames(fn (SalaryComponent $c) => (bool) ($c->esi_eligibility_wages ?? $c->esi_applicable));
+        $esiWageNames = $earningNames(fn (SalaryComponent $c) => (bool) $c->esi_applicable);
+        $coreNames = $earningNames(fn (SalaryComponent $c) => CodeWages::isCore($c->classification, $on));
+        $esiWagesOf = function (array $full, array $names) use ($codeOn, $coreNames, $on): float {
+            $total = round(array_sum(array_intersect_key($full, array_flip($names))), 2);
 
-        $evaluate = function (float $gratuity, ?float $pfFixed = null) use ($ordered, $inputNames, $pfWagesOf, $pfApplies, $on, $restrict, $ctcAnnual, $ctcMonthly, $inputs, $days, $attributes, $parameters, $values, $balancing, $gratuityInCtc): array {
+            return $codeOn ? CodeWages::of(round(array_sum(array_intersect_key($full, array_flip(array_intersect($names, $coreNames)))), 2), $total, $on) : $total;
+        };
+        $esiOf = fn (array $full, bool $assumeCovered = false): ?array => $esiApplies
+            ? $this->statutory->esiOn($esiWagesOf($full, $esiCeilingNames), $esiWagesOf($full, $esiWageNames), $on, $esiDisability, $esiReliefFrom, $assumeCovered)
+            : null;
+
+        $evaluate = function (float $gratuity, ?float $pfFixed = null, ?float $esiFixed = null, bool $esiAssume = true) use ($ordered, $inputNames, $pfWagesOf, $pfApplies, $esiOf, $on, $restrict, $ctcAnnual, $ctcMonthly, $inputs, $days, $attributes, $parameters, $values, $balancing, $gratuityInCtc): array {
             $full = [];
             $errors = [];
             $warnings = [];
             $pfUsed = null;
+            $esiUsed = null;
             $pfEmployer = function () use (&$full, $pfWagesOf, $pfApplies, $on, $restrict, $pfFixed): float {
                 return $pfFixed ?? ($pfApplies ? $this->statutory->employerPfOn($pfWagesOf($full), $on, $restrict) : 0.0);
             };
-            $resolve = function (string $name) use (&$full, &$pfUsed, $pfEmployer, $ctcAnnual, $ctcMonthly, $inputs, $days, $attributes, $parameters, $values, $inputNames, $gratuity, $gratuityInCtc) {
+            // First pass: on the lines above, as if covered; later passes on the whole breakup (settled below).
+            $esiEmployer = function () use (&$full, $esiOf, $esiFixed): float {
+                return $esiFixed ?? (float) ($esiOf($full, true)['employer'] ?? 0.0);
+            };
+            $resolve = function (string $name) use (&$full, &$pfUsed, &$esiUsed, $pfEmployer, $esiEmployer, $ctcAnnual, $ctcMonthly, $inputs, $days, $attributes, $parameters, $values, $inputNames, $gratuity, $gratuityInCtc) {
                 return match (true) {
                     array_key_exists($name, $full) => $full[$name],
                     isset($inputNames[$name]) => $values[strtoupper($name)] ?? 0.0,
@@ -302,6 +328,7 @@ final class StructureFormulas
                     in_array($name, ['days_in_period', 'paid_days'], true) => (float) $days,
                     in_array($name, ['lop_days', 'overtime_minutes', 'overtime_hours'], true) => 0.0,
                     $name === 'pf_employer' => $pfUsed = $pfEmployer(),
+                    $name === 'esi_employer' => $esiUsed = $esiEmployer(),
                     $name === 'gratuity_ctc' => $gratuityInCtc ? $gratuity : 0.0,
                     isset(FormulaVariables::EMPLOYEE[$name]) => $attributes[$name] ?? (FormulaVariables::EMPLOYEE[$name][0] === 'number' ? 0.0 : ''),
                     array_key_exists($name, $parameters) => (float) $parameters[$name],
@@ -312,6 +339,7 @@ final class StructureFormulas
 
             $rows = [];
             $usesPf = false;
+            $usesEsi = false;
             foreach ($ordered as $line) {
                 $component = $line['component'];
                 $row = ['code' => $component->code, 'name' => $component->name, 'type' => $component->type, 'sort_order' => (int) ($line['sort_order'] ?? 0),
@@ -334,6 +362,7 @@ final class StructureFormulas
                 try {
                     $amount = $formula !== null ? $this->formulas->evaluate($formula, $resolve) : ($values[$component->code] ?? 0.0);
                     $usesPf = $usesPf || ($formula !== null && in_array('pf_employer', $this->formulas->variablesIn($formula), true));
+                    $usesEsi = $usesEsi || ($formula !== null && in_array('esi_employer', $this->formulas->variablesIn($formula), true));
                 } catch (RuntimeException $e) {
                     $row['error'] = $e->getMessage();
                     $errors[] = "{$component->code}: {$e->getMessage()}";
@@ -358,7 +387,9 @@ final class StructureFormulas
             $pfWages = $pfWagesOf($full);
 
             return ['rows' => $rows, 'usesPf' => $usesPf, 'pf_used' => $pfUsed, 'pf_wages' => $pfWages,
-                'pf' => $pfApplies ? $this->statutory->employerPfOn($pfWages, $on, $restrict) : 0.0, 'errors' => $errors, 'warnings' => $warnings];
+                'pf' => $pfApplies ? $this->statutory->employerPfOn($pfWages, $on, $restrict) : 0.0, 'errors' => $errors, 'warnings' => $warnings,
+                'usesEsi' => $usesEsi, 'esi_used' => $esiUsed, 'esi' => $esiOf($full),
+                'esi_target' => $esiAssume ? (float) ($esiOf($full, true)['employer'] ?? 0.0) : 0.0];
         };
 
         // The gratuity provision: 15/26 of a month's wages under the Code (CodeWages) for each year, set aside a twelfth a
@@ -381,12 +412,25 @@ final class StructureFormulas
         };
         $gratuity = 0.0;
         $pfFixed = null;
-        for ($pass = 0; $pass < 15; $pass++) {
-            $run = $evaluate($gratuity, $pfFixed);
+        // 2026-12-07: employer ESI inside CTC (esi_employer) is settled as if covered — on the gross pay that is left once it
+        // is taken out, as Indian payroll practice tests it — and is 0 when even that gross pay is above the ceiling. A
+        // rupee's rounding that flips between two amounts keeps the higher one, so the CTC is never exceeded.
+        $esiFixed = null;
+        $esiAssume = true;
+        $esiFrozen = false;
+        $esiTried = [];
+        for ($pass = 0; $pass < 20; $pass++) {
+            $run = $evaluate($gratuity, $pfFixed, $esiFixed, $esiAssume);
             $settled = $provision($run['rows']);
             $pfSettled = ! $codeOn || $run['pf_used'] === null || abs($run['pf_used'] - $run['pf']) < 0.005;
             $gratuitySettled = ! $gratuityInCtc || abs($settled['amount'] - $gratuity) < 0.01;
-            if ($pfSettled && $gratuitySettled) {
+            $esiSettled = $run['esi_used'] === null || $esiFrozen || abs($run['esi_used'] - $run['esi_target']) < 0.005;
+            if ($pfSettled && $gratuitySettled && $esiSettled) {
+                if ($run['esi_used'] !== null && $esiAssume && ! ($run['esi']['covered'] ?? false)) {
+                    [$esiAssume, $esiFixed, $esiFrozen] = [false, 0.0, false];
+
+                    continue;
+                }
                 break;
             }
             if ($codeOn && $run['pf_used'] !== null) {
@@ -395,10 +439,23 @@ final class StructureFormulas
             if ($gratuityInCtc) {
                 $gratuity = $settled['amount'];
             }
+            if ($run['esi_used'] !== null && ! $esiFrozen) {
+                $target = round((float) $run['esi_target'], 2);
+                if (in_array($target, $esiTried, true)) {
+                    [$esiFixed, $esiFrozen] = [max($target, round((float) $run['esi_used'], 2)), true];
+                } else {
+                    $esiTried[] = round((float) $run['esi_used'], 2);
+                    $esiFixed = $target;
+                }
+            }
         }
         $gratuity = $settled['amount'];
         $rows = $run['rows'];
         $usesPf = $run['usesPf'];
+        $usesEsi = $run['usesEsi'];
+        $esi = $run['esi'];
+        // Inside CTC, what the formulas took out (payroll's balancing reads it); otherwise payroll's figure on the breakup.
+        $esiEmployer = $usesEsi ? (float) ($run['esi_used'] ?? 0.0) : (float) ($esi['employer'] ?? 0.0);
         foreach ($run['errors'] as $error) {
             $code = strtok($error, ':');
             if (! collect($errors)->contains(fn (string $e) => str_starts_with($e, $code.' ') || str_starts_with($e, $code.':'))) {
@@ -413,7 +470,7 @@ final class StructureFormulas
         $pf = $run['pf'];
         // HROne setup parity BP-2: a structure built from component amounts has its CTC worked out from them (with the
         // employer PF estimate), so there is nothing to balance.
-        $breakup = round($sum(fn (SalaryComponent $c) => $c->include_in_ctc) + ($usesPf || $componentsMode ? $pf : 0.0) + ($gratuityInCtc ? $gratuity : 0.0), 2);
+        $breakup = round($sum(fn (SalaryComponent $c) => $c->include_in_ctc) + ($usesPf || $componentsMode ? $pf : 0.0) + ($usesEsi ? $esiEmployer : 0.0) + ($gratuityInCtc ? $gratuity : 0.0), 2);
         if ($componentsMode) {
             $ctcMonthly = $breakup;
         }
@@ -442,7 +499,13 @@ final class StructureFormulas
             'totals' => ['ctc_monthly' => $ctcMonthly, 'gross' => $gross, 'deductions' => $sum(fn (SalaryComponent $c) => $c->type === 'deduction'),
                 'employer' => $sum(fn (SalaryComponent $c) => $c->type === 'employer_contribution' && $c->include_in_ctc), 'pf_employer' => $pf, 'pf_in_ctc' => $usesPf,
                 'breakup' => $breakup, 'difference' => $difference, 'wage_share' => $share, 'pf_wages' => $run['pf_wages'],
-                'gratuity' => $gratuity, 'gratuity_in_ctc' => $gratuityInCtc, 'gratuity_wages' => $settled['wages']] + ($componentsMode ? ['ctc_mode' => 'components'] : []),
+                'gratuity' => $gratuity, 'gratuity_in_ctc' => $gratuityInCtc, 'gratuity_wages' => $settled['wages'],
+                // 2026-12-07: a full month's employee PF and ESI, and employer ESI (inside CTC when a formula takes it out).
+                'pf_employee' => $pfApplies ? (float) ($this->statutory->contributionsOn((float) $run['pf_wages'], 0.0, $on, $restrict)['pf']['employee'] ?? 0.0) : 0.0,
+                'esi_applies' => $esiApplies && $esi !== null, 'esi_covered' => (bool) ($esi['covered'] ?? false), 'esi_employee' => (float) ($esi['employee'] ?? 0.0),
+                'esi_employer' => $esiEmployer, 'esi_in_ctc' => $usesEsi, 'esi_wages' => $esi['wages'] ?? null, 'esi_eligibility_wages' => $esi['eligibility_wages'] ?? null,
+                'esi_wage_ceiling' => $esi['wage_ceiling'] ?? null, 'esi_employee_rate' => $esi['employee_rate'] ?? null, 'esi_employer_rate' => $esi['employer_rate'] ?? null]
+                + ($componentsMode ? ['ctc_mode' => 'components'] : []),
             'errors' => array_values(array_unique($errors)),
             'warnings' => array_values(array_unique($warnings)),
         ];
@@ -521,6 +584,17 @@ final class StructureFormulas
         }
 
         return $found;
+    }
+
+    /**
+     * 2026-12-07: the preview's ESI inputs for an employee on a date — their ESI switch, the disability ceiling and the
+     * employer's relief — so an employee's breakup settles employer ESI inside CTC as payroll does.
+     *
+     * @return array{esi_applies: bool, esi_disability: bool, esi_relief_from: ?CarbonInterface}
+     */
+    public static function esiInputs(?EmployeeStatutoryDetail $detail, CarbonInterface|string $on): array
+    {
+        return ['esi_applies' => (bool) ($detail?->esic_applicable ?? true), 'esi_disability' => (bool) $detail?->isPersonWithDisability($on), 'esi_relief_from' => $detail?->esi_relief_from];
     }
 
     /** Whether payroll calculates the component from the structure (statutory lines and one-offs are not). */

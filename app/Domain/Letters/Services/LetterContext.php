@@ -162,7 +162,7 @@ final class LetterContext
             'ctc_annual' => $pay->ctcAnnual, 'variable_target_annual' => $pay->variableTargetAnnual, 'values' => $pay->componentValues,
             'attributes' => FormulaVariables::employeeAttributes($employee, $on), 'days' => 30,
             'pf_applies' => $employee->statutoryDetail?->pf_applicable ?? true, 'pf_restrict_to_ceiling' => true, 'on' => $on,
-        ]);
+        ] + StructureFormulas::esiInputs($employee->statutoryDetail, $on));
         $byCode = collect($lines)->mapWithKeys(fn (array $line) => [$line['component']->code => $line['component']]);
         $pfEmployer = ($preview['totals']['pf_in_ctc'] ?? false) ? (float) $preview['totals']['pf_employer'] : 0.0;
 
@@ -187,6 +187,11 @@ final class LetterContext
         }
         if ($pfEmployer > 0) {
             $employer[] = ['kind' => 'line', 'label' => 'Employer PF', 'monthly' => $pfEmployer, 'annual' => round($pfEmployer * 12, 2)];
+        }
+        // Owner, 2026-12-07: employer ESI is part of the CTC when the structure takes it out (esi_employer).
+        $esiEmployer = ($preview['totals']['esi_in_ctc'] ?? false) ? (float) $preview['totals']['esi_employer'] : 0.0;
+        if ($esiEmployer > 0) {
+            $employer[] = ['kind' => 'line', 'label' => 'Employer ESI', 'monthly' => $esiEmployer, 'annual' => round($esiEmployer * 12, 2)];
         }
 
         $gross = round(array_sum(array_column($earnings, 'monthly')), 2);

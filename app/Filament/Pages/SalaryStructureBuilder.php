@@ -98,9 +98,9 @@ class SalaryStructureBuilder extends Page implements HasSchemas
         abort_if($this->structureId !== null && $structure === null, 404);
         $state = $structure ? $builder->load($structure) : [
             'name' => '', 'company_id' => null, 'narrow_by' => [], 'grade_ids' => [], 'applicability' => [], 'effective_from' => $builder->defaultStart(),
-            'currency' => null, 'ctc_mode' => 'ctc', 'start' => 'ready', 'copy_from' => null, 'rules' => [],
+            'currency' => null, 'ctc_mode' => 'ctc', 'employer_esi' => 'in_ctc', 'start' => 'ready', 'copy_from' => null, 'rules' => [],
         ];
-        $this->form->fill($state + ['input_mode' => 'list', 'english' => '', 'sample_ctc' => 600000, 'sample_pf' => true, 'samples' => []]);
+        $this->form->fill($state + ['input_mode' => 'list', 'english' => '', 'sample_ctc' => 600000, 'sample_pf' => true, 'sample_esi' => true, 'samples' => []]);
         $this->reached = $structure ? count(self::STEPS) - 1 : 0;
     }
 
@@ -148,7 +148,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
 
                 return;
             }
-            $compiled = $builder->compile((array) ($this->data['rules'] ?? []), $this->mode(), auth()->user());
+            $compiled = $builder->compile((array) ($this->data['rules'] ?? []), $this->mode(), auth()->user(), StructureBuilder::esiInCtc((array) $this->data));
             if ($compiled['problems'] !== []) {
                 $this->problems = $compiled['problems'];
 
@@ -220,6 +220,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
 
         return app(StructureBuilder::class)->preview((array) ($this->data['rules'] ?? []), $this->mode(), [
             'ctc' => $this->data['sample_ctc'] ?? 0, 'pf' => (bool) ($this->data['sample_pf'] ?? true), 'amounts' => $amounts, 'on' => $this->data['effective_from'] ?? null,
+            'esi' => (bool) ($this->data['sample_esi'] ?? true), 'esi_in_ctc' => StructureBuilder::esiInCtc((array) $this->data),
         ], auth()->user());
     }
 
@@ -232,7 +233,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
     public function summary(): array
     {
         $builder = app(StructureBuilder::class);
-        $compiled = $builder->compile((array) ($this->data['rules'] ?? []), $this->mode(), auth()->user());
+        $compiled = $builder->compile((array) ($this->data['rules'] ?? []), $this->mode(), auth()->user(), StructureBuilder::esiInCtc((array) $this->data));
         $names = $compiled['names'];
         $order = array_map(fn (array $line) => $line['key'], $compiled['lines']);
         $rows = $order === [] ? $compiled['rows'] : array_replace(array_flip($order), $compiled['rows']);
@@ -245,6 +246,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
                 ['For', StructureApplicabilitySchema::describeState($this->data)],
                 ['Starts', $date],
                 ['Pay is set', $this->mode() === 'components' ? 'From component amounts (the CTC is added up)' : 'From a CTC that is split into components'],
+                ...($this->mode() === 'ctc' ? [['Employer ESI', StructureBuilder::EMPLOYER_ESI[StructureBuilder::esiInCtc((array) $this->data) ? 'in_ctc' : 'over_ctc']]] : []),
             ],
             'sentences' => collect($rows)->map(fn (array $row, string $key) => [
                 'text' => StructureRules::sentence($row, $names, str_starts_with($key, 'new:') && ($row['new_type'] ?? 'earning') !== 'earning' ? $row['new_type'] : null),
@@ -336,6 +338,8 @@ class SalaryStructureBuilder extends Page implements HasSchemas
             Radio::make('ctc_mode')->label('How do you fix an employee’s salary?')->required()->live()
                 ->options(['ctc' => 'I give a yearly CTC, and this structure splits it', 'components' => 'I give an amount for each component, and the CTC is added up'])
                 ->descriptions(['ctc' => 'Most companies do this.', 'components' => 'Typed in for each employee.']),
+            Radio::make('employer_esi')->label('Employer ESI')->options(StructureBuilder::EMPLOYER_ESI)->default('in_ctc')->inline()->live()
+                ->visible(fn (Get $get) => $get('ctc_mode') !== 'components'),
             Radio::make('start')->label('Start with')->required()->live()->visible($new)
                 ->options(['ready' => 'A ready-made structure', 'copy' => 'A copy of another structure', 'blank' => 'An empty list'])
                 ->descriptions(fn (Get $get) => [
@@ -485,6 +489,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
             Grid::make(['default' => 1, 'md' => 3])->schema([
                 TextInput::make('sample_ctc')->label('Yearly CTC to try')->numeric()->minValue(0)->live(debounce: 500)->visible(fn () => $this->mode() === 'ctc'),
                 Toggle::make('sample_pf')->label('Covered by PF')->live()->inline(false),
+                Toggle::make('sample_esi')->label('Covered by ESI')->live()->inline(false),
             ]),
             Grid::make(['default' => 1, 'md' => 3])->schema(fn () => $perEmployee()->map(fn (array $row, string $rowKey) => TextInput::make("samples.{$rowKey}")
                 ->label(($names()[$row['component']] ?? 'Amount').' a month')->numeric()->minValue(0)->live(debounce: 500)->placeholder('Sample amount'))->values()->all())

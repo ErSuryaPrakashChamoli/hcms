@@ -12,6 +12,7 @@ use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Services\PayrollComputation;
 use App\Domain\Payroll\Support\CodeWages;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use WeakMap;
 
 /**
@@ -287,6 +288,45 @@ final class StatutoryEngine
         $context = $this->context($c);
 
         return $context->applies('EPF') && ($c->employee->statutoryDetail?->pf_applicable ?? true) && app(CountryPacks::class)->statutoryEngine($context->jurisdiction()) === 'india';
+    }
+
+    /** Whether Indian ESI applies to the computation's employee (the company or establishment, and the employee); coverage is by wages. */
+    public function esiApplies(PayrollComputation $c): bool
+    {
+        $context = $this->context($c);
+
+        return $context->applies('ESI') && ($c->employee->statutoryDetail?->esic_applicable ?? true) && app(CountryPacks::class)->statutoryEngine($context->jurisdiction()) === 'india';
+    }
+
+    /**
+     * 2026-12-07 (owner: employer ESI inside CTC, `esi_employer`): a full month's ESI under the rule in force on a date, as
+     * apply() works it — covered when the eligibility wages are within the ceiling (the disability ceiling for a person
+     * with disability), no employee share at an average daily wage within the exemption, no employer share in the years of
+     * the disability relief. With $assumeCovered the ceiling is not tested: a structure that holds employer ESI inside CTC
+     * settles it on the wages it leaves, then tests them. Null without an ESI rule.
+     *
+     * @return array{eligibility_wages: float, wages: float, wage_ceiling: float, covered: bool, employee_rate: float, employer_rate: float, employee: float, employer: float, employee_exempt: bool, employer_relief: bool}|null
+     */
+    public function esiOn(float $eligibilityWages, float $wages, CarbonInterface|string $on, bool $disability = false, CarbonInterface|string|null $reliefFrom = null, bool $assumeCovered = false): ?array
+    {
+        if (! ($rule = $this->rules->resolve('ESI', $on))) {
+            return null;
+        }
+        $day = Carbon::parse($on)->toDateString();
+        $ceiling = (float) ($disability && is_numeric($rule->param('disability_wage_ceiling')) ? $rule->param('disability_wage_ceiling') : $rule->param('wage_ceiling'));
+        $covered = $assumeCovered ? $wages > 0 : $eligibilityWages > 0 && $eligibilityWages <= $ceiling;
+        $threshold = $rule->param('employee_exempt_daily_average_wage');
+        $divisor = (float) $rule->param('daily_wage_divisor', 26);
+        $exempt = is_numeric($threshold) && $divisor > 0 && round($eligibilityWages / $divisor, 2) <= (float) $threshold;
+        $years = (int) $rule->param('disability_employer_relief_years', 0);
+        $from = $reliefFrom !== null ? Carbon::parse($reliefFrom) : null;
+        $relief = $disability && $years > 0 && $from !== null && $from->toDateString() <= $day && $day < $from->copy()->addYears($years)->toDateString();
+
+        return ['eligibility_wages' => round($eligibilityWages, 2), 'wages' => round($wages, 2), 'wage_ceiling' => $ceiling, 'covered' => $covered,
+            'employee_rate' => (float) $rule->param('employee_rate'), 'employer_rate' => (float) $rule->param('employer_rate'),
+            'employee' => $covered && ! $exempt ? $this->round($wages * $rule->param('employee_rate'), $rule) : 0.0,
+            'employer' => $covered && ! $relief ? $this->round($wages * $rule->param('employer_rate'), $rule) : 0.0,
+            'employee_exempt' => $exempt, 'employer_relief' => $relief];
     }
 
     /** Whether PF stops at the wage ceiling: the employee's own wage basis (HROne parity PY-15), else the establishment's. */

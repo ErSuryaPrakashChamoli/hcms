@@ -174,7 +174,9 @@ class PayrollCalculator
             // same way there and here).
             $gratuityInCtc = (bool) ($this->statutory->context($c)->legacy->getAttributes()['gratuity_in_ctc'] ?? false) && $segment->ctcMode !== 'components';
             $pfOnCodeWages = CodeWages::inForce($period->end_date);
-            $segmentLines = $gratuityInCtc || $pfOnCodeWages ? SalaryProposalPreview::lines($segment) : [];
+            // Owner, 2026-12-07: employer ESI inside CTC (esi_employer) is settled on the full-month structure too.
+            $esiInCtc = $items->contains(fn ($line) => str_contains((string) $line->component->formulaFor($line->formulaOverride), 'esi_employer'));
+            $segmentLines = $gratuityInCtc || $pfOnCodeWages || $esiInCtc ? SalaryProposalPreview::lines($segment) : [];
             $balancing = $gratuityInCtc ? $this->structures->balancingCode($segmentLines) : null;
             $settled = null;
             $settledTotals = function () use (&$settled, &$attributes, $gratuityInCtc, $segment, $segmentLines, $employee, $end, $period, $c): array {
@@ -183,6 +185,8 @@ class PayrollCalculator
                     'values' => $segment->compensation->componentValues, 'ctc_mode' => $segment->ctcMode,
                     'attributes' => $attributes ??= FormulaVariables::employeeAttributes($employee, $end), 'days' => 30,
                     'pf_applies' => $this->statutory->pfApplies($c), 'pf_restrict_to_ceiling' => $this->statutory->restrictsPf($c),
+                    'esi_applies' => $this->statutory->esiApplies($c), 'esi_disability' => (bool) $employee->statutoryDetail?->isPersonWithDisability($period->end_date),
+                    'esi_relief_from' => $employee->statutoryDetail?->esi_relief_from,
                     'on' => $period->end_date, 'gratuity_in_ctc' => $gratuityInCtc,
                 ])['totals'] ?? []);
             };
@@ -200,7 +204,8 @@ class PayrollCalculator
             // read by their lowercase code wherever they sit in the structure; they are never paid. None = as before.
             $inputValues = $items->filter(fn ($line) => $line->component->isInput())
                 ->mapWithKeys(fn ($line) => [$line->component->variableName() => $pay->valueFor($line->component->code)])->all();
-            $variables = function (string $name) use (&$full, &$attributes, $pay, $segment, $items, $c, $employee, $end, $overtimeMinutes, &$overtimeUsed, $inputValues, $gratuityFor, $pfEmployerFor) {
+            $esiEmployerFor = fn (): float => (float) ($settledTotals()['esi_employer'] ?? 0.0);
+            $variables = function (string $name) use (&$full, &$attributes, $pay, $segment, $items, $c, $employee, $end, $overtimeMinutes, &$overtimeUsed, $inputValues, $gratuityFor, $pfEmployerFor, $esiEmployerFor) {
                 if (str_starts_with($name, 'overtime_')) {
                     $overtimeUsed = true;
                 }
@@ -216,6 +221,7 @@ class PayrollCalculator
                     $name === 'overtime_minutes' => (float) $overtimeMinutes,
                     $name === 'overtime_hours' => round($overtimeMinutes / 60, 4),
                     $name === 'pf_employer' => $pfEmployerFor() ?? $this->statutory->estimateEmployerPf($c, array_sum(array_intersect_key($full, array_flip($this->pfVariables($items))))),
+                    $name === 'esi_employer' => $esiEmployerFor(),
                     $name === 'gratuity_ctc' => $gratuityFor(),
                     $name === 'variable_target_annual' => (float) ($pay->variableTargetAnnual ?? 0),
                     isset(FormulaVariables::EMPLOYEE[$name]) => ($attributes ??= FormulaVariables::employeeAttributes($employee, $end))[$name],

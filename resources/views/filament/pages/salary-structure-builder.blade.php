@@ -106,10 +106,16 @@
                                         <ul class="pos-step-reasons">@foreach ($b['warnings'] as $warning)<li>{{ $warning }}</li>@endforeach</ul>
                                     </x-pos.step-banner>
                                 @endif
+                                @php
+                                    // 2026-12-07: employee PF and ESI as payroll deducts them; employer ESI inside CTC when the structure takes it out.
+                                    $esiRate = fn (?float $rate) => rtrim(rtrim(number_format(((float) $rate) * 100, 2), '0'), '.').'%';
+                                    $takeHome = round($t['gross'] - $t['deductions'] - $t['pf_employee'] - $t['esi_employee'], 2);
+                                @endphp
                                 <dl class="pos-step-stats">
                                     <div class="pos-step-stat is-key"><dt>CTC a month</dt><dd>{{ $money($t['ctc_monthly']) }}</dd></div>
                                     <div class="pos-step-stat" data-tone="idle"><dt>Gross pay a month</dt><dd>{{ $money($t['gross']) }}</dd></div>
                                     <div class="pos-step-stat" data-tone="na"><dt>Employer PF a month</dt><dd>{{ $money($t['pf_employer']) }}</dd></div>
+                                    <div class="pos-step-stat" data-tone="idle"><dt>Take-home a month</dt><dd>{{ $money($takeHome) }}</dd></div>
                                 </dl>
                                 <div class="pos-step-table-wrap" tabindex="0">
                                     <table class="pos-step-table">
@@ -127,6 +133,12 @@
                                                 <td>Employer PF</td><td>Worked out by payroll</td>
                                                 <td class="is-num">{{ $money($t['pf_employer']) }}</td><td class="is-num">{{ $money($t['pf_employer'] * 12) }}</td>
                                             </tr>
+                                            @if ($t['esi_in_ctc'])
+                                                <tr>
+                                                    <td>Employer ESI</td><td>{{ $t['esi_covered'] ? $esiRate($t['esi_employer_rate']).' of '.$money($t['esi_wages']) : 'Not covered' }}</td>
+                                                    <td class="is-num">{{ $money($t['esi_employer']) }}</td><td class="is-num">{{ $money($t['esi_employer'] * 12) }}</td>
+                                                </tr>
+                                            @endif
                                             <tr>
                                                 <td><strong>Total (CTC)</strong></td><td></td>
                                                 <td class="is-num"><strong>{{ $money($t['breakup']) }}</strong></td><td class="is-num"><strong>{{ $money($t['breakup'] * 12) }}</strong></td>
@@ -134,7 +146,45 @@
                                         </tbody>
                                     </table>
                                 </div>
-                                <p class="pos-step-note">A full month before PF, ESI, professional tax and income tax.</p>
+                                <div class="pos-step-table-wrap" tabindex="0">
+                                    <table class="pos-step-table">
+                                        <thead><tr><th>Deducted from pay</th><th>Worked out as</th><th class="is-num">A month</th><th class="is-num">A year</th></tr></thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>PF (employee)</td><td>{{ $t['pf_employee'] > 0 ? 'Same as employer PF' : 'Not covered' }}</td>
+                                                <td class="is-num">{{ $money($t['pf_employee']) }}</td><td class="is-num">{{ $money($t['pf_employee'] * 12) }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td>ESI (employee)</td>
+                                                <td>
+                                                    @if (! $t['esi_applies'])
+                                                        Not covered
+                                                    @elseif ($t['esi_covered'])
+                                                        {{ $esiRate($t['esi_employee_rate']) }} of ESI wages {{ $money($t['esi_wages']) }}
+                                                    @elseif ((float) $t['esi_eligibility_wages'] <= 0)
+                                                        No earning is marked ESI applicable
+                                                    @else
+                                                        Not covered: ESI wages {{ $money($t['esi_eligibility_wages']) }} are above {{ $money($t['esi_wage_ceiling']) }}
+                                                    @endif
+                                                </td>
+                                                <td class="is-num">{{ $money($t['esi_employee']) }}</td><td class="is-num">{{ $money($t['esi_employee'] * 12) }}</td>
+                                            </tr>
+                                            @if ($t['deductions'] > 0)
+                                                <tr>
+                                                    <td>Other deductions</td><td>In this structure</td>
+                                                    <td class="is-num">{{ $money($t['deductions']) }}</td><td class="is-num">{{ $money($t['deductions'] * 12) }}</td>
+                                                </tr>
+                                            @endif
+                                            <tr>
+                                                <td><strong>Take-home</strong></td><td>Before professional tax and income tax</td>
+                                                <td class="is-num"><strong>{{ $money($takeHome) }}</strong></td><td class="is-num"><strong>{{ $money($takeHome * 12) }}</strong></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                @if ($t['esi_covered'] && ! $t['esi_in_ctc'] && $t['esi_employer'] > 0)
+                                    <p class="pos-step-note">Employer ESI of {{ $money($t['esi_employer']) }} a month is over and above CTC.</p>
+                                @endif
                             @endif
                         @endif
 

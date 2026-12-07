@@ -81,6 +81,7 @@ final class SalaryFormulaUi
                 TextInput::make('preview_days')->label('Days in the month')->numeric()->minValue(28)->maxValue(31)->default(30)->live(debounce: 600)->dehydrated(false),
                 Toggle::make('preview_pf')->label('Covered by PF')->default(true)->live()->dehydrated(false)->inline(false),
                 Toggle::make('preview_pf_ceiling')->label('PF on the wage ceiling only')->default(true)->live()->dehydrated(false)->inline(false),
+                Toggle::make('preview_esi')->label('Covered by ESI')->default(true)->live()->dehydrated(false)->inline(false),
             ])->columnSpanFull(),
             Grid::make(['default' => 1, 'md' => 2])->schema([
                 KeyValue::make('preview_values')->label('Fixed amounts and inputs (monthly)')->keyLabel('Component code')->valueLabel('Amount')->addActionLabel('Add amount')->live(onBlur: true)->dehydrated(false),
@@ -94,7 +95,8 @@ final class SalaryFormulaUi
                             'ctc_annual' => $get('preview_ctc') ?? 600000, 'variable_target_annual' => $get('preview_variable'), 'days' => $get('preview_days') ?: 30,
                             'values' => (array) $get('preview_values'), 'attributes' => (array) $get('preview_attributes'),
                             // Today's statutory rules for a version already in force; its own date for a later one.
-                            'pf_applies' => $get('preview_pf') ?? true, 'pf_restrict_to_ceiling' => $get('preview_pf_ceiling') ?? true, 'on' => Carbon::parse($on($get) ?? now())->max(now()),
+                            'pf_applies' => $get('preview_pf') ?? true, 'pf_restrict_to_ceiling' => $get('preview_pf_ceiling') ?? true, 'esi_applies' => $get('preview_esi') ?? true,
+                            'on' => Carbon::parse($on($get) ?? now())->max(now()),
                         ]), 'failure' => null];
                     } catch (Throwable $e) {
                         report($e);

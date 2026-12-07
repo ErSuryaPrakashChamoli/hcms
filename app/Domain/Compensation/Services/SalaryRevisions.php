@@ -330,14 +330,19 @@ final class SalaryRevisions
         // ESI and LWF are the employer's cost over and above CTC — the structure does not set them aside — so gross pay plus
         // the employer contributions in CTC still come to the CTC.
         $pfInCtc = (bool) ($preview['totals']['pf_in_ctc'] ?? false) || ($preview['totals']['ctc_mode'] ?? null) === 'components';
+        // Owner, 2026-12-07: employer ESI too, when the structure takes it out of CTC (esi_employer).
+        $esiInCtc = (bool) ($preview['totals']['esi_in_ctc'] ?? false);
         $employerPf = collect($estimate['employer'] ?? [])->contains(fn ($l) => $l['code'] === 'PF_ER');
         foreach ($estimate['employer'] ?? [] as $line) {
-            $group = $line['code'] === 'PF_ER' && $pfInCtc ? 'employer' : 'employer_over';
+            $group = ($line['code'] === 'PF_ER' && $pfInCtc) || ($line['code'] === 'ESI_ER' && $esiInCtc) ? 'employer' : 'employer_over';
             $groups[$group][$line['code']] = ['name' => $line['name'], 'amount' => (float) $line['amount']];
         }
         // The structure's own employer-PF estimate (the part of CTC it balances against) when the statutory estimate has none.
         if (! $employerPf && (float) ($preview['totals']['pf_employer'] ?? 0) > 0) {
             $groups['employer']['PF_ER'] = ['name' => 'Employer PF (structure estimate)', 'amount' => (float) $preview['totals']['pf_employer']];
+        }
+        if ($esiInCtc && ! isset($groups['employer']['ESI_ER']) && (float) ($preview['totals']['esi_employer'] ?? 0) > 0) {
+            $groups['employer']['ESI_ER'] = ['name' => 'Employer ESI (structure estimate)', 'amount' => (float) $preview['totals']['esi_employer']];
         }
         // The gratuity provision: inside CTC when the company keeps it there, otherwise over and above it.
         $gratuity = $estimate['gratuity'] ?? null;

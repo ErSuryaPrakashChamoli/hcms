@@ -27,6 +27,8 @@ final class FormulaVariables
         'overtime_hours' => ['Approved overtime this month, in hours', 'overtime_hours * basic / 26 / 8 * 2'],
         'overtime_minutes' => ['Approved overtime this month, in minutes', 'overtime_minutes / 60 * 250'],
         'pf_employer' => ['Estimated employer PF on the PF wages of the components above, for balancing to CTC', 'max(0, ctc_monthly - basic - hra - pf_employer)'],
+        // Owner, 2026-12-07: employer ESI inside CTC when the balancing formula takes it out (otherwise it is over and above CTC).
+        'esi_employer' => ['Employer ESI on the ESI wages of the whole breakup, for keeping it inside CTC: covered when the wages it leaves are within the ESI ceiling, else 0', 'max(0, ctc_monthly - basic - hra - pf_employer - esi_employer)'],
         // Owner, 2026-11-28: gratuity part of CTC or over and above it, chosen by the company (Statutory profiles).
         'gratuity_ctc' => ['The gratuity provision (15/26 of a month\'s wages under the Labour Codes, a twelfth a month) when the company keeps gratuity inside CTC; 0 when it is over and above CTC. Without it in the balancing formula, payroll takes it off the balancing component anyway', 'max(0, ctc_monthly - basic - hra - pf_employer - gratuity_ctc)'],
     ];
@@ -78,6 +80,7 @@ final class FormulaVariables
         ['Monthly share of the variable-pay target', 'variable_target_annual / 12', 'a variable component'],
         ['Overtime at twice the hourly basic (26 days × 8 hours)', 'overtime_hours * basic / 26 / 8 * 2', 'OT, below BASIC; not prorated'],
         ['Balance to CTC (put it last)', 'max(0, ctc_monthly - basic - hra - conv - pf_employer)', 'SPECIAL, last in the structure'],
+        ['Balance to CTC with employer ESI inside it', 'max(0, ctc_monthly - basic - hra - conv - pf_employer - esi_employer)', 'SPECIAL, last in the structure'],
     ];
 
     /** Names a component code or structure parameter may not take. */

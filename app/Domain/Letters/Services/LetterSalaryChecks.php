@@ -109,7 +109,7 @@ final class LetterSalaryChecks
                 'values' => $segment->compensation->componentValues, 'ctc_mode' => $segment->ctcMode,
                 'attributes' => FormulaVariables::employeeAttributes($employee, $on), 'days' => 30,
                 'pf_applies' => $employee->statutoryDetail?->pf_applicable ?? true, 'pf_restrict_to_ceiling' => true, 'on' => $on,
-            ]);
+            ] + StructureFormulas::esiInputs($employee->statutoryDetail, $on));
         } catch (Throwable) {
             return null;
         }

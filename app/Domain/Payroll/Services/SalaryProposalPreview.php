@@ -217,6 +217,8 @@ final class SalaryProposalPreview
             'attributes' => $this->employeeInputs[$key]['attributes'], 'days' => 30,
             'pf_applies' => $employee->statutoryDetail?->pf_applicable ?? true,
             'pf_restrict_to_ceiling' => $this->employeeInputs[$key]['pf_restrict_to_ceiling'],
+            // 2026-12-07: employer ESI inside CTC (esi_employer) as payroll settles it — the establishment and the employee.
+            ...array_replace(StructureFormulas::esiInputs($employee->statutoryDetail, $on), $context->applies('ESI') ? [] : ['esi_applies' => false]),
             // Owner, 2026-11-28: the company decides whether gratuity is part of CTC or over and above it.
             'gratuity_in_ctc' => (bool) ($context->legacy->getAttributes()['gratuity_in_ctc'] ?? false),
             'on' => $on,

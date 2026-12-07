@@ -251,6 +251,15 @@ final class StructureBuilder
         return $versions->firstWhere('status', 'draft') ?? $versions->firstWhere('status', 'pending_approval') ?? $versions->first(fn (SalaryStructureVersion $v) => $v->isApproved());
     }
 
+    /** Owner, 2026-12-07: whether employer ESI is part of CTC or over and above it (builder state employer_esi). */
+    public const EMPLOYER_ESI = ['in_ctc' => 'Part of CTC', 'over_ctc' => 'Over and above CTC'];
+
+    /** Whether the builder state keeps employer ESI inside CTC (the balancing component takes it out). */
+    public static function esiInCtc(array $state): bool
+    {
+        return ($state['ctc_mode'] ?? 'ctc') !== 'components' && ($state['employer_esi'] ?? 'over_ctc') === 'in_ctc';
+    }
+
     /**
      * A structure's rules and settings as builder state: company_id, narrow_by / grade_ids / applicability (who it
      * applies to), effective_from, currency, ctc_mode and the rule rows.
@@ -260,14 +269,18 @@ final class StructureBuilder
     public function load(SalaryStructure $structure): array
     {
         $version = $this->versionFor($structure);
-        $state = ['name' => $structure->name, 'ctc_mode' => 'ctc', 'company_id' => null, 'narrow_by' => [], 'grade_ids' => [], 'applicability' => [], 'rules' => [],
+        $state = ['name' => $structure->name, 'ctc_mode' => 'ctc', 'employer_esi' => 'in_ctc', 'company_id' => null, 'narrow_by' => [], 'grade_ids' => [], 'applicability' => [], 'rules' => [],
             'currency' => $this->currencies->baseCurrency(), 'effective_from' => $this->defaultStart($structure)];
         if ($version === null) {
             return $state;
         }
         $restrictions = $version->restrictions();
 
-        return ['rules' => $this->rowsOf($version), 'ctc_mode' => $version->formulaOptions()['ctc_mode'], 'currency' => $version->currency,
+        // Owner, 2026-12-07: employer ESI is part of CTC when the structure's formulas take it out (esi_employer).
+        $esiInCtc = $version->components()->with('component')->get()
+            ->contains(fn ($line) => $line->component !== null && str_contains((string) $line->component->formulaFor($line->formula_override), 'esi_employer'));
+
+        return ['rules' => $this->rowsOf($version), 'ctc_mode' => $version->formulaOptions()['ctc_mode'], 'employer_esi' => $esiInCtc ? 'in_ctc' : 'over_ctc', 'currency' => $version->currency,
             'effective_from' => $version->isDraft() ? $version->effective_from->toDateString() : $this->defaultStart($structure),
             'company_id' => $version->company_id, 'narrow_by' => array_keys($restrictions), 'grade_ids' => $restrictions['grade_id'] ?? [],
             'applicability' => array_diff_key($restrictions, ['grade_id' => true])] + $state;
@@ -297,7 +310,7 @@ final class StructureBuilder
      * @param  array<array-key, array<string, mixed>>  $rows
      * @return array{problems: list<string>, lines: list<array{component: SalaryComponent, formula_override: ?string, sort_order: int}>, rows: array<string, array<string, mixed>>, components: array<string, SalaryComponent>, balancing: ?string, names: array<string, string>}
      */
-    public function compile(array $rows, string $mode = 'ctc', ?User $actor = null): array
+    public function compile(array $rows, string $mode = 'ctc', ?User $actor = null, bool $esiInCtc = false): array
     {
         $listed = collect($rows)->filter(fn ($row) => is_array($row))->values();
         $rows = $listed->mapWithKeys(fn (array $row, int $i) => [(string) ($row['component'] ?? '') !== '' ? (string) $row['component'] : "row:{$i}" => $row])->all();
@@ -425,7 +438,7 @@ final class StructureBuilder
             }
             foreach ($lines as $i => $line) {
                 if (in_array($line['key'], $balancing, true)) {
-                    $lines[$i]['formula_override'] = $this->formulas->balancingFormula($lines, $line['component']);
+                    $lines[$i]['formula_override'] = $this->formulas->balancingFormula($lines, $line['component'], $esiInCtc);
                 }
             }
             foreach ($this->formulas->check($lines, [], ['ctc_mode' => $mode])['errors'] as $error) {
@@ -440,12 +453,12 @@ final class StructureBuilder
     /**
      * The monthly breakup for a sample employee, with what to look at, in plain words.
      *
-     * @param  array{ctc?: mixed, pf?: bool, amounts?: array<string, mixed>, on?: mixed}  $sample  amounts by builder key
+     * @param  array{ctc?: mixed, pf?: bool, esi?: bool, esi_in_ctc?: bool, amounts?: array<string, mixed>, on?: mixed}  $sample  amounts by builder key
      * @return array{problems: list<string>, rows: list<array<string, mixed>>, totals: array<string, mixed>, warnings: list<string>}
      */
     public function preview(array $rows, string $mode, array $sample, ?User $actor = null): array
     {
-        $compiled = $this->compile($rows, $mode, $actor);
+        $compiled = $this->compile($rows, $mode, $actor, (bool) ($sample['esi_in_ctc'] ?? false));
         if ($compiled['problems'] !== []) {
             return ['problems' => $compiled['problems'], 'rows' => [], 'totals' => [], 'warnings' => []];
         }
@@ -457,7 +470,7 @@ final class StructureBuilder
         }
         $on = rescue(fn () => Carbon::parse($sample['on'] ?? now()), now(), false)->max(now())->startOfDay();
         $result = $this->formulas->preview($compiled['lines'], [], ['ctc_mode' => $mode, 'ctc_annual' => (float) ($sample['ctc'] ?? 0), 'values' => $values, 'days' => 30,
-            'pf_applies' => (bool) ($sample['pf'] ?? true), 'pf_restrict_to_ceiling' => true, 'on' => $on]);
+            'pf_applies' => (bool) ($sample['pf'] ?? true), 'pf_restrict_to_ceiling' => true, 'esi_applies' => (bool) ($sample['esi'] ?? true), 'on' => $on]);
 
         $byCode = collect($compiled['lines'])->keyBy(fn ($line) => $line['component']->code);
         $out = [];
@@ -503,7 +516,7 @@ final class StructureBuilder
             throw new CompensationRuleViolation('Give the structure a name.');
         }
         $mode = ($state['ctc_mode'] ?? 'ctc') === 'components' ? 'components' : 'ctc';
-        $compiled = $this->compile((array) ($state['rules'] ?? []), $mode, $actor);
+        $compiled = $this->compile((array) ($state['rules'] ?? []), $mode, $actor, self::esiInCtc($state));
         if ($compiled['problems'] !== []) {
             throw new CompensationRuleViolation(implode(' ', $compiled['problems']));
         }

@@ -680,3 +680,36 @@ The statutory positions behind these changes were researched first; see
   - The take-home is a typical month (April); PT and LWF list their other months.
   - The gratuity calculator follows the Code: Code wages, and one year pro rata for fixed-term staff.
 - **Tests:** `tests/Feature/Compliance/StatutoryStateWiseTest.php`.
+
+## Employer ESI inside CTC (`esi_employer`, 2026-12-07)
+
+Owner request: employer ESI can be part of CTC, the way employer PF already is.
+
+- **Variable.** `esi_employer` (`FormulaVariables::PAY`) is the employer's ESI on the ESI wages of the whole breakup. A
+  balancing formula takes it out of CTC: `max(0, ctc_monthly - basic - hra - … - pf_employer - esi_employer)`. It is
+  refused in a structure built from component amounts, like `pf_employer`.
+- **How it settles.** `StructureFormulas::preview` iterates as for `pf_employer`. ESI wages follow
+  `StatutoryEngine::apply()`: Labour Code wages over the ESI-counted earnings, the disability ceiling, the employee
+  exemption and the employer's disability relief (`StatutoryEngine::esiOn`).
+  - Cover is tested on the gross left once employer ESI is out of CTC. This is the usual Indian payroll practice, and it
+    picks the covered answer when both answers are consistent.
+  - When even that gross is above the ceiling, `esi_employer` is 0.
+  - If rounding flips between two rupee amounts, the higher one is kept, so the CTC is never exceeded.
+  - `PayrollCalculator` reads the settled figure (totals `esi_employer`), so payroll pays what the preview shows.
+    Employer ESI in payroll is still the statutory engine's own `ESI_ER` line.
+- **Who it applies to.** The employee's `esic_applicable` (and, in `SalaryProposalPreview`, the establishment's ESI
+  switch) decides it: `StructureFormulas::esiInputs`.
+- **Builder.** Step 2 asks "Employer ESI: Part of CTC / Over and above CTC" (`employer_esi`).
+  - New structures start as part of CTC, matching the public CTC calculator.
+  - An existing structure reads as part of CTC only when one of its formulas uses `esi_employer`, so saved structures keep
+    today's pay until someone changes them.
+  - The choice decides whether `StructureFormulas::balancingFormula` adds `- esi_employer`. It does so only when the
+    structure has ESI-counted earnings.
+- **Check step.** Shows Employer ESI in the CTC table when it is part of CTC. A "Deducted from pay" table lists PF
+  (employee), ESI (employee) with its wages, or why ESI does not cover the sample, other structure deductions, and
+  take-home before PT and income tax. The sample has a "Covered by ESI" switch. The structure-version preview shows
+  employer ESI and employee PF + ESI too.
+- **Where it lands.** `SalaryRevisions::side` puts `ESI_ER` in the in-CTC `employer` group when the structure holds it
+  (`esi_in_ctc`). The letter annexure lists "Employer ESI" under employer contributions.
+- **Tests:** `tests/Feature/Payroll/EmployerEsiInCtcTest.php`.
+
