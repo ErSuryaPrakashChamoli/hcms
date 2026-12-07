@@ -107,6 +107,11 @@ php artisan optimize:clear --except=cache
 php artisan optimize
 php artisan queue:restart
 
+step "Salary uploads left in draft: submitted for review, as their uploader"
+# Reported, never keeps the application down. Uploads run before 2026-12-07 stayed drafts nobody else could approve.
+php artisan humiq:compensation:submit-draft-uploads ||
+  echo "Some salary uploads were not submitted (see above); the uploader can submit them from the cycle." >&2
+
 if [ "$DEMO" -eq 1 ]; then
   step "Demo organisation (fictional data, demo.local sign-ins)"
   # Reported, never keeps the application down: the real tenants do not depend on the demo.

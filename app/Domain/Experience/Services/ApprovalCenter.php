@@ -467,7 +467,8 @@ final class ApprovalCenter
         }
         $access = app(CompensationAccess::class);
         $items = [];
-        $changes = CompensationChange::query()->with(['employee.person'])->whereIn('status', CompensationChange::PENDING)->when($about !== null, fn ($q) => $q->where('employee_id', $about))->orderBy('effective_from')->limit(self::SCAN)->get()->tap(fn (Collection $rows) => $this->noteScan($rows));
+        // A pay review cycle's lines are decided through the cycle (CompensationCycleApprovalSource), as one item.
+        $changes = CompensationChange::query()->with(['employee.person'])->whereIn('status', CompensationChange::PENDING)->whereNull('compensation_cycle_id')->when($about !== null, fn ($q) => $q->where('employee_id', $about))->orderBy('effective_from')->limit(self::SCAN)->get()->tap(fn (Collection $rows) => $this->noteScan($rows));
         // HROne setup parity P5: a change a workflow decides is decided through its workflow task (listed above).
         $inWorkflow = RequestWorkflows::inFlight(new CompensationChange, $changes->pluck('id'));
         foreach ($changes as $change) {

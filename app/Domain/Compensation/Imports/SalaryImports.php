@@ -45,9 +45,10 @@ use Throwable;
  * (CompensationChanges::check) and the timeline rules execution would refuse, so a file that validates
  * is one whose cycle can execute.
  *
- * Running the import changes nobody's pay: it prepares a draft "salary upload" compensation cycle whose
- * lines are the rows, and that cycle is submitted, reviewed, approved and executed by four different
- * people, or two when the organisation asks for two (CompensationCycles, CompensationDuties). Only the uploader works on a salary import, because its rows hold pay.
+ * Running the import changes nobody's pay: it prepares a "salary upload" compensation cycle whose lines
+ * are the rows and submits it for review; that cycle is reviewed, approved and executed by people other
+ * than the uploader — three more, or one when the organisation asks for two (CompensationCycles,
+ * CompensationDuties) — from the cycle or My work (CompensationCycleApprovalSource). Only the uploader works on a salary import, because its rows hold pay.
  */
 final class SalaryImports
 {
@@ -382,8 +383,8 @@ final class SalaryImports
     }
 
     /**
-     * Prepare the draft salary upload cycle from the approved rows (each row is checked again: facts may
-     * have moved since validation). The uploader becomes the cycle's preparer.
+     * Prepare the salary upload cycle from the approved rows (each row is checked again: facts may have moved
+     * since validation) and submit it for review. The uploader becomes the cycle's preparer.
      */
     public function run(EmployeeImport $import, User $user): EmployeeImport
     {
@@ -452,6 +453,16 @@ final class SalaryImports
 
         $import->update(['status' => 'imported', 'imported_at' => now(), 'operation_id' => $operationId, 'options' => array_merge($import->options ?? [], ['compensation_cycle_id' => $cycle?->id]),
             'create_count' => $result['created'], 'skip_count' => $result['skipped'], 'failure_count' => $result['failed']]);
+
+        // Owner, 2026-12-07: running the upload sends it for review, so the next person finds it in My work. Should that
+        // fail, the cycle stays a draft the uploader submits from the cycle (My work lists it for them).
+        if ($cycle !== null && $cycle->status === 'draft') {
+            try {
+                $this->cycles->submit($cycle, $user);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
 
         return $import->refresh();
     }

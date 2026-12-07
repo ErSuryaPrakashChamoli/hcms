@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Compensation\Imports\SalaryImports;
+use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Models\CompensationCycle;
 use App\Domain\Compensation\Models\EmployeeSalaryAssignment;
 use App\Domain\Compensation\Models\SalaryStructure;
@@ -11,6 +12,8 @@ use App\Domain\Configuration\Services\SetupCatalogue;
 use App\Domain\Employment\Imports\EmployeeImports;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Experience\Services\ApprovalCenter;
+use App\Domain\Experience\Services\ApprovalDecisions;
+use App\Domain\Experience\Services\WorkInbox;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Platform\Services\SettingsRepository;
@@ -35,10 +38,11 @@ beforeEach(function () {
     $this->employee = employeeWithUser(null, ['task.view']);
     forceLifecycle($this->employee, LifecycleState::Active, ['joining_date' => '2025-01-01']);
     $this->inForce = fn (Employee $e) => (float) EmployeeSalaryAssignment::query()->withoutGlobalScope(AccessScope::class)->active()->where('employee_id', $e->id)->effectiveOn('2026-10-15')->value('ctc_annual');
-    $this->uploadCycle = function (): CompensationCycle {
+    $this->uploadCycle = function (?Employee $employee = null): CompensationCycle {
+        $employee ??= $this->employee;
         $imports = app(SalaryImports::class);
         $path = EmployeeImports::directory().'/'.uniqid().'.csv';
-        Storage::disk('local')->put($path, "Employee code,Salary structure,Annual CTC,Effective from,CONV\n{$this->employee->employee_code},STANDARD,600000,2026-10-01,1600\n");
+        Storage::disk('local')->put($path, "Employee code,Salary structure,Annual CTC,Effective from,CONV\n{$employee->employee_code},STANDARD,600000,2026-10-01,1600\n");
         $import = $imports->inspect($imports->register($path, 'consultants.csv', $this->uploader));
         $import = $imports->run($imports->approve($imports->validate($imports->map($import, $import->mapping)), $this->uploader, 'Consultants'), $this->uploader);
 
@@ -50,7 +54,6 @@ it('needs four different people by default', function () {
     expect(CompensationDuties::people())->toBe(4);
     $cycles = app(CompensationCycles::class);
     $cycle = ($this->uploadCycle)();
-    $cycles->submit($cycle, $this->uploader);
     $cycles->review($cycle->refresh(), $this->second);
 
     expect(fn () => $cycles->approve($cycle->refresh(), $this->second))->toThrow(RuntimeException::class, 'The reviewer of a compensation cycle cannot approve it.')
@@ -61,8 +64,8 @@ it('lets one other person review, approve and execute a salary upload when the o
     app(SettingsRepository::class)->set(CompensationDuties::SETTING, 2);
     $cycles = app(CompensationCycles::class);
     $cycle = ($this->uploadCycle)();
+    expect($cycle->status)->toBe('submitted');
 
-    $cycles->submit($cycle, $this->uploader);
     // The uploader still never decides their own upload, whatever permissions they hold.
     expect(fn () => $cycles->review($cycle->refresh(), $this->uploader))->toThrow(RuntimeException::class, 'preparer');
 
@@ -105,4 +108,80 @@ it('is chosen in Setup → Payroll', function () {
         ->and(app(SettingsRepository::class)->get(CompensationDuties::SETTING))->toBe(2)
         ->and(CompensationDuties::people())->toBe(2)
         ->and(fn () => $catalogue->save('payroll', [$setting['field'] => '3'], 'Typo', $admin))->toThrow(RuntimeException::class, 'Choose a value');
+});
+
+it('puts an uploaded salary cycle in My work as one item, which the second person takes through in one go', function () {
+    app(SettingsRepository::class)->set(CompensationDuties::SETTING, 2);
+    $cycle = ($this->uploadCycle)();
+    $id = 'compensation_cycle:'.$cycle->id;
+    $lineIds = CompensationChange::query()->withoutGlobalScope(AccessScope::class)->where('compensation_cycle_id', $cycle->id)->pluck('id')->map(fn ($l) => 'compensation:'.$l)->all();
+
+    $pending = app(ApprovalCenter::class)->pending($this->second);
+    $item = $pending->firstWhere('id', $id);
+    expect($item)->not->toBeNull()->and($item->label('approve'))->toBe('Approve and execute')->and($item->decisions)->toContain('reject')
+        ->and($pending->pluck('id')->intersect($lineIds)->all())->toBe([])
+        ->and(app(ApprovalCenter::class)->pending($this->uploader)->pluck('id'))->not->toContain($id);
+    $waiting = app(WorkInbox::class)->for($this->uploader)['waiting']->firstWhere('key', 'mine-cycle:'.$cycle->id);
+    expect($waiting['detail'])->toBe('Waiting for review');
+
+    expect(app(ApprovalDecisions::class)->decide($this->second, $id, 'approve'))->toStartWith('Reviewed, approved and executed');
+    expect($cycle->refresh()->status)->toBe('executed')->and(($this->inForce)($this->employee))->toBe(600000.0)
+        ->and(app(ApprovalCenter::class)->pending($this->second)->pluck('id'))->not->toContain($id);
+});
+
+it('offers one step at a time from My work when four people are needed, and a rejection needs a reason', function () {
+    $approver = tenantUser($this->tenant, ['compensation.approve', 'compensation.execute', 'compensation.view']);
+    $executor = tenantUser($this->tenant, ['compensation.execute', 'compensation.view']);
+    $decisions = app(ApprovalDecisions::class);
+    $cycle = ($this->uploadCycle)();
+    $id = 'compensation_cycle:'.$cycle->id;
+    $label = fn ($user) => app(ApprovalCenter::class)->find($user, $id)?->label('approve');
+
+    expect($label($this->second))->toBe('Mark reviewed')->and($label($approver))->toBeNull()
+        ->and(fn () => $decisions->decide($this->second, $id, 'reject'))->toThrow(InvalidArgumentException::class);
+    expect($decisions->decide($this->second, $id, 'approve'))->toBe('Reviewed');
+    expect($cycle->refresh()->status)->toBe('under_review')->and($label($this->second))->toBeNull()->and($label($approver))->toBe('Approve');
+    expect($decisions->decide($approver, $id, 'approve'))->toBe('Approved');
+    expect($cycle->refresh()->status)->toBe('approved')->and($label($approver))->toBeNull()->and($label($executor))->toBe('Execute');
+    expect($decisions->decide($executor, $id, 'approve'))->toContain('Executed')
+        ->and($cycle->refresh()->status)->toBe('executed')->and(($this->inForce)($this->employee))->toBe(600000.0);
+
+    $another = employeeWithUser(null, ['task.view']);
+    forceLifecycle($another, LifecycleState::Active, ['joining_date' => '2025-01-01']);
+    $other = ($this->uploadCycle)($another);
+    $decisions->decide($this->second, 'compensation_cycle:'.$other->id, 'reject', 'Wrong file');
+    expect($other->refresh()->status)->toBe('rejected')->and($other->decision_note)->toBe('Wrong file');
+});
+
+it('reminds the uploader of an upload still in draft', function () {
+    $cycle = ($this->uploadCycle)();
+    // An upload run before uploads submitted themselves.
+    CompensationCycle::query()->whereKey($cycle->id)->update(['status' => 'draft', 'submitted_at' => null]);
+    CompensationChange::query()->withoutGlobalScope(AccessScope::class)->where('compensation_cycle_id', $cycle->id)->update(['status' => 'draft', 'submitted_at' => null]);
+
+    $row = app(WorkInbox::class)->for($this->uploader)['needs_attention']->firstWhere('key', 'cycle-draft:'.$cycle->id);
+    expect($row['title'])->toBe('Submit for review: '.$cycle->name)->and(app(ApprovalCenter::class)->find($this->second, 'compensation_cycle:'.$cycle->id))->toBeNull();
+
+    app(CompensationCycles::class)->submit($cycle->refresh(), $this->uploader);
+    expect(app(WorkInbox::class)->for($this->uploader)['needs_attention']->firstWhere('key', 'cycle-draft:'.$cycle->id))->toBeNull()
+        ->and(app(ApprovalCenter::class)->find($this->second, 'compensation_cycle:'.$cycle->id))->not->toBeNull();
+});
+
+it('submits salary uploads left in draft before uploads submitted themselves, on deploy', function () {
+    $cycle = ($this->uploadCycle)();
+    CompensationCycle::query()->whereKey($cycle->id)->update(['status' => 'draft', 'submitted_at' => null]);
+    CompensationChange::query()->withoutGlobalScope(AccessScope::class)->where('compensation_cycle_id', $cycle->id)->update(['status' => 'draft', 'submitted_at' => null]);
+    expect(app(ApprovalCenter::class)->find($this->second, 'compensation_cycle:'.$cycle->id))->toBeNull();
+
+    $this->artisan('humiq:compensation:submit-draft-uploads', ['--dry-run' => true])->expectsOutputToContain('would be submitted')->assertSuccessful();
+    expect($cycle->refresh()->status)->toBe('draft');
+
+    $this->artisan('humiq:compensation:submit-draft-uploads')->expectsOutputToContain('submitted for review as')->assertSuccessful();
+    actAsTenant($this->tenant);
+    expect($cycle->refresh()->status)->toBe('submitted')->and((int) $cycle->prepared_by)->toBe($this->uploader->id)
+        ->and(CompensationChange::query()->withoutGlobalScope(AccessScope::class)->where('compensation_cycle_id', $cycle->id)->pluck('status')->unique()->all())->toBe(['submitted'])
+        ->and(app(ApprovalCenter::class)->find($this->second, 'compensation_cycle:'.$cycle->id))->not->toBeNull();
+
+    // Nothing left in draft: a second run changes nothing.
+    $this->artisan('humiq:compensation:submit-draft-uploads')->doesntExpectOutputToContain('submitted for review')->assertSuccessful();
 });

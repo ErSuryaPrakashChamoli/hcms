@@ -735,3 +735,23 @@ Owner request: four people is too many for a small company.
     record.
   - Structure versions, ranges and budgets keep their own two-person approval.
 - **Tests:** `tests/Feature/Compensation/TwoPersonPayApprovalTest.php`.
+
+### Pay review cycles in My work (2026-12-07)
+
+Owner report: a salary upload stayed "Pending" and the second person had no option to approve it. The upload had made a
+draft cycle only the uploader could submit, and cycles were not in My work.
+
+- **An upload submits itself.** `SalaryImports::run` submits the cycle it prepares. If that fails, the cycle stays a draft
+  and My work lists it for the uploader under Needs attention ("Submit for review: …", `WorkInbox::uploadDrafts`).
+- **One item per cycle.** `Experience\Sources\CompensationCycleApprovalSource` lists a submitted, under-review or
+  approved cycle (upload or merit) for the person whose step is next. Its lines are no longer listed one by one in the
+  approval centre (`compensationChanges` skips changes with a `compensation_cycle_id`).
+- **Approve takes it as far as the person may.** `steps()` is review, then approve, then execute, each allowed by
+  permission and `CompensationDuties::mayAct`. With four people that is one step ("Mark reviewed", "Approve" or
+  "Execute"). With two it is all three ("Approve and execute"). Each step still runs through `CompensationCycles`. If a
+  later step fails, the earlier ones stay and the message says where it stopped.
+- **Reject** (with a reason) while submitted or under review.
+- **The preparer** sees their cycles under Waiting on others ("Waiting for review / approval / to be executed").
+- **Uploads run before this.** `php artisan humiq:compensation:submit-draft-uploads` (`--dry-run`, `--tenant=`)
+  submits every salary upload cycle still in draft, as its uploader. `deploy.sh` runs it on each deploy; it is
+  reported, never fatal, and does nothing when no upload is in draft. Merit cycles in draft are left alone.

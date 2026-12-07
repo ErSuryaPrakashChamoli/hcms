@@ -92,7 +92,7 @@ it('turns a salary file into a draft cycle that changes pay only after review, a
     $cycle = CompensationCycle::query()->findOrFail($import->options['compensation_cycle_id']);
     $lines = CompensationChange::query()->withoutGlobalScope(AccessScope::class)->where('compensation_cycle_id', $cycle->id)->get()->keyBy('employee_id');
     expect($import->status)->toBe('imported')->and($import->create_count)->toBe(2)
-        ->and($cycle->cycle_type)->toBe(CompensationCycle::UPLOAD)->and($cycle->status)->toBe('draft')->and($cycle->employee_count)->toBe(2)
+        ->and($cycle->cycle_type)->toBe(CompensationCycle::UPLOAD)->and($cycle->status)->toBe('submitted')->and($cycle->employee_count)->toBe(2)
         ->and((int) $cycle->prepared_by)->toBe($this->uploader->id)->and($cycle->effective_from->toDateString())->toBe('2026-10-01')
         ->and($lines[$this->newJoiner->id]->change_type)->toBe('hire')->and((float) $lines[$this->newJoiner->id]->ctc_annual)->toBe(600000.0)
         ->and($lines[$this->newJoiner->id]->component_values)->toEqual(['CONV' => 1600])
@@ -101,10 +101,9 @@ it('turns a salary file into a draft cycle that changes pay only after review, a
     expect(EmployeeSalaryAssignment::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $this->newJoiner->id)->exists())->toBeFalse()
         ->and(AuditEvent::query()->where('operation_id', $import->operation_id)->where('action', 'BULK_OPERATION')->exists())->toBeTrue();
 
-    // An upload cycle is never populated, and the uploader cannot push it through alone.
+    // An upload cycle is never populated; running it submitted it for review, and the uploader cannot push it through alone.
     $cycles = app(CompensationCycles::class);
-    expect(fn () => $cycles->populate($cycle, $this->uploader))->toThrow(RuntimeException::class, 'not populated');
-    $cycles->submit($cycle->refresh(), $this->uploader);
+    expect(fn () => $cycles->populate($cycle, $this->uploader))->toThrow(RuntimeException::class);
     expect(fn () => $cycles->review($cycle->refresh(), $this->uploader))->toThrow(RuntimeException::class);
     $cycles->review($cycle->refresh(), $this->actors['reviewer']);
     $cycles->approve($cycle->refresh(), $this->actors['approver']);

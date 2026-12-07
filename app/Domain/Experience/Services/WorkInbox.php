@@ -4,6 +4,7 @@ namespace App\Domain\Experience\Services;
 
 use App\Domain\Attendance\Models\AttendanceRegularisation;
 use App\Domain\Compensation\Models\CompensationChange;
+use App\Domain\Compensation\Models\CompensationCycle;
 use App\Domain\Compensation\Models\SalaryStructureVersion;
 use App\Domain\Experience\Support\ApprovalItem;
 use App\Domain\Experience\Support\ExperienceTask;
@@ -14,6 +15,7 @@ use App\Domain\ServiceDesk\Models\Ticket;
 use App\Domain\ServiceDesk\Services\CaseAccess;
 use App\Filament\Resources\AttendanceRegularisations\AttendanceRegularisationResource;
 use App\Filament\Resources\CompensationChanges\CompensationChangeResource;
+use App\Filament\Resources\CompensationCycles\CompensationCycleResource;
 use App\Filament\Resources\LeaveRequests\LeaveRequestResource;
 use App\Filament\Resources\Letters\LetterResource;
 use App\Filament\Resources\SalaryStructures\SalaryStructureResource;
@@ -68,6 +70,10 @@ final class WorkInbox
             $bucket = $task->isOverdue() ? 'needs_attention' : ($task->dueAt !== null && $task->dueAt->lte($now->copy()->endOfDay()) ? 'today' : 'upcoming');
             $out[$bucket]->push($this->row(key: 'task:'.md5($task->domain.$task->reference.$task->title), kind: 'task', domain: ucfirst($task->domain), title: $task->title,
                 detail: $task->reference, due: $task->dueAt, url: $task->url, severity: $task->isOverdue() ? 'danger' : 'normal'));
+        }
+
+        foreach ($this->safe(fn () => $this->uploadDrafts($user)) as $row) {
+            $out['needs_attention']->push($row);
         }
 
         if ($employee !== null) {
@@ -125,10 +131,20 @@ final class WorkInbox
             ->each(fn (Letter $l) => $rows->push($this->row(key: 'mine-letter:'.$l->id, kind: 'request', domain: 'Letter', title: ($l->subject ?: 'Letter').' · '.$l->number,
                 detail: 'Waiting for approval', due: null, url: $this->url(fn () => LetterResource::getUrl('view', ['record' => $l])), severity: 'normal')));
         if ($user->hasPermission('compensation.propose')) {
-            CompensationChange::query()->with('employee.person')->where('proposed_by', $user->id)->whereIn('status', CompensationChange::PENDING)->limit(10)->get()
+            CompensationChange::query()->with('employee.person')->where('proposed_by', $user->id)->whereIn('status', CompensationChange::PENDING)->whereNull('compensation_cycle_id')->limit(10)->get()
                 ->each(fn (CompensationChange $c) => $rows->push($this->row(key: 'mine-comp:'.$c->id, kind: 'request', domain: 'Compensation',
                     title: $c->typeLabel().' · '.$c->employee?->display_name, detail: CompensationChange::STATUSES[$c->status] ?? $c->status, due: $c->effective_from,
                     url: $this->url(fn () => CompensationChangeResource::getUrl('index')), severity: 'normal')));
+        }
+        // Pay review cycles the viewer prepared (salary uploads and merit cycles), one row each, not one per line.
+        if ($user->hasPermission('compensation.cycles')) {
+            CompensationCycle::query()->where('prepared_by', $user->id)->whereIn('status', ['submitted', 'under_review', 'approved'])->orderBy('submitted_at')->limit(10)->get()
+                ->each(fn (CompensationCycle $c) => $rows->push($this->row(key: 'mine-cycle:'.$c->id, kind: 'request', domain: 'Compensation',
+                    title: $c->name.' · '.$c->employee_count.' '.($c->employee_count === 1 ? 'employee' : 'employees'),
+                    detail: match ($c->status) {
+                        'submitted' => 'Waiting for review', 'under_review' => 'Waiting for approval', default => 'Waiting to be executed'
+                    },
+                    due: $c->effective_from, url: $this->url(fn () => CompensationCycleResource::getUrl('view', ['record' => $c])), severity: 'normal')));
         }
         if ($user->hasPermission('compensation.configure')) {
             SalaryStructureVersion::query()->with('structure')->where('prepared_by', $user->id)->where('status', 'pending_approval')->limit(10)->get()
@@ -144,6 +160,23 @@ final class WorkInbox
         }
 
         return $rows->values();
+    }
+
+    /**
+     * Salary uploads the viewer ran whose cycle is still a draft: nobody else can act on it until they submit it.
+     * Running an upload submits it; this lists older uploads, and any whose submission failed.
+     */
+    private function uploadDrafts(User $user): Collection
+    {
+        if (! $user->hasPermission('compensation.cycles')) {
+            return collect();
+        }
+
+        return CompensationCycle::query()->where('prepared_by', $user->id)->where('cycle_type', CompensationCycle::UPLOAD)->where('status', 'draft')->where('employee_count', '>', 0)
+            ->orderBy('created_at')->limit(10)->get()
+            ->map(fn (CompensationCycle $c) => $this->row(key: 'cycle-draft:'.$c->id, kind: 'task', domain: 'Compensation', title: 'Submit for review: '.$c->name,
+                detail: $c->employee_count.' '.($c->employee_count === 1 ? 'employee' : 'employees'), due: $c->effective_from,
+                url: $this->url(fn () => CompensationCycleResource::getUrl('view', ['record' => $c])), severity: 'warning'));
     }
 
     /** @return array<string, mixed> */
