@@ -11,6 +11,7 @@ use App\Domain\Identity\Services\UserInvitations;
 use App\Domain\Platform\Models\Tenant;
 use App\Domain\Platform\Support\LifecycleRefused;
 use App\Domain\Platform\Support\PlatformOperator;
+use App\Support\Mail\MailFailures;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -57,7 +58,7 @@ final class TenantFirstAdministrator
     public function inviteAfterProvisioning(Tenant $tenant, User $invitee, ?User $actor, string $reason = 'First administrator of a new tenant'): bool
     {
         try {
-            DB::transaction(fn () => $this->invitations->issue($invitee, $actor, $reason));
+            app(MailFailures::class)->handled(fn () => DB::transaction(fn () => $this->invitations->issue($invitee, $actor, $reason)));
 
             return true;
         } catch (Throwable $e) {
@@ -80,7 +81,7 @@ final class TenantFirstAdministrator
         $throttle = max(0, (int) config('humiq.identity.invitation_resend_seconds', 60));
 
         try {
-            $invitation = DB::transaction(function () use ($tenant, $invitee, $actor, $reason, $throttle) {
+            $invitation = app(MailFailures::class)->handled(fn () => DB::transaction(function () use ($tenant, $invitee, $actor, $reason, $throttle) {
                 $locked = User::query()->whereKey($invitee->getKey())->lockForUpdate()->first();
                 if ($locked === null || $locked->status !== UserStatus::Invited) {
                     throw new LifecycleRefused('The first administrator has already accepted their invitation.');
@@ -92,7 +93,7 @@ final class TenantFirstAdministrator
                 }
 
                 return $this->invitations->issue($locked, $actor, $reason);
-            }); // one attempt: a retry after a deadlock could e-mail a second link
+            })); // one attempt: a retry after a deadlock could e-mail a second link
         } catch (LifecycleRefused $e) {
             throw $e;
         } catch (Throwable $e) {

@@ -6,6 +6,7 @@ use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
 use App\Domain\Signup\Models\SignupApplication;
+use App\Support\Mail\MailFailures;
 use Illuminate\Notifications\Notification as BaseNotification;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -25,7 +26,7 @@ final class SignupMailer
     public function send(string $email, BaseNotification $notification, string $kind, ?SignupApplication $application = null, ?User $actor = null): bool
     {
         try {
-            Notification::route('mail', $email)->notify($notification);
+            app(MailFailures::class)->handled(fn () => Notification::route('mail', $email)->notify($notification));
             $accepted = true;
         } catch (Throwable $e) {
             Log::warning('A signup e-mail was not accepted by the mail transport.', ['kind' => $kind, 'reference' => $application?->reference, 'error' => class_basename($e)]);

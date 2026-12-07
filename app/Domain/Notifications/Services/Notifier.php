@@ -6,6 +6,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Notifications\Channels\Channel;
 use App\Domain\Notifications\Jobs\DeliverNotification;
 use App\Domain\Notifications\Models\NotificationDelivery;
+use App\Support\Mail\MailFailures;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
@@ -92,7 +93,7 @@ final class Notifier
         $driver = app(config("humiq.notifications.channels.{$delivery->channel}.driver"));
 
         try {
-            $driver->send($delivery->refresh());
+            app(MailFailures::class)->handled(fn () => $driver->send($delivery->refresh()));
             $delivery->update(['status' => 'sent', 'sent_at' => now(), 'error' => null]);
 
             return true;
