@@ -20,6 +20,7 @@ use App\Domain\Website\Support\SiteContent;
 use App\Domain\Website\Support\SiteDefaults;
 use App\Domain\Website\Support\WebsiteAccess;
 use App\Filament\Support\Website\WebsiteForms;
+use App\Support\Mail\MailFailures;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -688,12 +689,72 @@ class PlatformWebsitePage extends Page
         return Action::make('inviteMember')->label('Invite member')->icon(Heroicon::OutlinedUserPlus)
             ->authorize(fn () => $this->isOperator())
             ->modalHeading('Invite to the website team')
-            ->modalDescription('Invited by e-mail to sign in at '.url('/studio').' with an authenticator app.')
+            ->modalDescription('They sign in at '.url('/studio').' with an authenticator app.')
             ->modalWidth(Width::ThreeExtraLarge)
-            ->fillForm(['role' => 'editor', 'permissions' => WebsiteAccess::ROLES['editor'][2]])
-            ->schema(WebsiteForms::memberSchema(creating: true))
-            ->modalSubmitActionLabel('Send invitation')
-            ->action(fn (array $data) => $this->guard(fn () => app(WebsiteTeam::class)->invite((string) $data['name'], (string) $data['email'], (array) ($data['permissions'] ?? []), auth()->user()), 'Invitation sent'));
+            ->fillForm(['role' => 'editor', 'permissions' => WebsiteAccess::ROLES['editor'][2], 'send' => 'email'])
+            ->schema([
+                ...WebsiteForms::memberSchema(creating: true),
+                Radio::make('send')->label('Send by')->options(['email' => 'E-mail', 'link' => 'Link to copy'])->inline()->required(),
+            ])
+            ->modalSubmitActionLabel('Invite')
+            ->action(function (array $data): void {
+                $byLink = ($data['send'] ?? 'email') === 'link';
+                $member = null;
+                try {
+                    $sent = app(MailFailures::class)->sent(function () use ($data, $byLink, &$member): void {
+                        $member = app(WebsiteTeam::class)->invite((string) $data['name'], (string) $data['email'], (array) ($data['permissions'] ?? []), auth()->user(), sendEmail: ! $byLink);
+                    });
+                } catch (InvalidArgumentException $e) {
+                    Notification::make()->danger()->title($e->getMessage())->persistent()->send();
+
+                    return;
+                }
+                if ($sent && ! $byLink) {
+                    Notification::make()->success()->title('Invitation sent')->send();
+
+                    return;
+                }
+                // Asked for a link, or the e-mail did not go out ("Mail could not be sent." is already on screen).
+                $this->showInvitationLink($member);
+            });
+    }
+
+    /** A new invitation link to copy, for an invited member (e-mail not working, or quicker by chat). */
+    public function copyInviteLinkAction(): Action
+    {
+        return Action::make('copyInviteLink')->label('Copy link')->icon(Heroicon::OutlinedLink)->size('sm')->color('gray')
+            ->authorize(fn () => $this->isOperator())
+            ->visible(fn (array $arguments) => $this->member($arguments)?->status === UserStatus::Invited)
+            ->requiresConfirmation()->modalIcon(Heroicon::OutlinedLink)
+            ->modalHeading(fn (array $arguments) => 'Invitation link for '.($this->member($arguments)?->name ?? ''))
+            ->modalDescription('The earlier link stops working.')
+            ->modalSubmitActionLabel('Make link')
+            ->action(fn (array $arguments) => $this->showInvitationLink($this->member($arguments) ?? abort(404)));
+    }
+
+    public function invitationLinkShownAction(): Action
+    {
+        return Action::make('invitationLinkShown')
+            ->authorize(fn () => $this->isOperator())
+            ->modalHeading(fn (array $arguments) => 'Invitation link for '.($arguments['name'] ?? ''))
+            ->modalWidth(Width::Large)
+            ->modalContent(fn (array $arguments) => view('filament.partials.invitation-link', [
+                'link' => (string) ($arguments['link'] ?? ''), 'email' => (string) ($arguments['email'] ?? ''), 'hours' => WebsiteTeam::invitationHours(),
+            ]))
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('Done');
+    }
+
+    private function showInvitationLink(User $member): void
+    {
+        try {
+            $link = app(WebsiteTeam::class)->invitationLink($member, auth()->user());
+        } catch (InvalidArgumentException $e) {
+            Notification::make()->danger()->title($e->getMessage())->persistent()->send();
+
+            return;
+        }
+        $this->replaceMountedAction('invitationLinkShown', ['link' => $link, 'name' => $member->name, 'email' => $member->email]);
     }
 
     public function editMemberAction(): Action

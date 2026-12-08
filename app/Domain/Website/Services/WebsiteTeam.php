@@ -42,13 +42,13 @@ final class WebsiteTeam
     }
 
     /**
-     * Add a member and e-mail the invitation.
+     * Add a member and e-mail the invitation (or, with $sendEmail false, leave it to invitationLink()).
      *
      * @param  list<string>  $capabilities
      *
      * @throws InvalidArgumentException with a message for the operator
      */
-    public function invite(string $name, string $email, array $capabilities, User $actor): User
+    public function invite(string $name, string $email, array $capabilities, User $actor, bool $sendEmail = true): User
     {
         $this->assertOperator($actor);
         $email = mb_strtolower(trim($email));
@@ -75,7 +75,9 @@ final class WebsiteTeam
             return $user;
         });
         $this->record(AuditAction::Create, $actor, $user, ['role' => $user->website_role, 'permissions' => $capabilities]);
-        $this->sendInvitation($user, $actor);
+        if ($sendEmail) {
+            $this->sendInvitation($user, $actor);
+        }
 
         return $user;
     }
@@ -98,16 +100,30 @@ final class WebsiteTeam
     public function sendInvitation(User $member, User $actor): void
     {
         $this->assertOperator($actor);
-        $this->assertMember($member);
-        if ($member->status !== UserStatus::Invited) {
-            throw new InvalidArgumentException('This member has already chosen a password. They can use “Forgot password” on the studio sign-in page.');
-        }
-        $broker = Password::broker(self::BROKER);
-        $token = $broker->createToken($member);
-        $url = Filament::getPanel('studio')->getResetPasswordUrl($token, $member);
-        $hours = (int) round(((int) config('auth.passwords.'.self::BROKER.'.expire', 4320)) / 60);
-        $member->notify(new WebsiteTeamInvitation($url, app(Website::class)->published()->name(), WebsiteAccess::roleLabel($member->website_role), $hours));
+        $this->assertInvited($member);
+        $url = $this->newInvitationUrl($member);
+        $member->notify(new WebsiteTeamInvitation($url, app(Website::class)->published()->name(), WebsiteAccess::roleLabel($member->website_role), self::invitationHours()));
         $this->record(AuditAction::Submitted, $actor, $member, ['invitation' => 'sent']);
+    }
+
+    /**
+     * A new invitation link for the operator to hand over themselves (chat, WhatsApp), for when e-mail is not an option.
+     * It is the same link the e-mail carries: any earlier link stops working. The link itself is never stored or audited.
+     */
+    public function invitationLink(User $member, User $actor): string
+    {
+        $this->assertOperator($actor);
+        $this->assertInvited($member);
+        $url = $this->newInvitationUrl($member);
+        $this->record(AuditAction::Submitted, $actor, $member, ['invitation' => 'link']);
+
+        return $url;
+    }
+
+    /** How long an invitation link works. */
+    public static function invitationHours(): int
+    {
+        return (int) round(((int) config('auth.passwords.'.self::BROKER.'.expire', 4320)) / 60);
     }
 
     /**
@@ -193,6 +209,20 @@ final class WebsiteTeam
         if (! WebsiteAccess::isMember($member)) {
             throw new InvalidArgumentException('That person is not on the website team.');
         }
+    }
+
+    private function assertInvited(User $member): void
+    {
+        $this->assertMember($member);
+        if ($member->status !== UserStatus::Invited) {
+            throw new InvalidArgumentException('This member has already chosen a password. They can use “Forgot password” on the studio sign-in page.');
+        }
+    }
+
+    /** A new password-choosing link on the studio (the broker keeps one token per person, so earlier links stop working). */
+    private function newInvitationUrl(User $member): string
+    {
+        return Filament::getPanel('studio')->getResetPasswordUrl(Password::broker(self::BROKER)->createToken($member), $member);
     }
 
     private function record(AuditAction $action, User $actor, User $member, array $metadata): void

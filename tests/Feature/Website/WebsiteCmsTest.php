@@ -19,10 +19,15 @@ use App\Domain\Website\Support\WebsiteAccess;
 use App\Filament\Pages\PlatformWebsitePage;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\ChannelManager;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\AbstractTransport;
 
 /*
 | The website CMS pass (2026-11-29): per-page SEO and structured data, redirects, the site's 404, the media library, the
@@ -230,6 +235,77 @@ it('invites a website team member who chooses a password and becomes active', fu
     expect($member->fresh()->status)->toBe(UserStatus::Active)->and($member->fresh()->email_verified_at)->not->toBeNull();
     expect(fn () => app(WebsiteTeam::class)->invite('Dup', 'ravi@agency.example', ['content'], $this->operator))->toThrow(InvalidArgumentException::class, 'already has');
     expect(fn () => app(WebsiteTeam::class)->invite('X', 'x@agency.example', ['content'], websiteMember('manager')))->toThrow(InvalidArgumentException::class, 'Only platform operators');
+});
+
+function invitationToken(string $url): string
+{
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+    return (string) ($query['token'] ?? '');
+}
+
+it('makes an invitation link to copy, and only the newest link works', function () {
+    Notification::fake();
+    $team = app(WebsiteTeam::class);
+    $member = $team->invite('Meera Content', 'meera@agency.example', ['content'], $this->operator, sendEmail: false);
+    Notification::assertNothingSent();
+
+    $first = $team->invitationLink($member, $this->operator);
+    $second = $team->invitationLink($member, $this->operator);
+    expect($second)->toContain('/studio/')->toContain('meera%40agency.example')->not->toBe($first);
+    expect(fn () => $team->invitationLink($member, websiteMember('manager')))->toThrow(InvalidArgumentException::class, 'Only platform operators');
+
+    // Audited without the link itself.
+    $events = AuditEvent::query()->withoutTenancy()->whereNull('tenant_id')->where('module', 'website')->where('actor_id', $this->operator->id)->get();
+    expect($events->filter(fn ($e) => ($e->metadata['invitation'] ?? null) === 'link'))->toHaveCount(2)
+        ->and($events->contains(fn ($e) => str_contains(json_encode($e->metadata), invitationToken($second))))->toBeFalse();
+
+    expect($team->reset($member->email, invitationToken($first), 'Correct-horse-battery-9'))->toBeFalse()
+        ->and($team->reset($member->email, invitationToken($second), 'Correct-horse-battery-9'))->toBeTrue()
+        ->and($member->fresh()->status)->toBe(UserStatus::Active);
+    expect(fn () => $team->invitationLink($member->fresh(), $this->operator))->toThrow(InvalidArgumentException::class, 'already chosen a password');
+});
+
+it('shows the invitation link on the Team tab when asked for, or when the e-mail could not be sent', function () {
+    Notification::fake();
+    $this->actingAs($this->operator);
+
+    $page = Livewire::test(PlatformWebsitePage::class)->set('area', 'team')
+        ->callAction('inviteMember', ['name' => 'Ravi SEO', 'email' => 'ravi@agency.example', 'role' => 'seo', 'permissions' => WebsiteAccess::ROLES['seo'][2], 'send' => 'link'])
+        ->assertActionMounted('invitationLinkShown');
+    $link = (string) $page->get('mountedActions')[0]['arguments']['link'];
+    $ravi = User::query()->where('email', 'ravi@agency.example')->sole();
+    expect($link)->toContain('/studio/')->and($ravi->status)->toBe(UserStatus::Invited);
+    $page->assertMountedActionModalSee(['ravi@agency.example', WebsiteTeam::invitationHours().' hours']);
+    Notification::assertNothingSent();
+
+    // "Copy link" on the row makes a new one while they are still invited.
+    $again = Livewire::test(PlatformWebsitePage::class)->set('area', 'team')->assertActionVisible('copyInviteLink', ['member' => $ravi->id])
+        ->callAction('copyInviteLink', arguments: ['member' => $ravi->id])->assertActionMounted('invitationLinkShown');
+    expect((string) $again->get('mountedActions')[0]['arguments']['link'])->not->toBe($link);
+
+    // A mail server that refuses the sign-in: the member is still invited and the link is shown instead.
+    Mail::extend('refusing', fn () => new class extends AbstractTransport
+    {
+        protected function doSend(SentMessage $message): void
+        {
+            throw new TransportException('535 5.7.8 authentication failed');
+        }
+
+        public function __toString(): string
+        {
+            return 'refusing://';
+        }
+    });
+    config(['mail.mailers.refusing' => ['transport' => 'refusing'], 'mail.default' => 'refusing']);
+    Notification::swap(new ChannelManager(app()));
+    Livewire::test(PlatformWebsitePage::class)->set('area', 'team')
+        ->callAction('inviteMember', ['name' => 'Asha Writer', 'email' => 'asha@agency.example', 'role' => 'editor', 'permissions' => WebsiteAccess::ROLES['editor'][2], 'send' => 'email'])
+        ->assertActionMounted('invitationLinkShown');
+    expect(User::query()->where('email', 'asha@agency.example')->sole()->status)->toBe(UserStatus::Invited);
+
+    // Not for someone who has chosen a password.
+    Livewire::test(PlatformWebsitePage::class)->set('area', 'team')->assertActionHidden('copyInviteLink', ['member' => websiteMember('editor')->id]);
 });
 
 it('lets team members into the Website studio only, never the workspace', function () {

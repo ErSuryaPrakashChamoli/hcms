@@ -388,6 +388,7 @@
                                     <div class="flex shrink-0 items-center gap-1">
                                         {{ ($this->editMemberAction)(['member' => $member->id]) }}
                                         {{ ($this->resendInviteAction)(['member' => $member->id]) }}
+                                        {{ ($this->copyInviteLinkAction)(['member' => $member->id]) }}
                                         {{ ($this->suspendMemberAction)(['member' => $member->id]) }}
                                         {{ ($this->removeMemberAction)(['member' => $member->id]) }}
                                     </div>

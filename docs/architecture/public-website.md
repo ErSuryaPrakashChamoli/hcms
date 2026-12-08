@@ -221,7 +221,11 @@ them without an organisation and sends them back to the studio's sign-in, and th
   password and suspends it.
 - **Sign-in**: the invitation e-mail (`WebsiteTeamInvitation`, sent directly, never queued) links to the studio's
   password page (broker `website_team`, 72 hours, `HUMIQ_WEBSITE_INVITE_MINUTES`). The platform password rules apply,
-  other sessions end, and the account becomes active with the address verified. An authenticator app is then required
+  other sessions end, and the account becomes active with the address verified. When e-mail is not an option (or did
+  not go out), the operator gets the same link to send themselves: **Send by: Link to copy** on Invite member, or
+  **Copy link** on an invited member's row (`WebsiteTeam::invitationLink`, operators only, audited as
+  `invitation: link` without the link). Each new link ends the earlier one (one token per person); a failed invitation
+  e-mail opens the link straight away after the "Mail could not be sent." warning (added 2026-12-08). An authenticator app is then required
   (`HUMIQ_WEBSITE_TEAM_MFA_REQUIRED`, default true). "Forgot password" on the studio answers the same whatever the
   address and only mails members.
 - Every change by anyone is on the platform audit chain (module `website`) with the person as actor; studio requests
