@@ -123,6 +123,27 @@ it('pins the connection to the validated address so DNS rebinding cannot redirec
     expect(refused('https://rebind.example.test/hook'))->toBe('private_address');
 });
 
+it('hands Guzzle options its own cURL handler accepts, so a real request leaves the server', function () {
+    // The other tests fake the client, which never checks request options. Guzzle 8 refuses some cURL options
+    // before connecting (CURLOPT_PROTOCOLS_STR once broke every webhook, SSO call and document fetch this way).
+    $probe = stream_socket_server('tcp://127.0.0.1:0');
+    $port = (int) substr((string) strrchr((string) stream_socket_get_name($probe, false), ':'), 1);
+    fclose($probe); // a port that was free a moment ago: the request is refused at the network, not by Guzzle
+    $options = app(SafeHttp::class)->options(['host' => 'receiver.example.test', 'port' => $port, 'ip' => '127.0.0.1']);
+
+    foreach ([new GuzzleHttp\Handler\CurlHandler, null] as $handler) {
+        $client = new GuzzleHttp\Client(['handler' => GuzzleHttp\HandlerStack::create($handler), 'connect_timeout' => 2, 'timeout' => 2]);
+        try {
+            $client->get("http://receiver.example.test:{$port}/hook", $options);
+            $outcome = 'answered';
+        } catch (GuzzleHttp\Exception\TransferException) {
+            $outcome = 'reached the network';
+        }
+        expect($outcome)->toBeIn(['answered', 'reached the network']);
+    }
+    expect($options['protocols'])->toBe(['http', 'https'])->and($options['curl'])->toHaveCount(1);
+});
+
 it('never follows a redirect, including one into a private network', function () {
     $endpoint = WebhookEndpoint::create(['name' => 'Sink', 'url' => 'https://hooks.example.test/in', 'secret' => 'endpoint-secret-xyz', 'events' => ['*']]);
     Http::fakeSequence('hooks.example.test/*')->push('', 302, ['Location' => 'http://169.254.169.254/latest/meta-data/'])->push('ok', 200);

@@ -42,5 +42,9 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- The outbound guard's safe defaults: a local rehearsal's .env (http, local hosts, extra ports) must not weaken the tests. -->
+        <env name="HUMIQ_OUTBOUND_ALLOW_HTTP" value="false"/>
+        <env name="HUMIQ_OUTBOUND_ALLOWED_HOSTS" value=""/>
+        <env name="HUMIQ_OUTBOUND_ALLOWED_PORTS" value="443,80,8443,8080"/>
     </php>
 </phpunit>

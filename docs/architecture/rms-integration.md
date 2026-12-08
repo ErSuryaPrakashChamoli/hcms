@@ -150,10 +150,13 @@ Inbound events keep `employee_id` as a plain reference; the monitoring page read
 - R5: after HumIQ's `employee.joining_date_changed` reaches RMS before acceptance, RMS records it on its link but the
   joining it creates on acceptance (and its `offer.accepted` event) still carry the offer's original date. HumIQ keeps HR's
   date (see §8); RMS's own joining record shows the old date until RMS is changed to use the date it recorded.
+- R6, blocks production: RMS's HumIQ client sets `stream => true` together with a `curl` option. Guzzle then uses its
+  stream handler, which refuses `curl` options, so no RMS → HumIQ request leaves RMS. Fix in RMS: drop the streaming
+  flag (or force the cURL handler).
 
 ## 10. Live compatibility check (2026-12-08)
 
-Both applications' own code, test databases and fictional data only; nothing over a network. Scripts and captured
+Both applications' own code, test databases and fictional data only; nothing over a network. A later run over real HTTP on one machine found two transport defects, G18 (HumIQ, fixed) and R6 (RMS); see the acceptance report §18, part 3. Scripts and captured
 requests: `~/.cache/humiq-rms-compat/` (outside both repositories).
 
 1. In RecruitmentEdge: an offer released (with offer letter and résumé) and its Test button; the exact signed requests

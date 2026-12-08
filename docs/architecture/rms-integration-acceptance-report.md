@@ -5,9 +5,13 @@ deployed nothing, and touched no production database. The owner later committed 
 `main`, `production` and `test`. RecruitmentEdge (RMS, HEAD 807bce0) was read and run only in its own test environment and
 was not changed.
 
-**Final status: COMPLETE WITH EXTERNAL DEPENDENCIES.** HumIQ's side is built and tested, and the two products work
-together end to end with their real code. It is **not** production-ready: the MySQL concurrency suite has not been run,
-and the items in §19 need people outside this change (§19 lists them).
+**Final status: COMPLETE WITH EXTERNAL DEPENDENCIES.** HumIQ's side is built and tested. The two products' real code
+agrees on every message, and on a local machine they now talk over real HTTP in both directions (§18, part 3). It is
+**not** production-ready:
+- RMS cannot send anything to HumIQ over a real network until RMS fixes R6 (§19).
+- HumIQ's outbound fix (G18) is not committed or deployed yet. Until it is, no HumIQ webhook, workflow webhook, SSO
+  call or RMS document fetch works in any environment.
+- The MySQL concurrency suite has not been run, and the other items in §19 need people outside this change.
 
 ---
 
@@ -209,6 +213,11 @@ The full list is in `docs/architecture/rms-integration-gap-report.md`.
 - `tests/Feature/HroneParity/SetupCentreTest.php`
 
 They were left untouched. The full run in §14 includes them.
+
+**Changed after the owner's commit** (G18, §18 part 3; uncommitted)
+- `app/Support/Http/SafeHttp.php`: Guzzle's `protocols` option replaces `CURLOPT_PROTOCOLS_STR` in the `curl` option.
+- `tests/Feature/Security/OutboundSsrfTest.php`: a test through Guzzle's real cURL handler.
+- `phpunit.xml`: the outbound guard's safe defaults, so a local `.env` cannot weaken the tests.
 
 ## 6. Database migrations
 
@@ -472,9 +481,44 @@ End state:
   HR's date, because an RMS value applies only when RMS changed it (H: "keeps the joining date HR moved here …").
 - RMS's own joining record still shows the old date (R5, RMS-side).
 
+**Limit of parts 1 and 2.** Both handed each request to the other application's HTTP kernel in the same process,
+and so never ran Guzzle's transport. Part 3 did.
+
+**3. Real HTTP on one machine** (after this report was first written, 2026-12-08 evening)
+
+Setup:
+- HumIQ at `http://localhost:8000` (local database `hcm`, organisation Demo Group).
+- RMS at `http://rms.localhost:8001` (local database `hrms`, its one organisation, no candidates).
+- Each had its own web server and workers, and was connected in the documented order.
+- Local-only settings, not for production:
+  - HumIQ: `HUMIQ_OUTBOUND_ALLOW_HTTP`, `HUMIQ_OUTBOUND_ALLOWED_HOSTS=rms.localhost`, port 8001.
+  - RMS: `HUMIQ_ALLOW_PRIVATE_NETWORK=true`.
+
+Two transport defects found:
+- **G18 (HumIQ, fixed).** `SafeHttp` passed `CURLOPT_PROTOCOLS_STR` in Guzzle's `curl` option. Guzzle 8, in the lock
+  file since the first commit, refuses that before connecting. So every outbound request failed before it left the
+  server: webhooks, workflow webhook steps, SSO calls and RMS document fetches. Tests fake the HTTP client and never
+  saw it.
+  - Fix: the same protection, passed as Guzzle's own `protocols` option. The address pin (`CURLOPT_RESOLVE`) is
+    unchanged.
+  - New test, "hands Guzzle options its own cURL handler accepts …", sends through Guzzle's real cURL handler. It
+    fails on the old code with the production error.
+  - `phpunit.xml` now pins the outbound guard's safe defaults, so a local rehearsal's `.env` cannot weaken the tests.
+- **R6 (RMS, open, blocks production).** `HumiqClient::send()` asks for `stream => true` together with a `curl`
+  option (`CURLOPT_RESOLVE`). With streaming on, Guzzle uses its stream handler, which refuses any `curl` option. So
+  every RMS → HumIQ request (events and the Test button) fails as "Could not reach HumIQ (InvalidArgumentException)".
+  - Locally it was worked round without changing RMS: its web server and worker ran with `allow_url_fopen=0`, so
+    Guzzle uses cURL and ignores the streaming flag.
+  - Fix in RMS: drop `stream => true` (or force the cURL handler) and keep the 4 KB read of the answer.
+
+Result after the fix and the workaround:
+- RMS Test connection: "Connected: HumIQ accepted the API key, the integration code and the signature."
+- HumIQ Send a test: HTTP 200 `{"status":"ok"}`. The test queued before the fix was then delivered too.
+- No offer was released locally: RMS's organisation has no candidates, jobs or departments.
+
 **Not covered live**
-- A live network between two deployed instances (TLS, DNS, egress, real queue workers). It needs both products deployed
-  on test hosts.
+- Two deployed instances (TLS, public DNS, egress, production workers). It needs both products on test hosts after the
+  G18 deploy and the R6 fix.
 
 ## 19. Remaining dependencies
 
@@ -488,6 +532,8 @@ End state:
    every minute, and the documents queue. RMS: its delivery job and `integrations:sweep`.
 
 **RMS follow-ups (outside this repository)**
+- **R6, blocks production:** RMS → HumIQ fails on a real network (§18, part 3). Fix it before switching any
+  connection on.
 4. R2: allow a re-link on the same application after "not joined".
 5. R4: "joined" before acceptance in RMS.
 6. R5: use the date RMS recorded on its link when it creates the joining.
@@ -498,8 +544,11 @@ End state:
 9. Each tenant: an employee code series per hiring company, active document types (OFFER, OTHER, OTHER_GOVT_ID,
    ADDRESS_PROOF, DEGREE, EXPERIENCE_LETTER, RELIEVING), and a "not joined" reason configured in RMS.
 10. Review and deploy: by the owner. The owner committed this work as `13aa6b93` and pushed it to `main`, `production`
-    and `test`. Before switching the connection on in production, run the §20 deploy steps there: the migration and the
-    cache refresh.
+    and `test`.
+    - The G18 fix came later: `app/Support/Http/SafeHttp.php`, `tests/Feature/Security/OutboundSsrfTest.php` and
+      `phpunit.xml`. It is uncommitted and must be deployed. Without it, every HumIQ outbound call fails.
+    - Before switching the connection on in production, run the §20 deploy steps there: the migration and the cache
+      refresh.
 
 **Release gate**
 11. The programme-level release register (G1–G15, statutory verification, the open gate items in earlier reports) is

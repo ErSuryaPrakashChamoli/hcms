@@ -36,12 +36,14 @@ final class SafeHttp
     public function options(array $target): array
     {
         $ip = str_contains($target['ip'], ':') ? '['.$target['ip'].']' : $target['ip'];
-        $curl = [CURLOPT_RESOLVE => ["{$target['host']}:{$target['port']}:{$ip}"]];
-        if (defined('CURLOPT_PROTOCOLS_STR')) {
-            $curl[CURLOPT_PROTOCOLS_STR] = 'http,https';
-        }
 
-        return ['allow_redirects' => false, 'curl' => $curl];
+        // Guzzle owns the protocol list ("protocols"): it refuses CURLOPT_PROTOCOLS(_STR) in the "curl" option,
+        // so passing it there made every real request fail before it left the server.
+        return [
+            'allow_redirects' => false,
+            'protocols' => ['http', 'https'],
+            'curl' => [CURLOPT_RESOLVE => ["{$target['host']}:{$target['port']}:{$ip}"]],
+        ];
     }
 
     /** A URL safe to show or store: scheme, host and port only (paths and queries can carry tokens). */
