@@ -13,12 +13,11 @@
         $remaining = $listed->count() - $visible->count();
         $bulk = collect($this->bulkIds())->flip();
         $archivable = collect($this->archivableIds())->flip();
-        $pendingView = ! in_array($this->show, ['missed', 'archived', 'not_relevant'], true);
+        $pendingView = ! in_array($this->show, ['missed', 'archived'], true);
         $applied = collect($this->filters)->filter(fn ($v) => $v !== '')->count();
         $views = ['all' => 'All', 'unread' => 'Unread', 'overdue' => 'Overdue', 'due_today' => 'Due today', 'due_tomorrow' => 'Due tomorrow'];
         $quick = ['overdue' => 'Overdue', 'due_today' => 'Due today', 'due_tomorrow' => 'Due tomorrow', 'missed' => 'Missed by me', 'relieved' => 'Relieved employees'];
         $allLabel = \App\Domain\Experience\Services\UnifiedInbox::SHOWS[$this->show] ?? 'All';
-        $canIgnore = auth()->user()->hasPermission('task.ignore');
         // HROne setup parity P3: the discussions of the open item, read once.
         if ($current?->isDecision()) {
             app(\App\Domain\Workflow\Services\TaskComments::class)->prime(collect([$current->item]));
@@ -54,9 +53,6 @@
                 @endforeach
                 @if ($counts['archived'] > 0 || $this->show === 'archived')
                     <button type="button" class="pos-chip" aria-pressed="{{ $this->show === 'archived' ? 'true' : 'false' }}" wire:click="setShow(@js($this->show === 'archived' ? 'all' : 'archived'))" data-show="archived">Archive<span class="pos-count">{{ $counts['archived'] }}</span></button>
-                @endif
-                @if ($counts['not_relevant'] > 0 || $canIgnore)
-                    <button type="button" class="pos-chip" aria-pressed="{{ $this->show === 'not_relevant' ? 'true' : 'false' }}" wire:click="setShow(@js($this->show === 'not_relevant' ? 'all' : 'not_relevant'))" data-show="not_relevant">Not relevant @if ($counts['not_relevant'] > 0)<span class="pos-count">{{ $counts['not_relevant'] }}</span>@endif</button>
                 @endif
                 <button type="button" class="pos-btn pos-btn-ghost pos-btn-sm ms-auto" wire:click="setFocus(@js(! $this->focus))" aria-pressed="{{ $this->focus ? 'true' : 'false' }}" data-focus-toggle>{{ $this->focus ? 'Back to the list' : 'One at a time' }}</button>
             </nav>

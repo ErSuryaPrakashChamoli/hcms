@@ -69,6 +69,16 @@ inbox works before any rule exists.
 open tasks" for users with `task.view_all`, with approve / reject / complete actions and a
 navigation badge. The same actions appear on the run viewer.
 
+**2026-12-08 (owner): Inbox = approvals, Task inbox = to-dos.** Nothing is listed in both.
+- Inbox (`UnifiedInbox`): every Approval Center item, workflow approval steps included
+  (`UnifiedInbox::isApproval`); "Missed by me" lists approval steps only.
+- Task inbox: tabs Workflow tasks (non-approval steps, `TaskInbox::todos`), My to-dos (the person's
+  `ExperienceTasks` via `UnifiedInbox::todos`), Onboarding tasks, Handled by me, Sent back to me,
+  Not relevant (system tasks closed with `task.ignore`, with Bring back), Archived. The badge counts
+  workflow to-dos and onboarding tasks.
+- "All open tasks" (`task.view_all`) still lists every open step, approvals included, so a stuck
+  approval can be reassigned.
+
 ## Permissions
 
 `workflow.*` (view, create, update, delete, publish, run, cancel), `task.*` (view, act, view_all,

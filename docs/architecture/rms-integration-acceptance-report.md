@@ -1,7 +1,8 @@
 # RMS → HumIQ integration: final acceptance report
 
-Branch `feature/api_interagion_rms_dec_8` (base 819f70f5). Work date 2026-12-08. Nothing committed, pushed or deployed;
-no production database touched. RecruitmentEdge (RMS, HEAD 807bce0) was read and run only in its own test environment and
+Branch `feature/api_interagion_rms_dec_8` (base 819f70f5). Work date 2026-12-08. This work committed, pushed and
+deployed nothing, and touched no production database. The owner later committed it as `13aa6b93` and pushed it to
+`main`, `production` and `test`. RecruitmentEdge (RMS, HEAD 807bce0) was read and run only in its own test environment and
 was not changed.
 
 **Final status: COMPLETE WITH EXTERNAL DEPENDENCIES.** HumIQ's side is built and tested, and the two products work
@@ -336,7 +337,14 @@ H = `RecruitmentHandOverTest`, C = `RecruitmentConnectionTest` (test names abrid
 
 ## 14. Full test results
 
-FULL_SUITE_RESULT
+**Full suite** (`php artisan test --compact` on SQLite in memory, 13:28–17:32, 14,637 s)
+- **3,836 passed, 0 failed, 148 skipped** (68,042 assertions); exit code 0.
+- The 148 skipped are the whole `tests/MySql` suite (148 tests), which skips without a MySQL test database. That
+  includes the three new RMS race tests (§15).
+- The run used environment variables that bypass the cached config, routes and events (the same effect as
+  `config:clear`, without touching the local app's caches).
+- During the run, other work edited four files outside this change: the task inbox (`UnifiedInbox`, `TaskInbox`, its
+  view) and `TwoPersonPayApprovalTest`. The suite still passed.
 
 **Targeted runs on the final code**
 - RMS files:
@@ -401,7 +409,10 @@ SQLite in memory). That has the same effect for the tests, and Pest never sees t
 - Rollback, re-apply, then rollback and re-apply again: OK. Tables, columns and foreign keys return to the same state
   each time (inbound_events 2↔3 foreign keys, webhook_endpoints 1↔2).
 
-**MySQL: not run** (no disposable database; see §15).
+**MySQL:**
+- Forward migration on the local development database `hcm`, after the full suite: OK (0.85 s), nothing else pending.
+  That makes the new pages work in the local app. It is not a production database.
+- Rollback and full replay on MySQL: not run. They need a disposable database (§15).
 
 ## 17. OpenAPI validation
 
@@ -486,7 +497,9 @@ End state:
 8. WRK-7: pre-boarding sign-in for joiners. The invitation preference is stored, not acted on.
 9. Each tenant: an employee code series per hiring company, active document types (OFFER, OTHER, OTHER_GOVT_ID,
    ADDRESS_PROOF, DEGREE, EXPERIENCE_LETTER, RELIEVING), and a "not joined" reason configured in RMS.
-10. Commit, review, push and deploy: by the owner. This work did none of them.
+10. Review and deploy: by the owner. The owner committed this work as `13aa6b93` and pushed it to `main`, `production`
+    and `test`. Before switching the connection on in production, run the §20 deploy steps there: the migration and the
+    cache refresh.
 
 **Release gate**
 11. The programme-level release register (G1–G15, statutory verification, the open gate items in earlier reports) is

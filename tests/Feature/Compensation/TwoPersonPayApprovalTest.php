@@ -13,11 +13,14 @@ use App\Domain\Employment\Imports\EmployeeImports;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Experience\Services\ApprovalCenter;
 use App\Domain\Experience\Services\ApprovalDecisions;
+use App\Domain\Experience\Services\UnifiedInbox;
 use App\Domain\Experience\Services\WorkInbox;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Filament\Pages\Inbox;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 
 require_once __DIR__.'/../Workflow/WorkflowTestHelpers.php';
 require_once __DIR__.'/../Payroll/PayrollTestHelpers.php';
@@ -184,4 +187,13 @@ it('submits salary uploads left in draft before uploads submitted themselves, on
 
     // Nothing left in draft: a second run changes nothing.
     $this->artisan('humiq:compensation:submit-draft-uploads')->doesntExpectOutputToContain('submitted for review')->assertSuccessful();
+});
+
+it('lists an uploaded cycle in the second person\'s Inbox', function () {
+    app(SettingsRepository::class)->set(CompensationDuties::SETTING, 2);
+    $cycle = ($this->uploadCycle)();
+    $this->actingAs($this->second);
+
+    expect(app(UnifiedInbox::class)->rows($this->second)->pluck('id'))->toContain('compensation_cycle:'.$cycle->id);
+    Livewire::test(Inbox::class)->assertOk()->assertSee($cycle->code);
 });

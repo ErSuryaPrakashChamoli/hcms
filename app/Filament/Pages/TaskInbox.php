@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Domain\Experience\Services\ApprovalCenter;
+use App\Domain\Experience\Services\UnifiedInbox;
 use App\Domain\Experience\Support\InboxActions;
 use App\Domain\Identity\Models\User;
 use App\Domain\Onboarding\Models\OnboardingTask;
@@ -11,6 +12,7 @@ use App\Domain\Workflow\Models\RequestReturn;
 use App\Domain\Workflow\Models\WorkflowTask;
 use App\Domain\Workflow\Services\InboxArchives;
 use App\Domain\Workflow\Services\RequestReturns;
+use App\Domain\Workflow\Services\SystemTasks;
 use App\Domain\Workflow\Services\TaskDelegations;
 use App\Filament\Resources\WorkflowInstances\WorkflowInstanceResource;
 use App\Filament\Support\OnboardingTaskActions;
@@ -29,10 +31,16 @@ use Filament\Tables\Table;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use RuntimeException;
 use UnitEnum;
 
-/** "Needs attention" for approvals and tasks (§57): what is waiting for me. */
+/**
+ * "Needs attention" (§57): the work waiting for me to do. Owner, 2026-12-08: approvals (workflow approval steps included)
+ * are the Inbox's; this page holds workflow task steps, the person's own to-dos, onboarding tasks, requests sent back to
+ * them and system tasks closed as not relevant. Nothing is listed in both ("All open tasks", an oversight list for
+ * reassigning, still shows every open step).
+ */
 class TaskInbox extends Page implements HasTable
 {
     use InteractsWithTable;
@@ -73,7 +81,7 @@ class TaskInbox extends Page implements HasTable
             return null;
         }
 
-        $count = self::waitingFor(WorkflowTask::query(), $user)->count()
+        $count = self::todos(self::waitingFor(WorkflowTask::query(), $user))->count()
             + OnboardingTask::query()->where('status', 'pending')->actionableBy($user)->count();
 
         return $count > 0 ? (string) $count : null;
@@ -89,6 +97,12 @@ class TaskInbox extends Page implements HasTable
         }
         if ($this->activeTab === 'archived') {
             return $this->archivedTable($table);
+        }
+        if ($this->activeTab === 'todo') {
+            return $this->todoTable($table);
+        }
+        if ($this->activeTab === 'not_relevant') {
+            return $this->notRelevantTable($table);
         }
 
         return $table
@@ -106,6 +120,18 @@ class TaskInbox extends Page implements HasTable
             ->defaultSort('due_at')
             ->recordActions([
                 ...TaskActions::forTable(),
+                // §20.2.1 #27: a system task closed as not relevant, with a reason (task.ignore; audited; restorable).
+                Action::make('notRelevant')->label('Not relevant')->icon('heroicon-m-no-symbol')->color('gray')
+                    ->visible(fn (WorkflowTask $record) => $this->activeTab === 'mine' && app(SystemTasks::class)->mayIgnore(auth()->user(), $record))
+                    ->schema([Textarea::make('reason')->label('Why is this task not relevant?')->required()->maxLength(SystemTasks::REASON_MAX)])
+                    ->action(function (WorkflowTask $record, array $data) {
+                        try {
+                            app(SystemTasks::class)->ignore(auth()->user(), $record, (string) $data['reason']);
+                            Notification::make()->success()->title('Marked not relevant')->send();
+                        } catch (AuthorizationException|InvalidArgumentException|RuntimeException $e) {
+                            Notification::make()->danger()->title('Not done')->body($e->getMessage())->send();
+                        }
+                    }),
                 Action::make('open')->label('Open run')->icon('heroicon-m-arrow-top-right-on-square')->color('gray')
                     ->url(fn (WorkflowTask $record) => WorkflowInstanceResource::getUrl('view', ['record' => $record->workflow_instance_id]))
                     ->visible(fn () => auth()->user()->can('workflow.view')),
@@ -185,7 +211,7 @@ class TaskInbox extends Page implements HasTable
         $ids = self::archivedTaskIds(auth()->user());
 
         return $table
-            ->query(fn (): Builder => WorkflowTask::query()->with(['instance.workflow'])->where('status', TaskStatus::Pending)->whereIn('id', $ids === [] ? [0] : $ids))
+            ->query(fn (): Builder => self::todos(WorkflowTask::query()->with(['instance.workflow'])->where('status', TaskStatus::Pending)->whereIn('id', $ids === [] ? [0] : $ids)))
             ->columns([
                 TextColumn::make('title')->weight('medium')->wrap(),
                 TextColumn::make('instance.workflow.name')->label('Workflow'),
@@ -206,6 +232,63 @@ class TaskInbox extends Page implements HasTable
                     }),
             ])
             ->emptyStateHeading('Nothing archived');
+    }
+
+    /** The person's own to-dos: policy acknowledgements, surveys, feedback, reviews, tickets … (UnifiedInbox::todos). */
+    private function todoTable(Table $table): Table
+    {
+        return $table
+            ->records(fn (?string $search) => app(UnifiedInbox::class)->todos(auth()->user())
+                ->filter(fn ($entry) => blank($search) || str_contains((string) ($entry->meta['haystack'] ?? ''), mb_strtolower((string) $search)))
+                ->mapWithKeys(fn ($entry) => [$entry->id => ['title' => $entry->title, 'type' => $entry->facetLabel, 'about' => $entry->subject, 'due_at' => $entry->dueAt, 'url' => $entry->url]])
+                ->all())
+            ->columns([
+                TextColumn::make('title')->weight('medium')->wrap()->searchable(),
+                TextColumn::make('type')->badge()->color('gray'),
+                TextColumn::make('about')->label('About')->placeholder('—'),
+                TextColumn::make('due_at')->label('Due')->dateTime()->placeholder('—')->color(fn (array $record) => $record['due_at']?->isPast() ? 'danger' : null),
+            ])
+            ->recordUrl(fn (array $record) => $record['url'])
+            ->paginated([25, 50, 'all'])
+            ->emptyStateHeading('Nothing to do');
+    }
+
+    /** §20.2.1 #27: system tasks of the person's closed as not relevant in the last SystemTasks::LIST_DAYS days, to bring back. */
+    private function notRelevantTable(Table $table): Table
+    {
+        $ids = app(SystemTasks::class)->notRelevantFor(auth()->user())->modelKeys();
+
+        return $table
+            ->query(fn (): Builder => WorkflowTask::query()->with(['instance.workflow', 'completer'])->whereKey($ids === [] ? [0] : $ids))
+            ->columns([
+                TextColumn::make('title')->weight('medium')->wrap(),
+                TextColumn::make('instance.workflow.name')->label('Workflow'),
+                TextColumn::make('instance.subject_label')->label('About')->placeholder('—'),
+                TextColumn::make('note')->label('Reason')->wrap(),
+                TextColumn::make('completer.name')->label('Closed by'),
+                TextColumn::make('completed_at')->label('Closed')->since()->sortable(),
+            ])
+            ->defaultSort('completed_at', 'desc')
+            ->recordActions([
+                Action::make('restore')->label('Bring back')->icon('heroicon-m-arrow-uturn-left')->color('gray')
+                    ->visible(fn (WorkflowTask $record) => app(SystemTasks::class)->mayRestore(auth()->user(), $record))
+                    ->schema([Textarea::make('note')->label('Note')->maxLength(SystemTasks::REASON_MAX)])
+                    ->action(function (WorkflowTask $record, array $data) {
+                        try {
+                            app(SystemTasks::class)->restore(auth()->user(), $record, filled($data['note'] ?? null) ? (string) $data['note'] : null);
+                            Notification::make()->success()->title('Back in your tasks')->send();
+                        } catch (AuthorizationException|InvalidArgumentException|RuntimeException $e) {
+                            Notification::make()->danger()->title('Not restored')->body($e->getMessage())->send();
+                        }
+                    }),
+            ])
+            ->emptyStateHeading('Nothing marked not relevant');
+    }
+
+    /** Workflow steps that are work to do: approval steps are decided in the Inbox. */
+    public static function todos(Builder $query): Builder
+    {
+        return $query->where('type', '!=', 'approval');
     }
 
     /**
@@ -239,13 +322,18 @@ class TaskInbox extends Page implements HasTable
     public function getTabs(): array
     {
         $tabs = [
-            'mine' => Tab::make('Waiting for me'),
+            'mine' => Tab::make('Workflow tasks'),
+            'todo' => Tab::make('My to-dos'),
             'onboarding' => Tab::make('Onboarding tasks'),
             'done' => Tab::make('Handled by me'),
         ];
         // HROne setup parity P3: shown while sending back is switched on, or while something is still sent back to the person.
         if (InboxActions::kinds('send_back') !== [] || RequestReturn::query()->where('status', 'open')->where('requester_id', auth()->id())->exists()) {
             $tabs['returned'] = Tab::make('Sent back to me');
+        }
+
+        if (auth()->user()->hasPermission('task.ignore') || app(SystemTasks::class)->notRelevantFor(auth()->user())->isNotEmpty()) {
+            $tabs['not_relevant'] = Tab::make('Not relevant');
         }
 
         // HROne setup parity P4: tasks the person archived.
@@ -271,10 +359,11 @@ class TaskInbox extends Page implements HasTable
         $user = auth()->user();
         $query = WorkflowTask::query()->with(['instance.workflow', 'assignee', 'assigneeRole']);
 
+        // "All open tasks" oversees every open step, approvals included, so a stuck one can be reassigned.
         return match ($this->activeTab) {
-            'done' => $query->where(fn (Builder $q) => $q->where('completed_by', $user->id)->orWhere('delegate_id', $user->id)),
+            'done' => self::todos($query)->where(fn (Builder $q) => $q->where('completed_by', $user->id)->orWhere('delegate_id', $user->id)),
             'all' => $user->can('task.view_all') ? $query->where('status', TaskStatus::Pending) : $query->whereRaw('1 = 0'),
-            default => self::waitingFor($query, $user),
+            default => self::waitingFor(self::todos($query), $user),
         };
     }
 }

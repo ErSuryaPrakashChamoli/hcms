@@ -251,9 +251,9 @@ it('lets the person archive what waits too long themselves in manual mode; the c
 
 it('hides archived workflow steps from the task inbox and lists them under Archived', function () {
     ($this->set)('inbox.archive.types', ['workflow_task']);
-    [$nodes, $edges] = linear([['id' => 'approve', 'type' => 'approval', 'name' => 'Approve', 'config' => ['mode' => 'single', 'approver' => ['type' => 'manager']]]]);
-    $task = app(WorkflowEngine::class)->start(publishWorkflow($nodes, $edges), $this->employee)->tasks()->sole();
     $manager = $this->manager->user;
+    [$nodes, $edges] = linear([['id' => 'todo', 'type' => 'task', 'name' => 'Collect the laptop', 'config' => ['assignee' => ['type' => 'user', 'user_id' => $manager->id]]]]);
+    $task = app(WorkflowEngine::class)->start(publishWorkflow($nodes, $edges), $this->employee)->tasks()->sole();
     app(InboxArchives::class)->archive($manager, app(ApprovalCenter::class)->find($manager, 'workflow_task:'.$task->id));
 
     expect(TaskInbox::waitingFor(WorkflowTask::query(), $manager)->count())->toBe(0)->and($task->fresh()->status)->toBe(TaskStatus::Pending);

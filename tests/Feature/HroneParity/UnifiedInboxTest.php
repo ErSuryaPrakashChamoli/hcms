@@ -8,12 +8,14 @@ use App\Domain\Configuration\Models\Form;
 use App\Domain\Configuration\Models\FormSubmission;
 use App\Domain\Configuration\Services\Forms;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Experience\Contracts\ExperienceTaskSource;
 use App\Domain\Experience\Models\InboxDecision;
 use App\Domain\Experience\Services\ApprovalCenter;
 use App\Domain\Experience\Services\ExperienceNavigation;
 use App\Domain\Experience\Services\ExperiencePreferences;
 use App\Domain\Experience\Services\InboxInsight;
 use App\Domain\Experience\Services\UnifiedInbox;
+use App\Domain\Experience\Support\ExperienceTask;
 use App\Domain\Experience\Support\InboxEntry;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\User;
@@ -36,6 +38,7 @@ use App\Filament\Pages\TaskInbox;
 use App\Support\Tenancy\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Collection;
 use Livewire\Livewire;
 
 require_once __DIR__.'/../Leave/LeaveTestHelpers.php';
@@ -88,17 +91,17 @@ function rq8Todo(User $assignee, Employee $about, string $trigger = 'employee.jo
 
 // ---- what is listed ------------------------------------------------------------------------------------------------
 
-it('lists exactly the Approval Center items and the person\'s own tasks, nothing more', function () {
+it('lists exactly the approvals waiting for the person; work to do is the Task inbox\'s', function () {
     $todo = rq8Todo($this->employee->user, $this->employee);
     $rows = rq8Rows($this->manager->user);
-    $decisions = $rows->where('source', 'decision')->pluck('id')->sort()->values()->all();
-    expect($decisions)->toBe(app(ApprovalCenter::class)->pending($this->manager->user)->pluck('id')->sort()->values()->all())
-        ->and($decisions)->toContain('leave:'.$this->leave->id)->not->toContain('workflow_task:'.$todo->id);
+    expect($rows->pluck('source')->unique()->all())->toBe(['decision'])
+        ->and($rows->pluck('id')->sort()->values()->all())->toBe(app(ApprovalCenter::class)->pending($this->manager->user)->pluck('id')->sort()->values()->all())
+        ->and($rows->pluck('id'))->toContain('leave:'.$this->leave->id)->not->toContain('workflow_task:'.$todo->id);
 
-    // The employee: their to-do, never the manager's decisions.
-    $mine = rq8Rows($this->employee->user);
-    expect($mine->pluck('id')->all())->toBe(['workflow_task:'.$todo->id])
-        ->and($mine->first()->system)->toBeTrue()->and($mine->first()->from)->not->toBeNull();
+    // Owner, 2026-12-08: the employee's workflow to-do is in the Task inbox, not the Inbox.
+    expect(rq8Rows($this->employee->user)->pluck('id')->all())->toBe([]);
+    $this->actingAs($this->employee->user);
+    Livewire::test(TaskInbox::class)->assertCanSeeTableRecords([$todo]);
 
     // A colleague without approvals or tasks has no inbox; the page refuses them.
     $outsider = tenantUser($this->tenant, ['leave.apply']);
@@ -106,6 +109,21 @@ it('lists exactly the Approval Center items and the person\'s own tasks, nothing
     expect(Inbox::canAccess())->toBeFalse();
     $this->get(Inbox::getUrl())->assertForbidden();
     $this->actingAs($this->manager->user)->get(Inbox::getUrl())->assertOk()->assertSee('Trip to Kochi', false);
+});
+
+it('lists the person\'s own to-dos under My to-dos in the Task inbox, never in the Inbox', function () {
+    app()->instance('rq8.todo_source', new class implements ExperienceTaskSource
+    {
+        public function tasksFor(User $user, ?Employee $employee): Collection
+        {
+            return collect([new ExperienceTask('knowledge', 'acknowledge', 'Read the travel policy', 'KB-7', now()->addDay(), '/admin')]);
+        }
+    });
+    config(['humiq.experience.task_sources' => ['rq8.todo_source']]);
+
+    expect(rq8Rows($this->employee->user)->pluck('title'))->not->toContain('Read the travel policy');
+    $this->actingAs($this->employee->user);
+    Livewire::test(TaskInbox::class)->call('setTab', 'todo')->assertSee('Read the travel policy')->assertSee('Policy acknowledgement');
 });
 
 it('groups rows by request type with counts named by the request registry, forms and workflow names', function () {
@@ -127,7 +145,8 @@ it('groups rows by request type with counts named by the request registry, forms
     $forms = $rows->firstWhere('facet', 'forms');
     expect($forms)->not->toBeNull()->and($forms->facetLabel)->toBe('Forms')
         ->and($forms->overallStatus)->toContain('Workflow running')->toContain('form submitted');
-    expect($rows->first(fn (InboxEntry $e) => str_starts_with($e->facet, 'workflow:'))->facetLabel)->toBe('Joiner set-up');
+    // The workflow to-do is not an approval: it waits in the Task inbox.
+    expect($rows->first(fn (InboxEntry $e) => str_starts_with($e->facet, 'workflow:')))->toBeNull();
 
     // The page: the facets with their counts, the side search over their names, and choosing one.
     $this->actingAs($this->manager->user);
@@ -274,17 +293,16 @@ it('archives ticked items of the types that offer it and lists them under Archiv
 
 // ---- Not relevant (task.ignore) ------------------------------------------------------------------------------------
 
-it('lets holders of task.ignore close a system task as not relevant with a reason, audited, and bring it back', function () {
+it('lets holders of task.ignore close a system task as not relevant in the Task inbox, with a reason, audited, and bring it back', function () {
     $hr = tenantUser($this->tenant, ['task.view', 'task.act', 'task.ignore', 'workflow.view']);
     $todo = rq8Todo($hr, $this->employee);
-    $entry = rq8Rows($hr)->firstWhere('id', 'workflow_task:'.$todo->id);
-    expect($entry->system)->toBeTrue()->and(app(UnifiedInbox::class)->mayIgnore($hr, $entry))->toBeTrue();
+    expect(SystemTasks::isSystem($todo))->toBeTrue()->and(app(SystemTasks::class)->mayIgnore($hr, $todo))->toBeTrue();
 
     $this->actingAs($hr);
-    $page = Livewire::test(Inbox::class)->call('open', 'workflow_task:'.$todo->id)->assertSee('data-inbox-ignore', false);
-    $page->call('ignore', 'workflow_task:'.$todo->id, '  ')->assertHasErrors('ignore.workflow_task:'.$todo->id);
+    $page = Livewire::test(TaskInbox::class)->assertTableActionVisible('notRelevant', $todo);
+    $page->callTableAction('notRelevant', $todo, data: ['reason' => ''])->assertHasTableActionErrors(['reason']);
     expect($todo->fresh()->status)->toBe(TaskStatus::Pending);
-    $page->call('ignore', 'workflow_task:'.$todo->id, 'Laptop already issued')->assertNotified('Marked not relevant');
+    Livewire::test(TaskInbox::class)->callTableAction('notRelevant', $todo, data: ['reason' => 'Laptop already issued'])->assertNotified('Marked not relevant');
 
     $task = $todo->fresh();
     expect($task->status)->toBe(TaskStatus::Skipped)->and($task->decision)->toBe('not_relevant')->and($task->note)->toBe('Laptop already issued')
@@ -295,16 +313,13 @@ it('lets holders of task.ignore close a system task as not relevant with a reaso
     $audit = AuditEvent::query()->where('action', AuditAction::TaskNotRelevant->value)->sole();
     expect($audit->actor_id)->toBe($hr->id)->and($audit->reason)->toBe('Laptop already issued');
 
-    // Listed under "Not relevant", with the reason; brought back, it waits in the inbox again.
-    $listed = rq8Rows($hr, 'not_relevant');
-    expect($listed->pluck('id')->all())->toBe(['workflow_task:'.$todo->id])->and($listed->first()->note)->toBe('Laptop already issued')
-        ->and(rq8Rows($hr)->pluck('id')->all())->not->toContain('workflow_task:'.$todo->id);
-    $this->actingAs($hr);
-    Livewire::test(Inbox::class)->call('setShow', 'not_relevant')->call('open', 'workflow_task:'.$todo->id)->assertSee('Laptop already issued')
-        ->call('restoreTask', $todo->id, 'It matters after all')->assertNotified('Back in the inbox');
+    // Listed under "Not relevant", with the reason; brought back, it waits in the Task inbox again.
+    Livewire::test(TaskInbox::class)->assertCanNotSeeTableRecords([$todo])
+        ->call('setTab', 'not_relevant')->assertCanSeeTableRecords([$todo])->assertSee('Laptop already issued')
+        ->callTableAction('restore', $todo, data: ['note' => 'It matters after all'])->assertNotified('Back in your tasks');
     expect($todo->fresh()->status)->toBe(TaskStatus::Pending)->and($todo->fresh()->completed_by)->toBeNull()
-        ->and(AuditEvent::query()->where('action', AuditAction::TaskRestored->value)->sole()->reason)->toBe('It matters after all')
-        ->and(rq8Rows($hr)->pluck('id')->all())->toContain('workflow_task:'.$todo->id);
+        ->and(AuditEvent::query()->where('action', AuditAction::TaskRestored->value)->sole()->reason)->toBe('It matters after all');
+    Livewire::test(TaskInbox::class)->assertCanSeeTableRecords([$todo->fresh()]);
 
     // Done after all: recorded as done; the completed run does not move again.
     app(WorkflowEngine::class)->completeTask($todo->fresh(), 'completed', null, $hr);
@@ -314,9 +329,10 @@ it('lets holders of task.ignore close a system task as not relevant with a reaso
 it('never offers Not relevant without task.ignore, on approvals, on runs started by hand, or on someone else\'s task', function () {
     $plain = tenantUser($this->tenant, ['task.view', 'task.act']);
     $todo = rq8Todo($plain, $this->employee);
-    $entry = rq8Rows($plain)->firstWhere('id', 'workflow_task:'.$todo->id);
-    expect(app(UnifiedInbox::class)->mayIgnore($plain, $entry))->toBeFalse()
+    expect(app(SystemTasks::class)->mayIgnore($plain, $todo))->toBeFalse()
         ->and(fn () => app(SystemTasks::class)->ignore($plain, $todo, 'No'))->toThrow(AuthorizationException::class);
+    $this->actingAs($plain);
+    Livewire::test(TaskInbox::class)->assertCanSeeTableRecords([$todo])->assertTableActionHidden('notRelevant', $todo);
 
     $hr = tenantUser($this->tenant, ['task.view', 'task.act', 'task.ignore']);
     $manual = rq8Todo($hr, $this->employee, 'manual', 'Hand-started step');
@@ -333,6 +349,7 @@ it('never offers Not relevant without task.ignore, on approvals, on runs started
 
     $this->actingAs($hr);
     Livewire::test(Inbox::class)->call('open', 'workflow_task:'.$approval->id)->assertDontSee('data-inbox-ignore', false);
+    Livewire::test(TaskInbox::class)->assertCanNotSeeTableRecords([$approval])->assertTableActionHidden('notRelevant', $manual);
 });
 
 it('adds task.ignore only to the HR admin templates that already hold every task right', function () {
@@ -420,10 +437,12 @@ it('peeks at the employee as the directory shows them to the viewer, with the CA
     $peek = app(UnifiedInbox::class)->peek($this->manager->user, $entry);
     expect($peek['name'])->toBe($this->employee->refresh()->display_name)->and($peek['sections'])->toBe([]);
 
-    // A to-do about someone the assignee may not find in the directory: listed, but no peek.
+    // An approval about someone the approver may not find in the directory: listed, but no peek.
     $stranger = tenantUser($this->tenant, ['task.view', 'task.act']);
-    $todo = rq8Todo($stranger, $this->employee);
-    $theirs = rq8Rows($stranger)->firstWhere('id', 'workflow_task:'.$todo->id);
+    [$nodes, $edges] = linear([['id' => 'appr', 'type' => 'approval', 'name' => 'Approve the joiner', 'config' => ['mode' => 'single', 'approver' => ['type' => 'user', 'user_id' => $stranger->id]]]]);
+    $run = app(WorkflowEngine::class)->start(publishWorkflow($nodes, $edges), $this->employee);
+    $step = WorkflowTask::query()->where('workflow_instance_id', $run->id)->sole();
+    $theirs = rq8Rows($stranger)->firstWhere('id', 'workflow_task:'.$step->id);
     expect($theirs)->not->toBeNull()->and(app(UnifiedInbox::class)->peek($stranger, $theirs))->toBeNull()
         ->and(app(UnifiedInbox::class)->more($stranger, $theirs))->toBe([]);
 
@@ -446,7 +465,7 @@ it('shows a leave cancellation with its reason and the balance after cancelling'
 
 it('is the one inbox in the My work rail, with Approvals and the Task inbox still open from their links', function () {
     $this->actingAs($this->manager->user);
-    // Streamline S4: Inbox acts on approvals and tasks together, so the older Approvals list leaves the rail.
+    // Streamline S4: Inbox acts on every approval, so the older Approvals list leaves the rail.
     $labels = array_column(app(ExperienceNavigation::class)->children($this->manager->user, 'work'), 'label');
     expect($labels)->toContain('Inbox')->and($labels)->not->toContain('Approvals')->and($labels)->not->toContain('Unified inbox');
     $this->get(Approvals::getUrl())->assertOk();

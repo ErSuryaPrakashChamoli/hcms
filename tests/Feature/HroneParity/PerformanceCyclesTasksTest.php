@@ -455,9 +455,9 @@ it('gives each reviewer a task for their pending review once its stage opens, du
     expect(go29Tasks($this->employee, 'review')->pluck('title')->filter(fn ($t) => str_contains($t, 'Peer review'))->all())->toBe([])
         ->and(go29Tasks($this->manager, 'review')->pluck('title')->filter(fn ($t) => str_contains($t, $this->peer->person->full_name))->all())->toBe([]);
 
-    // The unified inbox and My work pick the kind up; My work no longer repeats the reviews reminder.
+    // The Task inbox's "My to-dos" and My work pick the kind up; My work no longer repeats the reviews reminder.
     $this->actingAs($this->manager->user);
-    $rows = app(UnifiedInbox::class)->rows($this->manager->user->fresh());
+    $rows = app(UnifiedInbox::class)->todos($this->manager->user->fresh());
     $facets = app(UnifiedInbox::class)->facets($rows);
     expect($facets)->toHaveKey('task:performance.review')
         ->and($facets['task:performance.review']['label'])->toBe('Performance review');

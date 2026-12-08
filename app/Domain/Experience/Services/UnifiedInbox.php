@@ -17,7 +17,6 @@ use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\CurrentEmployee;
 use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Lifecycle\Enums\LifecycleState;
-use App\Domain\Onboarding\Models\OnboardingTask;
 use App\Domain\Recognition\Services\RewardPoints;
 use App\Domain\ServiceDesk\Models\Ticket;
 use App\Domain\ServiceDesk\Models\TicketCategory;
@@ -27,7 +26,6 @@ use App\Domain\Workflow\Models\WorkflowTask;
 use App\Domain\Workflow\Services\InboxArchives;
 use App\Domain\Workflow\Services\SystemTasks;
 use App\Filament\Pages\Approvals;
-use App\Filament\Pages\TaskInbox;
 use App\Filament\Resources\Initiatives\InitiativeResource;
 use App\Filament\Resources\OneOnOnes\OneOnOneResource;
 use App\Filament\Resources\Recognitions\RecognitionResource;
@@ -43,25 +41,26 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * HROne parity RQ-8 (matrix 20 §20.2.1): the unified inbox — one read model over what already waits for the person:
- * their Approval Center items (ApprovalCenter::pending, every source, delegation and archive rules included), their own
- * tasks (ExperienceTasks — My HR → Tasks — without workflow steps, which the Approval Center already lists) and the
- * onboarding tasks they own (the task inbox's "Onboarding tasks" tab). It adds nothing anybody could not already see:
- * every row comes from one of those reads, made as the person.
+ * HROne parity RQ-8 (matrix 20 §20.2.1): the inbox — one read model over the decisions waiting for the person: their
+ * Approval Center items (ApprovalCenter::pending, every source, delegation and archive rules included), workflow approval
+ * steps among them. Owner, 2026-12-08 ("differentiate the work type between Inbox and Task inbox"): the Inbox holds what
+ * the person approves or rejects; work to do — workflow task steps, their own to-dos (ExperienceTasks, offered here by
+ * todos()), onboarding tasks, system tasks closed as not relevant — is the Task inbox's. Nothing is listed in both.
+ * It adds nothing anybody could not already see: every row comes from one of those reads, made as the person.
  *
  * On top it groups rows by request type (facets named by the RQ-1 request registry, with "Forms" for configuration-form
  * runs and the workflow's name for other workflow steps), filters them (unread, due, relieved employees, employee, the
  * requested-at range, leave type, ticket category, travel request, organisation unit) and searches them; and it lists the
- * closed rows of "Missed by me" (workflow steps of the person's that were decided without them) and "Not relevant"
- * (system tasks closed as not relevant, SystemTasks). Deciding stays with ApprovalDecisions and the owning service.
+ * closed rows of "Missed by me" (workflow approval steps of the person's that were decided without them). Deciding stays
+ * with ApprovalDecisions and the owning service.
  * Request-scoped (memo per tenant and user).
  */
 final class UnifiedInbox
 {
-    /** The views of the inbox: the "All messages" choice and the quick filters (HROne §20.2.1 #9, #12) plus Archive / Not relevant. */
+    /** The views of the inbox: the "All messages" choice and the quick filters (HROne §20.2.1 #9, #12) plus Archive. */
     public const SHOWS = [
         'all' => 'All', 'unread' => 'Unread', 'overdue' => 'Overdue', 'due_today' => 'Due today', 'due_tomorrow' => 'Due tomorrow',
-        'missed' => 'Missed by me', 'relieved' => 'Relieved employees', 'archived' => 'Archive', 'not_relevant' => 'Not relevant',
+        'missed' => 'Missed by me', 'relieved' => 'Relieved employees', 'archived' => 'Archive',
     ];
 
     /** "Missed by me" reaches this far back. */
@@ -120,7 +119,6 @@ final class UnifiedInbox
         return match ($show) {
             'missed' => $this->cached($user, 'missed', fn () => $this->missed($user)),
             'archived' => $this->cached($user, 'archived', fn () => $this->archived($user)),
-            'not_relevant' => $this->cached($user, 'not_relevant', fn () => $this->notRelevant($user)),
             'unread' => $this->pending($user)->reject(fn (InboxEntry $e) => in_array($e->id, $this->readIds($user), true))->values(),
             'overdue' => $this->pending($user)->filter(fn (InboxEntry $e) => $e->isOverdue($now))->values(),
             'due_today' => $this->pending($user)->filter(fn (InboxEntry $e) => $e->isDueToday($now))->values(),
@@ -135,7 +133,7 @@ final class UnifiedInbox
     {
         $out = [];
         foreach (array_keys(self::SHOWS) as $show) {
-            $out[$show] = in_array($show, ['missed', 'archived', 'not_relevant'], true) && ! $this->closedListsOffered($user, $show) ? 0 : $this->rows($user, $show)->count();
+            $out[$show] = in_array($show, ['missed', 'archived'], true) && ! $this->closedListsOffered($user, $show) ? 0 : $this->rows($user, $show)->count();
         }
 
         return $out;
@@ -334,17 +332,35 @@ final class UnifiedInbox
             if (! $this->tenants->has()) {
                 return collect();
             }
-            $items = $this->center->pending($user);
-            $tasks = $this->ownTasks($user);
-            $onboarding = $this->onboardingTasks($user);
-            $context = $this->context($user, $items, $tasks);
+            $items = $this->center->pending($user)->filter(fn (ApprovalItem $item) => self::isApproval($item))->values();
+            $context = $this->context($user, $items, collect());
 
-            return collect([
-                ...$items->map(fn (ApprovalItem $item) => $this->decisionEntry($item, $context, 'decision'))->all(),
-                ...$tasks->map(fn (ExperienceTask $task) => $this->taskEntry($task, $context))->all(),
-                ...$onboarding->map(fn (OnboardingTask $task) => $this->onboardingEntry($task))->all(),
-            ])->values();
+            return $items->map(fn (ApprovalItem $item) => $this->decisionEntry($item, $context, 'decision'))->values();
         });
+    }
+
+    /**
+     * The person's own to-dos (policy acknowledgements, surveys, feedback, reviews, tickets …): the Task inbox's "My to-dos".
+     *
+     * @return Collection<int, InboxEntry>
+     */
+    public function todos(User $user): Collection
+    {
+        return $this->cached($user, 'todos', function () use ($user) {
+            if (! $this->tenants->has()) {
+                return collect();
+            }
+            $tasks = $this->ownTasks($user);
+            $context = $this->context($user, collect(), $tasks);
+
+            return $tasks->map(fn (ExperienceTask $task) => $this->taskEntry($task, $context))->values();
+        });
+    }
+
+    /** An Approval Center item the person approves or rejects: everything but a workflow step that is a task to do. */
+    public static function isApproval(ApprovalItem $item): bool
+    {
+        return ! ($item->record instanceof WorkflowTask && $item->record->type !== 'approval');
     }
 
     /** @return Collection<int, ExperienceTask> the person's own tasks except workflow steps (the Approval Center lists those) */
@@ -362,26 +378,17 @@ final class UnifiedInbox
         }
     }
 
-    /** @return Collection<int, OnboardingTask> what the task inbox's "Onboarding tasks" tab lists for the person */
-    private function onboardingTasks(User $user): Collection
-    {
-        if (! $user->hasPermission('task.view') && ! $user->hasPermission('task.view_all')) {
-            return collect();
-        }
-
-        return OnboardingTask::query()->with(['plan.employee.person'])->where('status', 'pending')->actionableBy($user)->orderBy('due_on')->limit(200)->get();
-    }
-
     /** @return Collection<int, InboxEntry> */
     private function archived(User $user): Collection
     {
-        $context = $this->context($user, $items = $this->center->archived($user), collect());
+        $items = $this->center->archived($user)->filter(fn (ApprovalItem $item) => self::isApproval($item))->values();
+        $context = $this->context($user, $items, collect());
 
         return $items->map(fn (ApprovalItem $item) => $this->decisionEntry($item, $context, 'archived'))->values();
     }
 
     /**
-     * Workflow steps assigned to the person (or one of their roles) that closed without their response in the last
+     * Workflow approval steps assigned to the person (or one of their roles) that closed without their response in the last
      * MISSED_DAYS days — the step was decided by the other approvers (parallel / majority), HROne's "MISSED TO RESPOND".
      *
      * @return Collection<int, InboxEntry>
@@ -392,7 +399,7 @@ final class UnifiedInbox
             return collect();
         }
 
-        return WorkflowTask::query()->with(['instance.workflow', 'instance.starter'])->where('status', TaskStatus::Skipped)->whereNull('decision')->actionableBy($user)
+        return WorkflowTask::query()->with(['instance.workflow', 'instance.starter'])->where('status', TaskStatus::Skipped)->whereNull('decision')->where('type', 'approval')->actionableBy($user)
             ->where('updated_at', '>=', now()->subDays(self::MISSED_DAYS))->latest('updated_at')->limit(100)->get()
             ->map(fn (WorkflowTask $t) => new InboxEntry(
                 id: 'workflow_task:'.$t->id, source: 'missed', facet: 'workflow:'.($t->instance?->workflow_id ?? 0), facetLabel: $t->instance?->workflow?->name ?? 'Workflow',
@@ -402,22 +409,7 @@ final class UnifiedInbox
             ))->values();
     }
 
-    /** @return Collection<int, InboxEntry> system tasks of the person's marked not relevant (restorable) */
-    private function notRelevant(User $user): Collection
-    {
-        if (! $user->hasPermission('task.view') && ! $user->hasPermission('task.view_all')) {
-            return collect();
-        }
-
-        return app(SystemTasks::class)->notRelevantFor($user)->map(fn (WorkflowTask $t) => new InboxEntry(
-            id: 'workflow_task:'.$t->id, source: 'not_relevant', facet: 'workflow:'.($t->instance?->workflow_id ?? 0), facetLabel: $t->instance?->workflow?->name ?? 'Workflow',
-            title: $t->title, subject: $t->instance?->subject_label, requestedAt: $t->created_at, dueAt: $t->due_at,
-            from: $t->completer?->name, taskId: (int) $t->id, note: $t->note,
-            meta: ['haystack' => Str::lower($t->title.' '.$t->instance?->subject_label.' '.$t->note), 'closed_at' => $t->completed_at],
-        ))->values();
-    }
-
-    /** The closed lists are offered to people with a task inbox; "Not relevant" also to holders of task.ignore only. */
+    /** The closed lists are offered to people with a task inbox; Archive while archiving is on. */
     private function closedListsOffered(User $user, string $show): bool
     {
         return match ($show) {
@@ -516,18 +508,6 @@ final class UnifiedInbox
             id: 'task:'.substr(md5($task->domain.'|'.$task->kind.'|'.$task->reference.'|'.$task->url.'|'.$task->title), 0, 24), source: 'task', facet: $facet, facetLabel: $label,
             title: $task->title, subject: $employee?->display_name, subjectEmployeeId: $employee?->id, requestedAt: $requested instanceof CarbonInterface ? $requested : null,
             dueAt: $task->dueAt, url: $task->url, meta: $meta,
-        );
-    }
-
-    private function onboardingEntry(OnboardingTask $task): InboxEntry
-    {
-        $employee = $task->plan?->employee;
-
-        return new InboxEntry(
-            id: 'onboarding_task:'.$task->id, source: 'onboarding', facet: 'onboarding', facetLabel: 'Onboarding tasks', title: $task->title,
-            subject: $employee?->display_name, subjectEmployeeId: $employee?->id, requestedAt: $task->created_at, dueAt: $task->due_on?->copy()->endOfDay(),
-            url: $this->safe(fn () => TaskInbox::getUrl()), taskId: (int) $task->id,
-            meta: ['haystack' => Str::lower($task->title.' '.$employee?->display_name.' '.$task->description), 'employee_code' => $employee?->employee_code],
         );
     }
 
