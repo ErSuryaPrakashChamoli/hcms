@@ -135,9 +135,11 @@ class AdminCentre extends Page
         // UX.15.23: individual settings by name, first (the finder's own example "probation period" has to land on the
         // setting). Names and keys only, never values; only for those who may open the settings screen.
         $settings = rescue(fn () => TenantSettingResource::canAccess() ? TenantSettingResource::getUrl('index') : null, null, false);
-        if ($settings !== null) {
-            foreach ($search->settings($term) as $key) {
-                $out[$settings.'?search='.urlencode($key)] = ['label' => ConfigurationSearch::settingLabel($key), 'url' => $settings.'?search='.urlencode($key), 'hint' => 'Setting · '.$key];
+        // Owner, 2026-12-07: named as Setup names it, opening there on its own step (the plain settings list otherwise).
+        foreach ($search->settings($term) as $key) {
+            $url = SetupCentre::settingUrl($key) ?? ($settings !== null ? $settings.'?search='.urlencode($key) : null);
+            if ($url !== null) {
+                $out[$url] = ['label' => ConfigurationSearch::settingName($key)['label'], 'url' => $url, 'hint' => 'Setting · '.$key];
             }
         }
         foreach ($search->relevant($term, 8) as $r) {

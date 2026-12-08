@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Domain\Ai\Services\ConfigurationSearch;
 use App\Domain\Configuration\Services\SettingFiles;
 use App\Domain\Configuration\Services\SetupCatalogue;
 use App\Domain\Identity\Services\RememberedWorkspace;
@@ -60,6 +61,10 @@ class SetupCentre extends Page implements HasSchemas
     #[Url]
     public string $module = 'core';
 
+    /** A setting to open the wizard on (the finder's links): the step that holds it comes up first. */
+    #[Url]
+    public string $setting = '';
+
     /** @var array<string, mixed> */
     public array $data = [];
 
@@ -80,9 +85,24 @@ class SetupCentre extends Page implements HasSchemas
         $this->fillForm();
     }
 
+    /**
+     * The link to a setting on Setup: its module, opened on the step that holds it. Null when Setup does not list the
+     * setting or the viewer may not see settings there.
+     */
+    public static function settingUrl(string $key): ?string
+    {
+        $place = ConfigurationSearch::setupSetting($key);
+        if ($place === null || ! static::canAccess() || ! (auth()->user()?->can('settings.view') ?? false)) {
+            return null;
+        }
+
+        return rescue(fn () => static::getUrl(['module' => $place['module'], 'setting' => $key]), null, false);
+    }
+
     public function selectModule(string $module): void
     {
         if (array_key_exists($module, $this->modules())) {
+            $this->setting = '';
             $this->module = $module;
             $this->fillForm();
         }
@@ -163,8 +183,12 @@ class SetupCentre extends Page implements HasSchemas
         // A module whose settings carry a `group` (e.g. Expense / Travel / Exceptional expense) shows one headed step per
         // group, in the catalogue's order; otherwise the settings are steps of a few each. Streamline S6: like every other
         // form, the settings are a wizard ending in Review (what changed, before → after, and the reason), saved there.
+        // The step holding the setting a link names (one step per group, or per few settings when there are no groups).
+        $at = array_search(SetupCatalogue::field($this->setting), array_column($settings, 'field'), true);
+        $start = 1;
         $sections = [];
         if (array_keys($groups) === ['']) {
+            $start = $at === false ? 1 : intdiv((int) $at, FormWizard::LOOSE_STEP_MAXIMUM) + 1;
             $parts = array_chunk($fields, FormWizard::LOOSE_STEP_MAXIMUM);
             foreach ($parts as $i => $part) {
                 $from = $i * FormWizard::LOOSE_STEP_MAXIMUM + 1;
@@ -173,6 +197,9 @@ class SetupCentre extends Page implements HasSchemas
             }
         } else {
             foreach ($groups as $label => $indexes) {
+                if ($at !== false && in_array($at, $indexes, true)) {
+                    $start = count($sections) + 1;
+                }
                 $sections[] = Section::make($label === '' ? 'General' : $label)->compact()->columns(1)->schema(array_map(fn (int $i) => $fields[$i], $indexes));
             }
         }
@@ -180,6 +207,7 @@ class SetupCentre extends Page implements HasSchemas
 
         return $schema->components([
             FormWizard::wizard(FormWizard::steps($schema, FormWizard::EDIT, 'Settings'), FormWizard::EDIT, 'page')
+                ->startOnStep($start)
                 ->submitAction($this->canSave() ? Action::make('save')->label('Save settings')->action('save') : null)
                 ->alpineSubmitHandler('$wire.save()'),
         ]);

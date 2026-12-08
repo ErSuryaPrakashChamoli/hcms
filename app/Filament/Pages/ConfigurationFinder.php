@@ -91,10 +91,13 @@ class ConfigurationFinder extends Page
                 $items[$entry['module'] ?? 'general'][] = ['label' => $entry['label'], 'url' => $url, 'setting' => false];
             }
         }
+        // Owner, 2026-12-07: a setting is named as Setup names it and opens there, on its own step; only a setting Setup
+        // does not list falls back to the plain settings list.
         $settings = rescue(fn () => TenantSettingResource::canAccess() ? TenantSettingResource::getUrl('index') : null, null, false);
-        if ($settings !== null) {
-            foreach ($term === '' ? array_keys(config('humiq.settings', [])) : $search->settings($term) as $key) {
-                $items[$this->settingModule($key)][] = ['label' => ConfigurationSearch::settingLabel($key), 'url' => $settings.'?search='.urlencode($key), 'setting' => true, 'key' => $key];
+        foreach ($term === '' ? array_keys(config('humiq.settings', [])) : $search->settings($term) as $key) {
+            $url = SetupCentre::settingUrl($key) ?? ($settings !== null ? $settings.'?search='.urlencode($key) : null);
+            if ($url !== null) {
+                $items[$this->settingModule($key)][] = ['label' => ConfigurationSearch::settingName($key)['label'], 'url' => $url, 'setting' => true, 'key' => $key];
             }
         }
 
@@ -109,8 +112,9 @@ class ConfigurationFinder extends Page
     }
 
     /**
-     * The modules as browse areas (x-pos.browse): a module's screens first, then its settings by what they belong to, each
-     * under its own name ("Payroll · Tax" → "Form 12BB visibility"). While searching, "All matches" comes first: every
+     * The modules as browse areas (x-pos.browse): a module's screens first, then its settings under Setup's headings and
+     * names ("Salary changes" → "People needed to change pay"), or by what their key says they belong to when Setup gives
+     * no heading ("Payroll · Tax"). While searching, "All matches" comes first: every
      * matching screen (with the module it belongs to) and every matching setting.
      *
      * @return list<array{key: string, label: string, icon: string, items: list<array<string, mixed>>, sets: list<array{label: string, items: list<array<string, mixed>>}>}>
@@ -142,7 +146,7 @@ class ConfigurationFinder extends Page
         $within = count($firsts) === 1 ? reset($firsts) : null;
         $sets = [];
         foreach ($settings as $setting) {
-            ['group' => $group, 'label' => $label] = ConfigurationSearch::settingParts($setting['key'], $within);
+            ['group' => $group, 'label' => $label] = ConfigurationSearch::settingName($setting['key'], $within);
             $sets[$group][] = ['label' => $label, 'url' => $setting['url']];
         }
         // The module's own general settings lead.

@@ -239,7 +239,7 @@ it('narrows the preview by leave type, leave policy and what is still to do, and
 it('refuses to post a leave year that has not ended, while the preview shows the balances so far', function () {
     $this->travelTo('2026-11-15 10:00:00');
     Livewire::test(LeaveCarryForward::class)->assertOk()->assertSet('year', '2026')->assertCanSeeTableRecords([$this->asha])
-        ->assertTableBulkActionDisabled('carryForward')->assertSee('The year ends on 31 Dec 2026');
+        ->assertTableBulkActionDisabled('carryForward')->assertSee('Opens once the year ends on 31 Dec 2026.');
     expect(fn () => $this->years->post([$this->asha], 2026, null, $this->hr))->toThrow(RuntimeException::class, 'The 2026 leave year ends on 31 Dec 2026: carry forward once it has ended.')
         ->and(fn () => app(BulkOperations::class)->get(CarryForwardLeaveOperation::KEY)->prepare(['period' => 2026], $this->hr))->toThrow(RuntimeException::class, 'carry forward once it has ended')
         ->and(tx8Lines($this->asha)['EL'])->toBe([20.0, 10.0, 10.0, 'pending'])
@@ -318,7 +318,7 @@ it('reminds HR on the time office desk from the set number of days before the ye
     // The year has ended with two employees to carry forward.
     expect($this->years->alert())->toMatchArray(['period' => 2026, 'ended' => true, 'pending' => 2]);
     $this->get(TimeOfficeDesk::getUrl())->assertOk()->assertSee('The 2026 leave year ended on 31 Dec 2026: leave still to carry forward')
-        ->assertSee('2 employees have leave of that year still to carry forward or lapse.');
+        ->assertSee('2 employees have leave to carry forward or lapse.');
 
     // 21 days before the year ends: shown; 46 days before: not yet.
     $this->travelTo('2026-12-10 09:00:00');

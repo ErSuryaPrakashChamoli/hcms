@@ -163,8 +163,8 @@ it('lands the finder’s own example on the setting itself, by name and key only
     actAsTenant($this->tenant);
     $matches = collect(Livewire::test(AdminCentre::class)->set('find', 'probation period')->instance()->matches);
 
-    expect($matches->first())->toMatchArray(['label' => 'Employee · probation · default months', 'hint' => 'Setting · employee.probation.default_months'])
-        ->and($matches->first()['url'])->toContain('search=employee.probation.default_months')
+    expect($matches->first())->toMatchArray(['label' => 'Default probation (months)', 'hint' => 'Setting · employee.probation.default_months'])
+        ->and($matches->first()['url'])->toContain('/setup?')->toContain('setting=employee.probation.default_months')
         ->and($matches->pluck('label')->implode(' '))->not->toContain('Letter templates');
 
     $this->actingAs(tenantUser($this->tenant, ['user.view']));

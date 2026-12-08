@@ -61,7 +61,7 @@ it('lists a module\'s screens, then its settings by what they belong to under th
 
     // Every growth setting starts with "performance", so the module's own name is not repeated on each list.
     expect(array_column($growth['items'], 'label'))->toContain('Performance cycles')
-        ->and($sets['Labels'])->toContain('KRA', 'KPI', 'UOM')
+        ->and($sets['Labels'])->toContain('Terminology: KRA', 'Terminology: KPI', 'Terminology: UOM')
         ->and($sets->keys()->first())->toBe('General')
         ->and($sets->keys()->implode(' '))->not->toContain('Performance')
         ->and($page->html())->not->toContain('>Setting<');

@@ -24,6 +24,15 @@ The **language model is optional** (`ai.llm` feature, off by default): when enab
 **`AttritionRisk`** — retired in Phase 14 (ADR-0016). HumIQ does not score, rank or predict individuals (flight risk, promotion, termination). The service, its config (`humiq.ai.attrition_risk`) and the Workforce Intelligence risk table were removed; `AiTest` and `AiAssistiveControlsTest` assert their absence.
 
 **`ConfigurationSearch`** — §103 "What do you want to configure?": keyword map over admin pages (`humiq.ai.config_search`).
+Settings are named and found the way Setup shows them (2026-12-07):
+- `settingName()` gives Setup's name, under Setup's heading. If Setup gives no heading, the heading comes from the key
+  (`settingParts`).
+- `settings()` matches a setting when any telling word of the search is in its key. It also matches when every word
+  of the search is in Setup's name, heading or choices ("people needed", "approvers"), so "working hours" does not
+  catch every "last working day". A plural finds the singular.
+- `SetupCentre::settingUrl()` opens Setup on the step that holds the setting (`?module=…&setting=…`). The finder and the
+  Admin Centre search use it.
+- Only the 11 settings Setup does not list still open the plain settings list.
 
 ## Admin UI
 

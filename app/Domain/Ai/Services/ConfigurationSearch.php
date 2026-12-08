@@ -56,13 +56,61 @@ final class ConfigurationSearch
      */
     public function settings(string $term): array
     {
-        $words = array_diff(array_filter(preg_split('/[^a-z0-9]+/', mb_strtolower($term)), fn ($w) => mb_strlen($w) >= 4), self::GENERIC_WORDS);
-        if ($words === []) {
+        $all = array_filter(preg_split('/[^a-z0-9]+/', mb_strtolower($term)), fn ($w) => mb_strlen($w) >= 3);
+        $words = array_diff(array_filter($all, fn ($w) => mb_strlen($w) >= 4), self::GENERIC_WORDS);
+        // A plural finds the singular too ("approvers" → the "approver" of a choice).
+        $all = array_map(fn (string $w) => mb_strlen($w) >= 5 && str_ends_with($w, 's') ? mb_substr($w, 0, -1) : $w, $all);
+        if ($words === [] && $all === []) {
             return [];
         }
 
-        return array_values(array_filter(array_keys(config('humiq.settings', [])),
-            fn (string $key) => collect($words)->contains(fn (string $w) => str_contains(str_replace(['.', '_'], ' ', $key), $w))));
+        // Any telling word in the key; or every word in the name Setup gives it, its heading and choices ("people needed",
+        // "approvers" → "People needed to change pay"), so "working hours" is not every "last working day".
+        return array_values(array_filter(array_keys(config('humiq.settings', [])), function (string $key) use ($words, $all) {
+            $name = str_replace(['.', '_'], ' ', $key);
+            if (collect($words)->contains(fn (string $w) => str_contains($name, $w))) {
+                return true;
+            }
+            $setup = self::setupSetting($key);
+            $haystack = $setup === null ? '' : mb_strtolower($setup['label'].' '.$setup['group'].' '.implode(' ', $setup['choices']));
+
+            return $haystack !== '' && $all !== [] && collect($all)->every(fn (string $w) => str_contains($haystack, $w));
+        }));
+    }
+
+    /**
+     * Where Setup lists a setting (config humiq_setup): its module, the name and heading people see there, and the names
+     * of its choices. Null for a setting Setup does not list.
+     *
+     * @return array{module: string, label: string, group: ?string, choices: list<string>}|null
+     */
+    public static function setupSetting(string $key): ?array
+    {
+        return once(function () {
+            $out = [];
+            foreach ((array) config('humiq_setup.modules', []) as $module => $definition) {
+                foreach ((array) ($definition['settings'] ?? []) as $setting) {
+                    $out[$setting['key']] ??= ['module' => (string) $module, 'label' => (string) $setting['label'], 'group' => $setting['group'] ?? null,
+                        'choices' => is_array($setting['options'] ?? null) ? array_map('strval', array_values($setting['options'])) : []];
+                }
+            }
+
+            return $out;
+        })[$key] ?? null;
+    }
+
+    /**
+     * A setting's name for people, as Setup gives it: Setup's own name, under Setup's heading when it has one, else
+     * under what the key says it belongs to (settingParts). A setting Setup does not list is named from its key.
+     *
+     * @return array{group: string, label: string}
+     */
+    public static function settingName(string $key, ?string $within = null): array
+    {
+        $parts = self::settingParts($key, $within);
+        $setup = self::setupSetting($key);
+
+        return $setup === null ? $parts : ['group' => $setup['group'] ?? $parts['group'], 'label' => $setup['label']];
     }
 
     /** "employee.probation.default_months" → "Employee · probation · default months". */

@@ -36,10 +36,10 @@ it('renders the AI pages with the right access', function () {
 });
 
 it('shows every configuration module, narrows it as you type, and lists only what the viewer may open', function () {
-    // Settings are listed by what they belong to ("Employee · Probation") under their own name ("Default months").
+    // Settings are listed by what they belong to ("Employee · Probation") under the name Setup gives them.
     $this->get(ConfigurationFinder::getUrl())->assertOk()
         ->assertSee('Time and leave rules')->assertSee('Shifts')->assertSee('Organisation structure')->assertSee('Departments')
-        ->assertSee('Employee · Probation')->assertSee('Default months');
+        ->assertSee('Employee · Probation')->assertSee('Default probation (months)');
 
     actAsTenant($this->tenant);
     $modules = collect(Livewire::test(ConfigurationFinder::class)->set('term', 'working hours')->instance()->modules);
