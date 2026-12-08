@@ -50,7 +50,7 @@ class InboundEventResource extends Resource
                 TextColumn::make('external_event_id')->label('Event id')->searchable()->limit(24),
                 TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => InboundEvent::STATUSES[$state] ?? $state)
                     ->color(fn (string $state) => match ($state) {
-                        'succeeded' => 'success', 'failed', 'dead_letter' => 'danger', 'retrying', 'processing' => 'warning', default => 'gray'
+                        'succeeded' => 'success', 'failed', 'dead_letter' => 'danger', 'retrying', 'processing', 'needs_review' => 'warning', default => 'gray'
                     }),
                 TextColumn::make('attempts'),
                 TextColumn::make('correlation_id')->label('Correlation')->searchable()->copyable()->toggleable(isToggledHiddenByDefault: true),
@@ -70,7 +70,7 @@ class InboundEventResource extends Resource
                         TextEntry::make('e')->label('Last error')->state($record->last_error ?? '—'),
                     ]),
                 Action::make('reprocess')->label('Reprocess')->icon('heroicon-m-arrow-path')->color('warning')
-                    ->visible(fn (InboundEvent $record) => in_array($record->status, ['failed', 'dead_letter'], true) && auth()->user()->can('integration.manage'))
+                    ->visible(fn (InboundEvent $record) => in_array($record->status, ['failed', 'dead_letter', 'needs_review'], true) && auth()->user()->can('integration.manage'))
                     ->schema([Textarea::make('reason')->required()])
                     ->action(fn (InboundEvent $record, array $data) => ServiceDeskActions::run(fn () => app(InboundEvents::class)->reprocess($record, auth()->user(), $data['reason']), 'Queued for processing again')),
             ]);

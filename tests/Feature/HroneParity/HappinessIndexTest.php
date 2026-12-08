@@ -65,7 +65,7 @@ it('seeds HROne’s fourteen reasons and keeps at most twenty active, never dele
         ->and(fn () => MoodReason::query()->where('name', 'Growth')->first()->delete())->toThrow(RuntimeException::class, 'never deleted');
 
     $this->actingAs($this->analyst);
-    Livewire::test(ManageMoodReasons::class)->assertOk()->assertSee('You can add up to 20 active tags (20 active now)')->assertSee('Appraisal Salary');
+    Livewire::test(ManageMoodReasons::class)->assertOk()->assertSee('20 of 20 active tags used.')->assertSee('Appraisal Salary');
 });
 
 it('asks nobody while the mood bot is off (the default)', function () {

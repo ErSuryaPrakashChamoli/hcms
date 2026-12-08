@@ -66,19 +66,29 @@ Dimensions: company, legal entity, establishment, location, department, business
 
 Compensation: offered pay → mapping → salary structure + component values → **draft** `employee_salary_assignment` for HR review; never auto-finalised into payroll.
 
-## 5. Future recruitment boundary (RMS or any ATS)
+## 5. Recruitment boundary (RMS or any ATS): implemented (RMS integration, 2026-12)
 
-| External event (proposed) | HumIQ action |
+Implemented through the Integration Hub; the full design is in `docs/architecture/rms-integration.md`, the partner-facing
+contract in `docs/api/rms-connection-kit.md` (generated: `php artisan humiq:rms-kit`) and `docs/api/openapi.json`.
+
+| Event (recruitment integration only) | HumIQ action |
 |---|---|
-| `candidate.selected` | create/attach Person + pre-employee (`pre_employee`) with external references |
-| `offer.created` / `offer.sent` | update offer metadata on the pre-employee |
-| `offer.accepted` | `preboarding` initiated; onboarding template by rule; documents hand-off requested |
-| `offer.withdrawn` / `candidate.declined` | cancel pre-employee (transition back / archive) |
-| `joining.initiated` | expected joining date confirmed; `joined` on the day by HR |
+| `offer.released` | upcoming joiner (Person + Employee in `preboarding`, code from the company's series) — or kept until acceptance when the connection says so; offer recorded as released, not accepted |
+| `offer.accepted` | acceptance recorded once (creates the joiner when the connection waits for acceptance) |
+| `offer.revised` | position, manager, joining date and offered pay follow on the upcoming joiner; never a second employee |
+| `offer.withdrawn` / `offer.declined` | "Mark as not joining" (`offer_withdrawn`, the candidate's reason or `candidate_declined`); a joined employee is never touched |
+| `joining.date_changed` | `UpcomingJoiners::changeJoiningDate` (onboarding moves with it) |
+| `candidate.updated` | name, date of birth, gender, personal e-mail and phone, before joining only; absent or null never clears |
+| `connection.test` | authenticated, answered 200 `connected`; nothing stored or published |
 
-Payload: person (name, contacts, identity metadata), candidate/application/requisition/job/offer references, selection (position codes, joining date, manager code, compensation), offer (dates, status), documents (external document reference + type + secure transfer reference), joining (reference, expected date, status). No RMS database, table, model or primary key ever enters HumIQ (architecture test).
+Outbound to the recruitment system's bound receiver: `employee.created` (with `source: rms` and `external_references`),
+`employee.joined`, `employee.not_joined` (reason code), `employee.joining_date_changed`. HumIQ owns the employee code and the
+record; HR marks people joined; unresolved values, possible returning employees and duplicates are parked for HR
+(`needs_review`), never created and never a permanent refusal. No RMS database, table, model or primary key ever enters
+HumIQ (architecture test). Documents are pulled once from signed, expiring links through the outbound guard, checked
+(size, type, SHA-256) and filed as `pending` employee documents; salary slips and bank details are never taken.
 
-Documents hand-off: external document → signed, expiring pull URL (or push upload) → quarantine document type → classification → verification → `EmployeeDocument`; the existing verification flow is reused.
+The legacy `POST /api/v1/pre-employees` (codes only, accepted offers) is unchanged and now also announces `employee.created`.
 
 ## 6. Security
 
@@ -96,8 +106,8 @@ schemes are **pending**: none is implemented, because no provider contract is av
 
 
 - Credentials: API keys (hashed, scoped, expiring) today; OAuth 2 client-credentials when a partner needs it.
-- Inbound webhooks: per-integration secret, HMAC-SHA256 over `timestamp.body`, `X-HumIQ-Timestamp` within ±5 minutes, replay protection through the idempotency key, rate limit per key, payload validation, audit.
-- Outbound webhooks (current envelope): body `{id, event, occurred_at, subject{type,id}, data}`; headers `X-HumIQ-Event`, `X-HumIQ-Delivery` (event id), `X-HumIQ-Timestamp`, `X-HumIQ-Signature: sha256=HMAC(timestamp.body)`. Consumers must verify the signature, reject stale timestamps, dedupe on the delivery id, expect retries and keep their own dead-letter. Phase 14 added the tenant slug and `correlation_id` to the envelope, an `X-Correlation-Id` header, leased delivery claims, `dead_letter` (audited) and replay (audited).
+- Inbound webhooks: per-integration secret, HMAC-SHA256 over `timestamp.body`, `X-HumIQ-Timestamp` within ±5 minutes, replay protection through the idempotency key, rate limit per key, payload validation, audit. Recruitment events are taken only from a `recruitment` integration bound to its own API key; a handler may also park an event for HR (`needs_review`, answered and reprocessed on the connection page) and order the events of one subject (`subject_reference`).
+- Outbound webhooks (current envelope): body `{id, event, occurred_at, subject{type,id}, data}`; headers `X-HumIQ-Event`, `X-HumIQ-Delivery` (event id), `X-HumIQ-Timestamp`, `X-HumIQ-Signature: sha256=HMAC(timestamp.body)`. Consumers must verify the signature, reject stale timestamps, dedupe on the delivery id, expect retries and keep their own dead-letter. Phase 14 added the tenant slug and `correlation_id` to the envelope, an `X-Correlation-Id` header, leased delivery claims, `dead_letter` (audited) and replay (audited). RMS integration: an endpoint bound to an integration (`webhook_endpoints.integration_system_id`) receives only the employees that integration handed over, in order per employee (`webhook_deliveries.subject_key`: a delivery waits while an earlier one is pending or an unacknowledged dead letter).
 - No integration path bypasses HumIQ authorisation: keys carry scopes, tenant binding happens before any lookup, and (future) per-key organisation scope applies the same `AccessScopes`.
 
 ## 7. API conventions (ADR-0014)

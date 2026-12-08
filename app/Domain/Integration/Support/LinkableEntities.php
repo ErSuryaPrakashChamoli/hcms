@@ -2,6 +2,7 @@
 
 namespace App\Domain\Integration\Support;
 
+use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Integration\Exceptions\IntegrationRejected;
@@ -11,6 +12,7 @@ use App\Domain\Organisation\Models\Department;
 use App\Domain\Organisation\Models\Designation;
 use App\Domain\Organisation\Models\EmploymentType;
 use App\Domain\Organisation\Models\Grade;
+use App\Domain\Organisation\Models\Level;
 use App\Domain\Organisation\Models\Location;
 use App\Domain\People\Models\Person;
 use App\Domain\Workforce\Models\Position;
@@ -35,6 +37,9 @@ final class LinkableEntities
         'grade' => [Grade::class, 'code'],
         'employment_type' => [EmploymentType::class, 'code'],
         'position' => [Position::class, 'code'],
+        // RMS integration: recruitment values may also map to levels and salary structures.
+        'level' => [Level::class, 'code'],
+        'salary_structure' => [SalaryStructure::class, 'code'],
     ];
 
     public function classFor(string $alias): string

@@ -40,6 +40,8 @@ final class EmploymentEvent
         'employee.identity_document_changed', 'employee.nomination_changed',
         // HROne parity MS-5: health insurance policies and insured members (references only; never a member id).
         'employee.insurance_changed',
+        // RMS integration: an upcoming joiner's expected joining date changed (UpcomingJoiners::changeJoiningDate).
+        'employee.joining_date_changed',
     ];
 
     /** @param  array<string, mixed>  $context */

@@ -105,7 +105,7 @@ it('leaves rules it cannot edit to the rule editor, and keeps a policy that appl
         ->and(app(PolicySetup::class)->load($bare)['applies_to'])->toBe('employees');
     $page = ($this->wizard)(['policy' => $policy->id])->assertSet('advancedRules', true);
     $last = count($page->instance()->steps()) - 1;
-    $page->set('step', $last - 2)->assertSee('the wizard does not edit')
+    $page->set('step', $last - 2)->assertSee('The wizard cannot edit these rules.')
         ->set('step', $last)->fillForm(['audit_reason' => 'Tweak'])->call('saveDraft')->assertHasNoFormErrors();
     expect($rule->fresh()->conditions)->toBe([['field' => 'department_id', 'operator' => 'not_in', 'value' => [1]]])
         ->and($policy->assignmentRules()->count())->toBe(1);

@@ -1,0 +1,259 @@
+# HumIQ connection kit — your recruitment system
+
+Connect one recruitment system (RMS) to one HumIQ organisation through the HumIQ Integration Hub. There is no shared
+database and no database credential: everything goes over HTTPS, signed, per organisation.
+
+## 1. What you need
+
+| Item | Value |
+|---|---|
+| Base URL | `https://{your-humiq-host}/api/v1` |
+| Connection code | `{connection-code}` |
+| Events endpoint | `POST https://{your-humiq-host}/api/v1/integrations/{connection-code}/events` |
+| Event status | `GET https://{your-humiq-host}/api/v1/integrations/{connection-code}/events/{event_id}` (same API key) |
+| API key | shown once when the connection was made (header `X-Api-Key`) |
+| Signing secret | shown once when the connection was made (`whsec_…`), signs every request |
+| Webhook receiver | the URL RecruitmentEdge shows once it has saved the connection (`POST {rms}/api/v1/hooks/humiq/{public key}`) |
+| Webhook secret | shown once when the connection was made (`whsec_…`), verifies what HumIQ sends |
+
+Order of setup:
+
+1. HumIQ: Integrations → Integration hub → Connect a recruitment system. Leave the receiver URL blank if you do not have
+   it yet; the API key, signing secret and webhook secret are shown once.
+2. RMS: save the connection with the HumIQ URL, the connection code and the three values; RMS then shows its receiver URL.
+3. HumIQ: on the connection page, Add receiver URL. Webhooks made meanwhile were held and go out now, in order.
+4. RMS: Test connection.
+
+Lost a secret? Rotate it on HumIQ's connection page (Integrations → Integration hub → the connection): the old one stops
+at once and the new one is shown once.
+
+## 2. Request
+
+Headers on every request:
+
+| Header | Value |
+|---|---|
+| `X-Api-Key` | the connection's API key |
+| `Idempotency-Key` | your event id (a repeat with the same body is answered `200` with `duplicate: true`) |
+| `X-Correlation-Id` | optional, ≤ 64 characters; HumIQ's audit trail carries it |
+| `X-HumIQ-Timestamp` | Unix seconds when you send |
+| `X-HumIQ-Signature` | `sha256=` + hex HMAC-SHA256 of `"<timestamp>.<raw body>"` with the signing secret |
+| `Content-Type` | `application/json` |
+
+Body (the envelope):
+
+```json
+{"event_id": "EVT-…", "event_type": "offer.released", "occurred_at": "2026-12-08T10:00:00Z", "data": { … }}
+```
+
+`occurred_at` orders the events of one application: a field is only ever replaced by a newer event.
+
+### Signature in PHP
+
+```php
+$body = json_encode($envelope, JSON_UNESCAPED_SLASHES);
+$ts = (string) time();
+$headers = [
+    'X-Api-Key' => $apiKey,
+    'Idempotency-Key' => $envelope['event_id'],
+    'X-HumIQ-Timestamp' => $ts,
+    'X-HumIQ-Signature' => 'sha256='.hash_hmac('sha256', $ts.'.'.$body, $signingSecret),
+    'Content-Type' => 'application/json',
+];
+// POST $body as the raw request body (never re-encode it after signing).
+```
+
+### Signature in Node.js
+
+```js
+const crypto = require('crypto');
+const body = JSON.stringify(envelope);
+const ts = Math.floor(Date.now() / 1000).toString();
+const signature = 'sha256=' + crypto.createHmac('sha256', signingSecret).update(ts + '.' + body).digest('hex');
+await fetch('https://{your-humiq-host}/api/v1/integrations/{connection-code}/events', {
+  method: 'POST',
+  headers: { 'X-Api-Key': apiKey, 'Idempotency-Key': envelope.event_id, 'X-HumIQ-Timestamp': ts, 'X-HumIQ-Signature': signature, 'Content-Type': 'application/json' },
+  body,
+});
+```
+
+## 3. Connection test
+
+Send `{"event_id": "<any>", "event_type": "connection.test", "data": {"source": "rms"}}` signed as above. HumIQ checks
+the key, the connection, the organisation, the signature and the timestamp, stores nothing, sends no webhook and answers
+`200`:
+
+```json
+{"data": {"status": "connected", "test": true, "duplicate": false, "event_id": "<any>", "integration": {"code": "{connection-code}", "name": "…", "kind": "recruitment", "status": "active"}, "checked_at": "…"}}
+```
+
+HumIQ's connection page shows the time of the last successful test.
+
+## 4. Events HumIQ takes
+
+| Event | What HumIQ does |
+|---|---|
+| `offer.released` | Creates the upcoming joiner (pre-boarding) — or keeps the offer until acceptance, when the connection says so. The offer is recorded as released, not accepted. |
+| `offer.accepted` | Records the acceptance once; creates the joiner when the connection waits for acceptance. |
+| `offer.revised` | Updates the upcoming joiner: company, location, department, designation, grade, level, employment type, manager, joining date, offered pay. Never a second employee. |
+| `offer.withdrawn` | Marks the upcoming joiner as not joining ("Offer withdrawn by the organisation"). Someone who has joined is never touched. |
+| `offer.declined` | Marks the upcoming joiner as not joining (your `reason`, else "Candidate declined the offer"). |
+| `joining.date_changed` | Moves the expected joining date (and the onboarding with it). Never a past date. |
+| `candidate.updated` | Updates name, date of birth, gender, personal e-mail and phone — before joining only. |
+
+Answers: `202` with `{"data": {"id", "event_id", "event_type", "status": "received", "idempotency_key", "correlation_id", "attempts", "received_at", "processed_at", "error", "error_code"}}`;
+the event is applied in the background. A repeat of the same event is `200` with `duplicate: true`.
+
+### Payload (`data`)
+
+```json
+{
+    "candidate": {
+        "id": "CAN-0001",
+        "first_name": "Asha",
+        "middle_name": null,
+        "last_name": "Verma",
+        "date_of_birth": null,
+        "gender": null,
+        "personal_email": "asha.verma@example.com",
+        "personal_phone": "+91 98100 00001"
+    },
+    "application_id": "APP-0001",
+    "requisition_id": "REQ-0001",
+    "offer": {
+        "id": "OFF-0001",
+        "status": "released",
+        "released_at": "2026-12-07T09:30:00Z",
+        "accepted_at": null,
+        "expected_joining_date": "2027-01-04",
+        "ctc": "1200000.00",
+        "currency": "INR",
+        "salary_template": null
+    },
+    "position": {
+        "company": "Acme India Pvt Ltd",
+        "location": "Bengaluru",
+        "department": "Engineering",
+        "designation": "Software Engineer",
+        "grade": null,
+        "level": null,
+        "employment_type": "Full Time"
+    },
+    "manager": {
+        "employee_code": "EMP00012",
+        "email": "manager@acme.example.com"
+    },
+    "documents": [
+        {
+            "type": "offer_letter",
+            "file_name": "offer-letter.pdf",
+            "url": "https://rms.example.com/api/v1/humiq/documents/…(signed, expires)",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+    ]
+}
+```
+
+- References are your business codes (candidate, application, offer, requisition), never database ids.
+- A candidate field that is absent or `null` is "not maintained": it never clears a value in HumIQ.
+- Company, location, department, designation, grade, level and employment type are names (or codes) as you show them;
+  HumIQ matches them to its own records (saved mappings first, then names and codes, only among the records of the
+  company). A value it cannot place is parked for HR, never created and never a permanent refusal.
+- `manager`: `{"employee_code", "email"}` of an existing employee, or `null`.
+- `documents`: `offer_letter`, `resume`, `id_proof`, `photo_id`, `address_proof`, `education_certificate`, `experience_letter`, `relieving_letter` — each `{"type", "file_name", "url", "sha256"}`. HumIQ downloads each link once in the
+  background (public HTTPS only, no redirects), checks the size, type and SHA-256 and files it for HR to verify. Salary slips
+  and bank details are never taken. A document that fails never holds up the joiner.
+- `reason` (declined only, optional): a HumIQ not-joining reason code (for example `accepted_other_offer`); otherwise
+  `candidate_declined`.
+
+## 5. Errors
+
+Over HTTP (the request itself):
+
+| Status | Code | Meaning |
+|---|---|---|
+| 401 | `unauthenticated` | X-Api-Key missing, unknown, revoked or expired. |
+| 401 | `invalid_signature` | X-HumIQ-Signature does not match HMAC-SHA256(signing secret, "<timestamp>.<raw body>"). |
+| 401 | `stale_timestamp` | X-HumIQ-Timestamp is outside the window (300 s by default). Check the clock. |
+| 403 | `forbidden` | The API key is not the one bound to this connection, or lacks integrations.write; or the event type is for another kind of integration. |
+| 404 | `—` | No connection with this code in the organisation the API key belongs to. |
+| 409 | `integration_inactive` | The connection is paused in HumIQ. |
+| 409 | `idempotency_conflict` | The Idempotency-Key was already used with a different body. Send a new event id. |
+| 422 | `invalid_payload` | The envelope is not event_id + event_type + data (JSON object). |
+| 422 | `unsupported_event_type` | HumIQ does not take that event type from this connection. |
+| 429 | `—` | Too many requests for this API key. Retry after the Retry-After header. |
+
+Error bodies are `{"message": "…", "code": "…"}`. Retry `429` and `5xx`; do not retry the others unchanged.
+
+While applying (the event's `status` becomes `failed` or `needs_review`; read it at the event status URL):
+
+| Code | Meaning |
+|---|---|
+| `company_not_permitted` | The company is not one this connection may hire into (Connection → Companies). |
+| `candidate_already_upcoming` | The candidate is already an upcoming joiner from another application. |
+| `candidate_already_employed` | The candidate already works in the organisation. |
+| `candidate_mismatch` | The application belongs to another candidate in HumIQ. |
+| `already_joined` | The joiner has joined; HumIQ keeps the record from then on. |
+| `not_joined` | The joiner was marked as not joining; a new offer needs a new application. |
+| `invalid_joining_date` | The expected joining date has passed. |
+| `offer_reference_taken` | The offer id already belongs to another employee. |
+| `employee_linked_to_other_candidate` | The earlier employee HR chose is linked to another candidate. |
+| `invalid_payload` | A field is malformed (the message names it). |
+| `needs_review` | Parked for HR: a value to map, a possible returning employee or duplicate, or a missing joining date. Nothing to resend: HR answers and HumIQ applies it. |
+
+## 6. Webhooks HumIQ sends
+
+To your receiver, subscribed to:
+
+| Event | When |
+|---|---|
+| `employee.created` | The joiner exists (or HR linked an earlier employee: `returning: true`). Carries `employee_id`, `employee_code`, `source: rms`, `external_references`. |
+| `employee.joined` | HR marked them as joined (or re-employed them). Carries `effective_date` and `joining_date`. |
+| `employee.not_joined` | They will not join (HR, or your withdrawal / decline). Carries `not_joined_reason` (code) and its label. |
+| `employee.joining_date_changed` | The expected joining date moved in HumIQ. Carries `expected_joining_date` and the previous one. |
+
+Envelope (the `id` is the delivery id and stays the same on every retry):
+
+```json
+{
+    "id": "01JEXAMPLE0000000000000000",
+    "event": "employee.created",
+    "occurred_at": "2026-12-08T10:00:05+00:00",
+    "tenant": "acme",
+    "correlation_id": "EVT-…",
+    "subject": {
+        "type": "App\\Domain\\Employment\\Models\\Employee",
+        "id": 421
+    },
+    "data": {
+        "employee_id": 421,
+        "employee_code": "ACM00421",
+        "expected_joining_date": "2027-01-04",
+        "source": "rms",
+        "integration": "rms",
+        "external_references": {
+            "candidate": "CAN-0001",
+            "application": "APP-0001",
+            "offer": "OFF-0001",
+            "requisition": "REQ-0001"
+        },
+        "external_reference": "OFF-0001"
+    }
+}
+```
+
+Headers: `X-HumIQ-Event`, `X-HumIQ-Delivery` (= body `id`), `X-HumIQ-Timestamp`, `X-HumIQ-Signature`
+(`sha256=` + hex HMAC-SHA256 of `"<timestamp>.<raw body>"` with the webhook secret), `X-HumIQ-Signature-Previous` during a
+secret rotation, `X-Correlation-Id`. Answer any `2xx` within 10 seconds. HumIQ retries up to 5 times with backoff
+(2, 4, 8, 16 minutes), then keeps the delivery as a dead letter until HR replays it; later events about the same employee
+wait behind it, so you always receive them in order. A failed delivery never undoes anything in HumIQ.
+
+## 7. Who does what
+
+- HumIQ creates the employee code (the company's code series) and owns the employee record.
+- HumIQ never marks anyone as joined on its own: HR does, on the day ("Mark as joined" or "Re-employ").
+- Before joining, the joiner is not in payroll. Offered pay is kept for HR as a draft; HR proposes the salary.
+- A candidate who matches an earlier employee or someone already employed is parked for HR to decide (rehire or new).
+- HR may move the joining date in HumIQ (`employee.joining_date_changed`). A date you send applies only when it differs
+  from the last one you sent, so repeating the offer's date (on acceptance, say) leaves HR's date alone: keep the date
+  HumIQ sent on your own joining record.

@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * One event delivery (the outbox row): pending → delivered | dead_letter (after max attempts; replayable). Phase 14: correlation id, one row per endpoint and event.
  * HROne parity SV-26: the last attempt's duration, every attempt (webhook_delivery_attempts) and the acknowledgement of a dead letter.
  */
-#[Fillable(['tenant_id', 'webhook_endpoint_id', 'event', 'event_id', 'correlation_id', 'payload', 'status', 'attempts', 'replay_count', 'response_code', 'response_excerpt', 'duration_ms', 'next_attempt_at', 'delivered_at', 'dead_lettered_at', 'acknowledged_at', 'acknowledged_by'])]
+#[Fillable(['tenant_id', 'webhook_endpoint_id', 'event', 'event_id', 'correlation_id', 'payload', 'status', 'attempts', 'replay_count', 'response_code', 'response_excerpt', 'duration_ms', 'next_attempt_at', 'delivered_at', 'dead_lettered_at', 'acknowledged_at', 'acknowledged_by', 'subject_key'])]
 class WebhookDelivery extends Model
 {
     use BelongsToTenant;

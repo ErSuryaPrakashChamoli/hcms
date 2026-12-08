@@ -5,6 +5,8 @@ namespace App\Filament\Resources\IntegrationSystems;
 use App\Domain\Integration\Models\ApiKey;
 use App\Domain\Integration\Models\IntegrationSystem;
 use App\Domain\Integration\Services\IntegrationSystems;
+use App\Domain\Integration\Services\RecruitmentConnections;
+use App\Filament\Pages\RecruitmentConnection;
 use App\Filament\RelationManagers\AuditHistoryRelationManager;
 use App\Filament\Resources\IntegrationSystems\Pages\CreateIntegrationSystem;
 use App\Filament\Resources\IntegrationSystems\Pages\EditIntegrationSystem;
@@ -80,6 +82,10 @@ class IntegrationSystemResource extends Resource
                 TextColumn::make('secret_rotated_at')->label('Secret rotated')->since(),
             ])
             ->recordActions([
+                // RMS integration: a recruitment connection opens on its own page (health, events, hand-overs, webhooks).
+                Action::make('open')->label('Open')->icon('heroicon-m-arrow-right')
+                    ->visible(fn (IntegrationSystem $record) => $record->kind === RecruitmentConnections::KIND)
+                    ->url(fn (IntegrationSystem $record) => RecruitmentConnection::getUrl(['system' => $record->id])),
                 EditAction::make(),
                 Action::make('rotate')->label('Rotate secret')->icon('heroicon-m-key')->color('warning')->requiresConfirmation()
                     ->modalDescription('The current secret stops working at once, and the new one is shown once.')

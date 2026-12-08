@@ -137,6 +137,7 @@ use App\Domain\Documents\Policies\DocumentTypePolicy;
 use App\Domain\Documents\Policies\EmployeeDocumentPolicy;
 use App\Domain\Employment\Contracts\PositionAssignmentGuard;
 use App\Domain\Employment\Imports\EmployeeImport;
+use App\Domain\Employment\Listeners\SyncRecruitmentHandOver;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeeBankAccount;
 use App\Domain\Employment\Models\EmployeeCodeSeries;
@@ -597,6 +598,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(PasswordReset::class, fn (PasswordReset $event) => $event->user instanceof User ? app(WebsiteTeam::class)->activated($event->user) : null);
         Event::listen(Logout::class, EndPlatformAccessOnLogout::class);
         Event::listen(EmployeeLifecycleChanged::class, AutoStartOnboarding::class);
+        // RMS integration: a recruitment hand-over follows its joiner (joined, not joining, re-employed).
+        Event::listen(EmployeeLifecycleChanged::class, SyncRecruitmentHandOver::class);
         Event::listen(WorkflowCompleted::class, LeaveWorkflowBridge::class);
         Event::listen(WorkflowCompleted::class, LearningWorkflowBridge::class);
         Event::listen(WorkflowCompleted::class, SuccessionWorkflowBridge::class);

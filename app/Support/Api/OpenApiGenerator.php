@@ -3,6 +3,10 @@
 namespace App\Support\Api;
 
 use App\Domain\Employment\Requirements\EmploymentRequirements;
+use App\Domain\Employment\Services\RecruitmentDocuments;
+use App\Domain\Employment\Services\RecruitmentHandOvers;
+use App\Domain\Integration\Models\InboundEvent;
+use App\Domain\Integration\Services\RecruitmentConnections;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Str;
@@ -180,6 +184,9 @@ final class OpenApiGenerator
             $operation['parameters'][] = ['name' => 'X-HumIQ-Signature', 'in' => 'header', 'required' => true, 'schema' => ['type' => 'string'], 'description' => 'sha256=<hex HMAC-SHA256(secret, "timestamp.body")>'];
             $operation['parameters'][] = ['name' => 'Idempotency-Key', 'in' => 'header', 'required' => false, 'schema' => ['type' => 'string', 'maxLength' => 191], 'description' => 'Defaults to event_id.'];
             $operation['requestBody'] = ['required' => true, 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/InboundEvent']]]];
+            // RMS integration: the recruitment hand-over (docs/architecture/rms-integration.md) and the connection test.
+            $operation['description'] = 'A recruitment integration (kind `recruitment`) posts the recruitment events '.implode(', ', array_map(fn ($t) => '`'.$t.'`', RecruitmentHandOvers::EVENT_TYPES))
+                .' with `data` as RecruitmentOffer; any other kind is refused (403 forbidden). `event_type: connection.test` is authenticated like any event (key, integration, tenant, signature, timestamp) and answered 200 ConnectionTest; nothing is stored, processed or published.';
         } elseif ($isWrite) {
             $operation['requestBody'] = ['required' => $method !== 'delete', 'content' => [$isScim ? 'application/scim+json' : 'application/json' => ['schema' => ['type' => 'object']]]];
         }
@@ -195,7 +202,11 @@ final class OpenApiGenerator
                 '201' => ['description' => 'Created. When the employment data requirements found gaps on Warn, `meta` lists them; without warnings there is no `meta`.', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/RecordWithRequirementWarnings']]]],
             ] + ($name === 'api.v1.pre-employees.store' ? ['200' => ['description' => 'An idempotent replay of the same offer.external_reference', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/RecordWithRequirementWarnings']]]]] : []),
             ($name !== '' && isset(self::UNPAGED[$name])) => ['200' => ['description' => self::UNPAGED[$name] === 'list' ? 'A list (not paged)' : 'OK', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/'.(self::UNPAGED[$name] === 'list' ? 'List' : 'Record')]]]]],
-            $name === 'api.v1.integrations.events.store' => ['202' => ['description' => 'Received (or 200 for a duplicate delivery)', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Record']]]]],
+            $name === 'api.v1.integrations.events.store' => [
+                '202' => ['description' => 'Received; applied asynchronously (read the outcome at events.show)', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/InboundEventStatus']]]],
+                '200' => ['description' => 'A duplicate delivery (data.duplicate = true), or a connection test (ConnectionTest)', 'content' => ['application/json' => ['schema' => ['oneOf' => [['$ref' => '#/components/schemas/InboundEventStatus'], ['$ref' => '#/components/schemas/ConnectionTest']]]]]],
+            ],
+            $name === 'api.v1.integrations.events.show' => ['200' => ['description' => 'The event\'s status', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/InboundEventStatus']]]]],
             $method === 'post' => ['200' => ['description' => 'Done, or an idempotent replay', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Record']]]], '201' => ['description' => 'Created']],
             $isList => ['200' => ['description' => 'A page', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Page']]]]],
             default => ['200' => ['description' => 'OK', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Record']]]]],
@@ -207,6 +218,12 @@ final class OpenApiGenerator
 
         if (in_array($name, self::HIRES, true)) {
             $errors['422'] = ['description' => 'Refused; nothing is written. `code` says why: `validation_failed` (the body; `errors` names the fields), `employment_requirements` (a rule of the employment data requirements on Block; `requirements` lists each failed rule), `master_not_applicable` (a master that does not apply to the company), or `unprocessable` (another business rule, e.g. an unknown code or a duplicate person).', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/RequirementsRefusal']]]];
+        }
+        if ($name === 'api.v1.integrations.events.store') {
+            $errors['401']['description'] = 'unauthenticated (key), invalid_signature or stale_timestamp';
+            $errors['403']['description'] = 'forbidden: the key is not the one bound to the integration, lacks integrations.write, or the event type is for another kind of integration';
+            $errors['409'] = ['description' => 'integration_inactive (paused) or idempotency_conflict (the key was used with another body)', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Error']]]];
+            $errors['422']['description'] = 'invalid_payload (envelope) or unsupported_event_type';
         }
         if (isset(self::QUERY[$name])) {
             $errors['404']['description'] = 'Unknown employee or designation code (including another tenant\'s)';
@@ -242,6 +259,11 @@ final class OpenApiGenerator
             'description' => 'Headers: X-HumIQ-Event, X-HumIQ-Delivery (event id; dedupe on it), X-HumIQ-Timestamp, X-HumIQ-Signature (sha256=HMAC(secret, "timestamp.body")), X-Correlation-Id. Reject stale timestamps; expect retries. While a rotated secret is in its grace period, X-HumIQ-Signature-Previous carries the same signature made with the previous secret; accept either.',
             'requestBody' => ['content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/WebhookEnvelope']]]],
             'responses' => ['2XX' => ['description' => 'Accepted by the subscriber']],
+        ]], 'recruitmentJoiner' => ['post' => [
+            'summary' => 'RMS integration: what a recruitment system\'s receiver gets ('.implode(', ', RecruitmentConnections::WEBHOOK_EVENTS).')',
+            'description' => 'Sent to the endpoint bound to the recruitment integration, only about the joiners it handed over, in order per employee (a later delivery waits while an earlier one is pending or dead-lettered). Same envelope, headers and signature as humiqEvent, signed with the connection\'s webhook secret. The delivery id (X-HumIQ-Delivery = body id) is stable across retries.',
+            'requestBody' => ['content' => ['application/json' => ['schema' => ['allOf' => [['$ref' => '#/components/schemas/WebhookEnvelope'], ['type' => 'object', 'properties' => ['data' => ['$ref' => '#/components/schemas/RecruitmentJoinerData']]]]]]]],
+            'responses' => ['2XX' => ['description' => 'Accepted by the recruitment system']],
         ]]];
     }
 
@@ -287,6 +309,40 @@ final class OpenApiGenerator
                 'InboundEvent' => ['type' => 'object', 'required' => ['event_id', 'event_type', 'data'], 'properties' => [
                     'event_id' => ['type' => 'string', 'maxLength' => 191], 'event_type' => ['type' => 'string', 'pattern' => '^[a-z0-9_.-]{1,64}$', 'examples' => array_keys(config('humiq.integration.handlers', []))],
                     'correlation_id' => ['type' => 'string'], 'occurred_at' => ['type' => 'string', 'format' => 'date-time'], 'data' => ['type' => 'object'],
+                ]],
+                'InboundEventStatus' => ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'object', 'properties' => [
+                    'id' => ['type' => 'integer'], 'event_id' => ['type' => 'string'], 'event_type' => ['type' => 'string'],
+                    'status' => ['type' => 'string', 'enum' => array_keys(InboundEvent::STATUSES)], 'idempotency_key' => ['type' => 'string'], 'correlation_id' => ['type' => 'string'],
+                    'attempts' => ['type' => 'integer'], 'received_at' => ['type' => ['string', 'null'], 'format' => 'date-time'], 'processed_at' => ['type' => ['string', 'null'], 'format' => 'date-time'],
+                    'error' => ['type' => ['string', 'null']], 'error_code' => ['type' => ['string', 'null'], 'examples' => ['company_not_permitted', 'already_joined', 'not_joined', 'candidate_already_upcoming', 'invalid_payload', 'needs_review']],
+                    'duplicate' => ['type' => 'boolean'],
+                    'employee' => ['type' => 'object', 'description' => 'RMS integration: the joiner the event created or changed (present once it succeeded).', 'properties' => ['id' => ['type' => 'integer'], 'code' => ['type' => 'string']]],
+                ]]]],
+                'ConnectionTest' => ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'object', 'properties' => [
+                    'status' => ['type' => 'string', 'enum' => ['connected']], 'test' => ['type' => 'boolean', 'enum' => [true]], 'duplicate' => ['type' => 'boolean'], 'event_id' => ['type' => ['string', 'null']],
+                    'integration' => ['type' => 'object', 'properties' => ['code' => ['type' => 'string'], 'name' => ['type' => 'string'], 'kind' => ['type' => 'string'], 'status' => ['type' => 'string']]],
+                    'checked_at' => ['type' => 'string', 'format' => 'date-time'],
+                ]]]],
+                'RecruitmentOffer' => ['type' => 'object', 'description' => 'RMS integration: the `data` of a recruitment event. References are the recruitment system\'s business codes. An absent or null candidate field never clears a HumIQ value. Position values are names or codes as the recruitment system shows them (mapped by HumIQ; an unknown value is parked for HR).',
+                    'required' => ['candidate', 'application_id'], 'properties' => [
+                        'candidate' => ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'string'], 'first_name' => ['type' => ['string', 'null']], 'middle_name' => ['type' => ['string', 'null']], 'last_name' => ['type' => ['string', 'null']],
+                            'date_of_birth' => ['type' => ['string', 'null'], 'format' => 'date'], 'gender' => ['type' => ['string', 'null']], 'personal_email' => ['type' => ['string', 'null'], 'format' => 'email'], 'personal_phone' => ['type' => ['string', 'null']]]],
+                        'application_id' => ['type' => 'string'], 'requisition_id' => ['type' => ['string', 'null']],
+                        'offer' => ['type' => 'object', 'properties' => ['id' => ['type' => 'string'], 'status' => ['type' => ['string', 'null']], 'released_at' => ['type' => ['string', 'null'], 'format' => 'date-time'], 'accepted_at' => ['type' => ['string', 'null'], 'format' => 'date-time'],
+                            'expected_joining_date' => ['type' => ['string', 'null'], 'format' => 'date'], 'ctc' => ['type' => ['string', 'null']], 'currency' => ['type' => ['string', 'null']], 'salary_template' => ['type' => ['string', 'null']]]],
+                        'position' => ['type' => 'object', 'properties' => array_fill_keys(['company', 'location', 'department', 'designation', 'grade', 'level', 'employment_type'], ['type' => ['string', 'null']])],
+                        'manager' => ['type' => ['object', 'null'], 'properties' => ['employee_code' => ['type' => ['string', 'null']], 'email' => ['type' => ['string', 'null']]]],
+                        'documents' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['type', 'file_name', 'url', 'sha256'], 'properties' => ['type' => ['type' => 'string', 'enum' => array_keys(RecruitmentDocuments::TYPES)],
+                            'file_name' => ['type' => 'string'], 'url' => ['type' => 'string', 'format' => 'uri'], 'sha256' => ['type' => 'string', 'pattern' => '^[a-f0-9]{64}$']]]],
+                        'reason' => ['type' => ['string', 'null'], 'description' => 'offer.declined: a HumIQ not-joining reason code (else candidate_declined).'],
+                    ]],
+                'RecruitmentJoinerData' => ['type' => 'object', 'properties' => [
+                    'employee_id' => ['type' => 'integer'], 'employee_code' => ['type' => 'string'], 'source' => ['type' => 'string', 'enum' => ['rms']], 'integration' => ['type' => 'string'],
+                    'external_references' => ['type' => 'object', 'properties' => ['candidate' => ['type' => 'string'], 'application' => ['type' => 'string'], 'offer' => ['type' => 'string'], 'requisition' => ['type' => 'string']]],
+                    'external_reference' => ['type' => 'string'], 'returning' => ['type' => 'boolean'],
+                    'expected_joining_date' => ['type' => 'string', 'format' => 'date'], 'previous_expected_joining_date' => ['type' => ['string', 'null'], 'format' => 'date'],
+                    'effective_date' => ['type' => 'string', 'format' => 'date'], 'joining_date' => ['type' => 'string', 'format' => 'date'],
+                    'not_joined_reason' => ['type' => 'string'], 'not_joined_reason_label' => ['type' => 'string'], 'not_joined_at' => ['type' => 'string', 'format' => 'date-time'],
                 ]],
                 'WebhookEnvelope' => ['type' => 'object', 'required' => ['id', 'event', 'occurred_at', 'data'], 'properties' => [
                     'id' => ['type' => 'string'], 'event' => ['type' => 'string'], 'occurred_at' => ['type' => 'string', 'format' => 'date-time'], 'tenant' => ['type' => ['string', 'null']],

@@ -208,6 +208,13 @@ enum AuditAction: string
     case IntegrationEventFailed = 'INTEGRATION_EVENT_FAILED';
     case IntegrationEventDeadLettered = 'INTEGRATION_EVENT_DEAD_LETTERED';
     case IntegrationEventReprocessed = 'INTEGRATION_EVENT_REPROCESSED';
+    // RMS integration: an event parked for a person's answer, the answer given, and a parked event closed without action.
+    case IntegrationEventParked = 'INTEGRATION_EVENT_PARKED';
+    case IntegrationEventAnswered = 'INTEGRATION_EVENT_ANSWERED';
+    case IntegrationEventDismissed = 'INTEGRATION_EVENT_DISMISSED';
+    // RMS integration: a recruitment system connected (system, key, endpoint) and its settings changed.
+    case RecruitmentConnectionCreated = 'RECRUITMENT_CONNECTION_CREATED';
+    case RecruitmentHandOverLinked = 'RECRUITMENT_HAND_OVER_LINKED';
     case ExternalReferenceLinked = 'EXTERNAL_REFERENCE_LINKED';
     case ExternalReferenceRetired = 'EXTERNAL_REFERENCE_RETIRED';
     case WebhookDeadLettered = 'WEBHOOK_DEAD_LETTERED';

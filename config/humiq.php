@@ -102,6 +102,7 @@ use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\User;
 use App\Domain\Integration\Handlers\BgvResultsHandler;
 use App\Domain\Integration\Handlers\LinkReferenceHandler;
+use App\Domain\Integration\Handlers\RecruitmentEventHandler;
 use App\Domain\Integration\Handlers\RetireReferenceHandler;
 use App\Domain\Knowledge\Services\PolicyAcknowledgementTaskSource;
 use App\Domain\Learning\Models\Course;
@@ -1985,6 +1986,8 @@ return [
             'accepted_other_offer' => 'Accepted another offer', 'counter_offer' => 'Counter-offer from the current employer', 'compensation' => 'Compensation',
             'relocation' => 'Relocation or location', 'personal' => 'Personal or family reasons', 'health' => 'Health', 'higher_studies' => 'Higher studies',
             'background_check' => 'Background check outcome', 'offer_withdrawn' => 'Offer withdrawn by the organisation', 'no_show' => 'Did not report, no response',
+            // RMS integration: the candidate declined the offer (offer.declined without a more precise reason).
+            'candidate_declined' => 'Candidate declined the offer',
             'other' => 'Other',
         ],
         // HROne parity WO-4: the upcoming joiners register — "Download all documents" zips (kept on the documents disk this many
@@ -3900,6 +3903,15 @@ return [
             'reference.retire' => RetireReferenceHandler::class,
             // Production readiness closure: background-verification results (signed, idempotent; `bgv` integrations only).
             'bgv.results' => BgvResultsHandler::class,
+            // RMS integration (docs/architecture/rms-integration.md): a recruitment system's offer hand-over (`recruitment`
+            // integrations only). connection.test is answered by the hub itself and never stored.
+            'offer.released' => RecruitmentEventHandler::class,
+            'offer.accepted' => RecruitmentEventHandler::class,
+            'offer.revised' => RecruitmentEventHandler::class,
+            'offer.withdrawn' => RecruitmentEventHandler::class,
+            'offer.declined' => RecruitmentEventHandler::class,
+            'joining.date_changed' => RecruitmentEventHandler::class,
+            'candidate.updated' => RecruitmentEventHandler::class,
         ],
         'max_attempts' => (int) env('HUMIQ_INTEGRATION_MAX_ATTEMPTS', 5),
         // Payload bodies of finished events are purged after this many days; metadata stays.
@@ -3915,6 +3927,8 @@ return [
         ],
         'webhook_events' => [
             'employee.created', 'employee.joined', 'employee.probation', 'employee.confirmed', 'employee.notice_period', 'employee.exited', 'employee.alumni',
+            // RMS integration: an upcoming joiner who will not join (reason code, never the note) and a changed expected joining date.
+            'employee.not_joined', 'employee.joining_date_changed',
             'employee.salary_changed', 'employee.transferred', 'employee.promoted', 'employee.manager_changed', 'employee.rehired', 'leave.requested', 'leave.approved', 'leave.rejected', 'leave.cancelled', 'attendance.regularisation_requested',
             'payroll.calculated', 'payroll.approved', 'payroll.finalized', 'payroll.paid', 'performance.appraisal.finalized', 'performance.cycle.published', 'performance.goal.created', 'performance.goal.progress_updated', 'performance.review.submitted', 'performance.check_in.submitted', 'performance.feedback.received', 'learning.completed', 'learning.enrolment.requested', 'learning.enrolment.approved', 'learning.started', 'learning.certificate.issued', 'learning.certificate_expired', 'skill.assessed', 'development.plan.created', 'development.plan.completed',
             'asset.assigned', 'asset.returned', 'servicedesk.ticket.created', 'servicedesk.ticket.resolved', 'grievance.raised', 'exit.initiated', 'exit.completed',

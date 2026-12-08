@@ -11,10 +11,14 @@ use App\Domain\Compliance\Events\ComplianceEvent;
 use App\Domain\Development\Events\DevelopmentEvent;
 use App\Domain\Documents\Events\DocumentExpiring;
 use App\Domain\Employment\Events\EmploymentEvent;
+use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Services\RecruitmentHandOvers;
+use App\Domain\Employment\Services\UpcomingJoiners;
 use App\Domain\Engagement\Events\EngagementEvent;
 use App\Domain\Exit\Events\ExitEvent;
 use App\Domain\Learning\Events\LearningEvent;
 use App\Domain\Leave\Events\LeaveEvent;
+use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Lifecycle\Events\EmployeeLifecycleChanged;
 use App\Domain\Payroll\Events\PayrollEvent;
 use App\Domain\Performance\Events\PerformanceEvent;
@@ -51,7 +55,16 @@ final class WebhookEventBridge
 
     public function onLifecycle(EmployeeLifecycleChanged $event): void
     {
-        $this->webhooks->publish('employee.'.$event->to->value, ['employee_id' => $event->employee->id, 'employee_code' => $event->employee->employee_code, 'from' => $event->from?->value, 'to' => $event->to->value, 'effective_date' => $event->effectiveDate->toDateString()], $event->employee);
+        $employee = $event->employee;
+        $data = ['employee_id' => $employee->id, 'employee_code' => $employee->employee_code, 'from' => $event->from?->value, 'to' => $event->to->value, 'effective_date' => $event->effectiveDate->toDateString()];
+        if ($event->to === LifecycleState::Joined) {
+            $data['joining_date'] = ($employee->joining_date ?? $event->effectiveDate)->toDateString();
+        }
+        if ($event->to === LifecycleState::NotJoined && ($notJoining = app(UpcomingJoiners::class)->notJoining($employee)) !== null) {
+            // The reason code and its label (never the note HR typed).
+            $data += ['not_joined_reason' => $notJoining['code'], 'not_joined_reason_label' => $notJoining['label'], 'not_joined_at' => now()->toIso8601String()];
+        }
+        $this->webhooks->publish('employee.'.$event->to->value, $data + RecruitmentHandOvers::webhookContext($employee), $employee);
     }
 
     public function onNamed(object $event): void
@@ -62,7 +75,9 @@ final class WebhookEventBridge
         }
         $context = array_diff_key($event->context ?? [], array_flip(config('humiq.enterprise.webhook_redacted_context', [])));
         $employee = $event->employee ?? null;
-        $this->webhooks->publish($name, array_merge(['employee_id' => $employee?->id, 'employee_code' => $employee?->employee_code], array_filter($context, fn ($v) => is_scalar($v) || $v === null)), $event->subject ?? null);
+        // RMS integration: an employee a recruitment system handed over also carries its source and references.
+        $references = $employee instanceof Employee && str_starts_with($name, 'employee.') ? RecruitmentHandOvers::webhookContext($employee) : [];
+        $this->webhooks->publish($name, array_merge(['employee_id' => $employee?->id, 'employee_code' => $employee?->employee_code], array_filter($context, fn ($v) => is_scalar($v) || $v === null), $references), $event->subject ?? null);
     }
 
     public function onWorkflowCompleted(WorkflowCompleted $event): void

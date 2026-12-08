@@ -4,6 +4,8 @@ namespace App\Domain\Enterprise\Services;
 
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
+use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Models\RecruitmentHandOver;
 use App\Domain\Enterprise\Models\WebhookDelivery;
 use App\Domain\Enterprise\Models\WebhookDeliveryAttempt;
 use App\Domain\Enterprise\Models\WebhookEndpoint;
@@ -11,6 +13,7 @@ use App\Domain\Enterprise\Support\WebhookSamples;
 use App\Domain\Entitlements\Enums\Capability;
 use App\Domain\Entitlements\Services\Entitlements;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Support\PayloadGuard;
 use App\Domain\Integration\Support\Signature;
@@ -57,10 +60,17 @@ final class Webhooks
 
     public function __construct(private readonly AuditRecorder $audit, private readonly TenantContext $tenants) {}
 
-    /** @param  array<string, mixed>  $payload */
-    public function publish(string $event, array $payload, ?Model $subject = null): int
+    /**
+     * @param  array<string, mixed>  $payload
+     * @param  int|null  $onlyForIntegration  RMS integration: only the endpoints bound to this integration (an event only its
+     *                                        recruitment system needs, such as a returning employee linked to its offer)
+     */
+    public function publish(string $event, array $payload, ?Model $subject = null, ?int $onlyForIntegration = null): int
     {
         $eventId = (string) Str::ulid();
+        // RMS integration: deliveries about one employee are keyed, so an integration-bound endpoint receives them in order.
+        $employeeId = $subject instanceof Employee ? (int) $subject->getKey() : (is_int($payload['employee_id'] ?? null) ? $payload['employee_id'] : null);
+        $subjectKey = $employeeId !== null ? 'employee:'.$employeeId : null;
         $correlation = (string) (Context::get('request_id') ?? $eventId);
         $body = [
             'id' => $eventId, 'event' => $event, 'occurred_at' => now()->toIso8601String(), 'tenant' => $this->tenants->current()?->slug, 'correlation_id' => $correlation,
@@ -73,7 +83,16 @@ final class Webhooks
             if (! $endpoint->subscribedTo($event)) {
                 continue;
             }
-            WebhookDelivery::create(['webhook_endpoint_id' => $endpoint->id, 'event' => $event, 'event_id' => $eventId, 'correlation_id' => mb_substr($correlation, 0, 64), 'payload' => $body, 'status' => 'pending', 'next_attempt_at' => now()]);
+            if ($onlyForIntegration !== null && (int) $endpoint->integration_system_id !== $onlyForIntegration) {
+                continue;
+            }
+            // An integration-bound endpoint hears only about the employees its integration handed over.
+            if ($endpoint->integration_system_id !== null && ($employeeId === null
+                || ! RecruitmentHandOver::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employeeId)->where('integration_system_id', $endpoint->integration_system_id)->exists())) {
+                continue;
+            }
+            WebhookDelivery::create(['webhook_endpoint_id' => $endpoint->id, 'event' => $event, 'event_id' => $eventId, 'correlation_id' => mb_substr($correlation, 0, 64), 'payload' => $body, 'status' => 'pending', 'next_attempt_at' => now(),
+                'subject_key' => $endpoint->integration_system_id !== null ? $subjectKey : null]);
             $queued++;
         }
         if ($queued > 0) {
@@ -104,6 +123,18 @@ final class Webhooks
             return 'skipped';
         }
         $delivery = WebhookDelivery::query()->with('endpoint')->findOrFail($deliveryId);
+        if ($delivery->endpoint?->awaitingUrl()) {
+            // RMS integration: the receiver URL is not entered yet; the delivery waits (no attempt is spent).
+            $delivery->update(['next_attempt_at' => now()->addMinutes(5)]);
+
+            return 'skipped';
+        }
+        if ($this->waitsBehind($delivery)) {
+            // RMS integration: an earlier delivery about the same employee to this endpoint goes first (no attempt is spent).
+            $delivery->update(['next_attempt_at' => now()->addMinute()]);
+
+            return 'skipped';
+        }
         if ($this->attempt($delivery) === 'delivered') {
             return 'delivered';
         }
@@ -246,6 +277,9 @@ final class Webhooks
         if (! WebhookSamples::exists($event)) {
             throw new RuntimeException("Unknown webhook event [{$event}].");
         }
+        if ($endpoint->awaitingUrl()) {
+            throw new RuntimeException('Enter the receiver URL first.');
+        }
         $eventId = (string) Str::ulid();
         $payload = $event === WebhookSamples::PING
             ? ['event' => 'ping', 'occurred_at' => now()->toIso8601String(), 'data' => WebhookSamples::data($event)]
@@ -321,6 +355,22 @@ final class Webhooks
     public static function verify(string $secret, string $timestamp, string $body, string $signatureHeader, int $toleranceSeconds = 300): bool
     {
         return Signature::check($secret, $timestamp, $body, $signatureHeader, $toleranceSeconds) === 'valid';
+    }
+
+    /**
+     * RMS integration: whether an earlier delivery about the same employee to the same endpoint is still pending, or failed
+     * and was neither replayed nor acknowledged. Keyed deliveries only (endpoints bound to an integration).
+     */
+    public function waitsBehind(WebhookDelivery $delivery): bool
+    {
+        if ($delivery->subject_key === null) {
+            return false;
+        }
+
+        return WebhookDelivery::query()->where('webhook_endpoint_id', $delivery->webhook_endpoint_id)->where('subject_key', $delivery->subject_key)
+            ->where('id', '<', $delivery->id)
+            ->where(fn ($q) => $q->where('status', 'pending')->orWhere(fn ($q) => $q->whereIn('status', WebhookDelivery::FAILED)->whereNull('acknowledged_at')))
+            ->exists();
     }
 
     /** Leased conditional update: only one runner attempts a due delivery; an abandoned lease expires after 5 minutes. */

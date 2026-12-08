@@ -3,11 +3,13 @@
 namespace App\Domain\Enterprise\Models;
 
 use App\Domain\Audit\Concerns\Auditable;
+use App\Domain\Integration\Models\IntegrationSystem;
 use App\Support\Http\OutboundUrlGuard;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -17,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * grace period, during which deliveries carry a second signature made with it. Replacing the secret by editing the
  * endpoint is an immediate replacement: no previous secret is kept.
  */
-#[Fillable(['tenant_id', 'name', 'url', 'secret', 'previous_secret', 'previous_secret_expires_at', 'secret_rotated_at', 'events', 'status', 'last_delivered_at', 'failure_count'])]
+#[Fillable(['tenant_id', 'name', 'url', 'secret', 'previous_secret', 'previous_secret_expires_at', 'secret_rotated_at', 'events', 'status', 'last_delivered_at', 'failure_count', 'integration_system_id'])]
 #[Hidden(['previous_secret'])]
 class WebhookEndpoint extends Model
 {
@@ -29,7 +31,7 @@ class WebhookEndpoint extends Model
     protected static function booted(): void
     {
         static::saving(function (self $endpoint) {
-            if ($endpoint->isDirty('url')) {
+            if ($endpoint->isDirty('url') && ! $endpoint->awaitingUrl()) {
                 app(OutboundUrlGuard::class)->staticParts((string) $endpoint->url);
             }
             // SV-26: a secret replaced outside a rotation (the edit form) replaces it at once; no grace period remains.
@@ -43,7 +45,7 @@ class WebhookEndpoint extends Model
     protected function casts(): array
     {
         return ['secret' => 'encrypted', 'previous_secret' => 'encrypted', 'previous_secret_expires_at' => 'datetime', 'secret_rotated_at' => 'datetime',
-            'events' => 'array', 'last_delivered_at' => 'datetime', 'failure_count' => 'integer'];
+            'events' => 'array', 'last_delivered_at' => 'datetime', 'failure_count' => 'integer', 'integration_system_id' => 'integer'];
     }
 
     public function auditModule(): string
@@ -70,6 +72,25 @@ class WebhookEndpoint extends Model
     public function deliveries(): HasMany
     {
         return $this->hasMany(WebhookDelivery::class)->latest('id');
+    }
+
+    /**
+     * RMS integration: an endpoint bound to an integration (the recruitment system's own receiver) hears only about the
+     * employees that integration handed over, in order per employee.
+     */
+    public function integrationSystem(): BelongsTo
+    {
+        return $this->belongsTo(IntegrationSystem::class);
+    }
+
+    /**
+     * RMS integration: a recruitment system's receiver made before its URL is known (RecruitmentEdge shows its receiver
+     * URL only once it has saved the secrets HumIQ issued, webhook secret included). Its deliveries wait, unsent and with
+     * no attempt spent, until the URL is entered; nothing is ever sent to an empty URL.
+     */
+    public function awaitingUrl(): bool
+    {
+        return $this->integration_system_id !== null && trim((string) $this->url) === '';
     }
 
     public function subscribedTo(string $event): bool

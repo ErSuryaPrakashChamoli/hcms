@@ -35,7 +35,7 @@ class IntegrationSystem extends Model
     {
         return [
             'inbound_secret' => 'encrypted', 'require_signature' => 'boolean', 'signature_tolerance_seconds' => 'integer',
-            'allowed_event_types' => 'array', 'settings' => 'array', 'secret_rotated_at' => 'datetime',
+            'allowed_event_types' => 'array', 'settings' => 'array', 'secret_rotated_at' => 'datetime', 'last_tested_at' => 'datetime',
         ];
     }
 
@@ -82,6 +82,26 @@ class IntegrationSystem extends Model
     public function isActive(): bool
     {
         return $this->status === 'active';
+    }
+
+    /**
+     * RMS integration: a recruitment connection's settings (`settings` column): create_on (offer_released |
+     * offer_accepted), company_ids (the companies it may hire into), invite_preboarding, webhook_endpoint_id.
+     */
+    public function setting(string $key, mixed $default = null): mixed
+    {
+        return ((array) ($this->settings ?? []))[$key] ?? $default;
+    }
+
+    /** @return list<int> the companies a recruitment connection may hire into (empty = none) */
+    public function permittedCompanyIds(): array
+    {
+        return array_values(array_map('intval', (array) $this->setting('company_ids', [])));
+    }
+
+    public function createsJoinerOnAcceptance(): bool
+    {
+        return $this->setting('create_on', 'offer_released') === 'offer_accepted';
     }
 
     public function accepts(string $eventType): bool

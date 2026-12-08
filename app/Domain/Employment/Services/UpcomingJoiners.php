@@ -5,6 +5,7 @@ namespace App\Domain\Employment\Services;
 use App\Domain\Configuration\Services\OptionLists;
 use App\Domain\Documents\Models\EmployeeDocument;
 use App\Domain\Documents\Services\DocumentRules;
+use App\Domain\Employment\Events\EmploymentEvent;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Employment\Models\ReportingRelationship;
@@ -104,13 +105,17 @@ final class UpcomingJoiners
         return $this->options->options(self::OPTION_LIST);
     }
 
-    /** Why the actor may not change this person's joining date or mark them as not joining (null = may). */
-    public function refusal(User $actor, Employee $employee): ?string
+    /**
+     * Why the actor may not change this person's joining date or mark them as not joining (null = may). RMS integration: a
+     * null actor is an authenticated integration acting through its hub event (system context): no user rights apply,
+     * but the joiner's state checks do.
+     */
+    public function refusal(?User $actor, Employee $employee): ?string
     {
-        if (! $actor->hasPermission('employee.lifecycle') || Gate::forUser($actor)->denies('transition', $employee)) {
+        if ($actor !== null && (! $actor->hasPermission('employee.lifecycle') || Gate::forUser($actor)->denies('transition', $employee))) {
             return 'You cannot change joining details (needs the lifecycle right).';
         }
-        if (Gate::forUser($actor)->denies('view', $employee) || ! $this->scopes->allows($actor, $employee)) {
+        if ($actor !== null && (Gate::forUser($actor)->denies('view', $employee) || ! $this->scopes->allows($actor, $employee))) {
             return 'This employee is outside your access.';
         }
         $state = $employee->lifecycle_state;
@@ -129,7 +134,7 @@ final class UpcomingJoiners
      *
      * @return array{employee: Employee, onboarding_items: int, rows_moved: int}
      */
-    public function changeJoiningDate(Employee $employee, CarbonInterface|string $date, string $reason, User $actor): array
+    public function changeJoiningDate(Employee $employee, CarbonInterface|string $date, string $reason, ?User $actor): array
     {
         $employee->refresh();
         if (($refusal = $this->refusal($actor, $employee)) !== null) {
@@ -172,6 +177,8 @@ final class UpcomingJoiners
             $this->timeline->record($employee, 'lifecycle', 'Expected joining date changed', now(),
                 ($old?->format('d M Y') ?? 'none').' → '.$new->format('d M Y')."\nReason: {$reason}", null,
                 ['from' => $old?->toDateString(), 'to' => $new->toDateString(), 'onboarding_items' => $items]);
+            // RMS integration: the one outbound event for a joining-date change (webhook employee.joining_date_changed).
+            EmploymentEvent::dispatch('employee.joining_date_changed', $employee, $employee, ['expected_joining_date' => $new->toDateString(), 'previous_expected_joining_date' => $old?->toDateString()]);
 
             return ['employee' => $employee->refresh(), 'onboarding_items' => $items, 'rows_moved' => $moved];
         });
@@ -180,7 +187,7 @@ final class UpcomingJoiners
     /**
      * "Mark as not joining" (§23.3.1 #14; D-WO1). $note is required for the reason "other".
      */
-    public function markNotJoining(Employee $employee, string $reasonCode, ?string $note, User $actor, CarbonInterface|string|null $on = null): Employee
+    public function markNotJoining(Employee $employee, string $reasonCode, ?string $note, ?User $actor, CarbonInterface|string|null $on = null): Employee
     {
         $employee->refresh();
         if (($refusal = $this->refusal($actor, $employee)) !== null) {

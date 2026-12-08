@@ -31,6 +31,8 @@ use Illuminate\Support\Facades\Gate;
  * - the exit (last working day, separation reasons, rehire eligibility and the blacklist reason) needs `exit.view`;
  * - identifier values are never shown, stored or logged here — the actor typed them.
  * A hidden match that is not eligible still asks for the confirmation, with a message that names nobody.
+ * RMS integration: matches() with no actor is the recruitment hand-over's own check (system context, every match named by
+ * id); the review screen shows the matches again through the reviewer's access.
  */
 final class ReturningEmployees
 {
@@ -44,7 +46,7 @@ final class ReturningEmployees
      * @param  array<string, mixed>  $identifiers  pan, aadhaar_reference
      * @return list<array{employee_id: ?int, visible: bool, name: string, code: ?string, status: ?string, joining_date: ?string, left_on: ?string, matched_on: list<string>, exit_visible: bool, separation_reason: ?string, organisation_reason: ?string, rehire: ?string, block_reason: ?string, not_eligible: bool, currently_employed: bool}>
      */
-    public function matches(User $actor, array $person, array $employee = [], array $identifiers = []): array
+    public function matches(?User $actor, array $person, array $employee = [], array $identifiers = []): array
     {
         /** @var array<int, array{identifier: list<string>, other: list<string>}> $hits */
         $hits = [];
@@ -97,6 +99,15 @@ final class ReturningEmployees
         }
 
         return $rows;
+    }
+
+    /** RMS integration: whether this earlier employee's latest exit marked them not eligible for rehire (the same exit as matches() reads). */
+    public function rehireBlocked(Employee $earlier): bool
+    {
+        $exit = ExitCase::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $earlier->getKey())->whereIn('status', [...ExitCase::OPEN, 'completed'])
+            ->orderByDesc('last_working_day')->orderByDesc('id')->first();
+
+        return $exit !== null && $exit->is_rehire_eligible === false;
     }
 
     /** @param  list<array<string, mixed>>  $matches */
@@ -152,8 +163,19 @@ final class ReturningEmployees
      * @param  list<string>  $byOther
      * @return array<string, mixed>
      */
-    private function row(User $actor, Employee $earlier, ?ExitCase $exit, array $byIdentifier, array $byOther): array
+    private function row(?User $actor, Employee $earlier, ?ExitCase $exit, array $byIdentifier, array $byOther): array
     {
+        // RMS integration: no actor = the integration's own check in system context. Every match is named (by id) so the
+        // event can be parked with it; people see it later only through their own access, on the review screen.
+        if ($actor === null) {
+            $notEligible = $exit !== null && $exit->is_rehire_eligible === false;
+
+            return ['employee_id' => (int) $earlier->getKey(), 'visible' => true, 'name' => (string) $earlier->person?->display_name, 'code' => $earlier->employee_code,
+                'status' => $earlier->lifecycle_state?->getLabel(), 'joining_date' => $earlier->joining_date?->toDateString(), 'left_on' => ($exit?->last_working_day ?? $earlier->exit_date)?->toDateString(),
+                'matched_on' => array_values(array_unique([...$byIdentifier, ...$byOther])), 'exit_visible' => $exit !== null, 'separation_reason' => null, 'organisation_reason' => null,
+                'rehire' => $exit !== null ? ($notEligible ? 'not_eligible' : 'eligible') : null, 'block_reason' => null, 'not_eligible' => $notEligible,
+                'currently_employed' => ! in_array($earlier->lifecycle_state, [LifecycleState::Exited, LifecycleState::Alumni, LifecycleState::NotJoined], true)];
+        }
         $notEligible = $exit !== null && $exit->is_rehire_eligible === false;
         $state = $earlier->lifecycle_state;
         // HROne parity WO-4: someone who did not join was never employed (their planned joining date is not a joining date).

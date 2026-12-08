@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Domain\Employment\Listeners;
+
+use App\Domain\Employment\Models\RecruitmentHandOver;
+use App\Domain\Employment\Services\RecruitmentHandOvers;
+use App\Domain\Employment\Services\UpcomingJoiners;
+use App\Domain\Enterprise\Services\Webhooks;
+use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Lifecycle\Enums\LifecycleState;
+use App\Domain\Lifecycle\Events\EmployeeLifecycleChanged;
+
+/**
+ * RMS integration: keeps an open recruitment hand-over in step with what HR does to the joiner in HumIQ.
+ *
+ * - Marked as not joining (by HR or from the recruitment system) → not_joined, with the reason code.
+ * - Marked as joined (Joined, Probation, Confirmed, Active from a pre-joining state) → joined. The webhook employee.joined
+ *   is the lifecycle event itself (WebhookEventBridge).
+ * - A returning employee re-employed (Exited / Alumni → Active) → joined, and employee.joined goes to the recruitment
+ *   system that handed them over (for everyone else it is a rehire, employee.active / employee.rehired).
+ */
+final class SyncRecruitmentHandOver
+{
+    private const JOINED = [LifecycleState::Joined, LifecycleState::Probation, LifecycleState::Confirmed, LifecycleState::Active];
+
+    public function handle(EmployeeLifecycleChanged $event): void
+    {
+        $handOver = RecruitmentHandOver::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $event->employee->getKey())->where('status', 'upcoming')->latest('id')->first();
+        if ($handOver === null) {
+            return;
+        }
+        $versions = (array) ($handOver->field_versions ?? []);
+        $versions['status'] = now()->utc()->format('Y-m-d\TH:i:s.u\Z');
+
+        if ($event->to === LifecycleState::NotJoined) {
+            $reason = app(UpcomingJoiners::class)->notJoining($event->employee)['code'] ?? null;
+            $handOver->forceFill(['status' => 'not_joined', 'not_joined_reason' => $reason !== null ? mb_substr($reason, 0, 64) : null, 'field_versions' => $versions])->save();
+
+            return;
+        }
+        if (! in_array($event->to, self::JOINED, true)) {
+            return;
+        }
+        $rejoined = $handOver->returning && in_array($event->from, [LifecycleState::Exited, LifecycleState::Alumni], true);
+        if (! $rejoined && ! ($event->from?->isPreJoining() || $event->from === LifecycleState::Onboarding)) {
+            return;
+        }
+        $handOver->forceFill(['status' => 'joined', 'field_versions' => $versions])->save();
+
+        if ($rejoined) {
+            $employee = $event->employee;
+            app(Webhooks::class)->publish('employee.joined', ['employee_id' => $employee->getKey(), 'employee_code' => $employee->employee_code, 'from' => $event->from?->value,
+                'to' => LifecycleState::Joined->value, 'effective_date' => $event->effectiveDate->toDateString(), 'joining_date' => $event->effectiveDate->toDateString()]
+                + RecruitmentHandOvers::webhookContext($employee), $employee, onlyForIntegration: (int) $handOver->integration_system_id);
+        }
+    }
+}
