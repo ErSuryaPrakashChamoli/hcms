@@ -245,7 +245,7 @@ final class SetupCatalogue
             }
             $value = $this->cast($setting, $values[$setting['field']]);
             // A file setting compares paths: the current file is not checked again (it may have been removed meanwhile).
-            $current = $setting['type'] === 'file' ? (filled($setting['value']) ? (string) $setting['value'] : null) : $this->cast($setting, $setting['value']);
+            $current = $setting['type'] === 'file' ? (filled($setting['value']) ? (string) $setting['value'] : null) : $this->stored($setting);
             if ($value !== $current && $setting['locked']) {
                 throw new RuntimeException("{$setting['label']} is a one-time setting: it can no longer be changed.");
             }
@@ -317,6 +317,20 @@ final class SetupCatalogue
         try {
             return is_subclass_of($class, Resource::class) ? $class::getUrl('index', $parameters) : $class::getUrl($parameters);
         } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * The stored value, cast like a new one. A stored value the rules do not accept (a required number never set, an
+     * option since removed) counts as nothing: it must not block the save, nor be blamed for the value just entered.
+     * 2026-12-08: the declaration days (never set) refused "1" with "needs a number".
+     */
+    private function stored(array $setting): mixed
+    {
+        try {
+            return $this->cast($setting, $setting['value']);
+        } catch (RuntimeException) {
             return null;
         }
     }

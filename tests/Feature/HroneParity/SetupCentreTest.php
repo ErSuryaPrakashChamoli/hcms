@@ -63,6 +63,34 @@ it('saves only changed settings, validates them, and keeps every change audited'
     expect(fn () => $catalogue->save('time_office', [$field('attendance.punch_window_hours') => '5'], 'No', $viewer))->toThrow(RuntimeException::class, 'cannot change');
 });
 
+it('saves the declaration days, or leaves them blank for every day', function () {
+    $catalogue = app(SetupCatalogue::class);
+    $field = fn (string $key) => SetupCatalogue::field($key);
+    $from = $field('payroll.tax.declaration_day_from');
+    $to = $field('payroll.tax.declaration_day_to');
+
+    expect($catalogue->save('payroll', [$from => '1', $to => '31'], 'Open all month', $this->admin))
+        ->toBe(['payroll.tax.declaration_day_from', 'payroll.tax.declaration_day_to'])
+        ->and(app(SettingsRepository::class)->get('payroll.tax.declaration_day_to'))->toBe(31);
+    expect($catalogue->save('payroll', [$from => '', $to => null], 'Every day', $this->admin))->toHaveCount(2)
+        ->and(app(SettingsRepository::class)->get('payroll.tax.declaration_day_from'))->toBeNull();
+});
+
+it('never lets a stored value that was never set block a new one', function () {
+    // 2026-12-08: a required number with no stored value refused the number just entered ("needs a number").
+    $modules = config('humiq_setup.modules');
+    foreach ($modules['payroll']['settings'] as $i => $setting) {
+        if ($setting['key'] === 'payroll.tax.declaration_day_from') {
+            unset($modules['payroll']['settings'][$i]['nullable']);
+        }
+    }
+    config(['humiq_setup.modules' => $modules]);
+    $field = SetupCatalogue::field('payroll.tax.declaration_day_from');
+
+    expect(app(SetupCatalogue::class)->save('payroll', [$field => '5'], 'Window', $this->admin))->toBe(['payroll.tax.declaration_day_from'])
+        ->and(app(SettingsRepository::class)->get('payroll.tax.declaration_day_from'))->toBe(5);
+});
+
 it('renders every module of the Setup centre and its new configuration screens', function () {
     $page = Livewire::test(SetupCentre::class)->assertOk()->assertSee('Core HR')->assertSee('Time office');
     foreach (array_keys(config('humiq_setup.modules')) as $module) {
