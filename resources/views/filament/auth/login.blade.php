@@ -20,14 +20,24 @@
     @if ($brand === null)
         <aside class="pos-signin-art is-humiq" aria-hidden="true">
             @include('filament.pages.home.hero-art')
-            {{-- The HumIQ mark (as filament.shell.brand, without its gradient id: the form's logo carries that one). --}}
+            {{-- HumIQ's own logo once the website publishes one (TenantBranding::humiqLogo): the version for dark backgrounds, --}}
+            {{-- or the logo on a white plate; otherwise the HumIQ mark (as filament.shell.brand, without its gradient id). --}}
             <div class="pos-signin-art-brand">
-                <svg viewBox="0 0 32 32" focusable="false">
-                    <rect width="32" height="32" rx="9" style="fill: var(--pos-mark-solid)" />
-                    <circle cx="16" cy="12" r="4.2" fill="#ffffff" />
-                    <path d="M8.5 24.5c1.1-4.1 4-6.4 7.5-6.4s6.4 2.3 7.5 6.4" fill="none" style="stroke: var(--pos-mark-arc)" stroke-width="2.4" stroke-linecap="round" />
-                </svg>
-                <span>Hum<b>IQ</b></span>
+                @if ($humiqLogo = \App\Filament\Support\TenantBranding::humiqLogo())
+                    @if ($humiqLogo['dark'])
+                        <img @class(['pos-signin-humiq-logo', 'is-mark' => $humiqLogo['with_name']]) src="{{ $humiqLogo['dark'] }}" alt="" />
+                    @else
+                        <img class="pos-signin-stage-logo" src="{{ $humiqLogo['light'] }}" alt="" />
+                    @endif
+                    @if ($humiqLogo['with_name'])<span>Hum<b>IQ</b></span>@endif
+                @else
+                    <svg viewBox="0 0 32 32" focusable="false">
+                        <rect width="32" height="32" rx="9" style="fill: var(--pos-mark-solid)" />
+                        <circle cx="16" cy="12" r="4.2" fill="#ffffff" />
+                        <path d="M8.5 24.5c1.1-4.1 4-6.4 7.5-6.4s6.4 2.3 7.5 6.4" fill="none" style="stroke: var(--pos-mark-arc)" stroke-width="2.4" stroke-linecap="round" />
+                    </svg>
+                    <span>Hum<b>IQ</b></span>
+                @endif
             </div>
             <div class="pos-signin-art-copy">
                 {{-- Platform → Public website → Sign-in page (Website::signIn(); the defaults are this wording) --}}

@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Domain\Configuration\Services\SettingFiles;
 use App\Domain\Identity\Models\User;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Domain\Website\Models\WebsiteMedia;
 use App\Domain\Website\Services\Website;
 use App\Support\Branding\Themes;
 use App\Support\Tenancy\TenantContext;
@@ -36,6 +37,37 @@ final class TenantBranding
         } catch (Throwable) {
             return null;
         }
+    }
+
+    /**
+     * HumIQ's own logo, for the screens that wear HumIQ's brand (the menu of the platform pages and the Website studio,
+     * a workspace showing the HumIQ name without a logo of its own, the HumIQ sign-in page): the public website's, as
+     * published from Platform → Public website → Site and brand → Logo and icon (owner, 2026-12-09). Null until one is
+     * published: the built-in HumIQ mark. 'dark' is the picture for dark backgrounds, if any; 'with_name' is the
+     * website's "Show the site name beside the logo" (off when the picture already carries the name).
+     *
+     * @return array{light: string, dark: ?string, with_name: bool}|null
+     */
+    public static function humiqLogo(): ?array
+    {
+        $request = app()->bound('request') ? request() : null;
+        if ($request !== null && $request->attributes->has(self::HUMIQ_LOGO)) {
+            return $request->attributes->get(self::HUMIQ_LOGO);
+        }
+
+        try {
+            $site = app(Website::class)->published()->section('site');
+            $keys = array_filter([(string) ($site['logo'] ?? ''), (string) ($site['logo_on_dark'] ?? '')]);
+            $media = $keys === [] ? collect() : WebsiteMedia::query()->whereIn('key', $keys)->get()->keyBy('key');
+            $light = $media->get((string) ($site['logo'] ?? ''));
+            $dark = $media->get((string) ($site['logo_on_dark'] ?? ''));
+            $logo = $light === null ? null : ['light' => $light->url(), 'dark' => $dark?->url(), 'with_name' => (bool) ($site['logo_name'] ?? true)];
+        } catch (Throwable) {
+            $logo = null;
+        }
+        $request?->attributes->set(self::HUMIQ_LOGO, $logo);
+
+        return $logo;
     }
 
     /**
@@ -168,6 +200,8 @@ final class TenantBranding
             })();
             JS;
     }
+
+    private const HUMIQ_LOGO = 'humiq.branding.humiq_logo';
 
     /** The browser storage key of a person's own theme (the user menu's palette switcher, filament-panels theme-switcher). */
     public const OWN_THEME = 'humiq:theme';

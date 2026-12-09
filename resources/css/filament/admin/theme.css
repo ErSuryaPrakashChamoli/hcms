@@ -1673,6 +1673,22 @@ html[data-pos-list] .fi-page .fi-ta-content-ctn .fi-ta-table thead { top: 0; }
     .pos-brand-word { font-family: var(--font-display); font-size: var(--pos-fs-metric); line-height: 1; letter-spacing: -0.01em; color: var(--pos-text); }
     .pos-brand-word span { color: var(--pos-primary); }
     .pos-brand-tag { display: none; }
+    /* HumIQ's own logo (TenantBranding::humiqLogo, the public website's; filament.shell.humiq-logo): the picture for light
+       paper, and the one for dark backgrounds on the navy rail, the desktop brand block and in dark mode; a logo without
+       that version sits on a white plate there, as organisation logos do. .is-mark: an icon, with the name beside it. */
+    .pos-brand-logo { display: block; flex: none; height: 32px; width: auto; max-width: 184px; object-fit: contain; object-position: left center; }
+    .pos-brand-logo.is-mark { width: 32px; max-width: none; object-position: center; }
+    .pos-brand-logo.is-on-dark { display: none; }
+    :is(.fi-sidebar, .dark) .pos-brand-logo.is-on-light { display: none; }
+    :is(.fi-sidebar, .dark) .pos-brand-logo.is-on-dark { display: block; }
+    :is(.fi-sidebar, .dark) .pos-brand-logo.is-plated { height: 36px; padding: 4px 8px; border-radius: var(--pos-radius-md); background: var(--pos-white); }
+    :is(.fi-sidebar, .dark) .pos-brand-logo.is-plated.is-mark { width: 36px; padding: 3px; }
+    @media (min-width: 1024px) {
+        .fi-body-has-navigation .fi-topbar .pos-brand-logo.is-on-light { display: none; }
+        .fi-body-has-navigation .fi-topbar .pos-brand-logo.is-on-dark { display: block; }
+        .fi-body-has-navigation .fi-topbar .pos-brand-logo.is-plated { height: 36px; padding: 4px 8px; border-radius: var(--pos-radius-md); background: var(--pos-white); }
+        .fi-body-has-navigation .fi-topbar .pos-brand-logo.is-plated.is-mark { width: 36px; padding: 3px; }
+    }
     /* Workspace brand (WorkspaceIdentity): an organisation's or a company's logo on a light tile, so a dark logo still
        reads on the navy rail, or its initials in the workspace colour; then its name in the display serif (two smaller
        lines for a long name). */
@@ -5084,6 +5100,9 @@ a.pos-adm-stat:focus-visible { outline: 2px solid var(--pos-hero-text); outline-
     box-shadow: var(--pos-shadow-hero);
 }
 .dark .pos-signin-org-logo { padding: var(--pos-space-1) var(--pos-space-2); border-radius: var(--pos-radius-md); background: var(--pos-white); }
+/* HumIQ's own logo for dark backgrounds on the HumIQ hero (TenantBranding::humiqLogo); an icon (.is-mark) is shorter */
+.pos-signin-humiq-logo { display: block; flex: none; height: 44px; width: auto; max-width: 260px; object-fit: contain; object-position: left center; }
+.pos-signin-humiq-logo.is-mark { height: 40px; }
 .pos-signin-art-brand .pos-signin-stage-monogram {
     flex: none;
     font-family: inherit;

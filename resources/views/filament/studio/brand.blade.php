@@ -1,5 +1,10 @@
-{{-- Website studio wordmark: the HumIQ monogram, the name and "Website studio" (styles: theme .pos-brand). --}}
-<span class="pos-brand" aria-label="HumIQ Website studio">
+{{-- Website studio wordmark: the HumIQ monogram, the name and "Website studio" (styles: theme .pos-brand); HumIQ's own --}}
+{{-- logo in place of the monogram once the website publishes one (filament.shell.humiq-logo). --}}
+@php($humiqLogo = \App\Filament\Support\TenantBranding::humiqLogo())
+<span @class(['pos-brand', 'has-logo' => $humiqLogo !== null]) aria-label="HumIQ Website studio">
+    @if ($humiqLogo)
+    @include('filament.shell.humiq-logo', ['logo' => $humiqLogo, 'tag' => 'Website studio'])
+    @else
     <svg class="pos-brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
         <defs>
             <linearGradient id="pos-studio-grad" x1="0" y1="0" x2="1" y2="1">
@@ -15,4 +20,5 @@
         <span class="pos-brand-word">Hum<span>IQ</span></span>
         <span class="pos-brand-tag">Website studio</span>
     </span>
+    @endif
 </span>
