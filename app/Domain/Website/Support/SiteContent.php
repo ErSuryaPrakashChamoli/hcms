@@ -2,6 +2,8 @@
 
 namespace App\Domain\Website\Support;
 
+use App\Support\Branding\Themes;
+
 /**
  * A read view of one website document (a revision's content, or the defaults). Sections a stored document lacks, and
  * keys missing inside a section, come from SiteDefaults, so fields added later always have a value. Lists (menus,
@@ -205,6 +207,12 @@ final class SiteContent
         }
 
         return preg_match('/^[A-Za-z0-9_\-=.:]{4,160}$/', $value) ? $value : '';
+    }
+
+    /** The colour theme (Themes): the website's, and HumIQ's own screens' (sign-in, platform pages, the studio). */
+    public function theme(): string
+    {
+        return Themes::valid($this->content['site']['theme'] ?? null) ?? Themes::DEFAULT;
     }
 
     /** The page language for <html lang> (e.g. en, en-IN, hi). */

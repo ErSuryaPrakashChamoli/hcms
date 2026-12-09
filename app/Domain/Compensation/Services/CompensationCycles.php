@@ -415,6 +415,50 @@ final class CompensationCycles
         });
     }
 
+    /**
+     * Owner, 2026-12-08 ("approve all except one"): reject some employees of a cycle under review while the rest go on.
+     * Each chosen line is rejected through CompensationChanges like any other change (its own audit record); the cycle
+     * keeps its other lines and its status. Choosing every open line rejects the cycle itself.
+     *
+     * @param  list<int|string>  $lineIds
+     * @return int how many employees were rejected
+     */
+    public function leaveOut(CompensationCycle $cycle, User $actor, array $lineIds, string $note): int
+    {
+        $this->authoriseAny($actor, ['compensation.review', 'compensation.approve']);
+        $this->assertNotActor($cycle, $actor, ['prepared_by'], 'reject');
+        if (trim($note) === '') {
+            throw new CompensationRuleViolation('Rejecting employees of a cycle needs a reason.');
+        }
+        $lineIds = array_values(array_unique(array_map('intval', $lineIds)));
+        if ($lineIds === []) {
+            throw new CompensationRuleViolation('Choose at least one employee.');
+        }
+
+        return DB::transaction(function () use ($cycle, $actor, $lineIds, $note) {
+            $current = $this->lock($cycle, ['submitted', 'under_review']);
+            $this->assertRecordInScope($actor, $current);
+            $cycle->setRawAttributes($current->getAttributes(), true);
+            $open = $this->lines($cycle, ['submitted', 'under_review']);
+            $chosen = $open->whereIn('id', $lineIds)->values();
+            if ($chosen->count() !== count($lineIds)) {
+                throw new CompensationRuleViolation('Some of the chosen employees are no longer waiting in this cycle. Refresh and choose again.');
+            }
+            if ($chosen->count() === $open->count()) {
+                $this->reject($cycle, $actor, $note);
+
+                return $chosen->count();
+            }
+            $this->changes->quietly(fn () => $chosen->each(fn (CompensationChange $c) => $this->changes->reject($c, $actor, $note)));
+            $cycle->update(['lock_version' => (int) $current->lock_version + 1]);
+            $this->audit->record(AuditAction::Rejected, 'compensation', $cycle, [['field' => 'lines', 'before' => $open->count(), 'after' => $open->count() - $chosen->count()]], $note,
+                actor: $actor, effectiveDate: $cycle->effective_from, metadata: ['cycle' => $cycle->code, 'rejected_lines' => $chosen->pluck('id')->all()]);
+            CompensationEvent::dispatch('compensation.cycle.lines_rejected', null, $cycle, ['cycle' => $cycle->code, 'lines' => $chosen->count()], array_filter([(int) $cycle->prepared_by]));
+
+            return $chosen->count();
+        });
+    }
+
     public function cancel(CompensationCycle $cycle, User $actor, string $reason): CompensationCycle
     {
         if (trim($reason) === '') {

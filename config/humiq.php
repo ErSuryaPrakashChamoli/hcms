@@ -1227,6 +1227,8 @@ return [
         // Data import DI-1 (decision D5): the organisation's own name for its dimension (blank: "Dimension").
         'organisation.dimension_label' => null,
         'branding.logo_path' => null,
+        // The workspace theme (App\Support\Branding\Themes): iris (the original HumIQ look) or navy_teal (the HumIQ logo).
+        'branding.theme' => 'iris',
         'branding.theme_colour' => null,
         'branding.employee_may_change_theme' => true,
         // Branded sign-in (HROne-style): once someone has signed in on a device, the sign-in page there shows the

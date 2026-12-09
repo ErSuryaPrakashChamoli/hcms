@@ -3,6 +3,7 @@
 namespace App\Domain\Experience\Services;
 
 use App\Domain\Identity\Models\User;
+use App\Filament\Pages\TaskInbox;
 use Filament\Navigation\NavigationItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -224,6 +225,7 @@ final class ExperienceNavigation
                     ->childItems(array_map(fn (array $child) => NavigationItem::make($child['label'])
                         ->key('pos-'.$key.'-'.md5($child['key']))
                         ->url($child['url'])
+                        ->badge(($child['badge'] ?? 0) > 0 ? (string) min($child['badge'], 99) : null, 'primary')
                         ->isActiveWhen(fn () => $child['active']), $children));
             } else {
                 $item->extraAttributes($attributes)->url($landing['url']);
@@ -358,7 +360,7 @@ final class ExperienceNavigation
             }
 
             return array_map(fn (array $m) => ['key' => $m['label'], 'label' => self::AREA_LABELS[$m['label']] ?? $m['label'], 'url' => $m['url'],
-                'active' => $current !== null && $current['key'] === $m['key'], 'modules' => [$m]], $modules);
+                'active' => $current !== null && $current['key'] === $m['key'], 'modules' => [$m], 'badge' => $this->workBadge($user, class_basename($m['key']))], $modules);
         }
         $plain = array_filter($modules, fn (array $m) => ! isset(self::MODULE_AREA[class_basename($m['key'])]));
         $by = count(array_unique(array_map(fn (array $m) => $m['space'], $plain))) > 1 ? 'space' : 'group';
@@ -483,6 +485,25 @@ final class ExperienceNavigation
         app(ExperiencePreferences::class)->toggleFavouriteModule($user, $key);
 
         return true;
+    }
+
+    /**
+     * Owner, 2026-12-08 ("My work shows 2 but the Inbox shows nothing"): My work counts approvals and workflow steps to
+     * do together; its Inbox and Task inbox each show their own share, so the count always points somewhere.
+     */
+    private function workBadge(User $user, string $page): int
+    {
+        try {
+            return match ($page) {
+                'Inbox' => app(ApprovalCenter::class)->decisionCount($user),
+                'TaskInbox' => (int) TaskInbox::getNavigationBadge(),
+                default => 0,
+            };
+        } catch (Throwable $e) {
+            report($e);
+
+            return 0;
+        }
     }
 
     /** Items waiting for the viewer: workflow tasks plus approvals (cheap counts only). */

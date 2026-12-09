@@ -66,7 +66,7 @@ final class SignInBranding
         return is_string($path) && str_starts_with($path, $folder) && ! str_contains($path, '..') && Storage::disk(SettingFiles::disk())->exists($path) ? $path : null;
     }
 
-    /** @return array{name: string, logo: ?string, picture: ?string, colour: ?string}|null */
+    /** @return array{name: string, logo: ?string, picture: ?string, colour: ?string, theme: string}|null */
     private static function resolve(): ?array
     {
         $tenant = self::tenant();
@@ -79,6 +79,7 @@ final class SignInBranding
             'logo' => self::assetUrl('logo'),
             'picture' => self::assetUrl('picture'),
             'colour' => TenantBranding::themeColour(),
+            'theme' => TenantBranding::theme(),
         ]);
     }
 

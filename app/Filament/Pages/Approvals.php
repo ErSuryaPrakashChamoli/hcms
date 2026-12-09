@@ -132,13 +132,14 @@ class Approvals extends Page
         $this->shown += self::PAGE;
     }
 
-    public function decide(string $id, string $decision, ?string $note = null): void
+    /** @param  list<int>|null  $parts  the employees ticked on a pay review cycle (null = the whole item) */
+    public function decide(string $id, string $decision, ?string $note = null, ?array $parts = null): void
     {
         if (! in_array($decision, ['approve', 'reject', 'request_change', 'complete', 'send_back'], true)) {
             return;
         }
         try {
-            $message = app(ApprovalDecisions::class)->decide(auth()->user(), $id, $decision, $note);
+            $message = app(ApprovalDecisions::class)->decide(auth()->user(), $id, $decision, $note, $parts);
             $this->decided[] = $id;
             Notification::make()->success()->title($message)->send();
             $this->dispatch('pos-approval-decided', id: $id);

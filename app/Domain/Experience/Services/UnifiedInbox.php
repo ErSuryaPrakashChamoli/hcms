@@ -360,7 +360,7 @@ final class UnifiedInbox
     /** An Approval Center item the person approves or rejects: everything but a workflow step that is a task to do. */
     public static function isApproval(ApprovalItem $item): bool
     {
-        return ! ($item->record instanceof WorkflowTask && $item->record->type !== 'approval');
+        return $item->isDecision();
     }
 
     /** @return Collection<int, ExperienceTask> the person's own tasks except workflow steps (the Approval Center lists those) */

@@ -282,10 +282,24 @@ final class ApprovalCenter
         return (int) Cache::remember($this->countKey($user), 60, fn () => $this->pending($user)->count());
     }
 
+    /**
+     * Owner, 2026-12-08: of the count, the items that are decisions (the Inbox lists only these); the rest are workflow steps
+     * to do, listed in the Task inbox. Cached like count().
+     */
+    public function decisionCount(User $user): int
+    {
+        if (! $this->tenants->has()) {
+            return 0;
+        }
+
+        return (int) Cache::remember($this->countKey($user).':decisions', 60, fn () => $this->pending($user)->filter(fn (ApprovalItem $i) => $i->isDecision())->count());
+    }
+
     public function forget(User $user): void
     {
         $this->forgetMemo($user);
         Cache::forget($this->countKey($user));
+        Cache::forget($this->countKey($user).':decisions');
     }
 
     private function forgetMemo(User $user): void

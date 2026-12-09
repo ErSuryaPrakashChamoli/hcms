@@ -13,6 +13,7 @@ use App\Domain\Engagement\Services\CompanyEvents;
 use App\Domain\Engagement\Services\Fundraisers;
 use App\Domain\Engagement\Services\MissionStatements;
 use App\Domain\Engagement\Services\MoodCheckIns;
+use App\Domain\Experience\Support\ApprovalItem;
 use App\Domain\Identity\Models\User;
 use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\Leave\Models\LeaveType;
@@ -116,8 +117,10 @@ final class HomeComposer
 
         // UX.15: decisions, changes since the last visit and the one-sentence brief of the day.
         $approvals = app(ApprovalCenter::class);
-        $decisionCount = $safe(fn () => $approvals->count($user), 0);
-        $decisions = $decisionCount > 0 ? $safe(fn () => $approvals->pending($user)->take(4)->values(), collect()) : collect();
+        // Owner, 2026-12-08: "decisions" are what the Inbox lists; workflow steps to do (Task inbox) are counted on their own.
+        $decisionCount = $safe(fn () => $approvals->decisionCount($user), 0);
+        $todoCount = max(0, $safe(fn () => $approvals->count($user), 0) - $decisionCount);
+        $decisions = $decisionCount > 0 ? $safe(fn () => $approvals->pending($user)->filter(fn (ApprovalItem $i) => $i->isDecision())->take(4)->values(), collect()) : collect();
         // UX.15.20: more are waiting than the queue lists (a source reached its scan limit): shown as "200+".
         $decisionMore = $decisionCount > 0 && $safe(fn () => $approvals->capped($user), false);
         $experience = RoleLens::experienceOf($primary);
@@ -129,7 +132,7 @@ final class HomeComposer
         $governance = $experience === 'admin' ? $safe(fn () => $signals->governance($user), ['attention' => [], 'facts' => []]) : null;
 
         return [
-            'brief' => $this->brief($experience, $work, $decisionCount, $changes, $decisionMore, $operations, $governance),
+            'brief' => $this->brief($experience, $work, $decisionCount, $changes, $decisionMore, $operations, $governance, $todoCount),
             'brief_text' => $workforce['headline'] ?? null,
             'decisions' => $decisions,
             'decision_count' => $decisionCount,
@@ -343,7 +346,7 @@ final class HomeComposer
      *
      * @return list<array{0: int|string, 1: string}>
      */
-    private function brief(string $experience, array $work, int $decisions, ?array $changes, bool $more, ?array $operations, ?array $governance): array
+    private function brief(string $experience, array $work, int $decisions, ?array $changes, bool $more, ?array $operations, ?array $governance, int $todos = 0): array
     {
         $parts = [];
         // UX.16: each experience leads with its own work (HR operations, governance); executives lead with the workforce headline.
@@ -355,6 +358,9 @@ final class HomeComposer
         }
         if ($decisions > 0) {
             $parts[] = [$more ? $decisions.'+' : $decisions, $decisions === 1 && ! $more ? 'decision is waiting for you' : 'decisions are waiting for you'];
+        }
+        if ($todos > 0) {
+            $parts[] = [$todos, $todos === 1 ? 'task is waiting in your Task inbox' : 'tasks are waiting in your Task inbox'];
         }
         if (in_array($experience, ['employee', 'manager', 'payroll'], true)) {
             $attention = $work['needs_attention']->where('kind', '!=', 'approval')->count();

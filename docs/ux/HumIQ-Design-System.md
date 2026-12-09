@@ -116,6 +116,25 @@ Every text pair is at least 4.5:1.
 - One primary (indigo) action per area. Secondary actions are neutral.
 - Gradients appear in two places only: the rail and the intelligence mark. Working surfaces are flat.
 
+### 2.5 Colour themes (2026-12-08)
+
+Two themes share every token name; only values change. **HumIQ Iris** is the default and the reference above.
+**Navy & Teal** comes from the HumIQ logo (deep navy `#00345C`, teal `#018886`, white): navy for structure (rail,
+heroes, the monogram's ground), teal for identity (primary action, selection, focus, links), the logo's mint for the
+decorative accents gold plays in Iris. Gold stays the high-value meaning; status, neutrals, type and layout are shared.
+
+| Pair (Navy & Teal) | Light | Dark |
+| --- | --- | --- |
+| primary / surface | 5.8 | 10.0 |
+| primary-strong / primary-soft | 6.9 | — |
+| on-fill text on primary | 5.8 (white) | 10.7 (graphite) |
+| rail text · muted · indicator · mint / rail | 10.7 · 6.3 · 9.0 · 11.4 | — |
+
+Filament's primary ramp in Navy & Teal is teal at the Iris ramp's oklch lightness steps, so Filament's server-side
+choice of button text (made from the registered Iris palette) stays AA. Switching: `html[data-pos-theme]` (workspace,
+studio, platform pages) and `html[data-ps-theme]` (public website); see `docs/architecture/colour-themes.md`. A new
+literal colour in a component rule breaks theming: add a token instead (channels as `--*-rgb` for glows).
+
 ## 3. Typography
 
 | Family | Typeface | Use |

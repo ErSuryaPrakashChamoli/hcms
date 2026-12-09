@@ -13,7 +13,7 @@
             <span class="ps-v-av" style="--c:#1d7656; left:calc(50% - 19px); bottom:-19px">AS</span>
         </div>
         <div class="ps-orbit-core">
-            <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="12" r="4.2" fill="#fff"/><path d="M8.5 24.5c1.1-4.1 4-6.4 7.5-6.4s6.4 2.3 7.5 6.4" fill="none" stroke="#e2c48c" stroke-width="2.4" stroke-linecap="round"/></svg>
+            <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="12" r="4.2" fill="#fff"/><path d="M8.5 24.5c1.1-4.1 4-6.4 7.5-6.4s6.4 2.3 7.5 6.4" fill="none" style="stroke: var(--ps-champagne)" stroke-width="2.4" stroke-linecap="round"/></svg>
         </div>
     </div>
 </div>

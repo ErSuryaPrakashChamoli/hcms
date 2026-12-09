@@ -10,6 +10,7 @@ use App\Domain\Website\Models\WebsiteRevision;
 use App\Domain\Website\Support\SiteContent;
 use App\Domain\Website\Support\SiteDefaults;
 use App\Domain\Website\Support\SiteLink;
+use App\Support\Branding\Themes;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -120,6 +121,9 @@ final class Website
             $this->assertBlogBase(trim(mb_strtolower((string) ($value['base'] ?? 'blog')), '/'));
             $value['base'] = trim(mb_strtolower((string) ($value['base'] ?? 'blog')), '/');
             $value['per_page'] = max(3, min(24, (int) ($value['per_page'] ?? 9)));
+        }
+        if ($area === 'site' && array_key_exists('theme', $value) && Themes::valid($value['theme']) === null) {
+            throw new InvalidArgumentException('Choose one of the themes.');
         }
         if ($area === 'marketing') {
             foreach (SiteContent::TRACKERS as $key => $meta) {

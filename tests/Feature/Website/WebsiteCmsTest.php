@@ -84,7 +84,7 @@ it('prints share images, verification tags, the language and structured data, an
 
     $home = $this->get('/')->assertOk()->getContent();
     expect($home)
-        ->toContain('<html lang="en-IN">')
+        ->toContain('<html lang="en-IN" data-ps-theme="iris">')
         ->toContain('<meta name="google-site-verification" content="abcDEF_123-x">')
         ->toContain('<meta property="og:image" content="'.route('website.media', ['key' => $share]).'">')
         ->toContain('<meta name="twitter:site" content="@humiq">')

@@ -167,7 +167,8 @@ it('keeps blank selects and validates formats of Enterprise settings', function 
 
 it('applies the organisation colour and theme switch rule, and changes nothing by default', function () {
     $teal = Color::hex('#0f766e')[600];
-    expect(TenantBranding::head())->toBe('')
+    // By default only the HumIQ Iris theme is set (Themes): nothing is taken away, no custom colour.
+    expect(TenantBranding::head())->toContain('theme = "iris"')->not->toContain('localStorage.removeItem')->toContain('d.removeAttribute("data-pos-custom-primary")')
         ->and(TenantBranding::colours())->toBe([])
         ->and(TenantBranding::mayChangeTheme($employee = tenantUser($this->tenant, ['employee.self'])))->toBeTrue()
         ->and(TenantBranding::logoUrl())->toBeNull();

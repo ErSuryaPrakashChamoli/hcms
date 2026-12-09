@@ -25,7 +25,7 @@ namespace App\Domain\Website\Support;
  *  legal        company, cin, registered_office, city, office_address, email, privacy_email, grievance_name,
  *               grievance_designation, grievance_email, grievance_phone, hosting (SiteLegal::DETAILS; read by the legal pages)
  *
- * Pages also carry share_image, canonical, noindex and hide_from_sitemap; site carries logo, logo_on_dark, logo_name,
+ * Pages also carry share_image, canonical, noindex and hide_from_sitemap; site carries theme (Themes), logo, logo_on_dark, logo_name,
  * favicon, not_found_title, not_found_text (2026-11-29 CMS pass: SEO, marketing, media, blog, redirects).
  */
 final class SiteDefaults
@@ -104,6 +104,7 @@ final class SiteDefaults
                 'logo_on_dark' => '',
                 'logo_name' => true,
                 'favicon' => '',
+                'theme' => 'iris',
                 'not_found_title' => 'We could not find that page',
                 'not_found_text' => 'The address may be mistyped, or the page has moved. Try one of these instead.',
             ],

@@ -8,6 +8,7 @@ use App\Filament\Studio\Auth\Profile;
 use App\Filament\Studio\Auth\RequestPasswordReset;
 use App\Filament\Studio\Auth\ResetPassword;
 use App\Filament\Studio\Pages\WebsiteStudio;
+use App\Filament\Support\TenantBranding;
 use App\Http\Middleware\EnsureSessionIsValid;
 use App\Http\Middleware\SetAuditSource;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -19,6 +20,7 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -73,6 +75,8 @@ class StudioPanelProvider extends PanelProvider
                 'danger' => Color::hex('#b42335'),
                 'info' => Color::hex('#2a5fbf'),
             ])
+            // The colour theme (Themes): the website's, or the member's own from the user menu.
+            ->renderHook(PanelsRenderHook::HEAD_START, fn () => TenantBranding::head())
             ->maxContentWidth(Width::Full)
             ->globalSearch(false)
             ->unsavedChangesAlerts()

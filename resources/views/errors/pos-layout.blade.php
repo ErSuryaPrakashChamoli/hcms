@@ -1,6 +1,7 @@
 {{-- HumIQ error state: a title and one line on what to do. Self-contained (no build assets needed). --}}
+@php($theme = rescue(fn () => \App\Filament\Support\TenantBranding::theme(), \App\Support\Branding\Themes::DEFAULT, false))
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="{{ $theme }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,6 +9,9 @@
     <style>
         :root { --bg: #f6f6fa; --card: #fff; --text: #15172e; --muted: #5d617e; --primary: #574bc4; --on-primary: #fff; --soft: #f0eefc; --border: #e7e7f0; }
         @media (prefers-color-scheme: dark) { :root { --bg: #0c0e1d; --card: #13152b; --text: #eceaf8; --muted: #9093b4; --primary: #a49cf2; --on-primary: #0c0e1d; --soft: rgb(164 156 242 / .16); --border: #262a4d; } }
+        /* Navy & Teal (App\Support\Branding\Themes) */
+        [data-theme='navy_teal'] { --bg: #f4f7f9; --text: #0b1d2e; --muted: #53687b; --primary: #05716e; --soft: #e5f6f5; --border: #e1e8ee; }
+        @media (prefers-color-scheme: dark) { [data-theme='navy_teal'] { --bg: #0a1016; --card: #111920; --text: #e8eef3; --muted: #93a4b3; --primary: #5bd5c8; --on-primary: #0a1016; --soft: rgb(91 213 200 / .16); --border: #24303c; } }
         * { box-sizing: border-box; }
         body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--bg); color: var(--text); font: 15px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
         main { width: min(560px, 100%); padding: 32px; border-radius: 20px; background: var(--card); box-shadow: 0 0 0 1px var(--border), 0 24px 48px -24px rgb(20 20 60 / .25); }

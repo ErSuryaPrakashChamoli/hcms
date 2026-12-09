@@ -8,9 +8,10 @@ was not changed.
 **Final status: COMPLETE WITH EXTERNAL DEPENDENCIES.** HumIQ's side is built and tested. The two products' real code
 agrees on every message, and on a local machine they now talk over real HTTP in both directions (§18, part 3). It is
 **not** production-ready:
-- RMS cannot send anything to HumIQ over a real network until RMS fixes R6 (§19).
-- HumIQ's outbound fix (G18) is not committed or deployed yet. Until it is, no HumIQ webhook, workflow webhook, SSO
-  call or RMS document fetch works in any environment.
+- The two transport fixes are uncommitted and not deployed:
+  - G18 in HumIQ: until it is deployed, no HumIQ webhook, workflow webhook, SSO call or RMS document fetch works in
+    any environment.
+  - R6 in RecruitmentEdge: until it is deployed, RMS cannot send anything to HumIQ, nor any webhook to any receiver.
 - The MySQL concurrency suite has not been run, and the other items in §19 need people outside this change.
 
 ---
@@ -504,21 +505,31 @@ Two transport defects found:
   - New test, "hands Guzzle options its own cURL handler accepts …", sends through Guzzle's real cURL handler. It
     fails on the old code with the production error.
   - `phpunit.xml` now pins the outbound guard's safe defaults, so a local rehearsal's `.env` cannot weaken the tests.
-- **R6 (RMS, open, blocks production).** `HumiqClient::send()` asks for `stream => true` together with a `curl`
-  option (`CURLOPT_RESOLVE`). With streaming on, Guzzle uses its stream handler, which refuses any `curl` option. So
-  every RMS → HumIQ request (events and the Test button) fails as "Could not reach HumIQ (InvalidArgumentException)".
-  - Locally it was worked round without changing RMS: its web server and worker ran with `allow_url_fopen=0`, so
-    Guzzle uses cURL and ignores the streaming flag.
-  - Fix in RMS: drop `stream => true` (or force the cURL handler) and keep the 4 KB read of the answer.
+- **R6 (RecruitmentEdge, fixed at the owner's request, uncommitted).** `HumiqClient::send()` asked for
+  `stream => true` together with a `curl` option (`CURLOPT_RESOLVE`). With streaming on, Guzzle uses its stream
+  handler, which refuses any `curl` option. So every RMS → HumIQ request (events and the Test button) failed as "Could
+  not reach HumIQ (InvalidArgumentException)". RMS's general outbound webhooks (`WebhookDeliveryService`) had the same
+  defect, so no RMS webhook reached any receiver.
+  - Fix: both drop `stream`, keep the pin, and cap the answer with Guzzle's `progress` option
+    (`SafeDestination::answerLimit()`, 1 MiB). Guzzle 8 allows neither a cURL size option nor most other `curl`
+    options (it keeps an allow-list).
+  - Files: `SafeDestination`, `HumiqClient`, `WebhookDeliveryService`, `phpunit.xml`, and the new
+    `tests/Feature/Api/OutboundTransportTest.php`.
+  - Evidence:
+    - The new tests fail on the old code with the production error.
+    - RMS API and unit tests: 294/294.
+    - A 3 MiB answer is stopped at the limit, with and without a declared length.
+  - Other uncommitted RMS changes, made by someone else on 2026-12-08 around 14:00 (a paused-HumIQ retry), were left
+    untouched.
 
-Result after the fix and the workaround:
+Result after both fixes (RMS on default PHP settings):
 - RMS Test connection: "Connected: HumIQ accepted the API key, the integration code and the signature."
 - HumIQ Send a test: HTTP 200 `{"status":"ok"}`. The test queued before the fix was then delivered too.
 - No offer was released locally: RMS's organisation has no candidates, jobs or departments.
 
 **Not covered live**
 - Two deployed instances (TLS, public DNS, egress, production workers). It needs both products on test hosts after the
-  G18 deploy and the R6 fix.
+  G18 and R6 fixes are deployed.
 
 ## 19. Remaining dependencies
 
@@ -532,8 +543,8 @@ Result after the fix and the workaround:
    every minute, and the documents queue. RMS: its delivery job and `integrations:sweep`.
 
 **RMS follow-ups (outside this repository)**
-- **R6, blocks production:** RMS → HumIQ fails on a real network (§18, part 3). Fix it before switching any
-  connection on.
+- **R6, blocks production until deployed:** fixed in the RecruitmentEdge working tree (§18, part 3). Commit and
+  deploy it before switching any connection on.
 4. R2: allow a re-link on the same application after "not joined".
 5. R4: "joined" before acceptance in RMS.
 6. R5: use the date RMS recorded on its link when it creates the joining.

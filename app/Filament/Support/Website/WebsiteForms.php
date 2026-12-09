@@ -15,6 +15,7 @@ use App\Domain\Website\Support\SiteLink;
 use App\Domain\Website\Support\VideoEmbed;
 use App\Domain\Website\Support\WebsiteAccess;
 use App\Filament\Support\Compliance\RuleParameterFields;
+use App\Support\Branding\Themes;
 use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\CheckboxList;
@@ -162,6 +163,7 @@ final class WebsiteForms
                 TextInput::make('contact_phone')->label('Sales phone')->tel()->maxLength(40),
             ]),
             Step::make('Logo and icon')->schema([
+                Radio::make('theme')->label('Theme')->options(Themes::options())->inline()->required()->default(Themes::DEFAULT),
                 self::image('logo', 'Logo')->helperText('Wide transparent PNG or WebP, about 64 pixels tall or more.'),
                 self::image('logo_on_dark', 'Logo for dark backgrounds (optional)'),
                 Toggle::make('logo_name')->label('Show the site name beside the logo')->default(true),

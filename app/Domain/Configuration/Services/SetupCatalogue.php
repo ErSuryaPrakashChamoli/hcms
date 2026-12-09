@@ -35,6 +35,7 @@ use App\Domain\Platform\Services\SettingsRepository;
 use App\Domain\ServiceDesk\Models\ServiceDefinition;
 use App\Domain\ServiceDesk\Models\TicketCategory;
 use App\Domain\Skills\Models\SkillScale;
+use App\Support\Branding\Themes;
 use Filament\Pages\Page;
 use Filament\Resources\Resource;
 use Illuminate\Support\Facades\DB;
@@ -137,6 +138,8 @@ final class SetupCatalogue
             'skill_scales' => self::skillScaleOptions(),
             'dashboards' => Dashboard::query()->where('status', 'active')->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all(),
             'industries' => (array) config('humiq.organisation.industries', []),
+            // The HumIQ colour themes (Themes): the workspace theme an organisation chooses.
+            'themes' => Themes::options(),
             // Workspace brand: the active companies (all of them, whatever the viewer's own access scope).
             'companies' => AccessScope::withoutScoping(fn () => Company::query()->where('status', ActiveStatus::Active->value)->currentlyEffective()->orderBy('name')->pluck('name', 'id')->all()),
             // HROne setup parity CA-6: the sections a directory card may show.

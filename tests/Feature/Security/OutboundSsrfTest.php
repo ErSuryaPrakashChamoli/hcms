@@ -14,6 +14,10 @@ use App\Support\Http\HostResolver;
 use App\Support\Http\OutboundUrlGuard;
 use App\Support\Http\SafeHttp;
 use App\Support\Http\UnsafeOutboundUrl;
+use GuzzleHttp\Client;
+use GuzzleHttp\Exception\TransferException;
+use GuzzleHttp\Handler\CurlHandler;
+use GuzzleHttp\HandlerStack;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -131,12 +135,12 @@ it('hands Guzzle options its own cURL handler accepts, so a real request leaves 
     fclose($probe); // a port that was free a moment ago: the request is refused at the network, not by Guzzle
     $options = app(SafeHttp::class)->options(['host' => 'receiver.example.test', 'port' => $port, 'ip' => '127.0.0.1']);
 
-    foreach ([new GuzzleHttp\Handler\CurlHandler, null] as $handler) {
-        $client = new GuzzleHttp\Client(['handler' => GuzzleHttp\HandlerStack::create($handler), 'connect_timeout' => 2, 'timeout' => 2]);
+    foreach ([new CurlHandler, null] as $handler) {
+        $client = new Client(['handler' => HandlerStack::create($handler), 'connect_timeout' => 2, 'timeout' => 2]);
         try {
             $client->get("http://receiver.example.test:{$port}/hook", $options);
             $outcome = 'answered';
-        } catch (GuzzleHttp\Exception\TransferException) {
+        } catch (TransferException) {
             $outcome = 'reached the network';
         }
         expect($outcome)->toBeIn(['answered', 'reached the network']);

@@ -37,8 +37,10 @@ return [
                 // Data import DI-1 (decision D5): the organisation's own dimension, named as the organisation calls it.
                 ['key' => 'organisation.dimension_label', 'label' => 'Name of your own organisation dimension', 'type' => 'text', 'max' => 40, 'group' => 'Enterprise', 'help' => ''],
                 ['key' => 'branding.logo_path', 'label' => 'Logo', 'type' => 'file', 'accept' => 'image', 'max_kb' => 5120, 'public' => true, 'group' => 'Enterprise', 'help' => 'PNG or JPEG up to 5 MB.'],
+                // The HumIQ colour themes (App\Support\Branding\Themes): HumIQ Iris, or Navy & Teal from the HumIQ logo.
+                ['key' => 'branding.theme', 'label' => 'Theme', 'type' => 'radio', 'options_from' => 'themes', 'group' => 'Enterprise', 'help' => ''],
                 ['key' => 'branding.theme_colour', 'label' => 'Workspace colour (hex, e.g. #0f766e)', 'type' => 'text', 'max' => 7, 'pattern' => '/^#[0-9a-fA-F]{6}$/', 'group' => 'Enterprise', 'help' => ''],
-                ['key' => 'branding.employee_may_change_theme', 'label' => 'Employees may switch between light and dark themes', 'type' => 'boolean', 'group' => 'Enterprise', 'help' => ''],
+                ['key' => 'branding.employee_may_change_theme', 'label' => 'Employees may change the theme and light / dark', 'type' => 'boolean', 'group' => 'Enterprise', 'help' => ''],
                 // Workspace brand (WorkspaceIdentity): what the top of the menu shows. Managed by the organisation's own
                 // administrator (settings.update): the companies and their logos are theirs, and they change with the group.
                 ['key' => 'branding.workspace_identity', 'label' => 'Name and logo at the top of the menu', 'type' => 'radio', 'group' => 'Workspace brand',

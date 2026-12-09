@@ -4,6 +4,7 @@ namespace App\Domain\Experience\Services;
 
 use App\Domain\Attendance\Services\Regularisations;
 use App\Domain\Compensation\Services\CompensationChanges;
+use App\Domain\Experience\Contracts\DecidesInParts;
 use App\Domain\Experience\Models\InboxDecision;
 use App\Domain\Experience\Support\ApprovalItem;
 use App\Domain\Experience\Support\InboxActions;
@@ -14,8 +15,10 @@ use App\Domain\Workflow\Services\RequestReturns;
 use App\Domain\Workflow\Services\TaskDelegations;
 use App\Domain\Workflow\Services\WorkflowEngine;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -29,15 +32,47 @@ final class ApprovalDecisions
     public function __construct(private readonly ApprovalCenter $center, private readonly UxMetrics $metrics) {}
 
     /**
+     * @param  list<int>|null  $parts  the parts ticked on an item decided in parts (a pay review cycle's employees); null = the whole item
      * @return string a short confirmation for the person
      *
      * @throws AuthorizationException when the item is not (or no longer) decidable by the user
      * @throws InvalidArgumentException when the decision needs a reason that is missing
-     * @throws \RuntimeException from the domain service (already decided, balance, duties…)
+     * @throws RuntimeException from the domain service (already decided, balance, duties…)
      */
-    public function decide(User $user, string $id, string $decision, ?string $note = null): string
+    public function decide(User $user, string $id, string $decision, ?string $note = null, ?array $parts = null): string
     {
-        return $this->decideItem($user, $this->center->find($user, $id), $decision, $note);
+        return $this->decideItem($user, $this->center->find($user, $id), $decision, $note, $parts);
+    }
+
+    /**
+     * Owner, 2026-12-08: the parts of an item the person may tick (a pay review cycle's employees), or [] when it is decided whole.
+     *
+     * @return list<array{id: int, label: string, detail: ?string}>
+     */
+    public function parts(User $user, ApprovalItem $item): array
+    {
+        $source = $this->partsSource($item);
+        if ($source === null) {
+            return [];
+        }
+        try {
+            return $source->parts($item, $user);
+        } catch (Throwable $e) {
+            report($e);
+
+            return [];
+        }
+    }
+
+    private function partsSource(ApprovalItem $item): ?DecidesInParts
+    {
+        foreach (ApprovalCenter::sources() as $source) {
+            if ($source instanceof DecidesInParts && in_array($item->type, $source->types(), true)) {
+                return $source;
+            }
+        }
+
+        return null;
     }
 
     /** HROne setup parity P3: the most items one bulk approval takes (the queue renders 25 at a time). */
@@ -69,7 +104,7 @@ final class ApprovalDecisions
                 $item->record->refresh();
                 $result['approved'][$id] = DB::transaction(fn () => $this->decideItem($user, $item, 'approve', $note));
             } catch (Throwable $e) {
-                if (! $e instanceof AuthorizationException && ! $e instanceof \RuntimeException && ! $e instanceof InvalidArgumentException) {
+                if (! $e instanceof AuthorizationException && ! $e instanceof RuntimeException && ! $e instanceof InvalidArgumentException) {
                     report($e);
                 }
                 $result['failed'][$id] = $item->title.': '.$e->getMessage();
@@ -80,7 +115,8 @@ final class ApprovalDecisions
         return $result;
     }
 
-    private function decideItem(User $user, ?ApprovalItem $item, string $decision, ?string $note): string
+    /** @param  list<int>|null  $parts */
+    private function decideItem(User $user, ?ApprovalItem $item, string $decision, ?string $note, ?array $parts = null): string
     {
         if ($item === null || ! $item->can($decision)) {
             $this->metrics->record('approval.failed');
@@ -93,10 +129,21 @@ final class ApprovalDecisions
         }
 
         // HROne setup parity P3: sending back returns the request to its requester (RequestReturns checks it is offered).
-        $act = fn (User $as) => $decision === 'send_back'
-            ? tap('Sent back to the requester', fn () => app(RequestReturns::class)->sendBack($item, $as, (string) $note))
-            : $this->apply($item, $as, $decision, $note);
-        $message = $item->isDelegated() ? $this->onBehalf($item, $user, $act) : $act($user);
+        $partsSource = $parts !== null && in_array($decision, ['approve', 'reject'], true) ? $this->partsSource($item) : null;
+        $act = fn (User $as) => match (true) {
+            $decision === 'send_back' => tap('Sent back to the requester', fn () => app(RequestReturns::class)->sendBack($item, $as, (string) $note)),
+            $partsSource !== null => $partsSource->decideParts($item, $as, $decision, array_values(array_map('intval', (array) $parts)), $note),
+            default => $this->apply($item, $as, $decision, $note),
+        };
+        try {
+            $message = $item->isDelegated() ? $this->onBehalf($item, $user, $act) : $act($user);
+        } catch (QueryException $e) {
+            // A database refusal is a fault to fix, not a message for the person: its text names the server and the SQL.
+            report($e);
+            $this->metrics->record('approval.failed');
+
+            throw new RuntimeException('This could not be saved. The error has been logged for your administrator.', previous: $e);
+        }
         $this->center->forget($user);
         $this->metrics->record('approval.decided');
         $this->logDecision($user, $item, $decision);

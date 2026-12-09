@@ -497,6 +497,7 @@ final class NotificationEventBridge
             // HROne parity PO-17: an increment plan shared with a manager, and a manager's proposal for the preparer.
             'compensation.cycle.shared' => 'Increment plan '.($c['cycle'] ?? '').' was shared with you for your team',
             'compensation.cycle.proposal' => 'A manager proposed increments on plan '.($c['cycle'] ?? ''),
+            'compensation.cycle.lines_rejected' => ($c['lines'] ?? '').' '.((int) ($c['lines'] ?? 0) === 1 ? 'employee' : 'employees').' in '.($c['cycle'] ?? 'a cycle').' rejected',
             default => ucfirst(str_replace(['compensation.', '.', '_'], ['', ' ', ' '], $event->name)).(isset($c['cycle']) ? ': '.$c['cycle'] : (isset($c['structure']) ? ': '.$c['structure'] : '')),
         };
 

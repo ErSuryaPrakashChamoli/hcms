@@ -19,6 +19,8 @@ use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Filament\Pages\Inbox;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
@@ -196,4 +198,18 @@ it('lists an uploaded cycle in the second person\'s Inbox', function () {
 
     expect(app(UnifiedInbox::class)->rows($this->second)->pluck('id'))->toContain('compensation_cycle:'.$cycle->id);
     Livewire::test(Inbox::class)->assertOk()->assertSee($cycle->code);
+});
+
+it('shows a plain message, never the SQL, when the database refuses a decision, and logs the error', function () {
+    Exceptions::fake();
+    app(SettingsRepository::class)->set(CompensationDuties::SETTING, 2);
+    $cycle = ($this->uploadCycle)();
+    // 2026-12-08: production's October check still demanded four people, so a two-person approval was refused by the
+    // database and the Inbox showed the raw SQLSTATE text (server address included).
+    CompensationChange::updating(fn () => throw new QueryException('mysql', 'update `compensation_changes` set `approved_by` = ?', [18], new PDOException('SQLSTATE[23000]: Integrity constraint violation: 4025 CONSTRAINT `comp_changes_sod_check` failed (Host: 192.168.1.246)')));
+
+    expect(fn () => app(ApprovalDecisions::class)->decide($this->second, 'compensation_cycle:'.$cycle->id, 'approve'))
+        ->toThrow(RuntimeException::class, 'This could not be saved. The error has been logged for your administrator.');
+    Exceptions::assertReported(QueryException::class);
+    expect($cycle->refresh()->status)->toBe('submitted');
 });

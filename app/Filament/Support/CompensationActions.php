@@ -10,6 +10,7 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
+use Illuminate\Database\QueryException;
 use RuntimeException;
 
 /** Phase 11 Filament helpers: every compensation write goes through a Compensation domain service. */
@@ -20,6 +21,9 @@ final class CompensationActions
         try {
             $result = $callback();
             Notification::make()->success()->title(is_callable($success) ? $success($result) : $success)->send();
+        } catch (QueryException $e) {
+            report($e); // a database refusal names the server and the SQL: logged, never shown
+            Notification::make()->danger()->title('Not possible')->body('This could not be saved. The error has been logged for your administrator.')->persistent()->send();
         } catch (RuntimeException $e) {
             Notification::make()->danger()->title('Not possible')->body($e->getMessage())->persistent()->send();
         }

@@ -2,15 +2,23 @@
 
 namespace App\Domain\Experience\Sources;
 
+use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Models\CompensationCycle;
+use App\Domain\Compensation\Services\CompensationAccess;
 use App\Domain\Compensation\Services\CompensationCycles;
 use App\Domain\Compensation\Support\CompensationDuties;
 use App\Domain\Experience\Contracts\ApprovalSource;
+use App\Domain\Experience\Contracts\DecidesInParts;
 use App\Domain\Experience\Contracts\DescribesApprovalKinds;
 use App\Domain\Experience\Support\ApprovalItem;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Scopes\AccessScope;
 use App\Filament\Resources\CompensationCycles\CompensationCycleResource;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use Throwable;
 
 /**
@@ -21,8 +29,12 @@ use Throwable;
  * "Approve" takes the cycle as far as this person may take it: with four people (compensation.approval_people) that is
  * one step — mark reviewed, approve or execute; with two, the person who is not the preparer reviews, approves and
  * executes in one go. Each step still goes through CompensationCycles with its own checks, transaction and audit record.
+ *
+ * Owner, 2026-12-08 ("approve all except one"): while the cycle is under review, the approver may tick some of its
+ * employees: approving rejects the ones left unticked first (CompensationCycles::leaveOut), rejecting rejects only the
+ * ticked ones and leaves the rest waiting.
  */
-final class CompensationCycleApprovalSource implements ApprovalSource, DescribesApprovalKinds
+final class CompensationCycleApprovalSource implements ApprovalSource, DecidesInParts, DescribesApprovalKinds
 {
     public const TYPE = 'compensation_cycle';
 
@@ -84,11 +96,87 @@ final class CompensationCycleApprovalSource implements ApprovalSource, Describes
                     throw $e;
                 }
 
+                if ($e instanceof QueryException) {
+                    report($e); // a database refusal names the server and the SQL: logged, never shown
+
+                    return self::said($done).'. Not '.self::LABELS[$step].': the error has been logged for your administrator.';
+                }
+
                 return self::said($done).'. Not '.self::LABELS[$step].': '.$e->getMessage();
             }
         }
 
         return self::said($done).($cycle->status === 'executed' ? ': the salaries are in force from their dates' : '');
+    }
+
+    public function parts(ApprovalItem $item, User $user): array
+    {
+        $cycle = $item->record;
+        if (! $cycle instanceof CompensationCycle || ! $item->can('reject')) {
+            return [];
+        }
+        $lines = $this->openLines($cycle);
+        if ($lines->count() < 2) {
+            return [];
+        }
+        $access = app(CompensationAccess::class);
+
+        return $lines->map(function (CompensationChange $line) use ($access, $user) {
+            $before = $line->previous_ctc_annual ?? $line->base_ctc_annual;
+            $detail = $access->mayViewChange($user, $line)
+                ? ($before !== null ? self::money((float) $before, $line->currency).' → ' : '').self::money((float) $line->ctc_annual, $line->currency)
+                    .($line->increase_percent !== null ? ' ('.($line->increase_percent > 0 ? '+' : '').rtrim(rtrim(number_format((float) $line->increase_percent, 2), '0'), '.').'%)' : '')
+                : null;
+
+            return ['id' => (int) $line->id, 'label' => trim(($line->employee?->display_name ?? 'Employee').' · '.$line->employee?->employee_code, ' ·'), 'detail' => $detail];
+        })->values()->all();
+    }
+
+    public function decideParts(ApprovalItem $item, User $user, string $decision, array $picked, ?string $note): string
+    {
+        $cycle = $item->record;
+        if (! $cycle instanceof CompensationCycle || ! in_array($decision, ['approve', 'reject'], true)) {
+            throw new AuthorizationException('Unsupported decision.');
+        }
+        $open = $this->openLines($cycle)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $picked = array_values(array_intersect($open, array_map('intval', $picked)));
+        if ($picked === []) {
+            throw new InvalidArgumentException('Choose at least one employee.');
+        }
+        $others = array_values(array_diff($open, $picked));
+        if ($others === []) {
+            return $this->decide($item, $user, $decision, $note);
+        }
+        $cycles = app(CompensationCycles::class);
+        if ($decision === 'reject') {
+            $cycles->leaveOut($cycle, $user, $picked, (string) $note);
+
+            return count($picked).' rejected · '.count($others).' still waiting';
+        }
+
+        // Approve the ticked ones: the others are rejected first, in the same transaction, so a refusal changes nothing.
+        return DB::transaction(function () use ($cycle, $cycles, $user, $others, $item, $note) {
+            $cycles->leaveOut($cycle, $user, $others, filled($note) ? (string) $note : 'Not approved with the rest of '.$cycle->code.'.');
+            $cycle->refresh();
+
+            return $this->decide($item, $user, 'approve', $note).' · '.count($others).' rejected';
+        });
+    }
+
+    /** @return Collection<int, CompensationChange> the cycle's lines still waiting for review or approval */
+    private function openLines(CompensationCycle $cycle): Collection
+    {
+        if (! in_array($cycle->status, ['submitted', 'under_review'], true)) {
+            return collect();
+        }
+
+        return CompensationChange::query()->withoutGlobalScope(AccessScope::class)->with('employee.person')
+            ->where('compensation_cycle_id', $cycle->id)->whereIn('status', ['submitted', 'under_review'])->orderBy('id')->get();
+    }
+
+    private static function money(float $amount, ?string $currency): string
+    {
+        return ($currency ? $currency.' ' : '').number_format($amount, 0);
     }
 
     /** @param  list<string>  $done  "Reviewed", "Reviewed and approved", "Reviewed, approved and executed" */

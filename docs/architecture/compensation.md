@@ -204,7 +204,8 @@ reject / return (reviewer or approver) · cancel (proposer before a decision; an
 **Four different people:**
 - proposer (`compensation.propose`), reviewer (`compensation.review`), approver
   (`compensation.approve`), executor (`compensation.execute`);
-- enforced in `CompensationChanges` and by a MySQL CHECK on `compensation_changes`;
+- enforced in `CompensationChanges`; the MySQL CHECK on `compensation_changes` keeps only the proposer apart
+  (since 2026-12-08, see "Two people for a change of pay");
 - nobody acts on their own compensation, whatever their permissions.
 
 **When the canonical row is written:** at **scheduling**, not on the effective date. The row's
@@ -262,7 +263,8 @@ is the same controlled, audited path.
   - proposes `previous × (1 + % / 100)`. The % is the cycle default or, when a Phase 7 performance
     cycle is named, the % for the employee's **finalized** rating label (`PerformanceOutcomesReader`).
   - stores a snapshot checksum. Re-populating replaces draft lines deterministically.
-- **Submit → review → approve → execute:** four different people (service + MySQL CHECK).
+- **Submit → review → approve → execute:** four different people (service; the MySQL CHECK keeps only the preparer
+  apart since 2026-12-08).
 - **Execution:**
   - runs every line in one transaction under one audit operation id (BULK_OPERATION); any failing
     line rolls back all of them, and the cycle stays approved;
@@ -734,6 +736,14 @@ Owner request: four people is too many for a small company.
   - Each step still needs its own permission (`compensation.review` / `approve` / `execute`) and writes its own audit
     record.
   - Structure versions, ranges and budgets keep their own two-person approval.
+- **Database checks (fixed 2026-12-08).** The October CHECKs `comp_changes_sod_check` and `comp_cycles_sod_check` still
+  demanded four people, so on MySQL/MariaDB the second person's Approve failed ("CONSTRAINT comp_changes_sod_check
+  failed", approved_by = reviewed_by). SQLite tests do not enforce CHECKs, so the suite stayed green. A CHECK cannot
+  read a tenant setting, so migration `2027_02_17_100001_relax_compensation_duty_checks_for_two_person_mode` keeps
+  only what holds in both modes: the preparer never reviews, approves, rejects, schedules or executes their own change.
+  The four-person separation stays in the services.
+- **Database errors in decisions.** `ApprovalDecisions` reports a `QueryException` and shows "This could not be saved.
+  The error has been logged for your administrator." instead of the SQL (which named the server and database).
 - **Tests:** `tests/Feature/Compensation/TwoPersonPayApprovalTest.php`.
 
 ### Pay review cycles in My work (2026-12-07)
@@ -755,3 +765,22 @@ draft cycle only the uploader could submit, and cycles were not in My work.
 - **Uploads run before this.** `php artisan humiq:compensation:submit-draft-uploads` (`--dry-run`, `--tenant=`)
   submits every salary upload cycle still in draft, as its uploader. `deploy.sh` runs it on each deploy; it is
   reported, never fatal, and does nothing when no upload is in draft. Merit cycles in draft are left alone.
+
+### Approve or reject some employees of a cycle (2026-12-08)
+
+Owner request: on review, pick one, several or every employee to approve or reject, so that "all except one" is possible.
+
+- **Inbox / Approval Center / My work drawer.** A cycle under review (submitted or under review, two or more open lines)
+  shows its employees with tick boxes, all ticked, an All toggle and each line's CTC before → after (amounts only for
+  people who may see them, `CompensationAccess::mayViewChange`). The buttons read "(3 of 4)" while some are unticked.
+  - **Approve** with some unticked: the unticked lines are rejected first (the note, or "Not approved with the rest of
+    CODE."), then the cycle goes through its usual steps. Both happen in one transaction.
+  - **Reject** with some ticked: only those are rejected (a reason is required). The cycle keeps its status and stays
+    in the queue for the rest.
+  - Everything ticked = the whole cycle, as before.
+- **Cycle page.** The employees table has "Reject selected" for reviewers and approvers who did not prepare it.
+- **Code.** `CompensationCycles::leaveOut` (locks the cycle, rejects each line through `CompensationChanges::reject`,
+  audits the cycle, notifies the preparer with `compensation.cycle.lines_rejected`; rejecting every open line rejects
+  the cycle). The Experience side uses the optional `DecidesInParts` contract, implemented by
+  `CompensationCycleApprovalSource`. `ApprovalDecisions::decide(..., $parts)` sends the ticked ids to it.
+- **Tests:** `tests/Feature/Compensation/PickCycleEmployeesTest.php`.

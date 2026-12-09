@@ -197,6 +197,17 @@
     --pos-iris-from: #7366e6;
     --pos-iris-to: #463ba6;
     --pos-iris-text: #ffffff;
+    /* Their glows as channels (rgb(var(--pos-iris-rgb) / alpha)), so a colour theme can change them. */
+    --pos-iris-rgb: 87 75 196;
+    --pos-iris-to-rgb: 70 59 166;
+    /* The HumIQ monogram (filament.shell.brand, studio, sign-in): tile gradient and the arc. Fixed in both light and dark. */
+    --pos-mark-from: #6d5fe0;
+    --pos-mark-to: #463ba6;
+    --pos-mark-arc: #e2c48c;
+    --pos-mark-solid: #5a4dd0;
+    /* The theme swatches in the user menu (AB): each theme's own colours, the same whatever theme is on. */
+    --pos-swatch-iris-a: #12163a;  --pos-swatch-iris-b: #574bc4;
+    --pos-swatch-navy-a: #00345c;  --pos-swatch-navy-b: #018886;
     /* Fixed white, the same in both themes (so no .dark override): text on a fixed fill, the plate under logos drawn
        for white paper. --pos-on-fill and --pos-text-inverse turn dark in the dark theme; this does not. */
     --pos-white: #ffffff;
@@ -417,6 +428,110 @@
     --pos-chart-4: #ef8aa0;
     --pos-chart-5: #9aa9c9;
 
+}
+
+/* ------------------------------------------------------------------ 1c. Colour theme: Navy & Teal (owner, 2026-12-08)
+ * From the HumIQ logo: deep navy #00345C for structure (the rail, the heroes, the monogram's ground), teal for identity
+ * (primary action, selection, focus, links), the logo's bright mint for the decorative accents gold plays in Iris.
+ * The teal ramp keeps the iris ramp's lightness step for step (oklch L), so Filament's button text choices, made on
+ * the server from the registered iris palette, stay AA: white on 600 is 5.8:1, on 500 (dark buttons) 5.0:1.
+ * Status colours, neutrals, type and layout are the same in every theme. App\Support\Branding\Themes; switched by
+ * html[data-pos-theme] (TenantBranding::head). An organisation's own workspace colour keeps its buttons (custom-primary).
+ */
+html[data-pos-theme='navy_teal'] {
+    --pos-primary: #05716e;
+    --pos-primary-strong: #005d5a;
+    --pos-primary-soft: #e5f6f5;
+    --pos-gold: #1fb9a3;
+    --pos-focus: #05716e;
+
+    --pos-hue-iris: #23588a;   --pos-hue-iris-bg: #e9f1fa;
+
+    --pos-rail-bg: #002442;
+    --pos-rail-bg-2: #002d51;
+    --pos-rail-text: #c8d6e3;
+    --pos-rail-muted: #8ea6bb;
+    --pos-rail-indicator: #40d9c1;
+    --pos-rail-gold: #89edd7;
+    --pos-rail-hue-iris: #9cc2ea;
+
+    --pos-hero-ink: #001c35;
+    --pos-hero-mid: #00345c;
+    --pos-hero-iris: #00595d;
+    --pos-hero-glow: rgb(64 217 193 / 0.34);
+    --pos-hero-warm: rgb(137 237 215 / 0.12);
+    --pos-hero-on-light: #00345c;
+    --pos-hero-band: rgb(0 14 30 / 0.24);
+    --pos-hero-node-iris: #89edd7;
+    --pos-shadow-hero: 0 24px 48px -28px rgb(0 28 53 / 0.55), 0 2px 6px -2px rgb(0 28 53 / 0.18);
+
+    --pos-iris-from: #0b8f89;
+    --pos-iris-to: #005d5a;
+    --pos-iris-rgb: 5 113 110;
+    --pos-iris-to-rgb: 0 93 90;
+    --pos-mark-from: #13b0a3;
+    --pos-mark-to: #00676a;
+    --pos-mark-arc: #c9f7ee;
+    --pos-mark-solid: #05716e;
+
+    --pos-site-ink: #002442;
+    --pos-site-ink-deep: #001c35;
+    --pos-site-ink-hover: #00345c;
+    --pos-site-champagne: #40d9c1;
+
+    --pos-chart-1: #05716e;
+    --pos-chart-2: #2d5b88;
+    --pos-chart-5: #94416f;
+}
+
+/* Filament's own ramp (buttons, links, toggles, selected rows): teal at the iris lightness steps. */
+html[data-pos-theme='navy_teal']:not([data-pos-custom-primary]) {
+    --primary-50: oklch(0.975 0.012 192);
+    --primary-100: oklch(0.955 0.024 192);
+    --primary-200: oklch(0.905 0.05 192);
+    --primary-300: oklch(0.825 0.085 192);
+    --primary-400: oklch(0.733 0.11 192);
+    --primary-500: oklch(0.53 0.091 192);
+    --primary-600: oklch(0.4958 0.084 192);
+    --primary-700: oklch(0.4306 0.074 192);
+    --primary-800: oklch(0.37 0.063 192);
+    --primary-900: oklch(0.31 0.052 192);
+    --primary-950: oklch(0.22 0.037 192);
+}
+
+/* Dark: navy-tinted graphite, light teal for identity, the heroes dimmed with the page (as Iris does). */
+html.dark[data-pos-theme='navy_teal'] {
+    --pos-canvas: #0a1016;
+    --pos-surface: #111920;
+    --pos-surface-muted: #16202a;
+    --pos-surface-elevated: #1a2530;
+    --pos-surface-sunken: #0d141b;
+    --pos-border: #24303c;
+    --pos-border-strong: #33414e;
+
+    --pos-primary: #5bd5c8;
+    --pos-primary-strong: #91e7dc;
+    --pos-primary-soft: rgb(91 213 200 / 0.14);
+    --pos-gold: #40d9c1;
+    --pos-focus: #91e7dc;
+
+    --pos-hue-iris: #9cc2ea;   --pos-hue-iris-bg: rgb(120 165 220 / 0.15);
+
+    --pos-rail-bg: #061523;
+    --pos-rail-bg-2: #0a1b2b;
+    --pos-rail-indicator: #5bd5c8;
+
+    --pos-hero-ink: #0c1620;
+    --pos-hero-mid: #0d2436;
+    --pos-hero-iris: #0f3b42;
+    --pos-hero-glow: rgb(91 213 200 / 0.2);
+    --pos-hero-warm: rgb(137 237 215 / 0.07);
+    --pos-hero-band: rgb(0 0 0 / 0.24);
+    --pos-shadow-hero: 0 0 0 1px rgb(255 255 255 / 0.06);
+
+    --pos-chart-1: #5bd5c8;
+    --pos-chart-2: #87b2df;
+    --pos-chart-5: #eaa6c8;
 }
 
 /* ------------------------------------------------------------------ 2. Base */
@@ -744,7 +859,7 @@ html {
     .pos-rail-toggle::after { content: ''; position: absolute; inset: -7px; border-radius: inherit; }
     .pos-rail-toggle svg { position: relative; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--pos-dur-2) var(--pos-ease-emphasised), translate var(--pos-dur-1) var(--pos-ease); }
     .pos-rail-toggle.pos-pinned svg { transform: rotate(180deg); }
-    .pos-rail-toggle:hover { color: var(--pos-iris-text); transform: scale(1.12); box-shadow: 0 0 0 1px rgb(87 75 196 / 0.45), 0 6px 16px -4px rgb(87 75 196 / 0.65); }
+    .pos-rail-toggle:hover { color: var(--pos-iris-text); transform: scale(1.12); box-shadow: 0 0 0 1px rgb(var(--pos-iris-rgb) / 0.45), 0 6px 16px -4px rgb(var(--pos-iris-rgb) / 0.65); }
     .pos-rail-toggle:hover::before { opacity: 1; }
     .pos-rail-toggle:hover svg { translate: 1px 0; }
     .pos-rail-toggle.pos-pinned:hover svg { translate: -1px 0; }
@@ -881,7 +996,7 @@ html[data-pos-header-stuck] .fi-page-header-main-ctn > .fi-header .fi-header-act
     border-radius: var(--pos-radius-pill);
     color: var(--pos-iris-text);
     background: linear-gradient(135deg, var(--pos-iris-from), var(--pos-iris-to));
-    box-shadow: 0 10px 24px -8px rgb(70 59 166 / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.14);
+    box-shadow: 0 10px 24px -8px rgb(var(--pos-iris-to-rgb) / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.14);
     opacity: 0;
     visibility: hidden;
     transform: translateY(12px) scale(0.9);
@@ -889,7 +1004,7 @@ html[data-pos-header-stuck] .fi-page-header-main-ctn > .fi-header .fi-header-act
 }
 .pos-to-top svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 html[data-pos-far] .pos-to-top { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-html[data-pos-far] .pos-to-top:hover { transform: translateY(-2px); box-shadow: 0 14px 28px -8px rgb(70 59 166 / 0.75), inset 0 0 0 1px rgb(255 255 255 / 0.2); }
+html[data-pos-far] .pos-to-top:hover { transform: translateY(-2px); box-shadow: 0 14px 28px -8px rgb(var(--pos-iris-to-rgb) / 0.75), inset 0 0 0 1px rgb(255 255 255 / 0.2); }
 .pos-to-top:focus-visible { outline: 2px solid var(--pos-primary); outline-offset: 3px; }
 body:has(.pos-form-review:not([style*='display: none'])) .pos-to-top { display: none; }
 @media (max-width: 1023px) {
@@ -3728,7 +3843,7 @@ a.pos-home-tile:focus-visible { outline: 2px solid var(--pos-focus); outline-off
    The highlighted result carries an iris edge and its Enter hint as a key. Layout, sizes on phones and behaviour stay. */
 .pos-command::before { content: ''; position: absolute; inset: 0 0 auto; z-index: 1; height: 3px; pointer-events: none; background: linear-gradient(90deg, var(--pos-iris-from), var(--pos-iris-to) 60%, var(--pos-gold)); }
 .pos-command-head { gap: var(--pos-space-3); padding-inline: var(--pos-space-4) var(--pos-space-5); background: linear-gradient(180deg, color-mix(in srgb, var(--pos-primary-soft) 70%, var(--pos-surface-elevated)), var(--pos-surface-elevated)); }
-.pos-command-glyph { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: var(--pos-radius-md); color: var(--pos-iris-text); background: linear-gradient(135deg, var(--pos-iris-from), var(--pos-iris-to)); box-shadow: 0 6px 14px -6px rgb(70 59 166 / 0.6); }
+.pos-command-glyph { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: var(--pos-radius-md); color: var(--pos-iris-text); background: linear-gradient(135deg, var(--pos-iris-from), var(--pos-iris-to)); box-shadow: 0 6px 14px -6px rgb(var(--pos-iris-to-rgb) / 0.6); }
 .pos-command-input { padding-block: 20px; font-size: var(--pos-fs-section); }
 .pos-command-modes { gap: 2px; width: fit-content; margin: var(--pos-space-3) var(--pos-space-4) var(--pos-space-1); padding: 3px; border-radius: var(--pos-radius-pill); background: var(--pos-surface-muted); }
 .pos-command-modes .pos-chip { height: 28px; padding-inline: 14px; color: var(--pos-text-secondary); background: transparent; box-shadow: none; transition: background var(--pos-dur-1) var(--pos-ease), color var(--pos-dur-1) var(--pos-ease), box-shadow var(--pos-dur-1) var(--pos-ease); }
@@ -6174,3 +6289,23 @@ a.pos-folder-file-name:hover { text-decoration: underline; }
     .pos-flow > li:not([data-state='current']) .pos-flow-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .pos-flow-dot { width: 34px; height: 34px; }
 }
+
+/* ------------------------------------------------------------------ AB. Colour themes: the switch in the user menu (2026-12-08)
+ * Under Filament's light / dark buttons (vendor override filament-panels::components.theme-switcher): one row per theme,
+ * a split swatch of its two colours and its name. The swatches are the themes' own colours, whatever theme is on.
+ */
+.pos-palette-switcher { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pos-space-1); margin-top: var(--pos-space-1); }
+.pos-palette {
+    display: flex; align-items: center; gap: var(--pos-space-2); min-width: 0; padding: 6px var(--pos-space-2);
+    border-radius: var(--pos-radius-md); color: var(--pos-text-secondary); font-size: var(--pos-fs-caption); line-height: var(--pos-lh-caption);
+    font-weight: var(--pos-fw-medium); text-align: start; outline: none;
+    transition: background-color var(--pos-dur-1) var(--pos-ease), color var(--pos-dur-1) var(--pos-ease);
+}
+.pos-palette:hover, .pos-palette:focus-visible { background: var(--pos-state-hover); color: var(--pos-text); }
+.pos-palette:focus-visible { box-shadow: var(--pos-focus-ring); }
+.pos-palette.fi-active { background: var(--pos-state-selected); color: var(--pos-state-selected-text); }
+.pos-palette-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pos-palette-swatch { flex: none; width: 16px; height: 16px; border-radius: var(--pos-radius-pill); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25), 0 0 0 1px var(--pos-border); }
+.pos-palette[data-palette='iris'] .pos-palette-swatch { background: linear-gradient(135deg, var(--pos-swatch-iris-a) 50%, var(--pos-swatch-iris-b) 50%); }
+.pos-palette[data-palette='navy_teal'] .pos-palette-swatch { background: linear-gradient(135deg, var(--pos-swatch-navy-a) 50%, var(--pos-swatch-navy-b) 50%); }
+.pos-palette.fi-active .pos-palette-swatch { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25), 0 0 0 2px var(--pos-surface), 0 0 0 3px var(--pos-primary); }

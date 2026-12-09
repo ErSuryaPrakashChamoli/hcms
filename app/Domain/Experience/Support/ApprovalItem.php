@@ -2,6 +2,7 @@
 
 namespace App\Domain\Experience\Support;
 
+use App\Domain\Workflow\Models\WorkflowTask;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -131,6 +132,15 @@ final class ApprovalItem
             $this->decisionLabels, $this->status, $this->decidedAt, $this->changesUsing,
             $delegatorId, $delegatorName, $delegationId,
         );
+    }
+
+    /**
+     * Owner, 2026-12-08: an item the person approves or rejects (the Inbox), as against a workflow step that is a task to do
+     * (the Task inbox). The My work count adds both; the Inbox and Home's "decisions" count only these.
+     */
+    public function isDecision(): bool
+    {
+        return ! ($this->record instanceof WorkflowTask && $this->record->type !== 'approval');
     }
 
     public function isDelegated(): bool

@@ -49,7 +49,7 @@ assumed to be built.
 | R3 | RMS's Test button treats `422 unsupported_event_type` as success; after this work HumIQ answers `200` with `status: connected`, which RMS already treats as success. | Compatible; RMS could drop the 422 branch later. |
 | R4 | RMS `employee.joined` handling needs an RMS joining record (offer accepted in RMS); a hire HR joins in HumIQ before the candidate accepts in RMS fails on the RMS side until reprocessed there. | Operational note in the kit. |
 | R5 (live check) | A joining date HR moves in HumIQ before acceptance is recorded on RMS's link, but the joining RMS creates on acceptance (and its `offer.accepted`) carry the offer's original date. | HumIQ keeps HR's date (an RMS value applies only when RMS changed it); RMS's joining shows the old date until RMS uses the date it recorded. |
-| R6 (real HTTP) | `HumiqClient::send()` sets `stream => true` together with a `curl` option. With streaming, Guzzle uses its stream handler, which refuses `curl` options, so every RMS → HumIQ request fails ("Could not reach HumIQ (InvalidArgumentException)"). | **Blocks production.** RMS must drop `stream => true` or force the cURL handler. A local rehearsal can run RMS with `allow_url_fopen=0`. |
+| R6 (real HTTP) | `HumiqClient::send()` sets `stream => true` together with a `curl` option. With streaming, Guzzle uses its stream handler, which refuses `curl` options, so every RMS → HumIQ request fails ("Could not reach HumIQ (InvalidArgumentException)"). | **Blocked production.** Fixed in RecruitmentEdge, uncommitted: no `stream`, the pin kept, a 1 MiB answer limit through Guzzle's `progress` option. RMS's general webhooks had the same defect and are fixed too. |
 
 ## Plan (implemented in this change set)
 

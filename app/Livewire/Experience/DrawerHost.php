@@ -178,10 +178,11 @@ class DrawerHost extends Component
         unset($this->person);
     }
 
-    public function decide(string $id, string $decision, ?string $note = null): void
+    /** @param  list<int>|null  $parts  the employees ticked on a pay review cycle (null = the whole item) */
+    public function decide(string $id, string $decision, ?string $note = null, ?array $parts = null): void
     {
         try {
-            $this->done = app(ApprovalDecisions::class)->decide(auth()->user(), $id, $decision, $note);
+            $this->done = app(ApprovalDecisions::class)->decide(auth()->user(), $id, $decision, $note, $parts);
             $this->dispatch('pos-approval-decided', id: $id);
         } catch (InvalidArgumentException $e) {
             $this->addError('note.'.$id, $e->getMessage());

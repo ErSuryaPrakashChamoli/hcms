@@ -78,6 +78,12 @@ navigation badge. The same actions appear on the run viewer.
   workflow to-dos and onboarding tasks.
 - "All open tasks" (`task.view_all`) still lists every open step, approvals included, so a stuck
   approval can be reassigned.
+- **Counts (2026-12-08).** Owner report: "My work shows 2 but the Inbox shows nothing". The My work
+  badge counts every Approval Center item, workflow steps to do included, so it could point at work
+  the Inbox no longer lists. The rule now lives in `ApprovalItem::isDecision()`. Under My work, the
+  rail shows Inbox's own count (`ApprovalCenter::decisionCount`) and Task inbox's
+  (`TaskInbox::getNavigationBadge`). Home counts only decisions as "decisions" and says "N tasks are
+  waiting in your Task inbox" for the rest.
 
 ## Permissions
 

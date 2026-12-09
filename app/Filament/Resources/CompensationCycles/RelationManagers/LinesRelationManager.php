@@ -6,9 +6,11 @@ use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Models\CompensationCycle;
 use App\Domain\Compensation\Models\CompensationCycleProposal;
 use App\Domain\Compensation\Services\CompensationChanges;
+use App\Domain\Compensation\Services\CompensationCycles;
 use App\Domain\Compensation\Services\IncrementPlanSharing;
 use App\Filament\Support\CompensationActions;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -72,7 +74,30 @@ class LinesRelationManager extends RelationManager
                         $this->proposals = null;
                         CompensationActions::run(fn () => app(IncrementPlanSharing::class)->decline($proposal, (string) $data['note'], auth()->user()), 'Proposal declined');
                     }),
+            ])
+            // Owner, 2026-12-08 ("approve all except one"): reject the ticked employees; the rest of the cycle goes on.
+            ->checkIfRecordIsSelectableUsing(fn (CompensationChange $record) => in_array($record->status, ['submitted', 'under_review'], true))
+            ->toolbarActions([
+                BulkAction::make('rejectSelected')->label('Reject selected')->icon('heroicon-m-x-mark')->color('danger')
+                    ->visible(fn () => $this->mayRejectLines())
+                    ->modalDescription('The rest of the cycle stays waiting for its next step.')
+                    ->schema([Textarea::make('note')->label('Reason')->required()->maxLength(2000)])
+                    ->deselectRecordsAfterCompletion()
+                    ->action(function (Collection $records, array $data) {
+                        $cycle = $this->getOwnerRecord();
+                        CompensationActions::run(fn () => app(CompensationCycles::class)->leaveOut($cycle, auth()->user(), $records->modelKeys(), (string) $data['note']),
+                            fn (int $n) => $n.' '.($n === 1 ? 'employee' : 'employees').' rejected');
+                    }),
             ]);
+    }
+
+    private function mayRejectLines(): bool
+    {
+        $cycle = $this->getOwnerRecord();
+        $user = auth()->user();
+
+        return $cycle instanceof CompensationCycle && in_array($cycle->status, ['submitted', 'under_review'], true) && $user !== null
+            && ($user->hasPermission('compensation.review') || $user->hasPermission('compensation.approve')) && (int) $cycle->prepared_by !== (int) $user->id;
     }
 
     private function proposalFor(CompensationChange $line): ?CompensationCycleProposal

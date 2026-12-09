@@ -7,6 +7,9 @@
     // HROne setup parity P3: the request's discussion, when switched on for its type (Setup → Automation → Inbox actions).
     $discussion = ! $compact && \App\Domain\Experience\Support\InboxActions::enabled('discussion', $item->type);
     $thread = $discussion ? app(\App\Domain\Workflow\Services\TaskComments::class)->thread(\App\Domain\Workflow\Services\TaskComments::threadSubject($item)) : collect();
+    // Owner, 2026-12-08: the parts that can be decided one by one (a pay review cycle's employees), all ticked to start.
+    $parts = $compact ? [] : app(\App\Domain\Experience\Services\ApprovalDecisions::class)->parts(auth()->user(), $item);
+    $partIds = array_map(fn (array $p) => (string) $p['id'], $parts);
 @endphp
 {{--
     PeopleApproval: one decision with its context. Person, request, reason, impact, effective date and the
@@ -14,7 +17,7 @@
     reject or send back). Decisions go through ApprovalDecisions to the owning domain service.
 --}}
 <article {{ $attributes->class(['pos-approval-card', 'pos-card']) }} data-approval-id="{{ $item->id }}" data-group="{{ $group }}" tabindex="-1"
-    x-data="{ mode: null, note: '' }"
+    x-data="{ mode: null, note: '', picked: @js($partIds), total: {{ count($partIds) }} }"
     x-on:pos-approval-shortcut.window="if ($event.detail.id === @js($item->id)) { mode = $event.detail.decision; $nextTick(() => $refs.note?.focus()) }"
     aria-labelledby="pos-appr-{{ md5($item->id) }}">
     <header class="flex flex-wrap items-center gap-2">
@@ -58,13 +61,38 @@
             </ul>
         @endif
         <x-pos.change :changes="$changes" :effective="$item->effectiveOn" class="mt-4" />
+        @if ($parts !== [])
+            <fieldset class="mt-4" data-approval-parts>
+                <legend class="flex w-full items-center gap-2">
+                    <span class="pos-label">Employees</span>
+                    <span class="pos-meta" x-text="picked.length + ' of ' + total + ' selected'"></span>
+                    <label class="pos-meta ms-auto inline-flex items-center gap-1.5">
+                        <input type="checkbox" :checked="picked.length === total" x-on:change="picked = $event.target.checked ? @js($partIds) : []" data-parts-all> All
+                    </label>
+                </legend>
+                <ul class="mt-2 max-h-72 divide-y overflow-y-auto" role="list">
+                    @foreach ($parts as $part)
+                        <li>
+                            <label class="flex items-start gap-2 py-1.5">
+                                <input type="checkbox" value="{{ $part['id'] }}" x-model="picked" class="mt-1" data-part="{{ $part['id'] }}">
+                                <span class="min-w-0">
+                                    <span class="pos-body-sm block">{{ $part['label'] }}</span>
+                                    @if ($part['detail'])<span class="pos-meta block">{{ $part['detail'] }}</span>@endif
+                                </span>
+                            </label>
+                        </li>
+                    @endforeach
+                </ul>
+            </fieldset>
+        @endif
     @endif
 
     <footer class="mt-5">
         <div class="flex flex-wrap items-center gap-2" x-show="mode === null">
             @foreach (['approve' => 'pos-btn-success', 'complete' => 'pos-btn-success', 'reject' => 'pos-btn-secondary', 'request_change' => 'pos-btn-ghost', 'send_back' => 'pos-btn-ghost'] as $decision => $style)
                 @if ($item->can($decision))
-                    <button type="button" class="pos-btn {{ $style }} pos-btn-sm" x-on:click="mode = @js($decision); $nextTick(() => $refs.note?.focus())" data-decision="{{ $decision }}">{{ $item->label($decision) }}</button>
+                    <button type="button" class="pos-btn {{ $style }} pos-btn-sm" x-on:click="mode = @js($decision); $nextTick(() => $refs.note?.focus())" data-decision="{{ $decision }}"
+                        @if ($parts !== [] && in_array($decision, ['approve', 'reject'], true)) :disabled="picked.length === 0" x-text="@js($item->label($decision)) + (picked.length < total ? ' (' + picked.length + ' of ' + total + ')' : '')" @endif>{{ $item->label($decision) }}</button>
                 @endif
             @endforeach
             @if ($archivable && app(\App\Domain\Workflow\Services\InboxArchives::class)->offers($item))
@@ -78,13 +106,17 @@
         @if (! $compact && ! $item->can('request_change') && ! $item->can('send_back') && ($item->can('approve') || $item->can('reject')))
             <p class="pos-meta mt-3" x-show="mode === null">This kind of request can’t be sent back in HumIQ.</p>
         @endif
-        <form class="pos-decide" x-show="mode !== null" x-cloak x-on:submit.prevent="$wire.decide(@js($item->id), mode, note)" x-on:keydown.escape.stop="mode = null">
+        <form class="pos-decide" x-show="mode !== null" x-cloak x-on:submit.prevent="$wire.decide(@js($item->id), mode, note, total > 0 && picked.length < total ? picked : null)" x-on:keydown.escape.stop="mode = null">
             <label class="pos-label" :for="'note-{{ md5($item->id) }}'">
                 <span x-text="mode === 'approve' || mode === 'complete' ? 'Note (optional)' : 'Reason (required, the requester sees it)'"></span>
             </label>
             <textarea x-ref="note" id="note-{{ md5($item->id) }}" x-model="note" rows="2" maxlength="2000" class="pos-textarea"
                 :required="mode === 'reject' || mode === 'request_change' || mode === 'send_back'"></textarea>
             @error('note.'.$item->id)<p class="pos-caption text-pos-danger" role="alert">{{ $message }}</p>@enderror
+            @if ($parts !== [])
+                <p class="pos-meta mt-1" x-show="picked.length < total" data-parts-outcome
+                    x-text="mode === 'reject' ? picked.length + ' rejected · ' + (total - picked.length) + ' still waiting' : picked.length + ' approved · ' + (total - picked.length) + ' rejected'"></p>
+            @endif
             <div class="mt-2 flex items-center gap-2">
                 <button type="submit" class="pos-btn pos-btn-sm" :class="mode === 'reject' ? 'pos-btn-danger' : 'pos-btn-primary'" wire:loading.attr="disabled" wire:target="decide">
                     <span x-text="{ approve: @js('Confirm: '.$item->label('approve')), complete: 'Confirm: done', reject: @js('Confirm: '.$item->label('reject')), request_change: @js('Send: '.$item->label('request_change')), send_back: @js('Confirm: '.$item->label('send_back')) }[mode]"></span>

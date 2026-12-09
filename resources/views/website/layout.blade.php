@@ -17,7 +17,7 @@
     $robots = $meta['indexable'] ? 'index, follow, max-image-preview:large' : ($meta['noindex_page'] && ! $preview && $site->allowsIndexing() ? 'noindex, follow' : 'noindex, nofollow');
 @endphp
 <!doctype html>
-<html lang="{{ $meta['lang'] }}">
+<html lang="{{ $meta['lang'] }}" data-ps-theme="{{ $site->theme() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -39,7 +39,7 @@
     @if ($meta['modified_time'])<meta property="article:modified_time" content="{{ $meta['modified_time'] }}">@endif
     <meta name="twitter:card" content="{{ $meta['image'] ? 'summary_large_image' : 'summary' }}">
     @if ($meta['x_handle'])<meta name="twitter:site" content="{{ $meta['x_handle'] }}">@endif
-    <meta name="theme-color" content="#0e1130">
+    <meta name="theme-color" content="{{ \App\Support\Branding\Themes::browserColour($site->theme()) }}">
     @if ($meta['favicon'])
         <link rel="icon" href="{{ $meta['favicon']->url() }}" type="{{ $meta['favicon']->mime }}">
         <link rel="apple-touch-icon" href="{{ $meta['favicon']->url() }}">
