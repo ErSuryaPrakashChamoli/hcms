@@ -83,8 +83,9 @@
  * From the HumIQ logo: deep navy ink for heroes, the footer and dark sections, teal for buttons, links and focus (AA
  * with white text: 5.8:1), the logo's bright mint where champagne and lavender accent the ink in Iris. Chosen in
  * Website → Site and brand → Theme (App\Support\Branding\Themes), on html[data-ps-theme]. Layout and type stay the same.
+ * The default theme since 2026-12-09 (owner): it applies unless the page is marked Iris.
  */
-html[data-ps-theme='navy_teal'] {
+html:not([data-ps-theme='iris']) {
     --ps-ink: #002442;
     --ps-ink-2: #002d51;
     --ps-ink-3: #00505f;

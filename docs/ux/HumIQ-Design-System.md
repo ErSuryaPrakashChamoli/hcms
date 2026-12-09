@@ -118,8 +118,8 @@ Every text pair is at least 4.5:1.
 
 ### 2.5 Colour themes (2026-12-08)
 
-Two themes share every token name; only values change. **HumIQ Iris** is the default and the reference above.
-**Navy & Teal** comes from the HumIQ logo (deep navy `#00345C`, teal `#018886`, white): navy for structure (rail,
+Two themes share every token name; only values change. **Navy & Teal** is the default since 2026-12-09 (owner);
+**HumIQ Iris**, the original look, is the reference above and one choice away. **Navy & Teal** comes from the HumIQ logo (deep navy `#00345C`, teal `#018886`, white): navy for structure (rail,
 heroes, the monogram's ground), teal for identity (primary action, selection, focus, links), the logo's mint for the
 decorative accents gold plays in Iris. Gold stays the high-value meaning; status, neutrals, type and layout are shared.
 

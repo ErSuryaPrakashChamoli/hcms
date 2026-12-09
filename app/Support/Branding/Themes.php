@@ -3,8 +3,8 @@
 namespace App\Support\Branding;
 
 /**
- * The HumIQ colour themes (owner, 2026-12-08): the original HumIQ Iris look and Navy & Teal, drawn from the HumIQ logo
- * (deep navy #00345C, teal #018886, white). A theme only swaps colour tokens: resources/css/filament/admin/theme.css
+ * The HumIQ colour themes (owner, 2026-12-08): Navy & Teal, drawn from the HumIQ logo (deep navy #00345C, teal #018886,
+ * white), the default since 2026-12-09 (owner), and the original HumIQ Iris look. A theme only swaps colour tokens: resources/css/filament/admin/theme.css
  * (html[data-pos-theme]) for the workspace, the platform pages and the Website studio, and resources/css/site.css
  * (html[data-ps-theme]) for the public website. Layout, type and meaning stay the same in every theme.
  *
@@ -18,12 +18,12 @@ final class Themes
 
     public const NAVY_TEAL = 'navy_teal';
 
-    public const DEFAULT = self::IRIS;
+    public const DEFAULT = self::NAVY_TEAL;
 
-    /** key => [label, browser bar colour] */
+    /** key => [label, browser bar colour], the default first. */
     public const ALL = [
-        self::IRIS => ['HumIQ Iris', '#0e1130'],
         self::NAVY_TEAL => ['Navy & Teal', '#00345c'],
+        self::IRIS => ['HumIQ Iris', '#0e1130'],
     ];
 
     /** The key when it names a theme, otherwise null. */

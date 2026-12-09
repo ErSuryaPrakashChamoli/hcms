@@ -14,8 +14,8 @@ use Throwable;
 
 /**
  * HROne setup parity CA-2 (Enterprise → logo, Company → theme): the organisation's own look in the workspace, read per
- * request once the tenant is known. Without settings (the default) the workspace looks exactly as before: the HumIQ
- * mark, the HumIQ Iris theme, and the theme and light / dark switcher for everyone.
+ * request once the tenant is known. Without settings (the default) the workspace wears the HumIQ mark, the Navy & Teal
+ * theme (Themes::DEFAULT), and the theme and light / dark switcher for everyone.
  */
 final class TenantBranding
 {
@@ -100,23 +100,73 @@ final class TenantBranding
     }
 
     /**
-     * Rendered at the start of <head>, before anything paints: the colour theme on <html data-pos-theme> (a person's own
-     * choice from the user menu, kept in this browser, when they may change it; otherwise the theme above), and
-     * data-pos-custom-primary when the organisation has its own workspace colour (it keeps its buttons in any theme).
-     * When the switcher is off for this person, the theme and light / dark mode they chose earlier are dropped.
+     * Rendered at the start of <head>, before anything paints. The page's own values sit in <meta name="humiq-theme">
+     * (its theme, whether the person may keep their own, whether the organisation has its own workspace colour); the
+     * script, the same on every page, puts the theme on <html data-pos-theme>: the person's own choice from the user
+     * menu, kept in this browser, when they may change it, otherwise the page's theme, plus data-pos-custom-primary
+     * when the organisation has its own colour (it keeps its buttons in any theme). When the switcher is off for this
+     * person, the theme and light / dark mode they chose earlier are dropped.
+     *
+     * The admin panel moves between pages without reloading (Filament SPA, Livewire wire:navigate), and each move copies
+     * the new page's <html> attributes, which drops the theme, and swaps the <head> tags but keeps scripts it has run.
+     * So the script watches <html> and puts the theme back at once (before the next paint), reading the meta tag of the
+     * page now showing (owner, 2026-12-09: the theme came back to the original on moving to another module).
      */
     public static function head(): string
     {
         $theme = self::theme();
-        $may = self::mayChangeTheme(auth()->user());
-        $own = $may
-            ? 'var own = localStorage.getItem('.json_encode(self::OWN_THEME).'); if (themes.indexOf(own) !== -1) theme = own;'
-            : 'localStorage.removeItem('.json_encode(self::OWN_THEME).'); localStorage.removeItem("filament:theme:mode"); localStorage.removeItem("theme");';
-        $custom = self::themeColour() !== null ? 'd.setAttribute("data-pos-custom-primary", "");' : 'd.removeAttribute("data-pos-custom-primary");';
+        $meta = '<meta name="humiq-theme" content="'.e($theme).'" data-may="'.(self::mayChangeTheme(auth()->user()) ? '1' : '0').'"'
+            .' data-custom="'.(self::themeColour() !== null ? '1' : '0').'">';
 
-        return '<meta name="theme-color" content="'.e(Themes::browserColour($theme)).'">'
-            .'<script>(function () { var d = document.documentElement, theme = '.json_encode($theme).', themes = '.json_encode(array_keys(Themes::ALL)).';'
-            .' try { '.$own.' } catch (e) {} d.setAttribute("data-pos-theme", theme); d.setAttribute("data-pos-theme-default", '.json_encode($theme).'); '.$custom.' })();</script>';
+        return '<meta name="theme-color" content="'.e(Themes::browserColour($theme)).'">'.$meta.'<script>'.self::script().'</script>';
+    }
+
+    /** The theme script of head(): one text for every page, so a page move never runs it twice. */
+    private static function script(): string
+    {
+        $bars = json_encode(array_map(fn (array $theme) => $theme[1], Themes::ALL));
+        $own = json_encode(self::OWN_THEME);
+
+        return <<<JS
+            (function () {
+                if (window.humiqTheme) return;
+                var d = document.documentElement, bars = {$bars}, own = {$own};
+                function page() {
+                    var m = document.querySelector('meta[name="humiq-theme"]');
+                    return m ? { theme: m.getAttribute("content"), may: m.getAttribute("data-may") === "1", custom: m.getAttribute("data-custom") === "1" } : null;
+                }
+                function current(p) {
+                    p = p || page();
+                    if (!p) return null;
+                    var mine = null;
+                    if (p.may) { try { mine = localStorage.getItem(own); } catch (e) {} }
+                    return bars.hasOwnProperty(mine) ? mine : p.theme;
+                }
+                function put(name, value) {
+                    if (value === null) { if (d.hasAttribute(name)) d.removeAttribute(name); }
+                    else if (d.getAttribute(name) !== value) d.setAttribute(name, value);
+                }
+                function apply() {
+                    var p = page();
+                    if (!p) return;
+                    if (!p.may) { try { localStorage.removeItem(own); localStorage.removeItem("filament:theme:mode"); localStorage.removeItem("theme"); } catch (e) {} }
+                    var theme = current(p), bar = document.querySelector('meta[name="theme-color"]');
+                    put("data-pos-theme", theme);
+                    put("data-pos-theme-default", p.theme);
+                    put("data-pos-custom-primary", p.custom ? "" : null);
+                    if (bar && bars[theme] && bar.getAttribute("content") !== bars[theme]) bar.setAttribute("content", bars[theme]);
+                }
+                function pick(theme) {
+                    var p = page();
+                    try { p && theme === p.theme ? localStorage.removeItem(own) : localStorage.setItem(own, theme); } catch (e) {}
+                    apply();
+                }
+                window.humiqTheme = { apply: apply, current: current, pick: pick };
+                apply();
+                new MutationObserver(apply).observe(d, { attributes: true, attributeFilter: ["data-pos-theme", "data-pos-theme-default", "data-pos-custom-primary"] });
+                document.addEventListener("livewire:navigated", apply);
+            })();
+            JS;
     }
 
     /** The browser storage key of a person's own theme (the user menu's palette switcher, filament-panels theme-switcher). */

@@ -167,8 +167,8 @@ it('keeps blank selects and validates formats of Enterprise settings', function 
 
 it('applies the organisation colour and theme switch rule, and changes nothing by default', function () {
     $teal = Color::hex('#0f766e')[600];
-    // By default only the HumIQ Iris theme is set (Themes): nothing is taken away, no custom colour.
-    expect(TenantBranding::head())->toContain('theme = "iris"')->not->toContain('localStorage.removeItem')->toContain('d.removeAttribute("data-pos-custom-primary")')
+    // By default only the Navy & Teal theme is set (Themes): people may keep their own, no custom colour.
+    expect(TenantBranding::head())->toContain('<meta name="humiq-theme" content="navy_teal" data-may="1" data-custom="0">')
         ->and(TenantBranding::colours())->toBe([])
         ->and(TenantBranding::mayChangeTheme($employee = tenantUser($this->tenant, ['employee.self'])))->toBeTrue()
         ->and(TenantBranding::logoUrl())->toBeNull();
@@ -183,7 +183,7 @@ it('applies the organisation colour and theme switch rule, and changes nothing b
     // Filament reads the colour when the page first needs one (one request per process; the test app keeps its cache).
     $this->get('/admin')->assertOk()->assertSee('--primary-600:'.$teal, false);
     $this->actingAs($employee);
-    expect(TenantBranding::head())->toContain('localStorage.removeItem');
+    expect(TenantBranding::head())->toContain('<meta name="humiq-theme" content="navy_teal" data-may="0" data-custom="1">');
 });
 
 it('gives companies an industry, contact details, social links and a logo; establishments inherit the industry', function () {

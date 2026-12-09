@@ -437,8 +437,10 @@
  * the server from the registered iris palette, stay AA: white on 600 is 5.8:1, on 500 (dark buttons) 5.0:1.
  * Status colours, neutrals, type and layout are the same in every theme. App\Support\Branding\Themes; switched by
  * html[data-pos-theme] (TenantBranding::head). An organisation's own workspace colour keeps its buttons (custom-primary).
+ * The default theme since 2026-12-09 (owner): it applies unless the page is marked Iris, so a page without the mark
+ * (or a moment between page moves) never falls back to the old look. Same specificity as html[data-pos-theme='…'].
  */
-html[data-pos-theme='navy_teal'] {
+html:not([data-pos-theme='iris']) {
     --pos-primary: #05716e;
     --pos-primary-strong: #005d5a;
     --pos-primary-soft: #e5f6f5;
@@ -485,7 +487,7 @@ html[data-pos-theme='navy_teal'] {
 }
 
 /* Filament's own ramp (buttons, links, toggles, selected rows): teal at the iris lightness steps. */
-html[data-pos-theme='navy_teal']:not([data-pos-custom-primary]) {
+html:not([data-pos-theme='iris']):not([data-pos-custom-primary]) {
     --primary-50: oklch(0.975 0.012 192);
     --primary-100: oklch(0.955 0.024 192);
     --primary-200: oklch(0.905 0.05 192);
@@ -500,7 +502,7 @@ html[data-pos-theme='navy_teal']:not([data-pos-custom-primary]) {
 }
 
 /* Dark: navy-tinted graphite, light teal for identity, the heroes dimmed with the page (as Iris does). */
-html.dark[data-pos-theme='navy_teal'] {
+html.dark:not([data-pos-theme='iris']) {
     --pos-canvas: #0a1016;
     --pos-surface: #111920;
     --pos-surface-muted: #16202a;

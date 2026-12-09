@@ -34,23 +34,16 @@
 {{--
     HumIQ override (owner, 2026-12-08): the colour theme (App\Support\Branding\Themes) under Filament's light / dark
     buttons, which are unchanged above. Shown only where Filament shows its switcher (TenantBranding::mayChangeTheme).
-    The choice is kept in this browser and applied before paint by TenantBranding::head(); choosing the theme this
-    page started with (the organisation's, or HumIQ's) forgets it, so a later change there applies again.
+    The choice is kept in this browser and applied by the head script of TenantBranding::head() (window.humiqTheme),
+    which also keeps it on every page move; choosing the theme this page started with (the organisation's, or HumIQ's)
+    forgets it, so a later change there applies again.
 --}}
 <div
     x-data="{
-        palette: document.documentElement.getAttribute('data-pos-theme'),
-        bars: @js(array_map(fn (array $theme) => $theme[1], \App\Support\Branding\Themes::ALL)),
+        palette: window.humiqTheme ? window.humiqTheme.current() : document.documentElement.getAttribute('data-pos-theme'),
         pick(key) {
-            const root = document.documentElement
             this.palette = key
-            root.setAttribute('data-pos-theme', key)
-            document.querySelector('meta[name=theme-color]')?.setAttribute('content', this.bars[key])
-            try {
-                key === root.getAttribute('data-pos-theme-default')
-                    ? localStorage.removeItem(@js(\App\Filament\Support\TenantBranding::OWN_THEME))
-                    : localStorage.setItem(@js(\App\Filament\Support\TenantBranding::OWN_THEME), key)
-            } catch (e) {}
+            window.humiqTheme ? window.humiqTheme.pick(key) : document.documentElement.setAttribute('data-pos-theme', key)
         },
     }"
     role="group"

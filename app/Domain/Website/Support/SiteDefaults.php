@@ -104,7 +104,7 @@ final class SiteDefaults
                 'logo_on_dark' => '',
                 'logo_name' => true,
                 'favicon' => '',
-                'theme' => 'iris',
+                'theme' => 'navy_teal',
                 'not_found_title' => 'We could not find that page',
                 'not_found_text' => 'The address may be mistyped, or the page has moved. Try one of these instead.',
             ],
