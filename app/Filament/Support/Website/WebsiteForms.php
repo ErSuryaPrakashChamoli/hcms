@@ -32,6 +32,7 @@ use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Grid;
@@ -39,6 +40,7 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\Wizard\Step;
+use Filament\Support\Exceptions\Halt;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\HtmlString;
@@ -86,9 +88,14 @@ final class WebsiteForms
             ->createOptionForm(self::uploadSchema(multiple: false))
             ->createOptionModalHeading('Upload a picture')
             ->createOptionUsing(function (array $data): ?string {
-                $stored = self::storeUploads($data);
+                try {
+                    return self::storeUploads($data)[0] ?? null;
+                } catch (InvalidArgumentException $e) {
+                    // The upload window stays open with the reason (a refused picture was a server error before).
+                    Notification::make()->danger()->title('Not uploaded')->body($e->getMessage())->persistent()->send();
 
-                return $stored[0] ?? null;
+                    throw new Halt;
+                }
             });
     }
 
@@ -114,7 +121,9 @@ final class WebsiteForms
     public static function storeUploads(array $data): array
     {
         $keys = [];
-        foreach ((array) ($data['files'] ?? []) as $file) {
+        // One picture (a picture field's upload window) arrives as the file itself, several (Media) as a list: casting
+        // the single file with (array) gave its properties, so a logo upload stored nothing (owner, 2026-12-09).
+        foreach (Arr::wrap($data['files'] ?? null) as $file) {
             if ($file instanceof TemporaryUploadedFile) {
                 $keys[] = app(MediaLibrary::class)->store((string) $file->getRealPath(), $file->getClientOriginalName(), $data['title'] ?? null, $data['alt'] ?? null, auth()->user())->key;
             }

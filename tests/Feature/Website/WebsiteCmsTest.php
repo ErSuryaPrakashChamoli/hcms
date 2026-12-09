@@ -5,6 +5,7 @@ use App\Domain\Identity\Enums\UserStatus;
 use App\Domain\Identity\Models\User;
 use App\Domain\Website\Enums\PostStatus;
 use App\Domain\Website\Models\WebsiteEnquiry;
+use App\Domain\Website\Models\WebsiteMedia;
 use App\Domain\Website\Models\WebsitePost;
 use App\Domain\Website\Notifications\WebsiteTeamInvitation;
 use App\Domain\Website\Services\Enquiries;
@@ -17,6 +18,7 @@ use App\Domain\Website\Support\SiteContent;
 use App\Domain\Website\Support\VideoEmbed;
 use App\Domain\Website\Support\WebsiteAccess;
 use App\Filament\Pages\PlatformWebsitePage;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\ChannelManager;
@@ -153,6 +155,34 @@ it('keeps checked pictures in the media library, serves them, and refuses SVG an
     liveSite();
     $this->get('/')->assertSee('class="ps-brand-logo', false)->assertSee(route('website.media', ['key' => $key], false), false);
     $this->get('/media/aaaaaaaaaaaaaaaaaaaaaaaa.png')->assertNotFound();
+});
+
+it('uploads a picture from a picture field (the Site and brand logo) into the media library and picks it', function () {
+    // Owner, 2026-12-09: "Upload a picture" beside Logo ended in a server error and stored nothing (one picture
+    // arrives as the file itself, not a list).
+    $this->actingAs($this->operator);
+    $createLogo = TestAction::make('createOption')->schemaComponent('logo', schema: 'mountedActionSchema0');
+
+    $page = Livewire::test(PlatformWebsitePage::class)->set('area', 'site')
+        ->mountAction('editSite')
+        ->mountAction($createLogo)
+        ->setActionData(['files' => UploadedFile::fake()->image('humiq-logo.png', 400, 136), 'title' => 'HumIQ logo'])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    $media = WebsiteMedia::query()->sole();
+    expect($media->title)->toBe('HumIQ logo')
+        ->and($page->get('mountedActions.0.data.logo'))->toBe($media->key);
+
+    // A picture the library refuses keeps the upload window open with the reason, instead of a server error.
+    Livewire::test(PlatformWebsitePage::class)->set('area', 'site')
+        ->mountAction('editSite')
+        ->mountAction($createLogo)
+        ->setActionData(['files' => UploadedFile::fake()->image('huge.png', 9000, 200)])
+        ->callMountedAction()
+        ->assertNotified('Not uploaded')
+        ->assertActionMounted($createLogo);
+    expect(WebsiteMedia::query()->count())->toBe(1);
 });
 
 // ------------------------------------------------------------------ Blog
