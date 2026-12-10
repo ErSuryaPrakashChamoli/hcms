@@ -4,7 +4,7 @@ namespace App\Domain\Employment\Imports\Workbooks;
 
 use App\Domain\Employment\Imports\EmployeeImport;
 use App\Support\Observability\QueueHeartbeat;
-use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\ViewerClock;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Throwable;
@@ -187,12 +187,7 @@ final class CheckProgress
      */
     public static function zone(): string
     {
-        $zone = (string) (auth()->user()?->getAttributes()['timezone'] ?? '');
-        if ($zone === '') {
-            $zone = (string) (app(TenantContext::class)->current()?->getAttributes()['timezone'] ?? '');
-        }
-
-        return $zone !== '' && in_array($zone, timezone_identifiers_list(), true) ? $zone : (string) config('app.timezone');
+        return ViewerClock::zone();
     }
 
     /** One line for lists (Recent uploads, previous master uploads). */

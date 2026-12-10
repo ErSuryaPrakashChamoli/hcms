@@ -23,6 +23,7 @@ use App\Filament\Support\PendingRequestsPanel;
 use App\Filament\Support\RequestChrome;
 use App\Filament\Support\ServiceDeskActions;
 use App\Filament\Support\WebPunch;
+use App\Support\Tenancy\ViewerClock;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -58,8 +59,7 @@ class MyDay extends Page
 
     public function getTitle(): string
     {
-        $hour = (int) now()->format('G');
-        $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+        $greeting = ViewerClock::greeting();
         $first = $this->employee()->person?->first_name ?? auth()->user()->name;
 
         return "{$greeting}, {$first}";

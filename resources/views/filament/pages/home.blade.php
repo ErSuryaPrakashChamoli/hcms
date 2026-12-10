@@ -45,7 +45,7 @@
                 @include('filament.pages.home.hero-art')
                 <div class="pos-home-hero-body">
                     <div class="pos-ws-head-text">
-                        <p class="pos-ws-eyebrow">{{ now()->format('l, j F') }}@if ($h['tenant']) · {{ $h['tenant'] }}@endif</p>
+                        <p class="pos-ws-eyebrow">{{ \App\Support\Tenancy\ViewerClock::now()->format('l, j F') }}@if ($h['tenant']) · {{ $h['tenant'] }}@endif</p>
                         <h1 class="pos-ws-title pos-ws-title-display">{{ $this->getTitle() }}.</h1>
                         <p class="pos-ws-brief">{!! $this->briefHtml() !!}</p>
                     </div>

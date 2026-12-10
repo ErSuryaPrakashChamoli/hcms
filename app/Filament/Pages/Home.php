@@ -30,6 +30,7 @@ use App\Filament\Support\RequestChrome;
 use App\Filament\Support\ServiceDeskActions;
 use App\Filament\Support\WebPunch;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\ViewerClock;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
@@ -71,8 +72,7 @@ class Home extends Dashboard
         if (! app(TenantContext::class)->has()) {
             return 'Platform';
         }
-        $hour = (int) now()->format('G');
-        $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+        $greeting = ViewerClock::greeting();
         $first = $this->home['employee']?->person?->first_name ?? strtok((string) auth()->user()->name, ' ');
 
         return "{$greeting}, {$first}";
@@ -84,7 +84,7 @@ class Home extends Dashboard
             return 'Choose a tenant to work in.';
         }
 
-        return now()->format('j F Y');
+        return ViewerClock::now()->format('j F Y');
     }
 
     /** The hero inside the page carries the greeting; the default header is not rendered (outside a tenant it is). */
