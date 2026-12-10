@@ -151,7 +151,7 @@ final class ImportCatalogue
         'payroll.reimbursement_claims' => ['head' => 'payroll', 'label' => 'Reimbursement claims (pay on claim)', 'type' => 'reimbursement_claims', 'about' => 'Claims for reimbursements paid when claimed.'],
         'payroll.reimbursement_opening' => ['head' => 'payroll', 'label' => 'Reimbursement opening balance (pay on claim)', 'type' => 'reimbursement_opening', 'about' => 'Unclaimed reimbursement balances brought forward.'],
         'payroll.salary_arrear' => ['head' => 'payroll', 'label' => 'Salary arrear', 'type' => 'salary_arrears', 'about' => 'Arrears of earlier months paid in a payroll month.'],
-        'payroll.salary_structure_manual' => ['head' => 'payroll', 'label' => 'Salary structure (employee CTC manual)', 'type' => 'salary_components', 'about' => 'CTC with the amount of each component given.'],
+        'payroll.salary_structure_manual' => ['head' => 'payroll', 'label' => 'Salary structure (employee CTC manual)', 'type' => 'salary_components', 'about' => 'CTC, with the amounts of any components to set.'],
         'payroll.settlement' => ['head' => 'payroll', 'label' => 'Settlement', 'type' => 'settlements', 'about' => 'Full and final settlement amounts for leavers.'],
         'payroll.variable_pay' => ['head' => 'payroll', 'label' => 'Variable pay', 'type' => 'variable_pay', 'about' => 'Variable pay to pay in a payroll month.'],
 

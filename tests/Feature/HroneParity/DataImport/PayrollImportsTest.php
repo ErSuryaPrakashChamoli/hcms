@@ -284,17 +284,26 @@ it('turns component amounts into a draft compensation cycle that pays only after
     $joiner = employeeWithUser(null, ['task.view']);
     forceLifecycle($joiner, LifecycleState::Active, ['joining_date' => '2025-01-01']);
     $paid = di4Employee(600000);
+    // Owner, 2026-12-10: the Annual CTC alone is enough; the structure's formulas work out every pay item.
+    $ctcOnly = employeeWithUser(null, ['task.view']);
+    forceLifecycle($ctcOnly, LifecycleState::Active, ['joining_date' => '2025-01-01']);
+    $nothing = employeeWithUser(null, ['task.view']);
+    forceLifecycle($nothing, LifecycleState::Active, ['joining_date' => '2025-01-01']);
     $csv = "Employee code,Salary structure code,Effective from,Annual CTC,CONV\n"
         ."{$joiner->employee_code},STANDARD,2026-11-01,\"6,00,000\",1600\n"
         ."{$paid->employee_code},standard,2026-11-01,720000,2400\n"
         ."{$paid->employee_code},STANDARD,2026-11-01,720000,\n"
-        ."NOBODY,STANDARD,2026-11-01,500000,1600\n";
+        ."NOBODY,STANDARD,2026-11-01,500000,1600\n"
+        ."{$ctcOnly->employee_code},STANDARD,2026-11-01,\"8,40,000\",\n"
+        ."{$nothing->employee_code},STANDARD,2026-11-01,,\n";
     $import = di4Stage('salary_components', $csv);
     $rows = di4Rows($import);
     expect($import->mapping)->toMatchArray(['CONV' => 'component.CONV'])
-        ->and($import->create_count)->toBe(1)->and($import->update_count)->toBe(1)->and($import->error_count)->toBe(2)
-        ->and(implode(' ', $rows[3]->errors))->toContain('at least one pay item')->toContain('row 2')
-        ->and($rows[4]->errors[0])->toContain('does not exist');
+        ->and($import->create_count)->toBe(2)->and($import->update_count)->toBe(1)->and($import->error_count)->toBe(3)
+        ->and(implode(' ', $rows[3]->errors))->toContain('row 2')->not->toContain('pay item')
+        ->and($rows[4]->errors[0])->toContain('does not exist')
+        ->and($rows[5]->action)->toBe('create')->and($rows[5]->errors)->toBeNull()
+        ->and(implode(' ', $rows[6]->errors))->toContain('Give the Annual CTC or the monthly amount of at least one pay item');
 
     // New only: the employee with a CTC on file is skipped. The file holds pay: only its uploader sees it.
     expect(di4Stage('salary_components', $csv, ['mode' => 'new'])->skip_count)->toBe(1)
@@ -306,6 +315,7 @@ it('turns component amounts into a draft compensation cycle that pays only after
     expect($cycle->status)->toBe('draft')->and($cycle->prepared_by)->toBe($this->hr->id)
         ->and($lines[$joiner->id]->change_type)->toBe('hire')->and($lines[$paid->id]->change_type)->toBe('revision')
         ->and($lines[$paid->id]->component_values)->toEqual(['CONV' => 2400])
+        ->and((float) $lines[$ctcOnly->id]->ctc_annual)->toBe(840000.0)->and($lines[$ctcOnly->id]->component_values)->toBe([])
         ->and(EmployeeSalaryAssignment::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $joiner->id)->exists())->toBeFalse();
 
     $cycles = app(CompensationCycles::class);
@@ -316,6 +326,11 @@ it('turns component amounts into a draft compensation cycle that pays only after
     $cycles->execute($cycle->refresh(), $actors['executor']);
     $assignment = EmployeeSalaryAssignment::query()->withoutGlobalScope(AccessScope::class)->active()->where('employee_id', $paid->id)->whereDate('effective_from', '2026-11-01')->sole();
     expect((float) $assignment->ctc_annual)->toBe(720000.0)->and($assignment->component_values)->toEqual(['CONV' => 2400]);
+
+    // The CTC-only joiner is paid from the structure's formulas.
+    $fromCtc = EmployeeSalaryAssignment::query()->withoutGlobalScope(AccessScope::class)->active()->where('employee_id', $ctcOnly->id)->sole();
+    $november = ($this->tax)($ctcOnly, 11);
+    expect((float) $fromCtc->ctc_annual)->toBe(840000.0)->and($november->amount('BASIC'))->toBeGreaterThan(0.0)->and($november->gross())->toBeGreaterThan(0.0);
 });
 
 it('moves employees to another pay group from a date, carrying the CTC in force, through a compensation cycle', function () {

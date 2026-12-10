@@ -6,9 +6,10 @@ use App\Domain\Employment\Imports\EmployeeImport;
 use App\Support\Imports\ReferenceGuide;
 
 /**
- * Data import DI-4 (Payroll → Salary structure (employee CTC manual)): an employee's CTC with the monthly amount of each
- * fixed and input pay item given, one employee per row (a structure that works out its CTC from the amounts needs no
- * CTC). Each row becomes a line of a draft compensation cycle (CompensationRowImports): a first CTC for an employee
+ * Data import DI-4 (Payroll → Salary structure (employee CTC manual)): an employee's CTC, with the monthly amount of any
+ * fixed or input pay item to set, one employee per row. A CTC alone is enough: the structure's formulas work out every
+ * pay item (owner, 2026-12-10); a structure that works out its CTC from the amounts needs the amounts and no CTC.
+ * Each row becomes a line of a draft compensation cycle (CompensationRowImports): a first CTC for an employee
  * with none on file (new), a revision otherwise (existing). Nobody's pay changes until the cycle is submitted,
  * reviewed, approved and executed by four different people.
  */
@@ -61,8 +62,8 @@ final class SalaryComponentImports extends CompensationRowImports
         }
         [$components, $valueErrors] = $this->componentValues($r);
         $errors = [...$errors, ...$valueErrors];
-        if ($components === [] && $valueErrors === []) {
-            $errors[] = 'Give the monthly amount of at least one pay item (for a CTC alone use CTC (employee CTC auto)).';
+        if ($components === [] && $valueErrors === [] && ! isset($r['ctc_annual'])) {
+            $errors[] = 'Give the Annual CTC or the monthly amount of at least one pay item.';
         }
         $changeType = null;
         if (isset($r['change_type'])) {
@@ -88,7 +89,7 @@ final class SalaryComponentImports extends CompensationRowImports
             'employee_code' => ["The employee's code.", $code],
             'structure_code' => [ReferenceGuide::name('salary structure', 'Compensation → Salary structures', 'An active one.'), $this->structureLabel($this->sampleStructure())],
             'effective_from' => ['YYYY-MM-DD; after any finalized payroll of the employee.', now()->addMonthNoOverflow()->startOfMonth()->toDateString()],
-            'ctc_annual' => ['Annual cost to company; commas are fine (6,00,000). Not needed for a structure that works out its CTC from the amounts.', '600000'],
+            'ctc_annual' => ['Annual cost to company; commas are fine (6,00,000). Alone, every pay item is worked out from the structure. Not needed for a structure that works out its CTC from the amounts.', '600000'],
             'currency' => ['Three-letter code; blank means the organisation\'s base currency.', ''],
             'variable_target_annual' => ['Annual variable pay at target, if any.', ''],
             'change_type' => ['One of: '.implode(', ', array_keys((array) config('humiq.compensation.change_types', []))).'. Blank: hire for a first CTC, revision otherwise; correction replaces a CTC starting on the same date.', ''],
@@ -100,7 +101,7 @@ final class SalaryComponentImports extends CompensationRowImports
         }
 
         return ['columns' => $columns, 'notes' => [
-            'Give at least one amount per row.',
+            'Give the Annual CTC, pay item amounts, or both.',
             'Pay changes only after other people approve and execute the cycle.',
             ReferenceGuide::NOTE,
         ]];
