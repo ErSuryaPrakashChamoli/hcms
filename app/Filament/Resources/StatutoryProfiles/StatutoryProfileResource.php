@@ -8,7 +8,6 @@ use App\Filament\Resources\StatutoryProfiles\Pages\ManageStatutoryProfiles;
 use App\Filament\Support\AuditReasonField;
 use BackedEnum;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -35,10 +34,21 @@ class StatutoryProfileResource extends Resource
 
     protected static ?int $navigationSort = 50;
 
-    /** Streamline S4: establishment statutory profiles replaced these; the older screen is listed only while it still holds profiles. */
+    /**
+     * Streamline S4: establishment statutory profiles replaced these; the older screen is listed only while it still holds
+     * profiles. A profile saved only for the gratuity choice (Statutory profiles → Gratuity) holds nothing else, so it does not count.
+     */
     public static function shouldRegisterNavigation(): bool
     {
-        return parent::shouldRegisterNavigation() && CompanyStatutoryProfile::query()->exists();
+        return parent::shouldRegisterNavigation() && CompanyStatutoryProfile::query()->where(function (Builder $query) {
+            foreach (['pt_state', 'lwf_state', 'pf_establishment_code', 'esi_code', 'pt_registration', 'tan', 'pan'] as $column) {
+                $query->orWhereNotNull($column);
+            }
+            foreach (['pf_applicable', 'esi_applicable', 'pt_applicable', 'lwf_applicable', 'tds_applicable', 'pf_restrict_to_ceiling'] as $column) {
+                $query->orWhere($column, false);
+            }
+            $query->orWhere('jurisdiction', '!=', 'IN');
+        })->exists();
     }
 
     public static function getEloquentQuery(): Builder
@@ -65,11 +75,6 @@ class StatutoryProfileResource extends Resource
                     ->helperText('Only in states with a labour welfare fund.'),
                 Toggle::make('tds_applicable')->label('TDS on salary')->default(true),
             ]),
-            // Owner, 2026-11-28: the company decides whether gratuity is part of CTC or over and above it.
-            Section::make('Gratuity')->schema([
-                Radio::make('gratuity_in_ctc')->label('The gratuity provision is')->boolean('Part of CTC', 'Over and above CTC')->inline()->default(false)
-                    ->helperText('Part of CTC lowers gross pay, otherwise it is an added employer cost.'),
-            ]),
             Section::make('Registrations')->columns(3)->schema([
                 TextInput::make('pf_establishment_code')->label('PF establishment code')->maxLength(64),
                 TextInput::make('esi_code')->label('ESI code')->maxLength(64),
@@ -91,7 +96,6 @@ class StatutoryProfileResource extends Resource
                 IconColumn::make('esi_applicable')->label('ESI')->boolean(),
                 IconColumn::make('pt_applicable')->label('PT')->boolean(),
                 IconColumn::make('lwf_applicable')->label('LWF')->boolean(),
-                TextColumn::make('gratuity_in_ctc')->label('Gratuity')->formatStateUsing(fn ($state) => $state ? 'Part of CTC' : 'Over and above CTC'),
                 IconColumn::make('tds_applicable')->label('TDS')->boolean(),
                 TextColumn::make('tan')->label('TAN')->placeholder('—'),
             ])

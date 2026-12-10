@@ -648,7 +648,10 @@ The statutory positions behind these changes were researched first; see
 - **Gratuity.** The provision is 15/26 of a month's Code wages a year, a twelfth a month. The rate comes from the
   GRATUITY rule: `StatutoryEngine::gratuityRateOn`.
   - `company_statutory_profiles.gratuity_in_ctc` defaults to false (over and above CTC), so existing salaries keep
-    their breakup. It is set on Statutory profiles → Gratuity.
+    their breakup. It is set per company on Compliance → Statutory profiles → **Gratuity** (header button, needs
+    `payroll.manage`; moved there 2026-12-10 from the older company profile page). A company without a saved profile
+    is over and above CTC, so a profile row is created only when a company chooses "Part of CTC"; such a row alone does
+    not bring back the "Company statutory profiles (older setup)" menu.
   - When it is true, the provision comes out of the structure's balancing component.
     `StructureFormulas::balancingCode` picks the last CTC earning worked out from CTC less other components. The
     provision is taken off it, unless its formula already uses the new variable `gratuity_ctc` (0 when over and above
