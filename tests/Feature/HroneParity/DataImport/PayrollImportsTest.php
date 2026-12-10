@@ -5,6 +5,7 @@ use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Models\CompensationCycle;
 use App\Domain\Compensation\Models\EmployeeSalaryAssignment;
 use App\Domain\Compensation\Services\CompensationCycles;
+use App\Domain\Compensation\Support\CycleProgress;
 use App\Domain\Compliance\Models\EmployeeTaxDeclaration;
 use App\Domain\Compliance\Models\TaxIncomeEntry;
 use App\Domain\Compliance\Models\TdsEmployeeInvestment;
@@ -18,6 +19,7 @@ use App\Domain\Employment\Imports\RowImports;
 use App\Domain\Employment\Imports\RowImportTypes;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeeStatutoryDetail;
+use App\Domain\Experience\Services\ApprovalCenter;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Payroll\Models\PayrollPeriod;
@@ -279,7 +281,7 @@ it('changes statutory applicability and numbers through the statutory actions, n
         ->and($detail->refresh()->uan)->toBe('100200300499');
 });
 
-it('turns component amounts into a draft compensation cycle that pays only after four different people act on it', function () {
+it('turns component amounts into a compensation cycle sent for review that pays only after four different people act on it', function () {
     $actors = compensationActors();
     $joiner = employeeWithUser(null, ['task.view']);
     forceLifecycle($joiner, LifecycleState::Active, ['joining_date' => '2025-01-01']);
@@ -312,14 +314,16 @@ it('turns component amounts into a draft compensation cycle that pays only after
     $import = di4Run($import);
     $cycle = CompensationCycle::query()->findOrFail($import->options['compensation_cycle_ids'][0]);
     $lines = CompensationChange::query()->withoutGlobalScope(AccessScope::class)->where('compensation_cycle_id', $cycle->id)->get()->keyBy('employee_id');
-    expect($cycle->status)->toBe('draft')->and($cycle->prepared_by)->toBe($this->hr->id)
+    // Owner, 2026-12-10: the upload is the uploader's submission — it waits with the reviewers, never as a forgotten draft.
+    expect($cycle->status)->toBe('submitted')->and($cycle->prepared_by)->toBe($this->hr->id)
         ->and($lines[$joiner->id]->change_type)->toBe('hire')->and($lines[$paid->id]->change_type)->toBe('revision')
         ->and($lines[$paid->id]->component_values)->toEqual(['CONV' => 2400])
         ->and((float) $lines[$ctcOnly->id]->ctc_annual)->toBe(840000.0)->and($lines[$ctcOnly->id]->component_values)->toBe([])
         ->and(EmployeeSalaryAssignment::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $joiner->id)->exists())->toBeFalse();
 
     $cycles = app(CompensationCycles::class);
-    $cycles->submit($cycle, $this->hr);
+    expect(app(ApprovalCenter::class)->find($actors['reviewer'], 'compensation_cycle:'.$cycle->id))->not->toBeNull()
+        ->and(CycleProgress::actors($cycle)->pluck('id')->all())->toContain($actors['reviewer']->id)->not->toContain($this->hr->id);
     $cycles->review($cycle->refresh(), $actors['reviewer']);
     $cycles->approve($cycle->refresh(), $actors['approver']);
     expect(fn () => $cycles->execute($cycle->refresh(), $this->hr))->toThrow(RuntimeException::class);

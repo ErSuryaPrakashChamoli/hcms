@@ -7,9 +7,11 @@ use App\Domain\Compensation\Models\CompensationCycle;
 use App\Domain\Compensation\Services\CompensationAccess;
 use App\Domain\Compensation\Services\CompensationCycles;
 use App\Domain\Compensation\Support\CompensationDuties;
+use App\Domain\Compensation\Support\CycleProgress;
 use App\Domain\Experience\Contracts\ApprovalSource;
 use App\Domain\Experience\Contracts\DecidesInParts;
 use App\Domain\Experience\Contracts\DescribesApprovalKinds;
+use App\Domain\Experience\Contracts\TellsItsTrail;
 use App\Domain\Experience\Support\ApprovalItem;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
@@ -34,7 +36,7 @@ use Throwable;
  * employees: approving rejects the ones left unticked first (CompensationCycles::leaveOut), rejecting rejects only the
  * ticked ones and leaves the rest waiting.
  */
-final class CompensationCycleApprovalSource implements ApprovalSource, DecidesInParts, DescribesApprovalKinds
+final class CompensationCycleApprovalSource implements ApprovalSource, DecidesInParts, DescribesApprovalKinds, TellsItsTrail
 {
     public const TYPE = 'compensation_cycle';
 
@@ -62,6 +64,12 @@ final class CompensationCycleApprovalSource implements ApprovalSource, DecidesIn
             ->where(fn ($q) => $q->whereNull('prepared_by')->orWhere('prepared_by', '!=', $user->id))
             ->orderBy('submitted_at')->limit(100)->get()
             ->map(fn (CompensationCycle $cycle) => $this->item($cycle, $user))->filter()->values()->all();
+    }
+
+    /** Owner, 2026-12-10: whom the cycle waits with, since when, and every step so far (CycleProgress). */
+    public function trail(ApprovalItem $item, User $viewer): ?array
+    {
+        return $item->record instanceof CompensationCycle ? CycleProgress::trail($item->record) : null;
     }
 
     public function decide(ApprovalItem $item, User $user, string $decision, ?string $note): string
@@ -243,7 +251,8 @@ final class CompensationCycleApprovalSource implements ApprovalSource, DecidesIn
             effectiveOn: $cycle->effective_from, dueAt: null, requestedAt: $cycle->submitted_at ?? $cycle->created_at, requestedBy: $cycle->preparer?->name,
             risk: $late ? 'high' : 'normal', riskReason: $late ? 'Effective date already passed' : null,
             decisions: $decisions, url: $this->url($cycle), record: $cycle,
-            facts: array_values(array_filter([$cycle->company?->name, CompensationCycle::STATUSES[$cycle->status] ?? $cycle->status])),
+            // Owner, 2026-12-10: the stage and since when, in the words of the upload and the cycle (CycleProgress).
+            facts: array_values(array_filter([$cycle->company?->name, CycleProgress::stage($cycle).(($since = CycleProgress::since($cycle)) !== null ? ' since '.$since->format('j M Y, H:i') : '')])),
             decisionLabels: ['approve' => self::label($steps)],
         );
     }

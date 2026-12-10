@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Employees\RelationManagers;
 
 use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Services\CompensationAccess;
+use App\Domain\Compensation\Support\CycleProgress;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Filament\Support\CompensationActions;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -42,13 +43,14 @@ class CompensationChangesRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['structure', 'proposer', 'reviewer', 'approver', 'executor']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['structure', 'proposer', 'reviewer', 'approver', 'executor', 'cycle']))
             ->columns([
                 TextColumn::make('reference')->label('Reference')->copyable()->limit(10)->tooltip(fn (CompensationChange $record) => $record->reference),
                 TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => CompensationChange::STATUSES[$state] ?? $state)
                     ->color(fn (string $state) => match ($state) {
                         'effective' => 'success', 'scheduled', 'approved' => 'info', 'rejected', 'cancelled' => 'danger', default => 'warning'
-                    }),
+                    })
+                    ->description(fn (CompensationChange $record) => CycleProgress::lineOfChange($record->cycle))->wrap(),
                 TextColumn::make('change_type')->label('Type')->formatStateUsing(fn (string $state) => config("humiq.compensation.change_types.{$state}", $state)),
                 TextColumn::make('effective_from')->label('Effective')->date()->sortable(),
                 TextColumn::make('previous_ctc_annual')->label('From CTC')->numeric(2)->placeholder('—'),

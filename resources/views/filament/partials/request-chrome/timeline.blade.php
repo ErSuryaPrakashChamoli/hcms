@@ -8,6 +8,7 @@
         <p class="pos-body-sm" data-waiting>
             <span class="font-semibold">Waiting with:</span>
             {{ $trail['waiting'] !== [] ? implode(', ', $trail['waiting']) : ($fallback ?? 'the approvers') }}
+            @if ($trail['since'] ?? null)<span class="pos-caption pos-muted" data-waiting-since>· since {{ $trail['since']->format('d M Y, H:i') }} ({{ $trail['since']->diffForHumans(short: true, parts: 2) }})</span>@endif
             @if ($trail['due'])<span class="pos-caption pos-muted">· due {{ $trail['due']->format('d M Y, H:i') }}{{ $trail['due']->isPast() ? ' (overdue)' : '' }}</span>@endif
         </p>
     @endif

@@ -454,16 +454,6 @@ final class SalaryImports
         $import->update(['status' => 'imported', 'imported_at' => now(), 'operation_id' => $operationId, 'options' => array_merge($import->options ?? [], ['compensation_cycle_id' => $cycle?->id]),
             'create_count' => $result['created'], 'skip_count' => $result['skipped'], 'failure_count' => $result['failed']]);
 
-        // Owner, 2026-12-07: running the upload sends it for review, so the next person finds it in My work. Should that
-        // fail, the cycle stays a draft the uploader submits from the cycle (My work lists it for them).
-        if ($cycle !== null && $cycle->status === 'draft') {
-            try {
-                $this->cycles->submit($cycle, $user);
-            } catch (Throwable $e) {
-                report($e);
-            }
-        }
-
         return $import->refresh();
     }
 

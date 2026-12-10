@@ -29,6 +29,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -121,6 +122,8 @@ class CompensationCycleResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->columns(3)->components([
+            // Owner, 2026-12-10: where the cycle stands, with whom, since when, and every step so far.
+            View::make('filament.imports.pay-changes')->viewData(fn (CompensationCycle $record) => ['cycles' => collect([$record]), 'link' => false, 'heading' => 'Where it stands'])->columnSpanFull(),
             TextEntry::make('code'), TextEntry::make('name'), TextEntry::make('status')->badge(),
             TextEntry::make('cycle_type')->formatStateUsing(fn (string $state) => config("humiq.compensation.cycle_types.{$state}.label", $state)),
             TextEntry::make('effective_from')->date(), TextEntry::make('employee_count')->label('Lines'),

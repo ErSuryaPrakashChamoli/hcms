@@ -9,6 +9,7 @@ use App\Domain\Expense\Models\ExpenseReportPart;
 use App\Domain\Expense\Models\TravelRequestPart;
 use App\Domain\Experience\Contracts\DescribesApprovalRoute;
 use App\Domain\Experience\Contracts\RequestType;
+use App\Domain\Experience\Contracts\TellsItsTrail;
 use App\Domain\Experience\Enums\RequestStatus;
 use App\Domain\Experience\Support\ApprovalItem;
 use App\Domain\Identity\Models\User;
@@ -102,6 +103,14 @@ final class RequestTimeline
      */
     public function forItem(User $approver, ApprovalItem $item): ?array
     {
+        // Owner, 2026-12-10: a source that keeps its own trail (a pay review cycle) tells it.
+        foreach (ApprovalCenter::sources() as $source) {
+            if ($source instanceof TellsItsTrail && in_array($item->type, $source->types(), true)) {
+                $trail = $source->trail($item, $approver);
+
+                return $trail === null ? null : ['type' => null] + $trail;
+            }
+        }
         $record = $this->requestOf($item->record);
         if ($record === null) {
             return null;

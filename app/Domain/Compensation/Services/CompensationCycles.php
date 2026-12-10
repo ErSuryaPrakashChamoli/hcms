@@ -24,6 +24,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Phase 11 bulk compensation cycles (§15): annual increment, promotion, market adjustment.
@@ -77,10 +78,14 @@ final class CompensationCycles
     }
 
     /**
-     * A draft "salary upload" cycle whose lines are the proposals a salary file gave (SalaryImports), one
-     * per employee, source "import". Lines a rule refuses are reported, not added; a cycle that gets no
-     * line is cancelled. From here it is an ordinary cycle: submit, review, approve and execute by four
-     * different people, every line or none. It is never populated.
+     * A "salary upload" cycle whose lines are the proposals a salary file gave (SalaryImports, the compensation sheets of
+     * Data import: CompensationRowImports), one per employee, source "import". Lines a rule refuses are reported, not
+     * added; a cycle that gets no line is cancelled. It is never populated.
+     *
+     * Owner, 2026-12-10: the uploader's run is their submission, so the cycle is sent for review here, for every kind of
+     * upload alike (the workbook's Salaries sheet used to stay a draft nobody else could see). From here it is an ordinary
+     * cycle: reviewed, approved and executed by the people CompensationDuties allows, every line or none. Should sending it
+     * fail, it stays a draft the uploader sends from the upload or the cycle (CycleProgress says so).
      *
      * @param  array<string, mixed>  $data  code, name, company_id, effective_from
      * @param  array<int|string, array{0: Employee, 1: array<string, mixed>}>  $lines  key => [employee, proposal]
@@ -117,7 +122,13 @@ final class CompensationCycles
             $cycle->update(['employee_count' => count($snapshot), 'snapshot_checksum' => hash('sha256', implode('|', $snapshot)), 'populated_at' => now(), 'lock_version' => $cycle->lock_version + 1]);
             $this->audit->record(AuditAction::StatusChange, 'compensation', $cycle, [], null, actor: $actor, effectiveDate: $cycle->effective_from, metadata: ['event' => 'uploaded', 'lines' => count($snapshot), 'refused' => count($lines) - count($snapshot)]);
 
-            return ['cycle' => $cycle, 'lines' => $results];
+            try {
+                $this->submit($cycle, $actor);
+            } catch (CompensationRuleViolation|RuntimeException $e) {
+                report($e);
+            }
+
+            return ['cycle' => $cycle->refresh(), 'lines' => $results];
         });
     }
 

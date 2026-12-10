@@ -279,7 +279,7 @@ salaries" mass action exists.
 
 **Compensation › Salary uploads** (`SalaryImports`, import type `salaries` on the shared
 `employee_imports` staging tables) loads amounts from a CSV file. The file never writes pay. Running it
-prepares a draft cycle of type `salary_upload`, and that cycle goes through the same four-person chain.
+prepares a cycle of type `salary_upload` and sends it for review, and that cycle goes through the same four-person chain.
 
 - **Columns:** employee code, salary structure code and annual CTC (required). Optional: effective
   from, currency, variable target, change type, and one column per fixed-amount, non-statutory
@@ -751,8 +751,9 @@ Owner request: four people is too many for a small company.
 Owner report: a salary upload stayed "Pending" and the second person had no option to approve it. The upload had made a
 draft cycle only the uploader could submit, and cycles were not in My work.
 
-- **An upload submits itself.** `SalaryImports::run` submits the cycle it prepares. If that fails, the cycle stays a draft
-  and My work lists it for the uploader under Needs attention ("Submit for review: …", `WorkInbox::uploadDrafts`).
+- **An upload submits itself.** Since 2026-12-10 `CompensationCycles::fromUpload` submits it, for every upload screen
+  (see "Every upload goes to review" below). If that fails, the cycle stays a draft and My work lists it for the uploader
+  under Needs attention ("Send for review: …", `WorkInbox::uploadDrafts`).
 - **One item per cycle.** `Experience\Sources\CompensationCycleApprovalSource` lists a submitted, under-review or
   approved cycle (upload or merit) for the person whose step is next. Its lines are no longer listed one by one in the
   approval centre (`compensationChanges` skips changes with a `compensation_cycle_id`).
@@ -784,3 +785,38 @@ Owner request: on review, pick one, several or every employee to approve or reje
   the cycle). The Experience side uses the optional `DecidesInParts` contract, implemented by
   `CompensationCycleApprovalSource`. `ApprovalDecisions::decide(..., $parts)` sends the ticked ids to it.
 - **Tests:** `tests/Feature/Compensation/PickCycleEmployeesTest.php`.
+
+### Every upload goes to review, and says where it stands (2026-12-10)
+
+Owner report (production, upload 25, "Payroll & Compensation (master upload)" › Salaries): the sheet was imported,
+the employee's pay change showed "Draft", the uploader could not see with whom it was pending, and the approver's inbox
+was empty.
+
+- **Root cause.** Only `SalaryImports::run` submitted its cycle (2026-12-07). The Data import sheets
+  (`CompensationRowImports`: Salary structure (employee CTC manual) = the workbook's "Salaries" sheet, and pay group
+  changes) prepared their cycle and left it a draft. A draft waits for its preparer alone, so it reached no inbox.
+- **Fix at the source.** `CompensationCycles::fromUpload` sends every upload cycle for review as it is made, whatever
+  the upload screen. If the submission is refused, the cycle stays a draft (reported), and the uploader is reminded in
+  My work and gets **Send for review** on the upload page.
+- **One account of where it stands: `Compensation\Support\CycleProgress`.**
+  - `of()` gives the stage ("Waiting for review", "Waiting for approval", "Waiting to be executed", "Executed: in force
+    from …", "Rejected", "Not sent for review"), the people who may take the next step by name, and since when.
+  - The people: active holders of the step's permission whom `CompensationDuties::mayAct` allows and whose
+    organisation scope reaches the cycle. A draft waits with its preparer.
+  - `timeline()` builds every step from the cycle's audit events: uploaded, sent for review, reviewed, approved,
+    employees left out, rejected or cancelled with the reason, executed. Each step has who and when.
+  - `ofImport()` finds the cycles an upload made, including those of the sheets of a workbook.
+- **Where it is shown.**
+  - **Upload page:** a "Pay changes" panel (stage, With: names · since, timeline, Open cycle). The upload's next-step
+    note says the same.
+  - **Cycle page:** "Where it stands" at the top.
+  - **Approver's Inbox / Approval Center:** the item's facts read "Waiting for review since …". Its "Workflow and
+    policy" trail is the cycle's timeline with "Waiting with … since …". This works through the optional
+    `Experience\Contracts\TellsItsTrail` contract, which `RequestTimeline::forItem` asks first.
+  - **Uploader's My work:** Waiting on others reads "Waiting for review · Shivangi Rajawat · since …".
+  - **Employee 360 → Compensation changes, the Compensation changes queue, and the Salary structures register's
+    Latest request:** "In UPLOAD-25 · Waiting for review · …". This is worked out once per cycle per request
+    (`lineOfChange`, `once()`).
+- **Production.** Uploads already left in draft are sent for review by the deploy step
+  `humiq:compensation:submit-draft-uploads`, or by their uploader with Send for review.
+- **Tests:** `tests/Feature/Compensation/CycleProgressTest.php`. `PayrollImportsTest` now expects a submitted cycle.

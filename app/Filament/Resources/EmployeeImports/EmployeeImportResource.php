@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\EmployeeImports;
 
 use App\Domain\Attendance\Imports\AttendanceSheetImports;
+use App\Domain\Compensation\Support\CycleProgress;
 use App\Domain\Employment\Enums\ImportMode;
 use App\Domain\Employment\Imports\EmployeeImport;
 use App\Domain\Employment\Imports\EmployeeImports;
@@ -54,6 +55,9 @@ class EmployeeImportResource extends Resource
         return $schema->components([
             // Data import: the upload at a glance — what it is, where it stands in the pipeline, its counts.
             View::make('filament.imports.upload-summary')->viewData(fn (EmployeeImport $record) => ImportActions::summary($record))->columnSpanFull(),
+            // Owner, 2026-12-10: the pay changes the upload prepared — where each stands, with whom, since when, every step.
+            View::make('filament.imports.pay-changes')->viewData(fn (EmployeeImport $record) => ['cycles' => CycleProgress::ofImport($record)])->columnSpanFull()
+                ->visible(fn (EmployeeImport $record) => $record->status === 'imported' && CycleProgress::ofImport($record)->isNotEmpty()),
             Section::make('File')->columns(4)->schema([
                 TextEntry::make('original_name')->label('File'),
                 TextEntry::make('status')->badge()->color(fn (string $state) => match ($state) {

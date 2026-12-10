@@ -9,6 +9,7 @@ use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Compensation\Services\SalaryAssignments;
 use App\Domain\Compensation\Support\CompensationSnapshot;
+use App\Domain\Compensation\Support\CycleProgress;
 use App\Domain\Compliance\Services\DeclaredRegimes;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Experience\BulkOperations\AssignSalaryOperation;
@@ -172,7 +173,8 @@ class SalaryStructureRegister extends RegisterTablePage
                     ->state(fn (Employee $record) => $this->row($record)['in_force']?->effectiveFrom),
                 TextColumn::make('request_status')->label('Latest request')->placeholder('—')
                     ->state(fn (Employee $record) => ($c = $this->row($record)['request']) ? (CompensationChange::STATUSES[$c->status] ?? $c->status) : null)
-                    ->description(fn (Employee $record) => ($c = $this->row($record)['request']) ? config("humiq.compensation.change_types.{$c->change_type}", $c->change_type) : null),
+                    ->description(fn (Employee $record) => ($c = $this->row($record)['request'])
+                        ? (CycleProgress::lineOfChange($c->cycle) ?? config("humiq.compensation.change_types.{$c->change_type}", $c->change_type)) : null)->wrap(),
                 TextColumn::make('request_source')->label('Source')->placeholder('—')->toggleable()
                     ->state(fn (Employee $record) => ($c = $this->row($record)['request']) ? config("humiq.compensation.sources.{$c->source}", $c->source) : null),
                 TextColumn::make('requested_on')->label('Request date')->date()->placeholder('—')

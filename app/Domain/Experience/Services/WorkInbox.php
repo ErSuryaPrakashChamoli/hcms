@@ -6,6 +6,7 @@ use App\Domain\Attendance\Models\AttendanceRegularisation;
 use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Models\CompensationCycle;
 use App\Domain\Compensation\Models\SalaryStructureVersion;
+use App\Domain\Compensation\Support\CycleProgress;
 use App\Domain\Experience\Support\ApprovalItem;
 use App\Domain\Experience\Support\ExperienceTask;
 use App\Domain\Identity\Models\User;
@@ -141,9 +142,8 @@ final class WorkInbox
             CompensationCycle::query()->where('prepared_by', $user->id)->whereIn('status', ['submitted', 'under_review', 'approved'])->orderBy('submitted_at')->limit(10)->get()
                 ->each(fn (CompensationCycle $c) => $rows->push($this->row(key: 'mine-cycle:'.$c->id, kind: 'request', domain: 'Compensation',
                     title: $c->name.' · '.$c->employee_count.' '.($c->employee_count === 1 ? 'employee' : 'employees'),
-                    detail: match ($c->status) {
-                        'submitted' => 'Waiting for review', 'under_review' => 'Waiting for approval', default => 'Waiting to be executed'
-                    },
+                    // Owner, 2026-12-10: what it waits for, with whom, since when ("Waiting for review · Shivangi Rajawat · since …").
+                    detail: CycleProgress::line($c),
                     due: $c->effective_from, url: $this->url(fn () => CompensationCycleResource::getUrl('view', ['record' => $c])), severity: 'normal')));
         }
         if ($user->hasPermission('compensation.configure')) {
@@ -174,7 +174,7 @@ final class WorkInbox
 
         return CompensationCycle::query()->where('prepared_by', $user->id)->where('cycle_type', CompensationCycle::UPLOAD)->where('status', 'draft')->where('employee_count', '>', 0)
             ->orderBy('created_at')->limit(10)->get()
-            ->map(fn (CompensationCycle $c) => $this->row(key: 'cycle-draft:'.$c->id, kind: 'task', domain: 'Compensation', title: 'Submit for review: '.$c->name,
+            ->map(fn (CompensationCycle $c) => $this->row(key: 'cycle-draft:'.$c->id, kind: 'task', domain: 'Compensation', title: 'Send for review: '.$c->name,
                 detail: $c->employee_count.' '.($c->employee_count === 1 ? 'employee' : 'employees'), due: $c->effective_from,
                 url: $this->url(fn () => CompensationCycleResource::getUrl('view', ['record' => $c])), severity: 'warning'));
     }

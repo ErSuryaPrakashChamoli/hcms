@@ -29,9 +29,9 @@ use Throwable;
  * Data import DI-4: the Payroll head's compensation uploads (Change pay group, Salary structure with component amounts).
  * Like the salary upload (SalaryImports), the file never writes pay: each row is checked as a proposal of the uploader
  * (CompensationChanges::check) and against the timeline rules execution would refuse (UploadTimeline), and running it
- * prepares one draft "salary upload" compensation cycle per company (CompensationCycles::fromUpload) whose lines are
- * the rows. Each cycle is then submitted, reviewed, approved and executed by four different people; Compensation stays
- * the sole writer of employee_salary_assignments. Only the uploader works on such a file (it holds pay) and runs it.
+ * prepares one "salary upload" compensation cycle per company (CompensationCycles::fromUpload) whose lines are the
+ * rows, and sends it for review. Each cycle is then reviewed, approved and executed by the people CompensationDuties
+ * allows (CycleProgress tells who and since when); Compensation stays the sole writer of employee_salary_assignments. Only the uploader works on such a file (it holds pay) and runs it.
  */
 abstract class CompensationRowImports extends RowImports
 {

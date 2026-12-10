@@ -5,6 +5,8 @@ namespace App\Filament\Support;
 use App\Domain\Attendance\Imports\AttendanceSheetImports;
 use App\Domain\Attendance\Imports\PunchImports;
 use App\Domain\Compensation\Imports\SalaryImports;
+use App\Domain\Compensation\Services\CompensationCycles;
+use App\Domain\Compensation\Support\CycleProgress;
 use App\Domain\Employment\Enums\ImportMode;
 use App\Domain\Employment\Imports\BankAccountImports;
 use App\Domain\Employment\Imports\EmployeeImport;
@@ -138,15 +140,26 @@ final class ImportActions
                 ->visible(fn (EmployeeImport $record) => $record->status === 'approved')
                 ->requiresConfirmation()
                 ->action(fn (EmployeeImport $record) => self::run(fn () => $svc($record)->run($record, auth()->user()), fn (EmployeeImport $i) => match ($i->type) {
-                    SalaryImports::TYPE => "Cycle prepared with {$i->create_count} line(s); skipped {$i->skip_count}, failed {$i->failure_count}. Open the cycle to submit it for review.",
+                    SalaryImports::TYPE => "Sent for review: {$i->create_count} line(s); skipped {$i->skip_count}, failed {$i->failure_count}.",
                     BankAccountImports::TYPE => "Added {$i->create_count}, updated {$i->update_count}, skipped {$i->skip_count}, failed {$i->failure_count}",
                     AttendanceSheetImports::TYPE => 'Marked '.($i->create_count + $i->update_count)." employee(s), skipped {$i->skip_count}, failed {$i->failure_count}. The marked days are being recalculated.",
                     default => "Created {$i->create_count}, updated {$i->update_count}, skipped {$i->skip_count}, failed {$i->failure_count}",
                 })),
 
             Action::make('openCycle')->label('Open compensation cycle')->icon('heroicon-m-arrow-path-rounded-square')->color('gray')
-                ->visible(fn (EmployeeImport $record) => $record->type === SalaryImports::TYPE && filled($record->options['compensation_cycle_id'] ?? null))
-                ->url(fn (EmployeeImport $record) => CompensationCycleResource::getUrl('view', ['record' => $record->options['compensation_cycle_id']])),
+                ->visible(fn (EmployeeImport $record) => CycleProgress::ofImport($record)->count() === 1)
+                ->url(fn (EmployeeImport $record) => CompensationCycleResource::getUrl('view', ['record' => CycleProgress::ofImport($record)->first()])),
+
+            // Owner, 2026-12-10: an upload run before uploads sent themselves for review: its uploader sends it from here.
+            Action::make('submitCycles')->label('Send for review')->icon('heroicon-m-paper-airplane')->color('primary')
+                ->visible(fn (EmployeeImport $record) => CycleProgress::ofImport($record)->contains(fn ($c) => $c->status === 'draft' && (int) $c->prepared_by === (int) auth()->id()))
+                ->requiresConfirmation()
+                ->action(fn (EmployeeImport $record) => self::run(function () use ($record) {
+                    CycleProgress::ofImport($record)->filter(fn ($c) => $c->status === 'draft' && (int) $c->prepared_by === (int) auth()->id())
+                        ->each(fn ($c) => app(CompensationCycles::class)->submit($c, auth()->user()));
+
+                    return $record;
+                }, 'Sent for review')),
 
             // HROne setup parity P2 (Recent imports): the file as uploaded and the result of every row, audited.
             self::downloadOriginal(),
@@ -306,6 +319,8 @@ final class ImportActions
                     : 'Next: approve the import, then run it.',
                 'approved' => 'Next: Run import writes the rows.',
                 'importing' => 'The import is running.',
+                // Owner, 2026-12-10: an upload of pay changes is done only once its cycle is; say where it stands.
+                'imported' => CycleProgress::importLine($import),
                 default => null,
             },
             // Until the rows are checked only their number is known.

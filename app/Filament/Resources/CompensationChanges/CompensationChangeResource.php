@@ -4,6 +4,7 @@ namespace App\Filament\Resources\CompensationChanges;
 
 use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Services\SalaryAssignments;
+use App\Domain\Compensation\Support\CycleProgress;
 use App\Domain\Compliance\Services\DeclaredRegimes;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Letters\Services\Letters;
@@ -44,7 +45,7 @@ class CompensationChangeResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         $user = auth()->user();
-        $query = parent::getEloquentQuery()->with(['employee.person', 'structure', 'proposer', 'reviewer', 'approver', 'executor']);
+        $query = parent::getEloquentQuery()->with(['employee.person', 'structure', 'proposer', 'reviewer', 'approver', 'executor', 'cycle']);
         if ($user === null) {
             return $query->whereRaw('1 = 0');
         }
@@ -71,7 +72,8 @@ class CompensationChangeResource extends Resource
                 TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => CompensationChange::STATUSES[$state] ?? $state)
                     ->color(fn (string $state) => match ($state) {
                         'effective' => 'success', 'scheduled', 'approved' => 'info', 'rejected', 'cancelled' => 'danger', default => 'warning'
-                    }),
+                    })
+                    ->description(fn (CompensationChange $record) => CycleProgress::lineOfChange($record->cycle))->wrap(),
                 TextColumn::make('change_type')->label('Type')->formatStateUsing(fn (string $state) => config("humiq.compensation.change_types.{$state}", $state)),
                 TextColumn::make('source')->formatStateUsing(fn (string $state) => config("humiq.compensation.sources.{$state}", $state))->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('effective_from')->label('Effective')->date()->sortable(),

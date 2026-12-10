@@ -127,7 +127,8 @@ it('puts an uploaded salary cycle in My work as one item, which the second perso
         ->and($pending->pluck('id')->intersect($lineIds)->all())->toBe([])
         ->and(app(ApprovalCenter::class)->pending($this->uploader)->pluck('id'))->not->toContain($id);
     $waiting = app(WorkInbox::class)->for($this->uploader)['waiting']->firstWhere('key', 'mine-cycle:'.$cycle->id);
-    expect($waiting['detail'])->toBe('Waiting for review');
+    // Owner, 2026-12-10: what it waits for, with whom and since when (two people: the one other person approves).
+    expect($waiting['detail'])->toBe('Waiting for approval · '.$this->second->name.' · since 21 Sep 2026, 09:00');
 
     expect(app(ApprovalDecisions::class)->decide($this->second, $id, 'approve'))->toStartWith('Reviewed, approved and executed');
     expect($cycle->refresh()->status)->toBe('executed')->and(($this->inForce)($this->employee))->toBe(600000.0)
@@ -165,7 +166,7 @@ it('reminds the uploader of an upload still in draft', function () {
     CompensationChange::query()->withoutGlobalScope(AccessScope::class)->where('compensation_cycle_id', $cycle->id)->update(['status' => 'draft', 'submitted_at' => null]);
 
     $row = app(WorkInbox::class)->for($this->uploader)['needs_attention']->firstWhere('key', 'cycle-draft:'.$cycle->id);
-    expect($row['title'])->toBe('Submit for review: '.$cycle->name)->and(app(ApprovalCenter::class)->find($this->second, 'compensation_cycle:'.$cycle->id))->toBeNull();
+    expect($row['title'])->toBe('Send for review: '.$cycle->name)->and(app(ApprovalCenter::class)->find($this->second, 'compensation_cycle:'.$cycle->id))->toBeNull();
 
     app(CompensationCycles::class)->submit($cycle->refresh(), $this->uploader);
     expect(app(WorkInbox::class)->for($this->uploader)['needs_attention']->firstWhere('key', 'cycle-draft:'.$cycle->id))->toBeNull()

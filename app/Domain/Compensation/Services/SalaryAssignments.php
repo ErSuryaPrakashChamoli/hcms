@@ -70,9 +70,10 @@ final class SalaryAssignments
             return [];
         }
 
+        // The cycle too (2026-12-10): a line of an upload or a merit cycle says where its cycle stands and with whom.
         return CompensationChange::query()->whereIn('employee_id', $ids)->where('status', '!=', 'cancelled')
-            ->orderBy('id')->get(['id', 'reference', 'employee_id', 'change_type', 'source', 'status', 'effective_from', 'salary_structure_id', 'ctc_annual', 'currency', 'increase_percent', 'created_at', 'submitted_at'])
-            ->keyBy(fn (CompensationChange $change) => (int) $change->employee_id)->all();
+            ->orderBy('id')->get(['id', 'reference', 'employee_id', 'change_type', 'source', 'status', 'effective_from', 'salary_structure_id', 'ctc_annual', 'currency', 'increase_percent', 'created_at', 'submitted_at', 'compensation_cycle_id'])
+            ->keyBy(fn (CompensationChange $change) => (int) $change->employee_id)->load('cycle')->all();
     }
 
     /** The register state for an employee's latest request and whether compensation is in force. */

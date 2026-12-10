@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Domain\Attendance\Imports\AttendanceSheetImports;
 use App\Domain\Attendance\Imports\PunchImports;
 use App\Domain\Compensation\Imports\SalaryImports;
+use App\Domain\Compensation\Support\CycleProgress;
 use App\Domain\Employment\Enums\ImportMode;
 use App\Domain\Employment\Imports\BankAccountImports;
 use App\Domain\Employment\Imports\EmployeeImport;
@@ -177,7 +178,8 @@ class RecentUploads extends Page implements HasTable
             return $sheet ? "Running worksheet: {$sheet}" : 'Running';
         }
 
-        return $import->error ? str($import->error)->limit(80)->toString() : null;
+        // Owner, 2026-12-10: an imported upload of pay changes is not done until its cycle is: where it stands, with whom.
+        return $import->error ? str($import->error)->limit(80)->toString() : CycleProgress::importLine($import);
     }
 
     /** Whether an upload shown here is being checked or run, so the list refreshes itself. */
