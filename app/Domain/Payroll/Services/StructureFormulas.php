@@ -110,7 +110,7 @@ final class StructureFormulas
 
             $names = $this->formulas->variablesIn($formula);
             foreach ($names as $name) {
-                if ($componentsMode && in_array($name, ['ctc_annual', 'ctc_monthly', 'pf_employer', 'esi_employer', 'gratuity_ctc'], true)) {
+                if ($componentsMode && in_array($name, ['ctc_annual', 'ctc_monthly', 'gross_monthly', 'pf_employer', 'esi_employer', 'gratuity_ctc'], true)) {
                     $errors[] = "{$code} uses {$name}: this structure is built from component amounts, and its CTC is worked out from them. Use amounts, inputs or parameters instead.";
 
                     continue;
@@ -137,6 +137,10 @@ final class StructureFormulas
                 }
             }
 
+            // 2026-12-10: gross_monthly already leaves out employer PF, employer ESI and the gratuity provision.
+            if (in_array('gross_monthly', $names, true) && ($twice = array_values(array_intersect(['pf_employer', 'esi_employer', 'gratuity_ctc'], $names))) !== []) {
+                $warnings[] = "{$code} takes ".implode(', ', $twice).' off gross_monthly, which already leaves '.(count($twice) === 1 ? 'it' : 'them').' out: it counts twice.';
+            }
             if (in_array('pf_employer', $names, true)) {
                 $later = collect($ordered)->slice($i + 1)
                     ->filter(fn ($l) => self::calculated($l['component']) && $l['component']->pf_applicable && $l['component']->type === 'earning')
@@ -209,7 +213,7 @@ final class StructureFormulas
         }
         $errors = [];
         $formula = $component->formulaFor($ordered[$index]['formula_override'] ?? null);
-        if ($formula === null || array_intersect($this->safeVariables($formula), ['ctc_monthly', 'ctc_annual']) === []) {
+        if ($formula === null || array_intersect($this->safeVariables($formula), ['ctc_monthly', 'ctc_annual', 'gross_monthly']) === []) {
             $errors[] = "{$component->code} balances to CTC, so its formula must work from ctc_monthly, e.g. ".$this->balancingFormula($ordered, $component).'.';
         }
         $after = collect($ordered)->slice($index + 1)->filter(fn ($l) => self::calculated($l['component']) && $l['component']->include_in_ctc)->map(fn ($l) => $l['component']->code)->values();
@@ -275,6 +279,11 @@ final class StructureFormulas
         $gratuityInCtc = (bool) ($inputs['gratuity_in_ctc'] ?? false) && ! $componentsMode;
         $balancing = $gratuityInCtc ? $this->balancingCode($ordered) : null;
         $gratuityRate = $this->statutory->gratuityRateOn($on);
+        // Owner, 2026-12-10: gross_monthly is the CTC less what the employer pays inside it — employer PF, employer ESI when
+        // the structure keeps it inside CTC (a formula takes esi_employer out) and the gratuity provision when the company
+        // keeps it inside CTC — settled over the passes below with them. Payroll reads the settled figure.
+        $esiInCtc = collect($ordered)->contains(fn ($l) => self::calculated($l['component']) && ($f = $l['component']->formulaFor($l['formula_override'] ?? null)) !== null
+            && in_array('esi_employer', $this->safeVariables($f), true));
         // Owner, 2026-11-28: from 21 Nov 2025 PF wages are wages under the Labour Codes — the core (basic, DA, retaining
         // allowance and the earnings marked PF applicable) in full, the rest of gross pay above half of it (CodeWages), as
         // PayrollComputation::pfWages. They depend on the balancing component that employer PF is taken from, so a few
@@ -305,12 +314,13 @@ final class StructureFormulas
             ? $this->statutory->esiOn($esiWagesOf($full, $esiCeilingNames), $esiWagesOf($full, $esiWageNames), $on, $esiDisability, $esiReliefFrom, $assumeCovered)
             : null;
 
-        $evaluate = function (float $gratuity, ?float $pfFixed = null, ?float $esiFixed = null, bool $esiAssume = true) use ($ordered, $inputNames, $pfWagesOf, $pfApplies, $esiOf, $on, $restrict, $ctcAnnual, $ctcMonthly, $inputs, $days, $attributes, $parameters, $values, $balancing, $gratuityInCtc): array {
+        $evaluate = function (float $gratuity, ?float $pfFixed = null, ?float $esiFixed = null, bool $esiAssume = true) use ($ordered, $inputNames, $pfWagesOf, $pfApplies, $esiOf, $on, $restrict, $ctcAnnual, $ctcMonthly, $inputs, $days, $attributes, $parameters, $values, $balancing, $gratuityInCtc, $esiInCtc): array {
             $full = [];
             $errors = [];
             $warnings = [];
             $pfUsed = null;
             $esiUsed = null;
+            $grossUsed = null;
             $pfEmployer = function () use (&$full, $pfWagesOf, $pfApplies, $on, $restrict, $pfFixed): float {
                 return $pfFixed ?? ($pfApplies ? $this->statutory->employerPfOn($pfWagesOf($full), $on, $restrict) : 0.0);
             };
@@ -318,12 +328,13 @@ final class StructureFormulas
             $esiEmployer = function () use (&$full, $esiOf, $esiFixed): float {
                 return $esiFixed ?? (float) ($esiOf($full, true)['employer'] ?? 0.0);
             };
-            $resolve = function (string $name) use (&$full, &$pfUsed, &$esiUsed, $pfEmployer, $esiEmployer, $ctcAnnual, $ctcMonthly, $inputs, $days, $attributes, $parameters, $values, $inputNames, $gratuity, $gratuityInCtc) {
+            $resolve = function (string $name) use (&$full, &$pfUsed, &$esiUsed, &$grossUsed, $pfEmployer, $esiEmployer, $ctcAnnual, $ctcMonthly, $inputs, $days, $attributes, $parameters, $values, $inputNames, $gratuity, $gratuityInCtc, $esiInCtc) {
                 return match (true) {
                     array_key_exists($name, $full) => $full[$name],
                     isset($inputNames[$name]) => $values[strtoupper($name)] ?? 0.0,
                     $name === 'ctc_annual' => $ctcAnnual,
                     $name === 'ctc_monthly' => $ctcMonthly,
+                    $name === 'gross_monthly' => $grossUsed = round($ctcMonthly - ($pfUsed = $pfEmployer()) - ($esiInCtc ? ($esiUsed = $esiEmployer()) : 0.0) - ($gratuityInCtc ? $gratuity : 0.0), 2),
                     $name === 'variable_target_annual' => (float) ($inputs['variable_target_annual'] ?? 0),
                     in_array($name, ['days_in_period', 'paid_days'], true) => (float) $days,
                     in_array($name, ['lop_days', 'overtime_minutes', 'overtime_hours'], true) => 0.0,
@@ -361,7 +372,7 @@ final class StructureFormulas
                 $row['source'] = $formula === null ? 'fixed' : (filled($line['formula_override'] ?? null) ? 'override' : 'formula');
                 try {
                     $amount = $formula !== null ? $this->formulas->evaluate($formula, $resolve) : ($values[$component->code] ?? 0.0);
-                    $usesPf = $usesPf || ($formula !== null && in_array('pf_employer', $this->formulas->variablesIn($formula), true));
+                    $usesPf = $usesPf || ($formula !== null && array_intersect(['pf_employer', 'gross_monthly'], $this->formulas->variablesIn($formula)) !== []);
                     $usesEsi = $usesEsi || ($formula !== null && in_array('esi_employer', $this->formulas->variablesIn($formula), true));
                 } catch (RuntimeException $e) {
                     $row['error'] = $e->getMessage();
@@ -372,7 +383,7 @@ final class StructureFormulas
                     $warnings[] = "{$component->code} works out to ".number_format($amount, 2).' and is paid as 0: payroll never pays a negative component. Wrap the formula in max(0, …) if that is intended.';
                 }
                 $amount = max(0.0, round($amount, 2));
-                if ($component->code === $balancing && $gratuity > 0 && $formula !== null && ! in_array('gratuity_ctc', $this->safeVariables($formula), true)) {
+                if ($component->code === $balancing && $gratuity > 0 && $formula !== null && array_intersect(['gratuity_ctc', 'gross_monthly'], $this->safeVariables($formula)) === []) {
                     $amount = max(0.0, round($amount - $gratuity, 2));
                     $row['note'] = 'Less the gratuity provision of '.number_format($gratuity, 2).' a month: gratuity is part of CTC for this company.';
                 }
@@ -386,7 +397,7 @@ final class StructureFormulas
             // Employer PF on the whole breakup's PF wages (what formulas used may be from an earlier pass or the lines above).
             $pfWages = $pfWagesOf($full);
 
-            return ['rows' => $rows, 'usesPf' => $usesPf, 'pf_used' => $pfUsed, 'pf_wages' => $pfWages,
+            return ['rows' => $rows, 'usesPf' => $usesPf, 'pf_used' => $pfUsed, 'pf_wages' => $pfWages, 'gross_used' => $grossUsed,
                 'pf' => $pfApplies ? $this->statutory->employerPfOn($pfWages, $on, $restrict) : 0.0, 'errors' => $errors, 'warnings' => $warnings,
                 'usesEsi' => $usesEsi, 'esi_used' => $esiUsed, 'esi' => $esiOf($full),
                 'esi_target' => $esiAssume ? (float) ($esiOf($full, true)['employer'] ?? 0.0) : 0.0];
@@ -422,7 +433,8 @@ final class StructureFormulas
         for ($pass = 0; $pass < 20; $pass++) {
             $run = $evaluate($gratuity, $pfFixed, $esiFixed, $esiAssume);
             $settled = $provision($run['rows']);
-            $pfSettled = ! $codeOn || $run['pf_used'] === null || abs($run['pf_used'] - $run['pf']) < 0.005;
+            // gross_monthly takes employer PF on the whole breakup, under the Labour Codes or not.
+            $pfSettled = (! $codeOn && $run['gross_used'] === null) || $run['pf_used'] === null || abs($run['pf_used'] - $run['pf']) < 0.005;
             $gratuitySettled = ! $gratuityInCtc || abs($settled['amount'] - $gratuity) < 0.01;
             $esiSettled = $run['esi_used'] === null || $esiFrozen || abs($run['esi_used'] - $run['esi_target']) < 0.005;
             if ($pfSettled && $gratuitySettled && $esiSettled) {
@@ -433,7 +445,7 @@ final class StructureFormulas
                 }
                 break;
             }
-            if ($codeOn && $run['pf_used'] !== null) {
+            if (($codeOn || $run['gross_used'] !== null) && $run['pf_used'] !== null) {
                 $pfFixed = $run['pf'];
             }
             if ($gratuityInCtc) {
@@ -481,6 +493,23 @@ final class StructureFormulas
                 ? 'The breakup comes to '.number_format($breakup, 2).' a month, '.number_format($difference, 2).' less than monthly CTC ('.number_format($ctcMonthly, 2).'). Add a balancing component last, e.g. max(0, ctc_monthly - basic - hra - … - pf_employer), or change the formulas.'
                 : 'The breakup comes to '.number_format($breakup, 2).' a month, '.number_format(-$difference, 2).' more than monthly CTC ('.number_format($ctcMonthly, 2).'). Reduce a component, cap it with min(…), or check the balancing component.';
         }
+        // 2026-12-10: over the CTC because an earning took what was left of ctc_monthly before employer PF, ESI and gratuity
+        // came out of it (e.g. HRA = min(0.5*basic, ctc_monthly - basic) when basic has a minimum): name it.
+        if (! $componentsMode && $ctcMonthly > 0 && $difference <= -1) {
+            $names = collect($ordered)->map(fn ($l) => $l['component']->variableName())->all();
+            $last = $this->balancingCode($ordered);
+            $early = collect($ordered)->filter(function ($l) use ($names, $last) {
+                $component = $l['component'];
+                $formula = self::calculated($component) && $component->isEarning() && $component->include_in_ctc && $component->code !== $last
+                    ? $component->formulaFor($l['formula_override'] ?? null) : null;
+                $used = $formula !== null ? $this->safeVariables($formula) : [];
+
+                return array_intersect($used, ['ctc_monthly', 'ctc_annual']) !== [] && array_intersect($used, array_diff($names, [$component->variableName()])) !== [];
+            })->map(fn ($l) => $l['component']->code)->values();
+            if ($early->isNotEmpty()) {
+                $warnings[] = $early->implode(', ').' '.($early->count() === 1 ? 'takes' : 'take').' what is left of ctc_monthly, leaving nothing for the employer PF, ESI or gratuity inside the CTC: use gross_monthly there in place of ctc_monthly.';
+            }
+        }
         if ($gratuityInCtc && $gratuity > 0 && $balancing === null) {
             $warnings[] = 'Gratuity is part of CTC for this company, but the structure has no balancing component worked out from CTC to take it from; add one last, e.g. max(0, ctc_monthly - basic - hra - … - pf_employer - gratuity_ctc).';
         }
@@ -500,6 +529,8 @@ final class StructureFormulas
                 'employer' => $sum(fn (SalaryComponent $c) => $c->type === 'employer_contribution' && $c->include_in_ctc), 'pf_employer' => $pf, 'pf_in_ctc' => $usesPf,
                 'breakup' => $breakup, 'difference' => $difference, 'wage_share' => $share, 'pf_wages' => $run['pf_wages'],
                 'gratuity' => $gratuity, 'gratuity_in_ctc' => $gratuityInCtc, 'gratuity_wages' => $settled['wages'],
+                // 2026-12-10: what the formulas read as gross_monthly (payroll reads it from here), or what it would be.
+                'gross_monthly' => $run['gross_used'] ?? round($ctcMonthly - ($usesPf ? $pf : 0.0) - ($usesEsi ? $esiEmployer : 0.0) - ($gratuityInCtc ? $gratuity : 0.0), 2),
                 // 2026-12-07: a full month's employee PF and ESI, and employer ESI (inside CTC when a formula takes it out).
                 'pf_employee' => $pfApplies ? (float) ($this->statutory->contributionsOn((float) $run['pf_wages'], 0.0, $on, $restrict)['pf']['employee'] ?? 0.0) : 0.0,
                 'esi_applies' => $esiApplies && $esi !== null, 'esi_covered' => (bool) ($esi['covered'] ?? false), 'esi_employee' => (float) ($esi['employee'] ?? 0.0),
@@ -578,7 +609,7 @@ final class StructureFormulas
             }
             $formula = $component->formulaFor($line['formula_override'] ?? null);
             $used = $formula !== null ? $this->safeVariables($formula) : [];
-            if (array_intersect($used, ['ctc_monthly', 'ctc_annual']) !== [] && array_intersect($used, array_diff($names, [$component->variableName()])) !== []) {
+            if (array_intersect($used, ['ctc_monthly', 'ctc_annual', 'gross_monthly']) !== [] && array_intersect($used, array_diff($names, [$component->variableName()])) !== []) {
                 $found = $component->code;
             }
         }

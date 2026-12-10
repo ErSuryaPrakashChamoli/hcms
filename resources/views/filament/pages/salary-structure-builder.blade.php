@@ -115,6 +115,9 @@
                                     <div class="pos-step-stat is-key"><dt>CTC a month</dt><dd>{{ $money($t['ctc_monthly']) }}</dd></div>
                                     <div class="pos-step-stat" data-tone="idle"><dt>Gross pay a month</dt><dd>{{ $money($t['gross']) }}</dd></div>
                                     <div class="pos-step-stat" data-tone="na"><dt>Employer PF a month</dt><dd>{{ $money($t['pf_employer']) }}</dd></div>
+                                    @if (($t['gratuity_in_ctc'] ?? false) && ($t['gratuity'] ?? 0) > 0)
+                                        <div class="pos-step-stat" data-tone="na" data-gratuity-stat><dt>Gratuity a month</dt><dd>{{ $money($t['gratuity']) }}</dd></div>
+                                    @endif
                                     <div class="pos-step-stat" data-tone="idle"><dt>Take-home a month</dt><dd>{{ $money($takeHome) }}</dd></div>
                                 </dl>
                                 <div class="pos-step-table-wrap" tabindex="0">

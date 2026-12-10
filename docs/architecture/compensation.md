@@ -716,6 +716,46 @@ Owner request: employer ESI can be part of CTC, the way employer PF already is.
 - **Tests:** `tests/Feature/Payroll/EmployerEsiInCtcTest.php`.
 
 
+## Gross pay inside the CTC (`gross_monthly`, 2026-12-10)
+
+Owner report (live): an annual CTC of 4,17,828 with gratuity inside it showed gross pay of 34,819 a month, the whole
+monthly CTC, with the gratuity provision of 1,201.92 on top. The structure had basic at least 25,000 and
+`HRA = min(0.5*basic, ctc_monthly - basic)`. HRA took everything basic left of the CTC, so the balancing special
+allowance was 0 and had nothing to give up for gratuity. Payroll would have paid 1,201.92 a month over the agreed CTC.
+
+- **Market practice.** Only the annual CTC is uploaded. Gross pay is derived: CTC = gross + employer PF + employer ESI
+  (when part of CTC) + gratuity (when part of CTC). Uploading gross as well would let the two disagree.
+- **Variable.** `gross_monthly` (`FormulaVariables::PAY`) is the monthly CTC less employer PF, less employer ESI when
+  the structure keeps it inside CTC (a formula uses `esi_employer`), and less the gratuity provision when the company
+  keeps it inside CTC (statutory profile). A formula that takes "what is left" uses it:
+  `HRA = min(0.5*basic, gross_monthly - basic)`, or `SPECIAL = max(0, gross_monthly - basic - hra - conv)`.
+  - Using it puts employer PF inside CTC (`pf_in_ctc`), as `pf_employer` does. With PF off for the employee it is 0,
+    so only gratuity comes out.
+  - It is refused in a structure built from component amounts.
+  - The check warns when a formula takes `pf_employer`, `esi_employer` or `gratuity_ctc` off it again (counted twice).
+- **How it settles.** `StructureFormulas::preview` settles it over the same passes as employer PF, ESI and gratuity.
+  When it is used, employer PF is taken on the whole breakup, under the Labour Codes or not. Totals carry
+  `gross_monthly`, and `PayrollCalculator` reads that settled figure, so payroll pays what the preview shows.
+- **Balancing.** A formula on `gross_monthly` and other components counts as the balancing component
+  (`balancingCode`, `balancingErrors`). Gratuity is never taken off it a second time: the hidden take-off skips formulas
+  that use `gross_monthly`, as it skips `gratuity_ctc`.
+- **Over the CTC is said, never hidden.**
+  - The preview names the earlier formula that took what was left of `ctc_monthly` when the breakup is over the CTC:
+    "HRA takes what is left of ctc_monthly, leaving nothing for the employer PF, ESI or gratuity inside the CTC: use
+    gross_monthly there in place of ctc_monthly."
+  - `SalaryProposalPreview::checks` starts with a `ctc` check, "Breakup and CTC" on the Current salary card: "The
+    breakup is ₹1,201.92 a month more than the CTC of ₹34,819." or "The breakup adds up to the CTC." The salary change
+    wizard's preview shows it too.
+  - The Current salary card's sum ends in "Comes to …" instead of "CTC a month" when the two differ, with "₹… a month
+    over / under the CTC of ₹…" beneath it.
+  - Pre-payroll checks already list it (`unbalanced_ctc`).
+- **Builder.** The Check step has a "Gratuity part of CTC" sample switch. It is on when a company of the organisation
+  keeps gratuity inside CTC, and it shows "Gratuity a month". The formula guide lists `gross_monthly` and two recipes.
+- **Fixing the live structure.** Change HRA to `min(0.5*basic, gross_monthly - basic)` in the builder and have the new
+  version approved. Breakups are worked out from the version in force, so salaries already assigned follow from the
+  new version's start date without a new upload.
+- **Tests:** `tests/Feature/Payroll/GrossInsideCtcTest.php`.
+
 ## Two people for a change of pay (`compensation.approval_people`, 2026-12-07)
 
 Owner request: four people is too many for a small company.

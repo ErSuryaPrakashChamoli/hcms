@@ -6,6 +6,7 @@ use App\Domain\Compensation\Exceptions\CompensationRuleViolation;
 use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Compensation\Services\StructureBuilder;
 use App\Domain\Compensation\Support\StructureRules;
+use App\Domain\Compliance\Models\CompanyStatutoryProfile;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Filament\Resources\SalaryStructures\SalaryStructureResource;
 use App\Filament\Support\SalaryFormulaUi;
@@ -100,7 +101,9 @@ class SalaryStructureBuilder extends Page implements HasSchemas
             'name' => '', 'company_id' => null, 'narrow_by' => [], 'grade_ids' => [], 'applicability' => [], 'effective_from' => $builder->defaultStart(),
             'currency' => null, 'ctc_mode' => 'ctc', 'employer_esi' => 'in_ctc', 'start' => 'ready', 'copy_from' => null, 'rules' => [],
         ];
-        $this->form->fill($state + ['input_mode' => 'list', 'english' => '', 'sample_ctc' => 600000, 'sample_pf' => true, 'sample_esi' => true, 'samples' => []]);
+        // 2026-12-10: the sample keeps gratuity inside CTC when a company of the organisation does, so the Check step shows it.
+        $gratuityInCtc = CompanyStatutoryProfile::query()->where('gratuity_in_ctc', true)->exists();
+        $this->form->fill($state + ['input_mode' => 'list', 'english' => '', 'sample_ctc' => 600000, 'sample_pf' => true, 'sample_esi' => true, 'sample_gratuity' => $gratuityInCtc, 'samples' => []]);
         $this->reached = $structure ? count(self::STEPS) - 1 : 0;
     }
 
@@ -221,6 +224,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
         return app(StructureBuilder::class)->preview((array) ($this->data['rules'] ?? []), $this->mode(), [
             'ctc' => $this->data['sample_ctc'] ?? 0, 'pf' => (bool) ($this->data['sample_pf'] ?? true), 'amounts' => $amounts, 'on' => $this->data['effective_from'] ?? null,
             'esi' => (bool) ($this->data['sample_esi'] ?? true), 'esi_in_ctc' => StructureBuilder::esiInCtc((array) $this->data),
+            'gratuity_in_ctc' => (bool) ($this->data['sample_gratuity'] ?? false),
         ], auth()->user());
     }
 
@@ -486,10 +490,11 @@ class SalaryStructureBuilder extends Page implements HasSchemas
         $names = fn () => app(StructureBuilder::class)->names((array) ($this->data['rules'] ?? []));
 
         return [
-            Grid::make(['default' => 1, 'md' => 3])->schema([
+            Grid::make(['default' => 1, 'md' => 4])->schema([
                 TextInput::make('sample_ctc')->label('Yearly CTC to try')->numeric()->minValue(0)->live(debounce: 500)->visible(fn () => $this->mode() === 'ctc'),
                 Toggle::make('sample_pf')->label('Covered by PF')->live()->inline(false),
                 Toggle::make('sample_esi')->label('Covered by ESI')->live()->inline(false),
+                Toggle::make('sample_gratuity')->label('Gratuity part of CTC')->live()->inline(false)->visible(fn () => $this->mode() === 'ctc'),
             ]),
             Grid::make(['default' => 1, 'md' => 3])->schema(fn () => $perEmployee()->map(fn (array $row, string $rowKey) => TextInput::make("samples.{$rowKey}")
                 ->label(($names()[$row['component']] ?? 'Amount').' a month')->numeric()->minValue(0)->live(debounce: 500)->placeholder('Sample amount'))->values()->all())

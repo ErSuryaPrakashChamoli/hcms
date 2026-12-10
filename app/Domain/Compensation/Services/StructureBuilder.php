@@ -453,7 +453,7 @@ final class StructureBuilder
     /**
      * The monthly breakup for a sample employee, with what to look at, in plain words.
      *
-     * @param  array{ctc?: mixed, pf?: bool, esi?: bool, esi_in_ctc?: bool, amounts?: array<string, mixed>, on?: mixed}  $sample  amounts by builder key
+     * @param  array{ctc?: mixed, pf?: bool, esi?: bool, esi_in_ctc?: bool, gratuity_in_ctc?: bool, amounts?: array<string, mixed>, on?: mixed}  $sample  amounts by builder key
      * @return array{problems: list<string>, rows: list<array<string, mixed>>, totals: array<string, mixed>, warnings: list<string>}
      */
     public function preview(array $rows, string $mode, array $sample, ?User $actor = null): array
@@ -470,7 +470,8 @@ final class StructureBuilder
         }
         $on = rescue(fn () => Carbon::parse($sample['on'] ?? now()), now(), false)->max(now())->startOfDay();
         $result = $this->formulas->preview($compiled['lines'], [], ['ctc_mode' => $mode, 'ctc_annual' => (float) ($sample['ctc'] ?? 0), 'values' => $values, 'days' => 30,
-            'pf_applies' => (bool) ($sample['pf'] ?? true), 'pf_restrict_to_ceiling' => true, 'esi_applies' => (bool) ($sample['esi'] ?? true), 'on' => $on]);
+            'pf_applies' => (bool) ($sample['pf'] ?? true), 'pf_restrict_to_ceiling' => true, 'esi_applies' => (bool) ($sample['esi'] ?? true), 'on' => $on,
+            'gratuity_in_ctc' => (bool) ($sample['gratuity_in_ctc'] ?? false)]);
 
         $byCode = collect($compiled['lines'])->keyBy(fn ($line) => $line['component']->code);
         $out = [];

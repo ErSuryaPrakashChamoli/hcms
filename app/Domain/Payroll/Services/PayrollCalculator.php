@@ -176,7 +176,9 @@ class PayrollCalculator
             $pfOnCodeWages = CodeWages::inForce($period->end_date);
             // Owner, 2026-12-07: employer ESI inside CTC (esi_employer) is settled on the full-month structure too.
             $esiInCtc = $items->contains(fn ($line) => str_contains((string) $line->component->formulaFor($line->formulaOverride), 'esi_employer'));
-            $segmentLines = $gratuityInCtc || $pfOnCodeWages || $esiInCtc ? SalaryProposalPreview::lines($segment) : [];
+            // 2026-12-10: gross_monthly (CTC less what the employer pays inside it) is read from the settled full month too.
+            $usesGross = $items->contains(fn ($line) => str_contains((string) $line->component->formulaFor($line->formulaOverride), 'gross_monthly'));
+            $segmentLines = $gratuityInCtc || $pfOnCodeWages || $esiInCtc || $usesGross ? SalaryProposalPreview::lines($segment) : [];
             $balancing = $gratuityInCtc ? $this->structures->balancingCode($segmentLines) : null;
             $settled = null;
             $settledTotals = function () use (&$settled, &$attributes, $gratuityInCtc, $segment, $segmentLines, $employee, $end, $period, $c): array {
@@ -205,7 +207,12 @@ class PayrollCalculator
             $inputValues = $items->filter(fn ($line) => $line->component->isInput())
                 ->mapWithKeys(fn ($line) => [$line->component->variableName() => $pay->valueFor($line->component->code)])->all();
             $esiEmployerFor = fn (): float => (float) ($settledTotals()['esi_employer'] ?? 0.0);
-            $variables = function (string $name) use (&$full, &$attributes, $pay, $segment, $items, $c, $employee, $end, $overtimeMinutes, &$overtimeUsed, $inputValues, $gratuityFor, $pfEmployerFor, $esiEmployerFor) {
+            $grossFor = function () use ($settledTotals, $gratuityFor, $pay): float {
+                $gratuityFor(); // the gratuity rule it is settled on is consulted and recorded, as for gratuity_ctc
+
+                return (float) ($settledTotals()['gross_monthly'] ?? $pay->monthlyCtc());
+            };
+            $variables = function (string $name) use (&$full, &$attributes, $pay, $segment, $items, $c, $employee, $end, $overtimeMinutes, &$overtimeUsed, $inputValues, $gratuityFor, $pfEmployerFor, $esiEmployerFor, $grossFor) {
                 if (str_starts_with($name, 'overtime_')) {
                     $overtimeUsed = true;
                 }
@@ -215,6 +222,7 @@ class PayrollCalculator
                     array_key_exists($name, $inputValues) => $inputValues[$name],
                     $name === 'ctc_annual' => $pay->ctcAnnual,
                     $name === 'ctc_monthly' => $pay->monthlyCtc(),
+                    $name === 'gross_monthly' => $grossFor(),
                     $name === 'paid_days' => $c->paidDays,
                     $name === 'lop_days' => $c->lopDays,
                     $name === 'days_in_period' => (float) $c->daysInPeriod,
@@ -251,7 +259,7 @@ class PayrollCalculator
                 }
 
                 $amount = max(0, round($amount, 2));
-                if ($component->code === $balancing && $formula !== null && ! str_contains($formula, 'gratuity_ctc') && ($provision = $gratuityFor()) > 0) {
+                if ($component->code === $balancing && $formula !== null && ! str_contains($formula, 'gratuity_ctc') && ! str_contains($formula, 'gross_monthly') && ($provision = $gratuityFor()) > 0) {
                     $amount = max(0, round($amount - $provision, 2));
                 }
                 $full[$component->variableName()] = $amount;

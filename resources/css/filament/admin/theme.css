@@ -5802,6 +5802,7 @@ a.pos-folder-file-name:hover { text-decoration: underline; }
 .pos-payequation-term.is-key strong { color: var(--pos-primary-strong); }
 .pos-payequation-op { font-size: var(--pos-fs-section); font-weight: var(--pos-fw-semibold); color: var(--pos-text-muted); }
 .pos-payequation-note { margin: 0; }
+.pos-payequation-note[data-tone='warning'] { color: var(--pos-warning); font-weight: 600; }
 
 /* Statutory: applicability as chips, numbers on file as badges, the estimate in a sentence */
 .pos-statchips { display: flex; flex-wrap: wrap; gap: var(--pos-space-2); }

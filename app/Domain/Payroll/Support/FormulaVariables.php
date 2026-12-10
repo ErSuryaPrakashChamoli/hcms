@@ -20,6 +20,9 @@ final class FormulaVariables
     public const PAY = [
         'ctc_annual' => ['Annual CTC on the employee’s approved compensation', 'ctc_annual / 12'],
         'ctc_monthly' => ['Annual CTC ÷ 12', 'ctc_monthly * 0.50'],
+        // Owner, 2026-12-10: CTC = gross pay + what the employer pays inside it (market practice), so a formula that takes
+        // "what is left" works from gross_monthly — ctc_monthly would hand the earnings the employer PF and gratuity too.
+        'gross_monthly' => ['Gross pay inside the CTC: monthly CTC less employer PF, employer ESI when part of CTC and the gratuity provision when part of CTC', 'min(basic * 0.50, gross_monthly - basic)'],
         'variable_target_annual' => ['Annual variable-pay target on the compensation (0 when none)', 'variable_target_annual / 12'],
         'days_in_period' => ['Calendar days in the payroll month', 'basic / days_in_period'],
         'paid_days' => ['Days paid this month, after joining / exit dates and loss of pay', 'if(paid_days >= 20, 1500, 0)'],
@@ -79,7 +82,9 @@ final class FormulaVariables
         ['Service-based allowance', 'if(years_of_service >= 5, 1000, 0)', 'any allowance'],
         ['Monthly share of the variable-pay target', 'variable_target_annual / 12', 'a variable component'],
         ['Overtime at twice the hourly basic (26 days × 8 hours)', 'overtime_hours * basic / 26 / 8 * 2', 'OT, below BASIC; not prorated'],
+        ['HRA capped at what is left of gross pay (basic with a minimum)', 'min(basic * 0.50, gross_monthly - basic)', 'HRA, below BASIC'],
         ['Balance to CTC (put it last)', 'max(0, ctc_monthly - basic - hra - conv - pf_employer)', 'SPECIAL, last in the structure'],
+        ['Balance to gross pay (put it last)', 'max(0, gross_monthly - basic - hra - conv)', 'SPECIAL, last in the structure'],
         ['Balance to CTC with employer ESI inside it', 'max(0, ctc_monthly - basic - hra - conv - pf_employer - esi_employer)', 'SPECIAL, last in the structure'],
     ];
 

@@ -20,6 +20,7 @@
     // Where the month's CTC goes: take-home, deductions, employer contributions (and reimbursements when there are any).
     $split = [];
     $equation = [];
+    $offCtc = 0.0;
     $grossBase = 1.0;
     if ($pay) {
         $reimbursements = round(array_sum(array_column($pay['reimbursements'], 'amount')), 2);
@@ -33,10 +34,13 @@
         foreach ($split as $i => $part) {
             $split[$i]['share'] = round($part['amount'] / $whole * 100, 1);
         }
+        // 2026-12-10: the sum is never shown as the CTC when it is not: over or under it, it says what it comes to.
+        $comesTo = round($pay['gross'] + $reimbursements + $pay['employer_total'], 2);
+        $offCtc = abs($comesTo - $pay['ctc_monthly']) >= 1 ? round($comesTo - $pay['ctc_monthly'], 2) : 0.0;
         $equation = [
             'net' => [['Gross pay', $pay['gross']], ['−'], ['Deductions', $pay['deductions_total']], ['='], [\App\Domain\Payroll\Support\RegularTakeHome::LABEL, $pay['net'], true]],
             'ctc' => array_values(array_filter([['Gross pay', $pay['gross']], $reimbursements > 0 ? ['+'] : null, $reimbursements > 0 ? ['Reimbursements', $reimbursements] : null,
-                ['+'], ['Employer contributions', $pay['employer_total']], ['='], ['CTC a month', $pay['ctc_monthly'], true]])),
+                ['+'], ['Employer contributions', $pay['employer_total']], ['='], $offCtc == 0 ? ['CTC a month', $pay['ctc_monthly'], true] : ['Comes to', $comesTo, true]])),
         ];
         $grossBase = max(0.01, $pay['gross']);
     }
@@ -48,7 +52,7 @@
         ->map(fn ($group) => $group->pluck('label')->all())->all();
     $ownWords = $schemes->filter(fn ($scheme) => in_array($scheme['state'], ['not_levied', 'no_state', 'not_covered', 'periodic'], true))->pluck('text')->all();
     $gratuity = $pay['gratuity'] ?? null;
-    $checkTitles = ['guardrail' => 'Wage share', 'wage_share' => 'Code on Wages', 'minimum_wage' => 'Minimum wage', 'salary' => 'Salary checks'];
+    $checkTitles = ['ctc' => 'Breakup and CTC', 'guardrail' => 'Wage share', 'wage_share' => 'Code on Wages', 'minimum_wage' => 'Minimum wage', 'salary' => 'Salary checks'];
     $checkIcon = ['attention' => 'heroicon-m-exclamation-triangle', 'ok' => 'heroicon-m-check-circle'];
 @endphp
 <div class="pos-sal" data-current-salary data-salary-level="{{ $s['level'] }}">
@@ -243,6 +247,9 @@
                             </div>
                         @endforeach
                     </div></div>
+                    @if ($offCtc != 0)
+                        <p class="pos-caption pos-payequation-note" data-ctc-off data-tone="warning">{{ $money(abs($offCtc)) }} a month {{ $offCtc > 0 ? 'over' : 'under' }} the CTC of {{ $money($pay['ctc_monthly']) }}.</p>
+                    @endif
                     <p class="pos-caption pos-payequation-note" data-take-home-meaning>Take-home: {{ lcfirst(\App\Domain\Payroll\Support\RegularTakeHome::MEANING) }}</p>
                     @if ($pay['some_months'] !== [])
                         <p class="pos-caption pos-payequation-note" data-some-months>{{ \App\Domain\Payroll\Support\RegularTakeHome::SOME_MONTHS }}: {{ collect($pay['some_months'])->map(fn ($row) => \App\Domain\Payroll\Support\RegularTakeHome::sentence($row))->implode('; ') }}.</p>

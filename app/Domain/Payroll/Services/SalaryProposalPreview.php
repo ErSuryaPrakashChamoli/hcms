@@ -23,6 +23,7 @@ use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Support\CodeWages;
 use App\Domain\Payroll\Support\FormulaVariables;
 use App\Domain\Payroll\Support\RegularTakeHome;
+use App\Filament\Support\Compensation\SalaryFormat;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Throwable;
@@ -484,6 +485,16 @@ final class SalaryProposalPreview
         $share = $preview['totals']['wage_share'] ?? null;
         $guardrail = config('humiq.payroll.guardrails.wage_share');
         $out = [];
+        // 2026-12-10: gross pay plus what the employer pays inside the CTC must come to the CTC; over it, the structure's
+        // formulas pay more than was agreed (StructureFormulas::preview names the formula).
+        $ctcMonthly = (float) ($preview['totals']['ctc_monthly'] ?? 0);
+        $difference = (float) ($preview['totals']['difference'] ?? 0);
+        if ($segment->ctcMode !== 'components' && $ctcMonthly > 0) {
+            $money = fn (float $amount): string => SalaryFormat::money($amount, $segment->compensation->currency);
+            $out[] = abs($difference) >= 1
+                ? ['check' => 'ctc', 'state' => 'attention', 'text' => 'The breakup is '.$money(abs($difference)).' a month '.($difference < 0 ? 'more' : 'less').' than the CTC of '.$money($ctcMonthly).'.']
+                : ['check' => 'ctc', 'state' => 'ok', 'text' => 'The breakup adds up to the CTC.'];
+        }
         if ($share !== null && is_array($guardrail)) {
             $out[] = (float) $share < (float) $guardrail['min_percent']
                 ? ['check' => 'guardrail', 'state' => 'attention', 'text' => "Exclusions are greater than wages: basic and DA are {$share}% of gross pay, below the advisory {$guardrail['min_percent']}%."]
