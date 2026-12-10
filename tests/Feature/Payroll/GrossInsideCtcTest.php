@@ -3,10 +3,12 @@
 use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Compensation\Services\CompensationStructures;
 use App\Domain\Compensation\Services\SalaryRevisions;
+use App\Domain\Compensation\Services\StructureBuilder;
 use App\Domain\Compliance\Models\CompanyStatutoryProfile;
 use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Domain\Payroll\Models\SalaryComponent;
+use App\Domain\Payroll\Services\FormulaEngine;
 use App\Domain\Payroll\Services\PayrollCalculator;
 use App\Domain\Payroll\Services\SalaryProposalPreview;
 use App\Domain\Payroll\Services\StructureFormulas;
@@ -150,4 +152,33 @@ it('tries the builder sample with gratuity inside CTC when a company keeps it th
 
     CompanyStatutoryProfile::query()->update(['gratuity_in_ctc' => false]);
     Livewire::test(SalaryStructureBuilder::class)->assertSet('data.sample_gratuity', false);
+});
+
+it('gives a statutory bonus recipe in whole rupees: up to 21,000 of wages, on at most 7,000, at 8.33%', function () {
+    $recipe = collect(FormulaVariables::RECIPES)->first(fn (array $r) => str_starts_with($r[0], 'Statutory bonus a month'))[1];
+    $bonus = fn (float $basic) => app(FormulaEngine::class)->evaluate($recipe, fn (string $name) => $name === 'basic' ? $basic : null);
+
+    expect($recipe)->toBe('if(basic <= 21000, round(min(basic, 7000) * 8.33 / 100), 0)')
+        ->and($bonus(6000))->toEqual(500)->and($bonus(15000))->toEqual(583)->and($bonus(21000))->toEqual(583)
+        ->and($bonus(21000.5))->toEqual(0)->and($bonus(25000))->toEqual(0);
+});
+
+it('accepts gross_monthly and the bonus recipe in the builder, and its check adds up to the CTC', function () {
+    $id = fn (string $code) => (string) SalaryComponent::query()->where('code', $code)->value('id');
+    // The live rows: basic 50% of CTC at least 25,000, HRA capped on gross pay, the bonus recipe, special the rest of CTC.
+    $rows = [
+        ['component' => $id('BASIC'), 'how' => 'percent_ctc', 'value' => 50, 'min' => 25000, 'max' => null, 'nature' => 'fixed'],
+        ['component' => $id('HRA'), 'how' => 'formula', 'formula' => CAPPED_ON_GROSS, 'nature' => 'fixed'],
+        ['component' => $id('BONUS'), 'how' => 'formula', 'formula' => 'if(basic <= 21000, round(min(basic, 7000) * 8.33 / 100), 0)', 'nature' => 'fixed'],
+        ['component' => $id('SPECIAL'), 'how' => 'balance', 'nature' => 'fixed'],
+    ];
+    $builder = app(StructureBuilder::class);
+    expect($builder->compile($rows, 'ctc', $this->admin)['problems'])->toBe([]);
+
+    $check = $builder->preview($rows, 'ctc', ['ctc' => 417828, 'pf' => false, 'esi' => false, 'gratuity_in_ctc' => true, 'on' => '2026-12-31'], $this->admin);
+    $monthly = collect($check['rows'])->mapWithKeys(fn (array $r) => [$r['key'] => $r['monthly']]);
+    expect($check['problems'])->toBe([])
+        ->and($monthly[$id('BASIC')])->toBe(25000.0)->and($monthly[$id('HRA')])->toBe(8617.08)->and($monthly[$id('BONUS')])->toBe(0.0)
+        ->and($check['totals']['gross'])->toBe(33617.08)->and($check['totals']['gratuity'])->toBe(1201.92)->and($check['totals']['difference'])->toBe(0.0)
+        ->and($check['warnings'])->toBe([]);
 });

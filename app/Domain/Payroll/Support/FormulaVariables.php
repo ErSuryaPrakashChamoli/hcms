@@ -76,6 +76,9 @@ final class FormulaVariables
         ['Basic as a share of CTC', 'ctc_monthly * 50 / 100', 'Basic (the builder’s “50% of CTC”)'],
         ['Basic with a minimum', 'max(ctc_monthly * 40 / 100, 15000)', 'Basic (“40% of CTC, at least 15,000”)'],
         ['HRA: 50% of basic in metro cities, 40% elsewhere', 'basic * if(in(work_city, "Mumbai", "Delhi", "Kolkata", "Chennai"), 0.50, 0.40)', 'HRA, below BASIC'],
+        // Owner, 2026-12-10: the statutory bonus a month under the Code on Wages (BONUS rule v2: eligible on wages up to
+        // 21,000 a month, worked out on at most 7,000, minimum 8.33%), in whole rupees.
+        ['Statutory bonus a month (wages up to 21,000, worked out on at most 7,000, at 8.33%), in whole rupees', 'if(basic <= 21000, round(min(basic, 7000) * 8.33 / 100), 0)', 'Statutory bonus, below BASIC'],
         ['An allowance per grade', 'lookup(grade, "G1", 1600, "G2", 2400, 3200)', 'any allowance'],
         ['An allowance by CTC band', 'slab(ctc_monthly, 25000, 1000, 50000, 2000, 3500)', 'any allowance'],
         ['Round to the nearest 50', 'round_to(ctc_monthly * 0.40, 50)', 'any component'],

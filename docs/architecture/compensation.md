@@ -757,6 +757,12 @@ allowance was 0 and had nothing to give up for gratuity. Payroll would have paid
 - **Fixing the live structure.** Change HRA to `min(0.5*basic, gross_monthly - basic)` in the builder and have the new
   version approved. Breakups are worked out from the version in force, so salaries already assigned follow from the
   new version's start date without a new upload.
+- **Statutory bonus a month (formula guide recipe).** `if(basic <= 21000, round(min(basic, 7000) * 8.33 / 100), 0)`:
+  eligible on wages up to 21,000 a month, worked out on at most 7,000, at the minimum 8.33%, in whole rupees (the
+  BONUS rule v2 under the Code on Wages; a higher Central minimum wage is entered on the bonus run). The live structure
+  had `if(basic <= 21000, basic*0.0481)` (the gratuity rate, no 7,000 base). Bonus paid monthly through a `bonus`
+  earning counts as already paid in the yearly bonus run (`BonusBasis::paid`). The component's own rounding (Nearest
+  rupee) keeps part months whole on the payslip.
 - **Tests:** `tests/Feature/Payroll/GrossInsideCtcTest.php`.
 
 ## Two people for a change of pay (`compensation.approval_people`, 2026-12-07)
