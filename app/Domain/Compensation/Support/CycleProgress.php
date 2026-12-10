@@ -35,13 +35,16 @@ final class CycleProgress
     private const NAMES = 6;
 
     /**
-     * @return array{status: string, stage: string, open: bool, step: ?string, waiting: list<string>, waiting_count: int, since: ?CarbonInterface, tone: string}
+     * not_with: the people holding the step's permission whom the rules keep out, each with why ("Shivangi Rajawat (uploaded
+     * it)"), so an empty or unexpected "With" explains itself.
+     *
+     * @return array{status: string, stage: string, open: bool, step: ?string, waiting: list<string>, waiting_count: int, not_with: list<string>, since: ?CarbonInterface, tone: string}
      */
     public static function of(CompensationCycle $cycle): array
     {
         $status = (string) $cycle->status;
         $step = self::NEXT[$status] ?? null;
-        $people = $step === null ? collect() : self::actors($cycle);
+        [$people, $kept] = $step === null ? [collect(), []] : self::sorted($cycle);
         $names = $people->pluck('name')->filter()->values();
 
         return [
@@ -51,6 +54,7 @@ final class CycleProgress
             'step' => $step,
             'waiting' => $names->count() > self::NAMES ? [...$names->take(self::NAMES)->all(), 'and '.($names->count() - self::NAMES).' more'] : $names->all(),
             'waiting_count' => $names->count(),
+            'not_with' => array_slice($kept, 0, self::NAMES),
             'since' => self::since($cycle),
             'tone' => match ($status) {
                 'executed' => 'success', 'rejected' => 'danger', 'cancelled' => 'neutral', 'draft' => 'warning', default => 'info',
@@ -110,11 +114,21 @@ final class CycleProgress
      */
     public static function actors(CompensationCycle $cycle): Collection
     {
+        return self::sorted($cycle)[0];
+    }
+
+    /**
+     * The people who may take the next step, and those holding its permission whom a rule keeps out, with the rule.
+     *
+     * @return array{0: Collection<int, User>, 1: list<string>}
+     */
+    private static function sorted(CompensationCycle $cycle): array
+    {
         $preparer = $cycle->prepared_by;
         if ($cycle->status === 'draft') {
             $user = $preparer !== null ? User::query()->find($preparer) : null;
 
-            return $user !== null && $user->isActive() ? collect([$user]) : collect();
+            return [$user !== null && $user->isActive() ? collect([$user]) : collect(), []];
         }
         [$permission, $earlier] = match ((string) $cycle->status) {
             'submitted' => ['compensation.review', []],
@@ -123,18 +137,34 @@ final class CycleProgress
             default => [null, []],
         };
         if ($permission === null) {
-            return collect();
+            return [collect(), []];
         }
         $scopes = app(AccessScopes::class);
         // Narrowed in the database first (active people holding the key, or the broader key it was split from, through an
         // active role), so a tenant of many self-service users is not read one by one; hasPermission() stays the rule.
         $keys = array_values(array_filter([$permission, ((array) config('humiq.permission_splits', []))[$permission] ?? null], 'is_string'));
 
-        return User::query()->forCurrentTenant()->where('status', UserStatus::Active->value)
+        $holders = User::query()->forCurrentTenant()->where('status', UserStatus::Active->value)
             ->whereHas('roles', fn (Builder $role) => $role->where('roles.status', ActiveStatus::Active->value)->whereHas('permissions', fn (Builder $p) => $p->whereIn('key', $keys)))
             ->orderBy('name')->limit(200)->get()
-            ->filter(fn (User $u) => $u->isActive() && $u->hasPermission($permission) && CompensationDuties::mayAct($u->id, $preparer, $earlier) && $scopes->allows($u, $cycle))
-            ->values();
+            ->filter(fn (User $u) => $u->isActive() && $u->hasPermission($permission));
+        $may = collect();
+        $kept = [];
+        foreach ($holders as $user) {
+            $why = match (true) {
+                (int) $user->id === (int) $preparer => $cycle->isUpload() ? 'uploaded it' : 'prepared it',
+                ! CompensationDuties::mayAct($user->id, $preparer, $earlier) => (int) $user->id === (int) $cycle->reviewed_by ? 'reviewed it' : 'approved it',
+                ! $scopes->allows($user, $cycle) => 'outside their data access',
+                default => null,
+            };
+            if ($why === null) {
+                $may->push($user);
+            } else {
+                $kept[] = $user->name.' ('.$why.')';
+            }
+        }
+
+        return [$may->values(), $kept];
     }
 
     public static function since(CompensationCycle $cycle): ?CarbonInterface
@@ -169,6 +199,11 @@ final class CycleProgress
             $by = $event->actor_name ?: ($event->actor_id === null ? 'Automatically' : null);
             $at = $event->occurred_at;
             $kind = $action === AuditAction::StatusChange ? ($meta['event'] ?? null) : null;
+            if ($kind === 'not_sent') {
+                $add($at, 'rejected', 'Could not be sent for review', $by, $event->reason, 'danger');
+
+                continue;
+            }
             if (in_array($kind, ['uploaded', 'populated', 'cloned'], true)) {
                 $started = true;
                 $add($at, 'submitted', match ($kind) {
@@ -203,13 +238,14 @@ final class CycleProgress
     /**
      * The trail RequestTimeline renders ("Waiting with" and the steps): the same facts as of() and timeline().
      *
-     * @return array{entries: list<array<string, mixed>>, pending: bool, waiting: list<string>, since: ?CarbonInterface, due: ?CarbonInterface, via: ?string}
+     * @return array{entries: list<array<string, mixed>>, pending: bool, waiting: list<string>, since: ?CarbonInterface, cannot: list<string>, due: ?CarbonInterface, via: ?string}
      */
     public static function trail(CompensationCycle $cycle): array
     {
         $p = self::of($cycle);
 
-        return ['entries' => self::timeline($cycle), 'pending' => $p['open'], 'waiting' => $p['waiting'], 'since' => $p['open'] ? $p['since'] : null, 'due' => null, 'via' => null];
+        return ['entries' => self::timeline($cycle), 'pending' => $p['open'], 'waiting' => $p['waiting'], 'since' => $p['open'] ? $p['since'] : null,
+            'cannot' => $p['open'] ? $p['not_with'] : [], 'due' => null, 'via' => null];
     }
 
     /**

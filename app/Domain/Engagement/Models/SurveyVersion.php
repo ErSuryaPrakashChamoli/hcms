@@ -66,7 +66,7 @@ class SurveyVersion extends Model
 
     public function auditLabel(): string
     {
-        return ($this->survey?->code ?? 'Survey').' v'.$this->version;
+        return ($this->loadMissing('survey')->survey?->code ?? 'Survey').' v'.$this->version;
     }
 
     public function survey(): BelongsTo

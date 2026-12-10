@@ -819,4 +819,15 @@ was empty.
     (`lineOfChange`, `once()`).
 - **Production.** Uploads already left in draft are sent for review by the deploy step
   `humiq:compensation:submit-draft-uploads`, or by their uploader with Send for review.
+- **When it cannot go, it says why (same day, after the deploy).** `CompensationCycles::sendForReview` is the one way an
+  upload is sent: by the upload run, by the deploy step and by the Send for review button. When the submission is
+  refused, the reason is kept on the cycle's record (a StatusChange audit event with `event = not_sent`). The timeline
+  then shows "Could not be sent for review" with that reason. A database refusal is logged, and the record says only
+  that it was logged.
+- **Who cannot act, and why.** `CycleProgress::of()['not_with']` lists the active holders of the step's permission whom
+  a rule keeps out. The reasons are "uploaded it" / "prepared it", "reviewed it" / "approved it" (four people), and
+  "outside their data access". The upload panel and the inbox trail show these as "Can't act: …", so a missing name
+  explains itself.
+- **Setup link to one setting.** `?setting=` opens the settings wizard on the step that holds it and now scrolls down to
+  it, past the module's screens and policies.
 - **Tests:** `tests/Feature/Compensation/CycleProgressTest.php`. `PayrollImportsTest` now expects a submitted cycle.

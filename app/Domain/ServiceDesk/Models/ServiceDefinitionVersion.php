@@ -80,7 +80,7 @@ class ServiceDefinitionVersion extends Model
 
     public function auditLabel(): string
     {
-        return ($this->service?->code ?? 'Service').' v'.$this->version;
+        return ($this->loadMissing('service')->service?->code ?? 'Service').' v'.$this->version;
     }
 
     public function service(): BelongsTo

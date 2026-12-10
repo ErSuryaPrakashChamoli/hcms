@@ -48,12 +48,16 @@ class SubmitDraftSalaryUploads extends Command
 
                             continue;
                         }
+                        // The reason a cycle cannot go stays on its record too (the upload and the cycle show it).
                         try {
-                            $cycles->submit($cycle, $uploader);
-                            $this->info("{$what}: submitted for review as {$uploader->name}");
+                            $reason = $cycles->sendForReview($cycle, $uploader);
                         } catch (Throwable $e) {
-                            $this->warn("{$what}: not submitted: {$e->getMessage()}");
+                            report($e);
+                            $reason = $e->getMessage();
                         }
+                        $reason === null
+                            ? $this->info("{$what}: submitted for review as {$uploader->name}")
+                            : $this->warn("{$what}: not submitted: {$reason}");
                     }
                 });
             }));

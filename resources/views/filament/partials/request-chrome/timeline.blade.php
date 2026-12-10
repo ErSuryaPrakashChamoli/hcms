@@ -11,6 +11,9 @@
             @if ($trail['since'] ?? null)<span class="pos-caption pos-muted" data-waiting-since>· since {{ $trail['since']->format('d M Y, H:i') }} ({{ $trail['since']->diffForHumans(short: true, parts: 2) }})</span>@endif
             @if ($trail['due'])<span class="pos-caption pos-muted">· due {{ $trail['due']->format('d M Y, H:i') }}{{ $trail['due']->isPast() ? ' (overdue)' : '' }}</span>@endif
         </p>
+        @if (($trail['cannot'] ?? []) !== [])
+            <p class="pos-caption pos-muted" data-cannot-act>Can't act: {{ implode(', ', $trail['cannot']) }}</p>
+        @endif
     @endif
     <ol class="pos-stream mt-2" aria-label="Request trail">
         @foreach ($trail['entries'] as $entry)

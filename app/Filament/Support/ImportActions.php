@@ -155,8 +155,13 @@ final class ImportActions
                 ->visible(fn (EmployeeImport $record) => CycleProgress::ofImport($record)->contains(fn ($c) => $c->status === 'draft' && (int) $c->prepared_by === (int) auth()->id()))
                 ->requiresConfirmation()
                 ->action(fn (EmployeeImport $record) => self::run(function () use ($record) {
-                    CycleProgress::ofImport($record)->filter(fn ($c) => $c->status === 'draft' && (int) $c->prepared_by === (int) auth()->id())
-                        ->each(fn ($c) => app(CompensationCycles::class)->submit($c, auth()->user()));
+                    // The reason a cycle cannot go is kept on it (its timeline) and said here.
+                    $refused = CycleProgress::ofImport($record)->filter(fn ($c) => $c->status === 'draft' && (int) $c->prepared_by === (int) auth()->id())
+                        ->map(fn ($c) => ($reason = app(CompensationCycles::class)->sendForReview($c, auth()->user())) === null ? null : $c->code.': '.$reason)
+                        ->filter()->implode(' ');
+                    if ($refused !== '') {
+                        throw new RuntimeException('Not sent for review. '.$refused);
+                    }
 
                     return $record;
                 }, 'Sent for review')),

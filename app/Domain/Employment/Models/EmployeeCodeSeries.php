@@ -46,7 +46,10 @@ class EmployeeCodeSeries extends Model
 
     public function auditLabel(): string
     {
-        return ($this->company?->name ?? 'All companies').($this->employmentType ? ' · '.$this->employmentType->name : '').' · '.$this->pattern();
+        $company = $this->company_id ? $this->loadMissing('company')->company : null;
+        $type = $this->employment_type_id ? $this->loadMissing('employmentType')->employmentType : null;
+
+        return ($company?->name ?? 'All companies').($type ? ' · '.$type->name : '').' · '.$this->pattern();
     }
 
     public function company(): BelongsTo

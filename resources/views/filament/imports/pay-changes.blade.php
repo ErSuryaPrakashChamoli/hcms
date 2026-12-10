@@ -22,6 +22,9 @@
                     {{ $p['waiting'] !== [] ? implode(', ', $p['waiting']) : 'nobody: no one else may take this step' }}
                     @if ($p['since'])<span class="pos-muted">· since <time datetime="{{ $p['since']->toIso8601String() }}">{{ $p['since']->format('d M Y, H:i') }}</time> ({{ $p['since']->diffForHumans(short: true, parts: 2) }})</span>@endif
                 </p>
+                @if ($p['not_with'] !== [])
+                    <p class="pos-meta" data-cannot-act>Can't act: {{ implode(', ', $p['not_with']) }}</p>
+                @endif
             @endif
             <ol class="pos-stream" aria-label="Timeline of {{ $cycle->code }}">
                 @foreach (CycleProgress::timeline($cycle) as $entry)

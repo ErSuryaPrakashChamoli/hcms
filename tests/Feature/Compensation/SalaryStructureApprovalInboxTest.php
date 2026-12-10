@@ -70,6 +70,22 @@ it('approves the version from the inbox, which then leaves both lists', function
         ->and(inboxKeys($this->preparer, 'waiting'))->not->toContain('mine-structure:'.$version->id);
 });
 
+it('approves a later version from the inbox, superseding the approved one loaded without its structure', function () {
+    // Production, 2026-12-10: approving "version 3" from the inbox stopped with "Attempted to lazy load [structure]" — the
+    // approved version it closes is read without its structure, and its audit label read the structure lazily.
+    $structures = app(CompensationStructures::class);
+    $structures->approve($this->version, $this->approver);
+    $this->travelTo('2026-12-10 17:00:00');
+    expect($structures->promoteDue())->toBe(1); // the scheduler also saves the version without its structure loaded
+    $next = $structures->submit($structures->newVersion($this->version->structure, $this->preparer, '2026-12-02'), $this->preparer);
+    $id = 'salary_structure:'.$next->id;
+
+    expect(structureApprovals($this->approver)->firstWhere('id', $id)->riskReason)->toBe('Start date already passed')
+        ->and(app(ApprovalDecisions::class)->decide($this->approver, $id, 'approve', 'ok'))->toBe('Salary structure approved')
+        ->and($next->refresh()->status)->toBe('active')
+        ->and($this->version->refresh())->status->toBe('superseded')->effective_to->toDateString()->toBe('2026-12-01');
+});
+
 it('returns the version to draft from the inbox, only with a note', function () {
     $id = 'salary_structure:'.$this->version->id;
     structureApprovals($this->approver);

@@ -71,7 +71,7 @@ class CompensationRange extends Model
 
     public function auditLabel(): string
     {
-        return 'Range '.($this->grade?->code ?? $this->grade_id).' v'.$this->version.' from '.$this->effective_from?->toDateString();
+        return 'Range '.($this->loadMissing('grade')->grade?->code ?? $this->grade_id).' v'.$this->version.' from '.$this->effective_from?->toDateString();
     }
 
     /** Range values are pay information (financial classification). */

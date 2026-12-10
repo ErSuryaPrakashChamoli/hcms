@@ -52,7 +52,9 @@ class CodeSeries extends Model
 
     public function auditLabel(): string
     {
-        return (NumberSeries::types()[$this->key]['label'] ?? $this->key).' · '.($this->company?->name ?? 'All companies').' · '.$this->pattern();
+        $company = $this->company_id ? $this->loadMissing('company')->company : null;
+
+        return (NumberSeries::types()[$this->key]['label'] ?? $this->key).' · '.($company?->name ?? 'All companies').' · '.$this->pattern();
     }
 
     public function company(): BelongsTo

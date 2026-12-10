@@ -82,7 +82,8 @@ class SalaryStructureVersion extends Model
 
     public function auditLabel(): string
     {
-        return ($this->structure?->code ?? 'Structure').' v'.$this->version;
+        // loadMissing, not a lazy load: strict mode refuses lazy loads on a version read in a list (the one an approval supersedes).
+        return ($this->loadMissing('structure')->structure?->code ?? 'Structure').' v'.$this->version;
     }
 
     public function structure(): BelongsTo

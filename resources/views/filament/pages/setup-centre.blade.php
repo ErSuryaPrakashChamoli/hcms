@@ -65,8 +65,12 @@
             @endif
 
             @if ($this->hasSettings())
-                {{-- Streamline S6: the settings are a wizard; "Save settings" sits on its Review step. --}}
-                {{ $this->form }}
+                {{-- Streamline S6: the settings are a wizard; "Save settings" sits on its Review step. Owner, 2026-12-10: a link
+                     to one setting (the finder's) scrolls down to it, past the module's screens and policies. --}}
+                <div id="setup-settings" class="scroll-mt-24" data-setting="{{ $this->setting }}"
+                    @if ($this->setting !== '') x-data x-init="$nextTick(() => $el.scrollIntoView({ block: 'start', behavior: 'smooth' }))" @endif>
+                    {{ $this->form }}
+                </div>
             @endif
         </div>
     </div>

@@ -21,6 +21,7 @@ use App\Domain\Performance\Contracts\PerformanceOutcomesReader;
 use App\Domain\Workforce\Services\ChecksOrganisationScope;
 use App\Domain\Workforce\Services\OrganisationDimensions;
 use Carbon\CarbonInterface;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -122,11 +123,7 @@ final class CompensationCycles
             $cycle->update(['employee_count' => count($snapshot), 'snapshot_checksum' => hash('sha256', implode('|', $snapshot)), 'populated_at' => now(), 'lock_version' => $cycle->lock_version + 1]);
             $this->audit->record(AuditAction::StatusChange, 'compensation', $cycle, [], null, actor: $actor, effectiveDate: $cycle->effective_from, metadata: ['event' => 'uploaded', 'lines' => count($snapshot), 'refused' => count($lines) - count($snapshot)]);
 
-            try {
-                $this->submit($cycle, $actor);
-            } catch (CompensationRuleViolation|RuntimeException $e) {
-                report($e);
-            }
+            $this->sendForReview($cycle, $actor);
 
             return ['cycle' => $cycle->refresh(), 'lines' => $results];
         });
@@ -361,6 +358,27 @@ final class CompensationCycles
 
             return ['lines' => $lines, 'skipped' => $skipped];
         });
+    }
+
+    /**
+     * Owner, 2026-12-10: send an upload's cycle for review, and when it cannot go, keep the reason on its record, so
+     * the upload, the cycle and the uploader's My work say why it is still a draft (CycleProgress::timeline). Returns
+     * null when sent, else the reason. A database refusal is logged and never shown (it names the server and SQL).
+     */
+    public function sendForReview(CompensationCycle $cycle, User $actor): ?string
+    {
+        try {
+            $this->submit($cycle, $actor);
+
+            return null;
+        } catch (CompensationRuleViolation|RuntimeException $e) {
+            report($e);
+            $reason = $e instanceof QueryException ? 'The database refused it; the error has been logged for your administrator.' : $e->getMessage();
+            rescue(fn () => $this->audit->record(AuditAction::StatusChange, 'compensation', $cycle->refresh(), [], $reason, actor: $actor,
+                effectiveDate: $cycle->effective_from, metadata: ['event' => 'not_sent', 'cycle' => $cycle->code]), report: true);
+
+            return $reason;
+        }
     }
 
     public function submit(CompensationCycle $cycle, User $actor): CompensationCycle
