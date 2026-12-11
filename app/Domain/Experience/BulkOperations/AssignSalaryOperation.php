@@ -84,6 +84,7 @@ final class AssignSalaryOperation extends BaseBulkOperation
                     ->default(now()->startOfMonth()->addMonth()->toDateString()),
                 Select::make('salary_structure_id')->label('Salary structure (pay group)')->required()->live()
                     ->options(fn () => ($existing ? ['keep' => $many ? 'Keep each one\'s structure in force' : 'Keep the structure in force ('.$current->structureCode.')'] : [])
+                        + [SalaryAssignments::APPLIES => $many ? 'The structure that applies to each one' : 'The structure that applies to them']
                         + SalaryStructure::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all())
                     ->default($existing ? 'keep' : null),
                 Radio::make('ctc_mode')->label('New CTC')->options($modes)->required()->live()
@@ -155,7 +156,7 @@ final class AssignSalaryOperation extends BaseBulkOperation
             throw new RuntimeException('Give the date the salary takes effect.');
         }
         $structure = $data['salary_structure_id'] ?? 'keep';
-        if ($structure !== 'keep' && ! SalaryStructure::query()->whereKey((int) $structure)->where('status', 'active')->exists()) {
+        if ($structure !== 'keep' && $structure !== SalaryAssignments::APPLIES && ! SalaryStructure::query()->whereKey((int) $structure)->where('status', 'active')->exists()) {
             throw new RuntimeException('Choose an active salary structure, or keep each one\'s structure.');
         }
         $mode = (string) ($data['ctc_mode'] ?? '');
@@ -174,7 +175,7 @@ final class AssignSalaryOperation extends BaseBulkOperation
         }
 
         return [
-            'change_type' => $type, 'effective_from' => $from, 'salary_structure_id' => $structure === 'keep' ? 'keep' : (int) $structure, 'ctc_mode' => $mode,
+            'change_type' => $type, 'effective_from' => $from, 'salary_structure_id' => in_array($structure, ['keep', SalaryAssignments::APPLIES], true) ? $structure : (int) $structure, 'ctc_mode' => $mode,
             'ctc_annual' => $mode === 'amount' ? round((float) $data['ctc_annual'], 2) : null,
             'increase_percent' => $mode === 'percent' ? round((float) $data['increase_percent'], 2) : null,
             'currency' => $mode === 'amount' && filled($data['currency'] ?? null) ? strtoupper((string) $data['currency']) : null,

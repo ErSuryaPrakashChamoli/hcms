@@ -13,6 +13,7 @@ use App\Domain\Compensation\Services\CompensationChanges;
 use App\Domain\Compensation\Services\CompensationCycles;
 use App\Domain\Compensation\Services\SalaryAssignments;
 use App\Domain\Compensation\Services\SalaryRevisions;
+use App\Domain\Compensation\Services\StructureMatches;
 use App\Domain\Employment\Enums\ImportMode;
 use App\Domain\Employment\Imports\EmployeeImport;
 use App\Domain\Employment\Imports\EmployeeImportRow;
@@ -96,6 +97,7 @@ final class SalaryImports
         private readonly CompensationCycles $cycles,
         private readonly PayrollClosureReader $closure,
         private readonly AuditRecorder $audit,
+        private readonly StructureMatches $matches,
     ) {}
 
     /** Preparing a salary upload is preparing a cycle and proposing its lines. */
@@ -163,7 +165,7 @@ final class SalaryImports
     {
         $what = [
             'employee_code' => ['The employee\'s code.', 'EMP0001'],
-            'structure_code' => [ReferenceGuide::name('salary structure', 'Compensation → Salary structures', 'An active one. Required for a first salary; blank on a revision keeps the structure in force.'), self::sampleStructure() ?? 'Standard'],
+            'structure_code' => [ReferenceGuide::name('salary structure', 'Compensation → Salary structures', 'An active one. Blank on a first salary: the structure that applies to the employee (one that names them first); blank on a revision keeps the structure in force.'), self::sampleStructure() ?? 'Standard'],
             'ctc_annual' => ['Annual cost to company. Commas are fine (6,00,000). Gross pay, every component and take-home are worked out from it.', '600000'],
             'hike_percent' => ['Revisions only, instead of the CTC: the hike in % (−5 for a cut), on the salary in force on the effective date. What it is on — CTC, gross or take-home — you choose when mapping the columns.', '10'],
             'hike_on' => ['Only to differ row by row from the choice made when mapping: CTC, gross or net.', 'Gross'],
@@ -587,7 +589,13 @@ final class SalaryImports
             }
         }
         if (! isset($r['structure_code']) && $employee !== null && $date !== null && app(CompensationOutput::class)->on($employee, $date) === null) {
-            $errors[] = 'Salary structure is required for a first salary (nothing is in force on '.Carbon::parse($date)->format('j M Y').' to keep).';
+            // Owner, 2026-12-10: a first salary without a structure takes the one that applies to the employee (one that
+            // names them first, then the closest fit by position, their company, every company); none or a tie is the error.
+            try {
+                $structureId = (int) $this->matches->choose($employee, $date)->structure->id;
+            } catch (CompensationRuleViolation $e) {
+                $errors[] = str_replace(': choose one.', ': give the salary structure (nothing is in force on '.Carbon::parse($date)->format('j M Y').' to keep).', $e->getMessage());
+            }
         }
 
         $proposal = [

@@ -7,7 +7,9 @@ use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Compensation\Services\SalaryAssignments;
 use App\Domain\Compensation\Services\SalaryRevisions;
+use App\Domain\Compensation\Services\StructureMatches;
 use App\Domain\Compensation\Support\CompensationSnapshot;
+use App\Domain\Compensation\Support\StructureMatch;
 use App\Domain\Compliance\Support\StateLevies;
 use App\Domain\Compliance\Support\StatutoryContext;
 use App\Domain\Employment\Actions\ChangeStatutoryApplicabilityAction;
@@ -148,9 +150,8 @@ final class SalaryChangeWizard
                     ->disabled($correct)->dehydrated()->live()
                     ->helperText($correct ? 'Replaces the salary in force from its own date.' : null),
                 Select::make('salary_structure_id')->label('Salary structure (pay group)')->required()->live()
-                    ->options(($current !== null ? ['keep' => 'Keep the structure in force ('.$current->structureCode.')'] : [])
-                        + SalaryStructure::query()->where('status', 'active')->orderBy('name')->pluck('name', 'id')->all())
-                    ->default($current !== null ? 'keep' : null),
+                    ->options(fn (Get $get) => self::structureOptions($record, $current, $get('effective_from') ?? self::defaultDate($record, $current, $purpose)))
+                    ->default($current !== null ? 'keep' : app(StructureMatches::class)->best($record, self::defaultDate($record, $current, $purpose))?->structure->id),
                 Radio::make('basis')->label($purpose === 'revise' ? 'Revise on' : 'Give the salary as')->options(SalaryRevisions::BASES)->default('ctc')->required()->inline()->live()
                     ->helperText('CTC is for a year, gross and take-home for a month before income tax.'),
                 Radio::make('ctc_mode')->label('How')->options($modes)->required()->live()->inline()
@@ -187,6 +188,27 @@ final class SalaryChangeWizard
     }
 
     /** A first salary from the joining date (this month at the earliest); a revision from the first of next month; an edit from its own date. */
+    /**
+     * Owner, 2026-12-10: the structures that apply to the employee on the date first, the most specific first, each saying
+     * why ("named for this employee", "for their department", …); every other active structure after them.
+     *
+     * @return array<int|string, string>
+     */
+    public static function structureOptions(Employee $record, ?CompensationSnapshot $current, mixed $on): array
+    {
+        try {
+            $day = Carbon::parse((string) $on)->toDateString();
+        } catch (Throwable) {
+            $day = today()->toDateString();
+        }
+        $applies = collect(app(StructureMatches::class)->for($record, $day))
+            ->mapWithKeys(fn (StructureMatch $match) => [$match->structure->id => $match->structure->name.' — '.lcfirst($match->reason)])->all();
+
+        return ($current !== null ? ['keep' => 'Keep the structure in force ('.$current->structureCode.')'] : [])
+            + $applies
+            + SalaryStructure::query()->where('status', 'active')->whereKeyNot(array_keys($applies))->orderBy('name')->pluck('name', 'id')->all();
+    }
+
     private static function defaultDate(Employee $record, ?CompensationSnapshot $current, string $purpose): string
     {
         return match ($purpose) {

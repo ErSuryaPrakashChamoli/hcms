@@ -269,7 +269,7 @@ final class StructureBuilder
     public function load(SalaryStructure $structure): array
     {
         $version = $this->versionFor($structure);
-        $state = ['name' => $structure->name, 'ctc_mode' => 'ctc', 'employer_esi' => 'in_ctc', 'company_id' => null, 'narrow_by' => [], 'grade_ids' => [], 'applicability' => [], 'rules' => [],
+        $state = ['name' => $structure->name, 'ctc_mode' => 'ctc', 'employer_esi' => 'in_ctc', 'company_id' => null, 'narrow_by' => [], 'grade_ids' => [], 'applicability' => [], 'employee_ids' => [], 'rules' => [],
             'currency' => $this->currencies->baseCurrency(), 'effective_from' => $this->defaultStart($structure)];
         if ($version === null) {
             return $state;
@@ -282,8 +282,8 @@ final class StructureBuilder
 
         return ['rules' => $this->rowsOf($version), 'ctc_mode' => $version->formulaOptions()['ctc_mode'], 'employer_esi' => $esiInCtc ? 'in_ctc' : 'over_ctc', 'currency' => $version->currency,
             'effective_from' => $version->isDraft() ? $version->effective_from->toDateString() : $this->defaultStart($structure),
-            'company_id' => $version->company_id, 'narrow_by' => array_keys($restrictions), 'grade_ids' => $restrictions['grade_id'] ?? [],
-            'applicability' => array_diff_key($restrictions, ['grade_id' => true])] + $state;
+            'company_id' => $version->company_id, 'narrow_by' => [...array_keys($restrictions), ...($version->employeeIds() !== [] ? [SalaryStructureVersion::EMPLOYEES] : [])],
+            'grade_ids' => $restrictions['grade_id'] ?? [], 'applicability' => array_diff_key($restrictions, ['grade_id' => true]), 'employee_ids' => $version->employeeIds()] + $state;
     }
 
     /** @return array<string, array<string, mixed>> a version's lines as builder rows (keyed by a fresh id each) */
@@ -762,7 +762,7 @@ final class StructureBuilder
      * Who the structure is for, as CompensationStructures takes it: the company, and the narrowing of only the
      * dimensions ticked in narrow_by (an unticked dimension is cleared even if values are still in the state).
      *
-     * @return array{company_id: mixed, grade_ids: list<int>, applicability: array<string, list<int>>}
+     * @return array{company_id: mixed, grade_ids: list<int>, applicability: array<string, list<int>>, employee_ids: list<int>}
      */
     private static function applicability(array $state): array
     {
@@ -774,6 +774,8 @@ final class StructureBuilder
             'grade_ids' => in_array('grade_id', $ticked, true) ? array_values((array) ($state['grade_ids'] ?? [])) : [],
             'applicability' => collect(SalaryStructureVersion::dimensions())->except('grade_id')
                 ->map(fn (string $label, string $column) => in_array($column, $ticked, true) ? array_values((array) ($narrowing[$column] ?? [])) : [])->all(),
+            // Owner, 2026-12-10: particular employees, named outright.
+            'employee_ids' => in_array(SalaryStructureVersion::EMPLOYEES, $ticked, true) ? array_values((array) ($state['employee_ids'] ?? [])) : [],
         ];
     }
 

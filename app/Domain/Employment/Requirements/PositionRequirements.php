@@ -3,6 +3,7 @@
 namespace App\Domain\Employment\Requirements;
 
 use App\Domain\Compensation\Models\EmployeeSalaryAssignment;
+use App\Domain\Compensation\Models\SalaryStructureVersion;
 use App\Domain\Configuration\Models\PolicyVersion;
 use App\Domain\Configuration\Services\EmployeeRuleContext;
 use App\Domain\Configuration\Services\PolicyResolver;
@@ -232,10 +233,10 @@ final class PositionRequirements
                 : $this->salaryAssignments([$employee->getKey()], $on)->first();
             $structureVersion = $assignment?->structure === null ? null
                 : $this->remember("structure#{$assignment->structure->getKey()}#{$on->toDateString()}", fn () => $assignment->structure->versionOn($on));
-            $mismatch = $structureVersion?->mismatch(array_intersect_key($position, EmployeePosition::DIMENSIONS));
+            $mismatch = $structureVersion?->mismatch(array_intersect_key($position, EmployeePosition::DIMENSIONS), (int) $employee->getKey());
             if ($mismatch !== null) {
                 $problems[] = new RequirementProblem('salary_structure', null, $checks['salary_structure'],
-                    sprintf("Salary structure %s does not apply to the new position's %s: review the salary %s.", $assignment->structure->code, $mismatch, $source));
+                    sprintf('Salary structure %s %s: review the salary %s.', $assignment->structure->code, SalaryStructureVersion::mismatchText($mismatch, "the new position's"), $source));
             }
         }
 

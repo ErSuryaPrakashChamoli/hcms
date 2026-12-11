@@ -209,8 +209,8 @@ it('takes the salary as the annual CTC only (or a hike % on it for increments), 
     expect($import->mapping)->toMatchArray(['Annual CTC' => 'ctc_annual', 'Hike %' => 'hike_percent'])
         ->and($rows[1]->action)->toBe('create')
         ->and($rows[2]->errors)->toBeNull()->and($rows[2]->match['warnings'][0])->toContain('Hike +10% on the CTC → annual CTC 660,000.00')
-        // A first salary names its structure; a revision may leave it blank to keep the one in force.
-        ->and($rows[3]->errors[0])->toContain('Salary structure is required for a first salary')
+        // A first salary without a structure takes the one that applies (owner, 2026-12-10); a revision keeps the one in force.
+        ->and($rows[3]->errors)->toBeNull()->and($rows[3]->action)->toBe('create')
         ->and($rows[4]->errors[0])->toContain('Give the Annual CTC (or, for a revision, the Hike %)')
         ->and(collect($rows[5]->errors)->implode(' '))->toContain('Give either the Annual CTC or the Hike %, not both');
 });

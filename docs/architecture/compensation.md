@@ -880,3 +880,45 @@ was empty.
 - **Setup link to one setting.** `?setting=` opens the settings wizard on the step that holds it and now scrolls down to
   it, past the module's screens and policies.
 - **Tests:** `tests/Feature/Compensation/CycleProgressTest.php`. `PayrollImportsTest` now expects a submitted cycle.
+
+## Structures for particular employees, and which structure wins (2026-12-10)
+
+Owner: a salary structure can be set up for one employee or a hand-picked group, beside the company, unit,
+department and other position dimensions it already covered, and a structure set up for an employee takes precedence
+over one that covers them only through their company or position.
+
+- **Naming employees.** `salary_structure_versions.employee_ids` (JSON, null = names nobody). In the builder's
+  "Who it applies to" step the "Only for some people?" pills end with **Particular employees**; ticking it opens an
+  employee search (name, code, work e-mail, designation; within the chosen company; leavers left out; the reader's
+  access scope narrows it; a code typed in full comes first). Under it, **Paste employee codes** takes a column
+  copied from Excel (one code a line; tabs, commas, semicolons or spaces work too; any case). When the box is left,
+  or on **Add**, every match is added and each shows as "code · name" to cross-check. One code shows "Added E001 ·
+  Name". Codes not found, in another company or of leavers stay in the box, named in one line
+  (`StructureApplicabilitySchema::pastedEmployees`). `CompensationStructures` checks every id exists, refuses an employee who works in
+  another company when the structure is for one company, caps a version at 2,000 names, keeps the names on the next
+  version and freezes them with the rest of the content once submitted. The checksum includes them only when set,
+  so earlier checksums still reproduce.
+- **Who a version covers** (`SalaryStructureVersion::mismatch($position, $employeeId)`): the company first (a name
+  never reaches into another company). Then a named employee is covered whatever their position. A version narrowed
+  by dimensions covers the people matching every dimension, plus the named ones. A version that names employees and
+  narrows nothing else covers only them (`NAMED_ONLY`: "is only for the employees it names").
+  `CompensationChanges` and the transfer/promotion check (`PositionRequirements`) pass the employee, so a named
+  employee's structure still fits after they change department.
+- **Which structure wins** (`StructureMatches`): every active structure whose approved version in force on the date
+  covers the employee, ordered:
+  1. named for the employee;
+  2. narrowed by position dimensions (the more dimensions, the closer the fit; one company before every company);
+  3. their company;
+  4. every company.
+
+  Each match carries its reason ("Named for this employee", "For their department and grade", …). When the first
+  two are equally specific (two structures naming the same person, two company-wide structures), nothing is picked
+  and the person choosing names one. The builder's Save step lists "Also named in …" for such overlaps.
+- **Where it is used.**
+  - The Employee 360 salary wizard lists the structures that fit first, each with its reason, and a first salary
+    starts on the one that wins.
+  - Bulk *Assign salary* offers "The structure that applies to each one" (`SalaryAssignments::APPLIES`).
+  - A salary upload with the structure blank on a first salary takes the one that applies; no match or a tie is
+    the row's error. A blank cell on a revision still keeps the structure in force.
+
+  A structure is still assigned by a person: payroll reads the assignment, never the precedence.

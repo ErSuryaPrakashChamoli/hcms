@@ -49,6 +49,9 @@ final class SalaryAssignments
     /** How the new CTC is given: an amount, a percentage of the CTC in force, or the CTC in force unchanged. */
     public const CTC_MODES = ['amount' => 'Annual CTC', 'percent' => 'Revise by %', 'keep' => 'Keep the CTC in force'];
 
+    /** salary_structure_id meaning "the structure that applies to the employee" (StructureMatches::choose). */
+    public const APPLIES = 'applies';
+
     public function __construct(
         private readonly CompensationOutput $output,
         private readonly CompensationChanges $changes,
@@ -243,7 +246,13 @@ final class SalaryAssignments
         }
         $current = $this->output->on($employee, $from);
         $chosen = $input['salary_structure_id'] ?? 'keep';
-        $structureId = $chosen === 'keep' || blank($chosen) ? $current?->structureId : (int) $chosen;
+        // Owner, 2026-12-10: "applies" = the structure that applies to the employee on the date (StructureMatches: one
+        // that names them first, then the most specific position match, their company, every company).
+        $structureId = match (true) {
+            $chosen === self::APPLIES => (int) app(StructureMatches::class)->choose($employee, $from)->structure->id,
+            $chosen === 'keep' || blank($chosen) => $current?->structureId,
+            default => (int) $chosen,
+        };
         if ($structureId === null) {
             throw new CompensationRuleViolation('No salary structure is in force on '.$from->format('j M Y').' to keep; choose a structure.');
         }

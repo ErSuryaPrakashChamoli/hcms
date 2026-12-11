@@ -9,8 +9,10 @@ use App\Domain\Compensation\Exceptions\CompensationRuleViolation;
 use App\Domain\Compensation\Models\SalaryStructure;
 use App\Domain\Compensation\Models\SalaryStructureComponent;
 use App\Domain\Compensation\Models\SalaryStructureVersion;
+use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Grade;
@@ -36,9 +38,12 @@ use Throwable;
  */
 final class CompensationStructures
 {
+    /** At most this many employees named on one structure version (a larger group is a department, grade, …). */
+    public const MAX_NAMED = 2000;
+
     public function __construct(private readonly AuditRecorder $audit, private readonly PayrollClosureReader $closure, private readonly StructureFormulas $formulas) {}
 
-    /** @param  array<string, mixed>  $data  name, code, description, effective_from, currency, pay_frequency, company_id, grade_ids, applicability, parameters, components */
+    /** @param  array<string, mixed>  $data  name, code, description, effective_from, currency, pay_frequency, company_id, grade_ids, applicability, employee_ids, parameters, components */
     public function create(array $data, User $actor): SalaryStructure
     {
         $this->authorise($actor, 'compensation.configure');
@@ -83,7 +88,7 @@ final class CompensationStructures
             $version = SalaryStructureVersion::query()->create([
                 'salary_structure_id' => $structure->id, 'version' => $number, 'status' => 'draft', 'prepared_by' => $actor->id,
                 'effective_from' => $start->toDateString(), 'currency' => $latest?->currency ?? 'INR', 'pay_frequency' => $latest?->pay_frequency ?? 'monthly',
-                'company_id' => $latest?->company_id, 'grade_ids' => $latest?->grade_ids, 'applicability' => $latest?->applicability, 'parameters' => $latest?->parameters,
+                'company_id' => $latest?->company_id, 'grade_ids' => $latest?->grade_ids, 'applicability' => $latest?->applicability, 'employee_ids' => $latest?->employeeIds() ?: null, 'parameters' => $latest?->parameters,
                 'balancing_component_id' => $latest?->balancingComponentId(), 'ctc_mode' => $latest?->formulaOptions()['ctc_mode'] ?? 'ctc',
             ]);
             $this->writeComponents($version, ($latest?->components ?? collect())->map(fn (SalaryStructureComponent $c) => $c->only(['salary_component_id', 'formula_override', 'pay_nature', 'frequency', 'sort_order']))->all());
@@ -98,7 +103,7 @@ final class CompensationStructures
         $this->authorise($actor, 'compensation.configure');
         $this->assertStatus($version, ['draft']);
         DB::transaction(function () use ($version, $data) {
-            $version->update($this->definition($data + $version->only(['effective_from', 'currency', 'pay_frequency', 'company_id', 'grade_ids', 'applicability', 'parameters', 'change_note']) + $version->formulaOptions()));
+            $version->update($this->definition($data + $version->only(['effective_from', 'currency', 'pay_frequency', 'company_id', 'grade_ids', 'applicability', 'parameters', 'change_note']) + ['employee_ids' => $version->employeeIds()] + $version->formulaOptions()));
             if (array_key_exists('components', $data)) {
                 $this->writeComponents($version, (array) $data['components']);
             }
@@ -249,7 +254,10 @@ final class CompensationStructures
             throw new CompensationRuleViolation('The balancing component does not exist.');
         }
 
-        return ['effective_from' => $from, 'currency' => $currency, 'pay_frequency' => $frequency, 'company_id' => filled($data['company_id'] ?? null) ? (int) $data['company_id'] : null, 'grade_ids' => $grades ?: null, 'applicability' => $this->applicability((array) ($data['applicability'] ?? [])), 'parameters' => $this->parameters((array) ($data['parameters'] ?? [])),
+        $company = filled($data['company_id'] ?? null) ? (int) $data['company_id'] : null;
+
+        return ['effective_from' => $from, 'currency' => $currency, 'pay_frequency' => $frequency, 'company_id' => $company, 'grade_ids' => $grades ?: null, 'applicability' => $this->applicability((array) ($data['applicability'] ?? [])),
+            'employee_ids' => $this->employees((array) ($data['employee_ids'] ?? []), $company, $from), 'parameters' => $this->parameters((array) ($data['parameters'] ?? [])),
             'balancing_component_id' => $balancing, 'ctc_mode' => $mode, 'change_note' => $data['change_note'] ?? null];
     }
 
@@ -281,6 +289,43 @@ final class CompensationStructures
         ksort($clean);
 
         return $clean ?: null;
+    }
+
+    /**
+     * Employees the version names (owner, 2026-12-10): each must exist and, when the version is for one company, work
+     * there (their position on the start date, or their latest one). Sorted, unique; null when none.
+     *
+     * @return list<int>|null
+     */
+    private function employees(array $ids, ?int $company, string $from): ?array
+    {
+        $ids = array_values(array_unique(array_map('intval', array_filter($ids, fn ($id) => is_numeric($id) && (int) $id > 0))));
+        if ($ids === []) {
+            return null;
+        }
+        if (count($ids) > self::MAX_NAMED) {
+            throw new CompensationRuleViolation('A structure names at most '.self::MAX_NAMED.' employees; narrow it by department, grade or another dimension instead.');
+        }
+        sort($ids);
+        $employees = Employee::query()->withoutGlobalScope(AccessScope::class)->with('person')->whereIn('id', $ids)->get()->keyBy('id');
+        if ($employees->count() !== count($ids)) {
+            throw new CompensationRuleViolation('An employee the structure names does not exist.');
+        }
+        if ($company !== null) {
+            $companies = EmployeePosition::query()->withoutGlobalScope(AccessScope::class)->whereIn('employee_id', $ids)
+                ->where('effective_from', '<=', $from)->orderBy('effective_from')->orderBy('id')->get(['employee_id', 'company_id'])
+                ->pluck('company_id', 'employee_id');
+            $later = EmployeePosition::query()->withoutGlobalScope(AccessScope::class)->whereIn('employee_id', array_diff($ids, $companies->keys()->all()))
+                ->orderBy('effective_from')->orderBy('id')->get(['employee_id', 'company_id'])->pluck('company_id', 'employee_id');
+            foreach ($ids as $id) {
+                $at = $companies[$id] ?? $later[$id] ?? null;
+                if ($at !== null && (int) $at !== $company) {
+                    throw new CompensationRuleViolation($employees[$id]->auditLabel().' works in another company; this structure is for '.(Company::query()->whereKey($company)->value('name') ?? 'one company').'.');
+                }
+            }
+        }
+
+        return $ids;
     }
 
     /**
@@ -369,6 +414,8 @@ final class CompensationStructures
 
         return hash('sha256', json_encode([
             $version->only(['salary_structure_id', 'version', 'currency', 'pay_frequency', 'company_id', 'grade_ids', 'applicability']), $version->effective_from->toDateString(),
+            // Named employees (2026-12-10) join the checksum only when set, so earlier checksums reproduce.
+            ...($version->employeeIds() !== [] ? [['employee_ids' => $version->employeeIds()]] : []),
             $version->components()->get()->map(fn ($c) => $c->only(['salary_component_id', 'formula_override', 'pay_nature', 'frequency', 'sort_order']))->all(),
             ...($version->parameters ? [$version->parameters] : []),
             ...($options['balancing_component_id'] !== null || $options['ctc_mode'] !== 'ctc' ? [$options] : []),

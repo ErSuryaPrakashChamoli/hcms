@@ -4,7 +4,9 @@ namespace App\Filament\Pages;
 
 use App\Domain\Compensation\Exceptions\CompensationRuleViolation;
 use App\Domain\Compensation\Models\SalaryStructure;
+use App\Domain\Compensation\Models\SalaryStructureVersion;
 use App\Domain\Compensation\Services\StructureBuilder;
+use App\Domain\Compensation\Services\StructureMatches;
 use App\Domain\Compensation\Support\StructureRules;
 use App\Domain\Compliance\Models\CompanyStatutoryProfile;
 use App\Domain\Payroll\Models\SalaryComponent;
@@ -98,7 +100,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
         $structure = $this->structure();
         abort_if($this->structureId !== null && $structure === null, 404);
         $state = $structure ? $builder->load($structure) : [
-            'name' => '', 'company_id' => null, 'narrow_by' => [], 'grade_ids' => [], 'applicability' => [], 'effective_from' => $builder->defaultStart(),
+            'name' => '', 'company_id' => null, 'narrow_by' => [], 'grade_ids' => [], 'applicability' => [], 'employee_ids' => [], 'effective_from' => $builder->defaultStart(),
             'currency' => null, 'ctc_mode' => 'ctc', 'employer_esi' => 'in_ctc', 'start' => 'ready', 'copy_from' => null, 'rules' => [],
         ];
         // 2026-12-10: the sample keeps gratuity inside CTC when a company of the organisation does, so the Check step shows it.
@@ -251,6 +253,7 @@ class SalaryStructureBuilder extends Page implements HasSchemas
                 ['Starts', $date],
                 ['Pay is set', $this->mode() === 'components' ? 'From component amounts (the CTC is added up)' : 'From a CTC that is split into components'],
                 ...($this->mode() === 'ctc' ? [['Employer ESI', StructureBuilder::EMPLOYER_ESI[StructureBuilder::esiInCtc((array) $this->data) ? 'in_ctc' : 'over_ctc']]] : []),
+                ...$this->namedElsewhere(),
             ],
             'sentences' => collect($rows)->map(fn (array $row, string $key) => [
                 'text' => StructureRules::sentence($row, $names, str_starts_with($key, 'new:') && ($row['new_type'] ?? 'earning') !== 'earning' ? $row['new_type'] : null),
@@ -260,6 +263,21 @@ class SalaryStructureBuilder extends Page implements HasSchemas
             'date' => $date,
             'existing' => $this->structure() !== null,
         ];
+    }
+
+    /**
+     * Owner, 2026-12-10: employees this structure names that another structure names too (they tie, so neither is picked
+     * for them on its own), as Save-step lines.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    private function namedElsewhere(): array
+    {
+        $named = in_array(SalaryStructureVersion::EMPLOYEES, (array) ($this->data['narrow_by'] ?? []), true) ? (array) ($this->data['employee_ids'] ?? []) : [];
+
+        return collect(app(StructureMatches::class)->namedElsewhere($named, $this->structureId, $this->data['effective_from'] ?? null))
+            ->map(fn (array $ids, string $structure) => ['Also named in '.$structure, implode(', ', StructureApplicabilitySchema::employeeLabels($ids))])
+            ->values()->all();
     }
 
     public function structure(): ?SalaryStructure

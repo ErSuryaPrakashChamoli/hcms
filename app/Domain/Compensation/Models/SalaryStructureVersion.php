@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * end date (closed once, when the next version is approved) and the status move. A correction is a new
  * version from a later date.
  */
-#[Fillable(['tenant_id', 'salary_structure_id', 'version', 'status', 'effective_from', 'effective_to', 'currency', 'pay_frequency', 'company_id', 'grade_ids', 'applicability', 'parameters', 'balancing_component_id', 'ctc_mode', 'change_note', 'checksum', 'prepared_by', 'submitted_at', 'approved_by', 'approved_at', 'decision_note', 'archived_at', 'lock_version'])]
+#[Fillable(['tenant_id', 'salary_structure_id', 'version', 'status', 'effective_from', 'effective_to', 'currency', 'pay_frequency', 'company_id', 'grade_ids', 'applicability', 'employee_ids', 'parameters', 'balancing_component_id', 'ctc_mode', 'change_note', 'checksum', 'prepared_by', 'submitted_at', 'approved_by', 'approved_at', 'decision_note', 'archived_at', 'lock_version'])]
 class SalaryStructureVersion extends Model
 {
     use Auditable, BelongsToTenant, HasEffectiveDates;
@@ -35,9 +35,15 @@ class SalaryStructureVersion extends Model
     /** Approved versions: part of the structure's effective-dated history. */
     public const APPROVED = ['scheduled', 'active', 'superseded'];
 
-    public const CONTENT = ['salary_structure_id', 'version', 'effective_from', 'currency', 'pay_frequency', 'company_id', 'grade_ids', 'applicability', 'parameters', 'balancing_component_id', 'ctc_mode', 'change_note'];
+    public const CONTENT = ['salary_structure_id', 'version', 'effective_from', 'currency', 'pay_frequency', 'company_id', 'grade_ids', 'applicability', 'employee_ids', 'parameters', 'balancing_component_id', 'ctc_mode', 'change_note'];
 
     /** HROne setup parity BP-2: built from CTC (balanced to it, as before) or from component amounts (CTC worked out from them). */
+    /** The "narrow by" choice for named employees in a form (kept in employee_ids, not in a position column). */
+    public const EMPLOYEES = 'employee_id';
+
+    /** mismatch() for a version that covers only the employees it names, and not this one. */
+    public const NAMED_ONLY = 'named employees';
+
     public const CTC_MODES = ['ctc' => 'From CTC (components add up to the CTC)', 'components' => 'From component amounts (CTC is worked out)'];
 
     protected $attributes = ['status' => 'draft', 'currency' => 'INR', 'pay_frequency' => 'monthly', 'ctc_mode' => 'ctc', 'lock_version' => 0];
@@ -68,6 +74,7 @@ class SalaryStructureVersion extends Model
             'grade_ids' => 'array',
             'parameters' => 'array',
             'applicability' => 'array',
+            'employee_ids' => 'array',
             'submitted_at' => 'datetime',
             'approved_at' => 'datetime',
             'archived_at' => 'datetime',
@@ -172,16 +179,45 @@ class SalaryStructureVersion extends Model
     }
 
     /**
+     * Employees the version names (owner, 2026-12-10), read safely on an instance created before the column existed in it.
+     *
+     * @return list<int>
+     */
+    public function employeeIds(): array
+    {
+        $ids = $this->getAttributes()['employee_ids'] ?? null;
+        $ids = is_string($ids) ? json_decode($ids, true) : $ids;
+
+        return array_values(array_map('intval', array_filter((array) $ids)));
+    }
+
+    /** Whether the version names this employee. */
+    public function names(?int $employeeId): bool
+    {
+        return $employeeId !== null && in_array($employeeId, $this->employeeIds(), true);
+    }
+
+    /**
      * The first dimension of an employee's position (column => id) the version does not cover, as a
      * lower-case label; null when it applies. Within one dimension the listed values are alternatives;
      * every narrowed dimension must match, so a position without a value there does not match.
+     *
+     * Owner, 2026-12-10: an employee the version names is covered whatever their position (only their company must
+     * match); a version that names employees and is narrowed by nothing else covers only them ("named employees").
      */
-    public function mismatch(array $position): ?string
+    public function mismatch(array $position, ?int $employeeId = null): ?string
     {
         if ($this->company_id !== null && filled($position['company_id'] ?? null) && (int) $position['company_id'] !== (int) $this->company_id) {
             return 'company';
         }
-        foreach ($this->restrictions() as $column => $ids) {
+        if ($this->names($employeeId)) {
+            return null;
+        }
+        $restrictions = $this->restrictions();
+        if ($restrictions === [] && $this->employeeIds() !== []) {
+            return self::NAMED_ONLY;
+        }
+        foreach ($restrictions as $column => $ids) {
             if (! in_array((int) ($position[$column] ?? 0), $ids, true)) {
                 return strtolower(self::dimensions()[$column]);
             }
@@ -190,9 +226,18 @@ class SalaryStructureVersion extends Model
         return null;
     }
 
-    /** A version applies to a position when it covers its company and every dimension it is narrowed by. */
-    public function appliesTo(array $position): bool
+    /** A version applies to a position when it covers its company and every dimension it is narrowed by, or names the employee. */
+    public function appliesTo(array $position, ?int $employeeId = null): bool
     {
-        return $this->mismatch($position) === null;
+        return $this->mismatch($position, $employeeId) === null;
+    }
+
+    /**
+     * "does not apply to this employee's grade" / "is only for the employees it names": the end of a sentence that
+     * starts with the structure, for a mismatch() result.
+     */
+    public static function mismatchText(string $mismatch, string $whose = "this employee's"): string
+    {
+        return $mismatch === self::NAMED_ONLY ? 'is only for the employees it names' : "does not apply to {$whose} {$mismatch}";
     }
 }

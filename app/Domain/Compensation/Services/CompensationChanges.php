@@ -10,6 +10,7 @@ use App\Domain\Compensation\Models\CompensationBudget;
 use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Models\EmployeeSalaryAssignment;
 use App\Domain\Compensation\Models\SalaryStructure;
+use App\Domain\Compensation\Models\SalaryStructureVersion;
 use App\Domain\Compensation\Support\CompensationDuties;
 use App\Domain\Configuration\Applicability\EntityApplicability;
 use App\Domain\Employment\Models\Employee;
@@ -376,14 +377,14 @@ final class CompensationChanges
             throw new CompensationRuleViolation('The salary structure is not active.');
         }
         // The structure's approved version in force on the effective date decides the components, and it
-        // must apply to the employee's company, grade and other narrowed dimensions on that date.
+        // must apply to the employee's company, grade and other narrowed dimensions on that date, or name them.
         $version = $structure->versionOn($from);
         if ($version === null) {
             throw new CompensationRuleViolation("Structure {$structure->code} has no approved version in force on {$from->toDateString()}.");
         }
         $held = EmployeePosition::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employee->id)->effectiveOn($from)->orderByDesc('effective_from')->first(array_keys(EmployeePosition::DIMENSIONS));
-        if ($held && ($dimension = $version->mismatch($held->only(array_keys(EmployeePosition::DIMENSIONS)))) !== null) {
-            throw new CompensationRuleViolation("Structure {$structure->code} v{$version->version} does not apply to this employee's {$dimension}.");
+        if ($held && ($dimension = $version->mismatch($held->only(array_keys(EmployeePosition::DIMENSIONS)), (int) $employee->id)) !== null) {
+            throw new CompensationRuleViolation("Structure {$structure->code} v{$version->version} ".SalaryStructureVersion::mismatchText($dimension).'.');
         }
         // Configuration applicability: a structure limited to some companies is never assigned in another company.
         if ($held && filled($held->company_id) && ! app(EntityApplicability::class)->appliesTo($structure, (int) $held->company_id, max($from->toDateString(), today()->toDateString()))) {
