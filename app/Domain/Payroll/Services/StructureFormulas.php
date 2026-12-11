@@ -8,6 +8,7 @@ use App\Domain\Employment\Models\EmployeeStatutoryDetail;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Support\CodeWages;
 use App\Domain\Payroll\Support\FormulaVariables;
+use App\Domain\Payroll\Support\WholeRupees;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use RuntimeException;
@@ -382,9 +383,10 @@ final class StructureFormulas
                 if ($amount < 0) {
                     $warnings[] = "{$component->code} works out to ".number_format($amount, 2).' and is paid as 0: payroll never pays a negative component. Wrap the formula in max(0, …) if that is intended.';
                 }
-                $amount = max(0.0, round($amount, 2));
+                // Owner, 2026-12-11: a whole rupee, never negative (WholeRupees), before later formulas read it.
+                $amount = WholeRupees::component($amount);
                 if ($component->code === $balancing && $gratuity > 0 && $formula !== null && array_intersect(['gratuity_ctc', 'gross_monthly'], $this->safeVariables($formula)) === []) {
-                    $amount = max(0.0, round($amount - $gratuity, 2));
+                    $amount = WholeRupees::component($amount - $gratuity);
                     $row['note'] = 'Less the gratuity provision of '.number_format($gratuity, 2).' a month: gratuity is part of CTC for this company.';
                 }
                 $full[$component->variableName()] = $amount;
@@ -419,7 +421,7 @@ final class StructureFormulas
             }
             $wages = CodeWages::of(round($core, 2), round($total, 2), $on);
 
-            return ['wages' => $wages, 'amount' => $gratuityRate !== null ? round($wages * $gratuityRate, 2) : 0.0];
+            return ['wages' => $wages, 'amount' => $gratuityRate !== null ? WholeRupees::component($wages * $gratuityRate) : 0.0];
         };
         $gratuity = 0.0;
         $pfFixed = null;
@@ -579,7 +581,7 @@ final class StructureFormulas
         $deducted = ($contributions['pf']['employee'] ?? 0.0) + ($contributions['esi']['employee'] ?? 0.0);
 
         $paidDays = $days - $lopDays;
-        $prorated = $rows->filter(fn (array $row) => $components[$row['code']]->is_proratable)->mapWithKeys(fn (array $row) => [$row['code'] => round($row['monthly'] * $paidDays / $days, 2)]);
+        $prorated = $rows->filter(fn (array $row) => $components[$row['code']]->is_proratable)->mapWithKeys(fn (array $row) => [$row['code'] => WholeRupees::component($row['monthly'] * $paidDays / $days)]);
 
         return [
             'on' => $on, 'ctc_annual' => $ctcAnnual, 'values' => $values, 'days' => $days, 'preview' => $preview, 'working' => $working,

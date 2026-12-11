@@ -1260,6 +1260,8 @@ return [
         'payroll.jv.net_pay_account' => null,
         'payroll.proration_fixed_days' => 30,
         'payroll.negative_net_policy' => 'block',
+        // Owner, 2026-12-11: every salary component in whole rupees (0 or more), on breakups and payslips (WholeRupees).
+        'payroll.whole_amounts' => true,
         // HROne parity PY-11: approved leave encashments are paid in monthly payroll at a day's pay on this basis
         // (basic | basic_da | gross) over this many days.
         'payroll.encashment_basis' => 'basic',

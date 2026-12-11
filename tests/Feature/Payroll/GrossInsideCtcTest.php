@@ -55,8 +55,8 @@ it('reproduces the live breakup: HRA capped on ctc_monthly pays the gratuity on 
     $rows = collect($preview['rows'])->pluck('monthly', 'code');
 
     expect($rows->all())->toBe(['BASIC' => 25000.0, 'HRA' => 9819.0, 'SPECIAL' => 0.0])
-        ->and($t['gross'])->toBe(34819.0)->and($t['gratuity'])->toBe(1201.92)
-        ->and($t['breakup'])->toBe(36020.92)->and($t['difference'])->toBe(-1201.92)
+        ->and($t['gross'])->toBe(34819.0)->and($t['gratuity'])->toBe(1202.0)
+        ->and($t['breakup'])->toBe(36021.0)->and($t['difference'])->toBe(-1202.0)
         ->and(implode(' ', $preview['warnings']))->toContain('HRA takes what is left of ctc_monthly')->toContain('use gross_monthly there');
 });
 
@@ -65,10 +65,10 @@ it('takes gratuity out of the CTC before the earnings when HRA is capped on gros
     $t = $preview['totals'];
     $rows = collect($preview['rows'])->pluck('monthly', 'code');
 
-    // 34,819 a month = gross 33,617.08 + gratuity 1,201.92 (no PF for this employee).
+    // 34,819 a month = gross 33,617 + gratuity 1,202 (no PF for this employee; whole rupees since 2026-12-11).
     expect($preview['errors'])->toBe([])
-        ->and($rows->all())->toBe(['BASIC' => 25000.0, 'HRA' => 8617.08, 'SPECIAL' => 0.0])
-        ->and($t['gross'])->toBe(33617.08)->and($t['gross_monthly'])->toBe(33617.08)->and($t['gratuity'])->toBe(1201.92)
+        ->and($rows->all())->toBe(['BASIC' => 25000.0, 'HRA' => 8617.0, 'SPECIAL' => 0.0])
+        ->and($t['gross'])->toBe(33617.0)->and($t['gross_monthly'])->toBe(33617.0)->and($t['gratuity'])->toBe(1202.0)
         ->and($t['breakup'])->toBe(34819.0)->and($t['difference'])->toBe(0.0)
         ->and(implode(' ', $preview['warnings']))->not->toContain('what is left of ctc_monthly');
 
@@ -128,8 +128,8 @@ it('pays what the preview shows, and the salary card and checks say when the bre
     // As live: over the CTC by the gratuity provision, and said so.
     $useHra(CAPPED_ON_CTC, '2026-11-01');
     $check = collect($figures()['checks'])->firstWhere('check', 'ctc');
-    expect($check['state'])->toBe('attention')->and($check['text'])->toBe('The breakup is ₹1,201.92 a month more than the CTC of ₹34,819.');
-    $card()->assertSee('Breakup and CTC')->assertSee('Comes to')->assertSee('₹1,201.92 a month over the CTC of ₹34,819.');
+    expect($check['state'])->toBe('attention')->and($check['text'])->toBe('The breakup is ₹1,202 a month more than the CTC of ₹34,819.');
+    $card()->assertSee('Breakup and CTC')->assertSee('Comes to')->assertSee('₹1,202 a month over the CTC of ₹34,819.');
 
     // Capped on gross pay: it adds up, and payroll pays the preview's figures.
     $useHra(CAPPED_ON_GROSS, '2026-12-01');
@@ -178,7 +178,7 @@ it('accepts gross_monthly and the bonus recipe in the builder, and its check add
     $check = $builder->preview($rows, 'ctc', ['ctc' => 417828, 'pf' => false, 'esi' => false, 'gratuity_in_ctc' => true, 'on' => '2026-12-31'], $this->admin);
     $monthly = collect($check['rows'])->mapWithKeys(fn (array $r) => [$r['key'] => $r['monthly']]);
     expect($check['problems'])->toBe([])
-        ->and($monthly[$id('BASIC')])->toBe(25000.0)->and($monthly[$id('HRA')])->toBe(8617.08)->and($monthly[$id('BONUS')])->toBe(0.0)
-        ->and($check['totals']['gross'])->toBe(33617.08)->and($check['totals']['gratuity'])->toBe(1201.92)->and($check['totals']['difference'])->toBe(0.0)
+        ->and($monthly[$id('BASIC')])->toBe(25000.0)->and($monthly[$id('HRA')])->toBe(8617.0)->and($monthly[$id('BONUS')])->toBe(0.0)
+        ->and($check['totals']['gross'])->toBe(33617.0)->and($check['totals']['gratuity'])->toBe(1202.0)->and($check['totals']['difference'])->toBe(0.0)
         ->and($check['warnings'])->toBe([]);
 });

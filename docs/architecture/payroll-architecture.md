@@ -170,3 +170,21 @@ Owner: "4–5 payslip templates the client chooses from, as per its structure, o
   PDF. Buttons (Download PDF, Print): the payslip page, the payslip register, Employee 360 → Payslips and My payslips.
 
 Tests: `tests/Feature/Payroll/PayslipDesignsTest.php`.
+
+## 18. Whole rupees (2026-12-11)
+
+Owner: every salary component is a whole rupee: 0 or more, never a fraction, never negative.
+`Payroll\Support\WholeRupees` applies setting `payroll.whole_amounts` (Setup → Payroll → Payroll run, "Pay every salary
+component in whole rupees"). It is on by default; off keeps amounts to the paisa, as before.
+
+- **Breakup** (`StructureFormulas::preview`): each component is rounded half up as soon as its formula is worked
+  out, before later formulas read it. The balancing component (special allowance, "rest of CTC") therefore takes up
+  the rounding, and a breakup still comes to the monthly CTC within a rupee; the existing check flags differences of
+  ₹1 or more only. The gratuity provision is a whole rupee too; employer PF and ESI already are under their rules.
+  The LOP example in the formula guide rounds each prorated component.
+- **Payroll run**: `PayrollCalculator` rounds each full-month component the same way, so payroll pays what the
+  breakup shows. `PayrollComputation::addLine` rounds every line (components after proration, adjustments, arrears,
+  statutory lines including TDS, employer contributions) and floors it at 0. Recoveries were already positive
+  deductions. Gross, deductions and net pay are therefore whole. Per-component rounding (up to the rupee, nearest
+  ten) still applies first.
+- Adjustment records keep the amount typed in; the payslip line pays it rounded.

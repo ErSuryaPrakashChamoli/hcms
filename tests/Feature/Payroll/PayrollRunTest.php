@@ -156,7 +156,7 @@ it('charges half a day for a half day, and for the absent half of a half-day lea
     $c = app(PayrollCalculator::class)->calculate($employee, $period);
     expect($c->inputs['lop_by_date'])->toBe(['2026-09-07' => 0.5, '2026-09-08' => 0.5])
         ->and($c->lopDays)->toBe(1.0)->and($c->paidDays)->toBe(29.0)
-        ->and($c->amount('BASIC'))->toBe(round(20000 * 29 / 30, 2));
+        ->and($c->amount('BASIC'))->toBe(round(20000 * 29 / 30)); // whole rupees (owner, 2026-12-11)
 });
 
 it('blocks validation on missing salaries and formula errors while warnings pass', function () {

@@ -198,8 +198,9 @@ it('works the Standard structure through for a sample CTC in the guide, and down
         ->and($example['pf'])->toMatchArray(['base' => 23585.0, 'wage_ceiling' => 25000.0, 'employee' => 2830.0, 'employer' => 2830.0])
         ->and($example['esi'])->toMatchArray(['covered' => false, 'employee' => 0.0])
         ->and($example['take_home'])->toBe(44340.0)
-        ->and($example['lop'])->toMatchArray(['paid_days' => 28, 'gross' => 44025.33])
-        ->and($example['lop']['amounts']['BASIC'])->toBe(18666.67);
+        // Each component prorated, then a whole rupee (owner, 2026-12-11).
+        ->and($example['lop'])->toMatchArray(['paid_days' => 28, 'gross' => 44025.0])
+        ->and($example['lop']['amounts']['BASIC'])->toBe(18667.0);
 
     expect(SalaryFormulaUi::guideDocument())->toStartWith('<!doctype html>')->toContain('5. Worked example: CTC 600,000.00 a year')
         ->toContain('max(0, 50000 - 20000 - 10000 - 1600 - 2830)')->toContain('44,340.00')->toContain('above the 21,000.00 ceiling')->toContain('lookup(key, k1, v1, k2, v2, …, otherwise)');

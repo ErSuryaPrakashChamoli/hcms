@@ -253,6 +253,7 @@ return [
                 ['key' => 'payroll.proration_basis', 'group' => 'Payroll run', 'label' => 'Prorate pay on', 'type' => 'select', 'options' => ['calendar_days' => 'Calendar days', 'working_days' => 'Working days', 'fixed_days' => 'A fixed number of days']],
                 ['key' => 'payroll.proration_fixed_days', 'group' => 'Payroll run', 'label' => 'Fixed days in a month (when prorating on fixed days)', 'type' => 'number', 'min' => 1, 'max' => 31],
                 ['key' => 'payroll.negative_net_policy', 'group' => 'Payroll run', 'label' => 'When net pay comes out negative', 'type' => 'select', 'options' => ['block' => 'Stop the entry for review', 'allow' => 'Allow it']],
+                ['key' => 'payroll.whole_amounts', 'group' => 'Payroll run', 'label' => 'Pay every salary component in whole rupees', 'type' => 'boolean'],
                 ['key' => 'payroll.adjustments.require_approval', 'group' => 'Payroll run', 'label' => 'Payroll adjustments need approval', 'type' => 'boolean'],
                 ['key' => 'payroll.arrears.back_dated', 'group' => 'Payroll run', 'label' => 'Pay arrears when a salary is assigned or revised from a month already paid', 'type' => 'boolean', 'help' => 'Paid or recovered in the next open month, refused when off.'],
                 ['key' => 'payroll.payslip.prefix', 'group' => 'Payslips', 'label' => 'Payslip number prefix', 'type' => 'text', 'max' => 10],

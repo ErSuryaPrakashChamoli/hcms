@@ -16,6 +16,7 @@ use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Support\CodeWages;
 use App\Domain\Payroll\Support\FormulaVariables;
+use App\Domain\Payroll\Support\WholeRupees;
 use App\Domain\Platform\Services\SettingsRepository;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -258,9 +259,11 @@ class PayrollCalculator
                     $amount = 0;
                 }
 
-                $amount = max(0, round($amount, 2));
+                // Owner, 2026-12-11: a whole rupee, never negative, before later formulas read it, so the balancing
+                // component takes up the rounding (WholeRupees).
+                $amount = WholeRupees::component($amount);
                 if ($component->code === $balancing && $formula !== null && ! str_contains($formula, 'gratuity_ctc') && ! str_contains($formula, 'gross_monthly') && ($provision = $gratuityFor()) > 0) {
-                    $amount = max(0, round($amount - $provision, 2));
+                    $amount = WholeRupees::component($amount - $provision);
                 }
                 $full[$component->variableName()] = $amount;
                 // Prorated components are paid per segment; fixed monthly amounts and overtime-driven
@@ -293,7 +296,7 @@ class PayrollCalculator
         foreach ($perComponent as $row) {
             // HROne parity PY-02: a reimbursement paid on claim is not paid each month; its amount builds the claim balance.
             if ($row['component']->type === 'reimbursement' && $row['component']->pay_on_claim) {
-                $c->inputs['claim_accruals'][$row['component']->id] = round($row['paid'], 2);
+                $c->inputs['claim_accruals'][$row['component']->id] = WholeRupees::line($row['paid']);
 
                 continue;
             }

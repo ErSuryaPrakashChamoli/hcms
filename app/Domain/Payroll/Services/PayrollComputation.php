@@ -7,6 +7,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Support\CodeWages;
+use App\Domain\Payroll\Support\WholeRupees;
 use Carbon\CarbonInterface;
 
 /** Mutable working state for one employee in one period; the calculator and statutory engine append lines. */
@@ -40,7 +41,8 @@ final class PayrollComputation
             'code' => strtoupper($code),
             'name' => $name,
             'type' => $type,
-            'amount' => round($amount, 2),
+            // Owner, 2026-12-11: every line a whole rupee, never negative (WholeRupees; off = to the paisa, as before).
+            'amount' => WholeRupees::line($amount),
             'taxable' => (bool) ($extra['taxable'] ?? false),
             'classification' => $extra['classification'] ?? 'other',
             'salary_component_id' => $extra['salary_component_id'] ?? null,
@@ -64,7 +66,7 @@ final class PayrollComputation
             'taxable' => $component->taxable && $component->type !== 'reimbursement',
             'classification' => $component->classification,
             'salary_component_id' => $component->id,
-            'basis' => $basis + ['full_month' => round($fullMonthAmount ?? $amount, 2)],
+            'basis' => $basis + ['full_month' => WholeRupees::line($fullMonthAmount ?? $amount)],
             'sort_order' => $component->sort_order,
             'pf_applicable' => $component->pf_applicable,
             'esi_applicable' => $component->esi_applicable,

@@ -62,9 +62,10 @@ it('splits a mid-month salary revision into dated segments instead of paying the
     compensate($employee, 720000, '2026-09-15', ['CONV' => 1600], 'revision', 'Mid-month increment');
 
     $c = app(PayrollCalculator::class)->calculate($employee, $this->period);
-    $expectedBasic = round(20000 * 14 / 30 + 24000 * 16 / 30, 2);
+    // Whole rupees (owner, 2026-12-11): 9,333.33 + 12,800 paid as 22,133.
+    $expectedBasic = round(20000 * 14 / 30 + 24000 * 16 / 30);
 
-    expect($c->amount('BASIC'))->toEqualWithDelta($expectedBasic, 0.02)
+    expect($c->amount('BASIC'))->toBe($expectedBasic)
         ->and($c->inputs['segments'])->toHaveCount(2)
         ->and($c->inputs['segments'][0])->toMatchArray(['from' => '2026-09-01', 'to' => '2026-09-14', 'ctc_annual' => 600000.0])
         ->and($c->inputs['segments'][1])->toMatchArray(['from' => '2026-09-15', 'to' => '2026-09-30', 'ctc_annual' => 720000.0])

@@ -301,8 +301,8 @@ it('shows the gratuity provision over and above CTC by default, and takes it out
     $figures = app(SalaryProposalPreview::class)->figures($employee, $segment);
     $special = (float) collect($figures['preview']['rows'])->firstWhere('code', 'SPECIAL')['monthly'];
     expect($special)->toBe(12136.0)
-        ->and($figures['preview']['totals'])->toMatchArray(['gratuity_in_ctc' => false, 'gratuity_wages' => 18868.0, 'gratuity' => round(18868 * $rate, 2), 'pf_employer' => 2264.0, 'pf_wages' => 18868.0])
-        ->and($figures['estimate']['gratuity'])->toMatchArray(['in_ctc' => false, 'amount' => round(18868 * $rate, 2)]);
+        ->and($figures['preview']['totals'])->toMatchArray(['gratuity_in_ctc' => false, 'gratuity_wages' => 18868.0, 'gratuity' => round(18868 * $rate), 'pf_employer' => 2264.0, 'pf_wages' => 18868.0])
+        ->and($figures['estimate']['gratuity'])->toMatchArray(['in_ctc' => false, 'amount' => round(18868 * $rate)]);
 
     // Part of CTC: the special allowance gives up the provision, the breakup still comes to the CTC, payroll pays the same.
     CompanyStatutoryProfile::query()->where('company_id', $this->company->id)->update(['gratuity_in_ctc' => true]);
@@ -312,7 +312,7 @@ it('shows the gratuity provision over and above CTC by default, and takes it out
     // CTC = gross + employer PF + gratuity: the special allowance gives up the provision (and the PF it no longer bears).
     expect($totals['gratuity_in_ctc'])->toBeTrue()
         ->and($inCtc)->toBeLessThan(12136.0 - $totals['gratuity'] + 60)->toBeGreaterThan(12136.0 - $totals['gratuity'])
-        ->and(abs($totals['gratuity'] - round($totals['gross'] / 2 * $rate, 2)))->toBeLessThan(0.02)
+        ->and(abs($totals['gratuity'] - round($totals['gross'] / 2 * $rate)))->toBeLessThan(0.02)
         ->and(abs($totals['gross'] + $totals['pf_employer'] + $totals['gratuity'] - 40000))->toBeLessThan(1.0)
         ->and(abs($totals['difference']))->toBeLessThan(1.0);
     $pay = app(SalaryRevisions::class)->breakup($segment, $figures);
