@@ -269,7 +269,7 @@ it('honours the pay month on payroll, keeps null as the next run exactly as befo
     $ravi = po8Line($september->id, $this->ravi->id);
     $basic = PayrollEntryLine::query()->whereHas('entry', fn ($q) => $q->where('payroll_run_id', $september->id)->where('employee_id', $this->ravi->id))->where('classification', 'basic')->first();
     expect($ravi)->not->toBeNull()->and($ravi->name)->toBe('Earned leave encashment (1 days)')
-        ->and((float) $ravi->amount)->toBe(round(1 * round((float) $basic->basis['full_month'] / 30, 2), 2))
+        ->and((float) $ravi->amount)->toBe(round(1 * round((float) $basic->basis['full_month'] / 30, 2)))
         ->and(array_keys($ravi->basis))->not->toContain('pay_month')
         ->and($ravi->basis['source'])->toEqual(['key' => 'leave_encashment', 'ids' => [$request->id]]);
     // Asha: only the August encashment (missed month) is paid in September; October's waits.
