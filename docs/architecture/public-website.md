@@ -227,7 +227,8 @@ them without an organisation and sends them back to the studio's sign-in, and th
   **Copy link** on an invited member's row (`WebsiteTeam::invitationLink`, operators only, audited as
   `invitation: link` without the link). Each new link ends the earlier one (one token per person); a failed invitation
   e-mail opens the link straight away after the "Mail could not be sent." warning (added 2026-12-08). An authenticator app is then required
-  (`HUMIQ_WEBSITE_TEAM_MFA_REQUIRED`, default true). "Forgot password" on the studio answers the same whatever the
+  (`HUMIQ_WEBSITE_TEAM_MFA_REQUIRED`, default true), unless an operator turned it off for that member (**Turn off MFA** on
+  the member's row, with a reason; "MFA off" badge; added 2026-12-11, security invariant 129). "Forgot password" on the studio answers the same whatever the
   address and only mails members.
 - Every change by anyone is on the platform audit chain (module `website`) with the person as actor; studio requests
   carry the audit source `website_studio`.

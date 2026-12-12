@@ -413,6 +413,18 @@ Public website additions (2026-11-16):
 128. **A site page never shadows a workspace route**: the page route is a fallback route, and `Website::assertSlugAllowed`
      refuses addresses whose first part is used by any registered route or a public/ path.
 
+Owner, 2026-12-11 (MFA turned off per person):
+
+129. **Multi-factor authentication is turned off for one person only by someone else, with a reason, on the audit
+     trail.** `MultiFactor::turnOff` (Users → Account → Turn off multi-factor authentication, `security.manage` + update;
+     Platform → Public website → Team → Turn off MFA, operators only; `humiq:mfa:off --reason=` from the server) removes
+     the authenticator and recovery codes and sets `users.mfa_turned_off_at`, so `MultiFactor::requiredFor` is false
+     whatever the tenant, platform or website-team rule says. Never for oneself, never across organisations, a
+     platform-level account (operator, website team) only by an operator or the console. `turnOn` / `--on` clears it.
+     Audited as `MFA_CHANGED` with `event` `turned_off_by_administrator` / `turned_on_by_administrator` (platform chain
+     for accounts without a tenant). The studio checks per person (`EnsureStudioMultiFactor` in place of Filament's
+     panel-wide middleware). Invariant 119 still counts a turned-off operator as not enrolled.
+
 ### Phase 14 review of raw queries and scope bypasses
 
 | Pattern | Count | Review result |

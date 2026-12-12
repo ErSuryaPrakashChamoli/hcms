@@ -109,7 +109,7 @@ final class PersonWorkspace
                 ['label' => 'Sign-in account', 'value' => ucfirst($account->status instanceof \BackedEnum ? (string) $account->status->value : (string) $account->status)],
                 ['label' => 'Roles', 'value' => $account->roles->pluck('name')->implode(', ') ?: 'None'],
                 ['label' => 'Last sign-in', 'value' => $account->last_login_at?->diffForHumans() ?? 'Never'],
-                ['label' => 'Authenticator app', 'value' => filled($account->app_authentication_secret) ? 'Set up' : 'Not set up'],
+                ['label' => 'Authenticator app', 'value' => filled($account->app_authentication_secret) ? 'Set up' : ($account->mfaTurnedOff() ? 'Turned off by an administrator' : 'Not set up')],
                 ['label' => 'Organisation scope', 'value' => ($n = UserAccessScope::query()->where('user_id', $account->id)->count()) > 0 ? $n.' '.($n === 1 ? 'rule' : 'rules') : 'None (their roles apply tenant-wide)'],
             ];
 

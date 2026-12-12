@@ -10,6 +10,7 @@ use App\Filament\Studio\Auth\ResetPassword;
 use App\Filament\Studio\Pages\WebsiteStudio;
 use App\Filament\Support\TenantBranding;
 use App\Http\Middleware\EnsureSessionIsValid;
+use App\Http\Middleware\EnsureStudioMultiFactor;
 use App\Http\Middleware\SetAuditSource;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
@@ -35,7 +36,7 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
  * it too (same session as the workspace).
  *
  * Sign-in: invitation link → choose a password (platform rules) → authenticator app (required unless
- * HUMIQ_WEBSITE_TEAM_MFA_REQUIRED=false) → the editor. "Forgot password" never tells whether an address exists.
+ * HUMIQ_WEBSITE_TEAM_MFA_REQUIRED=false, or an operator turned it off for that person) → the editor. "Forgot password" never tells whether an address exists.
  */
 class StudioPanelProvider extends PanelProvider
 {
@@ -49,6 +50,8 @@ class StudioPanelProvider extends PanelProvider
             ->authPasswordBroker('website_team')
             ->profile(Profile::class, isSimple: false)
             ->multiFactorAuthentication([AppAuthentication::make()->recoverable()->brandName(MultiFactor::authenticatorIssuer('HumIQ Website studio'))], isRequired: fn (): bool => (bool) config('humiq.website.team_mfa_required', true))
+            // Per person, so whoever an administrator turned it off for goes straight in (MultiFactor::requiredFor).
+            ->multiFactorAuthenticationRequiredMiddlewareName(EnsureStudioMultiFactor::class)
             ->brandName('HumIQ Website studio')
             ->brandLogo(fn () => view('filament.studio.brand'))
             ->brandLogoHeight('1.75rem')
