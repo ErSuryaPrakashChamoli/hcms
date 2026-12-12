@@ -68,6 +68,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'temporary_password_until' => 'datetime',
+            'mfa_turned_off_at' => 'datetime',
             'password' => 'hashed',
             'is_platform_admin' => 'boolean',
             'website_permissions' => 'array',
@@ -181,6 +182,12 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return filled($this->getAttributes()['app_authentication_secret'] ?? null);
     }
 
+    /** An administrator turned multi-factor authentication off for this person (MultiFactor::turnOff). Raw attributes: strict mode. */
+    public function mfaTurnedOff(): bool
+    {
+        return ($this->getAttributes()['mfa_turned_off_at'] ?? null) !== null;
+    }
+
     public function hasVerifiedEmail(): bool
     {
         return ($this->getAttributes()['email_verified_at'] ?? null) !== null;
@@ -193,7 +200,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     public function auditExcludedAttributes(): array
     {
-        return ['app_authentication_secret', 'app_authentication_recovery_codes', ...config('humiq.audit.ignored_attributes', []), 'last_login_at', 'email_verified_at', 'session_epoch'];
+        return ['app_authentication_secret', 'app_authentication_recovery_codes', ...config('humiq.audit.ignored_attributes', []), 'last_login_at', 'email_verified_at', 'session_epoch', 'mfa_turned_off_at'];
     }
 
     public function tenant(): BelongsTo

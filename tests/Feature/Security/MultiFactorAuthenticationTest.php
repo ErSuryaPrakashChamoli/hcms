@@ -9,9 +9,11 @@ use App\Domain\Identity\Services\SessionSecurity;
 use App\Domain\Platform\Models\Tenant;
 use App\Domain\Platform\Services\PlatformTenantAccess;
 use App\Domain\Platform\Services\SettingsRepository;
+use App\Domain\Website\Support\WebsiteAccess;
 use App\Filament\Auth\ConfirmMultiFactorAuthentication;
 use App\Filament\Auth\Login;
 use App\Filament\Pages\Home;
+use App\Filament\Pages\PlatformWebsitePage;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Support\Tenancy\TenantContext;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -231,4 +233,110 @@ it('names the environment on an authenticator entry set up outside production, s
         app()->detectEnvironment(fn () => $testing);
     }
     expect(MultiFactor::authenticatorIssuer('HumIQ'))->toBe('HumIQ (testing)');
+});
+
+/*
+| Owner, 2026-12-11: an administrator can turn multi-factor authentication off for any one person (password only),
+| whatever the security policy says, and back on. Audited with who and why; never for oneself or another organisation.
+*/
+
+it('lets a security administrator turn multi-factor authentication off for one person, and back on', function () {
+    requireMfa($this->tenant);
+    enrol($this->user);
+    $admin = tenantUser($this->tenant, ['user.view', 'user.update', 'security.manage']);
+    $clerk = tenantUser($this->tenant, ['user.view', 'user.update']);
+    actAsTenant($this->tenant);
+
+    $this->actingAs($clerk);
+    Livewire::test(EditUser::class, ['record' => $this->user->id])->assertActionHidden('turnOffMfa');
+
+    $this->actingAs($admin);
+    Livewire::test(EditUser::class, ['record' => $this->user->id])
+        ->callAction('turnOffMfa', data: ['reason' => ''])->assertHasActionErrors(['reason' => 'required']);
+    expect($this->user->fresh()->mfaTurnedOff())->toBeFalse();
+    Livewire::test(EditUser::class, ['record' => $this->user->id])
+        ->callAction('turnOffMfa', data: ['reason' => 'Shared kiosk, ticket HR-91'])->assertNotified('Multi-factor authentication turned off.')
+        ->assertActionHidden('turnOffMfa')->assertActionVisible('turnOnMfa');
+
+    $user = $this->user->fresh();
+    expect($user->hasMfaEnabled())->toBeFalse()->and($user->getAppAuthenticationRecoveryCodes())->toBeNull()
+        ->and($user->mfaTurnedOff())->toBeTrue()->and(app(MultiFactor::class)->requiredFor($user))->toBeFalse();
+    $off = AuditEvent::query()->withoutTenancy()->where('action', 'MFA_CHANGED')->get()->first(fn ($e) => ($e->metadata['event'] ?? null) === 'turned_off_by_administrator');
+    expect($off->actor_id)->toBe($admin->id)->and($off->reason)->toBe('Shared kiosk, ticket HR-91')->and($off->tenant_id)->toBe($this->tenant->id);
+
+    // The tenant still requires MFA, but this person goes straight in with their password.
+    actAsTenant(null);
+    signInWithoutChallenge($user);
+    $this->get(Home::getUrl())->assertOk();
+
+    actAsTenant($this->tenant);
+    $this->actingAs($admin);
+    Livewire::test(EditUser::class, ['record' => $this->user->id])->callAction('turnOnMfa')->assertNotified('Multi-factor authentication turned on.');
+    expect($this->user->fresh()->mfaTurnedOff())->toBeFalse();
+    expect(AuditEvent::query()->withoutTenancy()->where('action', 'MFA_CHANGED')->get()->contains(fn ($e) => ($e->metadata['event'] ?? null) === 'turned_on_by_administrator'))->toBeTrue();
+
+    actAsTenant(null);
+    signInWithoutChallenge($this->user);
+    $this->get(Home::getUrl())->assertRedirect($this->setUpRoute);
+});
+
+it('never lets an administrator turn multi-factor authentication off for themselves, another organisation or a platform account', function () {
+    $admin = tenantUser($this->tenant, ['user.view', 'user.update', 'security.manage']);
+    $mfa = app(MultiFactor::class);
+
+    expect(fn () => $mfa->turnOff($admin, 'self', $admin))->toThrow(RuntimeException::class)
+        ->and(fn () => $mfa->turnOff($this->otherUser, 'cross tenant', $admin))->toThrow(RuntimeException::class)
+        ->and(fn () => $mfa->turnOff(platformAdmin(), 'operator', $admin))->toThrow(RuntimeException::class)
+        ->and(fn () => $mfa->turnOff($this->user, '  ', $admin))->toThrow(RuntimeException::class, 'reason');
+    expect($admin->fresh()->mfaTurnedOff())->toBeFalse()->and($this->otherUser->fresh()->mfaTurnedOff())->toBeFalse()->and($this->user->fresh()->mfaTurnedOff())->toBeFalse();
+});
+
+it('lets a platform operator turn multi-factor authentication off for a website team member, who then enters the studio without it', function () {
+    $member = new User;
+    $member->forceFill([
+        'tenant_id' => null, 'is_platform_admin' => false, 'name' => 'Ravi SEO', 'email' => 'ravi'.uniqid().'@agency.example',
+        'password' => 'Correct-horse-battery-9', 'status' => 'active', 'email_verified_at' => now(),
+        'website_role' => 'editor', 'website_permissions' => WebsiteAccess::ROLES['editor'][2],
+    ])->save();
+    $setUp = Filament\Facades\Filament::getPanel('studio')->getSetUpRequiredMultiFactorAuthenticationUrl();
+    expect(app(MultiFactor::class)->requiredFor($member))->toBeTrue();
+
+    $this->actingAs($member)->get('/studio/website')->assertRedirect($setUp);
+
+    $operator = platformAdmin();
+    $this->actingAs($operator);
+    Livewire::test(PlatformWebsitePage::class, ['area' => 'team'])
+        ->callAction('memberMfa', ['reason' => 'Agency laptop, no phone allowed'], ['member' => $member->id])
+        ->assertNotified('Multi-factor authentication turned off')
+        ->assertSee('MFA off');
+    $off = AuditEvent::query()->withoutTenancy()->where('action', 'MFA_CHANGED')->get()->last();
+    expect($off->tenant_id)->toBeNull()->and($off->actor_id)->toBe($operator->id)->and($off->metadata['event'])->toBe('turned_off_by_administrator');
+
+    $this->actingAs($member->fresh())->get('/studio/website')->assertOk();
+
+    $this->actingAs($operator);
+    Livewire::test(PlatformWebsitePage::class, ['area' => 'team'])
+        ->callAction('memberMfa', [], ['member' => $member->id])->assertNotified('Multi-factor authentication turned on');
+    $this->actingAs($member->fresh())->get('/studio/website')->assertRedirect($setUp);
+});
+
+it('lets someone with server access turn multi-factor authentication off for any account, and back on', function () {
+    config(['humiq.security.platform_mfa_required' => true]);
+    $operator = platformAdmin();
+    enrol($operator);
+
+    $this->artisan('humiq:mfa:off', ['email' => 'nobody@example.test', '--reason' => 'Not a person'])->assertFailed();
+    $this->artisan('humiq:mfa:off', ['email' => $operator->email])->assertFailed();
+    expect($operator->fresh()->hasMfaEnabled())->toBeTrue();
+
+    $this->artisan('humiq:mfa:off', ['email' => $operator->email, '--reason' => 'Break-glass account'])->assertSuccessful();
+    $operator = $operator->fresh();
+    expect($operator->hasMfaEnabled())->toBeFalse()->and(app(MultiFactor::class)->requiredFor($operator))->toBeFalse();
+    $off = AuditEvent::query()->withoutTenancy()->where('action', 'MFA_CHANGED')->get()->last();
+    expect($off->tenant_id)->toBeNull()->and($off->actor_id)->toBeNull()->and($off->reason)->toBe('Break-glass account');
+    signInWithoutChallenge($operator);
+    $this->get(Home::getUrl())->assertOk();
+
+    $this->artisan('humiq:mfa:off', ['email' => $operator->email, '--on' => true])->assertSuccessful();
+    expect(app(MultiFactor::class)->requiredFor($operator->fresh()))->toBeTrue();
 });

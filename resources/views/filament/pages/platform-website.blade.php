@@ -370,7 +370,7 @@
                     @endif
                     <p class="pos-site-note">Nothing loads in Preview.</p>
                 @elseif ($area === 'team')
-                    <p class="pos-site-note">Members sign in at <a href="{{ url('/studio') }}" class="underline" target="_blank">{{ url('/studio') }}</a> with an authenticator app.</p>
+                    <p class="pos-site-note">Members sign in at <a href="{{ url('/studio') }}" class="underline" target="_blank">{{ url('/studio') }}</a>{{ config('humiq.website.team_mfa_required', true) ? ' with an authenticator app' : '' }}.</p>
                     @php($members = $this->members())
                     @if ($members->isEmpty())
                         <p class="pos-site-note">No one yet.</p>
@@ -381,7 +381,8 @@
                                     <div class="min-w-0 flex-1">
                                         <p class="pos-site-row-title">{{ $member->name }} <span class="font-normal text-gray-500">· {{ $member->email }}</span>
                                             <x-filament::badge :color="match ($member->status) { \App\Domain\Identity\Enums\UserStatus::Active => 'success', \App\Domain\Identity\Enums\UserStatus::Invited => 'info', default => 'danger' }" size="sm">{{ $member->status === \App\Domain\Identity\Enums\UserStatus::Invited ? 'Invited' : ucfirst($member->status->value) }}</x-filament::badge>
-                                            <x-filament::badge color="gray" size="sm">{{ \App\Domain\Website\Support\WebsiteAccess::roleLabel($member->website_role) }}</x-filament::badge></p>
+                                            <x-filament::badge color="gray" size="sm">{{ \App\Domain\Website\Support\WebsiteAccess::roleLabel($member->website_role) }}</x-filament::badge>
+                                            @if ($member->mfaTurnedOff())<x-filament::badge color="warning" size="sm">MFA off</x-filament::badge>@endif</p>
                                         <p class="pos-site-row-meta">{{ collect(\App\Domain\Website\Support\WebsiteAccess::clean((array) $member->website_permissions))->map(fn ($c) => \App\Domain\Website\Support\WebsiteAccess::CAPABILITIES[$c][0])->implode(' · ') }}
                                             @if ($member->last_login_at) · last signed in {{ $member->last_login_at->diffForHumans() }}@endif</p>
                                     </div>
@@ -389,6 +390,7 @@
                                         {{ ($this->editMemberAction)(['member' => $member->id]) }}
                                         {{ ($this->resendInviteAction)(['member' => $member->id]) }}
                                         {{ ($this->copyInviteLinkAction)(['member' => $member->id]) }}
+                                        {{ ($this->memberMfaAction)(['member' => $member->id]) }}
                                         {{ ($this->suspendMemberAction)(['member' => $member->id]) }}
                                         {{ ($this->removeMemberAction)(['member' => $member->id]) }}
                                     </div>

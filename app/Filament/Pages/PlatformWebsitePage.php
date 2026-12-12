@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Domain\Identity\Enums\UserStatus;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Services\MultiFactor;
 use App\Domain\Website\Enums\EnquiryStatus;
 use App\Domain\Website\Enums\PostStatus;
 use App\Domain\Website\Models\WebsiteEnquiry;
@@ -38,6 +39,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Livewire\Attributes\Url;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
 
@@ -796,6 +798,27 @@ class PlatformWebsitePage extends Page
             });
     }
 
+    /** Turn multi-factor authentication off for one member (password only at /studio), or back on (MultiFactor::turnOff/turnOn). */
+    public function memberMfaAction(): Action
+    {
+        $off = fn (array $arguments): bool => (bool) $this->member($arguments)?->mfaTurnedOff();
+
+        return Action::make('memberMfa')->label(fn (array $arguments) => $off($arguments) ? 'Turn on MFA' : 'Turn off MFA')
+            ->icon(fn (array $arguments) => $off($arguments) ? Heroicon::OutlinedLockClosed : Heroicon::OutlinedLockOpen)->size('sm')->color('gray')
+            ->authorize(fn () => $this->isOperator())
+            ->requiresConfirmation()
+            ->modalHeading(fn (array $arguments) => ($off($arguments) ? 'Turn on' : 'Turn off').' multi-factor authentication for '.($this->member($arguments)?->name ?? '').'?')
+            ->modalDescription(fn (array $arguments) => $off($arguments) ? 'They set up an authenticator app at their next sign-in.' : 'They sign in to the studio with their password only.')
+            ->schema(fn (array $arguments) => $off($arguments) ? [] : [Textarea::make('reason')->label('Reason')->required()->minLength(5)->maxLength(500)])
+            ->action(function (array $data, array $arguments): void {
+                $member = $this->member($arguments) ?? abort(404);
+                $mfa = app(MultiFactor::class);
+                $member->mfaTurnedOff()
+                    ? $this->guard(fn () => $mfa->turnOn($member, auth()->user()), 'Multi-factor authentication turned on')
+                    : $this->guard(fn () => $mfa->turnOff($member, (string) $data['reason'], auth()->user()), 'Multi-factor authentication turned off');
+            });
+    }
+
     public function removeMemberAction(): Action
     {
         return Action::make('removeMember')->iconButton()->icon(Heroicon::OutlinedUserMinus)->label('Remove from team')->color('danger')->size('sm')
@@ -915,7 +938,7 @@ class PlatformWebsitePage extends Page
                     ->body(str_ends_with($success, 'to the draft') ? 'Visitors see it only after Publish.' : null)
                     ->send();
             }
-        } catch (InvalidArgumentException $e) {
+        } catch (InvalidArgumentException|RuntimeException $e) {
             Notification::make()->danger()->title($e->getMessage())->persistent()->send();
         } catch (ValidationException $e) {
             Notification::make()->danger()->title(collect($e->errors())->flatten()->first() ?? 'Not saved')->persistent()->send();
