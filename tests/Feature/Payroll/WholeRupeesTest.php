@@ -83,7 +83,9 @@ it('pays every payslip line in whole rupees, in a month with loss of pay too', f
         ->and($lines->pluck('amount', 'code')->all())->each->toBeFloat()
         ->and(($this->whole)($lines->pluck('amount')))->toBeTrue()
         ->and(($this->whole)($lines->pluck('basis.full_month')))->toBeTrue()
-        ->and($c->amount('CONV'))->toBe(1600.0)->and($c->amount('ADJ1'))->toBe(1235.0)
+        ->and($lines->firstWhere('code', 'CONV')['basis']['full_month'])->toBe(1600.0)
+        // 27 of 30 days paid: 1,440.
+        ->and($c->amount('CONV'))->toBe(1440.0)->and($c->amount('ADJ1'))->toBe(1235.0)
         ->and(fmod($c->net(), 1.0))->toBe(0.0)->and(fmod($c->gross(), 1.0))->toBe(0.0);
 });
 

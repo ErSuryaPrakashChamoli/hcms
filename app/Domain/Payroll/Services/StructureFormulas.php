@@ -432,12 +432,17 @@ final class StructureFormulas
         $esiAssume = true;
         $esiFrozen = false;
         $esiTried = [];
+        // Whole rupees: a rupee more gross pay can add a rupee of gratuity that takes it back off, so inside CTC the
+        // provision can flip between two amounts too; it keeps the higher one (the lower gross pay) and reports what it
+        // took off, so payroll's balancing takes off the same.
+        $gratuityTried = [];
+        $gratuityFrozen = false;
         for ($pass = 0; $pass < 20; $pass++) {
             $run = $evaluate($gratuity, $pfFixed, $esiFixed, $esiAssume);
             $settled = $provision($run['rows']);
             // gross_monthly takes employer PF on the whole breakup, under the Labour Codes or not.
             $pfSettled = (! $codeOn && $run['gross_used'] === null) || $run['pf_used'] === null || abs($run['pf_used'] - $run['pf']) < 0.005;
-            $gratuitySettled = ! $gratuityInCtc || abs($settled['amount'] - $gratuity) < 0.01;
+            $gratuitySettled = ! $gratuityInCtc || $gratuityFrozen || abs($settled['amount'] - $gratuity) < 0.01;
             $esiSettled = $run['esi_used'] === null || $esiFrozen || abs($run['esi_used'] - $run['esi_target']) < 0.005;
             if ($pfSettled && $gratuitySettled && $esiSettled) {
                 if ($run['esi_used'] !== null && $esiAssume && ! ($run['esi']['covered'] ?? false)) {
@@ -450,8 +455,13 @@ final class StructureFormulas
             if (($codeOn || $run['gross_used'] !== null) && $run['pf_used'] !== null) {
                 $pfFixed = $run['pf'];
             }
-            if ($gratuityInCtc) {
-                $gratuity = $settled['amount'];
+            if ($gratuityInCtc && ! $gratuityFrozen) {
+                if (in_array($settled['amount'], $gratuityTried, true)) {
+                    [$gratuity, $gratuityFrozen] = [max($gratuity, $settled['amount']), true];
+                } else {
+                    $gratuityTried[] = $gratuity;
+                    $gratuity = $settled['amount'];
+                }
             }
             if ($run['esi_used'] !== null && ! $esiFrozen) {
                 $target = round((float) $run['esi_target'], 2);
@@ -463,7 +473,7 @@ final class StructureFormulas
                 }
             }
         }
-        $gratuity = $settled['amount'];
+        $gratuity = $gratuityFrozen ? $gratuity : $settled['amount'];
         $rows = $run['rows'];
         $usesPf = $run['usesPf'];
         $usesEsi = $run['usesEsi'];

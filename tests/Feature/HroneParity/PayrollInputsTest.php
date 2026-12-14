@@ -51,7 +51,7 @@ it('pays approved leave encashment and attendance arrears in the run and settles
     $arrearLine = hpLine($run->id, 'ATT_ARREAR');
 
     expect($encash)->not->toBeNull()
-        ->and((float) $encash->amount)->toBe(round(3 * round((float) $basic->basis['full_month'] / 30, 2), 2))
+        ->and((float) $encash->amount)->toBe(round(3 * round((float) $basic->basis['full_month'] / 30, 2)))
         ->and($encash->taxable)->toBeTrue()
         ->and($encash->basis['source'])->toEqual(['key' => 'leave_encashment', 'ids' => [$encashment->id]])
         ->and($arrearLine)->not->toBeNull()->and((float) $arrearLine->amount)->toBeGreaterThan(0.0);

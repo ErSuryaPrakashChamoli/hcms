@@ -83,22 +83,38 @@ export const lwfFor = (p, pay, month) => {
  *
  * @param {{monthly: number, basic: number, member?: boolean, cap?: boolean, gratuityInCtc?: boolean, esiOn?: boolean, disability?: boolean}} input
  */
-export const settleCtc = ({ monthly, basic, member = true, cap = true, gratuityInCtc = false, esiOn = true, disability = false }, rules = {}) => {
+/** WholeRupees::component: to the paisa, never below 0, then half up to a whole rupee. */
+export const wholeRupee = (value) => Math.round(Math.max(0, Math.round(value * 100) / 100));
+
+export const settleCtc = ({ monthly, basic, member = true, cap = true, gratuityInCtc = false, esiOn = true, disability = false, whole = true }, rules = {}) => {
     const r = { ...RULE_DEFAULTS, ...rules };
     r.pf_employer_rate ??= r.pf_rate;
+    // WholeRupees (payroll.whole_amounts, on by default): the gratuity provision and every component in whole rupees, so
+    // gross pay (their sum, the balancing component taking up the rounding) is whole too.
+    const amount = (value) => (whole ? wholeRupee(value) : value);
     // CodeWages::of: the other pay above the share p of gross is added back → max(basic, (1 − p) × gross).
     const wagesOf = (gross) => Math.max(basic, gross * (1 - r.code_share));
     let gross = monthly;
     let s = {};
+    const seen = new Map();
     for (let pass = 0; pass < 30; pass++) {
         const wages = wagesOf(gross);
         const pfWage = !member ? 0 : cap ? Math.min(wages, r.pf_ceiling) : wages;
         const pf = roundBy(pfWage * r.pf_rate, r.pf_round);
         const pfEmployer = roundBy(pfWage * r.pf_employer_rate, r.pf_round);
-        const gratuity = wages * r.gratuity;
-        const next = Math.max(0, monthly - pfEmployer - (gratuityInCtc ? gratuity : 0));
+        const gratuity = amount(wages * r.gratuity);
+        const next = amount(Math.max(0, monthly - pfEmployer - (gratuityInCtc ? gratuity : 0)));
         s = { pfWage, pf, pfEmployer, gratuity };
         const done = Math.abs(next - gross) < 0.005;
+        // A rupee's rounding that flips gross pay between two amounts (a rupee more pay, a rupee more gratuity) keeps the
+        // lower one, with the gratuity taken off for it, so the CTC is never exceeded (StructureFormulas::preview).
+        if (!done && seen.has(next)) {
+            const [atLower, atHigher] = next < gross ? [seen.get(next), s] : [s, seen.get(next)];
+            s = { ...atLower, gratuity: atHigher.gratuity };
+            gross = Math.min(gross, next);
+            break;
+        }
+        seen.set(gross, s);
         gross = next;
         if (done) break;
     }

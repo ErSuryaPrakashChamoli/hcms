@@ -105,7 +105,7 @@ it('pays the allowances of an approved transfer once, with each component\'s tre
     expect($relocation->code)->toBe('RELOC')->and($relocation->type)->toBe('earning')->and((float) $relocation->amount)->toBe(25000.0)->and($relocation->taxable)->toBeTrue()
         ->and($relocation->basis['source'])->toEqual(['key' => 'transfer_allowance', 'ids' => [$request->id]])
         ->and($relocation->basis['transfer_request'])->toBe($request->id)
-        ->and($packing->type)->toBe('reimbursement')->and($packing->taxable)->toBeFalse()->and((float) $packing->amount)->toBe(5000.5)
+        ->and($packing->type)->toBe('reimbursement')->and($packing->taxable)->toBeFalse()->and((float) $packing->amount)->toBe(5001.0)
         ->and($entry->inputs['input_sources']['transfer_allowance'])->toBe([$request->id, $request->id])
         ->and(round((float) $entry->gross - (float) $before['gross'], 2))->toBe(25000.0)
         ->and((float) $entry->taxable_earnings)->toBeGreaterThan((float) $before['taxable_earnings'])

@@ -188,3 +188,8 @@ component in whole rupees"). It is on by default; off keeps amounts to the paisa
   deductions. Gross, deductions and net pay are therefore whole. Per-component rounding (up to the rupee, nearest
   ten) still applies first.
 - Adjustment records keep the amount typed in; the payslip line pays it rounded.
+- **Gratuity inside CTC that flips.** In whole rupees a rupee more gross pay can add a rupee of gratuity that takes it
+  back off (₹2.4 lakh: gross 18,449 ↔ 18,450, gratuity 444 ↔ 443). The preview keeps the higher gratuity, so the lower
+  gross pay and the CTC never exceeded (as it already did for employer ESI), and reports the gratuity it took off, so
+  payroll's balancing takes off the same. The website CTC calculator (`statutory-math.js` `settleCtc`) rounds the same
+  way and settles the same flip; `CalculatorParityTest` holds it to the preview and payroll.

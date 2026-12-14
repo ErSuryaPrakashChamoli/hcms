@@ -3,7 +3,7 @@
  * intent on a mouse, click and keyboard everywhere, Escape and outside clicks close), the phone menu sheet, the
  * dismissible announcement and gentle reveals. Everything works without it: links stay links and nothing is hidden.
  */
-import { BONUS_DEFAULTS, PF_DEFAULTS, RULE_DEFAULTS, bonusFor, lwfFor, pfMonth, pfProjection, ptFor, settleCtc, taxFor } from './statutory-math.js';
+import { BONUS_DEFAULTS, PF_DEFAULTS, RULE_DEFAULTS, bonusFor, lwfFor, pfMonth, pfProjection, ptFor, settleCtc, taxFor, wholeRupee } from './statutory-math.js';
 
 const root = document.documentElement;
 
@@ -519,8 +519,9 @@ document.querySelectorAll('[data-ps-calc]').forEach((box) => {
             const pct = (rate) => `${+(rate * 100).toFixed(2)}%`;
             const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
             const monthly = num('ctc') / 12;
-            const basic = (monthly * num('basic_pct')) / 100;
-            const hra = (basic * num('hra_pct')) / 100;
+            // Every component in whole rupees, as HumIQ pays them (WholeRupees).
+            const basic = wholeRupee((monthly * num('basic_pct')) / 100);
+            const hra = wholeRupee((basic * num('hra_pct')) / 100);
 
             // Wages under the Labour Codes: basic + DA, plus the allowances above half of all pay. PF, ESI and the gratuity
             // provision are on them; employer PF and (inside CTC) the gratuity come out of CTC, employer ESI is over and above

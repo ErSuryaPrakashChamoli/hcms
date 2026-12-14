@@ -324,14 +324,14 @@ it('gives raised paid days back from the last salary segment backwards, so the s
     $raised = $calculator->calculate($employee, $period);
     $agree($raised, 0.0);
     expect(array_column($raised->inputs['segments'], 'lop'))->toBe([0.0, 0.0])
-        ->and($raised->amount('BASIC'))->toEqualWithDelta(round(20000 * 15 / 31 + 24000 * 16 / 31, 2), 0.02);
+        ->and($raised->amount('BASIC'))->toBe(round(20000 * 15 / 31 + 24000 * 16 / 31));
 
     // One day raised: one of the two days comes back.
     $this->adjustments->save($employee, $this->company->id, 2026, 10, ['mode' => 'set', 'categories' => ['present' => 30]], 'One day worked from a client site', $this->hr);
     $one = $calculator->calculate($employee, $period);
     $agree($one, 1.0);
     expect(array_column($one->inputs['segments'], 'lop'))->toBe([1.0, 0.0])
-        ->and($one->amount('BASIC'))->toEqualWithDelta(round(20000 * 14 / 31 + 24000 * 16 / 31, 2), 0.02);
+        ->and($one->amount('BASIC'))->toBe(round(20000 * 14 / 31 + 24000 * 16 / 31));
 
     // Fewer paid days still go on the last segment.
     $this->adjustments->save($employee, $this->company->id, 2026, 10, ['mode' => 'set', 'categories' => ['present' => 27]], 'Two more days not worked', $this->hr);

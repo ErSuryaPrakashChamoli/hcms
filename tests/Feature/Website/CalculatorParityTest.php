@@ -90,13 +90,13 @@ it('splits a CTC into the same gross, wages, PF, ESI and gratuity as the salary 
     $payroll = app(PayrollCalculator::class)->calculate($employee, PayrollPeriod::for($company, 2026, 12));
 
     $monthly = $ctc / 12;
-    [$web] = websiteMath([['fn' => 'settleCtc', 'args' => [['monthly' => $monthly, 'basic' => round($monthly * 0.4, 2), 'gratuityInCtc' => $gratuityInCtc], CalculatorRules::ctc()]]]);
+    [$web] = websiteMath([['fn' => 'settleCtc', 'args' => [['monthly' => $monthly, 'basic' => round($monthly * 0.4), 'gratuityInCtc' => $gratuityInCtc], CalculatorRules::ctc()]]]);
     $estimate = $figures['estimate'];
     $line = fn (string $code) => collect([...$estimate['employee'], ...$estimate['employer']])->firstWhere('code', $code)['amount'] ?? 0.0;
     $totals = $figures['preview']['totals'];
 
     expect(CompanyStatutoryProfile::query()->where('company_id', $company->id)->value('gratuity_in_ctc'))->toBe($gratuityInCtc)
-        // Gross pay and wages under the Labour Codes: to the paisa the structure rounds to.
+        // Gross pay and wages under the Labour Codes: in the whole rupees the structure pays (WholeRupees).
         ->and(abs($web['gross'] - (float) $totals['gross']))->toBeLessThan(0.02)
         ->and(abs($web['gross'] - $payroll->gross()))->toBeLessThan(0.02)
         ->and(abs($web['wages'] - (float) $totals['pf_wages']))->toBeLessThan(0.02)
