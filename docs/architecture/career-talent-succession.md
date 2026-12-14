@@ -201,5 +201,72 @@ Removing the readiness row lock makes its race fail (MySQL deadlock instead of a
   chunks. Requirements are resolved once per position.
 - **Assessment model:** the default is two dimensions with three levels. Tenants configure others;
   there is no visual 9-box grid.
-- **Mobility:** mobility interest is a record only. There is no internal marketplace or matching.
+- **Mobility:** mobility interest is still a record only (no matching). Internal openings (§9) let
+  employees apply for a role, but nobody is recommended to an opening.
+- **Internal openings:** a selection starts a transfer request for the role and organisation of the
+  opening. The transfer request has no position field, so HR still assigns the seat itself.
 - **Workflows:** no review or plan approval workflow is configured by default.
+
+## 9. Internal openings and the skill matrix (capability matrix row J)
+
+These are for current employees only. Recruiting external people stays in RecruitmentEdge, and no
+recruitment record or term is used here.
+
+- **Openings** (`InternalOpening`, `internal_openings`):
+  - *Who publishes.* HR with `career.openings` (within organisation scope), or a hiring manager with
+    `career.openings_hire` (default manager role). A hiring manager may publish only for a Workforce
+    position under them (`WorkforceAccess::teamPositionIds`), and is always named as the hiring
+    manager.
+  - *Role.* A linked position gives the role and organisation. Its version must be
+    approved / planned / open, and an open position needs a free seat, checked again on publishing.
+    Without a position, HR names the role and unit.
+  - *Eligibility.* Minimum service in months, a grade band, not on notice (notice-period state or an
+    open exit case), not on an improvement plan (read through
+    `Performance\Contracts\ImprovementPlanStatusReader`), plus optional conditions on the shared rule
+    engine (`EmployeeRuleContext` + `RuleEngine`). Someone already in the position is not eligible.
+  - *Visibility and dates.* Visibility is all employees, or chosen units (matched on the unit's own
+    dimension; a department also matches its sub-departments). There are opens-on and closes-on
+    dates.
+  - *Lifecycle.* Draft → open → closed, or cancelled. Cancelling rejects live applications with the
+    reason. Once published, only the closing date and the status change. Openings are never deleted.
+- **Applications** (`InternalApplication`, `internal_applications`):
+  - *Applying.* Employees apply from **Me → Internal jobs**, which lists only the openings they are
+    eligible for. A note is optional (masked in the audit trail). There is one live application per
+    opening, enforced by a unique `active_key`.
+  - *Statuses.* applied → shortlisted → interview → selected, or rejected (a reason is required), or
+    withdrawn (by the employee, until a transfer starts). Moves are made by whoever runs the opening,
+    never by the employee themself. Every move is audited.
+  - *Selection.* "Start transfer" calls `TransferRequests::request`. The opening's dimensions that
+    differ become the change, optionally with the hiring manager as the new line manager. Its own
+    rules then apply: `employee.position` or the line manager, the transfer policy, and approval by
+    a second person.
+- **Confidentiality** (`InternalMobilityAccess::visibleApplications`, used by the policy, the
+  screens and every check):
+  - Applications are visible to the employee, HR running the opening in scope, and the hiring
+    manager.
+  - The employee's manager (configured relationship types, `career.team`) can see an application
+    only when setting `career.internal_openings.manager_informed` is on now **and** was on when the
+    employee applied.
+  - The setting defaults to on. Most moves need the current manager's release, and telling the
+    manager early avoids surprise; organisations that run confidential moves turn it off.
+  - Applications are not in the directory, the API or webhooks.
+  - Talent analytics show application counts by status only, suppressed below
+    `talent.analytics_min_group`.
+- **Notifications** (in-app):
+  - The hiring manager when an opening is published for them.
+  - The hiring manager and the publisher on a new application or a withdrawal.
+  - The employee on every status change.
+  - The manager on applying, only while the setting is on.
+- **Skill matrix** (`Career\Services\SkillMatrix`, **Talent → Skill matrix**):
+  - *Layout.* People × skills. Each cell shows the level the role requirements in force ask for (the
+    nearest unit-specific version, else role-wide) against the best-evidenced level (SkillProfiles
+    precedence).
+  - *Cell states.* Met, a gap of one level, a gap of two or more, no level, or a different scale
+    (never compared).
+  - *Filters.* Unit, role, skill, and gaps only.
+  - *Who appears.* Enforced in the service: `skills.view` shows people in the viewer's access scope;
+    otherwise `skills.assess` shows only the people the viewer manages. Filters only narrow this.
+    The page shows at most 300 people.
+  - *Export.* CSV export needs `skills.export` (granted to HR admins through `skills.*`, not to
+    managers by default). It is audited as `EXPORT`, recording counts and filter names only.
+

@@ -2,6 +2,8 @@
 
 namespace App\Domain\Exit\Services;
 
+use App\Domain\Assets\Models\AssetLiability;
+use App\Domain\Assets\Services\AssetLiabilities;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Compensation\Contracts\CompensationOutput;
@@ -12,6 +14,7 @@ use App\Domain\Exit\Models\FinalSettlement;
 use App\Domain\Exit\Models\FinalSettlementLine;
 use App\Domain\Exit\Support\NoticeShortfall;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Leave\Services\LeaveBalances;
 use App\Domain\Leave\Services\LeaveEntitlements;
@@ -20,6 +23,7 @@ use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Domain\Payroll\Services\PayrollCalculator;
 use App\Domain\Payroll\Support\CodeWages;
+use App\Domain\Payroll\Support\WholeRupees;
 use App\Domain\Platform\Services\SettingsRepository;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -151,18 +155,45 @@ final class FinalSettlements
             if (($case->getAttributes()['settlement_month'] ?? null) !== null) {
                 $inputs['settlement_month'] = $case->settlement_month->format('Y-m');
             }
-            if ($noticeRule === null && $case->type === 'resignation' && (bool) $this->settings->get('exit.notice_recovery', true) && $case->resignation_date) {
+            // Audit finding C7: HR's notice decision. A waiver recovers nothing; a buy-out recovers the shortfall on the policy's
+            // own rule (NoticeRecoverySettlementSource) or else on gross ÷ 30 below — also where it would not be recovered
+            // otherwise — as NOTICE_BUYOUT, a whole rupee where payroll.whole_amounts is on. No decision: as before.
+            $decision = app(NoticeDecisions::class)->inForce($case);
+            if ($decision !== null) {
+                $inputs['notice_decision'] = ['id' => $decision->id, 'kind' => $decision->kind, 'reference' => $decision->reference()];
+            }
+            $builtIn = match ($decision?->kind) {
+                'waiver' => false,
+                'buyout' => $noticeRule !== 'policy',
+                default => $noticeRule === null && (bool) $this->settings->get('exit.notice_recovery', true),
+            };
+            if ($builtIn && $case->type === 'resignation' && $case->resignation_date) {
                 $notice = NoticeShortfall::for($case);
                 $served = $notice['served_days'];
                 $shortfall = $notice['shortfall_days'];
                 if ($shortfall > 0 && $monthlyGross > 0) {
-                    $add('deduction', 'NOTICE_RECOVERY', "Notice shortfall ({$shortfall} days)", $shortfall * round($monthlyGross / 30, 2), ['notice_days' => $case->notice_days, 'served_days' => $served, 'per_day_gross' => round($monthlyGross / 30, 2)]
-                        + ($notice['relaxation_days'] > 0 ? ['relaxation_days' => $notice['relaxation_days']] : []));
+                    $buyout = $decision?->kind === 'buyout';
+                    $amount = $shortfall * round($monthlyGross / 30, 2);
+                    $add('deduction', $buyout ? 'NOTICE_BUYOUT' : 'NOTICE_RECOVERY', ($buyout ? 'Notice buy-out' : 'Notice shortfall')." ({$shortfall} days)", $buyout ? WholeRupees::line($amount) : $amount,
+                        ['notice_days' => $case->notice_days, 'served_days' => $served, 'per_day_gross' => round($monthlyGross / 30, 2)]
+                        + ($notice['relaxation_days'] > 0 ? ['relaxation_days' => $notice['relaxation_days']] : [])
+                        + ($buyout ? ['decision' => $decision->reference()] : []));
                 }
             }
 
             $recoverable = (float) $case->clearances()->sum('recoverable_amount');
             $add('deduction', 'ASSET_RECOVERY', 'Asset recovery', $recoverable, ['from_clearances' => true]);
+
+            // Capability matrix row L: asset loss and damage charges still to recover, one line each (recovered when the
+            // settlement is approved); a charge still to assess is named in the inputs and stops the approval.
+            $charges = app(AssetLiabilities::class)->unresolvedFor((int) $case->employee_id);
+            foreach ($charges->where('status', 'open') as $charge) {
+                $add('deduction', 'ASSET_LIABILITY', 'Asset '.($charge->kind === 'lost' ? 'loss' : 'damage').': '.$charge->asset?->name.' ['.$charge->asset?->asset_tag.']', (float) $charge->amount,
+                    ['liability_id' => $charge->id, 'reference' => $charge->reference(), 'asset' => $charge->asset?->asset_tag, 'kind' => $charge->kind]);
+            }
+            if (($toAssess = $charges->where('status', 'pending'))->isNotEmpty()) {
+                $inputs['asset_charges_to_assess'] = $toAssess->map(fn (AssetLiability $c) => $c->reference().' '.$c->asset?->asset_tag)->values()->all();
+            }
 
             // HROne parity: money other modules settle at exit (outstanding loans …), from tagged settlement sources.
             foreach (app()->tagged('humiq.settlement_sources') as $source) {
@@ -226,6 +257,8 @@ final class FinalSettlements
                 && PayrollEntry::query()->where('employee_id', $employee->id)->whereHas('run', fn ($q) => $q->whereIn('status', ['finalized', 'paid'])->whereHas('period', fn ($p) => $p->whereDate('start_date', '<=', $settlement->inputs['last_working_day'] ?? now()->toDateString())->whereDate('end_date', '>=', $settlement->inputs['last_working_day'] ?? now()->toDateString())))->exists()) {
                 throw new RuntimeException('Payroll for '.($settlement->inputs['salary_period'] ?? 'the final month').' was closed after this settlement was calculated and already paid that month: recalculate the settlement before approving it.');
             }
+            // Audit finding C7 and matrix row L: never approved on an outdated notice decision or without an asset charge.
+            $carried = $this->assertDecisionsCarried($settlement);
             foreach ($settlement->lines()->where('code', 'like', 'ENCASH_%')->get() as $line) {
                 $type = LeaveType::query()->find($line->basis['leave_type_id'] ?? 0);
                 if ($type) {
@@ -233,11 +266,42 @@ final class FinalSettlements
                 }
             }
             $settlement->update(['status' => 'approved', 'approved_by' => $approver->id, 'approved_at' => now(), 'notes' => $note ?? $settlement->notes]);
+            app(AssetLiabilities::class)->recoverThroughSettlement($settlement, $carried, $approver);
             $this->audit->record(AuditAction::PayrollApproved, 'exit', $settlement, [['field' => 'status', 'before' => 'calculated', 'after' => 'approved']], $note, actor: $approver, metadata: ['net' => (float) $settlement->net_amount]);
             ExitEvent::dispatch('exit.settlement.approved', $employee, $settlement, ['net' => (float) $settlement->net_amount], array_filter([$employee->user_id]));
 
             return $settlement->refresh();
         });
+    }
+
+    /**
+     * The settlement was calculated on the notice decision in force now (none waiting for approval), and carries every asset
+     * charge still to recover at its amount (none still to assess). Otherwise: recalculate (or decide) first.
+     *
+     * @return list<int> the asset charges its lines recover
+     */
+    private function assertDecisionsCarried(FinalSettlement $settlement): array
+    {
+        $case = ExitCase::query()->withoutGlobalScope(AccessScope::class)->findOrFail($settlement->exit_case_id);
+        $decisions = app(NoticeDecisions::class);
+        if ($decisions->waiting($case) !== null) {
+            throw new RuntimeException('A notice buy-out or waiver is waiting for approval: decide it before approving the settlement.');
+        }
+        if (($settlement->inputs['notice_decision']['id'] ?? null) !== $decisions->inForce($case)?->id) {
+            throw new RuntimeException('The notice decision changed after this settlement was calculated: recalculate it before approving it.');
+        }
+        $charges = app(AssetLiabilities::class)->unresolvedFor((int) $case->employee_id);
+        if (($toAssess = $charges->where('status', 'pending'))->isNotEmpty()) {
+            throw new RuntimeException('Asset charges still to assess: '.$toAssess->map(fn (AssetLiability $c) => $c->describe())->implode('; ').'. Assess or waive them first.');
+        }
+        $lines = $settlement->lines()->where('code', 'ASSET_LIABILITY')->get()->mapWithKeys(fn (FinalSettlementLine $l) => [(int) ($l->basis['liability_id'] ?? 0) => round((float) $l->amount, 2)]);
+        // Every charge to recover has its line at its amount, and no line recovers a charge closed since (recovered directly, waived).
+        $expected = $charges->mapWithKeys(fn (AssetLiability $c) => [(int) $c->id => round((float) $c->amount, 2)]);
+        if ($lines->sortKeys()->all() !== $expected->sortKeys()->all()) {
+            throw new RuntimeException('Asset charges changed after this settlement was calculated: recalculate it before approving it.');
+        }
+
+        return $charges->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
     public function markPaid(FinalSettlement $settlement, string $reference, ?User $actor = null): FinalSettlement

@@ -142,8 +142,10 @@ it('prefills a transfer with the company defaults and seats take them too', func
     feDefaults($this);
     $employee = r3Hire($this->fe, [], '2026-10-01');
 
+    // HCM programme (row B): a promotion from "Transfer / promote" is now a request approved before it applies, so the
+    // defaults are checked on a transfer (applied at once, the same AssignPositionAction).
     Livewire::test(ViewEmployee::class, ['record' => $employee->getRouteKey()])
-        ->callAction('assignPosition', data: ['change_type' => 'promotion', 'effective_from' => '2026-12-01', 'designation_id' => $this->sourcing->id, 'audit_reason' => 'Promoted'])
+        ->callAction('assignPosition', data: ['change_type' => 'transfer', 'effective_from' => '2026-12-01', 'designation_id' => $this->sourcing->id, 'audit_reason' => 'Moved to sourcing'])
         ->assertHasNoActionErrors();
     $seat = app(Positions::class)->create(['code' => 'FE-SRC', 'title' => 'Sourcing lead', 'company_id' => $this->fe->id, 'designation_id' => $this->sourcing->id], $this->admin);
 

@@ -5,6 +5,7 @@ namespace App\Domain\Audit\Services;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Audit\Models\AuditEventChange;
+use App\Domain\Audit\Support\AuditChainKey;
 use App\Domain\Identity\Models\User;
 use App\Support\Database\RunMemo;
 use App\Support\Tenancy\TenantContext;
@@ -139,9 +140,12 @@ final class AuditRecorder
             $attributes['id'] = $this->nextId($previous?->id);
             $attributes['occurred_at'] = $occurredAt->format('Y-m-d H:i:s.u');
             $attributes['previous_hash'] = $previousHash;
+            // HCM programme M6: keyed with the chain key (the scheme names it, so keys can rotate).
+            $attributes['hash_scheme'] = AuditChainKey::scheme();
             $attributes['hash'] = AuditEvent::computeHash(
                 $previousHash,
                 AuditEvent::canonicalPayload($attributes, $normalisedChanges),
+                $attributes['hash_scheme'],
             );
             $attributes['created_at'] = $occurredAt;
 

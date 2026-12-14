@@ -8,7 +8,7 @@
         <x-filament::section><p class="text-sm text-gray-500">{{ $s['note'] }}</p></x-filament::section>
     @else
         <div class="grid gap-4 md:grid-cols-4">
-            @foreach (['received' => 'Received', 'open' => 'Open now', 'backlog_overdue' => 'Overdue backlog', 'resolved' => 'Resolved', 'average_first_response_hours' => 'Avg first response (h)', 'average_resolution_hours' => 'Avg resolution (h)', 'sla_compliance_percent' => 'SLA compliance (%)', 'breached' => 'Breached', 'confidential_cases' => 'Confidential cases'] as $key => $label)
+            @foreach (['received' => 'Received', 'open' => 'Open now', 'backlog_overdue' => 'Overdue backlog', 'resolved' => 'Resolved', 'average_first_response_hours' => 'Avg first response (h)', 'average_resolution_hours' => 'Avg resolution (h)', 'sla_compliance_percent' => 'SLA compliance (%)', 'sla_met' => 'Met SLA', 'breached' => 'Breached', 'confidential_cases' => 'Confidential cases'] as $key => $label)
                 <x-filament::section compact>
                     <div class="text-sm text-gray-500">{{ $label }}</div>
                     <div class="text-xl font-semibold">{{ $s[$key] ?? '—' }}</div>

@@ -24,6 +24,8 @@
             ['Talent review decisions', $s['review_decisions'], 'humiq.talent.review_decisions'],
             ['Current aspirations by term', $s['aspirations'], 'humiq.career.aspiration_terms'],
             ['Active mobility interest', $s['mobility_interest'], 'humiq.career.mobility_interest_types'],
+            ['Internal openings', $s['internal_openings'], 'x'],
+            ['Internal applications', $s['internal_applications'], 'x'],
             ['Successor skill gaps (required skills)', $this->getGaps(), 'x'],
             ['Successor certification gaps (missing or expired)', $this->getCertificationGaps(), 'x'],
         ] as [$heading, $rows, $labels])

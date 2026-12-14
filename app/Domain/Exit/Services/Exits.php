@@ -3,6 +3,8 @@
 namespace App\Domain\Exit\Services;
 
 use App\Domain\Alumni\Models\AlumniProfile;
+use App\Domain\Assets\Models\AssetLiability;
+use App\Domain\Assets\Services\AssetLiabilities;
 use App\Domain\Assets\Services\Assets;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
@@ -302,6 +304,7 @@ final class Exits
                 }
                 $waived = $inCustody->map(fn ($a) => $a->asset->asset_tag)->values()->all();
             }
+            self::assertNoOpenAssetCharges($case);
         }
         // HROne setup parity EX-E (expense.exit.pending_reports): expense reports still waiting for a decision may hold the
         // finance clearance; approved ones are paid in the full and final settlement.
@@ -326,6 +329,19 @@ final class Exits
         });
     }
 
+    /**
+     * Capability matrix row L: an asset charge still to assess or recover (lost in custody, or returned damaged) keeps the
+     * asset clearance open and the exit from completing, until it is recovered (the approved full and final settlement,
+     * or directly) or waived — a lost asset no longer leaves the clearance silently.
+     */
+    public static function assertNoOpenAssetCharges(ExitCase $case): void
+    {
+        $charges = app(AssetLiabilities::class)->unresolvedFor((int) $case->employee_id);
+        if ($charges->isNotEmpty()) {
+            throw new RuntimeException('Asset charges still open: '.$charges->map(fn (AssetLiability $l) => $l->describe())->implode('; ').'. Recover them or waive them first.');
+        }
+    }
+
     /** @return list<int> users holding the owner roles of the asset types still in the employee's custody */
     private function assetOwnerUserIds(Employee $employee): array
     {
@@ -346,6 +362,9 @@ final class Exits
 
     public function markNotApplicable(ExitClearance $clearance, User $actor, string $remarks): ExitClearance
     {
+        if ($clearance->stage === 'asset') {
+            self::assertNoOpenAssetCharges($clearance->exitCase()->firstOrFail());
+        }
         $clearance->update(['status' => 'na', 'remarks' => $remarks, 'cleared_by' => $actor->id, 'cleared_at' => now()]);
         $case = $clearance->exitCase()->firstOrFail();
         if ($case->refresh()->allCleared() && $case->status === 'clearance') {
@@ -401,6 +420,8 @@ final class Exits
         // HROne parity WO-11: when resignations need acceptance, an unaccepted one is not relieved; nor is an exit whose
         // withdrawal is waiting for a decision (only possible when withdrawals need approval).
         app(SeparationDesk::class)->assertReadyToComplete($case);
+        // Capability matrix row L: never relieved while an asset charge is still to assess or recover.
+        self::assertNoOpenAssetCharges($case);
 
         return DB::transaction(function () use ($case, $actor) {
             $employee = $case->employee;

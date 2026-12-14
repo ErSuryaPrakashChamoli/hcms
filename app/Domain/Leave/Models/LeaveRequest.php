@@ -22,6 +22,9 @@ class LeaveRequest extends Model
 
     public const SESSIONS = ['full' => 'Full day', 'first_half' => 'First half', 'second_half' => 'Second half'];
 
+    /** HCM programme: the session of hourly leave (kept out of SESSIONS, which the day forms offer). */
+    public const HOURS = 'hours';
+
     protected function casts(): array
     {
         return [
@@ -46,7 +49,45 @@ class LeaveRequest extends Model
     {
         $type = $this->relationLoaded('leaveType') ? $this->leaveType : $this->leaveType()->first();
 
-        return sprintf('%s %s–%s (%s d)', $type?->code ?? 'Leave', $this->from_date?->toDateString(), $this->to_date?->toDateString(), $this->days);
+        return sprintf('%s %s–%s (%s %s)', $type?->code ?? 'Leave', $this->from_date?->toDateString(), $this->to_date?->toDateString(), $this->days, $this->isHourly() ? 'h' : 'd');
+    }
+
+    /**
+     * HCM programme: hourly leave — one date, `days` and the entry's `days` hold hours, both sessions are 'hours'. Read
+     * from the raw attributes so a partial select never fails.
+     */
+    public function isHourly(): bool
+    {
+        $attributes = $this->getAttributes();
+        if (array_key_exists('from_session', $attributes)) {
+            return $attributes['from_session'] === self::HOURS;
+        }
+
+        return array_key_exists('dates', $attributes) && (($this->dates ?? [])[0]['session'] ?? null) === self::HOURS;
+    }
+
+    /** @return array{date: string, session: string, days: float, minutes: int, start_time?: string, end_time?: string}|null */
+    public function hourlyEntry(): ?array
+    {
+        return $this->isHourly() ? (($this->dates ?? [])[0] ?? null) : null;
+    }
+
+    /** "14:00–16:00" for hourly leave with times; null otherwise. */
+    public function timesLabel(): ?string
+    {
+        $entry = $this->hourlyEntry();
+
+        return isset($entry['start_time'], $entry['end_time']) ? $entry['start_time'].'–'.$entry['end_time'] : null;
+    }
+
+    /** The request's quantity as screens show it: "2 h · 14:00–16:00" for hourly leave, "1.5 day(s)" otherwise. */
+    public function quantityLabel(): string
+    {
+        if ($this->isHourly()) {
+            return implode(' · ', array_filter([LeaveType::hoursLabel($this->days), $this->timesLabel()]));
+        }
+
+        return rtrim(rtrim(number_format((float) $this->days, 1), '0'), '.').' day(s)';
     }
 
     public function employee(): BelongsTo

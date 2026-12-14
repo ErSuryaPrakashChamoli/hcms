@@ -29,6 +29,8 @@ Schedule::command('humiq:attendance:absence-alerts')->dailyAt('07:30')->withoutO
 Schedule::command('humiq:attendance:device-alerts')->hourly()->withoutOverlapping()->onOneServer();
 Schedule::command('humiq:lifecycle:confirmation-reviews')->dailyAt('06:15')->withoutOverlapping()->onOneServer();
 Schedule::command('humiq:lifecycle:retirement-due')->dailyAt('06:20')->withoutOverlapping()->onOneServer();
+// Fixed-term contracts: HR and the line manager are told a contract ends within employee.contract.expiry_alert_days (once per end date).
+Schedule::command('humiq:contracts:expiry-alerts')->dailyAt('06:30')->withoutOverlapping()->onOneServer();
 // HROne setup parity 08.2: onboarding checklists and induction programmes that start N days before joining.
 Schedule::command('humiq:onboarding:start-due')->dailyAt('06:25')->withoutOverlapping()->onOneServer();
 // HROne setup parity AS-A: reminders for assets whose sub type needs the employee's acknowledgement.
@@ -71,9 +73,17 @@ Schedule::command('humiq:webhooks:deliver')->everyMinute()->withoutOverlapping()
 // SaaS.8: notification deliveries stuck in sending (worker lost) or left queued (job lost).
 Schedule::command('humiq:notifications:recover')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('humiq:retention:purge')->dailyAt('03:30')->withoutOverlapping()->onOneServer();
+// Documents governance: employee documents' retention rules per document type (acts only where documents.retention.enabled).
+Schedule::command('humiq:documents:retention')->dailyAt('03:35')->withoutOverlapping()->onOneServer();
 // SaaS.8: the audit chains are verified daily and the result recorded (it was never scheduled); queue tables pruned.
 Schedule::command('humiq:audit:verify --scheduled')->dailyAt('02:30')->withoutOverlapping()->onOneServer();
+// HCM programme M6: each audit chain's head written outside the database, after the night's verification.
+Schedule::command('humiq:audit:anchor')->dailyAt('03:10')->withoutOverlapping()->onOneServer();
+// HCM programme (operations): the nightly database dump, only where the operators turned it on (HUMIQ_BACKUP_SCHEDULED).
+Schedule::command('humiq:backup --scheduled')->dailyAt('01:30')->withoutOverlapping()->onOneServer();
 Schedule::command('humiq:operations:prune')->dailyAt('03:45')->withoutOverlapping()->onOneServer();
+// Operability: new, spiking and recurring errors alert platform operators (in-app, e-mail, optional webhook).
+Schedule::command('humiq:errors:alert')->everyMinute()->withoutOverlapping()->onOneServer();
 // SaaS.9: export recovery and expiry, due tenant deletions (deletions only when HUMIQ_TENANT_DELETION_ENABLED).
 Schedule::command('humiq:offboarding:tick')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
 // SaaS.10: self-service signup applications (expiry, provisioning, retries, activation).

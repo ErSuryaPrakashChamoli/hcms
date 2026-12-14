@@ -18,6 +18,8 @@ use App\Domain\Engagement\Events\EngagementEvent;
 use App\Domain\Exit\Events\ExitEvent;
 use App\Domain\Expense\Events\ExpenseEvent;
 use App\Domain\Experience\Events\RequestFollowUpEvent;
+use App\Domain\Grievance\Models\Grievance;
+use App\Domain\Grievance\Services\Grievances;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Learning\Events\LearningEvent;
@@ -203,6 +205,10 @@ final class NotificationEventBridge
             'exit.withdrawal_approved' => 'The withdrawal of the resignation of '.$who.' was approved ('.$c['number'].')',
             'exit.withdrawal_rejected' => 'The withdrawal of the resignation of '.$who.' was not approved ('.$c['number'].')',
             'exit.last_working_day_changed' => 'Last working day of '.$who.' changed to '.$c['last_working_day'].' ('.$c['number'].')',
+            // Audit finding C7: notice buy-outs and waivers (references only).
+            'exit.notice_decision_requested' => $c['kind'].' for '.$who.' to approve ('.$c['number'].')',
+            'exit.notice_decision_recorded' => $c['kind'].' recorded on your exit ('.$c['number'].')',
+            'exit.notice_decision_rejected' => $c['kind'].' for '.$who.' was rejected ('.$c['number'].')',
             'exit.clearance.pending' => $c['stage'].' needed for '.$who.' by '.$c['last_working_day'],
             'exit.clearance.cleared' => $c['stage'].' cleared for '.$who,
             'exit.clearance.blocked' => $c['stage'].' blocked for '.$who.': '.$c['remarks'],
@@ -225,13 +231,16 @@ final class NotificationEventBridge
     /** Tickets, grievances, KB and announcements: rules first, else in-app to the named users. */
     public function onServiceDesk(ServiceDeskEvent $event): void
     {
-        $sent = $this->engine->fire($event->name, $this->context->build($event->subject, ['request' => $event->context]), $event->subject);
+        // HCM programme K: a grievance's rules never see the person who raised a confidential or anonymous case, and a
+        // confidential case is told only to people who may open it (an escalation: only to the people who handle it).
+        [$hidden, $allowed] = $event->subject instanceof Grievance ? $this->grievanceGuard($event) : [[], null];
+        $sent = $this->engine->fire($event->name, $this->context->build($event->subject, ['request' => $event->context] + $hidden), $event->subject, $allowed);
 
         if ($sent->isNotEmpty() || $event->recipientUserIds === []) {
             return;
         }
 
-        $users = User::forCurrentTenant()->whereIn('id', $event->recipientUserIds)->get()->filter(fn (User $u) => $u->isActive());
+        $users = User::forCurrentTenant()->whereIn('id', $event->recipientUserIds)->get()->filter(fn (User $u) => $u->isActive() && ($allowed === null || $allowed($u)));
         if ($users->isEmpty()) {
             return;
         }
@@ -270,6 +279,20 @@ final class NotificationEventBridge
         };
 
         $this->notifier->send($users, ['in_app'], $title, $title.'.', $event->name, $event->subject);
+    }
+
+    /** @return array{0: array<string, mixed>, 1: (\Closure(User): bool)|null} context to hide, who may be told */
+    private function grievanceGuard(ServiceDeskEvent $event): array
+    {
+        $case = $event->subject;
+        $confidential = (bool) $case->category()->value('is_confidential');
+        $hidden = $confidential || $case->is_anonymous ? ['employee' => null] : [];
+        if (! $confidential) {
+            return [$hidden, null];
+        }
+        $grievances = app(Grievances::class);
+
+        return [$hidden, $event->name === 'grievance.escalated' ? fn (User $u) => $grievances->handles($u, $case) : fn (User $u) => $grievances->canAccess($u, $case)];
     }
 
     public function onLearning(LearningEvent $event): void
@@ -373,6 +396,9 @@ final class NotificationEventBridge
             'asset.transferred' => 'Asset transferred to you: '.$c['asset'].' ['.$c['tag'].']',
             'asset.returned' => 'Asset returned: '.$c['asset'].' ['.$c['tag'].']',
             'asset.lost' => 'Asset reported lost: '.$c['asset'].' ['.$c['tag'].']',
+            // Matrix row L: a charge for an asset lost or returned damaged (never the amount).
+            'asset.liability_recorded' => 'A charge was recorded for '.$c['asset'].' ['.$c['tag'].']',
+            'asset.liability_waived' => 'The charge for '.$c['asset'].' ['.$c['tag'].'] was waived',
             'asset.acknowledgement_due' => 'Please acknowledge receipt of '.$c['asset'].' ['.$c['tag'].']',
             'asset.requested' => 'Asset request '.$c['number'].' from '.$who().' to approve: '.($c['asset_type'] ?? ''),
             'asset.return_requested' => 'Asset return '.$c['number'].' from '.$who().' to approve: '.($c['tag'] ?? $c['asset_type'] ?? ''),
@@ -439,6 +465,11 @@ final class NotificationEventBridge
             'succession.successor.removed' => 'A successor was removed from a succession plan you own',
             'succession.plan.created' => 'Succession plan created: '.($c['position'] ?? ''),
             'talent.pool.membership_changed' => 'Talent pool membership changed'.(isset($c['pool']) ? ': '.$c['pool'] : ''),
+            'career.opening.published' => 'Internal opening published: '.($c['title'] ?? ''),
+            'career.application.submitted' => 'New application for the internal opening '.($c['title'] ?? ''),
+            'career.application.manager_informed' => ($c['name'] ?? 'A team member').' applied for the internal opening '.($c['title'] ?? ''),
+            'career.application.status_changed' => 'Your application for '.($c['title'] ?? '').': '.($c['status'] ?? ''),
+            'career.application.withdrawn' => 'An application for '.($c['title'] ?? '').' was withdrawn',
             default => str_replace(['.', '_'], ' ', $event->name),
         };
 

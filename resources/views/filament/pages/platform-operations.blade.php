@@ -22,6 +22,11 @@
                             <td><x-filament::badge size="sm" :color="$run === null ? 'warning' : ($run->valid ? 'success' : 'danger')">{{ $run === null ? 'NOT VERIFIED' : ($run->valid ? 'INTACT' : 'BROKEN') }}</x-filament::badge></td>
                             <td class="text-gray-600 dark:text-gray-300">{{ $run === null ? 'Run humiq:audit:verify (scheduled daily)' : $run->checked.' events, '.$run->finished_at->diffForHumans() }}</td>
                         </tr>
+                        <tr class="border-t border-gray-100 dark:border-gray-800">
+                            <td class="py-1">errors</td>
+                            <td><x-filament::badge size="sm" :color="$platform['errors']['open'] > 0 ? 'warning' : 'success'">{{ $platform['errors']['open'] > 0 ? 'OPEN' : 'OK' }}</x-filament::badge></td>
+                            <td class="text-gray-600 dark:text-gray-300">open: {{ $platform['errors']['open'] }}, seen in 24 h: {{ $platform['errors']['recent'] }} · <a class="text-primary-600 underline dark:text-primary-400" href="{{ \App\Filament\Pages\PlatformErrorsPage::getUrl() }}">Open errors</a></td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -39,7 +44,7 @@
                             @endforeach
                         </tbody>
                     </table>
-                    <p class="mt-1 text-xs text-gray-500">Retry with <code>php artisan queue:retry</code>.</p>
+                    <p class="mt-1 text-xs"><a class="text-primary-600 underline dark:text-primary-400" href="{{ \App\Filament\Pages\PlatformFailedJobsPage::getUrl() }}">Open failed jobs</a></p>
                 @endif
             </div>
         </div>

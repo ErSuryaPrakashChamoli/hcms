@@ -30,7 +30,10 @@ final class LeaveDayCounter
                 continue;
             }
 
-            if (! $countHolidays && $this->holidays->holidayOn($employee, $day) !== null) {
+            $holiday = $countHolidays ? null : $this->holidays->holidayOn($employee, $day);
+            // HCM programme M5: a half-day holiday leaves its working half to take as leave.
+            $working = $holiday?->workingSession();
+            if ($holiday !== null && $working === null) {
                 continue;
             }
 
@@ -44,6 +47,13 @@ final class LeaveDayCounter
 
             if ($from->isSameDay($to) && $fromSession !== 'full') {
                 $session = $fromSession;
+            }
+
+            if ($working !== null) {
+                if ($session !== 'full' && $session !== $working) {
+                    continue; // only the holiday half was asked for
+                }
+                $session = $working;
             }
 
             $dates[] = ['date' => $day->toDateString(), 'session' => $session, 'days' => $session === 'full' ? 1.0 : 0.5];

@@ -3,6 +3,7 @@
 namespace App\Domain\Audit\Services;
 
 use App\Domain\Audit\Models\AuditEvent;
+use App\Domain\Audit\Support\AuditChainKey;
 use App\Support\Tenancy\TenantContext;
 
 final class AuditIntegrityVerifier
@@ -19,6 +20,7 @@ final class AuditIntegrityVerifier
         return $this->tenants->bypass(function () use ($tenantId) {
             $checked = 0;
             $expectedPrevious = null;
+            $keyed = false;
 
             $query = AuditEvent::query()
                 ->with('fieldChanges')
@@ -32,11 +34,27 @@ final class AuditIntegrityVerifier
                     return $this->broken($checked, $event, 'previous_hash does not link to the preceding event');
                 }
 
-                if ($event->recomputeHash() !== $event->hash) {
+                // HCM programme M6: once a chain is keyed, an unkeyed event after it is a downgrade (a forged row).
+                if ($event->hash_scheme === null && $keyed) {
+                    return $this->broken($checked, $event, 'unkeyed event after keyed events');
+                }
+                if ($event->hash_scheme !== null && AuditChainKey::keyFor($event->hash_scheme) === null) {
+                    return $this->broken($checked, $event, 'signed with a chain key that is not configured');
+                }
+                $keyed = $keyed || $event->hash_scheme !== null;
+
+                if (! hash_equals((string) $event->hash, $event->recomputeHash())) {
                     return $this->broken($checked, $event, 'stored hash does not match recomputed hash');
                 }
 
                 $expectedPrevious = $event->hash;
+            }
+
+            // HCM programme M6: a chain rewritten wholesale still differs from the heads anchored outside the database.
+            $anchors = app(AuditAnchors::class)->check($tenantId);
+            if ($anchors['mismatch'] !== null) {
+                return ['checked' => $checked, 'valid' => false, 'broken_event_id' => $anchors['mismatch']['event_id'],
+                    'reason' => 'differs from the chain head anchored on '.$anchors['mismatch']['at']];
             }
 
             return ['checked' => $checked, 'valid' => true, 'broken_event_id' => null, 'reason' => null];

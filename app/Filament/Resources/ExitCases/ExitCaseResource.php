@@ -13,12 +13,15 @@ use App\Domain\Feedback\Services\FeedbackRequests;
 use App\Filament\RelationManagers\AuditHistoryRelationManager;
 use App\Filament\Resources\ExitCases\Pages\ListExitCases;
 use App\Filament\Resources\ExitCases\Pages\ViewExitCase;
+use App\Filament\Resources\ExitCases\RelationManagers\AssetChargesRelationManager;
 use App\Filament\Resources\ExitCases\RelationManagers\ClearancesRelationManager;
 use App\Filament\Resources\ExitCases\RelationManagers\LettersRelationManager;
+use App\Filament\Resources\ExitCases\RelationManagers\NoticeDecisionsRelationManager;
 use App\Filament\Resources\ExitCases\RelationManagers\SettlementRelationManager;
 use App\Filament\Resources\ExitCases\RelationManagers\WithdrawalRequestsRelationManager;
 use App\Filament\Support\BulkRecordActions;
 use App\Filament\Support\EmployeeFilters;
+use App\Filament\Support\SeparationActions;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
@@ -125,6 +128,9 @@ class ExitCaseResource extends Resource
                 TextEntry::make('notice_shortfall')->label('Notice shortfall')
                     ->state(fn (ExitCase $record) => ($n = NoticeShortfall::for($record)) !== null ? $n['shortfall_days'].' day(s)'.($n['relaxation_days'] > 0 ? ' (after '.$n['relaxation_days'].' relaxation day(s))' : '') : null)
                     ->visible(fn (ExitCase $record) => NoticeShortfall::days($record) > 0 || (int) $record->notice_relaxation_days > 0),
+                // Audit finding C7: the notice buy-out or waiver in force (or waiting for approval).
+                TextEntry::make('notice_decision')->label('Notice decision')->state(fn (ExitCase $record) => SeparationActions::noticeDecisionLabel($record))
+                    ->visible(fn (ExitCase $record) => SeparationActions::noticeDecisionLabel($record) !== null),
                 TextEntry::make('settlement_month')->label('Settlement month')->date('F Y')->visible(fn (ExitCase $record) => $record->settlement_month !== null),
                 TextEntry::make('rehire_comment')->label('Rehire comment')->visible(fn (ExitCase $record) => filled($record->rehire_comment) && self::readsDetails($record))->columnSpanFull(),
             ]),
@@ -170,7 +176,9 @@ class ExitCaseResource extends Resource
     {
         return [ClearancesRelationManager::class, SettlementRelationManager::class, LettersRelationManager::class,
             // HROne parity WO-11 (§23.6.2): requests to withdraw the resignation (only once there is one).
-            WithdrawalRequestsRelationManager::class, AuditHistoryRelationManager::class];
+            WithdrawalRequestsRelationManager::class,
+            // Audit finding C7 / matrix row L: notice buy-outs and waivers, the leaver's asset charges (each once there is one).
+            NoticeDecisionsRelationManager::class, AssetChargesRelationManager::class, AuditHistoryRelationManager::class];
     }
 
     public static function getPages(): array

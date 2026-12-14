@@ -336,6 +336,13 @@ enum AuditAction: string
     // unpublished (hidden from the employee, kept).
     case DocumentsShared = 'DOCUMENTS_SHARED';
     case DocumentUnpublished = 'DOCUMENT_UNPUBLISHED';
+    // Documents governance: someone outside a restricted document type's roles tried to open one of its documents; a legal
+    // hold placed on / released from one document; retention archived a document or deleted its file (the record stays).
+    case DocumentAccessDenied = 'DOCUMENT_ACCESS_DENIED';
+    case DocumentLegalHoldPlaced = 'DOCUMENT_LEGAL_HOLD_PLACED';
+    case DocumentLegalHoldReleased = 'DOCUMENT_LEGAL_HOLD_RELEASED';
+    case DocumentRetentionArchived = 'DOCUMENT_RETENTION_ARCHIVED';
+    case DocumentFileDeleted = 'DOCUMENT_FILE_DELETED';
     // SaaS.9: data export, offboarding, legal holds, retention and deletion (platform chain; tenant chain while it exists).
     case OffboardingRequested = 'OFFBOARDING_REQUESTED';
     case OffboardingCancelled = 'OFFBOARDING_CANCELLED';
@@ -401,6 +408,11 @@ enum AuditAction: string
     // HROne parity RQ-8: a system-generated workflow task closed as not relevant (with the reason), and brought back.
     case TaskNotRelevant = 'TASK_NOT_RELEVANT';
     case TaskRestored = 'TASK_RESTORED';
+    // Operability: a platform operator retried or forgot failed queue jobs (counts, job names, queues, ids; never the
+    // payload), or marked a recorded error resolved (platform chain).
+    case FailedJobsRetried = 'FAILED_JOBS_RETRIED';
+    case FailedJobsForgotten = 'FAILED_JOBS_FORGOTTEN';
+    case PlatformErrorResolved = 'PLATFORM_ERROR_RESOLVED';
 
     public function label(): string
     {

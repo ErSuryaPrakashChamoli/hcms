@@ -2,11 +2,11 @@
 
 namespace App\Filament\Support;
 
-use App\Domain\Configuration\Applicability\ApplicabilityRefusedException;
 use App\Domain\Employment\Actions\AssignPositionAction;
 use App\Domain\Employment\Actions\ChangeManagerAction;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeePosition;
+use App\Domain\Employment\Services\EmploymentChanges;
 use App\Domain\Workforce\Models\Position;
 use App\Filament\Resources\Employees\Pages\CreateEmployee;
 use Filament\Actions\Action;
@@ -20,6 +20,7 @@ use Filament\Schemas\Components\View as SchemaView;
 use Filament\Schemas\Components\Wizard\Step;
 use Filament\Support\Icons\Heroicon;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * Transfer / promote and Change manager: the one place an employee's position and reporting lines change (owner,
@@ -72,11 +73,21 @@ final class PlacementActions
                 $reason = AuditReasonField::extract($data);
 
                 try {
+                    // HCM programme (row B): a promotion takes the one promotion path — a request, approved before it applies
+                    // (or applied at once when the organisation lets HR apply its own), through PromoteEmployeeAction.
+                    if ($data['change_type'] === 'promotion') {
+                        $request = app(EmploymentChanges::class)->requestPromotion($record, ['effective_date' => $data['effective_from'], 'changes' => $data, 'reason' => $reason], auth()->user());
+                        Notification::make()->success()->title($request->status === 'approved' ? 'Promotion applied' : 'Promotion sent for approval')->body($request->reference())->send();
+                        self::requirementWarnings($request->requirementWarnings);
+
+                        return;
+                    }
                     $position = app(AssignPositionAction::class)->handle($record, $data, $data['change_type'], $data['effective_from'], $reason);
                     Notification::make()->success()->title('Position assigned')->send();
                     self::requirementWarnings($position->requirementWarnings);
-                } catch (InvalidArgumentException|ApplicabilityRefusedException $e) {
-                    // A master that does not apply to the company is refused with its reason, never an error page.
+                } catch (InvalidArgumentException|RuntimeException $e) {
+                    // A master that does not apply to the company (ApplicabilityRefusedException) and the promotion request
+                    // rules (who may ask, the date, one waiting request) are refused with their reason, never an error page.
                     Notification::make()->danger()->title('Not allowed')->body($e->getMessage())->send();
                 }
             });

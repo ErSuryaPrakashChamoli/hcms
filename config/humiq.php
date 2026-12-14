@@ -352,6 +352,8 @@ return [
             // Admin → Data import → Employee documents: many employees' documents at once, from zips named "code_name";
             // each file is matched to a document type by its name and stored as an ordinary (pending) employee document.
             'document.bulk_upload' => 'Upload many employees\' documents at once (zips named by employee code, files matched to document types by name)',
+            // Documents governance: a legal hold on one document stops its retention and deletion until it is released.
+            'document.legal_hold' => 'Place or release a legal hold on an employee document',
         ],
         'bgv' => [
             'bgv.view' => 'View background verification cases',
@@ -455,6 +457,7 @@ return [
             'alumni.view' => 'View alumni profiles and requests',
             'alumni.manage' => 'Handle alumni requests and profiles',
             'alumni.portal' => 'Use the alumni portal (own profile, documents, requests)',
+            'alumni.feedback' => 'See alumni feedback results',
         ],
         'servicedesk' => [
             'servicedesk.view' => 'View HR service desk cases in your organisation scope (read only)',
@@ -517,6 +520,8 @@ return [
             'skills.assess' => 'Assess the skills of employees I manage',
             'skills.self' => 'Maintain my own skill profile (self-declared, never verified)',
             'skills.private_notes' => 'Read assessors\' private notes (access audited)',
+            // Capability matrix row J: the skill matrix download (people × skills; audited as an export).
+            'skills.export' => 'Export the skill matrix of the people I may see (audited)',
         ],
         'development' => [
             'development.view' => 'View every development plan (not private notes)',
@@ -529,6 +534,9 @@ return [
             'career.manage' => 'Configure career tracks, career paths and role requirements',
             'career.self' => 'Maintain my own career profile, aspirations, career goals and mobility interests',
             'career.team' => 'View the career information employees I manage have chosen to share',
+            // Capability matrix row J: internal openings for current employees (never recruitment of outside people).
+            'career.openings' => 'Publish internal openings and decide applications to them (within organisation scope)',
+            'career.openings_hire' => 'Publish internal openings for positions under me and decide applications to openings I hire for',
         ],
         'talent' => [
             'talent.view' => 'View talent profiles and talent pool membership (no confidential notes)',
@@ -577,6 +585,8 @@ return [
             'asset.own' => 'View and acknowledge own assets',
             // HROne setup parity AS-B: ask for a new asset, a replacement or a return (managers also for their team).
             'asset.request' => 'Request assets (new, replacement, return) for oneself and, as a manager, for the team',
+            // Capability matrix row L: what an employee owes for an asset lost or returned damaged.
+            'asset.liability' => 'Record, assess, recover and waive asset loss and damage charges',
         ],
         // Data import DI-1 (Project Management): customers, projects and the people on them.
         'project' => [
@@ -633,6 +643,9 @@ return [
             'attendance.arrears' => 'Work on attendance arrears (corrections to days already used by a finalized payroll run)',
             // HROne parity TX-12: "Manage holiday" — assign, remove or replace holidays for chosen employees (split out of attendance.manage).
             'attendance.holiday_change' => 'Assign, remove or replace holidays for chosen employees, on top of their holiday calendar, and undo such changes',
+            // HCM programme: a manager's monthly attendance register of their own team (TeamAttendanceRegister).
+            'attendance.team_register' => 'See the monthly attendance register of one\'s own team',
+            'attendance.team_export' => 'Download the monthly attendance register of one\'s own team',
         ],
         'notification' => [
             'notification.view' => 'View notification templates and rules',
@@ -651,6 +664,9 @@ return [
             'employee.update' => 'Update employee and personal data',
             'employee.delete' => 'Delete employee records',
             'employee.position' => 'Assign positions, transfers, promotions and managers',
+            // HCM programme (row B): a line manager asks for a promotion, transfer or manager change for a direct report;
+            // HR (employee.position) approves it before anything changes (EmploymentChanges).
+            'employee.team_changes' => 'Ask for promotions, transfers and manager changes for your direct reports (applied once HR approves)',
             'employee.lifecycle' => 'Move employees through lifecycle states',
             'employee.sensitive.view' => 'View bank and statutory details (audited)',
             'employee.import' => 'Import employees from files (upload, map, validate, approve, run)',
@@ -661,6 +677,9 @@ return [
             'employee.self_sensitive' => 'See your own identifiers and bank account numbers on My profile (masked; each reveal audited)',
             // HROne parity WO-2: e-mail an employee from the Employee 360 or a register (audited without the body).
             'employee.message' => 'Send e-mails to employees from their profile or a register (work e-mail; personal e-mail also needs employee.sensitive.view; audited without the body)',
+            // Fixed-term contracts: extend a contract's end date, decide extensions someone else asked for, and receive the
+            // contract expiry alerts (always within the organisation scope).
+            'employee.contract_extend' => 'Extend employee contracts, decide extensions asked for by someone else and receive contract expiry alerts',
         ],
         // Birthdays: colleagues see the day and month only (never the year); celebration managers see private ones too.
         // HROne parity WO-15: business partners (people outside the workforce who may be given a sign-in) and the vendor master.
@@ -744,7 +763,7 @@ return [
         'hr-manager' => [
             'name' => 'HR Manager',
             'description' => 'Operates HR processes.',
-            'permissions' => ['company.view', 'organisation.view', 'people_setup.view', 'employee.view', 'employee.create', 'employee.update', 'employee.position', 'employee.lifecycle', 'employee.message', 'bulk.run', 'compensation.view', 'compensation.propose', 'compensation.review', 'form.view', 'form.submit', 'form.approve', 'policy.view', 'configuration.view', 'workflow.view', 'workflow.run', 'task.*', 'notification.view', 'notification.deliveries', 'onboarding.*', 'document.view', 'document.upload', 'document.verify', 'document.share', 'document.bulk_upload', 'bgv.*', 'attendance.view', 'attendance.approve', 'leave.*', 'expense.view', 'expense.approve', 'servicedesk.*', 'grievance.*', 'kb.*', 'communication.*', 'engagement.view', 'engagement.manage', 'engagement.approve', 'engagement.analytics', 'engagement.comments', 'engagement.responses', 'engagement.participate', 'engagement.feedback', 'engagement.events', 'exit.*', 'letter.*', 'alumni.*', 'analytics.view', 'analytics.reports', 'analytics.export', 'ai.use', 'ai.manager', 'ai.hr', 'ai.workforce', 'user.view', 'audit.view', 'celebration.view', 'celebration.manage', 'recognition.view', 'recognition.give', 'recognition.manage', 'recognition.points', 'wall.view', 'wall.post', 'wall.moderate', 'engagement.mood', 'feedback.view'],
+            'permissions' => ['company.view', 'organisation.view', 'people_setup.view', 'employee.view', 'employee.create', 'employee.update', 'employee.position', 'employee.lifecycle', 'employee.message', 'employee.contract_extend', 'bulk.run', 'compensation.view', 'compensation.propose', 'compensation.review', 'form.view', 'form.submit', 'form.approve', 'policy.view', 'configuration.view', 'workflow.view', 'workflow.run', 'task.*', 'notification.view', 'notification.deliveries', 'onboarding.*', 'document.view', 'document.upload', 'document.verify', 'document.share', 'document.bulk_upload', 'bgv.*', 'attendance.view', 'attendance.approve', 'leave.*', 'expense.view', 'expense.approve', 'servicedesk.*', 'grievance.*', 'kb.*', 'communication.*', 'engagement.view', 'engagement.manage', 'engagement.approve', 'engagement.analytics', 'engagement.comments', 'engagement.responses', 'engagement.participate', 'engagement.feedback', 'engagement.events', 'exit.*', 'asset.liability', 'letter.*', 'alumni.*', 'analytics.view', 'analytics.reports', 'analytics.export', 'ai.use', 'ai.manager', 'ai.hr', 'ai.workforce', 'user.view', 'audit.view', 'celebration.view', 'celebration.manage', 'recognition.view', 'recognition.give', 'recognition.manage', 'recognition.points', 'wall.view', 'wall.post', 'wall.moderate', 'engagement.mood', 'feedback.view'],
         ],
         'hr-executive' => [
             'name' => 'HR Executive',
@@ -780,7 +799,7 @@ return [
         'manager' => [
             'name' => 'Manager',
             'description' => 'People manager.',
-            'permissions' => ['company.view', 'organisation.view', 'employee.view', 'task.view', 'task.act', 'task.delegate', 'onboarding.view', 'onboarding.act', 'attendance.view', 'attendance.approve', 'attendance.regularise', 'leave.view', 'leave.apply', 'leave.approve', 'payroll.request', 'expense.claim', 'expense.approve', 'performance.goals', 'performance.review', 'performance.feedback', 'performance.team', 'performance.initiatives', 'learning.learn', 'learning.assign', 'learning.team', 'learning.approve', 'skills.self', 'skills.assess', 'development.own', 'development.team', 'career.self', 'career.team', 'workforce.team', 'asset.own', 'asset.request', 'servicedesk.request', 'servicedesk.team', 'grievance.raise', 'kb.view', 'communication.view', 'engagement.participate', 'engagement.team_results', 'exit.clear', 'exit.resign', 'ai.use', 'ai.manager', 'celebration.view', 'recognition.view', 'recognition.give', 'wall.view', 'engagement.mood'],
+            'permissions' => ['company.view', 'organisation.view', 'employee.view', 'task.view', 'task.act', 'task.delegate', 'onboarding.view', 'onboarding.act', 'attendance.view', 'attendance.approve', 'attendance.regularise', 'attendance.team_register', 'attendance.team_export', 'leave.view', 'leave.apply', 'leave.approve', 'payroll.request', 'expense.claim', 'expense.approve', 'performance.goals', 'performance.review', 'performance.feedback', 'performance.team', 'performance.initiatives', 'learning.learn', 'learning.assign', 'learning.team', 'learning.approve', 'skills.self', 'skills.assess', 'development.own', 'development.team', 'career.self', 'career.team', 'career.openings_hire', 'workforce.team', 'employee.team_changes', 'asset.own', 'asset.request', 'servicedesk.request', 'servicedesk.team', 'grievance.raise', 'kb.view', 'communication.view', 'engagement.participate', 'engagement.team_results', 'exit.clear', 'exit.resign', 'ai.use', 'ai.manager', 'celebration.view', 'recognition.view', 'recognition.give', 'wall.view', 'engagement.mood'],
         ],
         'employee' => [
             'name' => 'Employee',
@@ -873,6 +892,19 @@ return [
     'observability' => [
         // Queries slower than this are logged (SQL text only, never bindings). 0 disables.
         'slow_query_ms' => (int) env('HUMIQ_SLOW_QUERY_MS', 1000),
+    ],
+    // Operability: the error reporter (Platform → Errors; ErrorTracker). Off under the test runner unless a test turns it
+    // on. New, spiking and recurring errors alert active platform operators in-app and by e-mail, and the optional
+    // webhook (generic JSON POST through SafeHttp; empty = off). Errors not seen for retention_days are pruned daily.
+    'errors' => [
+        'enabled' => (bool) env('HUMIQ_ERROR_TRACKING', env('APP_ENV') !== 'testing'),
+        'retention_days' => max(1, (int) env('HUMIQ_ERROR_RETENTION_DAYS', 90)),
+        'write_throttle_seconds' => max(0, (int) env('HUMIQ_ERROR_WRITE_THROTTLE_SECONDS', 10)),
+        'spike_threshold' => max(2, (int) env('HUMIQ_ERROR_SPIKE_THRESHOLD', 50)),
+        'spike_window_minutes' => max(1, (int) env('HUMIQ_ERROR_SPIKE_WINDOW_MINUTES', 10)),
+        'alert_cooldown_minutes' => max(1, (int) env('HUMIQ_ERROR_ALERT_COOLDOWN_MINUTES', 60)),
+        'alert_mail' => (bool) env('HUMIQ_ERROR_ALERT_MAIL', true),
+        'alert_webhook_url' => (string) env('HUMIQ_ERROR_ALERT_WEBHOOK_URL', ''),
     ],
 
     /*
@@ -1132,6 +1164,24 @@ return [
         'employee.joining.required_profile_sections' => [],
         'employee.joining.require_preboarding_tasks' => false,
         'employee.joining.approval_workflow' => 0,
+        // HCM programme L4: 'on_create' starts the joining approval as soon as an upcoming joiner is created (any channel);
+        // 'manual' leaves it to HR (Employee 360 → Request joining approval), as before.
+        'employee.joining.approval_start' => 'manual',
+        // HCM programme (pre-boarding access): until joining day a joiner's sign-in holds at most humiq.preboarding.permissions
+        // and opens only the pre-boarding pages; 'full' lets their roles decide, as before.
+        'employee.joining.preboarding_access' => 'limited',
+        // Fixed-term contracts: whether an extension waits for approval (off: in force at once), and how many days before a
+        // contract ends HR and the line manager are told (0 = never; humiq:contracts:expiry-alerts, once per end date).
+        'employee.contract.extension_requires_approval' => false,
+        'employee.contract.expiry_alert_days' => 30,
+        // HCM programme (row B): a promotion or manager change no workflow decides — 'approval' (someone else with
+        // employee.position approves it in the Approval Center) or 'direct_for_hr' (applied at once when HR asks; a line
+        // manager's request still waits for HR). EmploymentChanges.
+        'employee.changes.without_workflow' => 'approval',
+        // Onboarding IT access: the systems an IT access item may list (one per line), and the role its task goes to when
+        // the item names no role or user (a role slug).
+        'onboarding.it_access.systems' => "E-mail\nSingle sign-on\nChat\nVPN",
+        'onboarding.it_access.role' => 'asset-admin',
         // Birthdays: who sees colleagues' birthdays (organisation | company | team), the built-in greeting ({name},
         // {organisation}), who is nudged on the day (none | manager | team), and the lists for celebration managers: the
         // monthly list goes out digest_lead_days before the month starts (0 = on the 1st), the day's list on the day.
@@ -1251,9 +1301,16 @@ return [
         // HROne setup parity (Core HR → Document, CA-4): an onboarding employee cannot join while a document type marked
         // "mandatory for onboarding" is missing (off: the flag is informative, as before).
         'documents.block_joining_without_mandatory' => false,
+        // Documents governance: the daily run applies the document types' retention rules (archive, or delete the file and
+        // keep the record). Off: the rules are only previewed; no rule on a type = its documents are kept forever.
+        'documents.retention.enabled' => false,
         // HROne setup parity (Core HR → Skill proficiency, CA-3): the skill scale whose levels profile skills and career
         // path steps use (0 = the built-in Beginner … Expert list).
         'skills.profile_scale' => 0,
+        // Capability matrix row J: an employee's manager is told of an application to an internal opening and may see it.
+        // On by default: internal moves are normally discussed with the current manager (release date, hand-over), and an
+        // organisation that keeps applications from managers turns it off; it then also hides earlier applications.
+        'career.internal_openings.manager_informed' => true,
         'attendance.punch_window_hours' => 4,
         'attendance.regularisation.window_days' => 7,
         'leave.year_start_month' => 1,
@@ -1352,6 +1409,10 @@ return [
         'attendance.allow_corrections_after_lock' => false,
         // HROne parity CF-08: a weekly off (or also a holiday) between two absent / unpaid-leave days is absent ("sandwich").
         'attendance.sandwich_rule' => 'none',
+        // HCM programme M5 (audit C6): a half-day holiday is off for one half; the other half is worked or taken as leave.
+        'attendance.half_day_holidays' => true,
+        // HCM programme: the team attendance register also lists everyone below a manager's reports (off: direct reports only).
+        'attendance.team_register.indirect' => false,
         // HROne parity TX-3 (owner decision TIM-1 / D-TX1): HR closes a company's attendance month before it is used. Off:
         // days lock only when they are finalized, as before. On: closed days refuse requests and overrides like locked days.
         'attendance.month_close.enabled' => false,
@@ -1464,7 +1525,12 @@ return [
         // stages and exits ready to complete in My tasks (off: found on the exit case and the Clearances register).
         'exit.resignation.requires_acceptance' => false,
         'exit.withdrawal.requires_approval' => false,
+        // Audit finding C7: a notice buy-out or waiver waits for a second person's approval (off: in force at once).
+        'exit.notice_decision.requires_approval' => false,
         'exit.clearance.my_tasks' => false,
+        // Alumni feedback from the alumni portal (off: not asked); once given, again after every_days (0 = once).
+        'alumni.feedback.enabled' => false,
+        'alumni.feedback.every_days' => 365,
         'exit.it_clearance_role' => 'asset-admin',
         'exit.finance_clearance_role' => 'payroll-admin',
         'exit.hr_clearance_role' => 'tenant-hr-admin',
@@ -1651,6 +1717,10 @@ return [
         // only issued to the employee's documents, as before); list letters ready to issue in My tasks of people who issue them.
         'letters.email.enabled' => false,
         'letters.tasks.issue_queue' => false,
+        // HCM programme (row B): draft a promotion letter when a promotion is applied, and a salary revision letter when a
+        // pay change is scheduled (the active letter template of that type; drafts only, never issued or sent). DraftChangeLetters.
+        'letters.draft_on_promotion' => false,
+        'letters.draft_on_salary_revision' => false,
         // HROne parity CA-9 (Access rights → Widget access): Home cards switched off for everyone (HomeComposer block keys;
         // none = every card as before) and the order of the cards the organisation wants first (comma-separated keys; blank
         // = the built-in order). Each person may still hide cards for themselves.
@@ -3356,6 +3426,10 @@ return [
             'profile.change_requested' => 'Profile change requested by the employee (My profile)',
             // HROne parity WO-11 (D-WO8): a request to withdraw a resignation (only while withdrawals need approval).
             'exit.withdrawal_requested' => 'Resignation withdrawal requested',
+            // Fixed-term contracts: an extension waiting for approval (a run deciding it approves or rejects it); a contract ending soon.
+            'employee.contract_extension_requested' => 'Contract extension requested', 'employee.contract_expiring' => 'Contract ending soon',
+            // HCM programme (row B): a promotion or manager change waiting for approval (a run deciding it approves or rejects it).
+            'employee.promotion_requested' => 'Promotion requested', 'employee.manager_change_requested' => 'Reporting manager change requested',
         ],
         'subject_types' => [
             Employee::class => 'Employee',
@@ -3387,6 +3461,11 @@ return [
             'App\\Domain\\People\\Models\\ProfileChangeRequest' => 'Profile change',
             // HROne parity WO-11.
             'App\\Domain\\Exit\\Models\\ExitWithdrawalRequest' => 'Resignation withdrawal request',
+            // Fixed-term contracts.
+            'App\\Domain\\Employment\\Models\\ContractExtension' => 'Contract extension',
+            // HCM programme (row B).
+            'App\\Domain\\Employment\\Models\\EmploymentChangeRequest' => 'Promotion / manager change request',
+            'App\\Domain\\Employment\\Models\\TransferRequest' => 'Transfer request',
         ],
         'default_sla_hours' => 48,
     ],
@@ -3434,6 +3513,8 @@ return [
             'exit.resignation_submitted', 'exit.resignation_accepted',
             // HROne parity WO-11: withdrawal requests and their decisions, a changed last working day (references only).
             'exit.withdrawal_requested', 'exit.withdrawal_approved', 'exit.withdrawal_rejected', 'exit.last_working_day_changed',
+            // Audit finding C7 and matrix row L: notice buy-outs / waivers, asset loss and damage charges (references only).
+            'exit.notice_decision_requested', 'exit.notice_decision_recorded', 'exit.notice_decision_rejected', 'asset.liability_recorded', 'asset.liability_waived',
             // HROne parity MS-3: self-service profile changes (references and the section only, never values).
             'profile.change_requested', 'profile.change_approved', 'profile.change_rejected',
             // HROne parity AC-3: Markedge changed the status of (or answered) a product idea; told to the person who sent it.
@@ -3445,6 +3526,8 @@ return [
             // HROne parity MS-5: a health insurance policy's cover ending (insurer and dates only, never a member id).
             'employee.insurance_expiring',
             'employee.created', 'employee.transferred', 'employee.promoted', 'employee.manager_changed', 'employee.salary_changed', 'employee.department_changed', 'employee.designation_changed', 'employee.location_changed', 'employee.company_changed', 'employee.rehired', 'employee.transfer_requested', 'employee.retirement_due',
+            // HCM programme (row B): promotion and manager change requests and their outcome (references only, never pay).
+            'employee.promotion_requested', 'employee.manager_change_requested', 'employee.change_request_approved', 'employee.change_request_rejected',
             'onboarding.started', 'onboarding.task.assigned', 'onboarding.completed', 'bgv.initiated', 'bgv.completed', 'document.uploaded', 'document.verified', 'document.rejected', 'document.expiring',
             'attendance.regularisation_requested', 'attendance.regularisation_approved', 'attendance.regularisation_rejected', 'attendance.overtime_recorded', 'attendance.exception',
             'attendance.punch_received', 'attendance.processed', 'attendance.status_changed', 'attendance.overtime_approved', 'attendance.overtime_rejected', 'attendance.regularisation_cancelled',
@@ -3522,7 +3605,9 @@ return [
         'owner_types' => ['employee' => 'The employee', 'manager' => 'Line manager', 'buddy' => 'Buddy', 'hrbp' => 'HR business partner', 'role' => 'A role', 'user' => 'A specific user'],
         'item_types' => ['task' => 'Checklist item', 'document' => 'Collect a document', 'form' => 'Fill a form', 'acknowledgement' => 'Policy acknowledgement',
             // HROne setup parity P13: complete a section of the profile (checked on completion) and answer a feedback template.
-            'profile_section' => 'Complete a profile section', 'feedback' => 'Give feedback'],
+            'profile_section' => 'Complete a profile section', 'feedback' => 'Give feedback',
+            // Onboarding IT access: accounts, e-mail and system access to set up (recorded per system; never a credential).
+            'it_access' => 'IT access'],
         // HROne setup parity 08.2: an induction programme is an onboarding template of kind induction (its own plan, next to the
         // onboarding checklist). Plans of kind task_campaign carry items issued to current employees.
         'kinds' => ['onboarding' => 'Onboarding checklist', 'induction' => 'Induction programme'],
@@ -3553,6 +3638,8 @@ return [
             // once an attendee is marked attended), answered by the employee; read by whoever runs events.
             'event_pre' => ['label' => 'Pre-event feedback by the invitee', 'module' => 'engage', 'read' => 'engagement.events'],
             'event_post' => ['label' => 'Post-event feedback by the attendee', 'module' => 'engage', 'read' => 'engagement.events'],
+            // Alumni feedback (AlumniFeedbacks): the questions alumni answer from the alumni portal, next to an overall rating.
+            'alumni' => ['label' => 'Alumni feedback', 'module' => 'workforce', 'read' => 'alumni.feedback'],
         ],
         'respondents' => ['employee' => 'The employee', 'manager' => 'The manager', 'hr' => 'HR', 'owner' => 'The task owner'],
     ],
@@ -3676,6 +3763,15 @@ return [
         ],
         'default_checks' => ['identity', 'address', 'education', 'employment'],
     ],
+    /*
+     * HCM programme (pre-boarding access): what a joiner who has not joined yet (pre-employee, pre-boarding, onboarding)
+     * may do while `employee.joining.preboarding_access` is 'limited' — whatever roles they hold. Tenant Super Admins and
+     * platform operators are never limited. Pages: My joining, My profile and the task inbox (account pages always).
+     */
+    'preboarding' => [
+        'permissions' => ['employee.self', 'employee.self_sensitive', 'document.own', 'task.view', 'task.act', 'onboarding.act'],
+    ],
+
     'api' => [
         /*
         | SaaS.2: requests per minute for one API key (the limiter buckets by the key's public prefix, or by
@@ -3688,6 +3784,17 @@ return [
         | response; after it, the key may be used again, and retention:purge deletes the expired rows.
         */
         'idempotency_ttl_hours' => max(1, (int) env('HUMIQ_API_IDEMPOTENCY_TTL_HOURS', 24)),
+        /*
+        | HCM programme: deprecated routes by name (docs/api/versioning-and-deprecation.md). Each keeps working until its
+        | sunset (at least 12 months after `since`) and carries Deprecation / Sunset / Link headers (ApiDeprecation).
+        */
+        // Published copy of the policy, linked from every deprecated response (rel="deprecation"); none when empty.
+        'deprecation_policy_url' => env('HUMIQ_API_DEPRECATION_POLICY_URL'),
+        'deprecations' => [
+            // The pre-Integration-Hub recruitment intake: recruitment systems post `candidate.handed_over` events instead.
+            'api.v1.pre-employees.store' => ['since' => '2026-12-14', 'sunset' => '2027-12-31', 'successor' => '/api/v1/integrations/{system}/events'],
+            'api.v1.pre-employees.show' => ['since' => '2026-12-14', 'sunset' => '2027-12-31', 'successor' => '/api/v1/integrations/{system}/handovers/{application}'],
+        ],
         'scopes' => [
             'rms.write' => 'Create pre-employees from recruitment', 'rms.read' => 'Read pre-employee status', 'bgv.write' => 'Post background verification results', 'attendance.write' => 'Push attendance punches (devices or any source) and raise regularisations',
             'employees.read' => 'Read employees and positions', 'employees.write' => 'Create employees and change lifecycle state', 'employees.sensitive.read' => 'Read sensitive employee fields (personal contacts, statutory ids, bank) — audited', 'organisation.read' => 'Read organisation reference data by code', 'attendance.read' => 'Read attendance records, exceptions, regularisations, shifts and schedules', 'leave.read' => 'Read leave types, balances, transactions, requests and the leave calendar', 'leave.write' => 'Submit and cancel leave requests on behalf of employees', 'payroll.read' => 'Read payroll runs and payslips (sensitive)', 'compliance.read' => 'Read establishments, statutory registrations (masked), rule versions, statutory returns, entries (masked) and reconciliations',
@@ -4178,7 +4285,7 @@ return [
             'pip' => 'PIP letter', 'pip_outcome' => 'PIP evaluation letter', 'performance' => 'Performance letter',
             // HROne parity WO-13 (§23.7.1 #22–27): the process letter registers HROne keeps per type.
             'probation_extension' => 'Probation extension', 'termination' => 'Termination', 'contract' => 'Contract', 'transfer_intimation' => 'Transfer intimation',
-            'resignation_acceptance' => 'Resignation acceptance', 'custom' => 'Custom'],
+            'resignation_acceptance' => 'Resignation acceptance', 'fnf_statement' => 'F&F statement', 'custom' => 'Custom'],
         // WO-13: revoked = withdrawn from the employee after issue, or replaced by a newer letter (D-WO5 / D-WO6): the file is kept.
         'statuses' => ['draft' => 'Draft', 'pending_approval' => 'Pending approval', 'approved' => 'Approved', 'issued' => 'Issued', 'rejected' => 'Rejected', 'revoked' => 'Revoked'],
         'number_prefix' => 'LTR',
@@ -5020,6 +5127,18 @@ return [
         ],
     ],
 
+    /*
+    | HCM programme (operations): `humiq:backup` (docs/operations/backup-and-disaster-recovery.md). Dumps go to a local
+    | folder outside the web root; copying them off the host, encrypted, stays the operators' job.
+    */
+    'backup' => [
+        'path' => env('HUMIQ_BACKUP_PATH'),
+        'keep_days' => (int) env('HUMIQ_BACKUP_KEEP_DAYS', 35),
+        'scheduled' => (bool) env('HUMIQ_BACKUP_SCHEDULED', false),
+        'mysqldump' => env('HUMIQ_BACKUP_MYSQLDUMP', 'mysqldump'),
+        'timeout' => (int) env('HUMIQ_BACKUP_TIMEOUT', 3600),
+    ],
+
     'audit' => [
         // Attributes never diffed into audit_event_changes.
         'ignored_attributes' => ['id', 'created_at', 'updated_at', 'deleted_at', 'remember_token', 'password'],
@@ -5028,6 +5147,17 @@ return [
         'mask' => '••••',
         // SaaS.8: humiq:audit:verify runs daily and records each chain's result; older than this, readiness says STALE.
         'verification_max_age_hours' => max(1, (int) env('HUMIQ_AUDIT_VERIFICATION_MAX_AGE_HOURS', 48)),
+        // HCM programme M6 (audit S6): new events are keyed (HMAC-SHA256). The key is HUMIQ_AUDIT_CHAIN_KEY (set it in
+        // production and keep it with the backups), or one derived from APP_KEY when unset. Earlier keys, comma
+        // separated, keep their events verifiable after a rotation.
+        'keyed_chain' => (bool) env('HUMIQ_AUDIT_KEYED_CHAIN', true),
+        'chain_key' => env('HUMIQ_AUDIT_CHAIN_KEY'),
+        'chain_previous_keys' => env('HUMIQ_AUDIT_CHAIN_PREVIOUS_KEYS'),
+        // Each chain's head written daily outside the database (humiq:audit:anchor): a disk and folder, and an optional
+        // URL that receives the same lines (a write-once store of the operator's choice).
+        'anchor_disk' => env('HUMIQ_AUDIT_ANCHOR_DISK', 'local'),
+        'anchor_path' => env('HUMIQ_AUDIT_ANCHOR_PATH', 'audit-anchors'),
+        'anchor_url' => env('HUMIQ_AUDIT_ANCHOR_URL'),
     ],
 
     // UX.18 visual regression: a frozen clock for the disposable *_visual_showcase database only (never in production),

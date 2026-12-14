@@ -8,9 +8,11 @@ use App\Domain\Feedback\Services\FeedbackTemplates;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\User;
 use App\Domain\Onboarding\Models\OnboardingTemplateItem;
+use App\Domain\Onboarding\Support\ItAccess;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -49,8 +51,12 @@ class ItemsRelationManager extends RelationManager
                 ->visible(fn (Get $get) => $get('type') === 'profile_section')->required(fn (Get $get) => $get('type') === 'profile_section'),
             Select::make('feedback_template_id')->label('Feedback template')->options(fn () => FeedbackTemplates::options())->native(false)
                 ->visible(fn (Get $get) => $get('type') === 'feedback')->required(fn (Get $get) => $get('type') === 'feedback'),
+            // Onboarding IT access: the systems to set up, from Setup → Workforce → IT access; owner blank = the IT role.
+            CheckboxList::make('it_systems')->label('Systems')->columns(2)->columnSpanFull()
+                ->options(fn (?OnboardingTemplateItem $record) => ItAccess::options((array) ($record?->it_systems ?? [])))
+                ->visible(fn (Get $get) => $get('type') === ItAccess::TYPE)->required(fn (Get $get) => $get('type') === ItAccess::TYPE),
             Toggle::make('is_mandatory')->label('Mandatory')->default(true),
-            Textarea::make('declaration_text')->label('Declaration statement')->rows(2)->maxLength(2000)->columnSpanFull()->visible(fn (Get $get) => $get('type') !== 'feedback')
+            Textarea::make('declaration_text')->label('Declaration statement')->rows(2)->maxLength(2000)->columnSpanFull()->visible(fn (Get $get) => ! in_array($get('type'), ['feedback', ItAccess::TYPE], true))
                 ->placeholder('Write declaration statement here…')->helperText('The owner confirms it, with the time and address recorded.'),
         ]);
     }
@@ -64,10 +70,12 @@ class ItemsRelationManager extends RelationManager
                 TextColumn::make('phase')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.onboarding.phases.{$state}.label", $state)),
                 TextColumn::make('sort_order')->label('#'),
                 TextColumn::make('title')->wrap(),
-                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("humiq.onboarding.item_types.{$state}", $state)),
-                TextColumn::make('owner_type')->label('Owner')->formatStateUsing(fn (string $state, OnboardingTemplateItem $record) => match ($state) {
-                    'role' => 'Role: '.$record->ownerRole?->name,
-                    'user' => $record->ownerUser?->name,
+                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("humiq.onboarding.item_types.{$state}", $state))
+                    ->description(fn (OnboardingTemplateItem $record) => $record->type === ItAccess::TYPE ? implode(', ', (array) $record->it_systems) : null),
+                TextColumn::make('owner_type')->label('Owner')->formatStateUsing(fn (string $state, OnboardingTemplateItem $record) => match (true) {
+                    $state === 'role' => 'Role: '.$record->ownerRole?->name,
+                    $state === 'user' => $record->ownerUser?->name,
+                    $record->type === ItAccess::TYPE => 'IT role',
                     default => config("humiq.onboarding.owner_types.{$state}", $state),
                 }),
                 TextColumn::make('due_offset_days')->label('Due +days')->placeholder('phase'),

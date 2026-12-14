@@ -46,10 +46,13 @@ use App\Domain\Career\Models\CareerGoal;
 use App\Domain\Career\Models\CareerPathVersion;
 use App\Domain\Career\Models\CareerProfile;
 use App\Domain\Career\Models\CareerTrack;
+use App\Domain\Career\Models\InternalApplication;
+use App\Domain\Career\Models\InternalOpening;
 use App\Domain\Career\Models\MobilityInterest;
 use App\Domain\Career\Models\RoleRequirementVersion;
 use App\Domain\Career\Policies\CareerArchitecturePolicy;
 use App\Domain\Career\Policies\CareerRecordPolicy;
+use App\Domain\Career\Policies\InternalMobilityPolicy;
 use App\Domain\Communication\Models\Announcement;
 use App\Domain\Communication\Models\CommunicationPreference;
 use App\Domain\Communication\Models\CommunicationRecipient;
@@ -323,6 +326,7 @@ use App\Domain\People\Models\PersonSkill;
 use App\Domain\People\Models\Skill;
 use App\Domain\Performance\Contracts\CompetencyEvidenceReader;
 use App\Domain\Performance\Contracts\DevelopmentNeedsReader;
+use App\Domain\Performance\Contracts\ImprovementPlanStatusReader;
 use App\Domain\Performance\Contracts\PerformanceOutcomesReader;
 use App\Domain\Performance\Models\Appraisal;
 use App\Domain\Performance\Models\AppraisalReview;
@@ -347,6 +351,7 @@ use App\Domain\Performance\Policies\EmployeeOwnedPolicy;
 use App\Domain\Performance\Policies\PerformanceConfigPolicy;
 use App\Domain\Performance\Services\CompetencyEvidence;
 use App\Domain\Performance\Services\DevelopmentNeeds;
+use App\Domain\Performance\Services\ImprovementPlanStatus;
 use App\Domain\Performance\Services\PerformanceOutcomes;
 use App\Domain\Platform\Listeners\EndPlatformAccessOnLogout;
 use App\Domain\Platform\Models\Tenant;
@@ -419,6 +424,7 @@ use App\Support\Http\DnsHostResolver;
 use App\Support\Http\HostResolver;
 use App\Support\Mail\HumiqMailManager;
 use App\Support\Mail\MailFailures;
+use App\Support\Observability\ErrorTracker;
 use App\Support\Observability\QueueHeartbeat;
 use App\Support\Observability\SuppressUndeliverableMail;
 use App\Support\Tenancy\TenantContext;
@@ -427,6 +433,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -438,6 +445,7 @@ use Illuminate\Log\Context\Repository as ContextRepository;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Mail\MailManager;
 use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Carbon;
@@ -492,6 +500,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(DevelopmentNeedsReader::class, DevelopmentNeeds::class);
         $this->app->bind(PerformanceOutcomesReader::class, PerformanceOutcomes::class);
         $this->app->bind(CompetencyEvidenceReader::class, CompetencyEvidence::class);
+        $this->app->bind(ImprovementPlanStatusReader::class, ImprovementPlanStatus::class);
         // Phase 10: employment assignments that name a position are validated by the workforce module.
         $this->app->bind(PositionAssignmentGuard::class, PositionSeats::class);
         $this->app->bind(WorkforceCostReader::class, WorkforceCost::class);
@@ -719,6 +728,9 @@ class AppServiceProvider extends ServiceProvider
         foreach ([CareerProfile::class, CareerAspirationEntry::class, CareerGoal::class, MobilityInterest::class] as $model) {
             Gate::policy($model, CareerRecordPolicy::class);
         }
+        foreach ([InternalOpening::class, InternalApplication::class] as $model) {
+            Gate::policy($model, InternalMobilityPolicy::class);
+        }
         foreach ([TalentProfile::class, TalentPoolMembership::class, TalentAssessment::class, TalentReviewItem::class, TalentDevelopmentAction::class] as $model) {
             Gate::policy($model, TalentRecordPolicy::class);
         }
@@ -904,6 +916,10 @@ class AppServiceProvider extends ServiceProvider
                 QueueHeartbeat::beat();
             }
         });
+
+        // Operability: the error reporter learns which worker job or command an error belongs to, and writes what it
+        // counted between a worker's jobs (ErrorTracker).
+        Event::listen([JobProcessing::class, JobProcessed::class, Looping::class, CommandStarting::class, CommandFinished::class], ErrorTracker::observe(...));
 
         Queue::failing(function (JobFailed $event): void {
             Log::error('Queue job failed', [

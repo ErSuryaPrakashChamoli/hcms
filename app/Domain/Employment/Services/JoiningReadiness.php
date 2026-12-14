@@ -4,6 +4,7 @@ namespace App\Domain\Employment\Services;
 
 use App\Domain\Documents\Models\DocumentType;
 use App\Domain\Documents\Models\EmployeeDocument;
+use App\Domain\Documents\Scopes\RestrictedDocumentScope;
 use App\Domain\Documents\Services\DocumentRules;
 use App\Domain\Employment\Exceptions\JoiningNotReady;
 use App\Domain\Employment\Models\Employee;
@@ -19,6 +20,7 @@ use App\Domain\Workflow\Enums\InstanceStatus;
 use App\Domain\Workflow\Models\Workflow;
 use App\Domain\Workflow\Models\WorkflowInstance;
 use App\Domain\Workflow\Services\WorkflowEngine;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
@@ -48,6 +50,9 @@ final class JoiningReadiness
     public const SETTING_TASKS = 'employee.joining.require_preboarding_tasks';
 
     public const SETTING_APPROVAL = 'employee.joining.approval_workflow';
+
+    /** HCM programme L4: 'on_create' starts the approval when the joiner is created; 'manual' waits for HR. */
+    public const SETTING_APPROVAL_START = 'employee.joining.approval_start';
 
     /** The states a joiner can be confirmed from (as "Mark as joined" offers). */
     public const FROM = [LifecycleState::PreEmployee, LifecycleState::Preboarding, LifecycleState::Onboarding];
@@ -170,6 +175,24 @@ final class JoiningReadiness
         return app(WorkflowEngine::class)->start($workflow, $employee, ['trigger' => 'joining_approval', 'reason' => $note], $by);
     }
 
+    /**
+     * HCM programme L4: starts the approval for a joiner just created, when the organisation chose "When the joiner is
+     * added". Never refuses the creation: a workflow that cannot start is logged and left to HR's request on Employee 360.
+     */
+    public function startAutomatically(Employee $employee, ?User $by = null): ?WorkflowInstance
+    {
+        if ($this->settings->get(self::SETTING_APPROVAL_START, 'manual') !== 'on_create' || ! $this->canRequestApproval($employee)) {
+            return null;
+        }
+        try {
+            return $this->requestApproval($employee, $by, 'Started when the joiner was added');
+        } catch (RuntimeException $e) {
+            Log::warning('Joining approval not started automatically', ['employee_id' => $employee->id, 'reason' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
     /** @return array{0: bool, 1: ?string} */
     private function approval(Employee $employee, Workflow $workflow): array
     {
@@ -197,7 +220,8 @@ final class JoiningReadiness
         if ($types->isEmpty()) {
             return [];
         }
-        $verified = EmployeeDocument::query()->where('employee_id', $employee->id)->where('status', 'verified')
+        // Documents governance: the joining gate counts every verified document, also those of a restricted type.
+        $verified = EmployeeDocument::query()->withoutGlobalScope(RestrictedDocumentScope::class)->where('employee_id', $employee->id)->where('status', 'verified')
             ->whereIn('document_type_id', $types->modelKeys())->distinct()->pluck('document_type_id')->map(fn ($id) => (int) $id)->all();
 
         return $types->reject(fn (DocumentType $t) => in_array($t->id, $verified, true))->pluck('name')->map(fn ($n) => (string) $n)->values()->all();

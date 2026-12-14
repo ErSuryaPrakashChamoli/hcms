@@ -5,6 +5,7 @@ namespace App\Domain\Documents\Services;
 use App\Domain\Configuration\Applicability\EntityApplicability;
 use App\Domain\Documents\Models\DocumentType;
 use App\Domain\Documents\Models\EmployeeDocument;
+use App\Domain\Documents\Scopes\RestrictedDocumentScope;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
@@ -109,7 +110,7 @@ final class DocumentRules
     /** @return list<int> the given types the employee has a current document of */
     private function currentTypeIds(Employee $employee, array $typeIds): array
     {
-        return EmployeeDocument::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employee->id)
+        return EmployeeDocument::query()->withoutGlobalScopes([AccessScope::class, RestrictedDocumentScope::class])->where('employee_id', $employee->id)
             ->whereIn('status', self::CURRENT)->whereIn('document_type_id', $typeIds)->distinct()->pluck('document_type_id')->map(fn ($id) => (int) $id)->all();
     }
 }

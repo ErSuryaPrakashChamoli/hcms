@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Schema;
  */
 final class PlatformOperationsOverview
 {
-    public function __construct(private readonly TenantContext $tenants, private readonly HealthChecks $health) {}
+    public function __construct(private readonly TenantContext $tenants, private readonly HealthChecks $health, private readonly PlatformErrors $errors) {}
 
     /** @return list<array{tenant: Tenant, deferred: int, failed_notifications: int, stuck_notifications: int, failing_webhooks: int, dead_letters: int, invitation_needed: bool, audit: ?AuditVerificationRun, attention: bool}> */
     public function tenants(): array
@@ -66,15 +66,17 @@ final class PlatformOperationsOverview
         })->sortByDesc('attention')->values()->all();
     }
 
-    /** @return array{health: array<string, array<string, mixed>>, failed_jobs: list<array{job: string, count: int, last: string}>, platform_audit: ?AuditVerificationRun} */
+    /** @return array{health: array<string, array<string, mixed>>, failed_jobs: list<array{job: string, count: int, last: string}>, platform_audit: ?AuditVerificationRun, errors: array{open: int, recent: int}} */
     public function platform(): array
     {
         $checks = $this->health->run()['checks'];
 
         return [
-            'health' => array_intersect_key($checks, array_flip(['database', 'cache', 'queue', 'failed_jobs', 'scheduler', 'integrations'])),
+            'health' => array_intersect_key($checks, array_flip(['database', 'cache', 'queue', 'queue_worker', 'failed_jobs', 'scheduler', 'integrations'])),
             'failed_jobs' => $this->failedJobs(),
             'platform_audit' => $this->latestVerifications()->get('platform'),
+            // Operability: recorded errors (Platform → Errors).
+            'errors' => $this->errors->summary(),
         ];
     }
 

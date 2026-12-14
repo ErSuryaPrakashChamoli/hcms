@@ -131,6 +131,12 @@ class Asset extends Model
         return $this->hasMany(AssetRepair::class)->latest('sent_on');
     }
 
+    /** Capability matrix row L: loss and damage charges on this asset (every one, history kept). */
+    public function liabilities(): HasMany
+    {
+        return $this->hasMany(AssetLiability::class)->orderByDesc('id');
+    }
+
     public function disposal(): HasOne
     {
         return $this->hasOne(AssetDisposal::class);

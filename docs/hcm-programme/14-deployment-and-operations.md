@@ -31,7 +31,45 @@ Nothing in this programme has been deployed. These are the steps when the owner 
 | Documents failed to transfer | The hand-over row on the connection page (retry while the link is valid) |
 | Joiners not ready | Upcoming joiners → Ready to join |
 
-There is no external error tracker or alerting yet (roadmap M6): check these pages daily until then.
+Errors, failed jobs and the worker / scheduler heartbeats are now on the platform pages (next section). No external
+error tracker or paid service is used.
+
+## Error tracking, failed jobs and heartbeats (operability)
+
+| What | Where |
+|---|---|
+| Errors (web, queue, console), one row per fingerprint: count, first / last seen, environment, last tenant, route / job / command, redacted sample; Mark resolved (reason, audited) | Platform → Errors (`/admin/platform-errors`) |
+| Failed queue jobs: queue, job, tenant, when, exception first line; detail with the payload redacted; Retry / Forget one or many (reason, audited `FAILED_JOBS_RETRIED` / `FAILED_JOBS_FORGOTTEN`) | Platform → Failed jobs (`/admin/platform-failed-jobs`) |
+| Queue worker and scheduler heartbeats (`queue_worker`, `scheduler`), open errors | Platform → Operations; `/health/ready` (`queue_worker` added, a warning, never critical) |
+
+- **Recording** (`ErrorTracker`, registered in `bootstrap/app.php`): every reported exception; validation, authorisation
+  and 404s are not reported by Laravel and so not recorded. Fingerprint = class + location (first application frame
+  when thrown in `vendor/`) + normalised message. Messages are normalised and redacted (e-mails, URL paths and queries,
+  secrets and the value after a secret's name, PAN / Aadhaar / long digit runs, UUIDs, hex, quoted values except
+  identifiers, all numbers); query exceptions keep the SQL with placeholders, never bindings. No request body, header,
+  cookie, query string, IP or user id is stored. A name written unquoted in a message is not detectable and stays.
+- **Never in the way:** it never throws; a failed write pauses it for a minute; a lost database connection is not
+  written; one write per fingerprint per process per `HUMIQ_ERROR_WRITE_THROTTLE_SECONDS`, repeats counted in memory (at
+  most 50 fingerprints) and written after the response or between a worker's jobs; nothing is written inside an open
+  transaction.
+- **Alerts** (`humiq:errors:alert`, every minute): a new fingerprint, a spike (`HUMIQ_ERROR_SPIKE_THRESHOLD` within
+  `HUMIQ_ERROR_SPIKE_WINDOW_MINUTES`, at most once per `HUMIQ_ERROR_ALERT_COOLDOWN_MINUTES`) or a resolved error seen
+  again. In-app and e-mail to every active platform operator, and the webhook when set (generic JSON through `SafeHttp`).
+  A failed channel is logged, never retried; the error stays on the screen. Alerts need the scheduler.
+- **Retention:** `humiq:operations:prune` (daily 03:45) also deletes errors not seen for `HUMIQ_ERROR_RETENTION_DAYS`.
+- **Release:** migration `2027_02_25_100001_create_platform_errors_table` (additive, one new table; rollback drops it).
+  Run it before the code serves requests: until then the reporter pauses itself on every request that reports an
+  error (no failure, nothing recorded). Two new platform pages: `deploy.sh` rebuilds the Filament caches.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `HUMIQ_ERROR_TRACKING` | on (off under the test runner) | record reported exceptions |
+| `HUMIQ_ERROR_RETENTION_DAYS` | 90 | errors not seen for this long are pruned |
+| `HUMIQ_ERROR_WRITE_THROTTLE_SECONDS` | 10 | one write per fingerprint per process in this window |
+| `HUMIQ_ERROR_SPIKE_THRESHOLD` / `HUMIQ_ERROR_SPIKE_WINDOW_MINUTES` | 50 / 10 | a spike: this many occurrences within the window |
+| `HUMIQ_ERROR_ALERT_COOLDOWN_MINUTES` | 60 | at most one spike alert per error in this time |
+| `HUMIQ_ERROR_ALERT_MAIL` | on | e-mail alerts to platform operators (mail failure never stops the run) |
+| `HUMIQ_ERROR_ALERT_WEBHOOK_URL` | empty (off) | generic JSON POST of each alert batch; the outbound guard applies |
 
 ## Switching an organisation to the formal hand-over
 

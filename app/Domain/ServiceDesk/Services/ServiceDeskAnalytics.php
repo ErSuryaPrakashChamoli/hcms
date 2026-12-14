@@ -64,7 +64,12 @@ final class ServiceDeskAnalytics
             'average_resolution_hours' => $this->averageHours($resolved, 'resolved_at'),
             'sla_compliance_percent' => $resolved->filter(fn ($t) => $t->due_at !== null)->isEmpty() ? null
                 : round(100 * $resolved->filter(fn ($t) => $t->due_at !== null && $t->resolved_at->lessThanOrEqualTo($t->due_at))->count() / $resolved->filter(fn ($t) => $t->due_at !== null)->count(), 1),
-            'breached' => $standard()->whereNotNull('due_at')->where(fn (Builder $q) => $q->whereColumn('resolved_at', '>', 'due_at')->orWhere(fn (Builder $o) => $o->whereNull('resolved_at')->whereIn('status', Ticket::OPEN)->where('due_at', '<', now())))->count(),
+            // HCM programme K: resolved on or before the due time.
+            'sla_met' => $resolved->filter(fn ($t) => $t->due_at !== null && $t->resolved_at->lessThanOrEqualTo($t->due_at))->count(),
+            // Resolved late, or open past the due time. A request whose clock stopped (waiting for the employee, an
+            // approval) before it fell due is not breached: its due time moves later when the clock runs again.
+            'breached' => $standard()->whereNotNull('due_at')->where(fn (Builder $q) => $q->whereColumn('resolved_at', '>', 'due_at')->orWhere(fn (Builder $o) => $o->whereNull('resolved_at')->whereIn('status', Ticket::OPEN)->where('due_at', '<', now())
+                ->where(fn (Builder $p) => $p->whereNull('sla_paused_at')->orWhereColumn('sla_paused_at', '>', 'due_at'))))->count(),
             'by_status' => $this->breakdown($standard(), 'tickets.status', fn ($k) => config("humiq.servicedesk.statuses.{$k}", $k)),
             'by_priority' => $this->breakdown($standard(), 'tickets.priority', fn ($k) => config("humiq.servicedesk.priorities.{$k}", $k)),
             'by_service' => $this->breakdown($standard()->leftJoin('service_definitions as sd', 'sd.id', '=', 'tickets.service_definition_id')->leftJoin('ticket_categories as tc', 'tc.id', '=', 'tickets.ticket_category_id'), DB::raw('coalesce(sd.name, tc.name)'), fn ($k) => $k ?? 'Unclassified'),

@@ -46,11 +46,14 @@ final class RelievingReview
             'last_net' => $amounts ? ($latest['net'] ?? null) : null,
             'holds' => $amounts ? $holds : array_map(fn (array $h) => ['net' => null] + $h, $holds),
             'notice' => NoticeShortfall::for($case),
-            'recovery_rule' => match ($rule) {
-                'none' => 'Not recovered (exit policy)',
-                'policy' => 'Recovered on the exit policy\'s rule',
-                default => (bool) app(SettingsRepository::class)->get('exit.notice_recovery', true) ? 'Recovered on gross pay ÷ 30 (organisation setting)' : 'Not recovered (organisation setting)',
-            },
+            // Audit finding C7: HR's buy-out or waiver comes before the policy's rule.
+            'recovery_rule' => ($decision = app(NoticeDecisions::class)->inForce($case)) !== null
+                ? ($decision->kind === 'buyout' ? 'Bought out by the employee ('.$decision->reference().')' : 'Waived ('.$decision->reference().')')
+                : match ($rule) {
+                    'none' => 'Not recovered (exit policy)',
+                    'policy' => 'Recovered on the exit policy\'s rule',
+                    default => (bool) app(SettingsRepository::class)->get('exit.notice_recovery', true) ? 'Recovered on gross pay ÷ 30 (organisation setting)' : 'Not recovered (organisation setting)',
+                },
             'settlement_month' => ($chosen ? $case->settlement_month : $case->last_working_day)->format('F Y'),
             'settlement_month_chosen' => $chosen,
             'handover' => $this->handover->unresolved($case),

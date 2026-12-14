@@ -184,11 +184,18 @@ final class Assets
     {
         return DB::transaction(function () use ($asset, $note, $actor) {
             $employee = $asset->custodian()->with('person')->first();
+            $assignment = null;
             if ($asset->status === 'assigned') {
+                $assignment = $asset->currentAssignment()->first();
                 $this->closeAssignment($asset, 'not_working', $note, $actor, false);
             }
             $asset->update(['status' => 'lost', 'custodian_id' => null]);
             $this->movement($asset, 'lost', ['from_employee_id' => $employee?->id, 'note' => $note], $actor);
+            // Capability matrix row L: lost in an employee's custody, the asset opens a charge to assess for them — it no
+            // longer leaves their exit clearance silently (AssetLiabilities; HR assesses, recovers or waives it).
+            if ($employee !== null) {
+                app(AssetLiabilities::class)->raiseOnLoss($asset, $employee, $assignment, $note, $actor);
+            }
             $this->audit->record(AuditAction::Update, 'assets', $asset, [['field' => 'status', 'before' => 'assigned', 'after' => 'lost']], $note, actor: $actor);
             AssetEvent::dispatch('asset.lost', $employee, $asset, ['asset' => $asset->name, 'tag' => $asset->asset_tag]);
 
@@ -201,10 +208,15 @@ final class Assets
         if ($asset->status !== 'lost') {
             throw new RuntimeException('Only a lost asset can be found.');
         }
-        $asset->update(['status' => 'in_stock']);
-        $this->movement($asset, 'found', ['note' => $note], $actor);
 
-        return $asset;
+        return DB::transaction(function () use ($asset, $note, $actor) {
+            $asset->update(['status' => 'in_stock']);
+            $this->movement($asset, 'found', ['note' => $note], $actor);
+            // Found again: its loss charge (still to assess or recover) closes as waived.
+            app(AssetLiabilities::class)->closeOnFound($asset, $note, $actor);
+
+            return $asset;
+        });
     }
 
     public function retire(Asset $asset, string $reason, ?User $actor = null): Asset

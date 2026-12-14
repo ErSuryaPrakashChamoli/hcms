@@ -3,6 +3,8 @@
 namespace App\Domain\Talent\Services;
 
 use App\Domain\Career\Models\CareerAspirationEntry;
+use App\Domain\Career\Models\InternalApplication;
+use App\Domain\Career\Models\InternalOpening;
 use App\Domain\Career\Models\MobilityInterest;
 use App\Domain\Career\Models\RoleRequirementVersion;
 use App\Domain\Career\Services\CareerArchitecture;
@@ -68,6 +70,12 @@ final class TalentAnalytics
                 ->selectRaw('term as k, count(*) as total')->groupBy('term')->pluck('total', 'k')->all()),
             'mobility_interest' => $this->bucket(MobilityInterest::query()->where('mobility_interests.status', 'active')
                 ->selectRaw('interest_type as k, count(*) as total')->groupBy('interest_type')->pluck('total', 'k')->all()),
+            // Capability matrix row J: internal openings (counts of openings) and applications by status (people: suppressed
+            // below the minimum group, under the caller's scope); never who applied.
+            'internal_openings' => InternalOpening::query()->selectRaw('internal_openings.status as k, count(*) as total')->groupBy('internal_openings.status')
+                ->pluck('total', 'k')->map(fn ($v, $k) => ['key' => (string) $k, 'count' => (int) $v, 'suppressed' => false])->values()->all(),
+            'internal_applications' => $this->bucket(InternalApplication::query()->selectRaw('internal_applications.status as k, count(*) as total')
+                ->groupBy('internal_applications.status')->pluck('total', 'k')->all()),
         ];
     }
 

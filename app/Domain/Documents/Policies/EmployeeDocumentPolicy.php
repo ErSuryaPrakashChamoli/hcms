@@ -4,6 +4,7 @@ namespace App\Domain\Documents\Policies;
 
 use App\Domain\Documents\Models\DocumentShareItem;
 use App\Domain\Documents\Models\DocumentType;
+use App\Domain\Documents\Services\DocumentAccess;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
@@ -18,10 +19,22 @@ class EmployeeDocumentPolicy
         return $user->hasPermission('document.view');
     }
 
-    /** Document readers within scope; Phase 12: employees with document.own open their own documents. */
+    /**
+     * Document readers within scope; Phase 12: employees with document.own open their own documents. Documents governance:
+     * a document of a restricted type only for readers holding one of its roles (the employee's own path is unchanged:
+     * employee_can_view decides it, as for every type).
+     */
     public function view(User $user, Model $model): bool
     {
-        return ($user->hasPermission('document.view') && app(AccessScopes::class)->allows($user, $model)) || self::isOwn($user, $model);
+        return ($user->hasPermission('document.view') && app(AccessScopes::class)->allows($user, $model) && self::readerMaySee($user, $model)) || self::isOwn($user, $model);
+    }
+
+    /** Documents governance: a document of a restricted type only for the type's roles. */
+    public static function readerMaySee(User $user, Model $model): bool
+    {
+        $typeId = $model->getAttribute('document_type_id');
+
+        return app(DocumentAccess::class)->isReaderAllowed($user, $typeId === null ? null : (int) $typeId);
     }
 
     public static function isOwn(User $user, Model $model): bool
@@ -66,17 +79,24 @@ class EmployeeDocumentPolicy
 
     public function update(User $user, Model $model): bool
     {
-        return $user->hasPermission('document.upload');
+        return $user->hasPermission('document.upload') && self::readerMaySee($user, $model);
     }
 
     public function verify(User $user, Model $model): bool
     {
-        return $user->hasPermission('document.verify');
+        return $user->hasPermission('document.verify') && self::readerMaySee($user, $model);
     }
 
+    /** Documents governance: a document on legal hold is never deleted. */
     public function delete(User $user, Model $model): bool
     {
-        return $user->hasPermission('document.delete');
+        return $user->hasPermission('document.delete') && self::readerMaySee($user, $model) && $model->getAttribute('legal_hold_at') === null;
+    }
+
+    /** Documents governance: place or release a legal hold (document.legal_hold) on a document the person may see. */
+    public function legalHold(User $user, Model $model): bool
+    {
+        return $user->hasPermission('document.legal_hold') && $this->view($user, $model) && self::readerMaySee($user, $model);
     }
 
     public function deleteAny(User $user): bool

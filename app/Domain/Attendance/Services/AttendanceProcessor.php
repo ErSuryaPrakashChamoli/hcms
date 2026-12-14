@@ -117,11 +117,19 @@ final class AttendanceProcessor
         $override = AttendanceOverride::query()->where('employee_id', $employee->id)->whereDate('date', $date->toDateString())->first();
         $onDutyDay = $requests->first(fn (TimeOfficeRequest $r) => $r->type === 'on_duty' && $r->session === 'full');
         $onDutyHalf = $requests->first(fn (TimeOfficeRequest $r) => $r->type === 'on_duty' && in_array($r->session, ['first_half', 'second_half'], true));
+        // HCM programme M5 (audit C6): a half-day holiday is off for one half and the other half is a working half. HR's
+        // override decides the day on its own; leave approved before half days were counted keeps the whole holiday.
+        $holidayOff = $holiday !== null && $override === null && ! $resolved['weekly_off'] && ! $leave?->isFullDay() ? $holiday->offSession() : null;
+        if ($holidayOff !== null && $leave === null && $this->leave->spansWithoutCounting($employee, $date)) {
+            $holidayOff = null;
+        }
+        // The holiday as the day's rules see it: none on a half-day holiday, whose working half is an ordinary half day.
+        $dayHoliday = $holidayOff !== null ? null : $holiday;
         $shortLeaveMinutes = (int) $requests->where('type', 'short_leave')->sum(fn (TimeOfficeRequest $r) => $r->spanMinutes());
         $onDutyMinutes = (int) $requests->filter(fn (TimeOfficeRequest $r) => $r->type === 'on_duty' && $r->session === 'hours')->sum(fn (TimeOfficeRequest $r) => $r->spanMinutes());
         $claimedOvertime = (int) $requests->where('type', 'overtime')->sum('minutes');
         // A half day on duty is the half the employee is away, like half-day leave.
-        $awaySession = $leave?->session ?? $onDutyHalf?->session;
+        $awaySession = $leave?->session ?? $onDutyHalf?->session ?? $holidayOff;
 
         $scheduledStart = $shift?->startsAt($date, $timezone);
         $scheduledEnd = $shift?->endsAt($date, $timezone);
@@ -147,7 +155,7 @@ final class AttendanceProcessor
         $halfDay = (int) ($shift?->half_day_minutes ?? intdiv($fullDay, 2));
         $scheduledMinutes = $shift ? ($shift->isFlexible() ? $fullDay : max(0, (int) $scheduledStart->diffInMinutes($scheduledEnd) - $breakMinutes)) : 0;
 
-        if (($leave !== null && ! $leave->isFullDay()) || $onDutyHalf !== null) {
+        if (($leave !== null && ! $leave->isFullDay()) || $onDutyHalf !== null || $holidayOff !== null) {
             // Only half the shift is worked: half the break, half the expectation.
             $breakMinutes = intdiv($breakMinutes, 2);
             $scheduledMinutes = intdiv($scheduledMinutes, 2);
@@ -157,7 +165,7 @@ final class AttendanceProcessor
 
         // HROne setup parity (TO-4): punch mode and counting only within the shift.
         $punchMode = (string) ($attendancePolicy?->setting('punch_mode') ?? 'double');
-        $workingDay = $shift !== null && ! $resolved['weekly_off'] && $holiday === null;
+        $workingDay = $shift !== null && ! $resolved['weekly_off'] && $dayHoliday === null;
         if ($punchMode === 'single' && $workingDay && $punches->isNotEmpty() && ($firstIn === null || $lastOut === null) && $regularisations->isEmpty()) {
             // One punch is the whole shift.
             [$firstIn, $lastOut] = [$scheduledStart->copy(), $scheduledEnd->copy()];
@@ -219,11 +227,11 @@ final class AttendanceProcessor
         } else {
             if ($mark !== null) {
                 // The uploaded sheet is the day's evidence: punch exceptions and lateness do not apply.
-                $status = $mark->statusOn($holiday !== null, (bool) $resolved['weekly_off'], $leave?->session);
+                $status = $mark->statusOn($dayHoliday !== null, (bool) $resolved['weekly_off'], $leave?->session ?? $holidayOff);
                 $late = $early = 0;
                 $exceptions = [];
             } else {
-                $status = $this->status($resolved, $holiday, $punches, $firstIn, $lastOut, $worked, $fullDay, $halfDay, $regularisations, $exceptions, $onDutyDay !== null && $holiday === null && ! $resolved['weekly_off'] ? 'on_duty' : null);
+                $status = $this->status($resolved, $dayHoliday, $punches, $firstIn, $lastOut, $worked, $fullDay, $halfDay, $regularisations, $exceptions, $onDutyDay !== null && $dayHoliday === null && ! $resolved['weekly_off'] ? 'on_duty' : null);
             }
 
             if ($leave !== null && $status === 'absent') {
@@ -242,7 +250,7 @@ final class AttendanceProcessor
 
         // HROne setup parity (TO-5): the shift's absence criteria — a late first check-in makes the first half (or the day)
         // absent; an early last check-out makes the second half absent.
-        if ($shift && ! $shift->isFlexible() && $mark === null && $leave === null && $onDutyDay === null && $onDutyHalf === null && in_array($status, ['present', 'half_day'], true) && $regularisations->isEmpty()) {
+        if ($shift && ! $shift->isFlexible() && $mark === null && $leave === null && $onDutyDay === null && $onDutyHalf === null && $holidayOff === null && in_array($status, ['present', 'half_day'], true) && $regularisations->isEmpty()) {
             $firstHalfAbsent = $firstIn && $shift->absent_first_half_after !== null && $firstIn->gt($scheduledStart->copy()->addMinutes((int) $shift->absent_first_half_after));
             $secondHalfAbsent = $lastOut && $shift->absent_second_half_before !== null && $lastOut->lt($scheduledEnd->copy()->subMinutes((int) $shift->absent_second_half_before));
             if ($firstIn && $shift->absent_full_day_after !== null && $firstIn->gt($scheduledStart->copy()->addMinutes((int) $shift->absent_full_day_after))) {
@@ -252,6 +260,18 @@ final class AttendanceProcessor
             } elseif ($firstHalfAbsent || $secondHalfAbsent) {
                 [$status, $exceptions] = ['half_day', [...$exceptions, $firstHalfAbsent ? 'first_half_absent' : 'second_half_absent']];
             }
+        }
+
+        // HCM programme M5: the holiday half is paid as a holiday; the working half is what the employee did with it.
+        $holidayHalves = null;
+        if ($holidayOff !== null && $mark === null && $status !== 'incomplete') {
+            $workHalf = $holidayOff === 'first_half' ? 'second_half' : 'first_half';
+            $workHalfStatus = in_array($status, ['present', 'wfh', 'on_duty', 'field_duty', 'leave', 'unpaid_leave'], true) ? $status : 'absent';
+            if ($workHalfStatus === 'absent') {
+                $status = 'half_day';
+            }
+            $holidayHalves = [$holidayOff => 'holiday', $workHalf => $workHalfStatus];
+            ksort($holidayHalves);
         }
 
         // HP-1b sandwich rule: an off day between two absent days is absent (tenant setting, off by default).
@@ -283,7 +303,7 @@ final class AttendanceProcessor
             $exceptions[] = 'early_leave';
         }
 
-        [$overtime, $overtimeStatus] = $mark !== null ? [0, 'none'] : $this->overtime($employee, $date, $shift, $overtimePolicy, $status, $holiday, $resolved, $punches, $worked, $overtimeBaseline, $record, $exceptions);
+        [$overtime, $overtimeStatus] = $mark !== null ? [0, 'none'] : $this->overtime($employee, $date, $shift, $overtimePolicy, $status, $dayHoliday, $resolved, $punches, $worked, $overtimeBaseline, $record, $exceptions);
         $previouslyApproved = $record->exists ? (int) $record->overtime_approved_minutes : 0;
 
         // An approved overtime claim is the day's approved overtime (and at least the calculated quantity).
@@ -334,7 +354,9 @@ final class AttendanceProcessor
                   'on_duty_minutes' => $onDutyMinutes ?: null,
                   'attendance_override_id' => $override?->id,
                   // HROne parity TX-6: the statuses HR gave each half (only when the override has them).
-                  'half_statuses' => $override !== null && $override->hasHalves() && ! $leave?->isFullDay() ? ['first_half' => $override->first_half_status, 'second_half' => $override->second_half_status] : null,
+                  'half_statuses' => $override !== null && $override->hasHalves() && ! $leave?->isFullDay() ? ['first_half' => $override->first_half_status, 'second_half' => $override->second_half_status] : $holidayHalves,
+                  // HCM programme M5: the off half of a half-day holiday (only on such a day).
+                  'half_holiday' => $holidayHalves !== null ? $holidayOff : null,
                   'punch_mode' => $punchMode !== 'double' ? $punchMode : null,
                   'auto_shift' => $autoShift?->code,
                   'timing' => $flexi ? 'flexi' : null,
@@ -468,7 +490,11 @@ final class AttendanceProcessor
         ['status' => $status] = $this->calculate($employee, $date, $scratch);
 
         $before = AttendanceDay::paidQuantity((string) $locked->status, (bool) $locked->is_half_day_leave, $locked->exceptions ?? []);
-        $after = AttendanceDay::paidQuantity($status, (bool) $scratch->is_half_day_leave, $scratch->exceptions ?? []);
+        $after = AttendanceDay::paidQuantity($status, (bool) $scratch->is_half_day_leave, $scratch->exceptions ?? [], filled($scratch->calculation_basis['half_holiday'] ?? null));
+        // HCM programme M5: counting half-day holidays as half days applies from now on; a finalised holiday stays paid.
+        if ($locked->status === 'holiday' && filled($scratch->calculation_basis['half_holiday'] ?? null)) {
+            $after = $before;
+        }
         // Data import DI-35 ("Override previous month overtime"): overtime approved (or taken back) after the day was locked.
         $overtime = (int) $scratch->overtime_approved_minutes - (int) $locked->overtime_approved_minutes;
         // HROne parity TX-3: an arrear HR held stays held when the day changes again (it is updated, not duplicated).

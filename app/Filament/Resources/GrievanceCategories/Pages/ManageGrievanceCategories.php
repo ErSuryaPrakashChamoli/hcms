@@ -12,6 +12,6 @@ class ManageGrievanceCategories extends PeopleManageRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()];
+        return [CreateAction::make()->using(fn (array $data) => GrievanceCategoryResource::save(null, $data))];
     }
 }

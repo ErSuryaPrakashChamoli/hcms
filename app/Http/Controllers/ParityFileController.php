@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Assets\Models\AssetLiability;
 use App\Domain\Assets\Models\AssetModel;
 use App\Domain\Attendance\Models\AttendancePunch;
 use App\Domain\Attendance\Models\AttendanceRegularisation;
@@ -62,6 +63,8 @@ class ParityFileController extends Controller
         'regularisation' => [AttendanceRegularisation::class, 'attachments', 'attendance'],
         // HROne parity WO-11: a clearance stage's evidence file, for whoever may see the exit case (ExitCasePolicy).
         'exit-clearance' => [ExitClearance::class, 'evidence_path', 'exit'],
+        // Matrix row L: an asset charge's evidence file, for whoever may see the charge (AssetPolicy, or the employee's own).
+        'asset-liability' => [AssetLiability::class, 'evidence_path', 'assets'],
         // HROne parity MS-5: a health insurance policy's e-card, for HR with employee.sensitive.view in scope or the employee.
         'insurance-ecard' => [InsurancePolicy::class, 'ecard_path', 'people'],
         // HROne parity RQ-4: an encashment request's supporting files (the employee's own, or leave.view in scope).

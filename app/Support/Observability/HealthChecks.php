@@ -62,6 +62,16 @@ final class HealthChecks
 
                 return ['status' => $age !== null && $age <= (int) config('humiq.health.heartbeat_max_age', 180) ? 'ok' : 'warn', 'detail' => ['last_beat_seconds_ago' => $age]];
             }),
+            // Operability: a stopped queue worker is visible (QueueHeartbeat: every worker reports at most every 30 s while
+            // it loops or takes a job). The sync queue needs no worker.
+            'queue_worker' => $this->timed(false, function () {
+                if (QueueHeartbeat::inline()) {
+                    return ['status' => 'ok', 'detail' => ['worker' => 'not needed (sync)']];
+                }
+                $age = QueueHeartbeat::age();
+
+                return ['status' => QueueHeartbeat::alive() ? 'ok' : 'warn', 'detail' => ['last_beat_seconds_ago' => $age]];
+            }),
             'integrations' => $this->timed(false, function () {
                 $counts = app(TenantContext::class)->bypass(fn () => [
                     'inbound_dead_letter' => Schema::hasTable('inbound_events') ? DB::table('inbound_events')->where('status', 'dead_letter')->count() : 0,

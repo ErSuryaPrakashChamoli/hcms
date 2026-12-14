@@ -7,6 +7,7 @@ use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Documents\Events\DocumentReviewed;
 use App\Domain\Documents\Models\DocumentType;
 use App\Domain\Documents\Models\EmployeeDocument;
+use App\Domain\Documents\Scopes\RestrictedDocumentScope;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use App\Domain\Lifecycle\Services\Timeline;
@@ -61,8 +62,9 @@ final class Documents
         $sha256 = is_string($real = $file->getRealPath()) && is_file($real) ? hash_file('sha256', $real) : null;
         $path = $file->storeAs("tenants/{$tenantId}/employees/{$employee->id}", Str::ulid().'.'.$extension, $disk);
 
+        // Documents governance: versions count every document of the type, also those the uploader may not see (restricted).
         $version = $type
-            ? (int) EmployeeDocument::query()->where('employee_id', $employee->id)->where('document_type_id', $type->id)->max('version') + 1
+            ? (int) EmployeeDocument::query()->withoutGlobalScope(RestrictedDocumentScope::class)->where('employee_id', $employee->id)->where('document_type_id', $type->id)->max('version') + 1
             : 1;
 
         $document = new EmployeeDocument([
@@ -88,7 +90,7 @@ final class Documents
         $document->withAuditReason($reason)->save();
 
         if ($version > 1 && $supersede) {
-            EmployeeDocument::query()->where('employee_id', $employee->id)->where('document_type_id', $type->id)
+            EmployeeDocument::query()->withoutGlobalScope(RestrictedDocumentScope::class)->where('employee_id', $employee->id)->where('document_type_id', $type->id)
                 ->where('version', '<', $version)->where('status', '!=', 'archived')
                 ->get()->each(fn (EmployeeDocument $old) => $old->withAuditReason("Superseded by v{$version}")->update(['status' => 'archived']));
         }
@@ -124,7 +126,7 @@ final class Documents
             'original_name' => mb_substr($name, 0, 255),
             'mime_type' => $sniffed ?? $file->getClientMimeType(),
             'size_bytes' => $file->getSize() ?: 0,
-            'version' => (int) EmployeeDocument::query()->where('employee_id', $employee->id)->where('document_type_id', $type->id)->max('version') + 1,
+            'version' => (int) EmployeeDocument::query()->withoutGlobalScope(RestrictedDocumentScope::class)->where('employee_id', $employee->id)->where('document_type_id', $type->id)->max('version') + 1,
             'status' => 'verified',
             'issued_on' => now()->toDateString(),
             'uploaded_by' => auth()->id(),
@@ -192,7 +194,22 @@ final class Documents
      */
     public function bundle(User $viewer, Employee $employee, iterable $documents, string $purpose = 'download_all', array $metadata = []): ?array
     {
-        $chosen = collect($documents)->filter(fn (EmployeeDocument $d) => (int) $d->employee_id === (int) $employee->getKey() && $d->status !== 'archived' && $viewer->can('view', $d))->values();
+        // Documents governance: a document of a restricted type the viewer may not open is left out and the attempt audited
+        // (the policy refuses it too; this also covers a platform operator, whom the policy never asks). A file retention
+        // deleted is left out.
+        $access = app(DocumentAccess::class);
+        $chosen = collect($documents)->filter(function (EmployeeDocument $d) use ($employee, $viewer, $access, $purpose) {
+            if ((int) $d->employee_id !== (int) $employee->getKey() || $d->status === 'archived' || $d->file_deleted_at !== null) {
+                return false;
+            }
+            if (! $access->allows($viewer, $d)) {
+                $access->recordDenied($viewer, $d, $purpose);
+
+                return false;
+            }
+
+            return $viewer->can('view', $d);
+        })->values();
         if ($chosen->isEmpty()) {
             return null;
         }
@@ -237,6 +254,10 @@ final class Documents
 
     public function delete(EmployeeDocument $document, ?string $reason = null): void
     {
+        // Documents governance: a document on legal hold is never deleted (release the hold first).
+        if ($document->legal_hold_at !== null) {
+            throw new RuntimeException('This document is on legal hold and cannot be deleted.');
+        }
         Storage::disk($document->disk)->delete($document->path);
         $document->withAuditReason($reason)->delete();
     }

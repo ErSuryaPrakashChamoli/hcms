@@ -52,13 +52,17 @@ final class PolicyLetters
     public const PROCESSES = [
         'schedule' => 'Letter schedule',
         'bulk' => 'Bulk generation',
+        'exit.fnf_statement' => 'Full & final statement',
+        // HCM programme (row B): drafted when a promotion is applied or a pay change scheduled (DraftChangeLetters).
+        'promotion' => 'Promotion applied',
+        'salary_revision' => 'Salary revision scheduled',
     ];
 
     /** Source models that name a process when the letter has none recorded (letters from before WO-13, other modules). */
     private const SOURCES = [
         'ConfirmationReview' => 'Confirmation', 'ExitCase' => 'Separation', 'TransferRequest' => 'Transfer', 'Appraisal' => 'Performance',
         'ImprovementPlan' => 'Performance improvement', 'Ticket' => 'HR request', 'AlumniRequest' => 'Alumni request', 'Recognition' => 'Recognition',
-        'WorkflowInstance' => 'Workflow',
+        'WorkflowInstance' => 'Workflow', 'ContractExtension' => 'Contract extension', 'FinalSettlement' => 'Full & final',
     ];
 
     /** @param  array<string, mixed>  $extra  values for the template beyond the employee's (e.g. transfer.effective_date) */

@@ -14,6 +14,7 @@ use App\Domain\Exit\Services\ExitInterviews;
 use App\Domain\Exit\Services\Exits;
 use App\Domain\Exit\Services\ExitWithdrawals;
 use App\Domain\Exit\Services\FinalSettlements;
+use App\Domain\Exit\Services\SettlementStatements;
 use App\Domain\Feedback\Services\FeedbackRequests;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Letters\Models\LetterTemplate;
@@ -211,6 +212,13 @@ final class ExitActions
                 ->visible(fn (FinalSettlement $record) => $record->status === 'approved' && $settle())
                 ->schema([TextInput::make('reference')->label('Payment reference')->required()->maxLength(255)])
                 ->action(fn (FinalSettlement $record, array $data) => ServiceDeskActions::run(fn () => app(FinalSettlements::class)->markPaid($record, $data['reference'], auth()->user()), 'Settlement paid')),
+            // The printable statement: an F&F statement letter through the letter factory (approval, issue to the employee).
+            Action::make('statement')->label('F&F statement')->icon(Heroicon::OutlinedDocumentText)->color('gray')
+                ->visible(fn (FinalSettlement $record) => in_array($record->status, ['approved', 'paid'], true) && app(SettlementStatements::class)->mayGenerate(auth()->user(), $record)
+                    && app(SettlementStatements::class)->waiting($record) === null)
+                ->requiresConfirmation()
+                ->action(fn (FinalSettlement $record) => ServiceDeskActions::run(fn () => app(SettlementStatements::class)->generate($record, auth()->user()),
+                    fn ($letter) => "Letter {$letter->number} ".($letter->status === 'approved' ? 'ready to issue' : 'sent for approval'))),
         ];
     }
 }

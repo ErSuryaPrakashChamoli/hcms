@@ -50,13 +50,16 @@ final class PaidDayTally
             $t['penalty_days'] += $day->penaltyDays;
             $share = $day->isHalfDay ? 0.5 : 1.0;
             $halfDayLeave = ! empty($day->adjustments['half_day_leave']);
-            $byHalf = $halfDayLeave ? null : ($day->adjustments['half_statuses'] ?? null);
+            // HCM programme M5: a half-day holiday is told by half even with half-day leave on its working half.
+            $byHalf = $halfDayLeave && empty($day->adjustments['half_holiday']) ? null : ($day->adjustments['half_statuses'] ?? null);
             if (is_array($byHalf) && isset($byHalf['first_half'], $byHalf['second_half'])) {
                 foreach ([$byHalf['first_half'], $byHalf['second_half']] as $half) {
                     match (true) {
                         in_array($half, self::PRESENT, true) => $t['present'] += 0.5,
                         $half === 'holiday' => $t['holiday'] += 0.5,
                         $half === 'weekly_off' => $t['weekly_off'] += 0.5,
+                        $half === 'leave' => $t['paid_leave'] += 0.5,
+                        $half === 'unpaid_leave' => $t['unpaid_leave'] += 0.5,
                         default => $t['absent'] += 0.5,
                     };
                 }
@@ -101,7 +104,7 @@ final class PaidDayTally
         foreach ($records as $record) {
             $worked = (int) $record->worked_minutes;
             $kind = match (true) {
-                filled($record->holiday_name) || $record->status === 'holiday' => 'holiday_minutes',
+                (filled($record->holiday_name) && empty($record->calculation_basis['half_holiday'] ?? null)) || $record->status === 'holiday' => 'holiday_minutes',
                 $record->status === 'weekly_off' || in_array('holiday_work', (array) ($record->exceptions ?? []), true) => 'weekly_off_minutes',
                 default => 'working_minutes',
             };

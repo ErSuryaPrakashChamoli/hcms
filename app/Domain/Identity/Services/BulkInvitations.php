@@ -3,6 +3,7 @@
 namespace App\Domain\Identity\Services;
 
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Services\JoiningReadiness;
 use App\Domain\Experience\Models\BulkRun;
 use App\Domain\Experience\Models\BulkRunItem;
 use App\Domain\Identity\Enums\UserStatus;
@@ -168,7 +169,7 @@ final class BulkInvitations
         }
         $email = $this->workEmail($employee);
         if ($email === null) {
-            return 'No work e-mail on file.';
+            return in_array($employee->lifecycle_state, JoiningReadiness::FROM, true) ? 'No work or personal e-mail on file.' : 'No work e-mail on file.';
         }
         if (User::query()->whereRaw('lower(email) = ?', [$email])->exists()) {
             return 'The work e-mail '.$email.' is already used by another user.';
@@ -455,10 +456,17 @@ final class BulkInvitations
         return Employee::query()->withoutGlobalScope(AccessScope::class)->where('user_id', $user->getKey())->first();
     }
 
+    /**
+     * The address a new sign-in uses: the work e-mail; for a joiner who has not joined yet and has none, the personal
+     * e-mail (HCM programme, pre-boarding access: joiners rarely have a work address before day one).
+     */
     private function workEmail(Employee $employee): ?string
     {
-        $email = mb_strtolower(trim((string) $employee->work_email));
+        $valid = fn (?string $value) => ($email = mb_strtolower(trim((string) $value))) !== '' && mb_strlen($email) <= 255 && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null;
+        if (($work = $valid($employee->work_email)) !== null || ! in_array($employee->lifecycle_state, JoiningReadiness::FROM, true)) {
+            return $work;
+        }
 
-        return $email !== '' && mb_strlen($email) <= 255 && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null;
+        return $valid($employee->loadMissing('person')->person?->personal_email);
     }
 }

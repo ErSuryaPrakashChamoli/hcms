@@ -115,3 +115,16 @@ Shifts (timezone, breaks, grace, thresholds, overtime) → work schedules (patte
 Under the month, for whoever is shown (HR sees the same for anyone in scope), `App\Domain\Experience\Services\TimeAndLeaveSummary`: the leave balance of the current leave year (stored `leave_balances` rows, available = closing − pending; read only) and the leave requests and regularisations of the selected month, its financial year (`FinancialYear`, April–March) and till date — applied / approved / pending / rejected / cancelled, plus approved leave days inside each period. A leave request counts in a period when any of its days falls in it; a regularisation by the day it corrects. Tests: `tests/Feature/Attendance/MyAttendanceTest.php`.
 
 **Shifts on the calendar** (employee and HR alike). Each day shows its shift code in its top row, beside the status code, so it shows however short the day is (fit mode drops only the notes; on phones a day without a shift keeps an amber dot) (the shift it was processed with, else the roster's: assignment, schedule rule or shift override; the title gives `AttendanceCalendar::shiftLabel()`, the name with its times added when the name lacks them); an employee's day that is neither a weekly off nor a holiday and has no shift carries an amber **No shift** mark. Under the employee's name the month's shifts are listed, with "Shift not assigned" (no shift all month) or "Shift not assigned on N days"; the day panel shows the shift or "No shift assigned" with a note (the employee is told to ask HR; HR to assign one with a work schedule or the roster). With no employee picked there is no shift to show.
+
+## 14. Team attendance register (managers)
+
+`TeamAttendance` page (Me → Team attendance, area My team; `TeamAttendanceRegister`): a calendar month (current and 24
+back) with days across and the manager's people down. Each day shows its `AttendanceCalendar::CODES` code from the
+processed record (a day told by half — half-day holiday or HR's half statuses — shows both halves, e.g. `P/HO`); `–` a
+past day not processed; blank ahead and outside employment. Totals per person from `PaidDayTally::fromDays`: present,
+leave, unpaid leave, absent, half days. The team is worked out on the server: reports today through a manager
+relationship type (`humiq.performance.manager_relationship_types`; never mentors, buddies, project leads), with
+`attendance.team_register.indirect` (off) every level below (`humiq.access.max_depth`), always intersected with the
+viewer's access scope, never the viewer. Permissions `attendance.team_register` (page, managers with current reports) and
+`attendance.team_export` (CSV, formula-safe cells, audited `export` with the employee ids), both on the Manager role.
+Tests: `tests/Feature/Attendance/TeamAttendanceRegisterTest.php`.

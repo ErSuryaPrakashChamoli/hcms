@@ -6,6 +6,7 @@ use App\Domain\Configuration\Applicability\EntityApplicability;
 use App\Domain\Configuration\Services\OptionLists;
 use App\Domain\Documents\Models\DocumentType;
 use App\Domain\Documents\Models\EmployeeDocument;
+use App\Domain\Documents\Services\DocumentAccess;
 use App\Domain\Documents\Services\DocumentRules;
 use App\Domain\Documents\Services\Documents;
 use App\Domain\Employment\Models\Employee;
@@ -65,9 +66,13 @@ final class Employee360Folders
         }
         $company = NumberSeries::companyOf($employee);
 
+        // Documents governance: a restricted type the viewer may not read is not listed at all (no "not uploaded" row, no count).
+        $hidden = app(DocumentAccess::class)->hiddenTypeIdsOn($viewer, $employee);
+
         return DocumentType::query()->where('status', 'active')
             ->when($company, fn ($q, $id) => $this->applicability->constrain($q, $id))
             ->when(! $viewer->hasPermission('document.view'), fn ($q) => $q->where('employee_can_view', true))
+            ->when($hidden !== [], fn ($q) => $q->whereNotIn('id', $hidden))
             ->orderBy('name')->get()->toBase();
     }
 

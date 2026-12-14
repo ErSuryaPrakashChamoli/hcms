@@ -398,6 +398,9 @@ class PayrollCalculator
             }
             $halfDayLeave = ! empty($day->adjustments['half_day_leave']);
             $quantity = match (true) {
+                // HCM programme M5: a half-day holiday's holiday half is paid; only an absent working half costs pay
+                // (leave on it follows LeaveOutput below).
+                ! empty($day->adjustments['half_holiday']) => $day->status === 'half_day' ? 0.5 : 0.0,
                 $day->status === 'absent' => 1.0,
                 // A half day costs half a day's pay. With half-day leave, the leave is one half and the half day the other.
                 $day->status === 'half_day' => $halfDayLeave ? 0.0 : 0.5,

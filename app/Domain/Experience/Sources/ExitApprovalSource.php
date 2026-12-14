@@ -3,8 +3,10 @@
 namespace App\Domain\Experience\Sources;
 
 use App\Domain\Exit\Models\ExitCase;
+use App\Domain\Exit\Models\ExitNoticeDecision;
 use App\Domain\Exit\Models\ExitWithdrawalRequest;
 use App\Domain\Exit\Services\ExitWithdrawals;
+use App\Domain\Exit\Services\NoticeDecisions;
 use App\Domain\Exit\Services\SeparationDesk;
 use App\Domain\Exit\Support\ClearanceOwners;
 use App\Domain\Experience\Contracts\ApprovalSource;
@@ -27,6 +29,8 @@ use Throwable;
  *   them (P5); approving withdraws the resignation (ExitWithdrawals).
  * - `resignation_acceptance`: open resignations not yet accepted (exit.resignation.requires_acceptance), not while a
  *   resignation workflow runs; accepting / not accepting goes through SeparationDesk::decide (not accepted = withdrawn).
+ * - `notice_decision`: notice buy-outs and waivers waiting for approval (exit.notice_decision.requires_approval; audit
+ *   finding C7), through NoticeDecisions — never for the person who recorded one.
  * - `exit_clearance` is a request type for out-of-office delegation only (clearance stages are tasks, not approvals): listed
  *   so organisations can let a delegate act on the delegator's clearance stages (ClearanceOwners). It has no items.
  */
@@ -34,12 +38,13 @@ final class ExitApprovalSource implements ApprovalSource, DescribesApprovalKinds
 {
     public function types(): array
     {
-        return ['exit_withdrawal', 'resignation_acceptance', ClearanceOwners::KIND];
+        return ['exit_withdrawal', 'resignation_acceptance', 'notice_decision', ClearanceOwners::KIND];
     }
 
     public function kindLabels(): array
     {
-        return ['exit_withdrawal' => 'Resignation withdrawal', 'resignation_acceptance' => 'Resignation acceptance', ClearanceOwners::KIND => 'Exit clearance stage (out-of-office delegation)'];
+        return ['exit_withdrawal' => 'Resignation withdrawal', 'resignation_acceptance' => 'Resignation acceptance', 'notice_decision' => 'Notice buy-out or waiver',
+            ClearanceOwners::KIND => 'Exit clearance stage (out-of-office delegation)'];
     }
 
     public function pending(User $user, ?int $about = null): array
@@ -48,7 +53,7 @@ final class ExitApprovalSource implements ApprovalSource, DescribesApprovalKinds
             return [];
         }
 
-        return [...$this->withdrawals($user, $about), ...$this->acceptances($user, $about)];
+        return [...$this->withdrawals($user, $about), ...$this->acceptances($user, $about), ...$this->noticeDecisions($user, $about)];
     }
 
     public function decide(ApprovalItem $item, User $user, string $decision, ?string $note): string
@@ -59,6 +64,15 @@ final class ExitApprovalSource implements ApprovalSource, DescribesApprovalKinds
             return match ($decision) {
                 'approve' => tap('Withdrawal approved: the resignation is withdrawn', fn () => $withdrawals->approve($item->record, $user, $note)),
                 'reject' => tap('Withdrawal rejected: the exit goes on', fn () => $withdrawals->reject($item->record, $user, $note)),
+                default => throw new AuthorizationException('Unsupported decision.'),
+            };
+        }
+        if ($item->record instanceof ExitNoticeDecision) {
+            $decisions = app(NoticeDecisions::class);
+
+            return match ($decision) {
+                'approve' => tap($item->record->kindLabel().' approved', fn () => $decisions->approve($item->record, $user, $note)),
+                'reject' => tap($item->record->kindLabel().' rejected', fn () => $decisions->reject($item->record, $user, $note)),
                 default => throw new AuthorizationException('Unsupported decision.'),
             };
         }
@@ -117,6 +131,33 @@ final class ExitApprovalSource implements ApprovalSource, DescribesApprovalKinds
                 effectiveOn: $c->last_working_day, dueAt: $c->created_at?->copy()->addDays(3), requestedAt: $c->created_at, requestedBy: $c->initiator?->name,
                 risk: 'normal', riskReason: null, decisions: ['approve', 'reject'], url: $this->url($c), record: $c,
                 decisionLabels: ['approve' => 'Accept', 'reject' => 'Do not accept'],
+            ))->values()->all();
+    }
+
+    /**
+     * Audit finding C7: notice buy-outs and waivers waiting for approval (exit.notice_decision.requires_approval), on open
+     * exits, never for the person who recorded them or the leaver (NoticeDecisions::mayDecide).
+     *
+     * @return list<ApprovalItem>
+     */
+    private function noticeDecisions(User $user, ?int $about): array
+    {
+        $decisions = app(NoticeDecisions::class);
+        $waiting = ExitNoticeDecision::query()->withoutGlobalScope(AccessScope::class)->with(['employee.person', 'recorder', 'exitCase'])->where('status', 'pending')
+            ->when($about !== null, fn ($q) => $q->where('employee_id', $about))->orderBy('id')->limit(200)->get();
+        if ($waiting->isEmpty()) {
+            return [];
+        }
+        app(AccessScopes::class)->primeEmployeeIds($user, $waiting->pluck('employee_id'));
+
+        return $waiting->filter(fn (ExitNoticeDecision $d) => $d->exitCase?->isOpen() && $decisions->mayDecide($user, $d))
+            ->map(fn (ExitNoticeDecision $d) => new ApprovalItem(
+                id: 'notice_decision:'.$d->id, type: 'notice_decision', typeLabel: 'Separation',
+                title: $d->kindLabel().' · '.$d->exitCase->number.' · '.$d->shortfall_days.' day(s)', subject: $d->employee?->display_name, subjectEmployeeId: $d->employee_id,
+                reason: $d->reason, impact: $d->kind === 'buyout' ? 'Approved, the shortfall is deducted in the full & final settlement.' : 'Approved, the shortfall is not recovered.',
+                effectiveOn: $d->exitCase->last_working_day, dueAt: $d->created_at?->copy()->addDays(3), requestedAt: $d->created_at, requestedBy: $d->recorder?->name,
+                risk: 'normal', riskReason: null, decisions: ['approve', 'reject'], url: $this->url($d->exitCase), record: $d,
+                decisionLabels: ['approve' => 'Approve', 'reject' => 'Reject'],
             ))->values()->all();
     }
 

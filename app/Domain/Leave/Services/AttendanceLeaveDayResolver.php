@@ -5,6 +5,7 @@ namespace App\Domain\Leave\Services;
 use App\Domain\Attendance\Contracts\LeaveDay;
 use App\Domain\Attendance\Contracts\LeaveDayResolver;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Leave\Models\LeaveRequest;
 use Illuminate\Support\Carbon;
 
 /** Leave-side implementation of the Attendance leave contract. */
@@ -20,6 +21,13 @@ final class AttendanceLeaveDayResolver implements LeaveDayResolver
         }
 
         return new LeaveDay($leave->id, $leave->sessionOn($date->toDateString()) ?? 'full', (bool) $leave->leaveType?->is_paid, $leave->leaveType?->code);
+    }
+
+    public function spansWithoutCounting(Employee $employee, Carbon $date): bool
+    {
+        return LeaveRequest::query()->where('employee_id', $employee->id)->whereIn('status', LeaveRequest::TAKEN)
+            ->whereDate('from_date', '<=', $date->toDateString())->whereDate('to_date', '>=', $date->toDateString())
+            ->get(['id', 'dates'])->contains(fn (LeaveRequest $r) => $r->sessionOn($date->toDateString()) === null);
     }
 
     public function approvedLeaveBetween(Employee $employee, Carbon $from, Carbon $to): array

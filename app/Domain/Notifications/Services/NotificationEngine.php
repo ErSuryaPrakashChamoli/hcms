@@ -3,6 +3,7 @@
 namespace App\Domain\Notifications\Services;
 
 use App\Domain\Configuration\Services\RuleEngine;
+use App\Domain\Identity\Models\User;
 use App\Domain\Notifications\Models\NotificationDelivery;
 use App\Domain\Notifications\Models\NotificationRule;
 use App\Support\Database\RunMemo;
@@ -24,9 +25,11 @@ final class NotificationEngine
     /**
      * @param  array<string, mixed>|Closure(): array<string, mixed>  $context  from NotificationContext::build(); as a
      *                                                                         closure it is built only when a rule listens
+     * @param  (Closure(User): bool)|null  $allowed  HCM programme K: only the people this keeps
+     *                                               are told (a confidential grievance: who may open it)
      * @return Collection<int, NotificationDelivery>
      */
-    public function fire(string $event, array|Closure $context, ?Model $source = null): Collection
+    public function fire(string $event, array|Closure $context, ?Model $source = null, ?Closure $allowed = null): Collection
     {
         $sent = Collection::make();
         // 2026-11-30: most events have no rule. The rules are read first (once per bulk run, RunMemo), and the context,
@@ -44,12 +47,15 @@ final class NotificationEngine
         $flat = Arr::dot(array_filter($context, fn ($v) => $v !== null));
 
         $rules
-            ->each(function (NotificationRule $rule) use ($context, $flat, $event, $source, &$sent) {
+            ->each(function (NotificationRule $rule) use ($context, $flat, $event, $source, $allowed, &$sent) {
                 if (! $this->rules->matches($rule->conditions ?? [], $flat, 'all')) {
                     return;
                 }
 
                 $users = $this->audience->resolve($rule->audience ?? [], $context);
+                if ($allowed !== null) {
+                    $users = $users->filter(fn ($user) => $allowed($user))->values();
+                }
 
                 if ($users->isEmpty()) {
                     return;

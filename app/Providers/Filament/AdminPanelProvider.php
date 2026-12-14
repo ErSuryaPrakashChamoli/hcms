@@ -38,6 +38,7 @@ use App\Filament\Widgets\TenantOverview;
 use App\Http\Middleware\EnforceAccountSecurity;
 use App\Http\Middleware\EnforceSecurityPolicy;
 use App\Http\Middleware\EnsureSessionIsValid;
+use App\Http\Middleware\LimitPreJoinerPages;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\SetAuditSource;
 use App\Support\Tenancy\TenantContext;
@@ -279,6 +280,8 @@ class AdminPanelProvider extends PanelProvider
                 ResolveTenant::class,
                 EnforceSecurityPolicy::class,
                 EnforceAccountSecurity::class,
+                // HCM programme: before joining day, only the pre-boarding pages.
+                LimitPreJoinerPages::class,
             ], isPersistent: true)
             // SaaS.2: "required" is decided per request (tenant policy, or the platform policy for operators) by
             // EnforceAccountSecurity. Filament's own flag is evaluated once when routes are registered, with no

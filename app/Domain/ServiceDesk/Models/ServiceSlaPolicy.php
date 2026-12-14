@@ -4,6 +4,7 @@ namespace App\Domain\ServiceDesk\Models;
 
 use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Identity\Models\Role;
+use App\Domain\ServiceDesk\Support\EscalationLadder;
 use App\Support\EffectiveDating\HasEffectiveDates;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -19,12 +20,12 @@ use RuntimeException;
  * A request snapshots its due times when it is raised; a policy in use by an approved service version
  * is not edited (a change is a new policy row from a later date), so no open case is rewritten.
  */
-#[Fillable(['tenant_id', 'code', 'name', 'calendar', 'targets', 'warn_percent', 'escalation_role_id', 'escalation_repeat_hours', 'max_escalation_level', 'pause_statuses', 'business_hours', 'effective_from', 'effective_to', 'status'])]
+#[Fillable(['tenant_id', 'code', 'name', 'calendar', 'targets', 'warn_percent', 'escalation_role_id', 'escalation_repeat_hours', 'max_escalation_level', 'escalation_levels', 'pause_statuses', 'business_hours', 'effective_from', 'effective_to', 'status'])]
 class ServiceSlaPolicy extends Model
 {
     use Auditable, BelongsToTenant, HasEffectiveDates;
 
-    public const CONTENT = ['code', 'calendar', 'targets', 'warn_percent', 'escalation_role_id', 'escalation_repeat_hours', 'max_escalation_level', 'pause_statuses', 'business_hours', 'effective_from'];
+    public const CONTENT = ['code', 'calendar', 'targets', 'warn_percent', 'escalation_role_id', 'escalation_repeat_hours', 'max_escalation_level', 'escalation_levels', 'pause_statuses', 'business_hours', 'effective_from'];
 
     protected $attributes = ['calendar' => 'business', 'warn_percent' => 75, 'escalation_repeat_hours' => 24, 'max_escalation_level' => 3, 'status' => 'active'];
 
@@ -39,6 +40,10 @@ class ServiceSlaPolicy extends Model
                 if (! array_key_exists($priority, config('humiq.servicedesk.priorities')) || (float) ($target['resolution_hours'] ?? 0) <= 0) {
                     throw new RuntimeException("SLA target for [{$priority}] needs a known priority and positive resolution hours.");
                 }
+            }
+            // HCM programme K: escalation levels (EscalationLadder); blank keeps the role / repeat / maximum escalation.
+            if ($policy->isDirty('escalation_levels')) {
+                $policy->escalation_levels = EscalationLadder::normalise($policy->escalation_levels);
             }
             $hours = self::serviceHours($policy->business_hours);
             if ($hours !== $policy->business_hours) {
@@ -55,7 +60,7 @@ class ServiceSlaPolicy extends Model
 
     protected function casts(): array
     {
-        return ['targets' => 'array', 'pause_statuses' => 'array', 'business_hours' => 'array', 'warn_percent' => 'integer', 'escalation_repeat_hours' => 'integer', 'max_escalation_level' => 'integer', 'effective_from' => 'date', 'effective_to' => 'date'];
+        return ['targets' => 'array', 'escalation_levels' => 'array', 'pause_statuses' => 'array', 'business_hours' => 'array', 'warn_percent' => 'integer', 'escalation_repeat_hours' => 'integer', 'max_escalation_level' => 'integer', 'effective_from' => 'date', 'effective_to' => 'date'];
     }
 
     public function auditModule(): string
@@ -71,6 +76,12 @@ class ServiceSlaPolicy extends Model
     public function escalationRole(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'escalation_role_id');
+    }
+
+    /** @return list<array<string, mixed>>|null HCM programme K: the escalation levels, or null (role / repeat / maximum escalation) */
+    public function escalationLevels(): ?array
+    {
+        return $this->escalation_levels ?: null;
     }
 
     /** @return array{first_response_hours: float, resolution_hours: float} */

@@ -8,9 +8,12 @@ use App\Domain\Compensation\Support\CompensationSegment;
 use App\Domain\Configuration\Applicability\EntityApplicability;
 use App\Domain\Documents\Models\DocumentType;
 use App\Domain\Documents\Models\EmployeeDocument;
+use App\Domain\Documents\Scopes\RestrictedDocumentScope;
 use App\Domain\Documents\Services\Documents;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Exit\Events\ExitEvent;
+use App\Domain\Exit\Models\FinalSettlement;
+use App\Domain\Exit\Services\SettlementStatements;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Letters\Models\Letter;
@@ -70,6 +73,13 @@ final class Letters
         $template = $template instanceof LetterTemplate ? $template : LetterTemplate::query()->where('status', 'active')->where(fn ($q) => $q->where('code', strtoupper($template))->orWhere('type', $template))->orderBy('id')->first();
         if ($template === null) {
             throw new RuntimeException('No active letter template of that type.');
+        }
+        // The F&F statement prints a settlement: generated from one (SettlementStatements), whose figures always win over
+        // values kept from an earlier letter (generated again, its kept statement is only rows).
+        if ($source instanceof FinalSettlement) {
+            $extra = array_replace(Arr::except($extra, 'settlement'), app(SettlementStatements::class)->variables($source));
+        } elseif ($template->type === SettlementStatements::TYPE) {
+            throw new RuntimeException('Generate the F&F statement from the exit’s Full & final tab.');
         }
         // Configuration applicability: a template limited to some companies is not used for another company's people.
         $owner = NumberSeries::companyOf($employee);
@@ -366,7 +376,7 @@ final class Letters
     private function withdraw(Letter $letter, ?User $actor, string $reason, ?Letter $replacement = null): Letter
     {
         $was = $letter->status;
-        if ($letter->document_id !== null && ($document = EmployeeDocument::query()->withoutGlobalScope(AccessScope::class)->find($letter->document_id)) !== null && $document->status !== 'archived') {
+        if ($letter->document_id !== null && ($document = EmployeeDocument::query()->withoutGlobalScopes([AccessScope::class, RestrictedDocumentScope::class])->find($letter->document_id)) !== null && $document->status !== 'archived') {
             $document->withAuditReason("Letter {$letter->number} revoked")->update(['status' => 'archived']);
         }
         $letter->forceFill(['status' => 'revoked', 'revoked_at' => now(), 'revoked_by' => $actor?->id ?? auth()->id(), 'revoke_reason' => mb_substr($reason, 0, 500)])->saveQuietly();

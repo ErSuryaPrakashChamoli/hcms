@@ -8,11 +8,13 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Exit\Contracts\SettlementSource;
 use App\Domain\Exit\Models\ExitCase;
 use App\Domain\Exit\Models\FinalSettlement;
+use App\Domain\Exit\Services\NoticeDecisions;
 use App\Domain\Exit\Support\NoticeShortfall;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Payroll\Models\SalaryComponent;
 use App\Domain\Payroll\Services\StructureFormulas;
 use App\Domain\Payroll\Support\FormulaVariables;
+use App\Domain\Payroll\Support\WholeRupees;
 use Carbon\CarbonInterface;
 use Throwable;
 
@@ -43,9 +45,13 @@ final class NoticeRecoverySettlementSource implements SettlementSource
     {
         $rule = NoticeShortfall::rule($case);
         $notice = NoticeShortfall::for($case);
-        if ($rule['rule'] !== 'policy' || $notice === null || $notice['shortfall_days'] <= 0) {
+        // Audit finding C7: a waiver recovers nothing; a buy-out is recovered on this rule as NOTICE_BUYOUT (a whole rupee
+        // where payroll.whole_amounts is on).
+        $decision = app(NoticeDecisions::class)->inForce($case);
+        if ($rule['rule'] !== 'policy' || $notice === null || $notice['shortfall_days'] <= 0 || $decision?->kind === 'waiver') {
             return [];
         }
+        $buyout = $decision?->kind === 'buyout';
         $employee = Employee::query()->withoutGlobalScope(AccessScope::class)->with('statutoryDetail')->find($case->employee_id);
         $lwd = $case->last_working_day;
         $monthly = $employee !== null ? $this->monthly($employee, $lwd, $rule['basis']) : null;
@@ -55,12 +61,14 @@ final class NoticeRecoverySettlementSource implements SettlementSource
         }
         $perDay = round($monthly / $divisor, 2);
 
+        $amount = round($notice['shortfall_days'] * $perDay, 2);
+
         return [[
-            'type' => 'deduction', 'code' => 'NOTICE_RECOVERY', 'name' => "Notice shortfall ({$notice['shortfall_days']} days)",
-            'amount' => round($notice['shortfall_days'] * $perDay, 2),
+            'type' => 'deduction', 'code' => $buyout ? 'NOTICE_BUYOUT' : 'NOTICE_RECOVERY', 'name' => ($buyout ? 'Notice buy-out' : 'Notice shortfall')." ({$notice['shortfall_days']} days)",
+            'amount' => $buyout ? WholeRupees::line($amount) : $amount,
             'basis' => ['rule' => 'exit policy', 'notice_days' => $notice['notice_days'], 'served_days' => $notice['served_days'], 'relaxation_days' => $notice['relaxation_days'],
                 'shortfall_days' => $notice['shortfall_days'], 'basis' => self::BASES[$rule['basis']] ?? $rule['basis'], 'monthly' => round($monthly, 2),
-                'divisor' => $divisor, 'per_day' => $perDay],
+                'divisor' => $divisor, 'per_day' => $perDay] + ($buyout ? ['decision' => $decision->reference()] : []),
         ]];
     }
 

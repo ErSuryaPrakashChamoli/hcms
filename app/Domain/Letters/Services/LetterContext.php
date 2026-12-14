@@ -105,6 +105,8 @@ final class LetterContext
             'signatory' => ['name' => $signatory?->name ?? 'Authorised Signatory', 'designation' => $signatory?->designation,
                 'signature' => $image ? new SignatureImage($image['bytes'], $image['mime'], $image['width'], $image['height']) : null],
             ...self::moreSignatories($others),
+            // Blank on every letter but the F&F statement, which is generated from a settlement (SettlementStatements).
+            'settlement' => array_fill_keys(array_map(fn (string $path) => substr($path, strlen('settlement.')), array_keys(LetterVariables::GROUPS['settlement'][2])), null),
             'today' => now(),
             'letter' => ['number' => null, 'date' => now()],
         ], $extra);

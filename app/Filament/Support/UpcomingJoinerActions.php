@@ -8,6 +8,7 @@ use App\Domain\Documents\Services\EmployeeDocumentDownloads;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Services\ProfileCompletionMails;
 use App\Domain\Employment\Services\UpcomingJoiners;
+use App\Domain\Identity\Services\BulkInvitations;
 use App\Domain\Onboarding\Support\ProfileSections;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -28,7 +29,24 @@ final class UpcomingJoinerActions
     /** @return list<Action> */
     public static function all(): array
     {
-        return [self::changeJoiningDate(), self::markNotJoining(), self::downloadDocuments(), self::profileCompletionMail()];
+        return [self::changeJoiningDate(), self::markNotJoining(), self::downloadDocuments(), self::profileCompletionMail(), self::inviteToPreboarding()];
+    }
+
+    /**
+     * HCM programme (pre-boarding access): a sign-in before joining day, sent to the work e-mail or, without one, the
+     * personal e-mail. Until joining it opens only the pre-boarding pages (unless the organisation lets roles decide).
+     */
+    public static function inviteToPreboarding(): Action
+    {
+        return Action::make('inviteToPreboarding')->label('Invite to pre-boarding')->icon(Heroicon::OutlinedKey)->color('gray')
+            ->visible(fn (?Employee $record) => self::isJoiner($record) && $record->user_id === null && (auth()->user()?->hasPermission('user.create') ?? false))
+            ->requiresConfirmation()
+            ->modalHeading(fn (Employee $record) => 'Invite '.$record->person?->display_name.' to pre-boarding')
+            ->modalSubmitActionLabel('Send invitation')
+            ->action(fn (Employee $record) => ServiceDeskActions::run(
+                fn () => app(BulkInvitations::class)->invite($record, auth()->user(), [], 'Pre-boarding invitation'),
+                fn (string $message) => $message,
+            ));
     }
 
     private static function isJoiner(?Employee $record): bool

@@ -63,6 +63,8 @@ final class ExperienceNavigation
         'TeamCalendar' => 'people',
         // HROne parity PO-17: increment plans HR shared with a manager (Team → Action → "Increment calculator").
         'TeamIncrements' => 'people',
+        // HCM programme: a manager's monthly team attendance register.
+        'TeamAttendance' => 'people',
         'OrganisationMap' => 'organisation',
         'AnnouncementsFeed' => 'communication',
         // HROne parity GO-15: an employee's event invitations sit with the announcements they read.
@@ -78,7 +80,7 @@ final class ExperienceNavigation
     /** Modules that form their own area in a section's context rail (class basename → area label). */
     public const MODULE_AREA = [
         'People' => 'Directory', 'MyTeam' => 'My team', 'TeamCareer' => 'My team', 'TeamLearning' => 'My team', 'TeamWorkforce' => 'My team',
-        'TeamCalendar' => 'My team', 'TeamIncrements' => 'My team',
+        'TeamCalendar' => 'My team', 'TeamIncrements' => 'My team', 'TeamAttendance' => 'My team',
         'OrganisationMap' => 'Org map', 'AnnouncementsFeed' => 'Announcements', 'MyHr' => 'My HR', 'AdminCentre' => 'All modules',
         // HROne parity GO-15: the employee's events (invitations, answers, details) form their own area, like Announcements.
         'MyEvents' => 'My events',

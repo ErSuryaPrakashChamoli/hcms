@@ -6,9 +6,11 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\WorkforceReason;
 use App\Domain\Exit\Models\ExitCase;
 use App\Domain\Exit\Models\ExitClearance;
+use App\Domain\Exit\Models\ExitNoticeDecision;
 use App\Domain\Exit\Models\ExitWithdrawalRequest;
 use App\Domain\Exit\Services\ExitHandover;
 use App\Domain\Exit\Services\ExitWithdrawals;
+use App\Domain\Exit\Services\NoticeDecisions;
 use App\Domain\Exit\Services\SeparationDesk;
 use App\Domain\Exit\Support\NoticeShortfall;
 use App\Domain\Identity\Models\User;
@@ -41,7 +43,70 @@ final class SeparationActions
     /** @return list<Action> header actions of the exit case (appended after the existing ones; "Decide" leads when shown) */
     public static function forCase(): array
     {
-        return [self::changeLastWorkingDay(), self::noticeRelaxation(), self::approverReason(), self::rehireEligibility(), self::settlementMonth()];
+        return [self::changeLastWorkingDay(), self::noticeRelaxation(), self::noticeDecision(), self::approverReason(), self::rehireEligibility(), self::settlementMonth()];
+    }
+
+    /** Audit finding C7: record a notice buy-out (where the exit policy allows it) or a waiver of the shortfall. */
+    public static function noticeDecision(): Action
+    {
+        return Action::make('noticeDecision')->label('Notice buy-out / waiver')->icon(Heroicon::OutlinedScale)->color('gray')
+            ->visible(fn (ExitCase $record) => app(NoticeDecisions::class)->options($record) !== [] && app(NoticeDecisions::class)->mayRecord(auth()->user(), $record))
+            ->modalDescription(fn (ExitCase $record) => self::noticeSummary($record))
+            ->schema([
+                Radio::make('kind')->label('Decision')->required()->options(fn (ExitCase $record) => app(NoticeDecisions::class)->options($record)),
+                Textarea::make('reason')->label('Reason')->required()->rows(2)->maxLength(500),
+            ])
+            ->action(fn (ExitCase $record, array $data) => ServiceDeskActions::run(
+                fn () => app(NoticeDecisions::class)->record($record, auth()->user(), (string) $data['kind'], $data['reason'] ?? null),
+                fn (ExitNoticeDecision $d) => $d->isPending() ? $d->kindLabel().' sent for approval' : $d->kindLabel().' recorded'));
+    }
+
+    /** @return list<Action> row actions of a notice decision: approve / reject while it waits, cancel while waiting or in force */
+    public static function forNoticeDecision(): array
+    {
+        return [
+            Action::make('approveNoticeDecision')->label('Approve')->icon(Heroicon::OutlinedCheck)->color('success')
+                ->visible(fn (ExitNoticeDecision $record) => $record->isPending() && app(NoticeDecisions::class)->mayDecide(auth()->user(), $record))
+                ->requiresConfirmation()
+                ->schema([Textarea::make('note')->maxLength(1000)])
+                ->action(fn (ExitNoticeDecision $record, array $data) => ServiceDeskActions::run(fn () => app(NoticeDecisions::class)->approve($record, auth()->user(), $data['note'] ?? null), 'Approved')),
+            Action::make('rejectNoticeDecision')->label('Reject')->icon(Heroicon::OutlinedXMark)->color('danger')
+                ->visible(fn (ExitNoticeDecision $record) => $record->isPending() && app(NoticeDecisions::class)->mayDecide(auth()->user(), $record))
+                ->schema([Textarea::make('note')->label('Reason')->required()->maxLength(1000)])
+                ->action(fn (ExitNoticeDecision $record, array $data) => ServiceDeskActions::run(fn () => app(NoticeDecisions::class)->reject($record, auth()->user(), $data['note'] ?? null), 'Rejected')),
+            Action::make('cancelNoticeDecision')->label('Cancel')->icon(Heroicon::OutlinedNoSymbol)->color('gray')
+                ->visible(fn (ExitNoticeDecision $record) => in_array($record->status, ['pending', 'in_force'], true) && $record->exitCase?->isOpen()
+                    && (app(NoticeDecisions::class)->mayRecord(auth()->user(), $record->exitCase) || ($record->isPending() && (int) $record->recorded_by === (int) auth()->id())))
+                ->requiresConfirmation()
+                ->schema([Textarea::make('reason')->label('Reason')->required()->maxLength(500)])
+                ->action(fn (ExitNoticeDecision $record, array $data) => ServiceDeskActions::run(fn () => app(NoticeDecisions::class)->cancel($record, auth()->user(), $data['reason'] ?? null), 'Cancelled')),
+        ];
+    }
+
+    /** "Notice waiver (END-000001)" / "Notice buy-out — waiting for approval": the case view's entry; null without one. */
+    public static function noticeDecisionLabel(ExitCase $case): ?string
+    {
+        $decisions = app(NoticeDecisions::class);
+        $current = $decisions->inForce($case);
+        $waiting = $decisions->waiting($case);
+        if ($current === null && $waiting === null) {
+            return null;
+        }
+
+        return collect([$current !== null ? $current->kindLabel().' ('.$current->reference().')' : null, $waiting !== null ? $waiting->kindLabel().' — waiting for approval' : null])->filter()->implode(' · ');
+    }
+
+    /** "Shortfall 12 day(s) · in force: Notice waiver" — the modal's one line. */
+    public static function noticeSummary(ExitCase $case): ?string
+    {
+        $notice = NoticeShortfall::for($case);
+        if ($notice === null) {
+            return null;
+        }
+        $decisions = app(NoticeDecisions::class);
+        $current = $decisions->waiting($case) ?? $decisions->inForce($case);
+
+        return 'Shortfall '.$notice['shortfall_days'].' day(s)'.($current !== null ? ' · '.strtolower(ExitNoticeDecision::STATUSES[$current->status]).': '.$current->kindLabel() : '');
     }
 
     /** §23.6.1 #7–10: accept or do not accept the resignation (only with exit.resignation.requires_acceptance on). */

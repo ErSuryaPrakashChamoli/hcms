@@ -41,3 +41,36 @@ Blueprint §48–§54, §57, §58, §121 Phase 12. Built 2026-09-27.
 - Newsletters are announcements of type newsletter; no email digest rendering yet.
 - Article full-text search is `LIKE`-based; knowledge suggestions while typing a ticket are not built.
 - Mobile remains "mobile-ready" through the responsive panel; no native app or portal API endpoints beyond `/api/v1`.
+
+## Escalation levels, grievance history and SLA figures (HCM programme K, 2026-12-14)
+
+**Escalation levels** (`ServiceDesk\Support\EscalationLadder`, shared). A grievance category (`grievance_categories.escalation_levels`,
+plus an optional `first_response_hours`) or an SLA policy (`service_sla_policies.escalation_levels`) may name up to five
+levels. Each level follows one overdue time — first response or resolution — and fires once, N hours after it, to the
+case handler and / or the handler's line manager, named users, role holders and / or holders of a permission
+(`EscalationRecipients`), on the chosen channels. A level fires only above the level already reached; the claim in
+`service_desk_reminder_logs` makes it once-only across runs and workers. Runs on the hourly `humiq:service-desk:process`.
+
+- Grievances (`Grievance\Services\GrievanceEscalations`): the first response is the first handler action (a handler
+  note, a status change, resolving). Overdue resolution = after the end of `due_on`. The case records
+  `escalation_level` / `escalated_at`; the history records who was told; `ESCALATED` audit with level, recipients and
+  how many were left out. **Confidential categories tell only people who handle the case** (`Grievances::handles`):
+  others a level names are left out. Messages (`EscalationNotices`, template key `grievance_escalated` when the tenant
+  has one) carry the number, level, what is overdue and the due date — never subject, details, complainant or names.
+- Requests: a policy with levels replaces the role / repeat / maximum escalation; recipients must be able to open the
+  request (`CaseAccess::canView`); `REQUEST_ESCALATED` audit with level, recipients, left out (template key
+  `servicedesk_ticket_escalated`).
+- No levels = before: requests escalate to the policy's role; grievances remind their handler once a day past due.
+- Tenant notification rules on `grievance.*` events: for a confidential case the rule's audience is filtered to people
+  who may open it (escalations: handlers only), and `employee.*` is empty for confidential or anonymous cases
+  (`NotificationEngine::fire($allowed)`, `NotificationEventBridge::grievanceGuard`).
+
+**Grievance history** (`grievance_transitions`, append-only, `GrievanceTransition`): status, handler, access and
+escalation changes with from, to, who (system / anonymous), when and the note. Shown as **Case history** on the case:
+handlers see everything; the employee who raised a non-confidential case sees status changes and times only; nobody
+else, and not the complainant of a confidential case (`Grievances::historyView` / `constrainHistory`). Handler actions
+with a named actor (`assign`, `setStatus`, `resolve`, `close`) are refused for people who cannot update the case. An
+anonymous case's creation is audited anonymously (no actor).
+
+**Service analytics**: `breached` no longer counts an open request whose clock stopped before it fell due; `sla_met`
+(resolved on or before due) added. Tests: `tests/Feature/ServiceDesk/{GrievanceEscalationTest,GrievanceHistoryTest,ServiceAnalyticsSlaTest}.php`.

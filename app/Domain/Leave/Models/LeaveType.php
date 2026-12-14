@@ -33,6 +33,18 @@ class LeaveType extends Model
         ];
     }
 
+    /** HCM programme: an hourly type is requested in hours on one day; its balance is held in hours. */
+    public function isHourly(): bool
+    {
+        return $this->unit === 'hours';
+    }
+
+    /** A quantity of hours as screens show it: "2.5 h". */
+    public static function hoursLabel(float|string|null $hours): string
+    {
+        return rtrim(rtrim(number_format((float) $hours, 2), '0'), '.').' h';
+    }
+
     public function auditModule(): string
     {
         return 'leave';

@@ -9,10 +9,13 @@ use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Data import (Workforce → Contract): a contract of a contract staff member — the agency (vendor) that supplies them,
- * its number and dates. Written only through Employment\Services\EmployeeContracts.
+ * its number and dates. Written only through Employment\Services\EmployeeContracts. A contract without an agency is a
+ * direct fixed-term contract. Once extended, its end date moves only through ContractExtensions (the extensions keep the
+ * history).
  */
 #[Fillable(['tenant_id', 'employee_id', 'vendor_id', 'contract_number', 'start_date', 'end_date', 'notes'])]
 class EmployeeContract extends Model
@@ -42,6 +45,11 @@ class EmployeeContract extends Model
     public function vendor(): BelongsTo
     {
         return $this->belongsTo(Vendor::class);
+    }
+
+    public function extensions(): HasMany
+    {
+        return $this->hasMany(ContractExtension::class);
     }
 
     /** Whether the contract covers today. */

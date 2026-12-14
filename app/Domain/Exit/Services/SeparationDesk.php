@@ -347,6 +347,8 @@ final class SeparationDesk
         ExitWithdrawalRequest::query()->withoutGlobalScope(AccessScope::class)->where('exit_case_id', $case->id)->where('status', 'pending')->get()
             ->each(fn (ExitWithdrawalRequest $request) => $request->withAuditReason('The resignation was withdrawn')
                 ->update(['status' => 'cancelled', 'open_key' => null, 'decided_at' => now(), 'decision_note' => 'The resignation was withdrawn.']));
+        // Audit finding C7: a notice buy-out or waiver still waiting for approval closes with the exit.
+        app(NoticeDecisions::class)->closeForWithdrawal($case, $actor);
     }
 
     /** Refusals before "Complete exit" (only when the organisation switched the steps on); warnings never block. */

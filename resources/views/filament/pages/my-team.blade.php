@@ -32,4 +32,18 @@
     </x-filament::section>
 
     {{ $this->table }}
+
+    @if ($changeRequests !== [])
+        <x-filament::section heading="Change requests">
+            @foreach ($changeRequests as $request)
+                <div class="flex items-center justify-between gap-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-0">
+                    <div class="min-w-0">
+                        <span class="font-medium">{{ $request['employee'] }}</span>
+                        <span class="ml-2 text-sm text-gray-500">{{ $request['change'] }} · from {{ $request['from'] }}</span>
+                    </div>
+                    <x-filament::badge :color="$request['color']">{{ $request['status'] }}</x-filament::badge>
+                </div>
+            @endforeach
+        </x-filament::section>
+    @endif
 </x-filament-panels::page>

@@ -5,6 +5,7 @@ namespace App\Domain\Audit\Models;
 use App\Domain\Audit\Builders\ImmutableBuilder;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Exceptions\ImmutableAuditRecordException;
+use App\Domain\Audit\Support\AuditChainKey;
 use App\Domain\Identity\Models\User;
 use App\Domain\Platform\Models\Tenant;
 use App\Support\Tenancy\TenantScope;
@@ -125,9 +126,18 @@ class AuditEvent extends Model
         return $sorted;
     }
 
-    public static function computeHash(?string $previousHash, string $canonicalPayload): string
+    /**
+     * The event's hash: unkeyed SHA-256 without a scheme (events before HCM programme M6), HMAC-SHA256 with the chain key
+     * the scheme names otherwise (an empty string when that key is not configured here: it can never match).
+     */
+    public static function computeHash(?string $previousHash, string $canonicalPayload, ?string $scheme = null): string
     {
-        return hash('sha256', ($previousHash ?? '').'|'.$canonicalPayload);
+        if ($scheme === null) {
+            return hash('sha256', ($previousHash ?? '').'|'.$canonicalPayload);
+        }
+        $key = AuditChainKey::keyFor($scheme);
+
+        return $key === null ? '' : AuditChainKey::hash($key, $previousHash, $canonicalPayload);
     }
 
     /**
@@ -159,6 +169,6 @@ class AuditEvent extends Model
             'operation_id' => $this->operation_id,
         ];
 
-        return self::computeHash($this->previous_hash, self::canonicalPayload($attributes, $changes));
+        return self::computeHash($this->previous_hash, self::canonicalPayload($attributes, $changes), $this->hash_scheme);
     }
 }

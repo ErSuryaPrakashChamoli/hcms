@@ -42,6 +42,11 @@ final class EmploymentEvent
         'employee.insurance_changed',
         // RMS integration: an upcoming joiner's expected joining date changed (UpcomingJoiners::changeJoiningDate).
         'employee.joining_date_changed',
+        // Fixed-term contracts (ContractExtensions, ContractExpiryAlerts): references and dates only. The request starts
+        // approval workflows; a contract ending soon may start workflows too.
+        'employee.contract_extension_requested', 'employee.contract_extended', 'employee.contract_extension_rejected', 'employee.contract_expiring',
+        // HCM programme (row B): promotions and manager changes asked for before they apply (EmploymentChanges); references only, never pay.
+        'employee.promotion_requested', 'employee.manager_change_requested', 'employee.change_request_approved', 'employee.change_request_rejected',
     ];
 
     /** @param  array<string, mixed>  $context */

@@ -4,6 +4,7 @@ namespace App\Domain\Employment\Imports;
 
 use App\Domain\Employment\Actions\AssignPositionAction;
 use App\Domain\Employment\Actions\ChangeManagerAction;
+use App\Domain\Employment\Actions\PromoteEmployeeAction;
 use App\Domain\Employment\Imports\Concerns\WorkforceRows;
 use App\Domain\Employment\Imports\Workbooks\ImportReferences;
 use App\Domain\Employment\Models\Employee;
@@ -186,7 +187,11 @@ final class PositionChangeImports extends RowImports
         $done = [];
         try {
             if ($positionChanges !== []) {
-                $position = app(AssignPositionAction::class)->handle($employee, $dimensions, $type, $from, $reason);
+                // HCM programme (row B): a promotion takes the one promotion path, PromoteEmployeeAction (the upload is
+                // approved before it runs); the manager column is applied below with its own rights.
+                $position = $type === 'promotion'
+                    ? app(PromoteEmployeeAction::class)->handle($employee, $dimensions, $from, null, $reason)
+                    : app(AssignPositionAction::class)->handle($employee, $dimensions, $type, $from, $reason);
                 $done[] = (string) config("humiq.people.position_change_types.{$type}", ucfirst($type)).' ('.implode(', ', $positionChanges).')'
                     .($position->requirementWarnings === [] ? '' : ' — warning: '.implode(' ', $position->requirementWarnings));
             }

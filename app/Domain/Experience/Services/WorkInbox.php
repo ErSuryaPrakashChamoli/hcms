@@ -7,16 +7,21 @@ use App\Domain\Compensation\Models\CompensationChange;
 use App\Domain\Compensation\Models\CompensationCycle;
 use App\Domain\Compensation\Models\SalaryStructureVersion;
 use App\Domain\Compensation\Support\CycleProgress;
+use App\Domain\Employment\Models\EmploymentChangeRequest;
+use App\Domain\Employment\Models\TransferRequest;
 use App\Domain\Experience\Support\ApprovalItem;
 use App\Domain\Experience\Support\ExperienceTask;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Leave\Models\LeaveRequest;
 use App\Domain\Letters\Models\Letter;
 use App\Domain\ServiceDesk\Models\Ticket;
 use App\Domain\ServiceDesk\Services\CaseAccess;
+use App\Filament\Pages\MyTeam;
 use App\Filament\Resources\AttendanceRegularisations\AttendanceRegularisationResource;
 use App\Filament\Resources\CompensationChanges\CompensationChangeResource;
 use App\Filament\Resources\CompensationCycles\CompensationCycleResource;
+use App\Filament\Resources\Employees\EmployeeResource;
 use App\Filament\Resources\LeaveRequests\LeaveRequestResource;
 use App\Filament\Resources\Letters\LetterResource;
 use App\Filament\Resources\SalaryStructures\SalaryStructureResource;
@@ -152,6 +157,15 @@ final class WorkInbox
                     title: ($v->structure?->name ?? 'Salary structure').' · version '.$v->version, detail: 'Waiting for approval', due: $v->effective_from,
                     url: $this->url(fn () => SalaryStructureResource::getUrl('edit', ['record' => $v->salary_structure_id])), severity: 'normal')));
         }
+        // HCM programme (row B): promotions, manager changes and transfers the viewer asked for (for their team or as HR).
+        $about = fn ($q) => $q->withoutGlobalScope(AccessScope::class)->with('person');
+        $open = fn (int $employee) => $this->url(fn () => MyTeam::canAccess() ? MyTeam::getUrl() : EmployeeResource::getUrl('view', ['record' => $employee]));
+        EmploymentChangeRequest::query()->withoutGlobalScope(AccessScope::class)->with(['employee' => $about])->where('requested_by', $user->id)->where('status', 'pending')->orderBy('effective_date')->limit(10)->get()
+            ->each(fn (EmploymentChangeRequest $r) => $rows->push($this->row(key: 'mine-ecr:'.$r->id, kind: 'request', domain: 'Workforce', title: $r->kindLabel().' · '.$r->employee?->display_name,
+                detail: ($r->route === 'workflow' ? 'With its approval workflow' : 'Waiting for HR approval').' · '.$r->reference(), due: $r->effective_date, url: $open((int) $r->employee_id), severity: 'normal')));
+        TransferRequest::query()->withoutGlobalScope(AccessScope::class)->with(['employee' => $about])->where('requested_by', $user->id)->where('status', 'pending')->orderBy('effective_date')->limit(10)->get()
+            ->each(fn (TransferRequest $r) => $rows->push($this->row(key: 'mine-transfer:'.$r->id, kind: 'request', domain: 'Workforce', title: 'Transfer · '.$r->employee?->display_name,
+                detail: 'Waiting for approval', due: $r->effective_date, url: $open((int) $r->employee_id), severity: 'normal')));
         // HROne parity RQ-1: the person's other pending requests, from the request registry (types not already listed above).
         if ($employeeId !== null) {
             app(MyRequests::class)->pending($user, except: self::LISTED_REQUEST_TYPES)

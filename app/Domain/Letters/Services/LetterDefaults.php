@@ -10,10 +10,32 @@ final class LetterDefaults
 {
     public function seed(): void
     {
+        foreach ($this->templates() as $row) {
+            LetterTemplate::query()->firstOrCreate(['code' => $row['code']], ['body' => Str::markdown($row['body']), 'format' => LetterTemplate::HTML, 'status' => 'active'] + $row);
+        }
+    }
+
+    /**
+     * A starter template made on first use rather than at provisioning (the F&F statement): created only when the tenant
+     * has no template of that type at all, so one it switched off or wrote itself is left alone. Null = nothing created.
+     */
+    public function ensure(string $type): ?LetterTemplate
+    {
+        if (LetterTemplate::query()->where('type', $type)->exists()) {
+            return null;
+        }
+        $row = collect($this->onFirstUse())->firstWhere('type', $type);
+
+        return $row === null ? null : LetterTemplate::query()->firstOrCreate(['code' => $row['code']], ['body' => Str::markdown($row['body']), 'format' => LetterTemplate::HTML, 'status' => 'active'] + $row);
+    }
+
+    /** @return list<array{code: string, type: string, name: string, requires_approval: bool, subject: string, body: string}> */
+    private function templates(): array
+    {
         $sign = "\n\nFor **{{ company.name }}**\n\n{{ signatory.signature }}\n\n**{{ signatory.name }}**  \n{{ signatory.designation }}";
         $annexure = "\n\n**Annexure: salary structure**\n\n{{ salary.annexure }}";
 
-        $templates = [
+        return [
             ['code' => 'EXPERIENCE', 'type' => 'experience', 'name' => 'Experience letter', 'requires_approval' => true, 'subject' => 'Experience certificate – {{ employee.name }}',
                 'body' => "**TO WHOMSOEVER IT MAY CONCERN**\n\nThis is to certify that **{{ employee.name }}** (Employee code {{ employee.code }}) was employed with {{ company.name }} from **{{ employee.joining_date }}** to **{{ employee.exit_date }}**, last holding the position of **{{ employee.designation }}** in the {{ employee.department }} department.\n\nDuring this period we found their conduct and performance satisfactory. We wish them success in their future endeavours.".$sign],
             ['code' => 'RELIEVING', 'type' => 'relieving', 'name' => 'Relieving letter', 'requires_approval' => true, 'subject' => 'Relieving letter – {{ employee.name }}',
@@ -33,9 +55,20 @@ final class LetterDefaults
             ['code' => 'APPRECIATION', 'type' => 'appreciation', 'name' => 'Appreciation letter', 'requires_approval' => false, 'subject' => 'Letter of appreciation – {{ employee.name }}',
                 'body' => "Dear {{ employee.first_name }},\n\nWe would like to recognise and thank you for {{ achievement }}. Your contribution is valued by everyone at {{ company.name }}.".$sign],
         ];
+    }
 
-        foreach ($templates as $row) {
-            LetterTemplate::query()->firstOrCreate(['code' => $row['code']], ['body' => Str::markdown($row['body']), 'format' => LetterTemplate::HTML, 'status' => 'active'] + $row);
-        }
+    /**
+     * Full & final statement: generated from the exit's Full & final tab once the settlement is approved (settlement.* variables).
+     *
+     * @return list<array{code: string, type: string, name: string, requires_approval: bool, subject: string, body: string}>
+     */
+    private function onFirstUse(): array
+    {
+        $sign = "\n\nFor **{{ company.name }}**\n\n{{ signatory.signature }}\n\n**{{ signatory.name }}**  \n{{ signatory.designation }}";
+
+        return [
+            ['code' => 'FNF_STATEMENT', 'type' => 'fnf_statement', 'name' => 'F&F statement', 'requires_approval' => true, 'subject' => 'Full & final settlement statement – {{ employee.name }}',
+                'body' => "Dear {{ employee.first_name }},\n\nYour full and final settlement with {{ company.name }} (Employee code {{ employee.code }}, last working day **{{ settlement.last_working_day }}**) is set out below.\n\n{{ settlement.statement }}\n\n{{ settlement.net_label }}: **{{ settlement.currency }} {{ settlement.net_amount }}** ({{ settlement.net_words }}).".$sign],
+        ];
     }
 }

@@ -16,7 +16,7 @@ use App\Domain\Payroll\Models\SalaryComponent;
 final class LetterVariables
 {
     /** Variables that insert a block (a table, an image) rather than a line of text. */
-    public const BLOCKS = ['salary.annexure', 'signatory.signature', 'signatory_2.signature', 'signatory_3.signature', 'signatory_4.signature'];
+    public const BLOCKS = ['salary.annexure', 'settlement.statement', 'signatory.signature', 'signatory_2.signature', 'signatory_3.signature', 'signatory_4.signature'];
 
     /** HROne parity WO-13 (§23.7.1 #8): the second, third and fourth signatories a template or letter may name. */
     public const MORE_SIGNATORIES = [2 => 'Second', 3 => 'Third', 4 => 'Fourth'];
@@ -138,6 +138,20 @@ final class LetterVariables
             'salary.structure' => ['Salary structure code', 'STANDARD'],
             'employee.ctc_annual' => ['Older name for salary.ctc.annual', '600,000.00'],
             'employee.ctc_monthly' => ['Older name for salary.ctc.monthly', '50,000.00'],
+        ]],
+        'settlement' => ['Full & final settlement', 'From the approved full & final settlement. Filled on the F&F statement only.', [
+            'settlement.statement' => ['The whole statement: a table of every earning and deduction with the totals and the net amount. Put it on a line of its own', '(table)'],
+            'settlement.total_earnings' => ['Total earnings', '125,000.00'],
+            'settlement.total_deductions' => ['Total deductions', '35,000.00'],
+            'settlement.net_label' => ['Net payable, or Net recoverable when the employee owes', 'Net payable'],
+            'settlement.net_amount' => ['Net amount, payable or recoverable', '90,000.00'],
+            'settlement.net_words' => ['Net amount in words', 'Ninety thousand rupees only'],
+            'settlement.currency' => ['Currency', 'INR'],
+            'settlement.last_working_day' => ['Last working day', '31 Dec 2026'],
+            'settlement.status' => ['Settlement status', 'Approved'],
+            'settlement.approved_on' => ['Date the settlement was approved', '05 Jan 2027'],
+            'settlement.paid_on' => ['Date it was paid (blank until paid)', '10 Jan 2027'],
+            'settlement.payment_reference' => ['Payment reference (blank until paid)', 'UTR123456'],
         ]],
         'letter' => ['Letter and signing authority', 'The signatory is the one chosen when the letter is generated, else the template’s, else the default signatory. A letter may have up to four signatories: the second, third and fourth print only when the template or the letter names them (blank otherwise).', [
             'letter.number' => ['Letter reference number', 'LTR-2026-00042'],

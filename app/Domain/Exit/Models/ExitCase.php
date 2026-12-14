@@ -2,6 +2,7 @@
 
 namespace App\Domain\Exit\Models;
 
+use App\Domain\Assets\Models\AssetLiability;
 use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\WorkforceReason;
@@ -82,6 +83,18 @@ class ExitCase extends Model
     public function withdrawalRequests(): HasMany
     {
         return $this->hasMany(ExitWithdrawalRequest::class)->orderByDesc('id');
+    }
+
+    /** Audit finding C7: HR's notice buy-outs and waivers on this exit, newest first (history kept). */
+    public function noticeDecisions(): HasMany
+    {
+        return $this->hasMany(ExitNoticeDecision::class)->orderByDesc('id');
+    }
+
+    /** Capability matrix row L: the leaver's asset loss and damage charges (every one, history kept). */
+    public function assetLiabilities(): HasMany
+    {
+        return $this->hasMany(AssetLiability::class, 'employee_id', 'employee_id')->orderByDesc('id');
     }
 
     public function manager(): BelongsTo

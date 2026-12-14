@@ -35,6 +35,7 @@ use App\Filament\Pages\ChangeIntelligencePage;
 use App\Filament\Pages\MyHr;
 use App\Filament\Pages\MyTeam;
 use App\Filament\Pages\PayrollControlRoom;
+use App\Filament\Pages\PlatformFailedJobsPage;
 use App\Filament\Pages\PlatformReadinessPage;
 use App\Filament\Pages\RunPayroll;
 use App\Filament\Pages\SecurityPolicyPage;
@@ -360,7 +361,7 @@ final class RoleSignals
         }
         if ($may(fn () => PlatformReadinessPage::canAccess()) && Schema::hasTable('failed_jobs')) {
             $add('failed_jobs', $this->safe(fn () => (int) DB::table('failed_jobs')->count(), 0),
-                'background jobs failed on the platform', 'Platform-wide: these may belong to any tenant.', 'danger', $this->url(fn () => PlatformReadinessPage::getUrl()));
+                'background jobs failed on the platform', 'Platform-wide: these may belong to any tenant.', 'danger', $this->url(fn () => PlatformFailedJobsPage::getUrl()));
         }
         if ($may(fn () => AuditEventResource::canAccess())) {
             $facts[] = ['key' => 'audit_week', 'label' => 'Audited events this week', 'value' => (string) $this->safe(fn () => AuditEvent::query()->where('created_at', '>=', now()->subDays(7))->count(), 0),

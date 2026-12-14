@@ -3,8 +3,11 @@
 namespace App\Domain\Leave\Services;
 
 use App\Domain\Attendance\Models\AttendanceRecord;
+use App\Domain\Attendance\Models\TimeOfficeRequest;
 use App\Domain\Attendance\Services\AttendanceMonthCloses;
 use App\Domain\Attendance\Services\AttendanceProcessor;
+use App\Domain\Attendance\Services\HolidayResolver;
+use App\Domain\Attendance\Services\ShiftResolver;
 use App\Domain\Attendance\Support\RequestRules;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
@@ -43,8 +46,9 @@ final class Leaves
      * @param  bool|null  $private  HROne parity RQ-4: the employee's answer to "Make this leave visible to colleagues?" (true =
      *                              not visible); the leave type's privacy rule decides when the policy fixes it, and null
      *                              keeps the request visible, as before (LeavePrivacy::decide).
+     * @param  string|null  $startTime  HCM programme: an hourly type's start and end ("14:00"), or only its $hours (see hourlyDay)
      */
-    public function request(Employee $employee, LeaveType $type, Carbon|string $from, Carbon|string $to, string $reason, string $fromSession = 'full', string $toSession = 'full', ?EmployeeDocument $document = null, ?User $requester = null, ?string $idempotencyKey = null, ?string $contact = null, ?bool $private = null): LeaveRequest
+    public function request(Employee $employee, LeaveType $type, Carbon|string $from, Carbon|string $to, string $reason, string $fromSession = 'full', string $toSession = 'full', ?EmployeeDocument $document = null, ?User $requester = null, ?string $idempotencyKey = null, ?string $contact = null, ?bool $private = null, ?string $startTime = null, ?string $endTime = null, ?float $hours = null): LeaveRequest
     {
         // SaaS.3: shadow entitlement observation (never blocks; see Entitlements).
         app(Entitlements::class)->observe(Capability::Leave, 'leave.request');
@@ -65,17 +69,15 @@ final class Leaves
         app(RequestRules::class)->assertNotLocked($employee, $from, 'Leave');
         app(RequestRules::class)->assertShiftAllows($employee, $from, $to, 'leave', 'Leave');
 
-        if ($type->unit === 'hours') {
-            throw new RuntimeException("{$type->name} is configured in hours; hourly leave requests are not available yet.");
-        }
-
         $eligibility = $this->eligibility->check($employee, $type, $from);
         if (! $eligibility->eligible) {
             throw new RuntimeException($eligibility->reason);
         }
         $rule = $eligibility->rule;
+        // HCM programme: an hourly type is one date with a time span; its quantity and balance are hours.
+        $hourly = $type->isHourly();
 
-        if (($fromSession !== 'full' || $toSession !== 'full') && ! ($type->allow_half_day && $rule['half_day_allowed'])) {
+        if (! $hourly && ($fromSession !== 'full' || $toSession !== 'full') && ! ($type->allow_half_day && $rule['half_day_allowed'])) {
             throw new RuntimeException('Half days are not allowed for this leave type.');
         }
 
@@ -83,23 +85,29 @@ final class Leaves
             throw new RuntimeException("{$type->name} needs at least {$rule['min_notice_days']} day(s) notice.");
         }
 
-        $dates = $this->counter->dates($employee, $from, $to, $fromSession, $toSession);
+        if ($hourly) {
+            $dates = [$this->hourlyDay($employee, $from, $to, $startTime, $endTime, $hours)];
+            $fromSession = $toSession = LeaveRequest::HOURS;
+        } else {
+            $dates = $this->counter->dates($employee, $from, $to, $fromSession, $toSession);
+        }
         $days = $this->counter->total($dates);
+        $unit = $hourly ? 'hour(s)' : 'day(s)';
 
         if ($days <= 0) {
             throw new RuntimeException('The selected span contains no working days.');
         }
         if ($type->min_request_units !== null && $days < $type->min_request_units) {
-            throw new RuntimeException("{$type->name} must be requested for at least {$type->min_request_units} day(s).");
+            throw new RuntimeException("{$type->name} must be requested for at least {$type->min_request_units} {$unit}.");
         }
         if ($type->max_request_units !== null && $days > $type->max_request_units) {
-            throw new RuntimeException("{$type->name} can be requested for at most {$type->max_request_units} day(s) at a time.");
+            throw new RuntimeException("{$type->name} can be requested for at most {$type->max_request_units} {$unit} at a time.");
         }
-        if ((int) $rule['max_consecutive_days'] > 0 && $days > (int) $rule['max_consecutive_days']) {
+        if (! $hourly && (int) $rule['max_consecutive_days'] > 0 && $days > (int) $rule['max_consecutive_days']) {
             throw new RuntimeException("{$type->name} allows at most {$rule['max_consecutive_days']} consecutive day(s).");
         }
 
-        $needsDocument = $type->requires_document || ((int) $rule['document_required_after_days'] > 0 && $days > (int) $rule['document_required_after_days']);
+        $needsDocument = $type->requires_document || (! $hourly && (int) $rule['document_required_after_days'] > 0 && $days > (int) $rule['document_required_after_days']);
         if ($needsDocument && $document === null) {
             throw new RuntimeException($type->requires_document ? "{$type->name} requires a supporting document." : "A supporting document is required for more than {$rule['document_required_after_days']} day(s).");
         }
@@ -139,8 +147,10 @@ final class Leaves
                 $this->balances->recompute($employee, $type, $period);
             }
 
-            $this->audit->record(AuditAction::LeaveRequested, 'leave', $request, reason: $reason, metadata: ['leave_type' => $type->code, 'days' => $days, 'from' => $from->toDateString(), 'to' => $to->toDateString()]);
-            LeaveEvent::dispatch('leave.requested', $employee, $request, ['leave_type' => $type->code, 'from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $days, 'reason' => $reason]);
+            // HCM programme: hourly leave says so (its `days` are hours), with its times.
+            $timing = $request->isHourly() ? array_filter(['unit' => 'hours', 'start_time' => $dates[0]['start_time'] ?? null, 'end_time' => $dates[0]['end_time'] ?? null]) : [];
+            $this->audit->record(AuditAction::LeaveRequested, 'leave', $request, reason: $reason, metadata: ['leave_type' => $type->code, 'days' => $days, 'from' => $from->toDateString(), 'to' => $to->toDateString()] + $timing);
+            LeaveEvent::dispatch('leave.requested', $employee, $request, ['leave_type' => $type->code, 'from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $days, 'reason' => $reason] + $timing);
 
             if (! $type->requires_approval) {
                 return $this->approve($request, 'Auto-approved: this leave type needs no approval', $requester ?? auth()->user());
@@ -178,7 +188,7 @@ final class Leaves
             }
 
             $this->audit->record(AuditAction::LeaveApproved, 'leave', $request, reason: $note, actor: $actor, metadata: ['days' => (float) $request->days]);
-            $this->timeline->record($request->employee, 'leave', "{$request->leaveType->name} approved: {$request->days} day(s)", $request->from_date, null, $request);
+            $this->timeline->record($request->employee, 'leave', "{$request->leaveType->name} approved: ".($request->isHourly() ? $request->quantityLabel() : "{$request->days} day(s)"), $request->from_date, null, $request);
             $this->reprocessAttendance($request);
 
             LeaveEvent::dispatch('leave.approved', $request->employee, $request, ['leave_type' => $request->leaveType->code, 'from' => $request->from_date->toDateString(), 'to' => $request->to_date->toDateString(), 'days' => (float) $request->days, 'note' => $note]);
@@ -356,7 +366,7 @@ final class Leaves
                 throw new RuntimeException("{$type->name} can be requested at most {$max} time(s) a {$span}.");
             }
             if (($maxDays = (float) ($rule["max_days_per_{$span}"] ?? 0)) > 0 && (float) (clone $inSpan)->sum('days') + $days > $maxDays) {
-                throw new RuntimeException("{$type->name} allows at most {$maxDays} day(s) a {$span}.");
+                throw new RuntimeException("{$type->name} allows at most {$maxDays} ".($type->isHourly() ? 'hour(s)' : 'day(s)')." a {$span}.");
             }
         }
         if (($tenure = (int) ($rule['max_requests_in_tenure'] ?? 0)) > 0 && $active()->count() >= $tenure) {
@@ -382,7 +392,22 @@ final class Leaves
             ->whereDate('from_date', '<=', $date->toDateString())
             ->whereDate('to_date', '>=', $date->toDateString())
             ->get()
-            ->first(fn (LeaveRequest $r) => $r->sessionOn($date->toDateString()) !== null);
+            // HCM programme: hourly leave is not a leave day (attendance reads it through hourlyOn).
+            ->first(fn (LeaveRequest $r) => ! in_array($r->sessionOn($date->toDateString()), [null, LeaveRequest::HOURS], true));
+    }
+
+    /**
+     * HCM programme: hourly leave on a date (taken, or also pending), oldest first.
+     *
+     * @return Collection<int, LeaveRequest>
+     */
+    public function hourlyOn(Employee $employee, Carbon $date, bool $withPending = false): Collection
+    {
+        return LeaveRequest::query()->with('leaveType')
+            ->where('employee_id', $employee->id)->where('from_session', LeaveRequest::HOURS)
+            ->whereIn('status', $withPending ? LeaveRequest::ACTIVE : LeaveRequest::TAKEN)
+            ->whereDate('from_date', $date->toDateString())
+            ->orderBy('id')->get();
     }
 
     /** @return Collection<int, LeaveRequest> requests taken (approved) that overlap the range, oldest first */
@@ -442,7 +467,9 @@ final class Leaves
             $available = $self !== null ? (float) $balance->closing : $balance->available();
 
             if ($available - $wanted < -(float) $rule['negative_balance_limit'] - 0.0001) {
-                throw new RuntimeException(sprintf('Insufficient %s balance: %.1f available, %.1f requested.', $type->name, $available, $wanted));
+                throw new RuntimeException($type->isHourly()
+                    ? sprintf('Insufficient %s balance: %s available, %s requested.', $type->name, LeaveType::hoursLabel($available), LeaveType::hoursLabel($wanted))
+                    : sprintf('Insufficient %s balance: %.1f available, %.1f requested.', $type->name, $available, $wanted));
             }
         }
     }
@@ -458,6 +485,9 @@ final class Leaves
     private function assertNoOverlap(Employee $employee, array $dates): void
     {
         $wanted = array_column($dates, 'date');
+        // HCM programme: hourly leave clashes with any leave day on its date, and with other hourly leave or short leave
+        // only where the times meet. A day's leave still clashes with hourly leave on any of its dates.
+        $hourly = ($dates[0]['session'] ?? null) === LeaveRequest::HOURS ? $dates[0] : null;
 
         $clash = LeaveRequest::query()
             ->where('employee_id', $employee->id)
@@ -465,11 +495,152 @@ final class Leaves
             ->whereDate('from_date', '<=', max($wanted))
             ->whereDate('to_date', '>=', min($wanted))
             ->get()
-            ->first(fn (LeaveRequest $r) => array_intersect($wanted, array_column($r->dates ?? [], 'date')) !== []);
+            ->first(fn (LeaveRequest $r) => array_intersect($wanted, array_column($r->dates ?? [], 'date')) !== []
+                && ! ($hourly !== null && $r->isHourly() && ! self::timesMeet($hourly, $r->hourlyEntry() ?? [])));
 
         if ($clash) {
-            throw new RuntimeException('Leave already exists for '.implode(', ', array_intersect($wanted, array_column($clash->dates ?? [], 'date'))).'.');
+            throw new RuntimeException('Leave already exists for '.implode(', ', array_intersect($wanted, array_column($clash->dates ?? [], 'date'))).($hourly !== null && $clash->isHourly() ? ' at that time.' : '.'));
         }
+        if ($hourly === null) {
+            return;
+        }
+        $short = TimeOfficeRequest::query()->where('employee_id', $employee->id)->where('type', 'short_leave')
+            ->whereIn('status', ['pending', ...TimeOfficeRequest::EFFECTIVE])->whereDate('from_date', $hourly['date'])->get(['id', 'start_time', 'end_time']);
+        foreach ($short as $request) {
+            $times = ['start_time' => $request->start_time ? substr((string) $request->start_time, 0, 5) : null, 'end_time' => $request->end_time ? substr((string) $request->end_time, 0, 5) : null];
+            if (self::timesMeet($hourly, array_filter($times))) {
+                throw new RuntimeException('A short leave already covers that time.');
+            }
+        }
+    }
+
+    /**
+     * Two time spans of one date meet; a span without times (hours only) meets everything. Times are "HH:MM"; a span
+     * ending at or before its start runs past midnight (a night shift).
+     *
+     * @param  array{start_time?: string, end_time?: string}  $a
+     * @param  array{start_time?: string, end_time?: string}  $b
+     */
+    private static function timesMeet(array $a, array $b): bool
+    {
+        if (! isset($a['start_time'], $a['end_time'], $b['start_time'], $b['end_time'])) {
+            return true;
+        }
+        $span = function (array $s): array {
+            [$from, $to] = [self::minuteOf($s['start_time']), self::minuteOf($s['end_time'])];
+
+            return [$from, $to <= $from ? $to + 1440 : $to];
+        };
+        [$aFrom, $aTo] = $span($a);
+        [$bFrom, $bTo] = $span($b);
+        // A night span is compared on both sides of midnight.
+        foreach ([0, 1440, -1440] as $shift) {
+            if ($aFrom < $bTo + $shift && $bFrom + $shift < $aTo) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Minutes after midnight of "HH:MM[:SS]". */
+    private static function minuteOf(string $time): int
+    {
+        [$h, $m] = array_map('intval', array_pad(explode(':', $time), 2, '0'));
+
+        return $h * 60 + $m;
+    }
+
+    /**
+     * HCM programme: the one dated entry of hourly leave. The span lies within the employee's shift that day (its working
+     * half on a half-day holiday); fixed unpaid shift breaks inside it are not counted; hours alone (no times) may not
+     * exceed the shift's working time; the quantity is in quarter hours.
+     *
+     * @return array{date: string, session: string, days: float, minutes: int, start_time?: string, end_time?: string}
+     */
+    private function hourlyDay(Employee $employee, Carbon $from, Carbon $to, ?string $startTime, ?string $endTime, ?float $hours): array
+    {
+        if (! $from->equalTo($to)) {
+            throw new RuntimeException('Hourly leave is for one day.');
+        }
+        $day = $from->format('d M Y');
+        $resolved = app(ShiftResolver::class)->resolve($employee, $from->copy());
+        $shift = $resolved['shift'];
+        if ($shift === null || $resolved['weekly_off']) {
+            throw new RuntimeException("There is no shift on {$day}.");
+        }
+        $holiday = app(HolidayResolver::class)->holidayOn($employee, $from->copy());
+        $working = $holiday?->workingSession();
+        if ($holiday !== null && $working === null) {
+            throw new RuntimeException("{$day} is a holiday.");
+        }
+        $timed = filled($startTime) || filled($endTime);
+        if (($timed && (blank($startTime) || blank($endTime))) || (! $timed && ! ((float) $hours > 0))) {
+            throw new RuntimeException('Give the start and end time.');
+        }
+        [$start, $end] = $timed ? [self::clock((string) $startTime), self::clock((string) $endTime)] : [null, null];
+
+        if ($shift->isFlexible()) {
+            $limit = $working !== null ? intdiv((int) $shift->full_day_minutes, 2) : (int) $shift->full_day_minutes;
+            $minutes = $timed ? self::minuteOf($end) - self::minuteOf($start) : (int) round((float) $hours * 60);
+            if ($timed && $minutes <= 0) {
+                throw new RuntimeException('The end time must be after the start time.');
+            }
+        } else {
+            $shiftFrom = self::minuteOf((string) $shift->start_time);
+            $shiftTo = self::minuteOf((string) $shift->end_time) + ($shift->crosses_midnight ? 1440 : 0);
+            if ($working !== null) {
+                $mid = $shiftFrom + intdiv($shiftTo - $shiftFrom, 2);
+                [$shiftFrom, $shiftTo] = $working === 'first_half' ? [$shiftFrom, $mid] : [$mid, $shiftTo];
+            }
+            // Times after midnight belong to a night shift's second calendar day.
+            $at = fn (string $t) => self::minuteOf($t) + ($shift->crosses_midnight && self::minuteOf($t) < self::minuteOf((string) $shift->start_time) ? 1440 : 0);
+            $breaks = $shift->breaks()->where('is_paid', false)->whereNotNull('starts_at')->whereNotNull('ends_at')->get()
+                ->map(fn ($b) => [$at((string) $b->starts_at), $at((string) $b->ends_at) + ($at((string) $b->ends_at) <= $at((string) $b->starts_at) ? 1440 : 0)]);
+            $inBreaks = fn (int $a, int $b) => (int) $breaks->sum(fn (array $br) => max(0, min($b, $br[1]) - max($a, $br[0])));
+            if ($timed) {
+                [$s, $e] = [$at($start), $at($end)];
+                if ($e <= $s) {
+                    throw new RuntimeException('The end time must be after the start time.');
+                }
+                if ($s < $shiftFrom || $e > $shiftTo) {
+                    throw new RuntimeException(sprintf('Choose times within your shift on %s (%s–%s).', $day, self::clockOf($shiftFrom), self::clockOf($shiftTo)));
+                }
+                $minutes = ($e - $s) - $inBreaks($s, $e);
+                $limit = $minutes;
+            } else {
+                $minutes = (int) round((float) $hours * 60);
+                $legacyBreak = $breaks->isEmpty() ? (int) ($working !== null ? intdiv($shift->unpaidBreakMinutes(), 2) : $shift->unpaidBreakMinutes()) : 0;
+                $limit = ($shiftTo - $shiftFrom) - $inBreaks($shiftFrom, $shiftTo) - $legacyBreak;
+            }
+        }
+        if ($minutes > $limit) {
+            throw new RuntimeException('Hourly leave can be at most '.LeaveType::hoursLabel($limit / 60)." on {$day}.");
+        }
+        if ($minutes <= 0) {
+            throw new RuntimeException('The selected time contains no working time.');
+        }
+        if ($minutes % 15 !== 0) {
+            throw new RuntimeException('Hourly leave is taken in steps of 15 minutes.');
+        }
+
+        return ['date' => $from->toDateString(), 'session' => LeaveRequest::HOURS, 'days' => round($minutes / 60, 2), 'minutes' => $minutes]
+            + ($timed ? ['start_time' => $start, 'end_time' => $end] : []);
+    }
+
+    private static function clockOf(int $minute): string
+    {
+        return sprintf('%02d:%02d', intdiv($minute % 1440, 60), $minute % 60);
+    }
+
+    /** "9:5", "09:05" or "09:05:00" as "09:05". */
+    private static function clock(string $time): string
+    {
+        if (! preg_match('/^(\d{1,2}):(\d{1,2})(:\d{2})?$/', trim($time), $m) || (int) $m[1] > 23 || (int) $m[2] > 59) {
+            throw new RuntimeException('Give the start and end time.');
+        }
+
+        return sprintf('%02d:%02d', (int) $m[1], (int) $m[2]);
     }
 
     /** @param  list<array{date: string}>  $dates */
@@ -479,7 +650,7 @@ final class Leaves
         if (! (bool) app(SettingsRepository::class)->get('leave.block_on_present_day', false)) {
             return;
         }
-        $full = array_column(array_filter($dates, fn (array $d) => (float) $d['days'] >= 1.0), 'date');
+        $full = array_column(array_filter($dates, fn (array $d) => (float) $d['days'] >= 1.0 && ($d['session'] ?? 'full') !== LeaveRequest::HOURS), 'date');
         if ($full === []) {
             return;
         }

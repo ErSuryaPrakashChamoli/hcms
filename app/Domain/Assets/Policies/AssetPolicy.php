@@ -2,6 +2,7 @@
 
 namespace App\Domain\Assets\Policies;
 
+use App\Domain\Assets\Models\AssetLiability;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -17,6 +18,10 @@ class AssetPolicy
     public function view(User $user, Model $model): bool
     {
         if ($user->hasPermission('asset.view') || $user->hasPermission('asset.manage') || $user->hasPermission('asset.assign')) {
+            return true;
+        }
+        // Matrix row L: people who act on asset charges see them (their evidence file included).
+        if ($model instanceof AssetLiability && $user->hasPermission('asset.liability')) {
             return true;
         }
         // Raw attributes: categories, sub types and models carry neither column (strict mode refuses missing attributes).

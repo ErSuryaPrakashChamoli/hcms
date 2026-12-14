@@ -8,6 +8,7 @@ use App\Domain\Identity\Models\User;
 use App\Filament\RelationManagers\AuditHistoryRelationManager;
 use App\Filament\Resources\Grievances\Pages\ListGrievances;
 use App\Filament\Resources\Grievances\Pages\ViewGrievance;
+use App\Filament\Resources\Grievances\RelationManagers\HistoryRelationManager;
 use App\Filament\Resources\Grievances\RelationManagers\NotesRelationManager;
 use BackedEnum;
 use Filament\Actions\ViewAction;
@@ -67,6 +68,13 @@ class GrievanceResource extends Resource
         };
     }
 
+    private static function handles(Grievance $record): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && app(Grievances::class)->handles($user, $record);
+    }
+
     public static function complainant(Grievance $record): string
     {
         return $record->is_anonymous ? 'Anonymous' : ($record->employee?->person?->full_name ?? '—');
@@ -85,6 +93,13 @@ class GrievanceResource extends Resource
                 TextEntry::make('assignee.name')->label('Handler')->placeholder('Unassigned'),
                 TextEntry::make('created_at')->label('Raised')->dateTime(),
                 TextEntry::make('due_on')->label('Due')->date()->placeholder('—')->color(fn (Grievance $record) => $record->isOpen() && $record->due_on?->isPast() ? 'danger' : null),
+                // HCM programme K: the first-response clock and escalation, for the people handling the case.
+                TextEntry::make('first_response_due_at')->label('First response due')->dateTime()->placeholder('—')
+                    ->color(fn (Grievance $record) => $record->first_responded_at === null && $record->first_response_due_at?->isPast() ? 'danger' : null)
+                    ->visible(fn (Grievance $record) => $record->first_response_due_at !== null && self::handles($record)),
+                TextEntry::make('escalation_level')->label('Escalated')->badge()->color('danger')
+                    ->formatStateUsing(fn (Grievance $record) => 'Level '.$record->escalation_level.($record->escalated_at ? ' · '.$record->escalated_at->format('d M Y H:i') : ''))
+                    ->visible(fn (Grievance $record) => (int) $record->escalation_level > 0 && self::handles($record)),
                 TextEntry::make('access')->label('Also visible to')->state(fn (Grievance $record) => User::forCurrentTenant()->whereIn('id', $record->access_user_ids ?? [])->pluck('name')->implode(', '))->placeholder('Handlers only'),
                 TextEntry::make('details')->columnSpanFull(),
                 TextEntry::make('resolution')->placeholder('—')->columnSpanFull()->visible(fn (Grievance $record) => $record->resolution !== null),
@@ -114,7 +129,7 @@ class GrievanceResource extends Resource
 
     public static function getRelations(): array
     {
-        return [NotesRelationManager::class, AuditHistoryRelationManager::class];
+        return [NotesRelationManager::class, HistoryRelationManager::class, AuditHistoryRelationManager::class];
     }
 
     public static function getPages(): array

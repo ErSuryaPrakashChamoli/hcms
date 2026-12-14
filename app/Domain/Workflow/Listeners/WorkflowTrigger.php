@@ -73,7 +73,11 @@ final class WorkflowTrigger
     /** HROne parity MS-3: a self-service profile change waiting for its route (section in the context). Other employment events start nothing (as before). */
     public function onEmployment(EmploymentEvent $event): void
     {
-        if ($event->name === 'profile.change_requested' && array_key_exists($event->name, (array) config('humiq.workflows.trigger_events'))) {
+        // Fixed-term contracts: a contract extension waiting for approval, a contract ending soon.
+        // HCM programme (row B): promotion, manager change and transfer requests waiting for approval.
+        $starts = ['profile.change_requested', 'employee.contract_extension_requested', 'employee.contract_expiring',
+            'employee.promotion_requested', 'employee.manager_change_requested', 'employee.transfer_requested'];
+        if (in_array($event->name, $starts, true) && array_key_exists($event->name, (array) config('humiq.workflows.trigger_events'))) {
             $this->fire($event->name, $event->subject, $event->context + ['employee_id' => $event->employee->id]);
         }
     }

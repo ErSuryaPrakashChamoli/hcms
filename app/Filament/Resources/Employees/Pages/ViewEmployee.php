@@ -50,6 +50,7 @@ use App\Filament\Resources\Employees\RelationManagers\TalentRelationManager;
 use App\Filament\Resources\WorkflowInstances\WorkflowInstanceResource;
 use App\Filament\Support\AuditReasonField;
 use App\Filament\Support\Employee360Drawers;
+use App\Filament\Support\EmploymentChangeActions;
 use App\Filament\Support\Pages\PeopleViewRecord;
 use App\Filament\Support\PlacementActions;
 use App\Filament\Support\SavesCustomFields;
@@ -341,6 +342,8 @@ class ViewEmployee extends PeopleViewRecord
                 // One place for position and reporting changes (PlacementActions; also in the Edit page's Employment step).
                 PlacementActions::transfer(),
                 PlacementActions::changeManager(),
+                // HCM programme (row B): a promotion, transfer or manager change asked for, applied once approved.
+                EmploymentChangeActions::request(),
                 // HROne parity WO-16: move this person's team (reporting or functional) to a new manager, in bulk.
                 WorkforceBulkWizards::changeManager('changeTeamManager', fn () => $this->getRecord()),
                 $this->lifecycleAction(),

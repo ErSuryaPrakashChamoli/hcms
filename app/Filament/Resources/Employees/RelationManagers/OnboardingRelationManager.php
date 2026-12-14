@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Employees\RelationManagers;
 
 use App\Domain\Onboarding\Models\OnboardingPlan;
 use App\Domain\Onboarding\Models\OnboardingTask;
+use App\Domain\Onboarding\Support\ItAccess;
 use App\Filament\Support\OnboardingTaskActions;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
@@ -43,7 +44,10 @@ class OnboardingRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('phase')->badge()->color('gray')->formatStateUsing(fn (string $state) => config("humiq.onboarding.phases.{$state}.label", $state)),
                 TextColumn::make('title')->weight('medium')->description(fn (OnboardingTask $record) => $record->description)->wrap(),
-                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("humiq.onboarding.item_types.{$state}", $state)),
+                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("humiq.onboarding.item_types.{$state}", $state))
+                    // Onboarding IT access: how many systems are done, and each system's state on hover.
+                    ->description(fn (OnboardingTask $record) => $record->type === ItAccess::TYPE ? ItAccess::progress($record->it_access) : null)
+                    ->tooltip(fn (OnboardingTask $record) => $record->type === ItAccess::TYPE ? ItAccess::summary($record->it_access) : null),
                 TextColumn::make('owner')->label('Owner')->state(fn (OnboardingTask $record) => $record->ownerLabel()),
                 TextColumn::make('due_on')->date()->placeholder('—')->color(fn (OnboardingTask $record) => $record->isOverdue() ? 'danger' : null)->sortable(),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {

@@ -39,6 +39,7 @@ use App\Domain\Offboarding\Models\RetentionPolicy;
 use App\Domain\Offboarding\Support\DataInventory;
 use App\Domain\Payments\Models\PaymentProviderEvent;
 use App\Domain\People\Models\Person;
+use App\Domain\Platform\Models\PlatformError;
 use App\Domain\Platform\Models\Tenant;
 use App\Domain\Signup\Models\SignupApplication;
 use App\Domain\Tax\Models\TaxRule;
@@ -128,6 +129,8 @@ it('scopes every domain model to a tenant except the documented platform-level m
         HolidayLibraryList::class, HolidayLibraryEntry::class, CountryRegion::class,
         // Public website: Markedge's marketing site revisions and the prospects' enquiries (no tenant).
         WebsiteRevision::class, WebsiteEnquiry::class, WebsiteMedia::class, WebsitePost::class,
+        // Operability: errors recorded by the error reporter for platform operators (no tenant; last_tenant_id is a label).
+        PlatformError::class,
     ];
 
     $unscoped = collect(domainModelClasses())
@@ -190,6 +193,8 @@ it('audits every domain model except the documented append-only or derived table
         // Phase 12: request status history is append-only (each move is audited on the ticket);
         // reminder logs are derived de-duplication rows.
         'ServiceDesk\Models\TicketTransition', 'ServiceDesk\Models\ServiceDeskReminderLog',
+        // HCM programme K: grievance case history is append-only (each change is audited on the grievance).
+        'Grievance\Models\GrievanceTransition',
         // Phase 13: the anonymity boundary. Automatic auditing stamps the authenticated user and the exact
         // time, which would link a respondent to their answers. Responses, answers, participations,
         // confidential identities and feedback are therefore audited explicitly (anonymous mode, no actor
@@ -296,6 +301,9 @@ it('audits every domain model except the documented append-only or derived table
         // HROne parity PO-13: a TDS challan's per-employee allocation is written once with the challan (never changed) and
         // audited on the challan (its CREATE event and an ASSIGN event listing the employees and the amount).
         'Compliance\Models\StatutoryChallanAllocation',
+        // Operability: recorded errors are telemetry written by the error reporter (no actor, one row per fingerprint);
+        // an operator's "mark resolved" is audited explicitly by PlatformErrors on the platform chain.
+        'Platform\Models\PlatformError',
     ];
     $allowed = array_map(fn (string $c) => 'App\\Domain\\'.$c, $appendOnlyOrDerived);
 
@@ -311,6 +319,9 @@ it('bypasses tenant scoping only in the documented platform services', function 
     $allowed = [
         'app/Domain/Audit/Services/AuditIntegrityVerifier.php',
         'app/Domain/Audit/Services/AuditRecorder.php',
+        // HCM programme S6: the daily chain anchors (each chain's head id, hash and count, per tenant and the platform
+        // chain) are written and checked from the scheduler or the verifier, every query filtered by the chain concerned.
+        'app/Domain/Audit/Services/AuditAnchors.php',
         'app/Domain/Identity/Services/AccessScopes.php',
         'app/Domain/Integration/Services/ApiKeys.php',
         // SaaS.2: an invitation token is looked up before the invitee is signed in or any tenant is bound.

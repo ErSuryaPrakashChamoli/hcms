@@ -3,12 +3,17 @@
 namespace App\Domain\Identity\Models;
 
 use App\Domain\Audit\Concerns\Auditable;
+use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Enums\UserKind;
 use App\Domain\Identity\Enums\UserStatus;
+use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\MultiFactor;
 use App\Domain\Identity\Services\PasswordHistory;
+use App\Domain\Identity\Services\RoleGrants;
+use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Domain\Platform\Models\Tenant;
+use App\Domain\Platform\Services\SettingsRepository;
 use App\Domain\Platform\Support\DemoOrganisation;
 use App\Domain\Website\Support\WebsiteAccess;
 use App\Support\Tenancy\TenantContext;
@@ -52,6 +57,8 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     /** @var Collection<int, string>|null */
     private ?Collection $permissionKeyCache = null;
+
+    private ?bool $preJoinerCache = null;
 
     /** Set while saving when the password changed, so the saved hook can keep its hash for the reuse rule. */
     private bool $passwordSaved = false;
@@ -322,16 +329,42 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             ->reject(fn (array $grant) => str_starts_with($grant['key'], 'tenant.'))
             ->values();
 
-        return $this->permissionKeyCache
+        $keys = $this->permissionKeyCache
             ->filter(fn (array $grant) => $grant['company_id'] === null || $companyId === null || (int) $grant['company_id'] === $companyId)
             ->pluck('key')
             ->unique()
             ->values();
+
+        // HCM programme (pre-boarding access): before joining day, at most the pre-boarding permissions, whatever the roles.
+        return $this->isPreJoiner() ? $keys->intersect((array) config('humiq.preboarding.permissions', []))->values() : $keys;
+    }
+
+    /**
+     * HCM programme (pre-boarding access): someone whose employee record has not joined yet (pre-employee, pre-boarding,
+     * onboarding) while the organisation limits sign-in before joining (`employee.joining.preboarding_access` = limited,
+     * the default). Platform operators and Tenant Super Admins are never limited. Read without access scoping: the scoped
+     * employee query itself asks for permissions.
+     */
+    public function isPreJoiner(): bool
+    {
+        if ($this->preJoinerCache !== null) {
+            return $this->preJoinerCache;
+        }
+        if ($this->isPlatformAdmin() || $this->tenant_id === null || ! app(TenantContext::class)->has() || app(TenantContext::class)->id() !== (int) $this->tenant_id) {
+            return false;
+        }
+        $state = AccessScope::withoutScoping(fn () => Employee::query()->where('user_id', $this->getKey())->first(['id', 'lifecycle_state'])?->lifecycle_state);
+        $limited = $state instanceof LifecycleState && in_array($state, [LifecycleState::PreEmployee, LifecycleState::Preboarding, LifecycleState::Onboarding], true)
+            && app(SettingsRepository::class)->get('employee.joining.preboarding_access', 'limited') !== 'full'
+            && ! in_array(RoleGrants::SUPER_ADMIN, $this->roleSlugs(), true);
+
+        return $this->preJoinerCache = $limited;
     }
 
     public function flushPermissionCache(): void
     {
         $this->permissionKeyCache = null;
+        $this->preJoinerCache = null;
     }
 
     /** @return list<string> */

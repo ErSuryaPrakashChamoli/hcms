@@ -15,6 +15,7 @@ use App\Filament\Resources\Assets\Pages\EditAsset;
 use App\Filament\Resources\Assets\Pages\ListAssets;
 use App\Filament\Resources\Assets\Pages\ViewAsset;
 use App\Filament\Resources\Assets\RelationManagers\AssignmentsRelationManager;
+use App\Filament\Resources\Assets\RelationManagers\LiabilitiesRelationManager;
 use App\Filament\Resources\Assets\RelationManagers\MovementsRelationManager;
 use App\Filament\Resources\Assets\RelationManagers\RepairsRelationManager;
 use App\Filament\Support\AuditReasonField;
@@ -178,7 +179,7 @@ class AssetResource extends Resource
 
     public static function getRelations(): array
     {
-        return [AssignmentsRelationManager::class, MovementsRelationManager::class, RepairsRelationManager::class, AuditHistoryRelationManager::class];
+        return [AssignmentsRelationManager::class, MovementsRelationManager::class, RepairsRelationManager::class, LiabilitiesRelationManager::class, AuditHistoryRelationManager::class];
     }
 
     public static function getPages(): array

@@ -14,9 +14,9 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -33,7 +33,9 @@ class HolidaysRelationManager extends RelationManager
             DatePicker::make('date')->native(false)->required(),
             TextInput::make('name')->required()->maxLength(255),
             Select::make('type')->options(config('humiq.attendance.holiday_types'))->default('public')->required(),
-            Toggle::make('is_half_day')->label('Half day'),
+            Toggle::make('is_half_day')->label('Half day')->live(),
+            Select::make('half_day_session')->label('Half that is off')->options(Holiday::SESSIONS)->default('second_half')
+                ->visible(fn (Get $get) => (bool) $get('is_half_day'))->dehydrateStateUsing(fn ($state, Get $get) => $get('is_half_day') ? ($state ?: 'second_half') : null),
         ]);
     }
 
@@ -44,7 +46,7 @@ class HolidaysRelationManager extends RelationManager
                 TextColumn::make('date')->date('D, d M Y')->sortable(),
                 TextColumn::make('name')->searchable(),
                 TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => config("humiq.attendance.holiday_types.{$state}", $state)),
-                IconColumn::make('is_half_day')->label('Half day')->boolean(),
+                TextColumn::make('half_day')->label('Half day')->state(fn (Holiday $record) => $record->is_half_day ? Holiday::SESSIONS[$record->half_day_session ?: 'second_half'].' off' : '—')->color('gray'),
                 TextColumn::make('source')->label('Source')->color('gray')
                     ->state(fn (Holiday $record) => $record->holiday_library_entry_id !== null ? 'Holiday library' : 'Entered here'),
             ])

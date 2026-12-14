@@ -22,6 +22,7 @@ use App\Domain\Onboarding\Models\OnboardingPlan;
 use App\Domain\Onboarding\Models\OnboardingTask;
 use App\Domain\Onboarding\Models\OnboardingTemplate;
 use App\Domain\Onboarding\Models\OnboardingTemplateItem;
+use App\Domain\Onboarding\Support\ItAccess;
 use App\Domain\Onboarding\Support\ProfileSections;
 use App\Support\Database\RunMemo;
 use Carbon\CarbonInterface;
@@ -34,6 +35,9 @@ use RuntimeException;
  * Template selection, plan generation, task completion and progress (§21). HROne setup parity: induction programmes are
  * templates of kind induction (their own plan); templates may start N days before joining; items may need a profile
  * section filled, a declaration confirmed or a feedback given; items can be issued to current employees.
+ * Onboarding IT access: an it_access item lists the systems to set up; its task goes to the item's role or user, else to
+ * the IT role (onboarding.it_access.role), and is done once access to every system is recorded (recordItAccess: who and
+ * when, per system). No note is kept on such a task and no credential is ever stored.
  */
 final class Onboarding
 {
@@ -216,6 +220,13 @@ final class Onboarding
         if ($task->type === 'feedback' && app(FeedbackRequests::class)->pendingFor($task, (string) ($task->feedbackTemplate()->value('process') ?? '')) !== null) {
             throw new RuntimeException('Give the feedback first.');
         }
+        // Onboarding IT access: done once every system is recorded as given; no free text is kept on it (no credentials).
+        if ($task->type === ItAccess::TYPE) {
+            if (ItAccess::pending($task->it_access) !== []) {
+                throw new RuntimeException('Record the access given for each system first.');
+            }
+            $note = null;
+        }
 
         $task->update([
             'status' => 'completed',
@@ -231,6 +242,50 @@ final class Onboarding
         $this->recompute($task->plan);
 
         return $task;
+    }
+
+    /**
+     * Onboarding IT access: record that access to these systems was given — by the actor, now — on an it_access task that
+     * is still open. Only the task's owner (the IT role or person it names) or onboarding.manage records it. Each system is
+     * recorded once (a system already given keeps who gave it and when); the task completes when every system is given.
+     * Nothing else is stored: no user name, password or other credential.
+     *
+     * @param  list<string>  $systems
+     */
+    public function recordItAccess(OnboardingTask $task, array $systems, ?User $actor = null): OnboardingTask
+    {
+        $actor ??= auth()->user();
+        if ($task->type !== ItAccess::TYPE) {
+            throw new RuntimeException('This is not an IT access item.');
+        }
+        if ($task->status !== 'pending') {
+            throw new RuntimeException('This task is already closed.');
+        }
+        if ($actor === null || (! $task->isActionableBy($actor) && ! $actor->hasPermission('onboarding.manage'))) {
+            throw new RuntimeException('This task is not assigned to you.');
+        }
+
+        return DB::transaction(function () use ($task, $systems, $actor) {
+            $locked = OnboardingTask::query()->whereKey($task->getKey())->lockForUpdate()->firstOrFail();
+            if ($locked->status !== 'pending') {
+                throw new RuntimeException('This task is already closed.');
+            }
+            $pending = ItAccess::pending($locked->it_access);
+            $chosen = array_values(array_intersect($pending, ItAccess::clean($systems)));
+            if ($chosen === []) {
+                throw new RuntimeException('Choose the systems access was given to.');
+            }
+            $now = now();
+            $locked->it_access = array_map(fn (array $row) => in_array($row['system'], $chosen, true)
+                ? ['system' => $row['system'], 'given_by' => $actor->id, 'given_at' => $now->toIso8601String()] : $row, (array) $locked->it_access);
+            $locked->save();
+            $locked->loadMissing('plan.employee');
+            $this->audit->record(AuditAction::Update, 'onboarding', $locked->plan,
+                changes: array_map(fn (string $system) => ['field' => "IT access: {$system}", 'before' => 'pending', 'after' => 'given'], $chosen),
+                reason: 'IT access given', metadata: ['task_id' => $locked->id, 'systems' => $chosen], actor: $actor);
+
+            return ItAccess::pending($locked->it_access) === [] ? $this->complete($locked, null, null, $actor) : $locked;
+        });
     }
 
     public function skip(OnboardingTask $task, string $note, ?User $actor = null): OnboardingTask
@@ -343,6 +398,7 @@ final class Onboarding
             'profile_section' => $item->profile_section,
             'feedback_template_id' => $item->feedback_template_id,
             'declaration_text' => $item->declaration_text,
+            'it_access' => $item->type === ItAccess::TYPE ? ItAccess::rows((array) $item->it_systems) : null,
             'due_on' => $plan->anchor_date->copy()->addDays((int) $offset),
             'is_mandatory' => $item->is_mandatory,
             'sort_order' => $item->sort_order,
@@ -367,6 +423,10 @@ final class Onboarding
     private function owner(Employee $employee, OnboardingTemplateItem $item): array
     {
         $employee->loadMissing('currentManager.manager');
+        // Onboarding IT access: the item's role or user, else the IT role (onboarding.it_access.role).
+        if ($item->type === ItAccess::TYPE && ! in_array($item->owner_type, ['role', 'user'], true)) {
+            return [null, ItAccess::role()?->id];
+        }
 
         return match ($item->owner_type) {
             'employee' => [$employee->user_id, null],

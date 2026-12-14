@@ -36,6 +36,45 @@ Domains: `App\Domain\People`, `App\Domain\Employment`, `App\Domain\Lifecycle`.
   project, secondary). `ChangeManagerAction` closes the previous line of the same type, rejects
   self-reporting and loops in the primary chain, and audits MANAGER_CHANGED.
 
+### Promotion, transfer and manager change requests (HCM programme 2026-12, row B)
+
+- Who asks (`EmploymentChangeAccess`, checked in the services, not only on screen): HR with
+  `employee.position` for anyone in their organisation scope; a line manager with the new
+  `employee.team_changes` (in the Manager role) for their direct reports only (primary line
+  manager today; dotted, functional and mentor lines do not count). Nobody asks for, or decides,
+  a change of their own record. A decider holds `employee.position`, reaches the employee and the
+  new manager in scope, and is neither the requester nor the employee.
+- A promotion or manager change is an `EmploymentChangeRequest` (`EmploymentChanges`); a transfer
+  is the existing `TransferRequest` (`TransferRequests::request` now accepts the line manager too).
+  One open request of each kind per employee (`open_key`).
+- Raising one fires `employee.promotion_requested` / `employee.manager_change_requested` /
+  `employee.transfer_requested`, which now start workflows. A run on one of these triggers (or on
+  the request type) decides it (`RequestWorkflows::DECIDING_TRIGGERS`,
+  `EmploymentChangeWorkflowBridge`); meanwhile the Approval Center leaves it alone. With no
+  workflow, `employee.changes.without_workflow` decides: `approval` (default) = someone else
+  approves it in the Approval Center (deciders told in-app); `direct_for_hr` = HR's own promotion
+  or manager change applies at once (a manager's request still waits; transfers always wait).
+- Nothing changes before approval. Approving applies through the effective-dated actions:
+  `PromoteEmployeeAction` (the one promotion path; "Transfer / promote" with type Promotion now
+  raises a request, and promotion rows of the position-change upload go through it) and
+  `ChangeManagerAction::change`. An action that refuses leaves the request pending. Rejecting
+  changes nothing. The requester is told the outcome in-app; the employee's 360 timeline shows the
+  applied change with the request reference (`ECR-000123`).
+- A promotion may ask for a pay change (percentage or new annual CTC, stored encrypted, masked in
+  the audit trail). It is proposed through Compensation (`SalaryAssignments`, change type
+  promotion) in the approver's name when the promotion is approved, and goes through its own
+  review, approval and execution; it is never approved here.
+- Screens: "Request change" (a step wizard: change, details, pay, review) on My team (each
+  report) and in the Employee 360 Action menu; the requester's waiting requests in My work; My
+  team lists the requests the manager raised with their status.
+- Letters (`DraftChangeLetters`, both off by default): `letters.draft_on_promotion` drafts a
+  letter from the active Promotion template when a promotion is applied (any path);
+  `letters.draft_on_salary_revision` drafts one from the active Increment template when a pay
+  change is scheduled (not hire, rehire or correction; quiet bulk cycles raise none), with
+  `salary.*` as from its effective date. Drafts only, after the change is saved: never issued,
+  e-mailed or shown to the employee. Extra values: `promotion.*` and `revision.*`.
+- Tests: `tests/Feature/Employment/EmploymentChangeRequestsTest.php`.
+
 ## Lifecycle engine (§19–§20)
 
 `LifecycleState` enum; the allowed graph is `config('humiq.lifecycle.transitions')` (platform

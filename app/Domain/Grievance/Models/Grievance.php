@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * A grievance case (§49). Restricted: only the assignee, users named in access_user_ids, holders of
  * the category's handler roles, and the raising employee (for their own, non-anonymous case) can read it.
  */
-#[Fillable(['tenant_id', 'number', 'grievance_category_id', 'employee_id', 'is_anonymous', 'subject', 'details', 'severity', 'status', 'assignee_id', 'access_user_ids', 'due_on', 'resolution', 'resolved_at', 'closed_at'])]
+#[Fillable(['tenant_id', 'number', 'grievance_category_id', 'employee_id', 'is_anonymous', 'subject', 'details', 'severity', 'status', 'assignee_id', 'access_user_ids', 'due_on', 'first_response_due_at', 'first_responded_at', 'escalation_level', 'escalated_at', 'resolution', 'resolved_at', 'closed_at'])]
 class Grievance extends Model
 {
     use Auditable, BelongsToTenant;
@@ -24,11 +24,12 @@ class Grievance extends Model
 
     public const OPEN = ['submitted', 'under_review', 'investigating', 'action_taken'];
 
-    protected $attributes = ['status' => 'submitted', 'severity' => 'medium'];
+    protected $attributes = ['status' => 'submitted', 'severity' => 'medium', 'escalation_level' => 0];
 
     protected function casts(): array
     {
-        return ['is_anonymous' => 'boolean', 'access_user_ids' => 'array', 'due_on' => 'date', 'resolved_at' => 'datetime', 'closed_at' => 'datetime'];
+        return ['is_anonymous' => 'boolean', 'access_user_ids' => 'array', 'due_on' => 'date', 'first_response_due_at' => 'datetime', 'first_responded_at' => 'datetime',
+            'escalation_level' => 'integer', 'escalated_at' => 'datetime', 'resolved_at' => 'datetime', 'closed_at' => 'datetime'];
     }
 
     public function auditModule(): string
@@ -64,6 +65,12 @@ class Grievance extends Model
     public function notes(): HasMany
     {
         return $this->hasMany(GrievanceNote::class)->orderBy('id');
+    }
+
+    /** HCM programme K: the case's append-only history (status, handler, access, escalation). */
+    public function transitions(): HasMany
+    {
+        return $this->hasMany(GrievanceTransition::class)->orderBy('id');
     }
 
     public function isOpen(): bool

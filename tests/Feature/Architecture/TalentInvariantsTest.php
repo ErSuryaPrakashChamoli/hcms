@@ -77,7 +77,7 @@ it('never writes payroll, compensation or statutory data, and payroll and compli
 it('reads performance only through its contracts and the relationship resolver, and never writes it', function () {
     // CareerPath / CareerAspiration are the career models Phase 7 placed in the Performance namespace;
     // Competency is read to validate role requirements. Nothing else from Performance is imported.
-    $allowed = '~use\s+App\\\\Domain\\\\Performance\\\\(Contracts\\\\CompetencyEvidenceReader|Services\\\\PerformanceRelationships|Models\\\\CareerPath|Models\\\\CareerAspiration|Models\\\\Competency|Policies\\\\PerformanceConfigPolicy);~';
+    $allowed = '~use\s+App\\\\Domain\\\\Performance\\\\(Contracts\\\\CompetencyEvidenceReader|Contracts\\\\ImprovementPlanStatusReader|Services\\\\PerformanceRelationships|Models\\\\CareerPath|Models\\\\CareerAspiration|Models\\\\Competency|Policies\\\\PerformanceConfigPolicy);~';
     $violations = [];
     foreach (talentFiles() as $path => $code) {
         preg_match_all('~use\s+App\\\\Domain\\\\Performance\\\\[^;]+;~', $code, $matches);

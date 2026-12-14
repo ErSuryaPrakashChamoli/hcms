@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Domain\Assets\Listeners\AssetRequestTriggers;
 use App\Domain\Assets\Listeners\AssetRequestWorkflowBridge;
+use App\Domain\Assets\Models\AssetLiability;
 use App\Domain\Assets\Models\AssetRequest;
 use App\Domain\Assets\Models\AssetSubtype;
 use App\Domain\Assets\Policies\AssetPolicy;
@@ -82,6 +83,7 @@ use App\Domain\Exit\Events\ExitEvent;
 use App\Domain\Exit\Listeners\ExitWithdrawalWorkflowBridge;
 use App\Domain\Exit\Listeners\ResignationWorkflowBridge;
 use App\Domain\Exit\Models\ClearanceChecklist;
+use App\Domain\Exit\Models\ExitNoticeDecision;
 use App\Domain\Exit\Models\ExitWithdrawalRequest;
 use App\Domain\Exit\Policies\ExitCasePolicy;
 use App\Domain\Exit\Settlement\NoticeRecoverySettlementSource;
@@ -576,6 +578,9 @@ class ParityServiceProvider extends ServiceProvider
         Gate::policy(TransferRequest::class, TransferRequestPolicy::class);
         // HROne parity WO-11: resignation withdrawal requests follow their exit case (ExitCasePolicy).
         Gate::policy(ExitWithdrawalRequest::class, ExitCasePolicy::class);
+        // Audit finding C7 / matrix row L: notice buy-outs and waivers follow their exit case; asset charges the asset rules.
+        Gate::policy(ExitNoticeDecision::class, ExitCasePolicy::class);
+        Gate::policy(AssetLiability::class, AssetPolicy::class);
         // HROne parity WO-1: bulk runs (own runs; bulk.view_all sees every run).
         Gate::policy(BulkRun::class, BulkRunPolicy::class);
         // HROne parity WO-13: letter schedules (and what each did per employee) for people who issue letters.

@@ -9,6 +9,7 @@ use App\Domain\Employment\Models\Employee;
 use App\Domain\Grievance\Models\Grievance;
 use App\Domain\Grievance\Models\GrievanceCategory;
 use App\Domain\Grievance\Models\GrievanceNote;
+use App\Domain\Grievance\Models\GrievanceTransition;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
@@ -17,7 +18,12 @@ use App\Domain\ServiceDesk\Events\ServiceDeskEvent;
 use App\Support\Numbering\NumberSequences;
 use App\Support\Numbering\NumberSeries;
 use App\Support\Storage\FileSafety;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -25,15 +31,19 @@ use RuntimeException;
 
 /**
  * Grievance handling (§49, extended in Phase 12). Confidential by design. A case is open to:
- * - its assignee;
- * - explicitly granted users;
- * - holders of the category's handler roles;
- * - for non-anonymous cases, the employee who raised it;
- * - for non-confidential categories only, grievance managers within their organisation scope.
+ * - its handlers (handles()): the assignee, explicitly granted users, holders of the category's handler roles, and, for
+ *   non-confidential categories only (or confidential ones with no handler roles yet), grievance managers within
+ *   their organisation scope;
+ * - for non-anonymous cases, the employee who raised it.
  *
  * There is no blanket access: not for HR roles, not for platform administrators, not for managers,
  * mentors, buddies or project leads. Every read of a case is audited as sensitive access, and case
  * numbers come from a locked sequence.
+ *
+ * HCM programme K (2026-12-14): every status, handler, access and escalation change is appended to the case's history
+ * (grievance_transitions: from, to, who, when, note), read through historyView(); the first handler action stamps the
+ * first response (the first-response clock of GrievanceEscalations); handler actions with a named actor are checked
+ * here, not only on screen.
  */
 final class Grievances
 {
@@ -54,7 +64,8 @@ final class Grievances
         app(NumberSequences::class)->ensure('GRV', NumberSequences::highest(Grievance::class));
 
         return DB::transaction(function () use ($category, $employee, $subject, $details, $severity, $anonymous, $raiser) {
-            $grievance = Grievance::create([
+            $assignee = $this->pickHandler($category);
+            $grievance = new Grievance([
                 'number' => app(NumberSequences::class)->next('GRV', NumberSequences::highest(Grievance::class)),
                 'grievance_category_id' => $category->id,
                 'employee_id' => $anonymous ? null : $employee?->id,
@@ -62,18 +73,27 @@ final class Grievances
                 'subject' => $subject,
                 'details' => $details,
                 'severity' => $severity,
-                'status' => 'submitted',
-                'assignee_id' => $this->pickHandler($category),
+                'status' => $assignee ? 'under_review' : 'submitted',
+                'assignee_id' => $assignee,
                 'access_user_ids' => [],
                 'due_on' => now()->addDays($category->sla_days)->startOfDay(),
+                'first_response_due_at' => $category->first_response_hours ? now()->addHours($category->first_response_hours) : null,
             ]);
-
-            if ($grievance->assignee_id) {
-                $grievance->update(['status' => 'under_review']);
+            if ($anonymous) {
+                // The audit trail never names an anonymous complainant: the automatic entry (it would carry the signed-in
+                // user) is skipped, and a fresh instance is returned so later changes are audited again.
+                $grievance->withoutAuditing()->save();
+                $grievance = Grievance::query()->withoutGlobalScope(AccessScope::class)->findOrFail($grievance->id);
+            } else {
+                $grievance->save();
             }
+            $this->audit->record(AuditAction::Create, 'grievance', $grievance, [], null, actor: $anonymous ? null : $raiser, metadata: ['category' => $category->code, 'severity' => $severity, 'anonymous' => $anonymous], anonymous: $anonymous);
 
-            // The audit trail never names an anonymous complainant.
-            $this->audit->record(AuditAction::Create, 'grievance', $grievance, [], null, actor: $anonymous ? null : $raiser, metadata: ['category' => $category->code, 'severity' => $severity, 'anonymous' => $anonymous]);
+            $this->log($grievance, 'status', null, 'submitted', $anonymous ? null : $raiser, $anonymous ? 'anonymous' : 'user');
+            if ($assignee) {
+                $this->log($grievance, 'assignment', null, null, null, 'system', toUser: $assignee);
+                $this->log($grievance, 'status', 'submitted', 'under_review', null, 'system');
+            }
             ServiceDeskEvent::dispatch('grievance.raised', $grievance, ['number' => $grievance->number, 'category' => $category->name, 'severity' => $severity], array_filter([$grievance->assignee_id]));
 
             return $grievance;
@@ -92,24 +112,35 @@ final class Grievances
 
     public function canAccess(User $user, Grievance $grievance): bool
     {
-        if ($grievance->assignee_id === $user->id || in_array($user->id, $grievance->access_user_ids ?? [], true)) {
+        return $this->handles($user, $grievance) || $this->isComplainant($user, $grievance);
+    }
+
+    /**
+     * Whether the user works the case: the assignee, a user granted access, a holder of the category's handler roles, or
+     * (non-confidential categories, or confidential ones with no handler roles yet) a grievance manager in scope. The
+     * employee who raised it is not a handler.
+     */
+    public function handles(User $user, Grievance $grievance): bool
+    {
+        if ((int) $grievance->assignee_id === (int) $user->id || in_array($user->id, $grievance->access_user_ids ?? [], true)) {
             return true;
         }
-        $category = $grievance->relationLoaded('category') ? $grievance->category : $grievance->category()->first();
+        $category = $this->categoryOf($grievance);
         $handlerRoles = $category?->handler_role_ids ?? [];
         if ($handlerRoles !== [] && $user->roles()->whereIn('roles.id', $handlerRoles)->exists()) {
             return true;
         }
+
         // Grievance managers see non-confidential cases in their organisation scope, and confidential
         // ones only where no handler roles are configured yet (otherwise nobody could work the case).
-        if ($category && (! $category->is_confidential || $handlerRoles === []) && $user->hasPermission('grievance.manage') && $this->inScope($user, $grievance)) {
-            return true;
-        }
-        if (! $grievance->is_anonymous && $grievance->employee_id && Employee::query()->where('user_id', $user->id)->where('id', $grievance->employee_id)->exists()) {
-            return true;
-        }
+        return $category && (! $category->is_confidential || $handlerRoles === []) && $user->hasPermission('grievance.manage') && $this->inScope($user, $grievance);
+    }
 
-        return false;
+    /** The named employee who raised the case (never for an anonymous case). */
+    public function isComplainant(User $user, Grievance $grievance): bool
+    {
+        return ! $grievance->is_anonymous && $grievance->employee_id
+            && Employee::query()->withoutGlobalScope(AccessScope::class)->where('user_id', $user->id)->where('id', $grievance->employee_id)->exists();
     }
 
     /** Anonymous cases have no employee to scope by; named cases follow the employee's organisation scope. */
@@ -121,6 +152,11 @@ final class Grievances
         $employee = Employee::query()->withoutGlobalScope(AccessScope::class)->find($grievance->employee_id);
 
         return $employee !== null && app(AccessScopes::class)->allows($user, $employee);
+    }
+
+    private function categoryOf(Grievance $grievance): ?GrievanceCategory
+    {
+        return $grievance->relationLoaded('category') ? $grievance->category : $grievance->category()->first();
     }
 
     /**
@@ -169,9 +205,23 @@ final class Grievances
         if (! $grievance->isOpen()) {
             throw new RuntimeException('The case is closed.');
         }
+        $this->assertHandler($grievance, $actor);
+        if (! $assignee->isActive() || (int) $assignee->tenant_id !== (int) $grievance->tenant_id || ! ($assignee->hasPermission('grievance.view') || $assignee->hasPermission('grievance.manage'))) {
+            throw new RuntimeException('A case is assigned only to an active grievance handler.');
+        }
         $before = $grievance->assignee_id;
-        $grievance->update(['assignee_id' => $assignee->id, 'status' => $grievance->status === 'submitted' ? 'under_review' : $grievance->status]);
-        $this->audit->record(AuditAction::Delegated, 'grievance', $grievance, [['field' => 'assignee_id', 'before' => $before, 'after' => $assignee->id]], null, actor: $actor);
+        if ((int) $before === (int) $assignee->id) {
+            throw new RuntimeException('The case is already assigned to '.$assignee->name.'.');
+        }
+        DB::transaction(function () use ($grievance, $assignee, $actor, $before) {
+            $status = $grievance->status;
+            $grievance->update(['assignee_id' => $assignee->id, 'status' => $status === 'submitted' ? 'under_review' : $status]);
+            $this->audit->record(AuditAction::Delegated, 'grievance', $grievance, [['field' => 'assignee_id', 'before' => $before, 'after' => $assignee->id]], null, actor: $actor);
+            $this->log($grievance, 'assignment', null, null, $actor, $actor ? 'user' : 'system', fromUser: $before, toUser: $assignee->id);
+            if ($status !== $grievance->status) {
+                $this->log($grievance, 'status', $status, $grievance->status, $actor, $actor ? 'user' : 'system');
+            }
+        });
         ServiceDeskEvent::dispatch('grievance.assigned', $grievance, ['number' => $grievance->number], [$assignee->id]);
 
         return $grievance;
@@ -188,8 +238,11 @@ final class Grievances
             throw new RuntimeException('Access is granted, with a reason, only to an active grievance viewer.');
         }
         $ids = collect($grievance->access_user_ids ?? [])->push($user->id)->unique()->values()->all();
-        $grievance->withAuditReason($reason)->update(['access_user_ids' => $ids]);
-        $this->audit->record(AuditAction::PermissionChanged, 'grievance', $grievance, [['field' => 'access_user_ids', 'before' => null, 'after' => $user->email]], $reason, actor: $actor);
+        DB::transaction(function () use ($grievance, $user, $reason, $actor, $ids) {
+            $grievance->withAuditReason($reason)->update(['access_user_ids' => $ids]);
+            $this->audit->record(AuditAction::PermissionChanged, 'grievance', $grievance, [['field' => 'access_user_ids', 'before' => null, 'after' => $user->email]], $reason, actor: $actor);
+            $this->log($grievance, 'access', null, null, $actor, 'user', $reason, toUser: $user->id);
+        });
 
         return $grievance;
     }
@@ -201,11 +254,19 @@ final class Grievances
         }
 
         $evidence = $attachmentPath !== null ? $this->storeEvidence($grievance, $attachmentPath, $attachmentName) : ['attachment_path' => null, 'attachment_name' => null, 'attachment_sha256' => null];
-        $note = GrievanceNote::create(['grievance_id' => $grievance->id, 'author_id' => $author->id, 'type' => $type, 'body' => $body, 'visible_to_employee' => $visibleToEmployee || $type === 'employee', ...$evidence]);
+        $note = DB::transaction(function () use ($grievance, $author, $type, $body, $visibleToEmployee, $evidence) {
+            $note = GrievanceNote::create(['grievance_id' => $grievance->id, 'author_id' => $author->id, 'type' => $type, 'body' => $body, 'visible_to_employee' => $visibleToEmployee || $type === 'employee', ...$evidence]);
+            $handler = $type !== 'employee' && $this->handles($author, $grievance);
+            if ($type === 'action' && in_array($grievance->status, ['under_review', 'investigating'], true)) {
+                $before = $grievance->status;
+                $grievance->update(['status' => 'action_taken'] + $this->firstResponse($grievance, $handler));
+                $this->log($grievance, 'status', $before, 'action_taken', $author, 'user', 'Action recorded on the case file');
+            } elseif (($stamp = $this->firstResponse($grievance, $handler)) !== []) {
+                $grievance->update($stamp);
+            }
 
-        if ($type === 'action' && in_array($grievance->status, ['under_review', 'investigating'], true)) {
-            $grievance->update(['status' => 'action_taken']);
-        }
+            return $note;
+        });
 
         $employeeUser = $grievance->is_anonymous ? null : $grievance->employee()->value('user_id');
         $recipients = $type === 'employee' && $author->id === $employeeUser ? array_filter([$grievance->assignee_id]) : ($visibleToEmployee ? array_filter([$employeeUser]) : []);
@@ -219,12 +280,22 @@ final class Grievances
         if (! array_key_exists($status, config('humiq.grievance.statuses'))) {
             throw new RuntimeException('Unknown status.');
         }
-        if (in_array($status, ['resolved', 'closed'], true)) {
-            throw new RuntimeException('Use resolve() or close().');
+        if (! in_array($status, ['under_review', 'investigating', 'action_taken'], true)) {
+            throw new RuntimeException($status === 'submitted' ? 'A case does not go back to submitted.' : 'Use resolve(), close() or withdraw().');
         }
+        if (! $grievance->isOpen()) {
+            throw new RuntimeException('The case is not open.');
+        }
+        $this->assertHandler($grievance, $actor);
         $before = $grievance->status;
-        $grievance->withAuditReason($note)->update(['status' => $status]);
-        $this->audit->record(AuditAction::Update, 'grievance', $grievance, [['field' => 'status', 'before' => $before, 'after' => $status]], $note, actor: $actor);
+        if ($before === $status) {
+            throw new RuntimeException('The case is already '.strtolower((string) config("humiq.grievance.statuses.{$status}", $status)).'.');
+        }
+        DB::transaction(function () use ($grievance, $status, $actor, $note, $before) {
+            $grievance->withAuditReason($note)->update(['status' => $status] + $this->firstResponse($grievance, $actor !== null));
+            $this->audit->record(AuditAction::Update, 'grievance', $grievance, [['field' => 'status', 'before' => $before, 'after' => $status]], $note, actor: $actor);
+            $this->log($grievance, 'status', $before, $status, $actor, $actor ? 'user' : 'system', $note);
+        });
 
         return $grievance;
     }
@@ -234,8 +305,13 @@ final class Grievances
         if (! $grievance->isOpen()) {
             throw new RuntimeException('The case is not open.');
         }
-        $grievance->update(['status' => 'resolved', 'resolution' => $resolution, 'resolved_at' => now()]);
-        $this->audit->record(AuditAction::Approved, 'grievance', $grievance, [['field' => 'status', 'before' => 'open', 'after' => 'resolved']], $resolution, actor: $actor);
+        $this->assertHandler($grievance, $actor);
+        $before = $grievance->status;
+        DB::transaction(function () use ($grievance, $resolution, $actor, $before) {
+            $grievance->update(['status' => 'resolved', 'resolution' => $resolution, 'resolved_at' => now()] + $this->firstResponse($grievance, $actor !== null));
+            $this->audit->record(AuditAction::Approved, 'grievance', $grievance, [['field' => 'status', 'before' => $before, 'after' => 'resolved']], $resolution, actor: $actor);
+            $this->log($grievance, 'status', $before, 'resolved', $actor, $actor ? 'user' : 'system');
+        });
         ServiceDeskEvent::dispatch('grievance.resolved', $grievance, ['number' => $grievance->number], array_filter([$grievance->is_anonymous ? null : $grievance->employee()->value('user_id')]));
 
         return $grievance;
@@ -246,7 +322,12 @@ final class Grievances
         if (! in_array($grievance->status, ['resolved', 'withdrawn'], true)) {
             throw new RuntimeException('Resolve the case before closing it.');
         }
-        $grievance->update(['status' => 'closed', 'closed_at' => now()]);
+        $this->assertHandler($grievance, $actor);
+        $before = $grievance->status;
+        DB::transaction(function () use ($grievance, $actor, $before) {
+            $grievance->update(['status' => 'closed', 'closed_at' => now()]);
+            $this->log($grievance, 'status', $before, 'closed', $actor, $actor ? 'user' : 'system');
+        });
 
         return $grievance;
     }
@@ -259,7 +340,11 @@ final class Grievances
         if (! $grievance->isOpen()) {
             throw new RuntimeException('The case is not open.');
         }
-        $grievance->withAuditReason($reason)->update(['status' => 'withdrawn', 'closed_at' => now()]);
+        $before = $grievance->status;
+        DB::transaction(function () use ($grievance, $employeeUser, $reason, $before) {
+            $grievance->withAuditReason($reason)->update(['status' => 'withdrawn', 'closed_at' => now()]);
+            $this->log($grievance, 'status', $before, 'withdrawn', $employeeUser, 'user', $reason);
+        });
 
         return $grievance;
     }
@@ -268,5 +353,67 @@ final class Grievances
     public function overdue()
     {
         return Grievance::query()->with('category')->whereIn('status', Grievance::OPEN)->whereDate('due_on', '<', now())->get();
+    }
+
+    /**
+     * What of the case history the user may read:
+     * - `full` for the case's handlers (every change, who, the notes, who an escalation went to);
+     * - `statuses` for the named employee who raised a non-confidential case (status changes and their times only);
+     * - null for everyone else, and for the employee who raised a confidential case.
+     */
+    public function historyView(User $user, Grievance $grievance): ?string
+    {
+        if ($this->handles($user, $grievance)) {
+            return 'full';
+        }
+
+        return ! $this->categoryOf($grievance)?->is_confidential && $this->isComplainant($user, $grievance) ? 'statuses' : null;
+    }
+
+    /**
+     * The history query limited to what the user may read (nothing when they may read none of it).
+     *
+     * @template T of Builder|Relation
+     *
+     * @param  T  $query  on grievance_transitions
+     * @return T
+     */
+    public function constrainHistory(Builder|Relation $query, User $user, Grievance $grievance): Builder|Relation
+    {
+        $view = $this->historyView($user, $grievance);
+
+        return $query->where('grievance_transitions.grievance_id', $grievance->id)
+            ->when($view === null, fn ($q) => $q->whereRaw('1 = 0'))
+            ->when($view === 'statuses', fn ($q) => $q->where('kind', 'status'));
+    }
+
+    /** @return Collection<int, GrievanceTransition> the history rows the user may read, oldest first */
+    public function history(User $user, Grievance $grievance): Collection
+    {
+        return $this->constrainHistory(GrievanceTransition::query(), $user, $grievance)->with(['actor', 'fromUser', 'toUser'])->orderBy('id')->get();
+    }
+
+    /** Refuses a named actor who is not working the case (a system run passes no actor). */
+    private function assertHandler(Grievance $grievance, ?User $actor): void
+    {
+        if ($actor !== null && ! Gate::forUser($actor)->allows('update', $grievance)) {
+            throw new RuntimeException('Only the case handler or a grievance manager with access can do this.');
+        }
+    }
+
+    /** @return array<string, mixed> the first-response stamp, when this is the first handler action on the case */
+    private function firstResponse(Grievance $grievance, bool $byHandler): array
+    {
+        return $byHandler && $grievance->first_responded_at === null ? ['first_responded_at' => now()] : [];
+    }
+
+    /** Appends one history row (never the complaint text: notes are the handler's own words or the reason given). */
+    public function log(Grievance $grievance, string $kind, ?string $from, ?string $to, ?User $actor, string $via = 'user', ?string $note = null, ?int $fromUser = null, ?int $toUser = null, ?array $recipients = null): GrievanceTransition
+    {
+        return GrievanceTransition::query()->create([
+            'grievance_id' => $grievance->id, 'kind' => $kind, 'from_value' => $from, 'to_value' => $to, 'from_user_id' => $fromUser, 'to_user_id' => $toUser,
+            'actor_id' => $actor?->id, 'via' => $via, 'note' => $note === null || trim($note) === '' ? null : Str::limit(trim($note), 2000, ''),
+            'recipient_user_ids' => $recipients, 'operation_id' => Context::get('audit.operation_id'),
+        ]);
     }
 }

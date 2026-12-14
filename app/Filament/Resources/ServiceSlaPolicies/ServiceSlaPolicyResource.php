@@ -8,6 +8,7 @@ use App\Filament\RelationManagers\AuditHistoryRelationManager;
 use App\Filament\Resources\ServiceSlaPolicies\Pages\CreateServiceSlaPolicy;
 use App\Filament\Resources\ServiceSlaPolicies\Pages\EditServiceSlaPolicy;
 use App\Filament\Resources\ServiceSlaPolicies\Pages\ListServiceSlaPolicies;
+use App\Filament\Support\EscalationLevelsField;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
@@ -75,6 +76,9 @@ class ServiceSlaPolicyResource extends Resource
                 TextInput::make('max_escalation_level')->label('Highest escalation level')->numeric()->minValue(1)->maxValue(9)->default(3),
                 CheckboxList::make('pause_statuses')->label('SLA paused while (empty = defaults)')->options(collect(config('humiq.servicedesk.statuses'))->only(['waiting_employee', 'awaiting_approval', 'waiting_hr'])->all())->columnSpanFull(),
             ]),
+            // HCM programme K: escalation levels (first response and / or resolution overdue), shared with grievance categories.
+            Section::make('Escalation levels')->columnSpanFull()->description('When set, these replace the role escalation.')
+                ->schema([EscalationLevelsField::make(['servicedesk'])]),
             // HROne setup parity HD-B: the resolver's working days ("will not resolve tickets on" = the unticked days) and hours.
             Section::make('Service days and working hours')->columns(2)->columnSpanFull()
                 ->description('Blank uses the organisation default: '.self::defaultHoursText().'.')

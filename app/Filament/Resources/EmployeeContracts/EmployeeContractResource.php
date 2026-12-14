@@ -7,6 +7,7 @@ use App\Filament\RelationManagers\AuditHistoryRelationManager;
 use App\Filament\Resources\EmployeeContracts\Pages\CreateEmployeeContract;
 use App\Filament\Resources\EmployeeContracts\Pages\EditEmployeeContract;
 use App\Filament\Resources\EmployeeContracts\Pages\ListEmployeeContracts;
+use App\Filament\Resources\EmployeeContracts\RelationManagers\ExtensionsRelationManager;
 use App\Filament\Resources\EmployeeContracts\Schemas\EmployeeContractForm;
 use App\Filament\Resources\EmployeeContracts\Tables\EmployeeContractsTable;
 use BackedEnum;
@@ -16,7 +17,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use UnitEnum;
 
-/** Workforce → Contract: the contracts of contract staff (agency, number, dates), written through EmployeeContracts. */
+/** Workforce → Contract: contracts of fixed-term and agency staff (agency, number, dates), written through EmployeeContracts; extended through ContractExtensions. */
 class EmployeeContractResource extends Resource
 {
     protected static ?string $model = EmployeeContract::class;
@@ -49,7 +50,7 @@ class EmployeeContractResource extends Resource
 
     public static function getRelations(): array
     {
-        return [AuditHistoryRelationManager::class];
+        return [ExtensionsRelationManager::class, AuditHistoryRelationManager::class];
     }
 
     public static function getPages(): array

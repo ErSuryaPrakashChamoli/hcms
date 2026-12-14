@@ -68,6 +68,8 @@ return [
                 // HROne setup parity CA-3 / CA-4 (Employee → Skill proficiency, Document).
                 ['key' => 'skills.profile_scale', 'label' => 'Proficiency levels for profile skills and career path steps', 'type' => 'select', 'options_from' => 'skill_scales', 'group' => 'Employee', 'help' => 'Built-in: Beginner, Intermediate, Advanced, Expert.'],
                 ['key' => 'documents.block_joining_without_mandatory', 'label' => 'Refuse joining while a document mandatory for onboarding is missing', 'type' => 'boolean', 'group' => 'Employee', 'help' => ''],
+                // Documents governance: the rules are set on each document type (Retention step); this switch lets the daily run act.
+                ['key' => 'documents.retention.enabled', 'label' => 'Apply document retention rules daily', 'type' => 'boolean', 'group' => 'Employee', 'help' => 'Files deleted by a rule cannot be restored.'],
                 // HROne setup parity CA-6 (Employee → Profile access, Social profile access).
                 ['key' => 'profile.section_visibility', 'label' => 'Profile sections each audience sees', 'type' => 'matrix', 'rows_from' => 'humiq.profile.sections', 'columns' => ['employee' => 'For employee', 'manager' => 'For manager', 'others' => 'For others'], 'group' => 'Profile access', 'help' => 'People who maintain employee records always see everything.'],
                 // HROne parity MS-3 (Employee → Profile changes by the employee; owner decisions SSE-1 / SSE-2 open).
@@ -137,8 +139,20 @@ return [
                 ['key' => 'employee.joining.required_profile_sections', 'label' => 'Details needed before joining', 'type' => 'multiselect', 'options_from' => 'joiner_profile_sections', 'group' => 'Before joining'],
                 ['key' => 'employee.joining.require_preboarding_tasks', 'label' => 'Mandatory preboarding tasks must be done before joining', 'type' => 'boolean', 'group' => 'Before joining'],
                 ['key' => 'employee.joining.approval_workflow', 'label' => 'Joining approval', 'type' => 'select', 'options_from' => 'joining_workflows', 'group' => 'Before joining'],
+                ['key' => 'employee.joining.approval_start', 'label' => 'Start joining approval', 'type' => 'select', 'options' => ['manual' => 'When HR requests it', 'on_create' => 'When the joiner is added'], 'group' => 'Before joining'],
+                ['key' => 'employee.joining.preboarding_access', 'label' => 'Sign-in before joining', 'type' => 'select', 'options' => ['limited' => 'Pre-boarding pages only', 'full' => 'As their roles allow'], 'group' => 'Before joining'],
                 ['key' => 'employee.probation.default_months', 'label' => 'Default probation (months)', 'type' => 'number', 'min' => 0, 'max' => 24],
                 ['key' => 'employee.probation.reminder_days', 'label' => 'Remind before probation ends (days)', 'type' => 'number', 'min' => 0, 'max' => 90],
+                // Fixed-term contracts (ContractExtensions, humiq:contracts:expiry-alerts).
+                ['key' => 'employee.contract.extension_requires_approval', 'label' => 'Contract extensions need approval', 'type' => 'boolean', 'group' => 'Contracts', 'help' => ''],
+                ['key' => 'employee.contract.expiry_alert_days', 'label' => 'Alert HR and the manager before a contract ends (days, 0 = never)', 'type' => 'number', 'min' => 0, 'max' => 180, 'group' => 'Contracts', 'help' => ''],
+                // HCM programme (row B): promotion and manager change requests (EmploymentChanges), letters drafted on change (DraftChangeLetters).
+                ['key' => 'employee.changes.without_workflow', 'label' => 'Promotions and manager changes without a workflow', 'type' => 'select', 'options' => ['approval' => 'HR approves', 'direct_for_hr' => 'Applied at once when HR asks'], 'group' => 'Promotions and transfers', 'help' => ''],
+                ['key' => 'letters.draft_on_promotion', 'label' => 'Draft a promotion letter when a promotion is applied', 'type' => 'boolean', 'group' => 'Promotions and transfers', 'help' => ''],
+                ['key' => 'letters.draft_on_salary_revision', 'label' => 'Draft a salary revision letter when a pay change is scheduled', 'type' => 'boolean', 'group' => 'Promotions and transfers', 'help' => ''],
+                // Onboarding IT access (ItAccess): the systems IT access items list, and who sets them up.
+                ['key' => 'onboarding.it_access.systems', 'label' => 'Systems IT sets up for joiners (one per line)', 'type' => 'textarea', 'max' => 2000, 'group' => 'IT access', 'help' => 'Never passwords: only that access was given.'],
+                ['key' => 'onboarding.it_access.role', 'label' => 'IT access set up by', 'type' => 'roles', 'group' => 'IT access', 'help' => ''],
                 ['key' => 'exit.notice_days', 'label' => 'Notice period (days)', 'type' => 'number', 'min' => 0, 'max' => 365],
                 ['key' => 'exit.clearance_lead_days', 'label' => 'Start clearance (days before the last working day)', 'type' => 'number', 'min' => 0, 'max' => 90],
                 ['key' => 'exit.end_access_after_last_day', 'label' => 'Sign-in ends after the last working day, even before the exit is completed', 'type' => 'boolean'],
@@ -157,26 +171,37 @@ return [
                     'help' => 'On: an exit completes only once the resignation is accepted.'],
                 ['key' => 'exit.withdrawal.requires_approval', 'label' => 'Withdrawing a resignation needs approval', 'type' => 'boolean', 'group' => 'Separation',
                     'help' => ''],
+                // Audit finding C7: notice buy-outs and waivers wait in the Approval Center (off: in force at once).
+                ['key' => 'exit.notice_decision.requires_approval', 'label' => 'Notice buy-outs and waivers need approval', 'type' => 'boolean', 'group' => 'Separation',
+                    'help' => ''],
                 ['key' => 'exit.clearance.my_tasks', 'label' => 'List clearance stages and exits ready to complete in My tasks', 'type' => 'boolean', 'group' => 'Separation',
                     'help' => ''],
+                // Alumni feedback (AlumniFeedbacks): asked from the alumni portal; questions from the "Alumni feedback" template.
+                ['key' => 'alumni.feedback.enabled', 'label' => 'Alumni can give feedback from the alumni portal', 'type' => 'boolean', 'group' => 'Alumni', 'help' => ''],
+                ['key' => 'alumni.feedback.every_days', 'label' => 'Alumni can give feedback again after (days, 0 = once)', 'type' => 'number', 'min' => 0, 'max' => 1825, 'group' => 'Alumni', 'help' => ''],
+                // Capability matrix row J: internal openings (InternalMobilityAccess).
+                ['key' => 'career.internal_openings.manager_informed', 'label' => 'Tell the applicant\'s manager about an internal application', 'type' => 'boolean', 'group' => 'Internal openings',
+                    'help' => 'The manager can then see the application.'],
             ],
             'policy_types' => ['exit', 'confirmation', 'transfer', 'employment_data'],
             'links' => [
                 ['label' => 'Confirmation reviews', 'target' => 'App\\Filament\\Resources\\ConfirmationReviews\\ConfirmationReviewResource'],
                 ['label' => 'Transfer requests', 'target' => 'App\\Filament\\Resources\\TransferRequests\\TransferRequestResource'],
+                ['label' => 'Contracts (fixed-term and agency)', 'target' => 'App\\Filament\\Resources\\EmployeeContracts\\EmployeeContractResource'],
                 ['label' => 'Workforce reasons', 'target' => 'App\\Filament\\Resources\\WorkforceReasons\\WorkforceReasonResource'],
                 ['label' => 'Clearance checklists', 'target' => 'App\\Filament\\Resources\\ClearanceChecklists\\ClearanceChecklistResource'],
                 // HROne parity WO-11: one row per clearance stage of every leaver.
                 ['label' => 'Clearances (stages of every leaver)', 'target' => 'App\\Filament\\Resources\\ExitClearances\\ExitClearanceResource'],
                 ['label' => 'Onboarding templates and induction programmes', 'target' => 'App\\Filament\\Resources\\OnboardingTemplates\\OnboardingTemplateResource'],
                 // HROne setup parity P13 / 08.6: feedback templates and question banks, transfer allowances.
-                ['label' => 'Feedback templates (exit interviews, confirmation, probation, induction)', 'target' => 'App\\Filament\\Resources\\FeedbackTemplates\\FeedbackTemplateResource'],
+                ['label' => 'Feedback templates (exit interviews, confirmation, probation, induction, alumni)', 'target' => 'App\\Filament\\Resources\\FeedbackTemplates\\FeedbackTemplateResource'],
                 ['label' => 'Question banks', 'target' => 'App\\Filament\\Resources\\QuestionBanks\\QuestionBankResource'],
                 ['label' => 'Transfer allowances (pay components marked as transfer allowance)', 'target' => 'App\\Filament\\Resources\\SalaryComponents\\SalaryComponentResource'],
                 ['label' => 'Letter templates', 'target' => 'App\\Filament\\Resources\\LetterTemplates\\LetterTemplateResource'],
                 ['label' => 'Letter signatories', 'target' => 'App\\Filament\\Resources\\LetterSignatories\\LetterSignatoryResource'],
                 ['label' => 'Letter schedules', 'target' => 'App\\Filament\\Resources\\LetterSchedules\\LetterScheduleResource'],
                 ['label' => 'Positions', 'target' => 'App\\Filament\\Resources\\Positions\\PositionResource'],
+                ['label' => 'Internal openings', 'target' => 'App\\Filament\\Resources\\InternalOpenings\\InternalOpeningResource'],
                 // HROne parity WO-15: people outside the workforce who may sign in.
                 ['label' => 'Business partners', 'target' => 'App\\Filament\\Resources\\BusinessPartners\\BusinessPartnerResource'],
             ],
@@ -193,6 +218,9 @@ return [
                 ['key' => 'attendance.allow_corrections_after_lock', 'label' => 'Allow corrections after payroll is finalised (as attendance arrears)', 'type' => 'boolean', 'help' => 'Locked days stay as paid, the difference becomes an arrear.'],
                 ['key' => 'attendance.holiday_year_basis', 'label' => 'Holiday calendar year (restricted-holiday quotas)', 'type' => 'select', 'options' => ['calendar' => 'Calendar year', 'financial' => 'Financial year']],
                 ['key' => 'attendance.requests_after_benefits', 'label' => 'Employees can apply AR, on duty and short leave after overtime or comp-off is generated for the day', 'type' => 'boolean'],
+                ['key' => 'attendance.half_day_holidays', 'label' => 'Half-day holidays are off for one half only', 'type' => 'boolean', 'help' => 'Off: a half-day holiday is a full holiday.'],
+                // HCM programme: who a manager's team attendance register lists (TeamAttendanceRegister).
+                ['key' => 'attendance.team_register.indirect', 'label' => 'Team attendance register lists everyone below the manager', 'type' => 'boolean', 'help' => 'Off: direct reports only.'],
                 ['key' => 'attendance.sandwich_rule', 'label' => 'Sandwich rule: off days between two absent days are absent', 'type' => 'select', 'options' => ['none' => 'Not applied', 'weekly_off' => 'Weekly offs', 'weekly_off_and_holiday' => 'Weekly offs and holidays'], 'help' => 'Absent includes leave without pay.'],
                 // HROne parity TX-3: Run attendance — close and reopen attendance months, bulk apply leave on absences.
                 ['key' => 'attendance.month_close.enabled', 'label' => 'HR closes attendance months (Run attendance)', 'type' => 'boolean', 'help' => 'On: a closed month refuses requests, overrides and uploads.'],

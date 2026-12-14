@@ -37,6 +37,9 @@
                     <li class="text-gray-500">No skill gaps recorded.</li>
                 @endforelse
             </ul>
+            @if (\App\Filament\Pages\SkillMatrixPage::canAccess())
+                <x-filament::link :href="\App\Filament\Pages\SkillMatrixPage::getUrl()" size="sm" class="mt-2">Skill matrix</x-filament::link>
+            @endif
         </x-filament::section>
         <x-filament::section heading="Development plans">
             <ul class="text-sm">

@@ -5,10 +5,14 @@ namespace App\Filament\Pages;
 use App\Domain\Attendance\Models\AttendanceRecord;
 use App\Domain\Attendance\Models\AttendanceRegularisation;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Models\EmploymentChangeRequest;
+use App\Domain\Employment\Models\TransferRequest;
 use App\Domain\Experience\Services\NeedsAttention;
 use App\Domain\Experience\Services\RoleLens;
+use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Leave\Models\LeaveRequest;
 use App\Filament\Resources\Employees\EmployeeResource;
+use App\Filament\Support\EmploymentChangeActions;
 use App\Filament\Support\ServiceDeskActions;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -19,6 +23,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use UnitEnum;
 
 /** MY TEAM (§54): today's headcount, who is present / on leave / absent, and the manager's Needs Attention. */
@@ -73,6 +78,34 @@ class MyTeam extends Page implements HasTable
         ];
     }
 
+    /**
+     * HCM programme (row B): the promotions, transfers and manager changes this person asked for, latest first, with status.
+     *
+     * @return list<array{employee: ?string, change: string, from: string, status: string, color: string}>
+     */
+    protected function changeRequests(): array
+    {
+        $userId = (int) auth()->id();
+        $employee = fn ($q) => $q->withoutGlobalScope(AccessScope::class)->with('person');
+        $color = fn (string $status) => match ($status) {
+            'approved' => 'success', 'rejected' => 'danger', 'cancelled' => 'gray', default => 'warning',
+        };
+        $rows = EmploymentChangeRequest::query()->withoutGlobalScope(AccessScope::class)->with(['employee' => $employee])->where('requested_by', $userId)->latest('id')->limit(20)->get()
+            ->map(fn (EmploymentChangeRequest $r) => ['at' => $r->created_at, 'employee' => $r->employee?->display_name, 'change' => $r->kindLabel().' · '.$r->summary(),
+                'from' => $r->effective_date->format('d M Y'), 'status' => EmploymentChangeRequest::STATUSES[$r->status] ?? $r->status, 'color' => $color((string) $r->status)]);
+        $transfers = TransferRequest::query()->withoutGlobalScope(AccessScope::class)->with(['employee' => $employee])->where('requested_by', $userId)->latest('id')->limit(20)->get()
+            ->map(fn (TransferRequest $r) => ['at' => $r->created_at, 'employee' => $r->employee?->display_name, 'change' => 'Transfer · '.$r->summary(),
+                'from' => $r->effective_date->format('d M Y'), 'status' => TransferRequest::STATUSES[$r->status] ?? $r->status, 'color' => $color((string) $r->status)]);
+
+        return $rows->concat($transfers)->sortByDesc('at')->take(20)->map(fn (array $row) => Arr::except($row, 'at'))->values()->all();
+    }
+
+    /** Not a public method: the browser may call those (BrowserCallableMethodsTest). */
+    protected function getViewData(): array
+    {
+        return ['changeRequests' => $this->changeRequests()];
+    }
+
     public function getNeedsAttention()
     {
         return app(NeedsAttention::class)->forManager(ServiceDeskActions::me(), auth()->user());
@@ -100,6 +133,10 @@ class MyTeam extends Page implements HasTable
                     str_contains($state, 'Present'), str_contains($state, 'home') => 'success', $state === 'On leave' => 'info', $state === 'Absent' => 'danger', default => 'gray'
                 }),
             ])
-            ->recordActions([Action::make('open')->label('Open')->url(fn (Employee $record) => EmployeeResource::getUrl('view', ['record' => $record]))->visible(fn () => auth()->user()->can('employee.view'))]);
+            ->recordActions([
+                Action::make('open')->label('Open')->url(fn (Employee $record) => EmployeeResource::getUrl('view', ['record' => $record]))->visible(fn () => auth()->user()->can('employee.view')),
+                // HCM programme (row B): a promotion, transfer or manager change for a direct report, applied once HR approves.
+                EmploymentChangeActions::request(),
+            ]);
     }
 }

@@ -6,10 +6,12 @@ use App\Domain\Documents\Models\EmployeeDocument;
 use App\Domain\Feedback\Services\FeedbackRequests;
 use App\Domain\Onboarding\Models\OnboardingTask;
 use App\Domain\Onboarding\Services\Onboarding;
+use App\Domain\Onboarding\Support\ItAccess;
 use App\Domain\Onboarding\Support\ProfileSections;
 use App\Filament\Resources\FeedbackRequests\FeedbackRequestResource;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Infolists\Components\TextEntry;
@@ -26,8 +28,24 @@ final class OnboardingTaskActions
         $feedback = fn (OnboardingTask $record) => $record->type === 'feedback' ? app(FeedbackRequests::class)->pendingFor($record, (string) $record->feedbackTemplate()->value('process')) : null;
 
         return [
+            // Onboarding IT access: tick the systems access was given to; who and when are recorded, nothing else is asked.
+            Action::make('itAccess')->label('Access given')->icon('heroicon-m-key')->color('success')
+                ->visible(fn (OnboardingTask $record) => $record->type === ItAccess::TYPE && $can($record))
+                ->modalHeading(fn (OnboardingTask $record) => $record->title)
+                ->schema(fn (OnboardingTask $record) => [
+                    CheckboxList::make('systems')->label('Systems')->required()
+                        ->options(collect(ItAccess::pending($record->it_access))->mapWithKeys(fn (string $s) => [$s => $s])->all()),
+                ])
+                ->action(function (OnboardingTask $record, array $data) {
+                    try {
+                        $task = app(Onboarding::class)->recordItAccess($record, (array) ($data['systems'] ?? []));
+                        Notification::make()->success()->title($task->status === 'completed' ? 'IT access given' : 'Recorded: '.ItAccess::progress($task->it_access))->send();
+                    } catch (RuntimeException $e) {
+                        Notification::make()->danger()->title('Not allowed')->body($e->getMessage())->send();
+                    }
+                }),
             Action::make('complete')->label('Done')->icon('heroicon-m-check')->color('success')
-                ->visible(fn (OnboardingTask $record) => $can($record) && $feedback($record) === null)
+                ->visible(fn (OnboardingTask $record) => $record->type !== ItAccess::TYPE && $can($record) && $feedback($record) === null)
                 ->schema(fn (OnboardingTask $record) => array_filter([
                     $record->type === 'document' ? Select::make('document_id')->label('Attach uploaded document')
                         ->options(fn () => $record->plan->employee->documents()->when($record->document_type_id, fn ($q) => $q->where('document_type_id', $record->document_type_id))->pluck('title', 'id')->all())

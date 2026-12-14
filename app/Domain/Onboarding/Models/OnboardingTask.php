@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['tenant_id', 'onboarding_plan_id', 'onboarding_template_item_id', 'phase', 'type', 'title', 'description', 'owner_user_id', 'owner_role_id', 'document_type_id', 'form_id', 'profile_section', 'feedback_template_id', 'declaration_text', 'declared_at', 'declared_ip', 'employee_document_id', 'form_submission_id', 'due_on', 'is_mandatory', 'status', 'note', 'completed_by', 'completed_at', 'sort_order'])]
+#[Fillable(['tenant_id', 'onboarding_plan_id', 'onboarding_template_item_id', 'phase', 'type', 'title', 'description', 'owner_user_id', 'owner_role_id', 'document_type_id', 'form_id', 'profile_section', 'feedback_template_id', 'declaration_text', 'it_access', 'declared_at', 'declared_ip', 'employee_document_id', 'form_submission_id', 'due_on', 'is_mandatory', 'status', 'note', 'completed_by', 'completed_at', 'sort_order'])]
 class OnboardingTask extends Model
 {
     use BelongsToTenant;
@@ -31,6 +31,8 @@ class OnboardingTask extends Model
             'completed_at' => 'datetime',
             'declared_at' => 'datetime',
             'sort_order' => 'integer',
+            // Onboarding IT access: one row per system — {system, given_by, given_at}; never a credential.
+            'it_access' => 'array',
         ];
     }
 

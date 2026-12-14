@@ -30,6 +30,17 @@ verification, document collection, joining, probation and confirmation. Domains:
 - `AutoStartOnboarding` starts a plan when an employee enters preboarding or joins. HR can also
   start one from the Employee 360; the inbox has an "Onboarding tasks" tab.
 
+### IT access items (2026-12)
+
+- Item type `it_access` ("IT access"): the systems to set up are ticked on the item (`onboarding_template_items.it_systems`,
+  from Setup → Workforce → IT access `onboarding.it_access.systems`, one per line). Without a role or user owner the item goes
+  to the IT role (`onboarding.it_access.role`, default `asset-admin`); due relative to joining like every item.
+- Each task keeps one row per system (`onboarding_tasks.it_access`: system, given_by, given_at).
+  `Onboarding::recordItAccess()` (owner or `onboarding.manage`, locked) records systems as given, audits each on the plan
+  ("IT access: E-mail" pending → given) and completes the task when none is left; "Done" is not offered and no note is kept.
+  Never a user name, password or other credential. Inbox action "Access given". Support: `Onboarding\Support\ItAccess`.
+- Migration `2027_02_28_100002`. Tests: `tests/Feature/Onboarding/OnboardingItAccessTest.php`.
+
 ## Documents (§39, §83)
 
 - `document_types` (seeded per tenant from config: PAN, Aadhaar, passport, address proof, degree,
@@ -42,6 +53,46 @@ verification, document collection, joining, probation and confirmation. Domains:
   VIEW audit event on download.
 - Verification (verify / reject with note) writes the timeline; `documents.expiring` reminders
   come from the daily sweep.
+
+### Restricted document types and retention (documents governance, 2026-12-14)
+
+Closes capability matrix row G ("no category-level access restriction", "no retention schedule for live employees'
+documents").
+
+- **Level: the document type**, not the category. Every other document rule already lives on the type (employee may
+  view / upload, mandatory, expiry alert, applicability) and every document points to one; a category is only the
+  type's grouping label (an option list). A whole category is restricted from the Document types list by filtering on
+  it and using the bulk **Access** action.
+- **Restricted** (`document_types.access_restricted`, `access_role_ids`, at least one of the organisation's roles):
+  a reader (`document.view`, within their access scope) sees the type's documents only while holding one of the roles.
+  Nobody else does — not other HR readers, not the Tenant Super Admin (`*` grants no role), not a platform operator, not
+  an API key. The employee follows **Employee can view** (on by default), as for every type.
+- **Enforced in the query and the policy.** `RestrictedDocumentScope` (global scope on `EmployeeDocument`, the
+  `GoalVisibilityScope` pattern) narrows every query of a signed-in person or a job running as one (`ScreenAccess::as`):
+  the Employee 360 folder (restricted types are not even listed) and Documents list, card counts, My HR / My profile,
+  command search, reports, both "Download all" zips, the People Control Centre count; an API-key request never reads
+  them. `EmployeeDocumentPolicy` (`view`, `update`, `verify`, `delete`, `legalHold`) refuses them one by one; the
+  download route looks the document up past the scope and refuses (403) and audits an attempt
+  (`DOCUMENT_ACCESS_DENIED`, purpose and employee in the metadata), and `Documents::bundle` leaves such a document out
+  with the same audit. `DocumentAccess` holds the rule and its per-request answers.
+- **System work sees everything.** Console and queue work without a signed-in person, `AccessScope::withoutScoping` and
+  business rules lift the scope by name: version numbers and superseding (`Documents::store`, `share`), the joining gate
+  (`DocumentRules::currentTypeIds`, `JoiningReadiness`), revoking a letter and unpublishing a share.
+- **Retention** per type (`retention_basis` expiry | superseded | upload, `retention_months` 1–1200, `retention_action`
+  archive | delete_file; "after a newer version" only deletes the file, the older version being archived already).
+  No rule = keep forever, as before. `humiq:documents:retention` runs daily at 03:35 (suspended organisations included,
+  like the retention purge) and acts only where **Setup → Core HR → Apply document retention rules daily**
+  (`documents.retention.enabled`, default off); `--dry-run` lists the documents due and changes nothing. The Document
+  types list's **Retention** action shows counts per type, never names. Each document is re-read under a row lock and
+  gets one audit event (`DOCUMENT_RETENTION_ARCHIVED` / `DOCUMENT_FILE_DELETED`, the rule as the reason) inside one
+  `BULK_OPERATION` per organisation run.
+- **Deleting a file never deletes the record**: the row (title, type, dates, SHA-256, uploader, verifier) is archived
+  and stamped `file_deleted_at`, its audit trail stays, and nothing serves it again (download 404, left out of zips).
+- **Legal holds.** A document on hold (`legal_hold_at` / `_by` / `_reason`; `document.legal_hold`, with a reason;
+  `DOCUMENT_LEGAL_HOLD_PLACED` / `_RELEASED`) is never archived or deleted by retention and cannot be deleted by hand.
+  Before each file deletion the organisation's own SaaS.9 legal holds on the `documents` category are re-read under the
+  exit lock (`LegalHolds::heldUnderLock`), which stops the run's deletions (invariant 91).
+- Leavers' documents follow the same type rules; the platform's tenant-level retention (SaaS.9 offboarding) is unchanged.
 
 ## Background verification (§22)
 
@@ -66,6 +117,21 @@ individual one, writes the timeline and fires `bgv.completed`. Providers are ada
   `employee.probation_ending` automates it.
 - The dashboard's People Control Centre widget shows joiners this week, probations ending and
   overdue, overdue onboarding tasks, open verifications, documents to verify and pending approvals.
+
+### Fixed-term contracts (2026-12)
+
+- A direct contract (`employee_contracts` without an agency) is the fixed-term contract; its end date is the contract end.
+  **Extend contract** (contracts list; `ContractExtensions`, permission `employee.contract_extend`, HR manager and HR admin)
+  takes a new end date after the current one, a reason and optionally a `contract` letter template. Each extension is a
+  `contract_extensions` row (`CEX-000001`; effective_from = previous end + 1, effective_to = new end), audited, on the
+  timeline, and never deleted; once extended, the end date changes only through extensions.
+- Setting `employee.contract.extension_requires_approval` (off): the extension waits; a workflow on
+  `employee.contract_extension_requested` decides it, else the Approval Center (kind `contract_extension`; never the
+  requester or the employee). One open extension per contract (`open_key`). A letter is drafted through `PolicyLetters`.
+- `humiq:contracts:expiry-alerts` (daily 06:30) alerts HR in scope with `employee.contract_extend` and the line manager
+  (in-app + e-mail) `employee.contract.expiry_alert_days` (30; 0 = off) before a contract ends, once per contract and end
+  date; renewed contracts and leavers are skipped; event `employee.contract_expiring` (workflow trigger). Nobody is exited
+  automatically. Migration `2027_02_28_100001`. Tests: `tests/Feature/Employment/ContractExtensionsTest.php`.
 
 ## Permissions
 

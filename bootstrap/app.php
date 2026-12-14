@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Billing\ProviderWebhookController;
 use App\Http\Controllers\HealthController;
+use App\Http\Middleware\ApiDeprecation;
 use App\Http\Middleware\ApiResponseContract;
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\AuthenticateApiKey;
@@ -9,6 +10,7 @@ use App\Http\Middleware\EnforceIdempotency;
 use App\Http\Middleware\EnsureSessionIsValid;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\SecurityHeaders;
+use App\Support\Observability\ErrorTracker;
 use App\Support\Tenancy\Exceptions\MissingTenantException;
 use App\Support\Tenancy\Exceptions\TenantMismatchException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -42,7 +44,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['api.key' => AuthenticateApiKey::class, 'api.idempotent' => EnforceIdempotency::class]);
         $middleware->throttleApi();
         // Phase 14: one error envelope for every /api/* error; idempotency only after the key has bound the tenant.
-        $middleware->api(prepend: [ApiResponseContract::class]);
+        $middleware->api(prepend: [ApiResponseContract::class], append: [ApiDeprecation::class]);
         $middleware->appendToPriorityList(AuthenticateApiKey::class, EnforceIdempotency::class);
         // Bind the tenant before implicit route-model binding so scoped lookups never run unbound.
         $middleware->prependToPriorityList(SubstituteBindings::class, ResolveTenant::class);
@@ -52,6 +54,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureSessionIsValid::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Operability: every reported exception (web, queue, console) is recorded once per fingerprint for platform
+        // operators (Platform → Errors). ErrorTracker never throws and never stops the default logging.
+        $exceptions->report(fn (Throwable $e) => ErrorTracker::report($e));
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

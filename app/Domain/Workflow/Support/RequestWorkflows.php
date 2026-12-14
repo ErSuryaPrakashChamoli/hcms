@@ -47,6 +47,11 @@ final class RequestWorkflows
         'App\\Domain\\People\\Models\\ProfileChangeRequest' => ['profile.change_requested'],
         // HROne parity WO-11: resignation withdrawal requests (D-WO8).
         'App\\Domain\\Exit\\Models\\ExitWithdrawalRequest' => ['exit.withdrawal_requested'],
+        // Fixed-term contracts: extensions waiting for approval.
+        'App\\Domain\\Employment\\Models\\ContractExtension' => ['employee.contract_extension_requested'],
+        // HCM programme (row B): promotions, manager changes and transfers asked for before they apply.
+        'App\\Domain\\Employment\\Models\\EmploymentChangeRequest' => ['employee.promotion_requested', 'employee.manager_change_requested'],
+        'App\\Domain\\Employment\\Models\\TransferRequest' => ['employee.transfer_requested'],
     ];
 
     /**

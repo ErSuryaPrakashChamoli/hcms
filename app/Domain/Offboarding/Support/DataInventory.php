@@ -103,9 +103,15 @@ final class DataInventory
             // and insured_members (who a policy covers; the insurer's member id encrypted at rest, highly sensitive in
             // humiq.data_classification) — health data, sensitive like the rest of the category.
             'employee_insurance_policies', 'insured_members'],
-        'employment' => ['confirmation_reviews', 'workforce_reasons', 'clearance_checklists', 'transfer_requests', 'feedback_requests', 'alumni_profiles', 'alumni_requests', 'bgv_cases', 'bgv_checks', 'employee_contracts', 'employee_import_rows', 'employee_imports', 'employee_lifecycle_transitions', 'employee_positions', 'employee_timeline_entries', 'employees', 'exit_cases', 'exit_clearances', 'exit_interviews', 'exit_withdrawal_requests', 'final_settlement_lines', 'final_settlements', 'onboarding_plans', 'onboarding_tasks', 'onboarding_template_items', 'onboarding_templates', 'reporting_relationships',
+        'employment' => ['confirmation_reviews', 'workforce_reasons', 'clearance_checklists', 'transfer_requests', 'feedback_requests', 'alumni_profiles', 'alumni_requests', 'bgv_cases', 'bgv_checks', 'employee_contracts', 'employee_import_rows', 'employee_imports', 'employee_lifecycle_transitions', 'employee_positions', 'employee_timeline_entries', 'employees', 'exit_cases', 'exit_clearances', 'exit_interviews', 'exit_withdrawal_requests', 'exit_notice_decisions', 'final_settlement_lines', 'final_settlements', 'onboarding_plans', 'onboarding_tasks', 'onboarding_template_items', 'onboarding_templates', 'reporting_relationships',
             // RMS integration: recruitment hand-overs (RMS references, the offer as RMS sent it; the offered CTC encrypted).
-            'recruitment_hand_overs'],
+            'recruitment_hand_overs',
+            // HCM programme: extensions of employees' contracts (dates, reason, who decided).
+            'contract_extensions',
+            // HCM programme: alumni feedback (a rating, a comment, answers to the alumni template's questions).
+            'alumni_feedback',
+            // HCM programme (row B): promotion and manager change requests (the pay asked for encrypted).
+            'employment_change_requests'],
         // HROne parity WO-15: vendors — the organisation's suppliers, agencies and consultants (a contact person's name, e-mail
         // and phone, as organisation_contacts; the PAN encrypted at rest and highly sensitive in humiq.data_classification).
         'organisation' => ['vendors', 'organisation_contacts', 'business_units', 'companies', 'cost_centres', 'departments', 'designations', 'divisions', 'employee_categories', 'employee_establishment_assignments', 'employment_types', 'establishments', 'grades', 'job_families', 'legal_entities', 'levels', 'locations', 'organisation_nodes', 'position_change_requests', 'position_versions', 'positions', 'profit_centres', 'teams', 'work_modes', 'workforce_budgets', 'workforce_plan_lines', 'workforce_plan_versions', 'workforce_plans', 'workforce_reminder_logs', 'workforce_scenarios',
@@ -181,12 +187,14 @@ final class DataInventory
         // check-in columns (health, period) — same category, exported and deleted with their rows.
         'goals' => ['goal_alignments', 'goal_check_ins', 'goal_plans', 'goal_template_items', 'goal_templates', 'goal_viewers', 'goals', 'key_results', 'kras', 'performance_units'],
         'learning' => ['assessment_attempts', 'assessments', 'course_modules', 'course_versions', 'courses', 'learning_assignments', 'learning_certificates', 'learning_completions', 'learning_costs', 'learning_enrolments', 'learning_evidence', 'learning_instructors', 'learning_path_courses', 'learning_path_versions', 'learning_paths', 'learning_program_participants', 'learning_program_versions', 'learning_programs', 'learning_providers', 'learning_reminder_logs', 'training_session_attendees', 'training_sessions'],
-        'career' => ['career_aspiration_entries', 'career_aspirations', 'career_goals', 'career_path_steps', 'career_path_versions', 'career_paths', 'career_profiles', 'career_tracks', 'development_needs', 'development_plan_items', 'development_plans', 'employee_skills', 'mobility_interests', 'role_requirement_versions', 'skill_assessments', 'skill_scale_versions', 'skill_scales'],
+        'career' => ['career_aspiration_entries', 'career_aspirations', 'career_goals', 'career_path_steps', 'career_path_versions', 'career_paths', 'career_profiles', 'career_tracks', 'development_needs', 'development_plan_items', 'development_plans', 'employee_skills', 'internal_applications', 'internal_openings', 'mobility_interests', 'role_requirement_versions', 'skill_assessments', 'skill_scale_versions', 'skill_scales'],
         'talent' => ['critical_position_assessments', 'critical_positions', 'readiness_assessments', 'succession_plans', 'successors', 'talent_assessment_model_versions', 'talent_assessment_models', 'talent_assessments', 'talent_development_actions', 'talent_pool_memberships', 'talent_pools', 'talent_profiles', 'talent_reminder_logs', 'talent_review_items', 'talent_review_sessions'],
         'compensation' => ['compensation_budgets', 'compensation_changes', 'compensation_cycle_proposals', 'compensation_cycle_shares', 'compensation_cycles', 'compensation_ranges', 'compensation_reminder_logs', 'employee_salary_assignments', 'salary_structure_components', 'salary_structure_versions', 'salary_structures'],
         'assets' => ['asset_assignments', 'asset_categories', 'asset_disposals', 'asset_models', 'asset_movements', 'asset_repairs', 'asset_subtypes', 'assets',
             // HROne setup parity AS-B: asset requests (new, replacement, return; joiners and exits).
-            'asset_requests'],
+            'asset_requests',
+            // Capability matrix row L: asset loss and damage charges (amounts, reasons, an evidence file).
+            'asset_liabilities'],
         'expense' => ['expense_categories', 'expense_category_limits', 'expense_groups', 'expense_location_group_places', 'expense_location_groups', 'expense_tax_types',
             // HROne setup parity EX-C / EX-D: receipts (files under tenants/{id}/expense), reports, advances.
             'expense_receipts', 'expense_receipt_taxes', 'expense_reports', 'expense_report_parts', 'expense_advances', 'expense_advance_entries',
@@ -209,7 +217,8 @@ final class DataInventory
             // and response). The organisation's record, exported and deleted with its data; product_ideas.attachments lists
             // files kept under tenants/{id}/product-ideas (prefixes()). No secret column.
             'product_ideas'],
-        'grievances' => ['grievance_categories', 'grievance_notes', 'grievances'],
+        // HCM programme K: the case history (status, handler, access and escalation changes), deleted with the case.
+        'grievances' => ['grievance_categories', 'grievance_notes', 'grievance_transitions', 'grievances'],
         'engagement' => ['audiences', 'campaign_items', 'employee_feedback', 'engagement_campaigns', 'engagement_identities', 'engagement_reminder_logs', 'survey_answers', 'survey_participations', 'survey_questions', 'survey_responses', 'survey_versions', 'surveys',
             // HROne setup parity HP-9b / HP-9c: mission statements, badges and the recognitions ledger.
             'mission_statements', 'badges', 'recognitions',
@@ -286,6 +295,9 @@ final class DataInventory
         'website_revisions', 'website_enquiries',
         // 2026-11-29 CMS pass: the website's image library (files on the private disk under website-media/) and its blog posts.
         'website_media', 'website_posts',
+        // Operability: errors recorded for platform operators (redacted; last_tenant_id is a label, no foreign key), pruned
+        // after humiq.errors.retention_days.
+        'platform_errors',
     ];
 
     /**
@@ -309,6 +321,8 @@ final class DataInventory
         'expense_document_downloads' => [['path' => 'file_path', 'disk_column' => 'file_disk']],
         // HROne parity WO-11: a clearance stage's evidence file (documents disk, tenants/{id}/exit-clearances).
         'exit_clearances' => [['path' => 'evidence_path', 'disk' => 'documents']],
+        // Matrix row L: an asset charge's evidence file.
+        'asset_liabilities' => [['path' => 'evidence_path', 'disk' => 'documents']],
         // HROne setup parity CA-2 / CA-4: company logos and document type samples (documents disk).
         'companies' => [['path' => 'logo_path', 'disk' => 'documents']],
         'document_types' => [['path' => 'sample_path', 'disk' => 'documents']],

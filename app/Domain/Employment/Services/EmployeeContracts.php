@@ -2,12 +2,14 @@
 
 namespace App\Domain\Employment\Services;
 
+use App\Domain\Employment\Models\ContractExtension;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeeContract;
 use App\Domain\Employment\Support\ChangeOrigin;
 use App\Domain\Identity\Models\User;
 use App\Domain\Lifecycle\Services\Timeline;
 use App\Domain\Partners\Models\Vendor;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
@@ -87,6 +89,13 @@ final class EmployeeContracts
                 } elseif (! $vendor->isActive() && (int) $vendorId !== (int) ($contract?->vendor_id ?? 0)) {
                     $validator->errors()->add('vendor_id', "The vendor {$vendor->code} is inactive.");
                 }
+            }
+            // Fixed-term contracts: once a contract has been extended (or an extension waits), its end date moves only through
+            // ContractExtensions, so the extensions stay the history of its end dates.
+            $endDate = filled($data['end_date'] ?? null) ? Carbon::parse($data['end_date'])->toDateString() : null;
+            if ($contract?->exists && $endDate !== $contract->end_date?->toDateString()
+                && ContractExtension::query()->withoutGlobalScopes()->where('employee_contract_id', $contract->getKey())->whereIn('status', ['pending', 'approved'])->exists()) {
+                $validator->errors()->add('end_date', 'This contract has been extended: use Extend contract to change its end date.');
             }
             $taken = EmployeeContract::query()->withoutGlobalScopes()->where('tenant_id', $employee->tenant_id)->where('employee_id', $employee->getKey())
                 ->whereRaw('lower(contract_number) = ?', [mb_strtolower((string) $data['contract_number'])])

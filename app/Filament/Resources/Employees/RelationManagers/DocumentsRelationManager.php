@@ -6,6 +6,7 @@ use App\Domain\Configuration\Applicability\EntityApplicability;
 use App\Domain\Configuration\Services\OptionLists;
 use App\Domain\Documents\Models\DocumentType;
 use App\Domain\Documents\Models\EmployeeDocument;
+use App\Domain\Documents\Services\DocumentRetention;
 use App\Domain\Documents\Services\Documents;
 use App\Domain\Experience\Services\ProfileSectionVisibility;
 use App\Filament\Support\AuditReasonField;
@@ -65,6 +66,11 @@ class DocumentsRelationManager extends RelationManager
                     'verified' => 'success', 'rejected' => 'danger', 'archived' => 'gray', default => 'warning',
                 })->formatStateUsing(fn (string $state) => EmployeeDocument::STATUSES[$state] ?? $state),
                 TextColumn::make('expires_on')->date()->placeholder('—')->color(fn (EmployeeDocument $record) => $record->isExpired() ? 'danger' : null),
+                // Documents governance: a legal hold, and a file retention deleted (the record stays).
+                TextColumn::make('governance')->label('Retention')->badge()->placeholder('—')
+                    ->state(fn (EmployeeDocument $record) => $record->isOnLegalHold() ? 'Legal hold' : ($record->isFileDeleted() ? 'File deleted' : null))
+                    ->color(fn (?string $state) => $state === 'Legal hold' ? 'warning' : 'gray')
+                    ->tooltip(fn (EmployeeDocument $record) => $record->isOnLegalHold() ? $record->legal_hold_reason : ($record->isFileDeleted() ? 'Deleted '.$record->file_deleted_at?->format('j M Y') : null)),
                 // HROne parity MS-3 (22.2.9 #5): the uploader's comment (My HR, or a document attached to a profile change).
                 TextColumn::make('upload_comment')->label('Uploader comment')->limit(60)->placeholder('—')->toggleable(),
                 TextColumn::make('uploader.name')->label('Uploaded by')->placeholder('—')->toggleable(),
@@ -110,6 +116,7 @@ class DocumentsRelationManager extends RelationManager
             ])
             ->recordActions([
                 Action::make('download')->label('Download')->icon('heroicon-m-arrow-down-tray')->color('gray')
+                    ->visible(fn (EmployeeDocument $record) => ! $record->isFileDeleted())
                     ->url(fn (EmployeeDocument $record) => app(Documents::class)->downloadUrl($record))
                     ->openUrlInNewTab(),
                 // Phase 12 separation of duties: whoever uploaded a document does not verify or reject it. The actions stay
@@ -126,8 +133,28 @@ class DocumentsRelationManager extends RelationManager
                     ->tooltip(fn (EmployeeDocument $record) => self::uploadedByMe($record) ? self::OWN_UPLOAD : null)
                     ->schema([Textarea::make('note')->required()->maxLength(255)])
                     ->action(fn (EmployeeDocument $record, array $data) => self::review($record, false, $data['note'])),
+                // Documents governance: a legal hold stops retention and deletion until it is released (with a reason).
+                Action::make('legalHold')->label('Legal hold')->icon('heroicon-m-lock-closed')->color('warning')
+                    ->visible(fn (EmployeeDocument $record) => ! $record->isOnLegalHold() && auth()->user()->can('legalHold', $record))
+                    ->schema([Textarea::make('reason')->label('Reason')->required()->minLength(3)->maxLength(500)])
+                    ->action(fn (EmployeeDocument $record, array $data) => self::governance(fn () => app(DocumentRetention::class)->hold($record, $data['reason']), 'Legal hold placed')),
+                Action::make('releaseHold')->label('Release hold')->icon('heroicon-m-lock-open')->color('gray')
+                    ->visible(fn (EmployeeDocument $record) => $record->isOnLegalHold() && auth()->user()->can('legalHold', $record))
+                    ->schema([Textarea::make('reason')->label('Reason')->required()->minLength(3)->maxLength(500)])
+                    ->action(fn (EmployeeDocument $record, array $data) => self::governance(fn () => app(DocumentRetention::class)->release($record, $data['reason']), 'Legal hold released')),
                 DeleteAction::make()->using(fn (EmployeeDocument $record) => app(Documents::class)->delete($record, 'Deleted from Employee 360')),
             ]);
+    }
+
+    /** A refusal (no right, already held) is a notice, never the server-error page. */
+    private static function governance(callable $work, string $done): void
+    {
+        try {
+            $work();
+            Notification::make()->success()->title($done)->send();
+        } catch (RuntimeException $e) {
+            Notification::make()->danger()->title($e->getMessage())->send();
+        }
     }
 
     private const OWN_UPLOAD = 'You uploaded this document, so someone else verifies it.';

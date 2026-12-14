@@ -38,6 +38,29 @@ Blueprint §40, §59–§62, §121 Phase 13. Built 2026-09-27.
 
 **Settings** — `exit.notice_days` (30), `exit.clearance_lead_days` (7), `exit.encashment_basis` (`basic` | `gross`), `exit.notice_recovery` (true), `exit.it_clearance_role` (`asset-admin`) / `exit.finance_clearance_role` (`payroll-admin`) / `exit.hr_clearance_role` (`tenant-hr-admin`) as role slugs.
 
+## Notice buy-out, waiver and asset charges (2026-12)
+
+- **Notice decisions** (`ExitNoticeDecision`, `END-NNNNNN`, table `exit_notice_decisions`; service `NoticeDecisions`). HR with `exit.manage` (in scope, never on their own exit) records a **buy-out** (employee pays the shortfall; only when the exit policy on the last day has `notice_buyout_allowed`) or a **waiver** with a reason, from the case's "Notice buy-out / waiver" action. Resignations with a shortfall only (`NoticeShortfall`); refused once the settlement is approved. One live decision per case (`open_key`); a new one replaces the old; cancel needs a reason. Withdrawal closes it.
+- Setting `exit.notice_decision.requires_approval` (off): the decision waits in the Approval Center (`ExitApprovalSource` kind `notice_decision`); someone other than the recorder approves or rejects (reason required).
+- F&F: a waiver removes the notice recovery line; a buy-out adds `NOTICE_BUYOUT` (whole rupees) through the same shortfall rules — the built-in rule or the exit-policy rule (`NoticeRecoverySettlementSource`) — even when `exit.notice_recovery` is off. Approving the settlement refuses while a decision waits or when the decision changed after calculation. The relieving review shows "Bought out" / "Waived".
+- **Asset charges** (`AssetLiability`, `ACH-NNNNNN`, table `asset_liabilities`; service `AssetLiabilities`; permission `asset.liability`, granted to Asset admin and HR admin through `asset.*` and to HR manager). Marking an assigned asset lost opens a charge "to assess" for its holder (defect fix, always on); HR records a lost/damaged charge with an amount, reason and optional evidence (FileSafety-checked, `documents` disk, signed download `asset-liability`), assesses, marks it recovered with a payment reference, or waives it with a reason. Finding the asset waives a loss charge. History stays on the asset (Charges tab) and on the exit case (Asset charges tab).
+- While a charge is to assess or to recover, the exit's asset clearance cannot be cleared or set not applicable and the exit cannot complete. Each charge to recover becomes an `ASSET_LIABILITY` deduction (amount as assessed); approving the settlement refuses charges still to assess or lines that no longer match, and marks the carried charges recovered through the settlement.
+- **F&F statement**: letter type `fnf_statement`, generated from an approved or paid settlement ("F&F statement" on the Full & final tab; `SettlementStatements`, needs `letter.issue` and exit scope). Starter template `FNF_STATEMENT` (approval on) is made on first use when the tenant has no template of that type. `Letters::generate` fills `settlement.*` (statement table `{{ settlement.statement }}`, totals, net, dates, payment reference) whenever the source is a settlement, so "generate again" prints the same figures; an `fnf_statement` template without a settlement is refused. One unissued statement at a time; a new one after payment supersedes the issued one.
+- Events `exit.notice_decision_requested|recorded|rejected`, `asset.liability_recorded|waived`. Tests: `tests/Feature/Exit/NoticeBuyoutTest.php`, `tests/Feature/Assets/AssetLiabilityTest.php`, `tests/Feature/Exit/FnfStatementTest.php`.
+
+## Alumni feedback (2026-12)
+
+- Alumni portal → **Give feedback** (`AlumniFeedbacks`): an overall rating 1–5, the questions of the active feedback
+  template of process `alumni` (Forms & templates → Feedback templates; the newest if several; questions copied onto the
+  answer) and an optional comment (2,000 characters). Only the alumnus, for their own profile. Settings
+  `alumni.feedback.enabled` (off) and `alumni.feedback.every_days` (365; 0 = once). Table `alumni_feedback`
+  (migration `2027_02_28_100003`); the audit records the rating masked, never the comment or answers.
+- **Alumni → Alumni feedback** (`AlumniFeedbackResults`, permission `alumni.feedback`, HR admin and HR manager through
+  `alumni.*`; `AlumniFeedbackAnalytics`): one ended calendar quarter at a time (no differencing between views), nothing
+  under `engagement.analytics_min_group` answers (also per question), comments and free text only from
+  `engagement.text_min_group`, sorted, without names or dates; inside the viewer's access scope.
+- Tests: `tests/Feature/Alumni/AlumniFeedbackTest.php`.
+
 ## Conventions
 
 - The planned last working day is written to `employees.exit_date` at initiation so payroll prorates the final month; withdrawal clears it. The lifecycle engine stamps it again on completion.

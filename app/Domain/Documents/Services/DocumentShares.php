@@ -9,6 +9,7 @@ use App\Domain\Documents\Models\DocumentShareBatch;
 use App\Domain\Documents\Models\DocumentShareItem;
 use App\Domain\Documents\Models\DocumentType;
 use App\Domain\Documents\Models\EmployeeDocument;
+use App\Domain\Documents\Scopes\RestrictedDocumentScope;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Services\EmployeeSelection;
 use App\Domain\Experience\Services\BulkRuns;
@@ -731,7 +732,7 @@ final class DocumentShares
             throw new RuntimeException('This employee is not in your access.');
         }
         $item->withoutAuditing()->update(['status' => 'unpublished', 'unpublished_at' => now(), 'unpublished_by' => $actor->id, 'unpublish_reason' => $reason]);
-        $document = EmployeeDocument::query()->withoutGlobalScope(AccessScope::class)->lockForUpdate()->find($item->employee_document_id);
+        $document = EmployeeDocument::query()->withoutGlobalScopes([AccessScope::class, RestrictedDocumentScope::class])->lockForUpdate()->find($item->employee_document_id);
         if ($document !== null && $document->status !== 'archived') {
             $document->withAuditReason("Unpublished: {$reason}")->update(['status' => 'archived']);
         }
