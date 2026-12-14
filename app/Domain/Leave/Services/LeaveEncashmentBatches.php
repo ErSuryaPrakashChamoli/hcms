@@ -458,7 +458,8 @@ final class LeaveEncashmentBatches
 
     private function assertTerms(LeaveType $type, string $mode, ?float $days): void
     {
-        if ($type->status !== ActiveStatus::Active || ! $type->is_encashable) {
+        // HCM programme: an hourly type's balance is hours, which encashment (paid per day) cannot price.
+        if ($type->status !== ActiveStatus::Active || ! $type->is_encashable || $type->isHourly()) {
             throw new RuntimeException("{$type->name} cannot be encashed.");
         }
         if (! array_key_exists($mode, LeaveEncashmentBatch::MODES)) {

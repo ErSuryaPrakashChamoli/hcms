@@ -80,7 +80,8 @@ final class LeaveRegister extends Builder
             foreach ($request->dates ?? [] as $d) {
                 if ($d['date'] >= $from && $d['date'] <= $to) {
                     $days += (float) $d['days'];
-                    $dates[] = Carbon::parse($d['date'])->format('d-m').((float) $d['days'] < 1 ? ' (½)' : '');
+                    // HCM programme: an hourly type's quantities are hours.
+                    $dates[] = Carbon::parse($d['date'])->format('d-m').(($d['session'] ?? 'full') === 'hours' ? ' ('.rtrim(rtrim(number_format((float) $d['days'], 2), '0'), '.').' h)' : ((float) $d['days'] < 1 ? ' (½)' : ''));
                 }
             }
         }

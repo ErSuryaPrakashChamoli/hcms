@@ -71,6 +71,9 @@ final class BeforeAfterPreview
             ->viewData(function (Get $get) use ($employee) {
                 $empty = ['changes' => [], 'note' => null, 'empty' => 'Pick a leave type and dates.'];
                 $type = $get('leave_type_id') ? LeaveType::query()->find($get('leave_type_id')) : null;
+                if ($type?->isHourly()) {
+                    return self::hourlyLeaveChanges($employee(), $type, (string) $get('from_date'), $get('start_time'), $get('end_time')) ?? $empty;
+                }
                 if ($type === null || blank($get('from_date')) || blank($get('to_date'))) {
                     return $empty;
                 }
@@ -107,6 +110,33 @@ final class BeforeAfterPreview
         }
 
         return ['changes' => $changes, 'note' => $after !== null && $after < 0 ? 'Over your balance, so it may be refused or need approval.' : null];
+    }
+
+    /**
+     * HCM programme: an hourly leave's preview — its hours (clock time) and the balance in hours before → after. Display
+     * only; the Leaves service works the hours out again (shift, breaks) on submit.
+     *
+     * @return array{changes: list<array{label: string, before: ?string, after: string}>, note: ?string, empty: string}|null
+     */
+    private static function hourlyLeaveChanges(Employee $employee, LeaveType $type, string $date, mixed $start, mixed $end): ?array
+    {
+        if (blank($date) || blank($start) || blank($end) || ! $employee->exists) {
+            return null;
+        }
+        $minutes = (int) Carbon::parse($start)->diffInMinutes(Carbon::parse($end), false);
+        if ($minutes <= 0) {
+            return ['changes' => [], 'note' => 'The end time is before the start time.', 'empty' => ''];
+        }
+        $hours = round($minutes / 60, 2);
+        $changes = [['label' => 'Hours', 'before' => null, 'after' => LeaveType::hoursLabel($hours)]];
+        $after = null;
+        if ($type->category !== 'unpaid') {
+            $available = app(LeaveBalances::class)->balance($employee, $type, app(LeaveYear::class)->periodFor($date))->available();
+            $after = $available - $hours;
+            $changes[] = ['label' => $type->name.' available', 'before' => LeaveType::hoursLabel($available), 'after' => LeaveType::hoursLabel($after)];
+        }
+
+        return ['changes' => $changes, 'note' => $after !== null && $after < 0 ? 'Over your balance, so it may be refused or need approval.' : null, 'empty' => ''];
     }
 
     /** @return list<array{label: string, before: ?string, after: string}> */

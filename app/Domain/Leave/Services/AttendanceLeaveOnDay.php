@@ -36,6 +36,8 @@ final class AttendanceLeaveOnDay implements LeaveOnDay
                 'from' => $r->from_date->toDateString(),
                 'to' => $r->to_date->toDateString(),
                 'days' => (float) $r->days,
+                // HCM programme: hourly leave shows its hours and times ("2 h · 14:00–16:00").
+                'hours' => $r->isHourly() ? $r->quantityLabel() : null,
                 'session' => $r->sessionOn($day) ?? 'full',
                 'status' => (string) $r->status,
                 'status_label' => $r->status === 'cancel_requested' ? 'Cancellation requested' : (LeaveRequest::STATUSES[$r->status] ?? ucfirst((string) $r->status)),

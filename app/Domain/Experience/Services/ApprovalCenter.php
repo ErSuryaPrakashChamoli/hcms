@@ -17,6 +17,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Identity\Services\AuthorizationContext;
 use App\Domain\Leave\Models\LeaveRequest;
+use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Leave\Services\LeaveBalances;
 use App\Domain\Leave\Services\LeaveYear;
 use App\Domain\Letters\Models\Letter;
@@ -322,7 +323,7 @@ final class ApprovalCenter
         WorkflowTask::query()->with('instance')->where(fn ($q) => $q->where('completed_by', $user->id)->orWhere('delegate_id', $user->id))->where('completed_at', '>=', $since)->latest('completed_at')->limit(20)->get()
             ->each(fn (WorkflowTask $t) => $rows->push(['title' => $t->title, 'type' => 'Workflow', 'subject' => $t->instance?->subject_label, 'status' => $t->status->getLabel(), 'at' => $t->completed_at, 'url' => $t->instance ? $this->safeUrl(fn () => WorkflowInstanceResource::getUrl('view', ['record' => $t->instance])) : null]));
         LeaveRequest::query()->with(['employee.person', 'leaveType'])->where('reviewed_by', $user->id)->where('reviewed_at', '>=', $since)->latest('reviewed_at')->limit(20)->get()
-            ->each(fn (LeaveRequest $r) => $rows->push(['title' => ($r->leaveType?->name ?? 'Leave').' · '.$this->days($r->days), 'type' => 'Leave', 'subject' => $r->employee?->display_name, 'status' => ucfirst((string) $r->status), 'at' => $r->reviewed_at, 'url' => $this->safeUrl(fn () => LeaveRequestResource::getUrl('index'))]));
+            ->each(fn (LeaveRequest $r) => $rows->push(['title' => ($r->leaveType?->name ?? 'Leave').' · '.($r->isHourly() ? $r->quantityLabel() : $this->days($r->days)), 'type' => 'Leave', 'subject' => $r->employee?->display_name, 'status' => ucfirst((string) $r->status), 'at' => $r->reviewed_at, 'url' => $this->safeUrl(fn () => LeaveRequestResource::getUrl('index'))]));
         AttendanceRegularisation::query()->with('employee.person')->where('reviewed_by', $user->id)->where('reviewed_at', '>=', $since)->latest('reviewed_at')->limit(20)->get()
             ->each(fn (AttendanceRegularisation $r) => $rows->push(['title' => 'Attendance correction · '.$r->date?->format('d M'), 'type' => 'Attendance', 'subject' => $r->employee?->display_name, 'status' => ucfirst((string) $r->status), 'at' => $r->reviewed_at, 'url' => $this->safeUrl(fn () => AttendanceRegularisationResource::getUrl('index'))]));
 
@@ -401,7 +402,7 @@ final class ApprovalCenter
                 id: 'leave:'.$request->id,
                 type: $cancellation ? 'leave_cancellation' : 'leave',
                 typeLabel: $cancellation ? 'Leave cancellation' : 'Leave',
-                title: ($cancellation ? 'Cancel ' : '').($request->leaveType?->name ?? 'Leave').' · '.$this->days($request->days),
+                title: ($cancellation ? 'Cancel ' : '').($request->leaveType?->name ?? 'Leave').' · '.($request->isHourly() ? $request->quantityLabel() : $this->days($request->days)),
                 subject: $request->employee?->display_name,
                 subjectEmployeeId: $request->employee_id,
                 reason: $request->reason,
@@ -612,11 +613,13 @@ final class ApprovalCenter
             return [];
         }
         $closing = (float) $balance->closing;
+        // HCM programme: an hourly type's balance is in hours.
+        $show = fn (float $v) => $request->leaveType->isHourly() ? LeaveType::hoursLabel($v) : $this->days($v);
         if ($cancelling) {
-            return [['label' => $request->leaveType->name.' balance after cancelling', 'before' => $this->days($closing), 'after' => $this->days($closing + (float) $request->days)]];
+            return [['label' => $request->leaveType->name.' balance after cancelling', 'before' => $show($closing), 'after' => $show($closing + (float) $request->days)]];
         }
 
-        return [['label' => $request->leaveType->name.' balance', 'before' => $this->days($closing), 'after' => $this->days($closing - (float) $request->days)]];
+        return [['label' => $request->leaveType->name.' balance', 'before' => $show($closing), 'after' => $show($closing - (float) $request->days)]];
     }
 
     /** @return array{0: string, 1: ?string} */

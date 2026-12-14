@@ -36,7 +36,8 @@ final class AttendanceLeaveDayResolver implements LeaveDayResolver
         foreach (app(Leaves::class)->approvedBetween($employee, $from, $to) as $leave) {
             foreach ($leave->dates ?? [] as $entry) {
                 $date = $entry['date'] ?? null;
-                if ($date !== null && $date >= $from->toDateString() && $date <= $to->toDateString()) {
+                // HCM programme: hourly leave is not a leave day (see hourlyLeaveOn).
+                if ($date !== null && $date >= $from->toDateString() && $date <= $to->toDateString() && ($entry['session'] ?? 'full') !== LeaveRequest::HOURS) {
                     $days[$date] ??= new LeaveDay($leave->id, $entry['session'] ?? 'full', (bool) $leave->leaveType?->is_paid, $leave->leaveType?->code);
                 }
             }
@@ -44,5 +45,29 @@ final class AttendanceLeaveDayResolver implements LeaveDayResolver
         ksort($days);
 
         return $days;
+    }
+
+    public function hourlyLeaveOn(Employee $employee, Carbon $date, bool $withPending = false): array
+    {
+        return app(Leaves::class)->hourlyOn($employee, $date, $withPending)->map(function (LeaveRequest $leave) {
+            $entry = $leave->hourlyEntry() ?? [];
+            [$start, $end] = [$entry['start_time'] ?? null, $entry['end_time'] ?? null];
+            $minutes = (int) ($entry['minutes'] ?? round((float) $leave->days * 60));
+            // The clock span is excused (a fixed unpaid break inside it is not debited but is still time away).
+            if ($start !== null && $end !== null) {
+                $span = self::minuteOf($end) - self::minuteOf($start);
+                $minutes = $span > 0 ? $span : $span + 1440;
+            }
+
+            return ['leave_request_id' => (int) $leave->id, 'minutes' => $minutes, 'is_paid' => (bool) $leave->leaveType?->is_paid && $leave->leaveType?->category !== 'unpaid',
+                'start_time' => $start, 'end_time' => $end, 'leave_type_code' => $leave->leaveType?->code];
+        })->values()->all();
+    }
+
+    private static function minuteOf(string $time): int
+    {
+        [$h, $m] = array_map('intval', array_pad(explode(':', $time), 2, '0'));
+
+        return $h * 60 + $m;
     }
 }

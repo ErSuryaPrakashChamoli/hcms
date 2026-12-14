@@ -103,7 +103,7 @@ final class Employee360
         });
         $add('leave', 'Leave', 'Leave', $viewer->hasPermission('leave.view') || ($own && $viewer->hasPermission('leave.apply')), fn () => [
             'Pending requests' => $scoped(LeaveRequest::class)->where('status', 'pending')->count(),
-            'Days taken this year' => (float) $scoped(LeaveRequest::class)->where('status', 'approved')->where('from_date', '>=', now()->startOfYear()->toDateString())->sum('days'),
+            'Days taken this year' => (float) $scoped(LeaveRequest::class)->where('status', 'approved')->where('from_session', '!=', LeaveRequest::HOURS)->where('from_date', '>=', now()->startOfYear()->toDateString())->sum('days'),
             'Balance (all types)' => (float) $scoped(LeaveBalance::class)->where('period_year', now()->year)->sum('closing'),
         ]);
         $add('payroll', 'Payroll', 'Payroll', $viewer->hasPermission('payroll.view') || ($own && $viewer->hasPermission('payroll.payslip')), function () use ($scoped) {

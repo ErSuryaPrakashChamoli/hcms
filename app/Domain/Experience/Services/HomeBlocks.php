@@ -121,7 +121,7 @@ final class HomeBlocks
         // The leave ring: the person's main leave type, as available / entitlement this year.
         if ($balances !== null && $balances !== [] && in_array($lens, [RoleLens::EMPLOYEE, RoleLens::MANAGER], true)) {
             $main = collect($balances)->sortByDesc('total')->first();
-            $tiles[] = ['key' => 'balance', 'label' => $main['name'], 'value' => rtrim(rtrim(number_format($main['available'], 1), '0'), '.'),
+            $tiles[] = ['key' => 'balance', 'label' => $main['name'], 'value' => rtrim(rtrim(number_format($main['available'], ($main['unit'] ?? null) === 'h' ? 2 : 1), '0'), '.').(($main['unit'] ?? null) === 'h' ? ' h' : ''),
                 'tone' => 'indigo', 'icon' => 'heroicon-o-sun', 'url' => null, 'ring' => ['value' => (float) $main['available'], 'total' => max(0.0, (float) $main['total'])]];
         }
 

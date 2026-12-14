@@ -2,6 +2,7 @@
 
 namespace App\Domain\Attendance\Services;
 
+use App\Domain\Attendance\Contracts\LeaveDayResolver;
 use App\Domain\Attendance\Events\AttendanceEvent;
 use App\Domain\Attendance\Models\AttendanceRecord;
 use App\Domain\Attendance\Models\Holiday;
@@ -514,6 +515,12 @@ final class TimeOfficeRequests
         if (! (bool) ($policy?->setting('multiple_per_day') ?? false) && TimeOfficeRequest::query()->where('employee_id', $employee->id)->where('type', 'short_leave')
             ->whereIn('status', ['pending', ...TimeOfficeRequest::EFFECTIVE])->whereDate('from_date', $from->toDateString())->exists()) {
             throw new RuntimeException('There is already a short leave on that day.');
+        }
+        // HCM programme: hourly leave (pending or approved) over any of that time; one without times takes the day.
+        foreach (app(LeaveDayResolver::class)->hourlyLeaveOn($employee, $from->copy(), true) as $hourly) {
+            if ($hourly['start_time'] === null || $hourly['end_time'] <= $hourly['start_time'] || ($hourly['start_time'] < substr($end, 0, 5) && substr($start, 0, 5) < $hourly['end_time'])) {
+                throw new RuntimeException('Leave already covers that time.');
+            }
         }
 
         return ['session' => 'hours', 'start_time' => $start, 'end_time' => $end, 'minutes' => $minutes];

@@ -126,7 +126,7 @@ final class LeaveRequestType extends BaseRequestType
         /** @var LeaveRequest $record */
         return [
             'title' => $this->join($record->leaveType?->name ?? 'Leave', $this->span($record->from_date, $record->to_date)),
-            'detail' => $this->join($record->days !== null ? rtrim(rtrim(number_format((float) $record->days, 1), '0'), '.').' day(s)' : null, $this->short($record->reason)),
+            'detail' => $this->join($record->days !== null ? ($record->isHourly() ? $record->quantityLabel() : rtrim(rtrim(number_format((float) $record->days, 1), '0'), '.').' day(s)') : null, $this->short($record->reason)),
         ];
     }
 

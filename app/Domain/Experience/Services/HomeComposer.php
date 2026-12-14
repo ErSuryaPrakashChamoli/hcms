@@ -491,7 +491,8 @@ final class HomeComposer
                     $type = LeaveType::query()->where('code', $code)->first();
                     if ($type !== null) {
                         $b = app(LeaveBalances::class)->balance($employee, $type, $period);
-                        $balances[] = ['code' => $type->code, 'name' => $type->name, 'available' => $b->available(), 'total' => (float) $b->opening + (float) $b->accrued + (float) $b->adjusted];
+                        $balances[] = ['code' => $type->code, 'name' => $type->name, 'available' => $b->available(), 'total' => (float) $b->opening + (float) $b->accrued + (float) $b->adjusted]
+                            + ($type->isHourly() ? ['unit' => 'h'] : []);
                     }
                 }
             } catch (Throwable $e) {

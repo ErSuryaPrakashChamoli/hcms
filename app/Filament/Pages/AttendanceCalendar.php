@@ -497,7 +497,8 @@ class AttendanceCalendar extends Page
         $leave = LeaveRequest::query()->with('leaveType')->where('employee_id', $employee->id)
             ->whereDate('from_date', '<=', $date)->whereDate('to_date', '>=', $date)->latest('id')->get();
         $regularisations = AttendanceRegularisation::query()->where('employee_id', $employee->id)->whereDate('date', $date)->latest('id')->get();
-        $available = array_sum(array_column(app(TimeAndLeaveSummary::class)->balances($employee), 'available'));
+        // HCM programme: hourly balances are hours, not days of leave.
+        $available = array_sum(array_column(array_filter(app(TimeAndLeaveSummary::class)->balances($employee), fn (array $b) => ! isset($b['unit'])), 'available'));
         $notes = $day['no_shift'] ? [$own ? 'No shift is assigned to you for this day. Ask HR to assign your shift.' : 'No shift is assigned for this day: assign one with a work schedule or the roster.'] : [];
 
         $regularise = false;

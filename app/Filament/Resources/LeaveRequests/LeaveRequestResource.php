@@ -6,6 +6,7 @@ use App\Domain\Documents\Services\Documents;
 use App\Domain\Identity\Models\User;
 use App\Domain\Leave\Models\LeaveBalance;
 use App\Domain\Leave\Models\LeaveRequest;
+use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Leave\Services\LeaveYear;
 use App\Filament\Resources\LeaveRequests\Pages\ListLeaveRequests;
 use App\Filament\Resources\LeaveRequests\Pages\ViewLeaveRequest;
@@ -86,7 +87,8 @@ class LeaveRequestResource extends Resource
                 TextColumn::make('leaveType.name')->label('Type')->badge()->color(fn (LeaveRequest $record) => $record->leaveType?->is_paid ? 'info' : 'danger'),
                 TextColumn::make('from_date')->date('d M')->sortable(),
                 TextColumn::make('to_date')->date('d M Y')->sortable(),
-                TextColumn::make('days')->numeric(1)->sortable(),
+                TextColumn::make('days')->numeric(fn (LeaveRequest $record) => $record->isHourly() ? null : 1, maxDecimalPlaces: fn (LeaveRequest $record) => $record->isHourly() ? 2 : null)
+                    ->suffix(fn (LeaveRequest $record) => $record->isHourly() ? ' h' : null)->description(fn (LeaveRequest $record) => $record->timesLabel())->sortable(),
                 TextColumn::make('reason')->limit(50)->wrap(),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'approved' => 'success', 'rejected' => 'danger', 'cancelled' => 'gray', default => 'warning',
@@ -139,8 +141,9 @@ class LeaveRequestResource extends Resource
                         'approved' => 'success', 'rejected' => 'danger', 'cancelled' => 'gray', default => 'warning',
                     }),
                 TextEntry::make('dates_span')->label('Leave dates')->state(fn (LeaveRequest $r) => $r->from_date?->format('D, d M Y').($r->to_date && ! $r->to_date->equalTo($r->from_date) ? ' – '.$r->to_date->format('D, d M Y') : '')
-                    .(($r->from_session ?? 'full') !== 'full' || ($r->to_session ?? 'full') !== 'full' ? ' ('.(LeaveRequest::SESSIONS[$r->from_session] ?? $r->from_session).($r->to_date && ! $r->to_date->equalTo($r->from_date) ? ' – '.(LeaveRequest::SESSIONS[$r->to_session] ?? $r->to_session) : '').')' : '')),
-                TextEntry::make('days')->label('No. of days')->numeric(1),
+                    .($r->isHourly() ? ' ('.($r->timesLabel() ?? LeaveType::hoursLabel($r->days)).')' : '')
+                    .(! $r->isHourly() && (($r->from_session ?? 'full') !== 'full' || ($r->to_session ?? 'full') !== 'full') ? ' ('.(LeaveRequest::SESSIONS[$r->from_session] ?? $r->from_session).($r->to_date && ! $r->to_date->equalTo($r->from_date) ? ' – '.(LeaveRequest::SESSIONS[$r->to_session] ?? $r->to_session) : '').')' : '')),
+                TextEntry::make('days')->label(fn (LeaveRequest $r) => $r->isHourly() ? 'Hours' : 'No. of days')->numeric(fn (LeaveRequest $r) => $r->isHourly() ? null : 1, maxDecimalPlaces: fn (LeaveRequest $r) => $r->isHourly() ? 2 : null),
                 TextEntry::make('remaining_balance')->label('Remaining balance')->state(fn (LeaveRequest $r) => self::remainingBalance($r))->placeholder('No balance recorded for that leave year'),
                 TextEntry::make('reason')->label('Reason')->placeholder('—')->columnSpanFull(),
                 TextEntry::make('document_link')->label('Supporting document')->state(fn (LeaveRequest $r) => $r->document?->title)
@@ -182,7 +185,11 @@ class LeaveRequestResource extends Resource
         }
         $available = rtrim(rtrim(number_format($balance->available(), 1), '0'), '.');
 
-        return $available.' day(s) available'.(in_array($request->status, LeaveRequest::ACTIVE, true) ? ' after this request' : '');
+        if ($request->leaveType->isHourly()) {
+            $available = LeaveType::hoursLabel($balance->available());
+        }
+
+        return $available.($request->leaveType->isHourly() ? '' : ' day(s)').' available'.(in_array($request->status, LeaveRequest::ACTIVE, true) ? ' after this request' : '');
     }
 
     public static function getPages(): array

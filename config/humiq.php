@@ -2151,7 +2151,7 @@ return [
                 ['key' => 'count_holidays', 'label' => 'Count holidays inside a leave span', 'type' => 'boolean'],
                 ['key' => 'entitlements', 'label' => 'Entitlements per leave type', 'type' => 'repeater', 'fields' => [
                     ['key' => 'leave_type_code', 'label' => 'Leave type', 'type' => 'select', 'options_from' => 'leave_types'],
-                    ['key' => 'days', 'label' => 'Days per year', 'type' => 'number'],
+                    ['key' => 'days', 'label' => 'Days per year (hours for an hourly type)', 'type' => 'number'],
                     ['key' => 'accrual_frequency', 'label' => 'Accrual', 'type' => 'select', 'options' => ['annual' => 'Annual (credited at year start)', 'monthly' => 'Monthly', 'quarterly' => 'Quarterly', 'half_yearly' => 'Half-yearly']],
                     // HROne parity CF-09: what a joiner gets for the month / quarter / half-year they join in (periodic accrual).
                     ['key' => 'joiner_credit', 'label' => 'Credit for the period of joining (monthly, quarterly, half-yearly)', 'type' => 'select', 'options' => ['full' => 'Full credit', 'rule_of_15' => 'Rule of 15: all if joined by the 15th, none after', 'rule_of_15_half' => 'Rule of 15: all if joined by the 15th, half after', 'exclude' => 'No credit for the period of joining', 'proportionate' => 'Proportionate to the days left']],

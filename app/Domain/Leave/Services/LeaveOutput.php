@@ -28,7 +28,9 @@ final class LeaveOutput
         foreach ($requests as $request) {
             $code = $request->leaveType->code;
             $paid = (bool) $request->leaveType->is_paid && $request->leaveType->category !== 'unpaid';
-            $out[$code] ??= ['leave_type' => $code, 'is_paid' => $paid, 'approved_days' => 0.0, 'paid_days' => 0.0, 'unpaid_days' => 0.0, 'reversed_days' => 0.0];
+            $out[$code] ??= ['leave_type' => $code, 'is_paid' => $paid, 'approved_days' => 0.0, 'paid_days' => 0.0, 'unpaid_days' => 0.0, 'reversed_days' => 0.0]
+                // HCM programme: an hourly type's figures are hours.
+                + ($request->leaveType->isHourly() ? ['unit' => 'hours'] : []);
             // A cancelled request counts as reversed only when it had been approved (approval sets reviewed_at; withdrawing a pending request does not).
             $wasApproved = $request->status !== 'cancelled' || $request->reviewed_at !== null;
 
@@ -74,7 +76,8 @@ final class LeaveOutput
             ->filter(fn (LeaveRequest $r) => ! $r->leaveType->is_paid || $r->leaveType->category === 'unpaid')
             ->each(function (LeaveRequest $r) use (&$days, $from, $to) {
                 foreach ($r->dates ?? [] as $d) {
-                    if ($d['date'] >= $from && $d['date'] <= $to) {
+                    // HCM programme: hourly leave is no loss-of-pay day; attendance's short-hours rule decides its pay.
+                    if ($d['date'] >= $from && $d['date'] <= $to && ($d['session'] ?? 'full') !== LeaveRequest::HOURS) {
                         $days[$d['date']] = round(($days[$d['date']] ?? 0) + (float) $d['days'], 2);
                     }
                 }

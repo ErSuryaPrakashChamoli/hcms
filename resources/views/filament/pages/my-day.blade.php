@@ -22,7 +22,7 @@
         <x-filament::section compact>
             <div class="text-sm text-gray-500">Leave balance</div>
             @forelse ($this->getLeaveBalances() as $b)
-                <div class="flex justify-between text-sm"><span>{{ $b['name'] }}</span><span class="font-semibold">{{ number_format($b['available'], 1) }}</span></div>
+                <div class="flex justify-between text-sm"><span>{{ $b['name'] }}</span><span class="font-semibold">{{ ($b['unit'] ?? null) === 'h' ? \App\Domain\Leave\Models\LeaveType::hoursLabel($b['available']) : number_format($b['available'], 1) }}</span></div>
             @empty
                 <div class="text-sm text-gray-500">No leave policy applies yet.</div>
             @endforelse

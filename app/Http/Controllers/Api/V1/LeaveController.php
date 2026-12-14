@@ -95,6 +95,10 @@ class LeaveController extends Controller
             'to_session' => ['nullable', Rule::in(['full', 'first_half', 'second_half'])],
             'reason' => ['required', 'string', 'max:500'],
             'contact_details' => ['nullable', 'string', 'max:255'],
+            // HCM programme: an hourly leave type takes a start and end time ("14:00"), or hours alone.
+            'start_time' => ['nullable', 'date_format:H:i'],
+            'end_time' => ['nullable', 'date_format:H:i'],
+            'hours' => ['nullable', 'numeric', 'min:0.25', 'max:24'],
         ]);
         $key = $request->header('Idempotency-Key');
         if ($key !== null && strlen($key) > 64) {
@@ -105,7 +109,8 @@ class LeaveController extends Controller
         $type = LeaveType::query()->where('code', $data['leave_type'])->firstOrFail();
 
         try {
-            $leave = $leaves->request($employee, $type, $data['from_date'], $data['to_date'], $data['reason'], $data['from_session'] ?? 'full', $data['to_session'] ?? 'full', null, null, $key, $data['contact_details'] ?? null);
+            $leave = $leaves->request($employee, $type, $data['from_date'], $data['to_date'], $data['reason'], $data['from_session'] ?? 'full', $data['to_session'] ?? 'full', null, null, $key, $data['contact_details'] ?? null,
+                startTime: $data['start_time'] ?? null, endTime: $data['end_time'] ?? null, hours: isset($data['hours']) ? (float) $data['hours'] : null);
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

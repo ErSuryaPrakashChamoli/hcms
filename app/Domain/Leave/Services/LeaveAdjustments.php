@@ -117,7 +117,8 @@ final class LeaveAdjustments
         $period ??= $this->years->periodFor(now());
         $rule = $this->entitlements->forType($employee, $type) ?? throw new RuntimeException("No leave policy grants {$type->name}.");
 
-        if (! $type->is_encashable || ! $rule['encashment_allowed']) {
+        // HCM programme: an hourly type's balance is hours, which encashment (paid per day) cannot price.
+        if (! $type->is_encashable || ! $rule['encashment_allowed'] || $type->isHourly()) {
             throw new RuntimeException("{$type->name} cannot be encashed.");
         }
 

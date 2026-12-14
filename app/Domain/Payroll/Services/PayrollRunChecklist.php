@@ -206,7 +206,7 @@ final class PayrollRunChecklist
         $unpaidTypes = LeaveType::query()->where('is_paid', false)->pluck('id');
         $leave = LeaveRequest::query()->whereIn('employee_id', $ids)->whereDate('from_date', '<=', $to)->whereDate('to_date', '>=', $from)
             ->where(fn ($q) => $q->where('status', 'pending')->orWhere(fn ($u) => $u->where('status', 'approved')->whereIn('leave_type_id', $unpaidTypes)))->orderBy('from_date')->get();
-        $rows['leave'] = $ofRecords($leave, fn (LeaveRequest $r) => ($r->status === 'pending' ? 'Leave waiting for a decision: ' : 'Unpaid leave: ').$r->from_date?->format('j M').($r->to_date && ! $r->to_date->isSameDay($r->from_date) ? ' – '.$r->to_date->format('j M') : '').' ('.rtrim(rtrim(number_format((float) $r->days, 1), '0'), '.').' day(s))',
+        $rows['leave'] = $ofRecords($leave, fn (LeaveRequest $r) => ($r->status === 'pending' ? 'Leave waiting for a decision: ' : 'Unpaid leave: ').$r->from_date?->format('j M').($r->to_date && ! $r->to_date->isSameDay($r->from_date) ? ' – '.$r->to_date->format('j M') : '').' ('.($r->isHourly() ? $r->quantityLabel() : rtrim(rtrim(number_format((float) $r->days, 1), '0'), '.').' day(s)').')',
             fn (LeaveRequest $r) => $r->status === 'pending');
         $rows['arrears'] = $ofRecords(AttendanceArrear::query()->whereIn('employee_id', $ids)->where('status', 'pending')->whereDate('date', '<', $from)->orderBy('date')->get(),
             fn (AttendanceArrear $a) => 'Attendance of '.$a->date?->format('j M Y').' corrected ('.((float) $a->delta_days > 0 ? '+' : '').rtrim(rtrim(number_format((float) $a->delta_days, 2), '0'), '.').' day)')

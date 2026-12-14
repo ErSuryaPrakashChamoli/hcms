@@ -18,7 +18,7 @@ LeaveOutput ─► future Payroll (quantities only)
 
 ## 2. Leave types
 
-`leave_types`: name, description, code, category (earned, casual, sick, … unpaid, comp_off), `unit` (days | hours), min/max per request, paid flag, half-day flag, encashable, `requires_document`, `requires_approval`, `cancellation_policy` (self | approval | not_allowed), gender applicability, colour, order, status, effective dates. Nothing is hard-coded by name; the provisioned set is only a starting configuration. **Hours:** the unit exists so types can be configured, but hourly requests are *deferred* and refused with a clear message.
+`leave_types`: name, description, code, category (earned, casual, sick, … unpaid, comp_off), `unit` (days | hours), min/max per request, paid flag, half-day flag, encashable, `requires_document`, `requires_approval`, `cancellation_policy` (self | approval | not_allowed), gender applicability, colour, order, status, effective dates. Nothing is hard-coded by name; the provisioned set is only a starting configuration. **Hours:** a type with unit Hours takes hourly requests (§15).
 
 ## 3. Policies and versioning
 
@@ -74,4 +74,24 @@ Configure: leave types → leave policy (entitlements) → assignment rules → 
 
 ## 14. Deferred
 
-Hourly leave requests; sandwich / prefix-suffix rules (today: count or exclude weekly offs and holidays inside a span); leave import of opening balances from files (the `opening()` service exists); encashment amounts (Payroll); statutory leave law; team calendar grid view (a scoped list is provided).
+Sandwich / prefix-suffix rules (today: count or exclude weekly offs and holidays inside a span); leave import of opening balances from files (the `opening()` service exists); encashment amounts (Payroll); statutory leave law; team calendar grid view (a scoped list is provided).
+
+## 15. Hourly leave (2026-12-14)
+
+- A leave type with unit **Hours** takes one date per request, with a start and end time or hours alone
+  (`Leaves::hourlyDay`). The request's single `dates` entry has session `hours`, `days` = hours (two places) and
+  `minutes`; `from_session` / `to_session` are `hours` (`LeaveRequest::HOURS`, `isHourly`, `quantityLabel`).
+- The span lies inside the employee's shift that day (the working half on a half-day holiday); fixed unpaid breaks
+  inside it are not debited; quantities are quarter hours. A weekly off, holiday or day without a shift is refused.
+- Balances, accrual, ledger and policy figures of an hourly type are hours (the `days` columns hold hours for it); the
+  type's minimum / maximum per request and the policy's per-month / per-year maxima are hours. Consecutive-day,
+  document-after-N-days and present-day rules stay with day leave; hourly types cannot be encashed.
+- Overlaps (`Leaves::assertNoOverlap`): hourly leave refuses any leave day on its date and the reverse; two hourly
+  leaves, or hourly and short leave, clash only where their times meet (hours without times meet everything).
+- Attendance (`AttendanceLeaveDayResolver::hourlyLeaveOn`, `AttendanceProcessor`): approved hourly leave excuses its
+  minutes from lateness first, then early leaving, like short leave; paid hourly leave lowers the full-day
+  requirement; the shift's late / early absence criteria are not applied that day; it is never a leave day.
+- Payroll: paid hourly leave never costs pay; unpaid hourly leave is never a loss-of-pay day by itself
+  (`LeaveOutput::unpaidDays` skips it) and is recorded as `attendance.unpaid_leave_minutes` in the payroll inputs.
+- Screens show hourly quantities and balances with "h"; day totals across types leave hourly leave out.
+- Decisions D36–D40 (`docs/hcm-programme/decision-log.md`); tests `tests/Feature/Leave/HourlyLeaveTest.php`.

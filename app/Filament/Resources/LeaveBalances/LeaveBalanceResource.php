@@ -59,15 +59,15 @@ class LeaveBalanceResource extends Resource
                 TextColumn::make('employee.person.display_name')->label('Employee')->searchable(query: EmployeeFilters::search('employee'))->description(fn (LeaveBalance $record) => $record->employee?->employee_code),
                 TextColumn::make('leaveType.name')->label('Type')->badge()->color('info'),
                 TextColumn::make('period_year')->label('Year')->sortable(),
-                TextColumn::make('opening')->numeric(1),
-                TextColumn::make('accrued')->numeric(1),
-                TextColumn::make('adjusted')->numeric(1)->toggleable(),
-                TextColumn::make('used')->numeric(1),
-                TextColumn::make('pending')->numeric(1)->color('warning'),
-                TextColumn::make('encashed')->numeric(1)->toggleable(),
-                TextColumn::make('lapsed')->numeric(1)->toggleable(),
-                TextColumn::make('closing')->numeric(1)->weight('bold'),
-                TextColumn::make('available')->state(fn (LeaveBalance $record) => $record->available())->numeric(1)->color('success'),
+                TextColumn::make('opening')->numeric(self::places(...), maxDecimalPlaces: self::maxPlaces(...))->suffix(self::unit(...)),
+                TextColumn::make('accrued')->numeric(self::places(...), maxDecimalPlaces: self::maxPlaces(...))->suffix(self::unit(...)),
+                TextColumn::make('adjusted')->numeric(self::places(...), maxDecimalPlaces: self::maxPlaces(...))->suffix(self::unit(...))->toggleable(),
+                TextColumn::make('used')->numeric(self::places(...), maxDecimalPlaces: self::maxPlaces(...))->suffix(self::unit(...)),
+                TextColumn::make('pending')->numeric(self::places(...), maxDecimalPlaces: self::maxPlaces(...))->suffix(self::unit(...))->color('warning'),
+                TextColumn::make('encashed')->numeric(self::places(...), maxDecimalPlaces: self::maxPlaces(...))->suffix(self::unit(...))->toggleable(),
+                TextColumn::make('lapsed')->numeric(self::places(...), maxDecimalPlaces: self::maxPlaces(...))->suffix(self::unit(...))->toggleable(),
+                TextColumn::make('closing')->numeric(self::places(...), maxDecimalPlaces: self::maxPlaces(...))->suffix(self::unit(...))->weight('bold'),
+                TextColumn::make('available')->state(fn (LeaveBalance $record) => $record->available())->numeric(self::places(...), maxDecimalPlaces: self::maxPlaces(...))->suffix(self::unit(...))->color('success'),
             ])
             ->filters([
                 SelectFilter::make('leave_type_id')->label('Type')->relationship('leaveType', 'name')->preload(),
@@ -114,6 +114,22 @@ class LeaveBalanceResource extends Resource
     public static function getPages(): array
     {
         return ['index' => ListLeaveBalances::route('/')];
+    }
+
+    /** HCM programme: an hourly type's balance is in hours (up to two places: quarter hours). */
+    public static function unit(LeaveBalance $record): ?string
+    {
+        return $record->leaveType?->isHourly() ? ' h' : null;
+    }
+
+    public static function places(LeaveBalance $record): ?int
+    {
+        return $record->leaveType?->isHourly() ? null : 1;
+    }
+
+    public static function maxPlaces(LeaveBalance $record): ?int
+    {
+        return $record->leaveType?->isHourly() ? 2 : null;
     }
 
     /** Unused directly; keeps the type import meaningful for IDEs. */

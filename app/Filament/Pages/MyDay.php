@@ -98,7 +98,8 @@ class MyDay extends Page
         return collect(app(LeaveEntitlements::class)->for($employee))->keys()
             ->map(fn (string $code) => LeaveType::query()->where('code', $code)->first())
             ->filter()
-            ->map(fn (LeaveType $type) => ['code' => $type->code, 'name' => $type->name, 'available' => app(LeaveBalances::class)->balance($employee, $type, $period)->available()])
+            ->map(fn (LeaveType $type) => ['code' => $type->code, 'name' => $type->name, 'available' => app(LeaveBalances::class)->balance($employee, $type, $period)->available()]
+                + ($type->isHourly() ? ['unit' => 'h'] : []))
             ->values()->all();
     }
 

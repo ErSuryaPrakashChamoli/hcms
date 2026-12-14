@@ -111,7 +111,9 @@ class PayrollCalculator
             'eligible_from' => $start->toDateString(), 'eligible_to' => $end->toDateString(),
             'proration_basis' => $basis, 'divisor' => $divisor, 'eligible_units' => $eligibleUnits,
             'lop_by_date' => $lopByDate, 'manual_lop' => $manualLop,
-            'attendance' => ['days_processed' => $days->count(), 'unprocessed_days' => max(0, $c->daysInPeriod - $days->count()), 'approved_overtime_minutes' => (int) $days->sum('approvedOvertimeMinutes'), 'calculation_versions' => $days->pluck('calculationVersion')->filter()->unique()->values()->all()],
+            'attendance' => ['days_processed' => $days->count(), 'unprocessed_days' => max(0, $c->daysInPeriod - $days->count()), 'approved_overtime_minutes' => (int) $days->sum('approvedOvertimeMinutes'), 'calculation_versions' => $days->pluck('calculationVersion')->filter()->unique()->values()->all()]
+                // HCM programme: unpaid hourly leave is recorded; it costs pay only through the shift's short-hours rule.
+                + (($unpaidMinutes = (int) $days->sum(fn (AttendanceDay $d) => (int) ($d->adjustments['unpaid_leave_minutes'] ?? 0))) > 0 ? ['unpaid_leave_minutes' => $unpaidMinutes] : []),
             'leave' => $this->leave->forEmployee($employee, $period->start_date, $period->end_date),
             'paid_days' => $c->paidDays, 'lop_days' => $c->lopDays, 'days_in_period' => $c->daysInPeriod,
         ];

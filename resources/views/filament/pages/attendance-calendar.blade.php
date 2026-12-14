@@ -229,7 +229,7 @@
                             @foreach ($ov['balances'] as $balance)
                                 <li @class(['is-empty' => $balance['available'] <= 0])>
                                     <span class="pos-cal-bname"><strong>{{ $balance['name'] }}</strong><span>{{ $balance['code'] }}@if ($balance['used'] > 0) · {{ rtrim(rtrim(number_format($balance['used'], 2), '0'), '.') }} used @endif @if ($balance['pending'] > 0) · {{ rtrim(rtrim(number_format($balance['pending'], 2), '0'), '.') }} pending @endif</span></span>
-                                    <span class="pos-cal-bvalue"><strong>{{ rtrim(rtrim(number_format($balance['available'], 2), '0'), '.') ?: '0' }}</strong><span>{{ $balance['available'] == 1 ? 'day' : 'days' }} left</span></span>
+                                    <span class="pos-cal-bvalue"><strong>{{ rtrim(rtrim(number_format($balance['available'], 2), '0'), '.') ?: '0' }}</strong><span>{{ ($balance['unit'] ?? null) === 'h' ? 'h' : ($balance['available'] == 1 ? 'day' : 'days') }} left</span></span>
                                 </li>
                             @endforeach
                         </ul>

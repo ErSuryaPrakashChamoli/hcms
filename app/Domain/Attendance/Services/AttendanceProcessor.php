@@ -126,6 +126,11 @@ final class AttendanceProcessor
         // The holiday as the day's rules see it: none on a half-day holiday, whose working half is an ordinary half day.
         $dayHoliday = $holidayOff !== null ? null : $holiday;
         $shortLeaveMinutes = (int) $requests->where('type', 'short_leave')->sum(fn (TimeOfficeRequest $r) => $r->spanMinutes());
+        // HCM programme: approved hourly leave excuses its minutes like short leave; only paid hourly leave also lowers the
+        // full-day requirement, so unpaid hours stay under the shift's short-hours rule. Empty on every other day.
+        $hourlyLeave = collect($this->leave->hourlyLeaveOn($employee, $date));
+        $paidHourlyMinutes = (int) $hourlyLeave->where('is_paid', true)->sum('minutes');
+        $unpaidHourlyMinutes = (int) $hourlyLeave->where('is_paid', false)->sum('minutes');
         $onDutyMinutes = (int) $requests->filter(fn (TimeOfficeRequest $r) => $r->type === 'on_duty' && $r->session === 'hours')->sum(fn (TimeOfficeRequest $r) => $r->spanMinutes());
         $claimedOvertime = (int) $requests->where('type', 'overtime')->sum('minutes');
         // A half day on duty is the half the employee is away, like half-day leave.
@@ -196,7 +201,7 @@ final class AttendanceProcessor
         // Hourly on duty counts as work; short leave lowers the full-day requirement without counting as work.
         $worked = (($countFrom && $countTo && $countTo->gt($countFrom)) ? max(0, (int) $countFrom->diffInMinutes($countTo) - $breakMinutes) : 0) + $onDutyMinutes;
         $overtimeBaseline = $fullDay; // short leave lowers what counts as a full day, never the overtime baseline
-        $fullDay = max(0, $fullDay - $shortLeaveMinutes);
+        $fullDay = max(0, $fullDay - $shortLeaveMinutes - $paidHourlyMinutes);
         $halfDay = min($halfDay, $fullDay);
         $late = 0;
         $early = 0;
@@ -213,7 +218,7 @@ final class AttendanceProcessor
         }
 
         // Approved short leave and hourly on duty excuse lateness first, then early leaving.
-        $excused = $shortLeaveMinutes + $onDutyMinutes;
+        $excused = $shortLeaveMinutes + $onDutyMinutes + $paidHourlyMinutes + $unpaidHourlyMinutes;
         if ($excused > 0) {
             $fromLate = min($late, $excused);
             $late -= $fromLate;
@@ -250,7 +255,7 @@ final class AttendanceProcessor
 
         // HROne setup parity (TO-5): the shift's absence criteria — a late first check-in makes the first half (or the day)
         // absent; an early last check-out makes the second half absent.
-        if ($shift && ! $shift->isFlexible() && $mark === null && $leave === null && $onDutyDay === null && $onDutyHalf === null && $holidayOff === null && in_array($status, ['present', 'half_day'], true) && $regularisations->isEmpty()) {
+        if ($shift && ! $shift->isFlexible() && $mark === null && $leave === null && $onDutyDay === null && $onDutyHalf === null && $holidayOff === null && $hourlyLeave->isEmpty() && in_array($status, ['present', 'half_day'], true) && $regularisations->isEmpty()) {
             $firstHalfAbsent = $firstIn && $shift->absent_first_half_after !== null && $firstIn->gt($scheduledStart->copy()->addMinutes((int) $shift->absent_first_half_after));
             $secondHalfAbsent = $lastOut && $shift->absent_second_half_before !== null && $lastOut->lt($scheduledEnd->copy()->subMinutes((int) $shift->absent_second_half_before));
             if ($firstIn && $shift->absent_full_day_after !== null && $firstIn->gt($scheduledStart->copy()->addMinutes((int) $shift->absent_full_day_after))) {
@@ -352,6 +357,10 @@ final class AttendanceProcessor
                   'time_office_request_ids' => $requests->pluck('id')->all() ?: null,
                   'short_leave_minutes' => $shortLeaveMinutes ?: null,
                   'on_duty_minutes' => $onDutyMinutes ?: null,
+                  // HCM programme: approved hourly leave on the day (only when there is some).
+                  'hourly_leave_request_ids' => $hourlyLeave->pluck('leave_request_id')->all() ?: null,
+                  'hourly_leave_minutes' => $paidHourlyMinutes ?: null,
+                  'unpaid_leave_minutes' => $unpaidHourlyMinutes ?: null,
                   'attendance_override_id' => $override?->id,
                   // HROne parity TX-6: the statuses HR gave each half (only when the override has them).
                   'half_statuses' => $override !== null && $override->hasHalves() && ! $leave?->isFullDay() ? ['first_half' => $override->first_half_status, 'second_half' => $override->second_half_status] : $holidayHalves,

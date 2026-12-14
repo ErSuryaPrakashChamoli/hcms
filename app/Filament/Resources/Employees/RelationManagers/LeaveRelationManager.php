@@ -37,7 +37,8 @@ class LeaveRelationManager extends RelationManager
             ->keys()
             ->map(fn (string $code) => LeaveType::query()->where('code', $code)->first())
             ->filter()
-            ->map(fn (LeaveType $type) => sprintf('%s %.1f', $type->code, app(LeaveBalances::class)->balance($employee, $type, $period)->available()))
+            ->map(fn (LeaveType $type) => $type->isHourly() ? $type->code.' '.LeaveType::hoursLabel(app(LeaveBalances::class)->balance($employee, $type, $period)->available())
+                : sprintf('%s %.1f', $type->code, app(LeaveBalances::class)->balance($employee, $type, $period)->available()))
             ->implode(' · ');
 
         return $table
@@ -47,7 +48,8 @@ class LeaveRelationManager extends RelationManager
                 TextColumn::make('leaveType.name')->label('Type')->badge()->color(fn (LeaveRequest $record) => $record->leaveType?->is_paid ? 'info' : 'danger'),
                 TextColumn::make('from_date')->date('d M')->sortable(),
                 TextColumn::make('to_date')->date('d M Y'),
-                TextColumn::make('days')->numeric(1),
+                TextColumn::make('days')->numeric(fn (LeaveRequest $record) => $record->isHourly() ? null : 1, maxDecimalPlaces: fn (LeaveRequest $record) => $record->isHourly() ? 2 : null)
+                    ->suffix(fn (LeaveRequest $record) => $record->isHourly() ? ' h' : null)->description(fn (LeaveRequest $record) => $record->timesLabel()),
                 TextColumn::make('reason')->wrap()->limit(60),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'approved' => 'success', 'rejected' => 'danger', 'cancelled' => 'gray', default => 'warning',

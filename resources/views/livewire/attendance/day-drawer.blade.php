@@ -184,7 +184,7 @@
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="font-medium">{{ $leave['type'] }}@if ($leave['code']) ({{ $leave['code'] }})@endif</span>
                                     <x-pos.status :tone="$leave['status'] === 'approved' ? 'success' : 'warning'" :label="$leave['status_label']" />
-                                    <span class="pos-caption pos-muted">{{ \Illuminate\Support\Carbon::parse($leave['from'])->format('j M') }} – {{ \Illuminate\Support\Carbon::parse($leave['to'])->format('j M Y') }} · {{ rtrim(rtrim(number_format($leave['days'], 2), '0'), '.') }} day(s) · this day {{ \App\Domain\Leave\Models\LeaveRequest::SESSIONS[$leave['session']] ?? $leave['session'] }}{{ $leave['paid'] ? '' : ' · unpaid' }}</span>
+                                    <span class="pos-caption pos-muted">{{ \Illuminate\Support\Carbon::parse($leave['from'])->format('j M') }} – {{ \Illuminate\Support\Carbon::parse($leave['to'])->format('j M Y') }} · @if ($leave['hours'] ?? null){{ $leave['hours'] }}@else{{ rtrim(rtrim(number_format($leave['days'], 2), '0'), '.') }} day(s) · this day {{ \App\Domain\Leave\Models\LeaveRequest::SESSIONS[$leave['session']] ?? $leave['session'] }}@endif{{ $leave['paid'] ? '' : ' · unpaid' }}</span>
                                 </div>
                                 @if ($leave['reason'])<p class="pos-caption pos-muted">{{ $leave['reason'] }}</p>@endif
                                 @if ($leave['can_cancel'] && $this->actionable())

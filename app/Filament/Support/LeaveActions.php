@@ -21,6 +21,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TimePicker;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
@@ -60,11 +61,18 @@ final class LeaveActions
                 ->visible(fn (Get $get) => self::isCompOff($get('leave_type_id')) && $employee()->exists)
                 ->schema([Text::make(fn (Get $get) => self::renderCompOffSources($employee(), $get('leave_type_id')))]),
             Grid::make(2)->schema([
-                DatePicker::make('from_date')->native(false)->required()->default(now())->live(),
-                DatePicker::make('to_date')->native(false)->required()->default(now())->afterOrEqual('from_date')->live(),
-                Select::make('from_session')->label('Start')->options(LeaveRequest::SESSIONS)->default('full')->live(),
+                DatePicker::make('from_date')->label(fn (Get $get) => self::isHourly($get('leave_type_id')) ? 'Date' : 'From date')->native(false)->required()->default(now())->live(),
+                DatePicker::make('to_date')->native(false)->required()->default(now())->afterOrEqual('from_date')->live()
+                    ->visible(fn (Get $get) => ! self::isHourly($get('leave_type_id'))),
+                Select::make('from_session')->label('Start')->options(LeaveRequest::SESSIONS)->default('full')->live()
+                    ->visible(fn (Get $get) => ! self::isHourly($get('leave_type_id'))),
                 Select::make('to_session')->label('End')->options(LeaveRequest::SESSIONS)->default('full')->live()
-                    ->visible(fn (Get $get) => $get('from_date') !== $get('to_date')),
+                    ->visible(fn (Get $get) => $get('from_date') !== $get('to_date') && ! self::isHourly($get('leave_type_id'))),
+                // HCM programme: an hourly type is one date with a start and end time.
+                TimePicker::make('start_time')->label('From time')->seconds(false)->minutesStep(15)->required()->live()
+                    ->visible(fn (Get $get) => self::isHourly($get('leave_type_id'))),
+                TimePicker::make('end_time')->label('To time')->seconds(false)->minutesStep(15)->required()->live()
+                    ->visible(fn (Get $get) => self::isHourly($get('leave_type_id'))),
             ]),
             // Experience Transformation §21: days and balance before → after, before submitting.
             BeforeAfterPreview::leave($employee),
@@ -103,10 +111,13 @@ final class LeaveActions
             $document = filled($data['document_upload'] ?? null)
                 ? $uploaded = self::storeUpload($employee, $type, $data['document_upload'])
                 : (isset($data['document_id']) ? EmployeeDocument::query()->find($data['document_id']) : null);
-            $request = app(Leaves::class)->request($employee, $type, $data['from_date'], $data['to_date'], $data['reason'], $data['from_session'] ?? 'full', ($data['from_date'] === $data['to_date'] ? $data['from_session'] : $data['to_session']) ?? 'full', $document,
-                private: isset($data['visible_to_colleagues']) ? $data['visible_to_colleagues'] === 'no' : null);
+            $private = isset($data['visible_to_colleagues']) ? $data['visible_to_colleagues'] === 'no' : null;
+            $request = $type->isHourly()
+                ? app(Leaves::class)->request($employee, $type, $data['from_date'], $data['from_date'], $data['reason'], document: $document, private: $private, startTime: $data['start_time'] ?? null, endTime: $data['end_time'] ?? null)
+                : app(Leaves::class)->request($employee, $type, $data['from_date'], $data['to_date'], $data['reason'], $data['from_session'] ?? 'full', ($data['from_date'] === $data['to_date'] ? $data['from_session'] : $data['to_session']) ?? 'full', $document,
+                    private: $private);
             // HROne parity RQ-2: the same message, with "Follow this request" / "Raise another" / "View my requests" on one's own.
-            RequestChrome::confirmed('leave', $request, sprintf('Leave requested: %.1f day(s)', (float) $request->days));
+            RequestChrome::confirmed('leave', $request, $request->isHourly() ? 'Leave requested: '.$request->quantityLabel() : sprintf('Leave requested: %.1f day(s)', (float) $request->days));
         } catch (RuntimeException $e) {
             // A refused request leaves no orphan document behind.
             $uploaded && app(Documents::class)->delete($uploaded, 'Leave request not submitted');
@@ -165,6 +176,12 @@ final class LeaveActions
         return $type !== null ? app(LeavePrivacy::class)->mode($employee, $type) : null;
     }
 
+    /** HCM programme: the chosen leave type is taken in hours. */
+    public static function isHourly(mixed $typeId): bool
+    {
+        return filled($typeId) && LeaveType::query()->whereKey($typeId)->where('unit', 'hours')->exists();
+    }
+
     public static function isCompOff(mixed $typeId): bool
     {
         return filled($typeId) && LeaveType::query()->whereKey($typeId)->where('category', 'comp_off')->exists();
@@ -211,6 +228,9 @@ final class LeaveActions
         }
 
         $balance = app(LeaveBalances::class)->balance($employee, $type, app(LeaveYear::class)->periodFor(now()));
+        if ($type->isHourly()) {
+            return sprintf('%s (%s) · %s available', $type->name, $type->code, LeaveType::hoursLabel($balance->available()));
+        }
 
         return sprintf('%s (%s) · %.1f available', $type->name, $type->code, $balance->available());
     }

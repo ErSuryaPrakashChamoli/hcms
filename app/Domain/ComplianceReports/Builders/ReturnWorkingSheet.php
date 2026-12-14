@@ -42,7 +42,8 @@ final class ReturnWorkingSheet extends Builder
         $leaveDays = 0.0;
         foreach ($leave as $request) {
             foreach ($request->dates ?? [] as $d) {
-                $leaveDays += $period->contains($d['date']) ? (float) $d['days'] : 0;
+                // HCM programme: hourly leave is not a day of leave.
+                $leaveDays += $period->contains($d['date']) && ($d['session'] ?? 'full') !== 'hours' ? (float) $d['days'] : 0;
             }
         }
         $maternity = $leave->filter(fn ($r) => in_array($r->leaveType?->code, $context->definition->options['maternity_codes'] ?? ['ML'], true));

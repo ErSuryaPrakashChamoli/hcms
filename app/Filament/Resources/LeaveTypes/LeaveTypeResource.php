@@ -16,6 +16,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ColorColumn;
@@ -51,9 +52,9 @@ class LeaveTypeResource extends Resource
                 Textarea::make('description')->maxLength(1000)->columnSpanFull(),
             ]),
             Section::make('Requests and approval')->columns(2)->schema([
-                Select::make('unit')->options(config('humiq.leave.units'))->default('days')->required()->helperText('Hourly requests are not available yet.'),
-                TextInput::make('min_request_units')->label('Minimum per request')->numeric()->minValue(0),
-                TextInput::make('max_request_units')->label('Maximum per request')->numeric()->minValue(0),
+                Select::make('unit')->options(config('humiq.leave.units'))->default('days')->required()->live(),
+                TextInput::make('min_request_units')->label('Minimum per request')->numeric()->minValue(0)->suffix(fn (Get $get) => $get('unit') === 'hours' ? 'hours' : 'days'),
+                TextInput::make('max_request_units')->label('Maximum per request')->numeric()->minValue(0)->suffix(fn (Get $get) => $get('unit') === 'hours' ? 'hours' : 'days'),
                 Toggle::make('requires_document')->label('Supporting document always required'),
                 Toggle::make('requires_approval')->label('Requires approval')->default(true),
                 Select::make('cancellation_policy')->label('Cancelling approved leave')->options(config('humiq.leave.cancellation_policies'))->default('self')->required(),

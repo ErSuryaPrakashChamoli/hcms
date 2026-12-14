@@ -55,7 +55,7 @@ final class TimeAndLeaveSummary
                 'available' => round((float) ($rows->get($type->id)['available'] ?? 0), 2),
                 'used' => round((float) ($rows->get($type->id)['used'] ?? 0), 2),
                 'pending' => round((float) ($rows->get($type->id)['pending'] ?? 0), 2),
-            ])->values()->all();
+            ] + ($type->isHourly() ? ['unit' => 'h'] : []))->values()->all();
     }
 
     /**
@@ -90,7 +90,7 @@ final class TimeAndLeaveSummary
             // A past month: everything up to its end (as on that month); otherwise everything.
             'all' => $past ? [Carbon::create(1, 1, 1), $end] : null,
         ];
-        $leave = LeaveRequest::query()->where('employee_id', $employee->id)->get(['id', 'status', 'from_date', 'to_date', 'days', 'dates']);
+        $leave = LeaveRequest::query()->where('employee_id', $employee->id)->get(['id', 'status', 'from_date', 'to_date', 'from_session', 'days', 'dates']);
         $regularisations = AttendanceRegularisation::query()->where('employee_id', $employee->id)->get(['id', 'status', 'date']);
 
         $out = ['periods' => ['month' => $month->format('M Y'), 'year' => 'FY '.$fy->label($month), 'all' => $past ? 'Till '.$month->format('M Y') : 'Till date'], 'leave' => [], 'regularisation' => []];
@@ -118,7 +118,8 @@ final class TimeAndLeaveSummary
             'pending' => $in->where('status', 'pending')->count(),
             'rejected' => $in->where('status', 'rejected')->count(),
             'withdrawn' => $in->where('status', 'cancelled')->count(),
-            'days' => round((float) $taken->sum(fn (LeaveRequest $r) => $this->daysWithin($r, $window)), 2),
+            // HCM programme: hourly leave is not counted in days.
+            'days' => round((float) $taken->reject(fn (LeaveRequest $r) => $r->isHourly())->sum(fn (LeaveRequest $r) => $this->daysWithin($r, $window)), 2),
         ];
     }
 
