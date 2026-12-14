@@ -69,6 +69,11 @@ return new class extends Migration
         Schema::dropIfExists('exit_withdrawal_requests');
 
         Schema::table('exit_clearances', function (Blueprint $table) {
+            // MySQL let the (tenant, status, due) index serve the tenant foreign key and dropped its own index; give that
+            // back (same name) before the wider one goes.
+            if (! Schema::hasIndex('exit_clearances', 'exit_clearances_tenant_id_foreign')) {
+                $table->index('tenant_id', 'exit_clearances_tenant_id_foreign');
+            }
             $table->dropIndex('exit_clearances_status_due_index');
             $table->dropForeign('exit_clearances_evidence_by_fk');
             $table->dropColumn(['due_on', 'expected_on', 'closed_reason', 'evidence_path', 'evidence_name', 'evidence_by', 'evidence_at']);

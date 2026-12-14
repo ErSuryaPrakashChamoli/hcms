@@ -94,7 +94,10 @@ it('2. creates one joiner when two workers process the release and the acceptanc
         ->and(RecruitmentHandOver::query()->withoutGlobalScope(AccessScope::class)->count())->toBe(1)
         ->and(InboundEvent::query()->whereKey([$released->id, $accepted->id])->pluck('status')->unique()->values()->all())->toBe(['succeeded'])
         ->and(Employee::query()->withoutGlobalScope(AccessScope::class)->where('source', 'rms')->sole()->offer_accepted_at)->not->toBeNull()
-        ->and(WebhookDelivery::query()->where('event', 'employee.created')->count())->toBe(0); // no receiver configured
+        // One joiner, one acknowledgement: held (pending, no attempt spent) while the receiver URL is not entered, as
+        // RecruitmentConnectionTest ("holds webhooks until it is entered") specifies.
+        ->and(WebhookDelivery::query()->where('event', 'employee.created')->get(['status', 'attempts'])->map->only(['status', 'attempts'])->all())
+        ->toBe([['status' => 'pending', 'attempts' => 0]]);
 });
 
 it('3. keeps one upcoming joiner when two applications of one candidate are released at once', function () {

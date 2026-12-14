@@ -41,6 +41,11 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('employee_statutory_details', function (Blueprint $table) {
+            // MySQL let the (tenant, hash) indexes serve the tenant foreign key and dropped its own index; give that back
+            // (same name) before they go.
+            if (! Schema::hasIndex('employee_statutory_details', 'employee_statutory_details_tenant_id_foreign')) {
+                $table->index('tenant_id', 'employee_statutory_details_tenant_id_foreign');
+            }
             $table->dropIndex('emp_statutory_tenant_pan_hash_idx');
             $table->dropIndex('emp_statutory_tenant_aadhaar_hash_idx');
             $table->dropColumn(['pan_hash', 'aadhaar_hash']);
