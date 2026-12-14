@@ -50,6 +50,19 @@ final class AuditAnchors
     }
 
     /**
+     * A sanctioned delete of a whole chain (the demo organisation's nightly reset) starts the chain over: an append-only
+     * reset line, after which the verifier compares the chain only with anchors written later. The line itself stays as
+     * evidence that the chain was started over, when and why.
+     */
+    public function reset(?int $tenantId, string $reason): void
+    {
+        $slug = $tenantId === null ? 'platform' : $this->tenants->bypass(fn () => Tenant::query()->whereKey($tenantId)->value('slug'));
+        $line = ['tenant_id' => $tenantId, 'tenant' => (string) $slug, 'reset' => true, 'reason' => $reason, 'at' => now()->toIso8601String()];
+        Storage::disk((string) config('humiq.audit.anchor_disk', 'local'))->append($this->file(now()->format('Y-m')), json_encode($line, JSON_UNESCAPED_SLASHES));
+        Log::info('Audit chain anchors reset', ['tenant_id' => $tenantId, 'reason' => $reason]);
+    }
+
+    /**
      * Compare a chain with its anchors: every anchored event must still exist with the anchored hash.
      *
      * @return array{checked: int, mismatch: ?array{event_id: string, at: string}}
@@ -75,10 +88,17 @@ final class AuditAnchors
         try {
             $disk = Storage::disk((string) config('humiq.audit.anchor_disk', 'local'));
             $out = [];
-            foreach ($disk->files((string) config('humiq.audit.anchor_path', 'audit-anchors')) as $file) {
+            $files = $disk->files((string) config('humiq.audit.anchor_path', 'audit-anchors'));
+            sort($files);
+            foreach ($files as $file) {
                 foreach (preg_split('/\R/', (string) $disk->get($file)) as $line) {
                     $row = json_decode($line, true);
-                    if (is_array($row) && ($row['tenant_id'] ?? null) === $tenantId && ($row['tenant'] ?? null) === $slug && isset($row['event_id'], $row['hash'])) {
+                    if (! is_array($row) || ($row['tenant_id'] ?? null) !== $tenantId || ($row['tenant'] ?? null) !== $slug) {
+                        continue;
+                    }
+                    if (! empty($row['reset'])) {
+                        $out = []; // the chain was started over: only later anchors count
+                    } elseif (isset($row['event_id'], $row['hash'])) {
                         $out[] = $row;
                     }
                 }

@@ -96,7 +96,7 @@ final class Documents
         }
 
         if ($notify) {
-            $this->notifications->fire('document.uploaded', $this->context->build($employee, ['document' => $this->vars($document)]), $document);
+            $this->notifications->fire('document.uploaded', $this->context->build($employee, ['document' => $this->vars($document)]), $document, app(DocumentAccess::class)->notificationFilter($document));
         }
 
         return $document;
@@ -159,7 +159,8 @@ final class Documents
             $this->timeline->record($document->employee, 'document', "{$document->title} verified", now(), $note, $document);
         }
 
-        $this->notifications->fire($verified ? 'document.verified' : 'document.rejected', $this->context->build($document->employee, ['document' => $this->vars($document)]), $document);
+        $this->notifications->fire($verified ? 'document.verified' : 'document.rejected', $this->context->build($document->employee, ['document' => $this->vars($document)]), $document,
+            app(DocumentAccess::class)->notificationFilter($document));
         DocumentReviewed::dispatch($document, $verified);
 
         return $document;

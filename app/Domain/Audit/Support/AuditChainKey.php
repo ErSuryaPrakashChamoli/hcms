@@ -7,7 +7,7 @@ namespace App\Domain\Audit\Support;
  * the canonical payload, with the chain key (HUMIQ_AUDIT_CHAIN_KEY, or one derived from APP_KEY when unset), so someone
  * who can write the database but not read the server's secrets cannot recompute a chain they changed. The scheme stored
  * on the row ("hmac1:<key id>") names the key, so keys can be rotated: earlier keys stay verifiable when listed in
- * HUMIQ_AUDIT_CHAIN_PREVIOUS_KEYS. Rows without a scheme are the original unkeyed SHA-256.
+ * HUMIQ_AUDIT_CHAIN_PREVIOUS_KEYS (keys derived from APP_KEY / APP_PREVIOUS_KEYS always are). Rows without a scheme are the original unkeyed SHA-256.
  */
 final class AuditChainKey
 {
@@ -44,13 +44,26 @@ final class AuditChainKey
     {
         $configured = (string) config('humiq.audit.chain_key', '');
 
-        return $configured !== '' ? $configured : hash_hmac('sha256', 'humiq-audit-chain-v1', (string) config('app.key'));
+        return $configured !== '' ? $configured : self::derived((string) config('app.key'));
     }
 
-    /** @return list<string> */
+    /**
+     * Keys earlier events may carry: those listed in HUMIQ_AUDIT_CHAIN_PREVIOUS_KEYS, and the keys derived from APP_KEY and
+     * APP_PREVIOUS_KEYS, so rotating APP_KEY (or moving from the derived key to HUMIQ_AUDIT_CHAIN_KEY) never orphans them.
+     *
+     * @return list<string>
+     */
     private static function previousKeys(): array
     {
-        return array_values(array_filter(array_map('trim', explode(',', (string) config('humiq.audit.chain_previous_keys', '')))));
+        $listed = array_map('trim', explode(',', (string) config('humiq.audit.chain_previous_keys', '')));
+        $derived = array_map(fn ($key) => self::derived((string) $key), [config('app.key'), ...(array) config('app.previous_keys', [])]);
+
+        return array_values(array_unique(array_filter([...$listed, ...$derived], fn ($key) => $key !== '' && $key !== self::derived(''))));
+    }
+
+    private static function derived(string $appKey): string
+    {
+        return hash_hmac('sha256', 'humiq-audit-chain-v1', $appKey);
     }
 
     /** A short public id of a key (never the key itself). */

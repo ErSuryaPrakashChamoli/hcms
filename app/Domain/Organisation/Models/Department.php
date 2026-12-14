@@ -4,7 +4,9 @@ namespace App\Domain\Organisation\Models;
 
 use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Configuration\Concerns\HasCustomFields;
+use App\Domain\Employment\Models\Employee;
 use App\Domain\Identity\Concerns\ScopedByOrganisation;
+use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Domain\Organisation\Services\DepartmentHierarchy;
 use App\Support\EffectiveDating\HasEffectiveDates;
@@ -20,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 #[UseFactory(DepartmentFactory::class)]
-#[Fillable(['tenant_id', 'company_id', 'parent_department_id', 'name', 'code', 'cost_centre_id', 'description', 'status', 'effective_from', 'effective_to', 'metadata'])]
+#[Fillable(['tenant_id', 'company_id', 'parent_department_id', 'head_employee_id', 'name', 'code', 'cost_centre_id', 'description', 'status', 'effective_from', 'effective_to', 'metadata'])]
 class Department extends Model
 {
     use GuardsMasterDeletion;
@@ -72,6 +74,26 @@ class Department extends Model
     public function parentDepartment(): BelongsTo
     {
         return $this->belongsTo(Department::class, 'parent_department_id');
+    }
+
+    /** Decision D50: the department's head (an employee), the "department head" workflow approver. */
+    public function head(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class, 'head_employee_id');
+    }
+
+    /** The head of this department, else of the nearest parent department that has one (at most 10 levels). */
+    public function effectiveHead(): ?Employee
+    {
+        $department = $this;
+        for ($i = 0; $i < 10 && $department !== null; $i++) {
+            if ($department->head_employee_id !== null && ($head = $department->head()->withoutGlobalScopes([AccessScope::class])->first()) !== null) {
+                return $head;
+            }
+            $department = $department->parentDepartment;
+        }
+
+        return null;
     }
 
     public function subDepartments(): HasMany

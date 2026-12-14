@@ -2,6 +2,7 @@
 
 namespace App\Domain\Platform\Services;
 
+use App\Domain\Audit\Services\AuditAnchors;
 use App\Domain\Offboarding\Services\ExportPackager;
 use App\Domain\Offboarding\Services\LegalHolds;
 use App\Domain\Offboarding\Support\DataInventory;
@@ -177,6 +178,8 @@ final class DemoOrganisationReset
     {
         DB::table('audit_chain_locks')->where('chain', 'tenant:'.$tenant->getKey())->lockForUpdate()->exists();
         $events = DB::table('audit_events')->where('tenant_id', $tenant->getKey());
+        // HCM programme S6: the chain starts over, so its earlier anchors no longer apply (written once the reset commits).
+        DB::afterCommit(fn () => app(AuditAnchors::class)->reset((int) $tenant->getKey(), 'demo organisation reset'));
 
         return DB::table('audit_event_changes')->whereIn('audit_event_id', (clone $events)->select('id'))->delete() + $events->delete();
     }

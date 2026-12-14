@@ -13,6 +13,9 @@ use App\Domain\Experience\Services\CommandSearch;
 use App\Domain\Experience\Services\Employee360Folders;
 use App\Domain\Identity\Models\User;
 use App\Domain\Integration\Services\ApiKeys;
+use App\Domain\Notifications\Models\NotificationDelivery;
+use App\Domain\Notifications\Models\NotificationRule;
+use App\Domain\Notifications\Models\NotificationTemplate;
 use App\Filament\Pages\MyHr;
 use App\Filament\Resources\Employees\EmployeeResource;
 use App\Filament\Resources\Employees\Pages\ViewEmployee;
@@ -214,4 +217,23 @@ it('never returns a restricted document through the read API', function () {
     $data = $this->withHeader('X-Api-Key', $key)->getJson('/api/v1/documents')->assertOk()->json('data');
     expect(collect($data)->pluck('id')->all())->toBe([$this->pan->id])
         ->and(json_encode($data))->not->toContain('Fitness 2026')->not->toContain('Written warning');
+});
+
+it('tells only the people a restricted document is open to when a notification rule names others', function () {
+    $template = NotificationTemplate::create(['key' => 'doc', 'name' => 'Document', 'subject' => '{{ document.title }} for {{ employee.name }}', 'body' => 'x']);
+    foreach (['document.uploaded', 'document.rejected'] as $event) {
+        NotificationRule::create(['name' => $event, 'event' => $event, 'channels' => ['in_app'], 'notification_template_id' => $template->id,
+            'audience' => [['type' => 'user', 'user_id' => $this->outsider->id], ['type' => 'user', 'user_id' => $this->health->id]]]);
+    }
+    $told = fn (string $event) => NotificationDelivery::query()->where('event', $event)->pluck('user_id')->sort()->values()->all();
+
+    $exam = app(Documents::class)->store($this->employee, UploadedFile::fake()->createWithContent('exam.pdf', "%PDF-1.4\n%exam\n"), $this->medical, 'Eye test');
+    app(Documents::class)->store($this->employee, UploadedFile::fake()->createWithContent('pan-2.pdf', "%PDF-1.4\n%pan2\n"), $this->pan->type, 'PAN card');
+    expect(NotificationDelivery::query()->where('event', 'document.uploaded')->where('user_id', $this->outsider->id)->pluck('subject')->all())
+        ->toBe(['PAN card for '.$this->employee->person->display_name])
+        ->and(NotificationDelivery::query()->where('event', 'document.uploaded')->where('user_id', $this->health->id)->count())->toBe(2);
+
+    $this->actingAs($this->health);
+    app(Documents::class)->review($exam, false, 'Unreadable');
+    expect($told('document.rejected'))->toBe([$this->health->id]);
 });

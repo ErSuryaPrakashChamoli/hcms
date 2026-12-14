@@ -11,6 +11,7 @@ use App\Domain\Configuration\Events\ConfigurationChangeProposed;
 use App\Domain\Configuration\Events\FormSubmitted;
 use App\Domain\Development\Events\DevelopmentEvent;
 use App\Domain\Documents\Events\DocumentExpiring;
+use App\Domain\Documents\Services\DocumentAccess;
 use App\Domain\Employment\Events\EmploymentEvent;
 use App\Domain\Employment\Events\ImportEvent;
 use App\Domain\Employment\Models\Employee;
@@ -718,7 +719,8 @@ final class NotificationEventBridge
     public function onDocumentExpiring(DocumentExpiring $event): void
     {
         $document = $event->document;
-        $this->engine->fire('document.expiring', $this->context->build($document->employee, ['document' => ['id' => $document->id, 'title' => $document->title, 'type' => $document->type?->name, 'expires_on' => $document->expires_on]]), $document);
+        $this->engine->fire('document.expiring', $this->context->build($document->employee, ['document' => ['id' => $document->id, 'title' => $document->title, 'type' => $document->type?->name, 'expires_on' => $document->expires_on]]), $document,
+            app(DocumentAccess::class)->notificationFilter($document));
     }
 
     public function onLifecycle(EmployeeLifecycleChanged $event): void

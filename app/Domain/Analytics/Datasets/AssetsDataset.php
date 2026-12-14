@@ -3,8 +3,19 @@
 namespace App\Domain\Analytics\Datasets;
 
 use App\Domain\Assets\Models\Asset;
+use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Services\AccessScopes;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * The asset register as a dataset. Assets carry no access scope of their own (the asset screens show the register to the
+ * asset team), so the report applies the reader's organisation scope itself, as records with several organisation
+ * dimensions do (ScopedByOrganisationDimensions): a scoped company or location must be the asset's own, and a scoped
+ * dimension an asset does not carry (department, grade …) leaves every asset out (fail closed). Unscoped readers,
+ * platform admins and runs without a signed-in reader are not narrowed, as AccessScope.
+ */
 class AssetsDataset extends Dataset
 {
     public function key(): string
@@ -46,6 +57,17 @@ class AssetsDataset extends Dataset
 
     public function query(): Builder
     {
-        return Asset::query()->with(['category', 'custodian.person', 'location'])->orderBy('asset_tag');
+        $query = Asset::query()->with(['category', 'custodian.person', 'location'])->orderBy('asset_tag');
+        $reader = auth()->user();
+        if (! $reader instanceof User || AccessScope::suspended() || app(TenantContext::class)->isBypassed()) {
+            return $query;
+        }
+        foreach (app(AccessScopes::class)->for($reader) ?? [] as $dimension => $ids) {
+            in_array($dimension, ['company', 'location'], true)
+                ? $query->whereIn($query->qualifyColumn("{$dimension}_id"), $ids)
+                : $query->whereRaw('1 = 0');
+        }
+
+        return $query;
     }
 }

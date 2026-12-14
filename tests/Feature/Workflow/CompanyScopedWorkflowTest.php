@@ -34,7 +34,7 @@ it('starts a company-limited workflow only for that company\'s employees', funct
     $inBeta = $hire($this->beta, 'Ravi');
 
     $keys = fn ($employee) => WorkflowInstance::query()->where('subject_id', $employee->id)->with('workflow')->get()->map(fn ($run) => $run->workflow->key)->sort()->values()->all();
-    expect($keys($inAlpha))->toBe(['alpha_onboarding', 'all_onboarding'])
+    expect($keys($inAlpha))->toBe(['all_onboarding', 'alpha_onboarding'])
         ->and($keys($inBeta))->toBe(['all_onboarding'])
         ->and(app(EntityApplicability::class)->isExplicit($everyone))->toBeFalse();
 });

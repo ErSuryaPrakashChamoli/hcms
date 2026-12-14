@@ -790,13 +790,25 @@ return [
         'asset-admin' => [
             'name' => 'Asset Admin',
             'description' => 'Manages company assets.',
-            'permissions' => ['company.view', 'organisation.view', 'employee.view', 'asset.*', 'task.view', 'task.act', 'task.delegate'],
+            // onboarding.act: IT access onboarding items go to this role by default (onboarding.it_access.role).
+            'permissions' => ['company.view', 'organisation.view', 'employee.view', 'asset.*', 'task.view', 'task.act', 'task.delegate', 'onboarding.act'],
         ],
         // HROne setup parity (Expense): expense masters, expense and advance policies, approvals and payments.
         'expense-admin' => [
             'name' => 'Expense Admin',
             'description' => 'Sets up expense policies, decides and pays expenses.',
             'permissions' => ['company.view', 'organisation.view', 'people_setup.view', 'employee.view', 'policy.view', 'policy.create', 'policy.update', 'policy.publish', 'configuration.clone', 'configuration.override', 'currency.manage', 'expense.*', 'task.view', 'task.act', 'task.delegate'],
+        ],
+        // Decision D50: finance (salary payments, F&F finance clearance, expense payments) and department heads.
+        'finance' => [
+            'name' => 'Finance',
+            'description' => 'Pays salaries and expenses, clears exits for money owed; no pay changes.',
+            'permissions' => ['company.view', 'organisation.view', 'employee.view', 'payroll.view', 'payroll.payments', 'expense.view', 'expense.pay', 'exit.view', 'exit.clear', 'compliance.view', 'compliance.reports.view', 'analytics.view', 'analytics.reports', 'task.view', 'task.act', 'task.delegate'],
+        ],
+        'department-head' => [
+            'name' => 'Department Head',
+            'description' => 'Heads a department: approves for it. Give each holder an access scope of their department.',
+            'permissions' => ['company.view', 'organisation.view', 'employee.view', 'task.view', 'task.act', 'task.delegate', 'attendance.view', 'attendance.approve', 'leave.view', 'leave.approve', 'expense.approve', 'performance.team', 'workforce.team', 'employee.team_changes', 'exit.clear', 'analytics.view', 'analytics.reports'],
         ],
         'manager' => [
             'name' => 'Manager',
@@ -1398,6 +1410,9 @@ return [
         // mode are paid by bank transfer) and whether HR sees the IFSC and branch of employees' bank accounts.
         'payroll.pay_modes' => ['online_transfer'],
         'payroll.bank.show_ifsc_branch' => true,
+        // Salary payment reconciliation (decision D42): on = the person who closed a payroll month cannot record its
+        // payments (nor mark it paid). Off by default: a one-person payroll team keeps working as before.
+        'payroll.payments.separate_duties' => false,
         'payroll.adjustments.require_approval' => false,
         'attendance.process_on_punch' => true,
         // HROne setup parity (TO-3): regularisation, on duty and short leave stay possible on a day that already earned
@@ -1410,9 +1425,6 @@ return [
         // days is recorded as an attendance arrear for the next payroll.
         'attendance.allow_corrections_after_lock' => false,
         // HROne parity CF-08: a weekly off (or also a holiday) between two absent / unpaid-leave days is absent ("sandwich").
-        // Salary payment reconciliation (decision D42): on = the person who closed a payroll month cannot record its
-        // payments (nor mark it paid). Off by default: a one-person payroll team keeps working as before.
-        'payroll.payments.separate_duties' => false,
         'attendance.sandwich_rule' => 'none',
         // HCM programme M5 (audit C6): a half-day holiday is off for one half; the other half is worked or taken as leave.
         'attendance.half_day_holidays' => true,
@@ -3376,6 +3388,8 @@ return [
             'role' => 'Anyone holding a role', 'user' => 'A specific user', 'initiator_manager' => "Initiator's line manager", 'field' => 'User id from a context field',
             // HROne setup parity P5: the subject employee's current functional manager / HR business partner (reporting relationships).
             'functional_manager' => 'Functional manager of the subject employee', 'hrbp' => 'HR business partner of the subject employee',
+            // Decision D50: the head of the subject employee's department (or of the nearest parent department with one).
+            'department_head' => 'Head of the subject employee\'s department',
         ],
         'approval_modes' => ['single' => 'Single approver', 'sequential' => 'One after another', 'parallel' => 'All must approve', 'majority' => 'Majority decides'],
         'escalation_actions' => ['remind' => 'Send a reminder', 'escalate_to_manager' => "Escalate to the assignee's manager", 'escalate_to_role' => 'Escalate to a role',

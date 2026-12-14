@@ -103,7 +103,7 @@ it('exports only with skills.export, audited, and only the people the viewer may
         ->and(AuditEvent::query()->where('action', AuditAction::Export->value)->where('module', 'skills')->exists())->toBeFalse();
 
     $csv = $this->matrix->export($this->mira->user, ['gaps_only' => true]);
-    expect($csv)->toContain('Employee code,Name,Role')->toContain('SQL: required')->toContain($this->asha->employee_code)->toContain($this->ben->employee_code)
+    expect($csv)->toContain('"Employee code",Name,Role')->toContain('SQL: required')->toContain($this->asha->employee_code)->toContain($this->ben->employee_code)
         ->not->toContain($this->cy->employee_code)->not->toContain($this->dev->employee_code);
     $event = AuditEvent::query()->where('action', AuditAction::Export->value)->where('module', 'skills')->sole();
     expect((int) $event->actor_id)->toBe($this->mira->user->id)

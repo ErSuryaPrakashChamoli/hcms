@@ -49,6 +49,7 @@ final class ApproverResolver
             'initiator_manager' => ['user' => $this->activeOrReliever($this->managerUser($this->initiatorEmployee($instance), 1)), 'role' => null],
             'functional_manager' => ['user' => $this->activeOrReliever($this->relationshipUser($employee, 'functional')), 'role' => null],
             'hrbp' => ['user' => $this->activeUser($this->relationshipUser($employee, 'hrbp')?->id), 'role' => null],
+            'department_head' => ['user' => $this->activeUser($this->departmentHead($employee)?->user_id), 'role' => null],
             'role' => $this->role(isset($spec['role_id']) ? Role::query()->find($spec['role_id']) : Role::query()->where('slug', $spec['role'] ?? '')->first()),
             'user' => ['user' => isset($spec['user_id']) ? User::query()->forCurrentTenant()->find($spec['user_id']) : null, 'role' => null],
             'field' => ['user' => ($id = Arr::get($instance->context, $spec['field'] ?? '')) ? User::query()->forCurrentTenant()->find($id) : null, 'role' => null],
@@ -108,6 +109,27 @@ final class ApproverResolver
         $user = User::query()->forCurrentTenant()->find((int) $id);
 
         return $user?->isActive() ? $user : null;
+    }
+
+    /**
+     * Decision D50: the head of the employee's current department, else of the nearest parent department with one; never
+     * the employee themself (a head's own request goes to the head above). Null when there is none: the node's fallback.
+     */
+    private function departmentHead(?Employee $employee): ?Employee
+    {
+        $department = $employee?->currentPosition?->department;
+        for ($i = 0; $i < 10 && $department !== null; $i++) {
+            $head = $department->effectiveHead();
+            if ($head === null) {
+                return null;
+            }
+            if ($head->id !== $employee->id) {
+                return $head;
+            }
+            $department = $department->parentDepartment;
+        }
+
+        return null;
     }
 
     private function managerUser(?Employee $employee, int $levels): ?User

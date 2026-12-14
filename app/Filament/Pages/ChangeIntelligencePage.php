@@ -77,7 +77,8 @@ class ChangeIntelligencePage extends Page implements HasTable
                     Select::make('employee_id')->label('Employee')->searchable()->default(fn () => $this->employee)
                         ->getSearchResultsUsing(fn (string $search) => Employee::query()->where('employee_code', 'like', "%{$search}%")->limit(20)->pluck('employee_code', 'id')->all())
                         ->getOptionLabelUsing(fn ($value) => Employee::query()->whereKey($value)->value('employee_code')),
-                    Select::make('department_id')->label('Department')->options(fn () => Department::query()->orderBy('name')->pluck('name', 'id')->all()),
+                    // Decision D48: the people now in the department (audit events carry no organisation).
+                    Select::make('department_id')->label('Department now')->options(fn () => Department::query()->orderBy('name')->pluck('name', 'id')->all()),
                     Select::make('module')->options(fn () => AuditEvent::query()->distinct()->orderBy('module')->pluck('module', 'module')->all()),
                     Select::make('action')->multiple()->options(collect(AuditAction::cases())->mapWithKeys(fn (AuditAction $a) => [$a->value => $a->label()])->all()),
                     DatePicker::make('from'), DatePicker::make('to'),

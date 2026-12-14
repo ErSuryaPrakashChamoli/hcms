@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Departments\Schemas;
 
+use App\Domain\Employment\Models\Employee;
 use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Domain\Organisation\Models\Department;
 use App\Filament\Support\AuditReasonField;
@@ -36,6 +37,11 @@ class DepartmentForm
                         Select::make('parent_department_id')->label('Parent department')->placeholder('None (a top-level department)')->searchable()
                             ->options(fn (?Department $record) => Department::query()->when($record?->exists, fn ($q) => $q->whereKeyNot($record->getKey()))->orderBy('name')->pluck('name', 'id')->all()),
                         Select::make('cost_centre_id')->relationship('costCentre', 'name')->label('Cost centre')->searchable()->preload(),
+                        // Decision D50: the "department head" workflow approver.
+                        Select::make('head_employee_id')->label('Head')->searchable()
+                            ->getSearchResultsUsing(fn (string $search) => Employee::query()->where(fn ($q) => $q->where('employee_code', 'like', "%{$search}%")
+                                ->orWhereHas('person', fn ($p) => $p->where('display_name', 'like', "%{$search}%")))->limit(20)->get()->mapWithKeys(fn (Employee $e) => [$e->id => $e->person?->display_name.' ('.$e->employee_code.')'])->all())
+                            ->getOptionLabelUsing(fn ($value) => ($e = Employee::query()->with('person')->find($value)) ? $e->person?->display_name.' ('.$e->employee_code.')' : null),
                         PlacementField::make('department'),
                     ]),
                 Section::make('Effective dates')

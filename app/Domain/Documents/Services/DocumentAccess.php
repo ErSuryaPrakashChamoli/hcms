@@ -10,6 +10,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Support\Tenancy\TenantContext;
+use Closure;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -103,6 +104,20 @@ final class DocumentAccess
 
         return $user !== null && ($this->restrictedTypes()[$typeId]['employee'] ?? false) && $user->hasPermission('document.own')
             && in_array((int) $document->getAttribute('employee_id'), $this->ownEmployeeIds($user), true);
+    }
+
+    /**
+     * The recipient filter for a notification about $document (NotificationEngine::fire's $allowed): null when its type
+     * is not restricted (everyone a rule names is told, as before); otherwise only people who may open it, so a
+     * notification never names a restricted document to someone it is closed to.
+     *
+     * @return (Closure(User): bool)|null
+     */
+    public function notificationFilter(Model $document): ?Closure
+    {
+        $typeId = $document->getAttribute('document_type_id');
+
+        return $this->isRestricted($typeId === null ? null : (int) $typeId) ? fn (User $user): bool => $this->allows($user, $document) : null;
     }
 
     /** The query form of allows(), applied by RestrictedDocumentScope to every EmployeeDocument query of a signed-in person. */

@@ -101,6 +101,27 @@ it('keeps unkeyed events written before the change verifiable, and events of a r
     expect($this->verifier->verify($this->tenant->id)['valid'])->toBeTrue();
 });
 
+it('keeps events signed with the key derived from APP_KEY verifiable after APP_KEY is rotated or a chain key is set', function () {
+    config(['humiq.audit.keyed_chain' => true, 'humiq.audit.chain_key' => '', 'humiq.audit.chain_previous_keys' => '', 'app.previous_keys' => []]);
+    $oldAppKey = (string) config('app.key');
+    Company::factory()->create();
+    expect($this->verifier->verify($this->tenant->id)['valid'])->toBeTrue();
+
+    // APP_KEY rotated the Laravel way: the old key moves to APP_PREVIOUS_KEYS.
+    config(['app.key' => 'base64:'.base64_encode(random_bytes(32)), 'app.previous_keys' => [$oldAppKey]]);
+    Company::factory()->create();
+    expect($this->verifier->verify($this->tenant->id)['valid'])->toBeTrue();
+
+    // Without the old APP_KEY anywhere, the earlier events cannot be checked.
+    config(['app.previous_keys' => []]);
+    expect($this->verifier->verify($this->tenant->id))->toMatchArray(['valid' => false, 'reason' => 'signed with a chain key that is not configured']);
+
+    // Moving to an explicit HUMIQ_AUDIT_CHAIN_KEY keeps events signed with the derived key verifiable.
+    config(['app.previous_keys' => [$oldAppKey], 'humiq.audit.chain_key' => 'explicit-key-0123456789']);
+    Company::factory()->create();
+    expect($this->verifier->verify($this->tenant->id)['valid'])->toBeTrue();
+});
+
 it('finds a chain rewritten wholesale through the heads anchored outside the database', function () {
     Company::factory()->count(2)->create();
     expect(app(AuditAnchors::class)->write())->toBeGreaterThanOrEqual(1);
@@ -119,4 +140,22 @@ it('finds a chain rewritten wholesale through the heads anchored outside the dat
     $result = $this->verifier->verify($this->tenant->id);
     expect($result['valid'])->toBeFalse()->and($result['broken_event_id'])->toBe($anchored)
         ->and($result['reason'])->toStartWith('differs from the chain head anchored on');
+});
+
+it('starts the anchors over when a whole chain is deleted on purpose (the demo organisation\'s nightly reset)', function () {
+    Company::factory()->create();
+    $anchors = app(AuditAnchors::class);
+    $anchors->write();
+    // The sanctioned delete of the whole chain, as DemoOrganisationReset does it.
+    $ids = chainEvents()->pluck('id');
+    DB::table('audit_event_changes')->whereIn('audit_event_id', $ids)->delete();
+    DB::table('audit_events')->whereIn('id', $ids)->delete();
+    expect($this->verifier->verify($this->tenant->id)['valid'])->toBeFalse();
+
+    $anchors->reset($this->tenant->id, 'demo organisation reset');
+    Company::factory()->create();
+    expect($this->verifier->verify($this->tenant->id)['valid'])->toBeTrue();
+    $anchors->write();
+    expect($this->verifier->verify($this->tenant->id)['valid'])->toBeTrue()
+        ->and(Storage::disk('local')->get('audit-anchors/'.now()->format('Y-m').'.jsonl'))->toContain('"reset":true,"reason":"demo organisation reset"');
 });
