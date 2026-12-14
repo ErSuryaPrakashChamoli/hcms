@@ -18,7 +18,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 /** One separation (§59): initiated → notice → clearance → settlement → completed (→ alumni); or withdrawn / cancelled. */
 #[Fillable(['tenant_id', 'number', 'employee_id', 'type', 'reason', 'status', 'initiated_by', 'initiated_on', 'resignation_accepted_at', 'resignation_accepted_by', 'resignation_date', 'notice_days', 'notice_end_date', 'last_working_day', 'manager_id', 'knowledge_transfer_to', 'knowledge_transfer_notes', 'is_rehire_eligible', 'workforce_reason_id', 'rehire_block_reason_id', 'notes', 'workflow_instance_id', 'clearance_started_at', 'completed_at', 'completed_by', 'alumni_created_at',
     // HROne parity WO-11: the approver's reason, notice relaxation, the rehire comment and the settlement month.
-    'approver_reason_id', 'approver_remark', 'notice_relaxation_days', 'rehire_comment', 'settlement_month'])]
+    'approver_reason_id', 'approver_remark', 'notice_relaxation_days', 'rehire_comment', 'settlement_month',
+    // Programme M3 (security S3): when the leaver's sign-in ended after the last working day (exit still open).
+    'access_ended_at'])]
 class ExitCase extends Model
 {
     use Auditable, BelongsToTenant;
@@ -33,7 +35,7 @@ class ExitCase extends Model
         return [
             'initiated_on' => 'date', 'resignation_date' => 'date', 'notice_days' => 'integer', 'notice_end_date' => 'date', 'last_working_day' => 'date',
             'is_rehire_eligible' => 'boolean', 'clearance_started_at' => 'datetime', 'completed_at' => 'datetime', 'alumni_created_at' => 'datetime',
-            'resignation_accepted_at' => 'datetime',
+            'resignation_accepted_at' => 'datetime', 'access_ended_at' => 'datetime',
             'notice_relaxation_days' => 'integer', 'settlement_month' => 'date',
         ];
     }

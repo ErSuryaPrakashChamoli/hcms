@@ -1,0 +1,198 @@
+<?php
+
+use App\Domain\Analytics\Services\ReportLibrary;
+use App\Domain\Analytics\Services\ReportRunner;
+use App\Domain\Documents\Models\DocumentType;
+use App\Domain\Documents\Models\EmployeeDocument;
+use App\Domain\Documents\Services\Documents;
+use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Models\RecruitmentHandOver;
+use App\Domain\Employment\Services\JoiningReadiness;
+use App\Domain\Enterprise\Models\WebhookDelivery;
+use App\Domain\Integration\Models\InboundEvent;
+use App\Domain\Integration\Services\ApiKeys;
+use App\Domain\Integration\Services\RecruitmentConnections;
+use App\Domain\Lifecycle\Enums\LifecycleState;
+use App\Domain\Organisation\Models\Company;
+use App\Domain\Organisation\Models\Department;
+use App\Domain\Platform\Services\SettingsRepository;
+use App\Filament\Pages\RecruitmentConnection;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+
+require_once __DIR__.'/../Integration/RecruitmentTestHelpers.php';
+
+/*
+ * Employee intake, channel C (docs/api/rms-handover-contract.md): the recruitment system's formal hand-over creates the
+ * pre-hire case (an upcoming joiner); HumIQ acknowledges what it could not apply, asks for corrected documents, and answers
+ * where a hand-over stands. A hand-over is never an employee by itself.
+ */
+
+beforeEach(function () {
+    $this->travelTo('2026-12-14 10:00:00');
+    $this->tenant = provisionTenant();
+    actAsTenant($this->tenant);
+    $this->company = Company::factory()->create(['code' => 'ACME', 'name' => 'Acme India']);
+    Department::factory()->create(['code' => 'ENG', 'name' => 'Engineering']);
+    $this->rms = rmsConnection([$this->company->id], 'handed_over');
+    $this->send = function (string $eventId, string $type, array $data) {
+        $body = rmsBody($eventId, $type, $data);
+        actAsTenant(null);
+        $response = $this->call('POST', '/api/v1/integrations/rms/events', [], [], [], $this->transformHeadersToServerVars(rmsHeaders($this->rms, $body, $eventId)), $body);
+        $this->flushHeaders();
+        actAsTenant($this->tenant);
+
+        return $response;
+    };
+    // Only what this file is about: no location, designation or employment type to place.
+    $this->payload = fn (array $overrides = []) => rmsPayload(array_replace_recursive(['position' => ['location' => null, 'designation' => null, 'employment_type' => null]], $overrides));
+    $this->handOver = ['handover' => ['reference' => 'HO-0001', 'handed_over_at' => '2026-12-14T09:00:00Z', 'preboarding_completed_at' => '2026-12-13T17:00:00Z']];
+    $this->deliveries = fn (string $event) => WebhookDelivery::query()->where('webhook_endpoint_id', $this->rms['endpoint']->id)->where('event', $event)->get();
+});
+
+it('waits for the formal hand-over on a hand-over connection, then creates the upcoming joiner from it', function () {
+    ($this->send)('evt-1', 'offer.released', ($this->payload)())->assertStatus(202);
+    ($this->send)('evt-2', 'offer.accepted', ($this->payload)(['offer' => ['status' => 'accepted', 'accepted_at' => '2026-12-12T08:00:00Z']]))->assertStatus(202);
+
+    expect(Employee::query()->where('source', 'rms')->count())->toBe(0)
+        ->and(InboundEvent::query()->where('external_event_id', 'evt-2')->value('result'))->toMatchArray(['waiting_for' => 'candidate.handed_over'])
+        ->and(RecruitmentHandOver::query()->sole()->status)->toBe('pending');
+
+    ($this->send)('evt-3', 'candidate.handed_over', ($this->payload)($this->handOver))->assertStatus(202);
+
+    $joiner = Employee::query()->where('source', 'rms')->sole();
+    $handOver = RecruitmentHandOver::query()->sole();
+    expect($joiner->lifecycle_state)->toBe(LifecycleState::Preboarding)
+        ->and($handOver->status)->toBe('upcoming')
+        ->and($handOver->handover_reference)->toBe('HO-0001')
+        ->and($handOver->handed_over_at->toIso8601String())->toBe('2026-12-14T09:00:00+00:00')
+        ->and($handOver->preboarding_completed_at->toIso8601String())->toBe('2026-12-13T17:00:00+00:00')
+        ->and($handOver->offer_accepted_at)->not->toBeNull()
+        ->and(($this->deliveries)('employee.created'))->toHaveCount(1);
+
+    $this->actingAs(tenantUser($this->tenant, ['integration.view']));
+    Livewire::test(RecruitmentConnection::class, ['system' => $this->rms['system']->id])->assertOk()->assertSee('Handed over 14 Dec 2026');
+});
+
+it('creates the joiner from a hand-over alone, once, however often it is sent', function () {
+    ($this->send)('evt-1', 'candidate.handed_over', ($this->payload)($this->handOver))->assertStatus(202);
+    ($this->send)('evt-1', 'candidate.handed_over', ($this->payload)($this->handOver))->assertOk()->assertJsonPath('data.duplicate', true);
+    ($this->send)('evt-2', 'candidate.handed_over', ($this->payload)($this->handOver))->assertStatus(202);
+
+    expect(Employee::query()->where('source', 'rms')->count())->toBe(1)
+        ->and(RecruitmentHandOver::query()->count())->toBe(1)
+        ->and(InboundEvent::query()->where('external_event_id', 'evt-2')->value('status'))->toBe('succeeded');
+});
+
+it('refuses a hand-over without its reference and tells the recruitment system, even before any joiner exists', function () {
+    ($this->send)('evt-1', 'candidate.handed_over', ($this->payload)())->assertStatus(202);
+
+    $event = InboundEvent::query()->sole();
+    $ack = ($this->deliveries)('handover.rejected')->sole();
+    expect($event->status)->toBe('failed')
+        ->and(Employee::query()->where('source', 'rms')->count())->toBe(0)
+        ->and($ack->payload['data'])->toMatchArray(['event_id' => 'evt-1', 'event_type' => 'candidate.handed_over', 'application_id' => 'APP-0001', 'status' => 'rejected', 'reason' => 'invalid_payload'])
+        ->and($ack->payload['data']['message'])->toContain('handover.reference is required');
+});
+
+it('puts a hand-over on hold with reasons that say who acts, and never sends personal data', function () {
+    ($this->send)('evt-1', 'candidate.handed_over', ($this->payload)($this->handOver + ['position' => ['department' => 'Research']]))->assertStatus(202);
+
+    $ack = ($this->deliveries)('handover.on_hold')->sole();
+    expect(InboundEvent::query()->sole()->status)->toBe('needs_review')
+        ->and($ack->payload['data']['reasons'])->toBe([['code' => 'mapping', 'action_by' => 'humiq', 'message' => 'An organisation value is not known in HumIQ yet: HR is matching it.']])
+        ->and($ack->payload['data'])->toMatchArray(['application_id' => 'APP-0001', 'candidate_id' => 'CAN-0001', 'handover_reference' => 'HO-0001'])
+        ->and(json_encode($ack->payload))->not->toContain('asha.verma')->not->toContain('1200000')->not->toContain('Research');
+});
+
+it('files handed-over documents with their origin and fingerprint, never trusting the sender\'s verification, and asks for a correction when HR rejects one', function () {
+    Storage::fake(config('humiq.documents.disk'));
+    DocumentType::query()->firstOrCreate(['code' => 'OFFER'], ['name' => 'Signed offer letter', 'category' => 'employment', 'status' => 'active']);
+    $pdf = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF";
+    Http::fake(['https://files.rms.example.test/offer*' => Http::response($pdf, 200, ['Content-Type' => 'application/pdf'])]);
+
+    ($this->send)('evt-1', 'candidate.handed_over', ($this->payload)($this->handOver + ['documents' => [
+        ['id' => 'DOC-77', 'type' => 'offer_letter', 'file_name' => 'offer.pdf', 'url' => 'https://files.rms.example.test/offer?sig=abc', 'sha256' => hash('sha256', $pdf),
+            'mime_type' => 'application/pdf', 'size_bytes' => strlen($pdf), 'verified' => true],
+    ]]))->assertStatus(202);
+
+    $entry = RecruitmentHandOver::query()->sole()->documents[0];
+    $stored = EmployeeDocument::query()->sole();
+    expect($entry)->toMatchArray(['id' => 'DOC-77', 'source_status' => 'verified', 'status' => 'stored', 'mime_type' => 'application/pdf'])
+        ->and($stored->status)->toBe('pending')
+        ->and($stored->source)->toBe('rms')->and($stored->source_reference)->toBe('DOC-77')
+        ->and($stored->sha256)->toBe(hash('sha256', $pdf));
+
+    $this->actingAs(tenantUser($this->tenant, ['*']));
+    app(Documents::class)->review($stored, false, 'The signature page is missing.');
+
+    $ack = ($this->deliveries)('document.correction_requested')->sole();
+    expect($ack->payload['data']['document'])->toMatchArray(['id' => 'DOC-77', 'type' => 'offer_letter', 'sha256' => hash('sha256', $pdf)])
+        ->and($ack->payload['data']['correction'])->toBe('The signature page is missing.')
+        ->and($ack->payload['data']['employee_code'])->toBe(Employee::query()->where('source', 'rms')->value('employee_code'));
+});
+
+it('answers where a hand-over stands, to its own connection\'s key only', function () {
+    app(SettingsRepository::class)->set(JoiningReadiness::SETTING_VERIFIED, true, 'Verified documents first');
+    ($this->send)('evt-1', 'candidate.handed_over', ($this->payload)($this->handOver))->assertStatus(202);
+    $joiner = Employee::query()->where('source', 'rms')->sole();
+    $other = rmsConnection([$this->company->id], 'handed_over', code: 'rms2');
+    $unbound = app(ApiKeys::class)->issue('reader', ['integrations.read'])['plaintext'];
+    actAsTenant(null);
+
+    $this->withHeader('X-Api-Key', $this->rms['key'])->getJson('/api/v1/integrations/rms/handovers/APP-0001')->assertOk()
+        ->assertJsonPath('data.status', 'upcoming')->assertJsonPath('data.handover_reference', 'HO-0001')
+        ->assertJsonPath('data.employee.employee_code', $joiner->employee_code)->assertJsonPath('data.employee.lifecycle_state', 'preboarding')
+        ->assertJsonPath('data.readiness.requirements.0.key', 'verified')
+        ->assertJsonMissingPath('data.offered_ctc');
+    $this->withHeader('X-Api-Key', $this->rms['key'])->getJson('/api/v1/integrations/rms/handovers/APP-9999')->assertNotFound();
+    $this->withHeader('X-Api-Key', $other['key'])->getJson('/api/v1/integrations/rms/handovers/APP-0001')->assertForbidden();
+    $this->withHeader('X-Api-Key', $other['key'])->getJson('/api/v1/integrations/rms/events/evt-1')->assertForbidden();
+    $this->withHeader('X-Api-Key', $unbound)->getJson('/api/v1/integrations/rms/handovers/APP-0001')->assertForbidden();
+
+    // Another organisation's key never finds it.
+    $tenantB = provisionTenant('B');
+    actAsTenant($tenantB);
+    $keyB = app(ApiKeys::class)->issue('B', ['integrations.read'])['plaintext'];
+    actAsTenant(null);
+    $this->withHeader('X-Api-Key', $keyB)->getJson('/api/v1/integrations/rms/handovers/APP-0001')->assertNotFound();
+});
+
+it('lets a connection made before the hand-over existed switch to it', function () {
+    $old = rmsConnection([$this->company->id], 'offer_released', code: 'rmsold');
+    $old['system']->update(['allowed_event_types' => ['offer.released', 'offer.accepted']]);
+    app(RecruitmentConnections::class)->updateSettings($old['system'], ['company_ids' => [$this->company->id], 'create_on' => 'handed_over'], $old['admin']);
+
+    expect($old['system']->refresh()->createsJoinerOnHandOver())->toBeTrue()
+        ->and($old['system']->accepts('candidate.handed_over'))->toBeTrue();
+});
+
+it('keeps the earlier triggers working for connections that use them', function () {
+    $released = rmsConnection([$this->company->id], 'offer_released', code: 'rmsold');
+    $body = rmsBody('old-1', 'offer.released', ($this->payload)(['application_id' => 'APP-OLD', 'candidate' => ['id' => 'CAN-OLD', 'personal_email' => 'old@example.test', 'personal_phone' => '+91 98100 00099']]));
+    actAsTenant(null);
+    $this->call('POST', '/api/v1/integrations/rmsold/events', [], [], [], $this->transformHeadersToServerVars(rmsHeaders($released, $body, 'old-1')), $body)->assertStatus(202);
+    actAsTenant($this->tenant);
+
+    expect(RecruitmentHandOver::query()->where('application_reference', 'APP-OLD')->value('status'))->toBe('upcoming');
+});
+
+it('reports the hand-over pipeline: where each stands and how long each step took, never the offered pay', function () {
+    ($this->send)('evt-1', 'offer.released', ($this->payload)(['offer' => ['released_at' => '2026-12-01T09:00:00Z']]))->assertStatus(202);
+    ($this->send)('evt-2', 'candidate.handed_over', ($this->payload)($this->handOver + ['offer' => ['status' => 'accepted', 'released_at' => '2026-12-01T09:00:00Z', 'accepted_at' => '2026-12-10T08:00:00Z']]))->assertStatus(202);
+    $hr = tenantUser($this->tenant, ['onboarding.view']);
+
+    $rows = app(ReportRunner::class)->execute('recruitment_hand_overs', [], $hr)->rows;
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0])->toMatchArray(['application' => 'APP-0001', 'handover_reference' => 'HO-0001', 'status' => 'Upcoming joiner', 'offer_released_on' => '2026-12-01',
+            'offer_accepted_on' => '2026-12-10', 'handed_over_on' => '2026-12-14', 'days_release_to_acceptance' => 9, 'days_acceptance_to_hand_over' => 4, 'joined_on' => null,
+            'employee_code' => Employee::query()->where('source', 'rms')->value('employee_code')])
+        ->and(json_encode($rows))->not->toContain('1200000');
+
+    $open = app(ReportLibrary::class)->find('recruitment_hand_overs_open');
+    expect(app(ReportRunner::class)->execute($open['dataset'], $open['definition'], $hr)->total)->toBe(1);
+    $byMonth = app(ReportLibrary::class)->find('recruitment_hand_overs_by_month');
+    expect(app(ReportRunner::class)->execute($byMonth['dataset'], $byMonth['definition'], $hr)->rows[0]['month'])->toBe('2026-12');
+});
+

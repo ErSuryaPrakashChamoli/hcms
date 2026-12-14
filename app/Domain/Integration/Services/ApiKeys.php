@@ -5,6 +5,7 @@ namespace App\Domain\Integration\Services;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Services\RoleGrants;
 use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Models\ApiKey;
 use App\Domain\Integration\Support\IpAllowlist;
@@ -28,11 +29,15 @@ final class ApiKeys
 
     /**
      * @param  list<string>  $scopes
-     * @param  array{description?: ?string, allowed_ips?: string|list<string>|null, rate_limit_per_minute?: int|string|null, regenerated_from_id?: ?int, created_by?: ?int}  $options
+     * @param  array{description?: ?string, allowed_ips?: string|list<string>|null, rate_limit_per_minute?: int|string|null, regenerated_from_id?: ?int, created_by?: ?int, actor?: ?User}  $options  `actor`: who gives the scopes (default: the signed-in user)
      * @return array{key: ApiKey, plaintext: string}
      */
     public function issue(string $name, array $scopes, ?DateTimeInterface $expiresAt = null, array $options = []): array
     {
+        // A regeneration carries the old key's scopes unchanged (it raises nobody); a new key never exceeds its issuer.
+        if (! isset($options['regenerated_from_id'])) {
+            $this->assertWithinIssuer(($options['actor'] ?? null) instanceof User ? $options['actor'] : auth()->user(), $scopes);
+        }
         $prefix = 'pk_'.Str::lower(Str::random(10));
         $secret = Str::random(40);
         $limits = $this->limits($options);
@@ -67,6 +72,10 @@ final class ApiKeys
             throw new RuntimeException('A revoked key cannot be changed.');
         }
         $data = array_intersect_key($data, array_flip(self::EDITABLE));
+        if (array_key_exists('scopes', $data)) {
+            // Only scopes added now are checked: keeping what the key already has raises nobody.
+            $this->assertWithinIssuer($actor, array_diff((array) $data['scopes'], (array) ($key->scopes ?? [])));
+        }
         $changes = [];
         foreach (['name', 'scopes', 'expires_at'] as $field) {
             if (array_key_exists($field, $data)) {
@@ -206,6 +215,42 @@ final class ApiKeys
         $text = trim((string) $description);
 
         return $text === '' ? null : mb_substr($text, 0, 255);
+    }
+
+    /**
+     * Programme M3 (security S1): the scopes of $scopes that $actor may not give a key — those whose permissions
+     * (humiq.api.scope_permissions) they do not all hold. Nothing for the unrestricted (RoleGrants::unrestricted: Tenant
+     * Super Admin, platform operators, the console with nobody signed in).
+     *
+     * @param  iterable<string>  $scopes
+     * @return list<string>
+     */
+    public function beyond(?User $actor, iterable $scopes): array
+    {
+        if (app(RoleGrants::class)->unrestricted($actor)) {
+            return [];
+        }
+        $needs = (array) config('humiq.api.scope_permissions', []);
+        $out = [];
+        foreach ($scopes as $scope) {
+            $scope = (string) $scope;
+            $required = $needs[$scope] ?? null;
+            $held = fn (string $entry) => collect(explode('|', $entry))->contains(fn (string $permission) => $actor->hasPermission(trim($permission)));
+            if ($actor === null || $required === null || collect($required)->contains(fn (string $entry) => ! $held($entry))) {
+                $out[] = $scope;
+            }
+        }
+
+        return array_values(array_unique($out));
+    }
+
+    /** @param  iterable<string>  $scopes */
+    private function assertWithinIssuer(?User $actor, iterable $scopes): void
+    {
+        $beyond = $this->beyond($actor, $scopes);
+        if ($beyond !== []) {
+            throw new RuntimeException('You cannot give a key access you do not have yourself: '.implode(', ', $beyond).'.');
+        }
     }
 
     private function authorise(User $actor): void

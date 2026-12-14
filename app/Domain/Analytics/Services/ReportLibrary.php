@@ -354,6 +354,12 @@ final class ReportLibrary
                 self::rows(['employee_code', 'name', 'phase', 'task', 'owner', 'due_on', 'is_mandatory'], [self::when('is_overdue', 'equals', '1')], 'due_on')],
             ['pending_joining_documents', 'Joining & exit', 'Joining documents not yet collected', 'Document tasks still pending in onboarding.', 'onboarding_tasks',
                 self::rows(['employee_code', 'name', 'document_type', 'task', 'due_on', 'is_mandatory'], [self::when('type', 'equals', 'document'), self::when('status', 'equals', 'pending')], 'employee_code')],
+            // Programme M4: the recruitment hand-over pipeline.
+            ['recruitment_hand_overs_open', 'Joining & exit', 'Recruitment hand-overs not joined yet', 'Candidates handed over by a recruitment system who have not joined, with their documents.', 'recruitment_hand_overs',
+                self::rows(['connection', 'application', 'handover_reference', 'status', 'handed_over_on', 'expected_joining_date', 'employee_code', 'name', 'department', 'documents', 'documents_failed'],
+                    [self::when('status', 'in', 'Joiner not created yet,Upcoming joiner')], 'expected_joining_date')],
+            ['recruitment_hand_overs_by_month', 'Joining & exit', 'Recruitment hand-overs by month', 'Hand-overs per month and the average days from hand-over to joining.', 'recruitment_hand_overs',
+                self::grouped('month', [['fn' => 'count', 'label' => 'Hand-overs'], ['fn' => 'avg', 'field' => 'days_hand_over_to_joining', 'label' => 'Average days to join']], [], 'bar', 'month')],
             ['bgv_open', 'Joining & exit', 'Background verification in progress', 'Open verification cases with checks still open.', 'bgv',
                 self::rows(['employee_code', 'name', 'provider', 'status', 'initiated_on', 'tat_days', 'checks', 'checks_open'], [self::when('status', 'in', 'initiated,in_progress')], 'initiated_on')],
             ['bgv_discrepancies', 'Joining & exit', 'Background verification discrepancies', 'Cases closed with a discrepancy or failure.', 'bgv',

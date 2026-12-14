@@ -68,6 +68,7 @@ use App\Domain\Analytics\Datasets\PerformanceDataset;
 use App\Domain\Analytics\Datasets\PfOptionsDataset;
 use App\Domain\Analytics\Datasets\PipCheckpointsDataset;
 use App\Domain\Analytics\Datasets\QualificationsDataset;
+use App\Domain\Analytics\Datasets\RecruitmentHandOversDataset;
 use App\Domain\Analytics\Datasets\RegularisationsDataset;
 use App\Domain\Analytics\Datasets\ReimbursementClaimsDataset;
 use App\Domain\Analytics\Datasets\ReimbursementLedgerDataset;
@@ -132,6 +133,7 @@ final class DatasetRegistry
         // Joining and exit
         'onboarding' => OnboardingDataset::class, 'onboarding_tasks' => OnboardingTasksDataset::class, 'bgv' => BgvDataset::class,
         'exit_clearances' => ExitClearancesDataset::class, 'final_settlements' => FinalSettlementsDataset::class,
+        'recruitment_hand_overs' => RecruitmentHandOversDataset::class,
         // Performance and administration
         'goals' => GoalsDataset::class, 'improvement_plans' => ImprovementPlansDataset::class, 'users' => UsersDataset::class,
         // HROne setup parity HP-8j: initiatives (HROne report "Initiative details").

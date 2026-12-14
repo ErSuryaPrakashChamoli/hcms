@@ -54,6 +54,8 @@ final class RecruitmentOffer
         public readonly array $documents,
         public readonly array $documentProblems,
         public readonly ?string $reason,
+        /** candidate.handed_over: {reference, handed_over_at: ?Carbon, preboarding_completed_at: ?Carbon}, null when absent */
+        public readonly ?array $handover = null,
     ) {}
 
     /** The application reference an event is about (the hub stores it at receipt), or null when it has none. */
@@ -122,6 +124,12 @@ final class RecruitmentOffer
 
         [$documents, $problems] = self::documents($data['documents'] ?? null);
         $reason = self::text($data['reason'] ?? ($data['not_joined_reason'] ?? null), 64);
+        $handover = null;
+        if (is_array($data['handover'] ?? null)) {
+            $handover = ['reference' => self::text($data['handover']['reference'] ?? null, 191),
+                'handed_over_at' => self::instant($data['handover']['handed_over_at'] ?? null),
+                'preboarding_completed_at' => self::instant($data['handover']['preboarding_completed_at'] ?? null)];
+        }
 
         return new self(
             candidateReference: $candidateRef,
@@ -141,7 +149,22 @@ final class RecruitmentOffer
             documents: $documents,
             documentProblems: $problems,
             reason: $reason !== null ? mb_strtolower($reason) : null,
+            handover: $handover,
         );
+    }
+
+    /**
+     * candidate.handed_over: the formal hand-over the recruitment system made once its own steps (selection, offer acceptance,
+     * its preboarding) were complete. Its reference is required; the times default to the event's.
+     *
+     * @return array{reference: string, handed_over_at: ?Carbon, preboarding_completed_at: ?Carbon}
+     */
+    public function handOver(): array
+    {
+        $reference = $this->handover['reference'] ?? null;
+        $reference !== null || self::refuse('handover.reference is required (the recruitment system\'s hand-over code).');
+
+        return ['reference' => $reference, 'handed_over_at' => $this->handover['handed_over_at'] ?? null, 'preboarding_completed_at' => $this->handover['preboarding_completed_at'] ?? null];
     }
 
     /**
@@ -156,7 +179,7 @@ final class RecruitmentOffer
         return new self($this->candidateReference, $this->applicationReference, $this->offerReference, $this->requisitionReference, $this->candidate,
             $this->offerStatus, $this->releasedAt, $this->acceptedAt, $this->expectedJoiningDate, $this->ctc, $this->currency, $salaryTemplate,
             array_replace(array_fill_keys(self::POSITION_FIELDS, null), array_intersect_key($position, array_flip(self::POSITION_FIELDS))), $manager,
-            $this->documents, $this->documentProblems, $this->reason);
+            $this->documents, $this->documentProblems, $this->reason, $this->handover);
     }
 
     /** The person attributes a new joiner gets (first name required). @return array<string, string> */
@@ -176,7 +199,10 @@ final class RecruitmentOffer
     /**
      * Documents are checked one by one: a malformed entry is listed as a problem and never blocks the joiner.
      *
-     * @return array{0: list<array{type: string, file_name: string, url: string, sha256: string}>, 1: list<array{type: string, problem: string}>}
+     * Besides the required file_name, url and sha256, an entry may carry the sender's own document id, the MIME type and size it
+     * declares, and whether the sender verified it (`verified`): kept for HR as the source's view, never as HumIQ's verification.
+     *
+     * @return array{0: list<array{type: string, file_name: string, url: string, sha256: string, id?: string, mime_type?: string, size_bytes?: int, source_status?: string}>, 1: list<array{type: string, problem: string}>}
      */
     private static function documents(mixed $list): array
     {
@@ -196,7 +222,14 @@ final class RecruitmentOffer
 
                 continue;
             }
-            $documents[] = ['type' => $type, 'file_name' => $name, 'url' => $url, 'sha256' => mb_strtolower($sha)];
+            $size = $item['size_bytes'] ?? null;
+            $verified = $item['verified'] ?? null;
+            $documents[] = ['type' => $type, 'file_name' => $name, 'url' => $url, 'sha256' => mb_strtolower($sha)] + array_filter([
+                'id' => self::text($item['id'] ?? null, 191),
+                'mime_type' => ($mime = self::text($item['mime_type'] ?? null, 127)) !== null ? mb_strtolower($mime) : null,
+                'size_bytes' => is_int($size) && $size >= 0 ? $size : null,
+                'source_status' => is_bool($verified) ? ($verified ? 'verified' : 'unverified') : null,
+            ], fn ($v) => $v !== null);
         }
 
         return [$documents, $problems];

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\NotificationRules;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\User;
 use App\Domain\Notifications\Models\NotificationRule;
+use App\Domain\Notifications\Services\Notifier;
 use App\Domain\Organisation\Enums\ActiveStatus;
 use App\Filament\Resources\NotificationRules\Pages\ManageNotificationRules;
 use App\Filament\Support\AuditReasonField;
@@ -52,7 +53,7 @@ class NotificationRuleResource extends Resource
                     Select::make('role_id')->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all())->visible(fn (Get $get) => $get('type') === 'role')->required(fn (Get $get) => $get('type') === 'role'),
                     Select::make('user_id')->options(fn () => User::query()->forCurrentTenant()->orderBy('name')->pluck('name', 'id')->all())->searchable()->visible(fn (Get $get) => $get('type') === 'user')->required(fn (Get $get) => $get('type') === 'user'),
                 ])->columns(3)->minItems(1)->columnSpanFull(),
-                CheckboxList::make('channels')->options(collect(config('humiq.notifications.channels'))->map(fn ($c) => $c['label'])->all())->default(['in_app'])->columns(5)->required()->columnSpanFull(),
+                CheckboxList::make('channels')->options(Notifier::channelOptions())->default(['in_app'])->columns(5)->required()->columnSpanFull(),
             ]),
             Section::make('Conditions')->description('Leave empty to notify on every such event.')->columns(2)->schema([
                 Repeater::make('conditions')->label('Only when')->schema([

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Configuration\Applicability\ApplicabilityRefusedException;
+use App\Domain\Employment\Actions\ConfirmJoiningAction;
 use App\Domain\Employment\Actions\HireEmployeeAction;
 use App\Domain\Employment\Exceptions\DuplicatePersonException;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Services\JoiningReadiness;
 use App\Domain\Employment\Services\SensitiveAccessAuditor;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Lifecycle\Exceptions\InvalidLifecycleTransitionException;
@@ -115,9 +117,16 @@ class EmployeeController extends Controller
             'reason' => ['required', 'string', 'max:500'],
         ]);
         $employee = Employee::query()->findOrFail($employee);
+        $to = LifecycleState::from($data['state']);
 
         try {
-            $engine->transition($employee, LifecycleState::from($data['state']), $data['effective_date'] ?? now(), $data['reason'], ['source' => 'api']);
+            // Employee intake: an upcoming joiner joins through ConfirmJoiningAction, as on the Employee 360 — the joining date
+            // is recorded and the organisation's joining requirements decide (JoiningNotReady → 422 like any refused move).
+            if ($to === LifecycleState::Joined && in_array($employee->lifecycle_state, JoiningReadiness::FROM, true)) {
+                app(ConfirmJoiningAction::class)->handle($employee, $data['effective_date'] ?? today(), $data['reason'], ['source' => 'api']);
+            } else {
+                $engine->transition($employee, $to, $data['effective_date'] ?? now(), $data['reason'], ['source' => 'api']);
+            }
         } catch (InvalidLifecycleTransitionException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

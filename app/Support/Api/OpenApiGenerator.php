@@ -42,6 +42,7 @@ final class OpenApiGenerator
         'api.v1.integrations.events.show' => 'Status of an inbound event by its external event id',
         'api.v1.bgv.checks.store' => 'Report background-verification results (signed by the bound bgv integration; replay-safe and idempotent)',
         'api.v1.integrations.references.show' => 'Resolve this integration\'s external id to the HumIQ record',
+        'api.v1.integrations.handovers.show' => 'Where a recruitment hand-over stands: status, joiner code and lifecycle state, joining requirements (keys) and documents',
         'api.v1.employees.index' => 'List employees (sensitive fields never included in lists)',
         'api.v1.employees.show' => 'One employee (sensitive block only with ?include=sensitive and employees.sensitive.read; audited)',
         'api.v1.employees.store' => 'Hire an employee (Idempotency-Key honoured)',

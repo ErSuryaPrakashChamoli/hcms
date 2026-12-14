@@ -70,7 +70,11 @@ final class Webhooks
         $eventId = (string) Str::ulid();
         // RMS integration: deliveries about one employee are keyed, so an integration-bound endpoint receives them in order.
         $employeeId = $subject instanceof Employee ? (int) $subject->getKey() : (is_int($payload['employee_id'] ?? null) ? $payload['employee_id'] : null);
-        $subjectKey = $employeeId !== null ? 'employee:'.$employeeId : null;
+        $subjectKey = $employeeId !== null ? 'employee:'.$employeeId
+            : ($subject instanceof RecruitmentHandOver ? ($subject->employee_id !== null ? 'employee:'.$subject->employee_id : 'handover:'.$subject->getKey()) : null);
+        // Employee intake: an integration's own acknowledgement about one of its events (a hand-over on hold or refused, before
+        // or without a joiner) goes to that integration's endpoint only.
+        $ownAcknowledgement = $onlyForIntegration !== null && $employeeId === null;
         $correlation = (string) (Context::get('request_id') ?? $eventId);
         $body = [
             'id' => $eventId, 'event' => $event, 'occurred_at' => now()->toIso8601String(), 'tenant' => $this->tenants->current()?->slug, 'correlation_id' => $correlation,
@@ -87,7 +91,7 @@ final class Webhooks
                 continue;
             }
             // An integration-bound endpoint hears only about the employees its integration handed over.
-            if ($endpoint->integration_system_id !== null && ($employeeId === null
+            if ($endpoint->integration_system_id !== null && ! $ownAcknowledgement && ($employeeId === null
                 || ! RecruitmentHandOver::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employeeId)->where('integration_system_id', $endpoint->integration_system_id)->exists())) {
                 continue;
             }

@@ -65,8 +65,8 @@ class NotificationDeliveryResource extends Resource
                 TextColumn::make('event')->badge()->placeholder('—'),
                 TextColumn::make('subject')->searchable()->limit(60),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
-                    'sent', 'read' => 'success', 'failed' => 'danger', default => 'warning',
-                }),
+                    'sent', 'read' => 'success', 'failed' => 'danger', 'not_sent' => 'gray', default => 'warning',
+                })->formatStateUsing(fn (string $state) => NotificationDelivery::STATUSES[$state] ?? $state),
             ])
             ->filters([
                 SelectFilter::make('channel')->options(collect(config('humiq.notifications.channels'))->map(fn ($c) => $c['label'])->all()),

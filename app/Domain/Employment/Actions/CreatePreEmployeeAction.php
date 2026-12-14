@@ -2,6 +2,7 @@
 
 namespace App\Domain\Employment\Actions;
 
+use App\Domain\Configuration\Services\PolicyResolver;
 use App\Domain\Employment\Events\EmploymentEvent;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Services\EmployeeCodeGenerator;
@@ -76,6 +77,13 @@ final class CreatePreEmployeeAction
             $seat = $this->positions->handle($employee, $position, 'hire', $joining, $reason);
             $employee->requirementWarnings = $seat->requirementWarnings;
             $employee->requirementProblems = $seat->requirementProblems;
+
+            // Employee intake: the same probation as a hire through the form or an upload — the confirmation policy that applies
+            // once the position is known, else the organisation's default.
+            $months = app(PolicyResolver::class)->resolve('confirmation', $employee, $joining)?->setting('probation_months');
+            if (is_numeric($months)) {
+                $employee->withAuditReason($reason)->update(['probation_end_date' => $joining->copy()->addMonths((int) $months)]);
+            }
 
             if (! empty($payload['manager_id'])) {
                 $this->managers->handle($employee, Employee::query()->findOrFail((int) $payload['manager_id']), 'line', $joining, $reason);

@@ -4,6 +4,7 @@ namespace App\Domain\Notifications\Services;
 
 use App\Domain\Identity\Models\User;
 use App\Domain\Notifications\Channels\Channel;
+use App\Domain\Notifications\Channels\NoProvider;
 use App\Domain\Notifications\Jobs\DeliverNotification;
 use App\Domain\Notifications\Models\NotificationDelivery;
 use App\Support\Mail\MailFailures;
@@ -26,6 +27,15 @@ use Throwable;
  */
 final class Notifier
 {
+    public const NO_PROVIDER = 'No provider is set up for this channel: nothing was sent.';
+
+    /** Channel => label for rule and workflow pickers; a channel with no provider says so. @return array<string, string> */
+    public static function channelOptions(): array
+    {
+        return collect(config('humiq.notifications.channels', []))->map(fn (array $channel) => $channel['label']
+            .(is_subclass_of((string) ($channel['driver'] ?? ''), NoProvider::class) ? ' (not set up: nothing is sent)' : ''))->all();
+    }
+
     /**
      * @param  iterable<int, User>  $users
      * @param  list<string>  $channels
@@ -94,6 +104,12 @@ final class Notifier
 
         try {
             app(MailFailures::class)->handled(fn () => $driver->send($delivery->refresh()));
+            // Security S2: a channel with no provider reached nobody; it is never recorded as sent (and never retried).
+            if ($driver instanceof NoProvider) {
+                $delivery->update(['status' => 'not_sent', 'error' => self::NO_PROVIDER]);
+
+                return true;
+            }
             $delivery->update(['status' => 'sent', 'sent_at' => now(), 'error' => null]);
 
             return true;

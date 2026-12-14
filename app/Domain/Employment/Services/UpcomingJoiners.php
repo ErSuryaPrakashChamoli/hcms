@@ -91,6 +91,22 @@ final class UpcomingJoiners
         return $date === null ? null : Carbon::parse($date)->startOfDay();
     }
 
+    /**
+     * The probation end when the joining day moves from $old to $new: the same length (whole months stay whole months, any
+     * other length moves by the same number of days).
+     */
+    public static function movedProbationEnd(CarbonInterface $old, CarbonInterface $new, CarbonInterface $end): Carbon
+    {
+        $old = Carbon::parse($old)->startOfDay();
+        $new = Carbon::parse($new)->startOfDay();
+        $end = Carbon::parse($end)->startOfDay();
+        $months = (int) $old->diffInMonths($end);
+
+        return $old->copy()->addMonthsNoOverflow($months)->isSameDay($end)
+            ? $new->copy()->addMonthsNoOverflow($months)
+            : $end->copy()->addDays((int) $old->diffInDays($new, false));
+    }
+
     /** Days from today to the expected joining date (negative once it has passed); null without a date. */
     public static function daysToJoin(Employee $employee, ?CarbonInterface $today = null): ?int
     {
@@ -159,11 +175,7 @@ final class UpcomingJoiners
                 $attributes['joining_date'] = $new;
             }
             if ($old !== null && $employee->probation_end_date !== null) {
-                $end = $employee->probation_end_date->copy()->startOfDay();
-                $months = (int) $old->diffInMonths($end);
-                $attributes['probation_end_date'] = $old->copy()->addMonthsNoOverflow($months)->isSameDay($end)
-                    ? $new->copy()->addMonthsNoOverflow($months)
-                    : $end->copy()->addDays((int) $old->diffInDays($new, false));
+                $attributes['probation_end_date'] = self::movedProbationEnd($old, $new, $employee->probation_end_date);
             }
             $employee->withAuditReason($reason)->update($attributes);
 
@@ -294,7 +306,12 @@ final class UpcomingJoiners
      * The hire's position row and each reporting line (per type) starting on the old date move to the new date — only when
      * it is the employee's only row of its kind and still open (a later change means the history was edited: left alone).
      */
-    private function redateHireRows(Employee $employee, Carbon $old, Carbon $new, string $reason): int
+    /**
+     * The hire's own rows (the only open position, the only open reporting line of each type) that start on $old move to
+     * $new; anything HR has changed since (more rows, a closed row) is left alone. Also used when the joining is confirmed
+     * on another day than planned (ConfirmJoiningAction).
+     */
+    public function redateHireRows(Employee $employee, Carbon $old, Carbon $new, string $reason): int
     {
         $moved = 0;
         $positions = EmployeePosition::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $employee->id)->get();

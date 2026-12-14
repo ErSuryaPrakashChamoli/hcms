@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Documents\Models\EmployeeDocument;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Models\RecruitmentHandOver;
+use App\Domain\Employment\Services\JoiningReadiness;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Integration\Exceptions\IntegrationRejected;
 use App\Domain\Integration\Models\InboundEvent;
@@ -55,9 +58,9 @@ class IntegrationController extends Controller
             ->header('X-Correlation-Id', $event->correlation_id);
     }
 
-    public function event(string $system, string $eventId): JsonResponse
+    public function event(Request $request, string $system, string $eventId): JsonResponse
     {
-        $integration = $this->system($system);
+        $integration = $this->readable($request, $system);
         $event = InboundEvent::query()->where('integration_system_id', $integration->id)->where('external_event_id', $eventId)->latest('id')->first();
         abort_if($event === null, 404);
 
@@ -66,7 +69,7 @@ class IntegrationController extends Controller
 
     public function reference(Request $request, string $system, ExternalReferences $references, LinkableEntities $entities): JsonResponse
     {
-        $integration = $this->system($system);
+        $integration = $this->readable($request, $system);
         try {
             $entity = $references->resolve($integration, (string) $request->query('external_entity_type', ''), (string) $request->query('external_entity_id', ''));
         } catch (IntegrationRejected $e) {
@@ -77,6 +80,56 @@ class IntegrationController extends Controller
         $codeColumn = LinkableEntities::TYPES[$alias][1];
 
         return response()->json(['data' => ['entity_type' => $alias, 'humiq_id' => $entity->getKey(), 'humiq_code' => $codeColumn ? $entity->getAttribute($codeColumn) : null]]);
+    }
+
+    /**
+     * Employee intake (docs/api/rms-handover-contract.md §7): where one hand-over stands, for the recruitment system's own
+     * reconciliation — its references, HumIQ's status, the joiner's code and lifecycle state, whether the joining
+     * requirements are met (keys only), and each document's transfer and HumIQ verification status. No personal data
+     * beyond what the sender gave; no offered pay.
+     */
+    public function handOver(Request $request, string $system, string $application, JoiningReadiness $readiness): JsonResponse
+    {
+        $integration = $this->readable($request, $system);
+        abort_unless($integration->kind === 'recruitment', 404);
+        $handOver = AccessScope::withoutScoping(fn () => RecruitmentHandOver::query()->where('integration_system_id', $integration->id)
+            ->where('application_reference', mb_substr($application, 0, 191))->with('employee')->first());
+        abort_if($handOver === null, 404);
+        $employee = $handOver->employee;
+        $documentIds = collect((array) ($handOver->documents ?? []))->pluck('document_id')->filter()->map(fn ($id) => (int) $id)->all();
+        $stored = $documentIds === [] ? collect() : AccessScope::withoutScoping(fn () => EmployeeDocument::query()->whereIn('id', $documentIds)->get()->keyBy('id'));
+        $requirements = $employee !== null && in_array($employee->lifecycle_state, JoiningReadiness::FROM, true)
+            ? AccessScope::withoutScoping(fn () => $readiness->requirements($employee)) : null;
+
+        return response()->json(['data' => [
+            'application_id' => $handOver->application_reference, 'candidate_id' => $handOver->candidate_reference, 'offer_id' => $handOver->offer_reference,
+            'requisition_id' => $handOver->requisition_reference, 'handover_reference' => $handOver->handover_reference,
+            'status' => $handOver->status, 'returning' => (bool) $handOver->returning, 'not_joined_reason' => $handOver->not_joined_reason,
+            'offer_accepted_at' => $handOver->offer_accepted_at?->toIso8601String(), 'handed_over_at' => $handOver->handed_over_at?->toIso8601String(),
+            'expected_joining_date' => $handOver->expected_joining_date?->toDateString(),
+            'employee' => $employee === null ? null : ['employee_code' => $employee->employee_code, 'lifecycle_state' => $employee->lifecycle_state->value,
+                'joining_date' => $employee->joining_date?->toDateString()],
+            'readiness' => $requirements === null ? null : ['ready' => collect($requirements)->every(fn (array $r) => $r['met']),
+                'requirements' => array_map(fn (array $r) => ['key' => $r['key'], 'met' => $r['met']], $requirements)],
+            'documents' => array_values(array_map(function ($entry) use ($stored) {
+                $document = isset($entry['document_id']) ? $stored->get((int) $entry['document_id']) : null;
+
+                return array_filter(['id' => $entry['id'] ?? null, 'type' => $entry['type'] ?? null, 'file_name' => $entry['file_name'] ?? null, 'sha256' => $entry['sha256'] ?? null,
+                    'transfer' => $entry['status'] ?? null, 'problem' => $entry['problem'] ?? null, 'humiq_status' => $document?->status,
+                    'correction' => $document?->status === 'rejected' ? $document->review_note : null], fn ($v) => $v !== null);
+            }, array_filter((array) ($handOver->documents ?? []), 'is_array'))),
+            'last_event' => ['type' => $handOver->last_event_type, 'at' => $handOver->last_event_at?->toIso8601String()],
+        ]]);
+    }
+
+    /** An integration this API key may read: a key bound to one integration reads only that one (403 otherwise). */
+    private function readable(Request $request, string $code): IntegrationSystem
+    {
+        $integration = $this->system($code);
+        $key = $request->attributes->get('api_key');
+        abort_if($integration->api_key_id !== null && (int) $integration->api_key_id !== (int) ($key?->id ?? 0), 403, 'This API key may not read this integration.');
+
+        return $integration;
     }
 
     private function eventId(Request $request): ?string

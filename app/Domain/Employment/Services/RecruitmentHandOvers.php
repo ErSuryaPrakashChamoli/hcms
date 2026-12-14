@@ -51,7 +51,9 @@ use RuntimeException;
  */
 final class RecruitmentHandOvers
 {
-    public const EVENT_TYPES = ['offer.released', 'offer.accepted', 'offer.revised', 'offer.withdrawn', 'offer.declined', 'joining.date_changed', 'candidate.updated'];
+    public const EVENT_TYPES = ['offer.released', 'offer.accepted', 'offer.revised', 'offer.withdrawn', 'offer.declined', 'joining.date_changed', 'candidate.updated',
+        // Employee intake: the recruitment system's formal hand-over of a selected candidate once its own steps are complete.
+        'candidate.handed_over'];
 
     /** Offer fields each event type records on the hand-over (the rest of its payload is RMS's current view, not a change). */
     private const OBSERVES = [
@@ -62,6 +64,7 @@ final class RecruitmentHandOvers
         'offer.declined' => ['status'],
         'joining.date_changed' => ['date'],
         'candidate.updated' => [],
+        'candidate.handed_over' => ['offer', 'position', 'handover'],
     ];
 
     /** Pre-joining position columns a revision may correct on the planned hire row. */
@@ -112,6 +115,7 @@ final class RecruitmentHandOvers
             'offer.withdrawn', 'offer.declined' => $this->closed($event, $system, $offer, $handOver, $at),
             'joining.date_changed' => $this->dateChanged($event, $system, $offer, $handOver, $at),
             'candidate.updated' => $this->candidateUpdated($event, $system, $offer, $handOver, $at),
+            'candidate.handed_over' => $this->handedOver($event, $system, $offer, $handOver, $at, $answers),
             default => throw new IntegrationRejected("No recruitment handling for [{$event->event_type}] events.", 'unsupported_event_type'),
         };
     }
@@ -149,6 +153,9 @@ final class RecruitmentHandOvers
             return $this->syncExisting($event, $system, $offer, $handOver, $changed, $at, $answers, false);
         }
         $this->reopen($handOver, $at);
+        if ($system->createsJoinerOnHandOver()) {
+            return $this->result($handOver, ['waiting_for' => 'candidate.handed_over']);
+        }
         if ($system->createsJoinerOnAcceptance()) {
             return $this->result($handOver, ['waiting_for' => 'offer.accepted']);
         }
@@ -158,6 +165,34 @@ final class RecruitmentHandOvers
 
     private function accepted(InboundEvent $event, IntegrationSystem $system, RecruitmentOffer $offer, ?RecruitmentHandOver $handOver, Carbon $at, array $answers): array
     {
+        if ($this->closedSince($handOver, $at)) {
+            return $this->stale($handOver, 'A later event closed this application.');
+        }
+        [$handOver, $changed] = $this->observe($event, $system, $offer, $handOver, $at, 'accepted');
+        if ($handOver->offer_accepted_at === null) {
+            $handOver->offer_accepted_at = $offer->acceptedAt ?? $at;
+            $handOver->save();
+        }
+        if ($handOver->employee_id !== null) {
+            return $this->syncExisting($event, $system, $offer, $handOver, $changed, $at, $answers, true);
+        }
+        $this->reopen($handOver, $at);
+        if ($system->createsJoinerOnHandOver()) {
+            return $this->result($handOver, ['waiting_for' => 'candidate.handed_over']);
+        }
+
+        return $this->createJoiner($event, $system, $offer, $handOver, $at, $answers);
+    }
+
+    /**
+     * Employee intake: the recruitment system formally hands the selected candidate over (its selection, offer acceptance and
+     * own preboarding are complete). The hand-over reference and times are recorded; the joiner is created now whatever the
+     * connection's trigger (an earlier trigger already made them: their details are brought up to date, as on acceptance).
+     * HumIQ's own checks still decide whether they may join (JoiningReadiness): a hand-over is never an employee by itself.
+     */
+    private function handedOver(InboundEvent $event, IntegrationSystem $system, RecruitmentOffer $offer, ?RecruitmentHandOver $handOver, Carbon $at, array $answers): array
+    {
+        $offer->handOver(); // refuses a hand-over without its reference before anything is recorded
         if ($this->closedSince($handOver, $at)) {
             return $this->stale($handOver, 'A later event closed this application.');
         }
@@ -623,6 +658,11 @@ final class RecruitmentHandOvers
             foreach ($offer->position as $field => $value) {
                 $values['position.'.$field] = $value;
             }
+        }
+        if (in_array('handover', $scope, true)) {
+            $handOverData = $offer->handOver();
+            $values += ['handover_reference' => $handOverData['reference'], 'handed_over_at' => $handOverData['handed_over_at'] ?? $at,
+                'preboarding_completed_at' => $handOverData['preboarding_completed_at']];
         }
 
         $versions = (array) ($handOver->field_versions ?? []);

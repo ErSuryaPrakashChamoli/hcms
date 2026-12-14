@@ -85,8 +85,8 @@ class IntegrationSystem extends Model
     }
 
     /**
-     * RMS integration: a recruitment connection's settings (`settings` column): create_on (offer_released |
-     * offer_accepted), company_ids (the companies it may hire into), invite_preboarding, webhook_endpoint_id.
+     * RMS integration: a recruitment connection's settings (`settings` column): create_on (offer_released | offer_accepted |
+     * handed_over), company_ids (the companies it may hire into), invite_preboarding, webhook_endpoint_id.
      */
     public function setting(string $key, mixed $default = null): mixed
     {
@@ -102,6 +102,12 @@ class IntegrationSystem extends Model
     public function createsJoinerOnAcceptance(): bool
     {
         return $this->setting('create_on', 'offer_released') === 'offer_accepted';
+    }
+
+    /** Employee intake: the joiner is created only on the recruitment system's formal hand-over (candidate.handed_over). */
+    public function createsJoinerOnHandOver(): bool
+    {
+        return $this->setting('create_on', 'offer_released') === 'handed_over';
     }
 
     public function accepts(string $eventType): bool

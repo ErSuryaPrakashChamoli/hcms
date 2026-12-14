@@ -3,8 +3,8 @@
 namespace App\Domain\Lifecycle\Services;
 
 use App\Domain\Audit\Services\AuditRecorder;
-use App\Domain\Documents\Services\DocumentRules;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Employment\Services\JoiningReadiness;
 use App\Domain\Entitlements\Enums\Capability;
 use App\Domain\Entitlements\Services\BillableUnits;
 use App\Domain\Entitlements\Services\Entitlements;
@@ -62,10 +62,12 @@ final class LifecycleEngine
         if ($to === LifecycleState::NotJoined && blank($metadata['not_joining_reason'] ?? null)) {
             throw new InvalidLifecycleTransitionException('Use "Mark as not joining" on the upcoming joiner: it needs a reason and closes their onboarding.');
         }
-        // HROne setup parity CA-4: a joiner (pre-employee, pre-boarding, onboarding) cannot join while a document mandatory
-        // for onboarding is missing, when the organisation asks for it (documents.block_joining_without_mandatory).
-        if (in_array($from, [LifecycleState::PreEmployee, LifecycleState::Preboarding, LifecycleState::Onboarding], true) && $to->isEmployed()) {
-            app(DocumentRules::class)->assertCanJoin($employee);
+        // Employee intake: an upcoming joiner (pre-employee, pre-boarding, onboarding) becomes an employee only when the
+        // organisation's joining requirements are met (JoiningReadiness: documents present / verified, details, preboarding
+        // tasks, approval; HROne setup parity CA-4 is the first of them). A direct hire — recorded after they joined, by the
+        // action that creates them (HireEmployeeAction, `hire = direct`) — had no pre-hire phase and is not checked.
+        if (JoiningReadiness::guards($from, $to) && ($metadata['hire'] ?? null) !== 'direct') {
+            app(JoiningReadiness::class)->assertCanJoin($employee);
         }
         // SaaS.3: shadow observation of the active-employee limit whenever someone becomes employed. The count runs
         // only for a tenant with a finite limit configured, and nothing here can refuse the transition.

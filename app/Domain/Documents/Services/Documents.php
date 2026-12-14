@@ -4,6 +4,7 @@ namespace App\Domain\Documents\Services;
 
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
+use App\Domain\Documents\Events\DocumentReviewed;
 use App\Domain\Documents\Models\DocumentType;
 use App\Domain\Documents\Models\EmployeeDocument;
 use App\Domain\Employment\Models\Employee;
@@ -43,14 +44,21 @@ final class Documents
      * $supersede: the new version archives the employee's earlier documents of the type (off for a second file of the
      * same type in one bulk upload, such as an ID's front and back). $notify: the `document.uploaded` notification (off
      * when a bulk upload asks for it).
+     *
+     * Employee intake: every file gets its SHA-256 (sha256), so a copy can be proved to be the one received. $origin names
+     * where a file came from when HumIQ did not receive it from a person (['source' => 'rms', 'reference' => the sender's
+     * document id]); a document from elsewhere is still pending until HR verifies it here.
+     *
+     * @param  array{source?: string, reference?: ?string}  $origin
      */
-    public function store(Employee $employee, UploadedFile $file, ?DocumentType $type = null, ?string $title = null, ?string $expiresOn = null, ?string $issuedOn = null, ?string $reason = null, bool $generatedBySystem = false, ?string $uploadComment = null, bool $supersede = true, bool $notify = true): EmployeeDocument
+    public function store(Employee $employee, UploadedFile $file, ?DocumentType $type = null, ?string $title = null, ?string $expiresOn = null, ?string $issuedOn = null, ?string $reason = null, bool $generatedBySystem = false, ?string $uploadComment = null, bool $supersede = true, bool $notify = true, array $origin = []): EmployeeDocument
     {
         $disk = config('humiq.documents.disk');
         $tenantId = $employee->tenant_id;
         // Production readiness closure: extension allowlist, size limit and content sniffing on the server.
         $extension = $generatedBySystem ? strtolower($file->getClientOriginalExtension())
             : FileSafety::assertAllowed($file->getClientOriginalName(), (int) $file->getSize(), FileSafety::sniffFile((string) $file->getRealPath()) ?? $file->getMimeType());
+        $sha256 = is_string($real = $file->getRealPath()) && is_file($real) ? hash_file('sha256', $real) : null;
         $path = $file->storeAs("tenants/{$tenantId}/employees/{$employee->id}", Str::ulid().'.'.$extension, $disk);
 
         $version = $type
@@ -66,6 +74,9 @@ final class Documents
             'original_name' => $file->getClientOriginalName(),
             'mime_type' => $file->getClientMimeType(),
             'size_bytes' => $file->getSize() ?: 0,
+            'sha256' => $sha256 ?: null,
+            'source' => isset($origin['source']) ? mb_substr((string) $origin['source'], 0, 32) : null,
+            'source_reference' => isset($origin['reference']) ? mb_substr((string) $origin['reference'], 0, 191) : null,
             'version' => $version,
             'status' => 'pending',
             'issued_on' => $issuedOn,
@@ -147,6 +158,7 @@ final class Documents
         }
 
         $this->notifications->fire($verified ? 'document.verified' : 'document.rejected', $this->context->build($document->employee, ['document' => $this->vars($document)]), $document);
+        DocumentReviewed::dispatch($document, $verified);
 
         return $document;
     }

@@ -131,12 +131,14 @@ use App\Domain\Configuration\Policies\PolicyPolicy;
 use App\Domain\Development\Models\DevelopmentPlan;
 use App\Domain\Development\Models\DevelopmentPlanItem;
 use App\Domain\Development\Policies\DevelopmentPlanPolicy;
+use App\Domain\Documents\Events\DocumentReviewed;
 use App\Domain\Documents\Models\DocumentType;
 use App\Domain\Documents\Models\EmployeeDocument;
 use App\Domain\Documents\Policies\DocumentTypePolicy;
 use App\Domain\Documents\Policies\EmployeeDocumentPolicy;
 use App\Domain\Employment\Contracts\PositionAssignmentGuard;
 use App\Domain\Employment\Imports\EmployeeImport;
+use App\Domain\Employment\Listeners\RequestRecruitmentDocumentCorrection;
 use App\Domain\Employment\Listeners\SyncRecruitmentHandOver;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeeBankAccount;
@@ -600,6 +602,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(EmployeeLifecycleChanged::class, AutoStartOnboarding::class);
         // RMS integration: a recruitment hand-over follows its joiner (joined, not joining, re-employed).
         Event::listen(EmployeeLifecycleChanged::class, SyncRecruitmentHandOver::class);
+        // Employee intake: a rejected document a recruitment system sent → that system is asked for a corrected one.
+        Event::listen(DocumentReviewed::class, RequestRecruitmentDocumentCorrection::class);
         Event::listen(WorkflowCompleted::class, LeaveWorkflowBridge::class);
         Event::listen(WorkflowCompleted::class, LearningWorkflowBridge::class);
         Event::listen(WorkflowCompleted::class, SuccessionWorkflowBridge::class);

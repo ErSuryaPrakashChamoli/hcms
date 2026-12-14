@@ -77,6 +77,7 @@ database and no database credential: everything goes over HTTPS, signed, per org
 | Connection code | `{$code}` |
 | Events endpoint | `POST {$base}/integrations/{$code}/events` |
 | Event status | `GET {$base}/integrations/{$code}/events/{event_id}` (same API key) |
+| Hand-over status | `GET {$base}/integrations/{$code}/handovers/{application_id}` (same API key) |
 | API key | shown once when the connection was made (header `X-Api-Key`) |
 | Signing secret | shown once when the connection was made (`whsec_…`), signs every request |
 | Webhook receiver | {$receiver} |
@@ -176,9 +177,13 @@ the event is applied in the background. A repeat of the same event is `200` with
   HumIQ matches them to its own records (saved mappings first, then names and codes, only among the records of the
   company). A value it cannot place is parked for HR, never created and never a permanent refusal.
 - `manager`: `{"employee_code", "email"}` of an existing employee, or `null`.
-- `documents`: {$documents} — each `{"type", "file_name", "url", "sha256"}`. HumIQ downloads each link once in the
-  background (public HTTPS only, no redirects), checks the size, type and SHA-256 and files it for HR to verify. Salary slips
-  and bank details are never taken. A document that fails never holds up the joiner.
+- `documents`: {$documents} — each `{"type", "file_name", "url", "sha256"}`, optionally with your own `id`, `mime_type`,
+  `size_bytes` and `verified` (whether you verified it). HumIQ downloads each link once in the background (public HTTPS
+  only, no redirects), checks the size, type and SHA-256 and files it for HR to verify: your `verified` is shown to HR but
+  never counts as HumIQ's verification. Salary slips and bank details are never taken. A document that fails never holds
+  up the joiner; a different file of the same type later is a new document, the same file again is ignored.
+- `handover` (`candidate.handed_over` only): `{"reference", "handed_over_at", "preboarding_completed_at"}` — your hand-over
+  code (required) and when your side's steps were complete.
 - `reason` (declined only, optional): a HumIQ not-joining reason code (for example `accepted_other_offer`); otherwise
   `candidate_declined`.
 
@@ -218,8 +223,15 @@ secret rotation, `X-Correlation-Id`. Answer any `2xx` within 10 seconds. HumIQ r
 (2, 4, 8, 16 minutes), then keeps the delivery as a dead letter until HR replays it; later events about the same employee
 wait behind it, so you always receive them in order. A failed delivery never undoes anything in HumIQ.
 
+Where a hand-over stands (for your reconciliation, any time): `GET {$base}/integrations/{$code}/handovers/{application_id}`
+answers its status, the joiner's code and lifecycle state, whether HumIQ's joining requirements are met (keys only) and each
+document's transfer and HumIQ verification status (with HR's correction note when rejected).
+
 ## 7. Who does what
 
+- The joiner is created on the trigger the connection sets: the formal hand-over (`candidate.handed_over`, recommended),
+  the acceptance, or the release of the offer. A hand-over is never an employee by itself: HumIQ checks its own joining
+  requirements (documents verified by HR, details, preboarding tasks, approval) before HR may mark them as joined.
 - HumIQ creates the employee code (the company's code series) and owns the employee record.
 - HumIQ never marks anyone as joined on its own: HR does, on the day ("Mark as joined" or "Re-employ").
 - Before joining, the joiner is not in payroll. Offered pay is kept for HR as a draft; HR proposes the salary.
@@ -238,6 +250,7 @@ MD;
         'offer.declined' => 'Marks the upcoming joiner as not joining (your `reason`, else "Candidate declined the offer").',
         'joining.date_changed' => 'Moves the expected joining date (and the onboarding with it). Never a past date.',
         'candidate.updated' => 'Updates name, date of birth, gender, personal e-mail and phone — before joining only.',
+        'candidate.handed_over' => 'Your formal hand-over once your steps (selection, acceptance, your preboarding) are complete: records `handover` and creates the upcoming joiner whatever the trigger (an existing joiner is brought up to date). Needs `handover.reference`.',
     ];
 
     private const WEBHOOK_NOTES = [
@@ -245,6 +258,9 @@ MD;
         'employee.joined' => 'HR marked them as joined (or re-employed them). Carries `effective_date` and `joining_date`.',
         'employee.not_joined' => 'They will not join (HR, or your withdrawal / decline). Carries `not_joined_reason` (code) and its label.',
         'employee.joining_date_changed' => 'The expected joining date moved in HumIQ. Carries `expected_joining_date` and the previous one.',
+        'handover.on_hold' => 'An event of yours is parked. Carries your references and `reasons` [{`code`, `action_by` (`sender`: send it again with the value fixed; `humiq`: HR settles it), `message`}].',
+        'handover.rejected' => 'An event of yours was refused (`reason` = its error code, `message`) or given up after retries (`status: given_up`, `reason: processing_failed`).',
+        'document.correction_requested' => 'HR rejected a document you sent. Carries `document` {`id`, `type`, `file_name`, `sha256`} and HR\'s `correction`: send a corrected file with your next event.',
     ];
 
     /** @return array<string, mixed> */

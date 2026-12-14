@@ -36,7 +36,7 @@ final class DocumentRules
      */
     public function missing(Employee $employee, string $for = 'employee'): Collection
     {
-        $types = $this->forCompanyOf($employee, DocumentType::query()->where('status', 'active')->where($for === 'onboarding' ? 'mandatory_for_onboarding' : 'mandatory_for_employee', true)->orderBy('name')->get());
+        $types = $this->requiredFor($employee, $for);
         if ($types->isEmpty()) {
             return $types;
         }
@@ -45,16 +45,15 @@ final class DocumentRules
         return $types->reject(fn (DocumentType $type) => in_array($type->id, $have, true))->values();
     }
 
-    /** Refuses joining while a document mandatory for onboarding is missing (only when the organisation asks for it). */
-    public function assertCanJoin(Employee $employee): void
+    /**
+     * Active document types the employee must have (every employee, or before joining), for the employee's company.
+     * Joining is refused on them by JoiningReadiness (documents.block_joining_without_mandatory and verified documents).
+     *
+     * @return Collection<int, DocumentType>
+     */
+    public function requiredFor(Employee $employee, string $for = 'employee'): Collection
     {
-        if (! (bool) $this->settings->get('documents.block_joining_without_mandatory', false)) {
-            return;
-        }
-        $missing = $this->missing($employee, 'onboarding');
-        if ($missing->isNotEmpty()) {
-            throw new RuntimeException('These documents are needed before joining: '.$missing->pluck('name')->implode(', ').'.');
-        }
+        return $this->forCompanyOf($employee, DocumentType::query()->where('status', 'active')->where($for === 'onboarding' ? 'mandatory_for_onboarding' : 'mandatory_for_employee', true)->orderBy('name')->get());
     }
 
     /** The name of a document type required with this profile field that the employee has no current document of. */

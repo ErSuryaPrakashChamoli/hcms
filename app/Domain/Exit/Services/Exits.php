@@ -370,6 +370,14 @@ final class Exits
             app(SeparationDesk::class)->closeForWithdrawal($case, $actor);
             $this->lifecycle->transition($employee, LifecycleState::Active, now(), 'Resignation withdrawn: '.$reason, ['exit_case_id' => $case->id]);
             $employee->update(['exit_date' => null]);
+            // Security S3: a sign-in ended after the last working day comes back with the withdrawal.
+            if ($case->access_ended_at !== null) {
+                $user = $employee->user()->first();
+                if ($user !== null && $user->status !== UserStatus::Active) {
+                    $user->withAuditReason('Resignation withdrawn: '.$reason)->forceFill(['status' => UserStatus::Active])->save();
+                }
+                $case->forceFill(['access_ended_at' => null])->save();
+            }
             app(FeedbackRequests::class)->cancelFor($case, 'Resignation withdrawn');
             $this->timeline->record($employee, 'exit', 'Resignation withdrawn', now(), $reason, $case);
             ExitEvent::dispatch('exit.withdrawn', $employee, $case, ['number' => $case->number], array_filter([$case->manager()->value('user_id'), $case->initiated_by]));
@@ -463,8 +471,40 @@ final class Exits
                 $this->startClearance($case);
                 $started++;
             });
+        $this->endAccessAfterLastDay();
 
         return $started;
+    }
+
+    /**
+     * Programme M3 (security S3): once the last working day has passed, the leaver's sign-in ends, even while clearance or
+     * the settlement keeps the exit open (completing it used to be the only switch-off, and it waits for an approved
+     * settlement). On by default (`exit.end_access_after_last_day`); the alumni portal still gives access back later.
+     *
+     * @return int sign-ins ended
+     */
+    public function endAccessAfterLastDay(): int
+    {
+        if (! (bool) $this->settings->get('exit.end_access_after_last_day', true)) {
+            return 0;
+        }
+        $ended = 0;
+        ExitCase::query()->with('employee.user')->whereIn('status', ExitCase::OPEN)->whereNull('access_ended_at')
+            ->whereDate('last_working_day', '<', today())->orderBy('id')->get()
+            ->each(function (ExitCase $case) use (&$ended) {
+                DB::transaction(function () use ($case, &$ended) {
+                    $user = $case->employee?->user;
+                    if ($user !== null && $user->status === UserStatus::Active) {
+                        $user->withAuditReason('Last working day passed ('.$case->last_working_day->toDateString().', exit '.$case->number.')')
+                            ->forceFill(['status' => self::inactiveStatus()])->save();
+                        $this->timeline->record($case->employee, 'exit', 'Sign-in ended after the last working day', now(), null, $case);
+                        $ended++;
+                    }
+                    $case->forceFill(['access_ended_at' => now()])->save();
+                });
+            });
+
+        return $ended;
     }
 
     /** HROne setup parity (Code series): the exit case code series of the company (built-in EXIT-YYYY-NNNNN), counted under a lock. */

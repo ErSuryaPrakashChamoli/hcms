@@ -267,7 +267,7 @@ it('invites a website team member who chooses a password and becomes active', fu
     expect(fn () => app(WebsiteTeam::class)->invite('X', 'x@agency.example', ['content'], websiteMember('manager')))->toThrow(InvalidArgumentException::class, 'Only platform operators');
 });
 
-function invitationToken(string $url): string
+function websiteInvitationToken(string $url): string
 {
     parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
 
@@ -288,10 +288,10 @@ it('makes an invitation link to copy, and only the newest link works', function 
     // Audited without the link itself.
     $events = AuditEvent::query()->withoutTenancy()->whereNull('tenant_id')->where('module', 'website')->where('actor_id', $this->operator->id)->get();
     expect($events->filter(fn ($e) => ($e->metadata['invitation'] ?? null) === 'link'))->toHaveCount(2)
-        ->and($events->contains(fn ($e) => str_contains(json_encode($e->metadata), invitationToken($second))))->toBeFalse();
+        ->and($events->contains(fn ($e) => str_contains(json_encode($e->metadata), websiteInvitationToken($second))))->toBeFalse();
 
-    expect($team->reset($member->email, invitationToken($first), 'Correct-horse-battery-9'))->toBeFalse()
-        ->and($team->reset($member->email, invitationToken($second), 'Correct-horse-battery-9'))->toBeTrue()
+    expect($team->reset($member->email, websiteInvitationToken($first), 'Correct-horse-battery-9'))->toBeFalse()
+        ->and($team->reset($member->email, websiteInvitationToken($second), 'Correct-horse-battery-9'))->toBeTrue()
         ->and($member->fresh()->status)->toBe(UserStatus::Active);
     expect(fn () => $team->invitationLink($member->fresh(), $this->operator))->toThrow(InvalidArgumentException::class, 'already chosen a password');
 });

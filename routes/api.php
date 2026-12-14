@@ -164,6 +164,8 @@ Route::prefix('v1')->name('api.v1.')->middleware('api.idempotent')->group(functi
     Route::middleware('api.key:integrations.read')->prefix('integrations')->name('integrations.')->group(function () {
         Route::get('{system}/events/{eventId}', [IntegrationController::class, 'event'])->name('events.show');
         Route::get('{system}/references', [IntegrationController::class, 'reference'])->name('references.show');
+        // Employee intake: where a recruitment hand-over stands (the sender's reconciliation).
+        Route::get('{system}/handovers/{application}', [IntegrationController::class, 'handOver'])->name('handovers.show');
     });
 
     // Phase 13 engagement API: read-only. Definitions, aggregate participation and overall results under

@@ -69,6 +69,9 @@ class Employee extends Model
 {
     use Auditable, BelongsToTenant, HasCustomFields, HasFactory;
 
+    /** Employee intake: the channel that brought the person in (employees.source), as screens name it. */
+    public const SOURCES = ['manual' => 'Hire form', 'import' => 'Upload', 'api' => 'API', 'rms' => 'Recruitment system'];
+
     /**
      * Master relationships R2: the employment data requirements' warnings of the hire or rehire that just ran (set by
      * the hire actions, never stored; the audit event keeps them). Screens and the API show them.

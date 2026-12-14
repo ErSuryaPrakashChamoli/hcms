@@ -33,6 +33,12 @@ final class HireEmployeeAction
      */
     public const HISTORIC_START_STATES = [LifecycleState::Confirmed, LifecycleState::Active];
 
+    /**
+     * Employee intake: a hire dated today or earlier records someone who has already joined, in the same action that creates
+     * them; the joining requirements (JoiningReadiness) govern upcoming joiners and are not asked of it.
+     */
+    private const DIRECT = ['hire' => 'direct'];
+
     public function __construct(
         private readonly EmployeeCodeGenerator $codes,
         private readonly AssignPositionAction $positions,
@@ -124,10 +130,10 @@ final class HireEmployeeAction
                 $this->lifecycle->transition($record, LifecycleState::Preboarding, now(), $reason);
             } elseif ($startState === LifecycleState::Active) {
                 // HROne parity WO-3: a historic load without probation (joined → active, as "Change lifecycle state" allows).
-                $this->lifecycle->transition($record, LifecycleState::Joined, $joiningDate, $reason);
+                $this->lifecycle->transition($record, LifecycleState::Joined, $joiningDate, $reason, self::DIRECT);
                 $this->lifecycle->transition($record, LifecycleState::Active, $joiningDate, $reason, ['start_state' => 'active']);
             } else {
-                $this->lifecycle->transition($record, LifecycleState::Joined, $joiningDate, $reason);
+                $this->lifecycle->transition($record, LifecycleState::Joined, $joiningDate, $reason, self::DIRECT);
                 $this->lifecycle->transition($record, LifecycleState::Probation, $joiningDate, $reason);
                 if ($startState === LifecycleState::Confirmed) {
                     // HROne parity WO-3: a historic load of someone already confirmed (probation → confirmed on that day).

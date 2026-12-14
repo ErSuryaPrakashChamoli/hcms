@@ -5117,7 +5117,7 @@
                         }
                     }
                 },
-                "description": "A recruitment integration (kind `recruitment`) posts the recruitment events `offer.released`, `offer.accepted`, `offer.revised`, `offer.withdrawn`, `offer.declined`, `joining.date_changed`, `candidate.updated` with `data` as RecruitmentOffer; any other kind is refused (403 forbidden). `event_type: connection.test` is authenticated like any event (key, integration, tenant, signature, timestamp) and answered 200 ConnectionTest; nothing is stored, processed or published."
+                "description": "A recruitment integration (kind `recruitment`) posts the recruitment events `offer.released`, `offer.accepted`, `offer.revised`, `offer.withdrawn`, `offer.declined`, `joining.date_changed`, `candidate.updated`, `candidate.handed_over` with `data` as RecruitmentOffer; any other kind is refused (403 forbidden). `event_type: connection.test` is authenticated like any event (key, integration, tenant, signature, timestamp) and answered 200 ConnectionTest; nothing is stored, processed or published."
             }
         },
         "/api/v1/integrations/{system}/events/{eventId}": {
@@ -5158,6 +5158,101 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/InboundEventStatus"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired key (or bad signature)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Key lacks the scope, is used from an address outside its IP allowlist (ip_not_allowed), or tenant refused",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown record (including another tenant's)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation or business rule",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Rate limited",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/integrations/{system}/handovers/{application}": {
+            "get": {
+                "operationId": "api.v1.integrations.handovers.show",
+                "tags": [
+                    "integrations"
+                ],
+                "summary": "Where a recruitment hand-over stands: status, joiner code and lifecycle state, joining requirements (keys) and documents",
+                "x-scope": "integrations.read",
+                "x-audience": "integration",
+                "x-data-classification": "internal",
+                "parameters": [
+                    {
+                        "name": "system",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "application",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/CorrelationId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Record"
                                 }
                             }
                         }
@@ -11806,7 +11901,7 @@
         },
         "recruitmentJoiner": {
             "post": {
-                "summary": "RMS integration: what a recruitment system's receiver gets (employee.created, employee.joined, employee.not_joined, employee.joining_date_changed)",
+                "summary": "RMS integration: what a recruitment system's receiver gets (employee.created, employee.joined, employee.not_joined, employee.joining_date_changed, handover.on_hold, handover.rejected, document.correction_requested)",
                 "description": "Sent to the endpoint bound to the recruitment integration, only about the joiners it handed over, in order per employee (a later delivery waits while an earlier one is pending or dead-lettered). Same envelope, headers and signature as humiqEvent, signed with the connection's webhook secret. The delivery id (X-HumIQ-Delivery = body id) is stable across retries.",
                 "requestBody": {
                     "content": {
@@ -12109,7 +12204,8 @@
                             "offer.withdrawn",
                             "offer.declined",
                             "joining.date_changed",
-                            "candidate.updated"
+                            "candidate.updated",
+                            "candidate.handed_over"
                         ]
                     },
                     "correlation_id": {

@@ -1,0 +1,25 @@
+# Decision log
+
+Decisions taken without the owner, by best practice, each with its reason and how to reverse it. The owner may overturn
+any of them.
+
+| # | Decision | Why | To reverse |
+|---|---|---|---|
+| D1 | The pending pre-hire case is the upcoming joiner (employee row in `pre_employee` / `preboarding` / `onboarding`), not a new aggregate | It already holds the person, position, documents and onboarding; every module already treats these states as not employed; a second aggregate would duplicate data and need syncing | — (architectural) |
+| D2 | Every joining requirement is off by default | Existing organisations keep today's behaviour; each organisation opts in | Change defaults in `config/humiq.php` |
+| D3 | New recruitment connections create joiners on the formal hand-over; the API / service default and existing connections keep their trigger | Owner requirement for new work; changing a live connection's trigger would stop joiners for RMS builds that do not send the hand-over | Wizard default in `ConnectRecruitmentSystem` |
+| D4 | Existing receivers are not subscribed to the new acknowledgement events | RecruitmentEdge's receiver accepts unknown events but fails them internally; HumIQ must not start sending events RMS has not built | Tick them on the receiver |
+| D5 | `candidate.handed_over` creates the joiner whatever the connection's trigger | It is the strongest signal RMS sends; refusing it would lose a real hand-over | `RecruitmentHandOvers::handedOver` |
+| D6 | Direct hires (joining today or earlier, created and joined in one action) skip the joining requirements | They have already joined; the requirements govern upcoming joiners. The exemption is recorded in the lifecycle history (`hire = direct`) | Remove the metadata in `HireEmployeeAction` |
+| D7 | The joining approval uses the existing Workflow engine and is requested by HR from Employee 360 | Reuses approvals, delegation, audit and My work; starting it automatically on every joiner would flood approvers for organisations that only want it for some | Start it on hand-over / hire (roadmap M4) |
+| D8 | RMS's `verified` flag is stored as `source_status` and shown, never treated as HumIQ's verification | Owner requirement; HumIQ is the system of record for employment documents | — |
+| D9 | Acknowledgements to RMS carry RMS's references only; a dead letter never carries exception text | Data minimisation; internals must not leave HumIQ | — |
+| D10 | Confirming a joining on another day moves the probation end by the same length | Probation runs from the real joining day; same rule as changing the expected date | `ConfirmJoiningAction` |
+| D11 | Recruitment joiners get the confirmation policy's probation | One rule for all channels | `CreatePreEmployeeAction` |
+| D12 | Event status, references and hand-over status are readable only with the key bound to that connection | A key of one integration should not read another's data | `IntegrationController::readable` |
+| D13 | Full-suite baseline replaced by: full suite on the changed tree, each failure re-run at `01dcdd7e` | The machine (14 GB) swapped under the 24-shard baseline; the comparison still separates old failures from new | — |
+| D14 | An API key scope needs its issuer to hold the matching permissions (`humiq.api.scope_permissions`); keeping a scope a key already has, and rotating its secret, are allowed; Tenant Super Admin, platform operators and the console are unrestricted | Same rule as role grants (SaaS.10): nobody hands out more than they hold. Rotation raises nobody and must never be blocked in an incident | Remove the check in `ApiKeys::issue/update` |
+| D15 | SMS, WhatsApp and push (no provider) are recorded as **Not sent (no provider)**, never retried, and labelled "not set up: nothing is sent" where rules and workflows offer them; existing rules keep the channels | Recording them as sent was a false success; removing them from saved rules would change admins' configuration silently | Connect a provider (driver without `NoProvider`) |
+| D16 | Report exports are checked in `ReportExports::export` itself; a schedule whose owner cannot export (`analytics.export` / `analytics.manage`) produces a failed run with the reason, and **Add schedule** is shown only to people who can export; birthday and anniversary downloads are audited | A scheduled run stores a CSV for others to download: it is an export. The page check alone left schedules and future callers open. The built-in Executive role (reports, no export) can no longer schedule; its existing schedules fail with the reason | Give the owner `analytics.export`, or let an exporter own the report |
+| D17 | A leaver's sign-in ends on the first daily run after the last working day (04:00), even while clearance or settlement keeps the exit open; on by default (`exit.end_access_after_last_day`); given back when the resignation is withdrawn or HR moves the last day to come; the alumni portal still gives access later | Access beyond employment is the most common HR security gap; completing the exit waits for the settlement, often weeks later | Switch the setting off per organisation |
+

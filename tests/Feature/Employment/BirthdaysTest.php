@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Notifications\Models\NotificationDelivery;
 use App\Domain\Notifications\Models\NotificationRule;
@@ -228,6 +229,8 @@ it('keeps set-up and the month download to people who manage birthdays', functio
     expect($settings->get('celebration.birthdays.visible_to'))->toBe('company')->and($settings->get('celebration.birthdays.digest_lead_days'))->toBe(3)->and($settings->get('celebration.birthdays.greeting_enabled'))->toBeFalse();
 
     Livewire::test(BirthdaysPage::class)->callAction('download')->assertFileDownloaded('birthdays-2026-11.csv');
+    // Security S4: the list leaves HumIQ, so the download is audited.
+    expect(AuditEvent::query()->where('action', 'EXPORT')->where('module', 'people')->where('actor_id', $this->hr->id)->exists())->toBeTrue();
 
     $this->actingAs(tenantUser($this->tenant, ['employee.view']));
     $this->get(BirthdaysPage::getUrl())->assertForbidden();

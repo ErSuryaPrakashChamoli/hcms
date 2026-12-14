@@ -27,6 +27,13 @@ class SchedulesRelationManager extends RelationManager
         return auth()->user()?->can('update', $ownerRecord) ?? false;
     }
 
+    public static function canExport(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && ($user->hasPermission('analytics.export') || $user->hasPermission('analytics.manage'));
+    }
+
     public function form(Schema $schema): Schema
     {
         return $schema->columns(3)->components([
@@ -52,7 +59,8 @@ class SchedulesRelationManager extends RelationManager
                 TextColumn::make('next_run_at')->dateTime()->placeholder('—'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),
             ])
-            ->headerActions([CreateAction::make()->label('Add schedule')])
+            // A scheduled run stores a CSV for the recipients: only people who may export can add one (D16).
+            ->headerActions([CreateAction::make()->label('Add schedule')->visible(fn (): bool => static::canExport())])
             ->recordActions([EditAction::make(), DeleteAction::make()]);
     }
 }

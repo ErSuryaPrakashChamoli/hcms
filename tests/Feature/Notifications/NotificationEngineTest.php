@@ -57,7 +57,9 @@ it('fires rules on domain events through every configured channel', function () 
         ->and($deliveries->where('user_id', $this->hr->id))->toBeEmpty()
         ->and($deliveries->first()->subject)->toBe($this->employee->person->display_name.' confirmed')
         ->and($deliveries->first()->body)->toBe('Effective 01 Sep 2026. Reason: Cleared')
-        ->and($deliveries->where('status', 'sent'))->toHaveCount(6);
+        ->and($deliveries->where('status', 'sent'))->toHaveCount(4)
+        // Security S2: SMS has no provider, so those two reached nobody and say so.
+        ->and($deliveries->where('channel', 'sms')->pluck('status')->unique()->all())->toBe(['not_sent']);
 
     Mail::assertSent(NotificationMail::class, 2);
     Mail::assertSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->hasTo($this->employee->user->email));

@@ -7,10 +7,12 @@ use App\Domain\Attendance\Models\WorkSchedule;
 use App\Domain\Attendance\Services\ScheduleAssignments;
 use App\Domain\Bgv\Services\Bgv;
 use App\Domain\Configuration\Applicability\EntityApplicability;
+use App\Domain\Employment\Actions\ConfirmJoiningAction;
 use App\Domain\Employment\Actions\RehireEmployeeAction;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Employment\Services\EmployeeMessages;
+use App\Domain\Employment\Services\JoiningReadiness;
 use App\Domain\Employment\Services\SensitiveAccessAuditor;
 use App\Domain\Exit\Models\ExitCase;
 use App\Domain\Experience\BulkOperations\InitiateExitOperation;
@@ -80,6 +82,7 @@ use InvalidArgumentException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Renderless;
+use RuntimeException;
 
 /**
  * Employee 360 (blueprint §17, §20; Experience Transformation §14). The signature header and the
@@ -342,6 +345,7 @@ class ViewEmployee extends PeopleViewRecord
                 WorkforceBulkWizards::changeManager('changeTeamManager', fn () => $this->getRecord()),
                 $this->lifecycleAction(),
                 $this->markJoinedAction(),
+                $this->requestJoiningApprovalAction(),
                 // HROne parity WO-4: an upcoming joiner's joining date, not joining, all documents, the profile-completion mail.
                 ...UpcomingJoinerActions::all(),
                 $this->startOnboardingAction(),
@@ -467,7 +471,7 @@ class ViewEmployee extends PeopleViewRecord
                     $rehired = app(RehireEmployeeAction::class)->handle($record, array_intersect_key($data, EmployeePosition::DIMENSIONS), $data['rejoin_date'], filled($data['manager_id'] ?? null) ? (int) $data['manager_id'] : null, $reason);
                     Notification::make()->success()->title('Employee is active again')->send();
                     PlacementActions::requirementWarnings($rehired->requirementWarnings);
-                } catch (InvalidArgumentException|InvalidLifecycleTransitionException|\RuntimeException $e) {
+                } catch (InvalidArgumentException|InvalidLifecycleTransitionException|RuntimeException $e) {
                     Notification::make()->danger()->title('Not allowed')->body($e->getMessage())->send();
                 }
             });
@@ -545,31 +549,61 @@ class ViewEmployee extends PeopleViewRecord
             });
     }
 
+    /**
+     * Employee intake: confirms the joining through ConfirmJoiningAction (the same rule as the API); the joining requirements
+     * the organisation set (JoiningReadiness) are listed in the dialog and refuse the joining while one is unmet.
+     */
     private function markJoinedAction(): Action
     {
         return Action::make('markJoined')
             ->label('Mark as joined')
             ->icon(Heroicon::OutlinedCheckBadge)
             ->authorize(fn () => auth()->user()->can('transition', $this->getRecord()))
-            ->visible(fn (Employee $record) => in_array($record->lifecycle_state, [LifecycleState::PreEmployee, LifecycleState::Preboarding, LifecycleState::Onboarding], true))
-            ->fillForm(fn (Employee $record) => ['joining_date' => ($record->expected_joining_date ?? now())->toDateString()])
+            ->visible(fn (Employee $record) => in_array($record->lifecycle_state, JoiningReadiness::FROM, true))
+            ->modalDescription(fn (Employee $record) => self::readinessSummary($record))
+            ->fillForm(fn (Employee $record) => ['joining_date' => min(($record->expected_joining_date ?? now())->toDateString(), today()->toDateString())])
             ->schema([
-                DatePicker::make('joining_date')->native(false)->required(),
+                DatePicker::make('joining_date')->native(false)->required()->maxDate(today()),
                 AuditReasonField::make(),
             ])
             ->action(function (Employee $record, array $data) {
-                $reason = AuditReasonField::extract($data);
-
                 try {
-                    $engine = app(LifecycleEngine::class);
-                    $record->withAuditReason($reason)->update(['joining_date' => $data['joining_date']]);
-                    $engine->transition($record, LifecycleState::Joined, $data['joining_date'], $reason);
-                    $engine->transition($record, LifecycleState::Probation, $data['joining_date'], $reason);
+                    app(ConfirmJoiningAction::class)->handle($record, $data['joining_date'], AuditReasonField::extract($data));
                     Notification::make()->success()->title('Joined')->body('Now in probation.')->send();
                 } catch (InvalidLifecycleTransitionException $e) {
-                    Notification::make()->danger()->title('Not allowed')->body($e->getMessage())->send();
+                    Notification::make()->danger()->title('Not yet')->body($e->getMessage())->persistent()->send();
                 }
             });
+    }
+
+    /** Employee intake: starts the organisation's joining-approval workflow for this joiner. */
+    private function requestJoiningApprovalAction(): Action
+    {
+        return Action::make('requestJoiningApproval')
+            ->label('Request joining approval')
+            ->icon(Heroicon::OutlinedShieldCheck)
+            ->authorize(fn () => auth()->user()->can('transition', $this->getRecord()))
+            ->visible(fn (Employee $record) => app(JoiningReadiness::class)->canRequestApproval($record))
+            ->schema([AuditReasonField::make()])
+            ->action(function (Employee $record, array $data) {
+                try {
+                    $run = app(JoiningReadiness::class)->requestApproval($record, auth()->user(), AuditReasonField::extract($data));
+                    Notification::make()->success()->title("Approval requested (run #{$run->id})")->send();
+                } catch (RuntimeException $e) {
+                    Notification::make()->danger()->title('Could not request')->body($e->getMessage())->send();
+                }
+            });
+    }
+
+    /** One line per joining requirement the organisation set: met or what is still needed. */
+    private static function readinessSummary(Employee $record): ?string
+    {
+        $requirements = app(JoiningReadiness::class)->requirements($record);
+        if ($requirements === []) {
+            return null;
+        }
+
+        return implode("\n", array_map(fn (array $r) => ($r['met'] ? '✓ ' : '✗ ').($r['met'] ? $r['label'] : $r['detail']), $requirements));
     }
 
     private function startOnboardingAction(): Action
@@ -591,7 +625,7 @@ class ViewEmployee extends PeopleViewRecord
                     $template = isset($data['template_id']) ? OnboardingTemplate::query()->find($data['template_id']) : null;
                     $plan = app(Onboarding::class)->start($record, $template, $data[AuditReasonField::NAME] ?? null);
                     Notification::make()->success()->title('Onboarding started')->body($plan->tasks()->count().' tasks created.')->send();
-                } catch (\RuntimeException $e) {
+                } catch (RuntimeException $e) {
                     Notification::make()->danger()->title('Could not start')->body($e->getMessage())->send();
                 }
             });
@@ -617,7 +651,7 @@ class ViewEmployee extends PeopleViewRecord
                     $consentDoc = isset($data['consent_document_id']) ? $record->documents()->find($data['consent_document_id']) : null;
                     $case = app(Bgv::class)->initiate($record, $data['checks'], $data['provider'], (bool) $data['consent'], $consentDoc, $data['notes'] ?? null);
                     Notification::make()->success()->title("BGV case #{$case->id} initiated")->send();
-                } catch (\RuntimeException $e) {
+                } catch (RuntimeException $e) {
                     Notification::make()->danger()->title('Could not initiate')->body($e->getMessage())->send();
                 }
             });

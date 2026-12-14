@@ -8,6 +8,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Support\PermissionName;
 use App\Domain\Integration\Contracts\InboundEventHandler;
 use App\Domain\Integration\Contracts\ReferencesSubject;
+use App\Domain\Integration\Contracts\ReportsOutcome;
 use App\Domain\Integration\Contracts\RestrictsSystemKinds;
 use App\Domain\Integration\Exceptions\IntegrationNeedsReview;
 use App\Domain\Integration\Exceptions\IntegrationRejected;
@@ -198,12 +199,16 @@ final class InboundEvents
 
             return $result ?? 'skipped';
         } catch (IntegrationNeedsReview $e) {
-            return $this->finish($event, 'needs_review', $e->getMessage(), AuditAction::IntegrationEventParked,
+            $outcome = $this->finish($event, 'needs_review', $e->getMessage(), AuditAction::IntegrationEventParked,
                 result: ['needs_review' => array_values(array_unique(array_map(fn (array $q) => (string) ($q['kind'] ?? 'review'), $e->questions)))],
                 extra: ['review' => $e->questions] + ($e->subjectReference !== null ? ['subject_reference' => mb_substr($e->subjectReference, 0, 191)] : []));
+            $this->reportOutcome($event, $system, $outcome, ['message' => $e->getMessage(), 'questions' => $e->questions]);
+
+            return $outcome;
         } catch (IntegrationRejected $e) {
             $outcome = $this->finish($event, 'failed', $e->getMessage(), AuditAction::IntegrationEventFailed, result: ['rejected' => $e->reason, 'http_status' => $e->status]);
             $this->releaseWaiting($event);
+            $this->reportOutcome($event, $system, $outcome, ['reason' => $e->reason, 'http_status' => $e->status, 'message' => $e->getMessage()]);
 
             return $outcome;
         } catch (Throwable $e) {
@@ -212,6 +217,8 @@ final class InboundEvents
             if ($event->attempts >= $max) {
                 $outcome = $this->finish($event, 'dead_letter', $e->getMessage(), AuditAction::IntegrationEventDeadLettered);
                 $this->releaseWaiting($event);
+                // The exception text stays in HumIQ (it may name internals); the sender hears only that it was given up.
+                $this->reportOutcome($event, $system, $outcome, ['reason' => 'processing_failed']);
 
                 return $outcome;
             }
@@ -401,6 +408,23 @@ final class InboundEvents
         });
 
         return $status;
+    }
+
+    /**
+     * Employee intake: tells the sending system how its event ended (ReportsOutcome handlers only), once the outcome is
+     * really stored — never for a lease lost to another worker. Never undoes or blocks the outcome.
+     */
+    private function reportOutcome(InboundEvent $event, IntegrationSystem $system, string $outcome, array $detail): void
+    {
+        try {
+            $handler = $this->handler($event->event_type);
+            if (! $handler instanceof ReportsOutcome || InboundEvent::query()->whereKey($event->id)->value('status') !== $outcome) {
+                return;
+            }
+            $handler->outcome($event->refresh(), $system, $outcome, $detail);
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 
     /** A parked event whose only question is "an earlier event of this subject goes first". */

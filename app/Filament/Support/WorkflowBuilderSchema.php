@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\User;
 use App\Domain\Letters\Models\LetterTemplate;
+use App\Domain\Notifications\Services\Notifier;
 use App\Support\Validation\SafeOutboundUrl;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\KeyValue;
@@ -150,7 +151,7 @@ final class WorkflowBuilderSchema
                     Select::make('role_id')->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all())->visible(fn (Get $get) => $get('type') === 'role'),
                     Select::make('user_id')->options(fn () => User::query()->forCurrentTenant()->orderBy('name')->pluck('name', 'id')->all())->searchable()->visible(fn (Get $get) => $get('type') === 'user'),
                 ])->columns(3)->minItems(1)->columnSpanFull(),
-                CheckboxList::make('config.channels')->options(collect(config('humiq.notifications.channels'))->map(fn ($c) => $c['label'])->all())->default(['in_app'])->columns(3),
+                CheckboxList::make('config.channels')->options(Notifier::channelOptions())->default(['in_app'])->columns(3),
                 TextInput::make('config.subject')->required()->maxLength(255)->placeholder('{{ employee.name }} has joined'),
                 Textarea::make('config.body')->rows(3)->columnSpanFull()->placeholder('Hello {{ employee.first_name }}, …'),
             ]),

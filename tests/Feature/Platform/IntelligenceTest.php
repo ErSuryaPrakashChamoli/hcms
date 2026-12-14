@@ -175,7 +175,10 @@ it('gates protected dashboard KPIs, fails closed on fields without a user, and s
 it('runs scheduled reports as the owner and never silently truncates', function () {
     Storage::fake('local');
     config(['humiq.documents.disk' => 'local']);
-    $report = Report::create(['name' => 'People list', 'dataset' => 'employees', 'definition' => ['fields' => ['employee_code', 'ctc_annual']], 'is_shared' => false, 'owner_id' => $this->delhiAuditor->id]);
+    // A scheduled run stores a CSV for others: its owner needs the export right (HCM programme D16).
+    $owner = tenantUser($this->tenant, ['employee.view', 'analytics.reports', 'analytics.export']);
+    app(AccessScopes::class)->assign($owner, ['location' => [$this->delhi->id]]);
+    $report = Report::create(['name' => 'People list', 'dataset' => 'employees', 'definition' => ['fields' => ['employee_code', 'ctc_annual']], 'is_shared' => false, 'owner_id' => $owner->id]);
     $schedule = ReportSchedule::create(['report_id' => $report->id, 'frequency' => 'daily', 'time' => '07:00', 'recipient_user_ids' => []]);
 
     $this->travelTo('2026-10-04 07:30:00');
@@ -188,7 +191,7 @@ it('runs scheduled reports as the owner and never silently truncates', function 
     expect(app(ReportSchedules::class)->runDue())->toBe(0);
 
     // An inactive owner means no run with anyone else's rights.
-    $this->delhiAuditor->forceFill(['status' => UserStatus::Suspended])->save();
+    $owner->forceFill(['status' => UserStatus::Suspended])->save();
     $this->travelTo('2026-10-05 07:30:00');
     app(ReportSchedules::class)->runDue();
     expect(ReportRun::query()->where('report_schedule_id', $schedule->id)->latest('id')->first())->status->toBe('failed');

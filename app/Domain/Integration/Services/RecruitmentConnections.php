@@ -37,10 +37,14 @@ final class RecruitmentConnections
 {
     public const KIND = 'recruitment';
 
-    public const CREATE_ON = ['offer_released' => 'When the offer is released', 'offer_accepted' => 'When the candidate accepts'];
+    /** Employee intake: the formal hand-over is first (the recommended trigger); the earlier two are kept for connections using them. */
+    public const CREATE_ON = ['handed_over' => 'When the recruitment system hands the candidate over', 'offer_accepted' => 'When the candidate accepts',
+        'offer_released' => 'When the offer is released'];
 
     /** What the recruitment system's receiver is subscribed to. */
-    public const WEBHOOK_EVENTS = ['employee.created', 'employee.joined', 'employee.not_joined', 'employee.joining_date_changed'];
+    public const WEBHOOK_EVENTS = ['employee.created', 'employee.joined', 'employee.not_joined', 'employee.joining_date_changed',
+        // Employee intake: how a hand-over ended when it did not create a joiner, and documents HR asks to be sent again.
+        'handover.on_hold', 'handover.rejected', 'document.correction_requested'];
 
     public const PERMISSIONS = ['integration.manage', 'api_key.manage', 'webhook.manage'];
 
@@ -58,7 +62,7 @@ final class RecruitmentConnections
 
         return DB::transaction(function () use ($data, $actor, $settings, $url) {
             $key = $this->keys->issue('Recruitment: '.mb_substr((string) $data['name'], 0, 60), ['integrations.write', 'integrations.read'], null,
-                ['created_by' => $actor->id, 'description' => 'Recruitment system connection (Integration Hub)']);
+                ['created_by' => $actor->id, 'actor' => $actor, 'description' => 'Recruitment system connection (Integration Hub)']);
             $created = $this->systems->create(['code' => $data['code'], 'name' => $data['name'], 'kind' => self::KIND, 'require_signature' => true,
                 'api_key_id' => $key['key']->id, 'allowed_event_types' => RecruitmentHandOvers::EVENT_TYPES], $actor);
             $system = $created['system'];
@@ -79,7 +83,13 @@ final class RecruitmentConnections
     {
         $this->authorise($actor, $system);
         $settings = $this->settings($data + ['code' => $system->code, 'name' => $system->name]);
-        $system->update(['settings' => array_replace((array) ($system->settings ?? []), $settings)]);
+        $changes = ['settings' => array_replace((array) ($system->settings ?? []), $settings)];
+        // A connection made before the formal hand-over existed lists the event types it accepts without it.
+        $allowed = (array) ($system->allowed_event_types ?? []);
+        if ($settings['create_on'] === 'handed_over' && $allowed !== [] && ! in_array('candidate.handed_over', $allowed, true)) {
+            $changes['allowed_event_types'] = [...$allowed, 'candidate.handed_over'];
+        }
+        $system->update($changes);
 
         return $system->refresh();
     }
@@ -120,7 +130,7 @@ final class RecruitmentConnections
 
         return DB::transaction(function () use ($system, $actor, $reason, $old) {
             $issued = $old !== null && $old->isUsable() ? $this->keys->regenerate($old, $actor, $reason)
-                : $this->keys->issue('Recruitment: '.mb_substr($system->name, 0, 60), ['integrations.write', 'integrations.read'], null, ['created_by' => $actor->id]);
+                : $this->keys->issue('Recruitment: '.mb_substr($system->name, 0, 60), ['integrations.write', 'integrations.read'], null, ['created_by' => $actor->id, 'actor' => $actor]);
             $system->update(['api_key_id' => $issued['key']->id]);
 
             return $issued['plaintext'];

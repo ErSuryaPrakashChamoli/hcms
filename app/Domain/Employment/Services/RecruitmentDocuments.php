@@ -68,7 +68,10 @@ final class RecruitmentDocuments
             $known[] = $doc['sha256'];
             $status = in_array($doc['type'], self::REFUSED, true) ? ['status' => 'refused', 'problem' => 'Salary and bank documents are never taken from a recruitment system.']
                 : (! array_key_exists($doc['type'], self::TYPES) ? ['status' => 'refused', 'problem' => "Document type '{$doc['type']}' is not one HumIQ takes."] : ['status' => 'queued']);
-            $list[] = ['type' => $doc['type'], 'file_name' => mb_substr($doc['file_name'], 0, 191), 'sha256' => $doc['sha256'], 'event_id' => (int) $event->id, 'index' => $index] + $status;
+            // The sender's own id, declared type and size, and whether it says it verified the file: shown to HR, never trusted
+            // as HumIQ's verification (the stored document stays pending until HR verifies it).
+            $list[] = ['type' => $doc['type'], 'file_name' => mb_substr($doc['file_name'], 0, 191), 'sha256' => $doc['sha256'], 'event_id' => (int) $event->id, 'index' => $index]
+                + array_intersect_key($doc, array_flip(['id', 'mime_type', 'size_bytes', 'source_status'])) + $status;
             $queued += $status['status'] === 'queued' ? 1 : 0;
         }
         foreach ($offer->documentProblems as $problem) {
@@ -167,7 +170,7 @@ final class RecruitmentDocuments
             $type = DocumentType::query()->where('status', 'active')->where('code', $code)->first();
 
             return $this->documents->store($employee, new UploadedFile($tmp, $name, FileSafety::sniff($body), null, true), $type, $title,
-                reason: "Received from {$systemName}", supersede: false, notify: false);
+                reason: "Received from {$systemName}", supersede: false, notify: false, origin: ['source' => 'rms', 'reference' => $entry['id'] ?? null]);
         } finally {
             @unlink($tmp);
         }

@@ -11,6 +11,7 @@ use App\Domain\Documents\Services\DocumentRules;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Employment\Models\EmployeePosition;
 use App\Domain\Employment\Models\ReportingRelationship;
+use App\Domain\Employment\Services\JoiningReadiness;
 use App\Domain\Employment\Services\UpcomingJoiners as Joiners;
 use App\Domain\Experience\Services\BulkRuns;
 use App\Domain\Lifecycle\Enums\LifecycleState;
@@ -67,6 +68,9 @@ class UpcomingJoiners extends RegisterTablePage
 
     /** @var array<int, array{missing: int, to_verify: int}> per employee on this page */
     private array $documentsMemo = [];
+
+    /** @var array<int, list<array{key: string, label: string, met: bool, detail: ?string}>> */
+    private array $readinessMemo = [];
 
     /** @var list<int>|null mandatory-for-onboarding document type ids */
     private ?array $mandatoryTypes = null;
@@ -149,6 +153,13 @@ class UpcomingJoiners extends RegisterTablePage
                     ->visible(fn () => $user?->hasPermission('document.view') ?? false)
                     ->state(fn (Employee $record) => $this->documentsLabel($record))
                     ->color(fn (Employee $record) => $this->documentsLabel($record) === 'None' ? 'gray' : 'warning'),
+                // Employee intake: the joining requirements the organisation set (JoiningReadiness), met or still to do.
+                TextColumn::make('ready_to_join')->label('Ready to join')->badge()->placeholder('—')
+                    ->state(fn (Employee $record) => $this->readinessLabel($record))
+                    ->color(fn (Employee $record) => $this->readinessLabel($record) === 'Ready' ? 'success' : 'warning')
+                    ->tooltip(fn (Employee $record) => $this->readinessTooltip($record)),
+                TextColumn::make('source')->label('Came from')->toggleable()
+                    ->formatStateUsing(fn (?string $state) => Employee::SOURCES[$state] ?? ($state ? ucfirst($state) : null)),
                 TextColumn::make('lifecycle_state')->label('Status')->badge(),
                 TextColumn::make('not_joining')->label('Not joining')->placeholder('—')->toggleable(isToggledHiddenByDefault: true)->wrap()
                     ->state(fn (Employee $record) => $record->lifecycle_state === LifecycleState::NotJoined ? $this->notJoiningLabel($record) : null),
@@ -300,6 +311,34 @@ class UpcomingJoiners extends RegisterTablePage
             $days <= 7 => 'warning',
             default => 'info',
         };
+    }
+
+    /** @return list<array{key: string, label: string, met: bool, detail: ?string}> */
+    private function readiness(Employee $employee): array
+    {
+        if (! in_array($employee->lifecycle_state, JoiningReadiness::FROM, true)) {
+            return [];
+        }
+
+        return $this->readinessMemo[$employee->id] ??= app(JoiningReadiness::class)->requirements($employee);
+    }
+
+    private function readinessLabel(Employee $employee): ?string
+    {
+        $requirements = $this->readiness($employee);
+        if ($requirements === []) {
+            return null;
+        }
+        $open = count(array_filter($requirements, fn (array $r) => ! $r['met']));
+
+        return $open === 0 ? 'Ready' : $open.' to do';
+    }
+
+    private function readinessTooltip(Employee $employee): ?string
+    {
+        $open = array_filter($this->readiness($employee), fn (array $r) => ! $r['met']);
+
+        return $open === [] ? null : implode(' ', array_map(fn (array $r) => (string) $r['detail'], $open));
     }
 
     /** @return array{missing: int, to_verify: int} */

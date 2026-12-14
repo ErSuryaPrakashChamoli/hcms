@@ -2,6 +2,8 @@
 
 namespace App\Filament\Pages;
 
+use App\Domain\Audit\Enums\AuditAction;
+use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Employment\Models\Employee;
 use App\Domain\Experience\Services\PeopleVisibility;
 use App\Domain\Experience\Services\RoleLens;
@@ -345,10 +347,13 @@ class Birthdays extends Page
         return Action::make('download')->label('Download month')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
             ->visible(fn () => $this->manages())
             ->action(function (): StreamedResponse {
+                // Security S4: a list of people with their work e-mail leaves HumIQ; the download is audited.
+                $rows = $this->kind === 'birthday' ? $this->monthList : $this->anniversariesMonth;
+                app(AuditRecorder::class)->record(AuditAction::Export, 'people', null, [], null, actor: auth()->user(),
+                    metadata: ['download' => $this->kind, 'month' => sprintf('%04d-%02d', $this->year, $this->month), 'rows' => count($rows)]);
                 if ($this->kind !== 'birthday') {
                     return $this->downloadAnniversaries();
                 }
-                $rows = $this->monthList;
                 $name = 'birthdays-'.sprintf('%04d-%02d', $this->year, $this->month).'.csv';
 
                 return response()->streamDownload(function () use ($rows) {

@@ -67,7 +67,9 @@
                                         @if ($h->returning)<x-filament::badge size="sm" color="info">Returning</x-filament::badge>@endif
                                     @else — @endif
                                 </td>
-                                <td class="pe-4">{{ \App\Domain\Employment\Models\RecruitmentHandOver::STATUSES[$h->status] ?? $h->status }}</td>
+                                <td class="pe-4">{{ \App\Domain\Employment\Models\RecruitmentHandOver::STATUSES[$h->status] ?? $h->status }}
+                                    @if ($h->handed_over_at)<span class="block text-xs text-gray-500" title="{{ $h->handover_reference }}">Handed over {{ $h->handed_over_at->format('d M Y') }}</span>@endif
+                                </td>
                                 <td class="pe-4">{{ $h->expected_joining_date?->format('d M Y') ?? '—' }}</td>
                                 <td class="pe-4">
                                     @if ($docs->isEmpty()) — @else

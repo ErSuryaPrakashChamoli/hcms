@@ -35,6 +35,7 @@ use App\Domain\Platform\Services\SettingsRepository;
 use App\Domain\ServiceDesk\Models\ServiceDefinition;
 use App\Domain\ServiceDesk\Models\TicketCategory;
 use App\Domain\Skills\Models\SkillScale;
+use App\Domain\Workflow\Models\Workflow;
 use App\Support\Branding\Themes;
 use Filament\Pages\Page;
 use Filament\Resources\Resource;
@@ -144,6 +145,10 @@ final class SetupCatalogue
             'companies' => AccessScope::withoutScoping(fn () => Company::query()->where('status', ActiveStatus::Active->value)->currentlyEffective()->orderBy('name')->pluck('name', 'id')->all()),
             // HROne setup parity CA-6: the sections a directory card may show.
             'directory_sections' => (array) config('humiq.directory.sections', []),
+            // Employee intake (JoiningReadiness): profile sections a joiner must fill in, and workflows that can approve a joining.
+            'joiner_profile_sections' => (array) config('humiq.onboarding.profile_sections', []),
+            'joining_workflows' => [0 => 'None'] + Workflow::query()->where('status', 'active')->whereHas('published')
+                ->where(fn ($q) => $q->whereNull('subject_type')->orWhere('subject_type', Employee::class))->orderBy('name')->pluck('name', 'id')->all(),
             // HROne parity MS-1: the My space items (registry keys), for the items an organisation leaves out of My space.
             'myspace_items' => app(MySpace::class)->options(),
             // HROne parity CA-9 (Access rights): Home cards (widget access), calendar events (calendar access) and the

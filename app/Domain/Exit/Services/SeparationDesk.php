@@ -12,6 +12,7 @@ use App\Domain\Exit\Models\ExitClearance;
 use App\Domain\Exit\Models\ExitWithdrawalRequest;
 use App\Domain\Exit\Support\ClearanceDueDates;
 use App\Domain\Exit\Support\NoticeShortfall;
+use App\Domain\Identity\Enums\UserStatus;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
@@ -163,6 +164,14 @@ final class SeparationDesk
         DB::transaction(function () use ($case, $employee, $new, $old, $reason) {
             $case->withAuditReason($reason)->update(['last_working_day' => $new]);
             $employee->update(['exit_date' => $new]);
+            // Security S3: a sign-in ended after the old last day comes back when the new one is still to come (today included).
+            if ($case->access_ended_at !== null && ! $new->lt(today())) {
+                $user = $employee->user()->first();
+                if ($user !== null && $user->status !== UserStatus::Active) {
+                    $user->withAuditReason('Last working day moved to '.$new->toDateString())->forceFill(['status' => UserStatus::Active])->save();
+                }
+                $case->forceFill(['access_ended_at' => null])->save();
+            }
             foreach ($case->clearances()->get() as $stage) {
                 $due = ClearanceDueDates::dueOn($new, ClearanceDueDates::offset($stage->stage, (array) ($stage->items ?? []), $employee));
                 if ($due?->toDateString() !== $stage->due_on?->toDateString()) {

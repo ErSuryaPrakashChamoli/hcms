@@ -63,7 +63,10 @@ class ApiKeyResource extends Resource
                 DatePicker::make('expires_at')->native(false)->placeholder('Never'),
             ]),
             Section::make('Scopes')->schema([
-                CheckboxList::make('scopes')->options(config('humiq.api.scopes'))->required()->columns(1)->searchable()->bulkToggleable(),
+                // Security S1: a scope beyond the signed-in user's own permissions cannot be ticked (one the key already has stays).
+                CheckboxList::make('scopes')->options(config('humiq.api.scopes'))->required()->columns(1)->searchable()->bulkToggleable()
+                    ->disableOptionWhen(fn (string $value, ?ApiKey $record) => ! in_array($value, (array) ($record?->scopes ?? []), true)
+                        && app(ApiKeys::class)->beyond(auth()->user(), [$value]) !== []),
             ]),
             Section::make('Access limits')->schema([
                 Textarea::make('allowed_ips')->label('Allowed IP addresses')->rows(3)

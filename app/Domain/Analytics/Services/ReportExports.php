@@ -32,6 +32,12 @@ final class ReportExports
 
     public function export(Report $report, ?User $user = null, ?ReportSchedule $schedule = null): ReportRun
     {
+        // Security S4: an export is checked here, whoever calls (the page, a schedule running as its owner): the owner of a
+        // schedule who has since lost the export right gets a failed run, not a file.
+        if ($user !== null && ! $user->hasPermission('analytics.export') && ! $user->hasPermission('analytics.manage')) {
+            return ReportRun::create(['report_id' => $report->id, 'report_schedule_id' => $schedule?->id, 'run_by' => $user->id, 'format' => 'csv', 'status' => 'failed',
+                'started_at' => now(), 'finished_at' => now(), 'error' => $schedule !== null ? 'The report owner may no longer export reports.' : 'This needs the right to export reports.']);
+        }
         $run = ReportRun::create(['report_id' => $report->id, 'report_schedule_id' => $schedule?->id, 'run_by' => $user?->id, 'format' => 'csv', 'status' => 'running', 'started_at' => now()]);
 
         try {

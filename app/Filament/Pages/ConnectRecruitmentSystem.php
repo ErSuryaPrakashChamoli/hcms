@@ -85,7 +85,7 @@ class ConnectRecruitmentSystem extends Page implements HasSchemas
         abort_unless(static::canAccess(), 403);
         $companies = Company::query()->orderBy('name')->pluck('id')->all();
         $this->form->fill(['name' => 'RecruitmentEdge', 'code' => IntegrationSystem::query()->where('code', 'rms')->exists() ? '' : 'rms',
-            'company_ids' => count($companies) === 1 ? $companies : [], 'create_on' => 'offer_released', 'invite_preboarding' => false]);
+            'company_ids' => count($companies) === 1 ? $companies : [], 'create_on' => 'handed_over', 'invite_preboarding' => false]);
     }
 
     public function form(Schema $schema): Schema

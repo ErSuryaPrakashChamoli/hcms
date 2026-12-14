@@ -1124,6 +1124,14 @@ return [
         // e-mail — what is missing, never a sign-in link (WRK-7 open) — sent only by hand (off: not offered).
         'employee.joining.day_task' => false,
         'employee.joining.profile_completion_mail' => false,
+        // Employee intake (docs/architecture/employee-intake.md): what an upcoming joiner needs before "Mark as joined", for every
+        // intake channel (JoiningReadiness; each off = as before): HR-verified mandatory onboarding documents (a recruitment
+        // system's own "verified" never counts), profile sections filled in, mandatory preboarding items done, and an approved
+        // run of a joining-approval workflow (workflow id; 0 = none). documents.block_joining_without_mandatory is the fifth.
+        'employee.joining.require_verified_documents' => false,
+        'employee.joining.required_profile_sections' => [],
+        'employee.joining.require_preboarding_tasks' => false,
+        'employee.joining.approval_workflow' => 0,
         // Birthdays: who sees colleagues' birthdays (organisation | company | team), the built-in greeting ({name},
         // {organisation}), who is nudged on the day (none | manager | team), and the lists for celebration managers: the
         // monthly list goes out digest_lead_days before the month starts (0 = on the 1st), the day's list on the day.
@@ -1447,6 +1455,8 @@ return [
         'retention.api_request_logs_days' => 90,
         'exit.notice_days' => 30,
         'exit.clearance_lead_days' => 7,
+        // Programme M3 (security S3): a leaver's sign-in ends once the last working day has passed, even while the exit is open.
+        'exit.end_access_after_last_day' => true,
         'exit.encashment_basis' => 'basic',
         'exit.notice_recovery' => true,
         // HROne parity WO-11 (matrix 23 §23.6): resignations accepted or not accepted by HR without a workflow (off: they run
@@ -3693,6 +3703,22 @@ return [
             'servicedesk.read' => 'Read the HR service catalogue, service requests (status and employee-visible fields only), employee-visible comments, published knowledge and request tasks',
             'compensation.read' => 'Read compensation structures, grades, pay ranges and cycles (read-only)', 'compensation.sensitive' => 'With compensation.read: read employee compensation and history by employee code (audited)',
         ],
+        // Programme M3 (security S1): the permissions someone must hold to give an API key each scope, so a key never reads
+        // or writes more than its issuer may (ApiKeys::beyond). Every entry is needed; `a|b` = either. A scope missing here
+        // can be given only by the unrestricted (Tenant Super Admin, platform operators, the console).
+        'scope_permissions' => [
+            'rms.write' => ['employee.create'], 'rms.read' => ['employee.view'], 'bgv.write' => ['bgv.manage'], 'attendance.write' => ['attendance.manage'],
+            'employees.read' => ['employee.view'], 'employees.write' => ['employee.create', 'employee.lifecycle'], 'employees.sensitive.read' => ['employee.view', 'employee.sensitive.view'],
+            'organisation.read' => ['organisation.view'], 'attendance.read' => ['attendance.view'], 'leave.read' => ['leave.view'], 'leave.write' => ['leave.manage'],
+            'payroll.read' => ['payroll.view'], 'compliance.read' => ['compliance.view'], 'documents.read' => ['document.view'], 'assets.read' => ['asset.view'],
+            'performance.read' => ['performance.view'], 'performance.write' => ['performance.manage'], 'learning.read' => ['learning.view'], 'learning.write' => ['learning.manage'],
+            'learning.costs' => ['learning.costs'], 'career.read' => ['career.view'], 'talent.read' => ['talent.view'], 'succession.read' => ['succession.view'],
+            'positions.read' => ['workforce.view'], 'workforce.read' => ['workforce.view'], 'workforce.costs' => ['workforce.costs'], 'workflows.read' => ['workflow.view'],
+            'reports.run' => ['analytics.reports'], 'scim' => ['user.create', 'user.update', 'user.delete'], 'webhooks.read' => ['webhook.manage'],
+            'integrations.write' => ['integration.manage'], 'integrations.read' => ['integration.view|integration.manage'], 'engagement.read' => ['engagement.view'],
+            'communications.read' => ['communication.view'], 'servicedesk.read' => ['servicedesk.view'], 'compensation.read' => ['compensation.view'],
+            'compensation.sensitive' => ['compensation.view'],
+        ],
     ],
 
     /*
@@ -3916,6 +3942,7 @@ return [
             'offer.declined' => RecruitmentEventHandler::class,
             'joining.date_changed' => RecruitmentEventHandler::class,
             'candidate.updated' => RecruitmentEventHandler::class,
+            'candidate.handed_over' => RecruitmentEventHandler::class,
         ],
         'max_attempts' => (int) env('HUMIQ_INTEGRATION_MAX_ATTEMPTS', 5),
         // Payload bodies of finished events are purged after this many days; metadata stays.
@@ -3933,6 +3960,8 @@ return [
             'employee.created', 'employee.joined', 'employee.probation', 'employee.confirmed', 'employee.notice_period', 'employee.exited', 'employee.alumni',
             // RMS integration: an upcoming joiner who will not join (reason code, never the note) and a changed expected joining date.
             'employee.not_joined', 'employee.joining_date_changed',
+            // Employee intake: acknowledgements to the recruitment system that handed a candidate over (its own endpoint only).
+            'handover.on_hold', 'handover.rejected', 'document.correction_requested',
             'employee.salary_changed', 'employee.transferred', 'employee.promoted', 'employee.manager_changed', 'employee.rehired', 'leave.requested', 'leave.approved', 'leave.rejected', 'leave.cancelled', 'attendance.regularisation_requested',
             'payroll.calculated', 'payroll.approved', 'payroll.finalized', 'payroll.paid', 'performance.appraisal.finalized', 'performance.cycle.published', 'performance.goal.created', 'performance.goal.progress_updated', 'performance.review.submitted', 'performance.check_in.submitted', 'performance.feedback.received', 'learning.completed', 'learning.enrolment.requested', 'learning.enrolment.approved', 'learning.started', 'learning.certificate.issued', 'learning.certificate_expired', 'skill.assessed', 'development.plan.created', 'development.plan.completed',
             'asset.assigned', 'asset.returned', 'servicedesk.ticket.created', 'servicedesk.ticket.resolved', 'grievance.raised', 'exit.initiated', 'exit.completed',

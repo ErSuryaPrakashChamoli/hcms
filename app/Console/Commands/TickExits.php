@@ -12,7 +12,7 @@ class TickExits extends Command
 {
     protected $signature = 'humiq:exit:tick {--tenant=}';
 
-    protected $description = 'Start clearance for exits whose last working day is within the lead window';
+    protected $description = 'Start clearance for exits whose last working day is within the lead window; end sign-in once it has passed';
 
     public function handle(Exits $exits, TenantContext $tenants): int
     {
