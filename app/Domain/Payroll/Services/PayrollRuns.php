@@ -287,6 +287,8 @@ final class PayrollRuns
             $run->period->update(['status' => 'closed']);
 
             $count = $this->payslips->generateForRun($run);
+            // Salary payment reconciliation: a payment line per employee, made with the payslips (same transaction).
+            app(PayrollPayments::class)->createLines($run, $actor);
 
             $this->audit->record(AuditAction::PayrollFinalized, 'payroll', $run, [], null, actor: $actor, metadata: ['payslips' => $count, 'net' => $run->total('net')]);
             PayrollEvent::dispatch('payroll.finalized', $run, ['period' => $run->period->label(), 'payslips' => $count, 'net' => $run->total('net')]);
@@ -352,17 +354,37 @@ final class PayrollRuns
         });
     }
 
+    /**
+     * Mark the run paid: every pending salary payment is recorded paid on the date (PayrollPayments). The run becomes
+     * paid when every payment is; payments on hold, failed or returned keep it finalized ("N of M paid") until they are.
+     */
     public function markPaid(PayrollRun $run, CarbonInterface|string|null $paidOn = null, ?User $actor = null): PayrollRun
     {
         if ($run->status !== 'finalized') {
             throw new RuntimeException('Only a finalized run can be marked as paid.');
         }
+        $payments = app(PayrollPayments::class);
+        if (($refusal = $payments->separationRefusal($run, $actor ?? auth()->user())) !== null) {
+            throw new RuntimeException($refusal);
+        }
 
-        $run->update(['status' => 'paid', 'paid_at' => Carbon::parse($paidOn ?? now())]);
-        $this->audit->record(AuditAction::Update, 'payroll', $run, [['field' => 'status', 'before' => 'finalized', 'after' => 'paid']], null, actor: $actor);
-        PayrollEvent::dispatch('payroll.paid', $run, ['period' => $run->period->label(), 'net' => $run->total('net')]);
+        return DB::transaction(function () use ($run, $paidOn, $actor, $payments) {
+            $run = PayrollRun::query()->whereKey($run->getKey())->lockForUpdate()->firstOrFail()->loadMissing('period');
+            if ($run->status !== 'finalized') {
+                throw new RuntimeException('Only a finalized run can be marked as paid.');
+            }
+            $paidAt = Carbon::parse($paidOn ?? now());
+            $lines = $payments->payPending($run, $paidAt->copy()->startOfDay(), $actor);
+            if ($payments->unpaid($run) > 0) {
+                return $run;
+            }
 
-        return $run;
+            $run->update(['status' => 'paid', 'paid_at' => $paidAt]);
+            $this->audit->record(AuditAction::Update, 'payroll', $run, [['field' => 'status', 'before' => 'finalized', 'after' => 'paid']], null, actor: $actor, metadata: ['payment_lines' => $lines]);
+            PayrollEvent::dispatch('payroll.paid', $run, ['period' => $run->period->label(), 'net' => $run->total('net')]);
+
+            return $run;
+        });
     }
 
     /**

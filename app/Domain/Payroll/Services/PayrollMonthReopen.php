@@ -50,6 +50,8 @@ final class PayrollMonthReopen
         return match (true) {
             $run->status === 'paid' => "{$period->label()} is marked as paid: the bank already has these figures. Correct it with an arrear or a recovery in an open month.",
             $run->status !== 'finalized' => 'Only a closed payroll month can be reopened.',
+            // Salary payment reconciliation: once any salary has been to the bank (paid, failed or returned), as when paid.
+            ($sent = app(PayrollPayments::class)->withBankOutcome($run)) > 0 => "{$period->label()} has {$sent} salary payment(s) recorded with the bank. Correct it with an arrear or a recovery in an open month.",
             $this->laterClosed($run) !== null => 'Only the latest closed month can be reopened: '.$this->laterClosed($run).' was closed after it.',
             $this->laterApproved($run) !== null => $this->laterApproved($run).' is approved: send it back to draft before reopening '.$period->label().'.',
             ($filed = $this->filed($run)) !== null => $filed,
@@ -105,6 +107,8 @@ final class PayrollMonthReopen
                     'given_back' => $givenBack,
                 ]);
                 $payslips->each(fn (Payslip $p) => $p->delete());
+                // Salary payment reconciliation: the month's payment lines (none has been to the bank) go; closing it again makes new ones.
+                $paymentLines = app(PayrollPayments::class)->withdraw($run);
 
                 app(PayrollRuns::class)->unlockAttendance($run, PayrollEntry::query()->withoutGlobalScope(AccessScope::class)->whereIn('id', $entryIds)->pluck('employee_id'));
 
@@ -118,7 +122,7 @@ final class PayrollMonthReopen
                 $this->audit->record(AuditAction::PayrollReopened, 'payroll', $run, [
                     ['field' => 'status', 'before' => $before['status'], 'after' => 'draft'],
                     ['field' => 'period_status', 'before' => 'closed', 'after' => 'open'],
-                ], $reason, actor: $actor, metadata: ['period' => $period->label(), 'generation' => $generation, 'payslips_withdrawn' => $payslips->count(),
+                ], $reason, actor: $actor, metadata: ['period' => $period->label(), 'generation' => $generation, 'payslips_withdrawn' => $payslips->count(), 'payment_lines_withdrawn' => $paymentLines,
                     'given_back' => $givenBack, 'later_runs_to_draft' => $later->pluck('id')->all(), 'closed_month' => true]);
 
                 return $run->refresh();

@@ -346,6 +346,8 @@ return [
                 // HROne setup parity BP-13: salary bank and pay modes.
                 ['key' => 'payroll.pay_modes', 'group' => 'Bank and accounts', 'label' => 'Pay modes in use', 'type' => 'multiselect', 'options' => ['online_transfer' => 'Bank transfer', 'cash' => 'Cash', 'cheque' => 'Cheque'], 'help' => 'Employees with no pay mode are paid by bank transfer.'],
                 ['key' => 'payroll.bank.show_ifsc_branch', 'group' => 'Bank and accounts', 'label' => 'Show the IFSC and branch of employees\' bank accounts (to HR, and to the employee on My profile)', 'type' => 'boolean'],
+                // Salary payment reconciliation (decision D42).
+                ['key' => 'payroll.payments.separate_duties', 'group' => 'Bank and accounts', 'label' => 'The person who closes payroll cannot record its payments', 'type' => 'boolean'],
             ],
             'policy_types' => ['loan'],
             'links' => [

@@ -382,6 +382,8 @@ return [
             // Streamline S2: the guided run's last steps.
             'payroll.publish' => 'Publish payslips to employees after payroll closes',
             'payroll.reopen_closed' => 'Reopen the latest closed payroll month to change it (before it is marked paid or a return is filed)',
+            // Salary payment reconciliation (PayrollPayments).
+            'payroll.payments' => 'Record salary payments of closed payroll (paid, failed, returned, on hold), upload bank response files and re-issue failed payments',
         ],
         'legal_structure' => [
             'legal_entity.view' => 'View legal entities (ADR-0001)',
@@ -1408,6 +1410,9 @@ return [
         // days is recorded as an attendance arrear for the next payroll.
         'attendance.allow_corrections_after_lock' => false,
         // HROne parity CF-08: a weekly off (or also a holiday) between two absent / unpaid-leave days is absent ("sandwich").
+        // Salary payment reconciliation (decision D42): on = the person who closed a payroll month cannot record its
+        // payments (nor mark it paid). Off by default: a one-person payroll team keeps working as before.
+        'payroll.payments.separate_duties' => false,
         'attendance.sandwich_rule' => 'none',
         // HCM programme M5 (audit C6): a half-day holiday is off for one half; the other half is worked or taken as leave.
         'attendance.half_day_holidays' => true,

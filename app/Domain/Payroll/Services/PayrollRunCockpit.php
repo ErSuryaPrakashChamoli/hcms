@@ -18,6 +18,7 @@ use App\Domain\Payroll\Models\EmployeePaymentMode;
 use App\Domain\Payroll\Models\PayrollAdjustment;
 use App\Domain\Payroll\Models\PayrollEntry;
 use App\Domain\Payroll\Models\PayrollEntryLine;
+use App\Domain\Payroll\Models\PayrollPaymentLine;
 use App\Domain\Payroll\Models\PayrollPeriod;
 use App\Domain\Payroll\Models\PayrollRun;
 use App\Domain\Payroll\Models\Payslip;
@@ -141,6 +142,7 @@ final class PayrollRunCockpit
                 ['label' => 'Held', 'value' => $c['holds_held']],
                 ['label' => 'Released', 'value' => $c['holds_released']],
                 ['label' => 'Paid', 'value' => $c['paid']],
+                ['label' => 'Failed', 'value' => $c['payments_failed']],
             ],
         ];
 
@@ -170,8 +172,9 @@ final class PayrollRunCockpit
      *   run's employees not carried by the run (approved after the calculation, or due in a later month).
      * - adjustments_*: payroll adjustments of the pay period (approved / waiting for approval).
      * - holds_*: salary holds of the pay month for the run's employees (held / released).
-     * - pay_*: the salary pay mode in force at the period end (no mode = bank transfer); paid = the run is marked paid and
-     *   the employee's pay is not on hold.
+     * - pay_*: the salary pay mode in force at the period end (no mode = bank transfer); paid = payments recorded paid
+     *   (PayrollPayments; before payment lines: the run is marked paid and the employee's pay is not on hold);
+     *   payments_failed = failed or returned payments.
      *
      * @return array<string, int|float|string|null>
      */
@@ -192,6 +195,9 @@ final class PayrollRunCockpit
             ->selectRaw('status, count(*) as aggregate')->groupBy('status')->pluck('aggregate', 'status');
         $modes = $this->payModes($run, array_column($entries, 'employee_id'));
         $heldIds = $this->heldEmployeeIds($run);
+        $payments = $run->isLocked() && app(PayrollPayments::class)->ensureLines($run) > 0
+            ? PayrollPaymentLine::query()->where('payroll_run_id', $run->id)->toBase()->selectRaw('status, count(*) as aggregate')->groupBy('status')->pluck('aggregate', 'status')->all()
+            : null;
 
         $counters = [
             'population' => $population,
@@ -233,7 +239,10 @@ final class PayrollRunCockpit
             'pay_bank_transfer' => count(array_filter($modes, fn (string $m) => $m === 'online_transfer')),
             'pay_cash' => count(array_filter($modes, fn (string $m) => $m === 'cash')),
             'pay_cheque' => count(array_filter($modes, fn (string $m) => $m === 'cheque')),
-            'paid' => $run->status === 'paid' ? count(array_filter($entries, fn (array $e) => ! in_array($e['employee_id'], $heldIds, true))) : 0,
+            // Salary payment reconciliation: the payment lines in the reader's scope once the run has them (else, for a run
+            // marked paid before them, the employees not on hold).
+            'paid' => $payments !== null ? (int) ($payments['paid'] ?? 0) : ($run->status === 'paid' ? count(array_filter($entries, fn (array $e) => ! in_array($e['employee_id'], $heldIds, true))) : 0),
+            'payments_failed' => (int) (($payments['failed'] ?? 0) + ($payments['returned'] ?? 0)),
         ];
 
         return $counters;
@@ -585,6 +594,7 @@ final class PayrollRunCockpit
             AuditAction::PayrollReopened => ['Returned to draft', $event->reason],
             AuditAction::PayrollFinalized => ['Finalized', isset($m['payslips']) ? $m['payslips'].' payslip(s) issued' : null],
             AuditAction::Rejected => isset($m['attempt']) ? ['Refused: '.$m['attempt'], $event->reason] : null,
+            AuditAction::Import => ($m['import'] ?? null) === 'bank_response' ? ['Bank response uploaded', ($m['applied'] ?? 0).' payment(s) recorded'] : null,
             AuditAction::Export => match ($m['export'] ?? null) {
                 'bank_file' => ['Bank file downloaded', ($m['rows'] ?? 0).' transfer(s)'.(isset($m['paying_account']) ? ' · '.$m['paying_account'] : '')],
                 'payroll_run_step' => ['Step table downloaded', (self::TABLES[$m['table'] ?? ''] ?? ($m['table'] ?? '')).': '.($m['rows'] ?? 0).' row(s)'],

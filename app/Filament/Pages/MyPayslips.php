@@ -5,7 +5,9 @@ namespace App\Filament\Pages;
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\CurrentEmployee;
+use App\Domain\Payroll\Models\PayrollPaymentLine;
 use App\Domain\Payroll\Models\Payslip;
 use App\Domain\Payroll\Services\MyPay;
 use App\Domain\Payroll\Services\PayslipDesigns;
@@ -57,6 +59,9 @@ class MyPayslips extends Page
 
     protected string $view = 'filament.pages.my-payslips';
 
+    /** @var array<int, PayrollPaymentLine>|null the viewer's own payment lines by payroll entry, for this request */
+    private ?array $paymentsMemo = null;
+
     #[Url]
     public string $year = '';
 
@@ -104,6 +109,22 @@ class MyPayslips extends Page
         return app(MyPay::class)->payslips(auth()->user(), self::me(), $this->year)
             ->filter(fn (Payslip $p) => $term === '' || str_contains(mb_strtolower($p->get('period.label').' '.$p->number.' '.Carbon::create((int) $p->get('period.year'), (int) $p->get('period.month'), 1)->format('F')), $term))
             ->values();
+    }
+
+    /** Salary payment reconciliation: what the bank said about this month's pay, for the viewer's own payslip (null: nothing recorded). */
+    public function paymentStatus(Payslip $payslip): ?string
+    {
+        $me = self::me();
+        $this->paymentsMemo ??= $me === null ? [] : PayrollPaymentLine::query()->withoutGlobalScope(AccessScope::class)->where('employee_id', $me->id)
+            ->get(['payroll_entry_id', 'status', 'paid_on'])->keyBy('payroll_entry_id')->all();
+        $line = $this->paymentsMemo[(int) $payslip->payroll_entry_id] ?? null;
+
+        return match ($line?->status) {
+            null => null,
+            'paid' => 'Paid'.($line->paid_on !== null ? ' '.$line->paid_on->format('j M Y') : ''),
+            'pending' => 'Payment pending',
+            default => 'Payment '.strtolower(PayrollPaymentLine::STATUSES[$line->status] ?? $line->status),
+        };
     }
 
     public function salaryUrl(Payslip $payslip): string

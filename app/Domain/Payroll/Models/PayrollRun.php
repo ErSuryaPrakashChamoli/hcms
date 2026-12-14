@@ -88,6 +88,12 @@ class PayrollRun extends Model
         return $this->hasMany(PayrollEntry::class);
     }
 
+    /** Salary payment reconciliation: one payment line per employee of a finalized run (PayrollPayments). */
+    public function paymentLines(): HasMany
+    {
+        return $this->hasMany(PayrollPaymentLine::class);
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

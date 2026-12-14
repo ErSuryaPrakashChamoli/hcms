@@ -193,3 +193,19 @@ component in whole rupees"). It is on by default; off keeps amounts to the paisa
   gross pay and the CTC never exceeded (as it already did for employer ESI), and reports the gratuity it took off, so
   payroll's balancing takes off the same. The website CTC calculator (`statutory-math.js` `settleCtc`) rounds the same
   way and settles the same flip; `CalculatorParityTest` holds it to the preview and payroll.
+
+## 19. Salary payment reconciliation (2026-12-14)
+
+- `PayrollPaymentLine` (`payroll_payment_lines`): one per employee with net pay above zero of a finalized run — net pay,
+  pay mode, masked account plus a keyed hash (`PayrollPaymentLine::accountHash`), status `pending / paid / failed /
+  returned / on_hold`, UTR, paid on, reason, attempt, history of earlier outcomes. Tenant-owned, scoped by employee,
+  audited; amount, run and employee never change; deleted only when a closed month is reopened.
+- `PayrollPayments`: lines made in `PayrollRuns::finalize` (same transaction) or on first open (`ensureLines`); outcomes
+  one by one or in bulk (`record`), the bank response file (`readResponse` → `check` → `applyResponse`; the file's
+  amount is never applied), re-issue of failed / returned payments (`reissue`, through `BankFile` with an employee
+  list, attempt + 1). `markPaid` pays every pending line; the run is `paid` once every line is (`settle`).
+- Permission `payroll.payments`; setting `payroll.payments.separate_duties` keeps the closer (`finalized_by`) away.
+- Holds follow `SalaryHolds`; a payment on hold stays out of the bank file; `PayrollMonthReopen` refuses a month with
+  any payment paid, failed or returned. Screens: run page **Payments** tab (`PaymentsRelationManager`), "N of M paid"
+  on the run, the cockpit's Pay step and Run payroll; My payslips shows the employee's own payment status.
+- Decisions D41–D47 in `docs/hcm-programme/decision-log.md`; tests in `tests/Feature/Payroll/PaymentReconciliationTest.php`.

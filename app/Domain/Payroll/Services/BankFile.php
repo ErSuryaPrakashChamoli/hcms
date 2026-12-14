@@ -4,7 +4,9 @@ namespace App\Domain\Payroll\Services;
 
 use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Services\AuditRecorder;
+use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Payroll\Models\CompanyBankAccount;
+use App\Domain\Payroll\Models\PayrollPaymentLine;
 use App\Domain\Payroll\Models\PayrollRun;
 use Illuminate\Support\Collection;
 
@@ -15,6 +17,9 @@ use Illuminate\Support\Collection;
  * register), reimbursements paid another way are split from the salary, and when the company keeps paying accounts
  * each transfer is grouped under the account it is paid from; an account's file is written in its bank's layout. With
  * no payment modes and no paying accounts the file is exactly as before.
+ *
+ * Salary payment reconciliation (PayrollPayments): salaries whose payment line is on hold stay out of the file, and a
+ * re-issue writes a file of only the employees named (the failed or returned payments being sent again).
  */
 final class BankFile
 {
@@ -25,21 +30,22 @@ final class BankFile
      *
      * @return array<int, array<string, mixed>>
      */
-    public function rows(PayrollRun $run, ?int $accountId = null): array
+    public function rows(PayrollRun $run, ?int $accountId = null, ?array $employeeIds = null): array
     {
-        return $this->plain($this->transfers($run, $accountId));
+        return $this->plain($this->transfers($run, $accountId, $employeeIds));
     }
 
     /**
      * The paying accounts this run's transfers are grouped under, with their count and total (empty when the company
      * keeps no paying accounts).
      *
+     * @param  list<int>|null  $employeeIds  only these employees (a re-issue); null = every transfer
      * @return array<int, array{account: CompanyBankAccount, count: int, total: float}>
      */
-    public function groups(PayrollRun $run): array
+    public function groups(PayrollRun $run, ?array $employeeIds = null): array
     {
         $groups = [];
-        foreach ($this->transfers($run) as $t) {
+        foreach ($this->transfers($run, null, $employeeIds) as $t) {
             if ($t['account'] === null) {
                 continue;
             }
@@ -51,9 +57,10 @@ final class BankFile
         return $groups;
     }
 
-    public function csv(PayrollRun $run, ?int $accountId = null): string
+    /** @param  list<int>|null  $employeeIds  only these employees (a re-issue); null = every transfer */
+    public function csv(PayrollRun $run, ?int $accountId = null, ?array $employeeIds = null): string
     {
-        $transfers = $this->transfers($run, $accountId);
+        $transfers = $this->transfers($run, $accountId, $employeeIds);
         $account = $accountId !== null ? $this->accounts($run)->get($accountId) : null;
         $layout = $account !== null ? $this->layouts->active($account->bank_file_layout_code) : null;
 
@@ -76,34 +83,50 @@ final class BankFile
 
         $this->audit->record(AuditAction::Export, 'payroll', $run, [], null, metadata: ['export' => 'bank_file', 'rows' => count($transfers), 'amount' => round(array_sum(array_column($transfers, 'amount')), 2)]
             + ($account !== null ? ['paying_account' => $account->label()] : [])
+            + ($employeeIds !== null ? ['reissue' => true] : [])
             + ($layout !== null ? ['layout' => $layout->code, 'layout_version' => $layout->version, 'layout_checksum' => $layout->checksum] : []));
 
         return $csv;
     }
 
+    /**
+     * The employees a file would carry (a re-issue sends only the payments that are in the file it downloads).
+     *
+     * @param  list<int>  $employeeIds
+     * @return list<int>
+     */
+    public function employeesIn(PayrollRun $run, ?int $accountId, array $employeeIds): array
+    {
+        return array_values(array_unique(array_column($this->transfers($run, $accountId, $employeeIds), 'employee_id')));
+    }
+
     /** The file name: the account's layout decides the extension. */
-    public function fileName(PayrollRun $run, ?int $accountId = null): string
+    public function fileName(PayrollRun $run, ?int $accountId = null, bool $reissue = false): string
     {
         $account = $accountId !== null ? $this->accounts($run)->get($accountId) : null;
         $layout = $account !== null ? $this->layouts->active($account->bank_file_layout_code) : null;
         $suffix = $account !== null ? '-'.strtolower(preg_replace('/[^A-Za-z0-9]+/', '-', $account->alias ?: $account->bank_name)).'-'.$account->account_number_last4 : '';
 
-        return 'salary-'.$run->period->year.'-'.str_pad((string) $run->period->month, 2, '0', STR_PAD_LEFT).$suffix.'.'.($layout?->specification['extension'] ?? 'csv');
+        return 'salary-'.$run->period->year.'-'.str_pad((string) $run->period->month, 2, '0', STR_PAD_LEFT).$suffix.($reissue ? '-reissue' : '').'.'.($layout?->specification['extension'] ?? 'csv');
     }
 
     /**
      * Every bank transfer of the run, in entry order.
      *
+     * @param  list<int>|null  $employeeIds  only these employees; null = all
      * @return list<array<string, mixed>>
      */
-    private function transfers(PayrollRun $run, ?int $accountId = null): array
+    private function transfers(PayrollRun $run, ?int $accountId = null, ?array $employeeIds = null): array
     {
         $run->loadMissing(['period', 'company']);
         $on = $run->period->end_date;
 
-        // HROne parity PY-06: salaries on hold for the month stay out of the file until released.
-        $held = app(SalaryHolds::class)->heldEmployeeIds($run);
-        $entries = $run->entries()->with(['employee.person', 'employee.bankAccounts'])->where('status', '!=', 'exception')->where('net_pay', '>', 0)->whereNotIn('employee_id', $held)->get();
+        // HROne parity PY-06: salaries on hold for the month stay out of the file until released; so do payments put on
+        // hold in the run's payments (salary payment reconciliation).
+        $held = [...app(SalaryHolds::class)->heldEmployeeIds($run),
+            ...PayrollPaymentLine::query()->withoutGlobalScope(AccessScope::class)->where('payroll_run_id', $run->id)->where('status', 'on_hold')->pluck('employee_id')->map(fn ($id) => (int) $id)->all()];
+        $entries = $run->entries()->with(['employee.person', 'employee.bankAccounts'])->where('status', '!=', 'exception')->where('net_pay', '>', 0)->whereNotIn('employee_id', $held)
+            ->when($employeeIds !== null, fn ($q) => $q->whereIn('employee_id', $employeeIds))->get();
         $modes = $this->modes->forMany($entries->pluck('employee_id'), $on);
         $accounts = $this->accounts($run);
 
@@ -119,6 +142,7 @@ final class BankFile
                     continue;
                 }
                 $transfers[] = [
+                    'employee_id' => (int) $entry->employee_id,
                     'employee_code' => $entry->employee->employee_code,
                     'name' => $bank?->account_holder_name ?: $entry->employee->person?->full_name,
                     'bank' => $bank?->bank_name,

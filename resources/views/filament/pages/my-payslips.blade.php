@@ -37,7 +37,8 @@
                 <x-filament::section compact data-payslip="{{ $payslip->id }}">
                     <div class="text-sm text-gray-500">Salary</div>
                     <div class="text-lg font-semibold">{{ \Illuminate\Support\Carbon::create((int) $payslip->get('period.year'), (int) $payslip->get('period.month'), 1)->format('M, Y') }}</div>
-                    <div class="text-xs text-gray-500">Net {{ number_format((float) $payslip->get('totals.net'), 2) }}@if ($payslip->viewed_at === null) · <span class="text-primary-600">New</span>@endif</div>
+                    <div class="text-xs text-gray-500">Net {{ number_format((float) $payslip->get('totals.net'), 2) }}@if ($payslip->viewed_at === null) · <span class="text-primary-600">New</span>@endif
+                        @if ($payment = $this->paymentStatus($payslip)) · <span data-payment-status>{{ $payment }}</span>@endif</div>
                     <div class="mt-3 flex flex-wrap gap-3">
                         <x-filament::link :href="$this->salaryUrl($payslip)" size="sm">Open payslip</x-filament::link>
                         @if ($payslip->get('tax'))

@@ -11,6 +11,7 @@ use App\Domain\Payroll\Services\BankFile;
 use App\Domain\Payroll\Services\JournalVoucher;
 use App\Domain\Payroll\Services\PayCycle;
 use App\Domain\Payroll\Services\PayrollMonthReopen;
+use App\Domain\Payroll\Services\PayrollPayments;
 use App\Domain\Payroll\Services\PayrollRunChecklist;
 use App\Domain\Payroll\Services\PayrollRunCockpit;
 use App\Domain\Payroll\Services\PayrollRuns;
@@ -140,7 +141,9 @@ final class PayrollActions
             Action::make('markPaid')->label('Mark as paid')->icon(Heroicon::OutlinedBanknotes)->color('success')
                 ->visible(fn (PayrollRun $record) => $record->status === 'finalized' && auth()->user()->can('finalize', $record))
                 ->schema([DatePicker::make('paid_on')->native(false)->default(now())->required()])
-                ->action(fn (PayrollRun $record, array $data) => self::run(fn () => app(PayrollRuns::class)->markPaid($record, $data['paid_on'], auth()->user()), 'Run marked as paid')),
+                // Salary payment reconciliation: pending payments are recorded paid; the run is paid once every payment is.
+                ->action(fn (PayrollRun $record, array $data) => self::run(fn () => app(PayrollRuns::class)->markPaid($record, $data['paid_on'], auth()->user()),
+                    fn (PayrollRun $r) => $r->status === 'paid' ? 'Run marked as paid' : (app(PayrollPayments::class)->label($r) ?? 'Run marked as paid'))),
             Action::make('paymentDate')->label('Set payment date')->icon(Heroicon::OutlinedCalendarDays)
                 ->modalDescription('Salary TDS follows this date, and a calculated run returns to draft.')
                 ->visible(fn (PayrollRun $record) => $record->isEditable() && auth()->user()->can('payroll.calculate'))

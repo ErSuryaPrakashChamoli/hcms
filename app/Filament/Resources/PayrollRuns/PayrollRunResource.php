@@ -3,10 +3,12 @@
 namespace App\Filament\Resources\PayrollRuns;
 
 use App\Domain\Payroll\Models\PayrollRun;
+use App\Domain\Payroll\Services\PayrollPayments;
 use App\Filament\RelationManagers\AuditHistoryRelationManager;
 use App\Filament\Resources\PayrollRuns\Pages\ListPayrollRuns;
 use App\Filament\Resources\PayrollRuns\Pages\ViewPayrollRun;
 use App\Filament\Resources\PayrollRuns\RelationManagers\EntriesRelationManager;
+use App\Filament\Resources\PayrollRuns\RelationManagers\PaymentsRelationManager;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
@@ -66,6 +68,10 @@ class PayrollRunResource extends Resource
                 TextEntry::make('approver.name')->label('Approved by')->placeholder('—'),
                 TextEntry::make('finalized_at')->dateTime()->placeholder('—'),
                 TextEntry::make('paid_at')->dateTime()->placeholder('—'),
+                // Salary payment reconciliation: "3 of 5 paid · 1 failed".
+                TextEntry::make('payments')->label('Payments')->state(fn (PayrollRun $record) => app(PayrollPayments::class)->label($record))
+                    ->badge()->color(fn (PayrollRun $record) => ($s = app(PayrollPayments::class)->summary($record))['failed'] + $s['returned'] > 0 ? 'danger' : ($s['paid'] === $s['total'] ? 'success' : 'warning'))
+                    ->visible(fn (PayrollRun $record) => $record->isLocked())->placeholder('—'),
                 TextEntry::make('notes')->placeholder('—')->columnSpan(2),
             ]),
             Section::make('Totals')->columns(6)->schema([
@@ -97,7 +103,7 @@ class PayrollRunResource extends Resource
 
     public static function getRelations(): array
     {
-        return [EntriesRelationManager::class, AuditHistoryRelationManager::class];
+        return [EntriesRelationManager::class, PaymentsRelationManager::class, AuditHistoryRelationManager::class];
     }
 
     public static function getPages(): array
