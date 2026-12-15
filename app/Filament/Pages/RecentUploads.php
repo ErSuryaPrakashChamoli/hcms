@@ -252,6 +252,7 @@ class RecentUploads extends Page implements HasTable
             ->recordActions([
                 Action::make('open')->label('Open')->icon('heroicon-m-arrow-top-right-on-square')->color('gray')
                     ->url(fn (EmployeeImport $record) => self::urlFor($record))->visible(fn (EmployeeImport $record) => self::urlFor($record) !== null),
+                ImportActions::sendForApproval(),
                 ImportActions::downloadOriginal(),
                 ImportActions::downloadResults(),
             ])

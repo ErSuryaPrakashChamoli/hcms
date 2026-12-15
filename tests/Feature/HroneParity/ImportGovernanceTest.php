@@ -24,6 +24,8 @@ use App\Domain\Workflow\Services\WorkflowEngine;
 use App\Filament\Pages\RecentUploads;
 use App\Filament\Resources\BankAccountImports\BankAccountImportResource;
 use App\Filament\Resources\BankAccountImports\Pages\ViewBankAccountImport;
+use App\Filament\Resources\TimeOfficeImports\Pages\ViewTimeOfficeImport;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -182,6 +184,41 @@ it('routes an upload through a workflow on "Data upload validated", and falls ba
     expect($rejected->refresh()->status)->toBe('discarded')
         ->and(NotificationDelivery::query()->where('user_id', $this->maker->id)->where('event', 'import.rejected')->exists())->toBeTrue()
         ->and(WorkflowInstance::query()->where('subject_type', EmployeeImport::class)->count())->toBe(4);
+});
+
+it('sends an upload checked before its workflow was published to that workflow, from Recent uploads and the upload', function () {
+    igovSet(['imports.approval_mode' => 'workflow', 'imports.approval_types' => [GeoLocationImports::TYPE]]);
+    $early = igovGeo();
+    $later = igovGeo();
+    // No workflow listens yet: nothing to send it to, another person approves.
+    expect(ImportGovernance::maySendForApproval($early, $this->maker))->toBeFalse()
+        ->and(ImportGovernance::waitingFor($early, $this->maker))->toContain('maker-checker');
+
+    [$nodes, $edges] = linear([['id' => 'approve', 'type' => 'approval', 'name' => 'Upload approval', 'config' => ['mode' => 'single', 'approver' => ['type' => 'user', 'user_id' => $this->checker->id]]]]);
+    publishWorkflow($nodes, $edges, ['name' => 'Upload approval', 'trigger_event' => 'import.validated', 'subject_type' => EmployeeImport::class]);
+
+    expect(ImportGovernance::openWorkflow($early))->toBeNull()
+        ->and(ImportGovernance::waitingFor($early, $this->maker))->toBe('Not sent for approval yet.')
+        ->and(ImportGovernance::maySendForApproval($early, $this->maker))->toBeTrue()
+        ->and(ImportGovernance::maySendForApproval($early, tenantUser($this->tenant, ['employee.view'])))->toBeFalse();
+
+    Livewire::actingAs($this->maker)->test(RecentUploads::class)
+        ->callAction(TestAction::make('sendForApproval')->table($early))->assertNotified('Sent for approval');
+    $run = ImportGovernance::openWorkflow($early->refresh());
+    expect($run)->not->toBeNull()->and($run->started_by)->toBe($this->maker->id)
+        ->and(ImportGovernance::maySendForApproval($early, $this->maker))->toBeFalse()
+        ->and(fn () => ImportGovernance::sendForApproval($early, $this->maker))->toThrow(RuntimeException::class, 'already with its workflow');
+
+    app(WorkflowEngine::class)->completeTask($run->tasks()->first(), 'approved', 'Looks right', $this->checker);
+    expect($early->refresh()->status)->toBe('approved')->and($early->approved_by)->toBe($this->checker->id);
+
+    // From the upload's own screen; a run that ends without deciding it leaves the button to send it again.
+    Livewire::actingAs($this->maker)->test(ViewTimeOfficeImport::class, ['record' => $later->id])->assertOk()
+        ->assertActionVisible('sendForApproval')->callAction('sendForApproval')->assertNotified('Sent for approval')
+        ->assertActionHidden('sendForApproval');
+    app(WorkflowEngine::class)->cancel(ImportGovernance::openWorkflow($later->refresh()), 'Approver away');
+    expect(ImportGovernance::maySendForApproval($later->refresh(), $this->maker))->toBeTrue()
+        ->and(ImportGovernance::sendForApproval($later, $this->maker)->status)->toBeIn(InstanceStatus::inFlight());
 });
 
 it('downloads the file as uploaded and its result file, audited, only for people who may open the upload', function () {

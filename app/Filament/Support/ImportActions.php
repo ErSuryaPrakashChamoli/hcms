@@ -123,6 +123,8 @@ final class ImportActions
                 ->icon('heroicon-m-clock')->color('gray')->disabled()
                 ->visible(fn (EmployeeImport $record) => ImportGovernance::waitingFor($record, auth()->user()) !== null),
 
+            self::sendForApproval(),
+
             Action::make('approve')->label('Approve import')->icon('heroicon-m-hand-thumb-up')->color('warning')
                 ->visible(fn (EmployeeImport $record) => $record->status === 'validated' && ImportGovernance::mayApproveNow($record, auth()->user()))
                 ->requiresConfirmation()
@@ -175,6 +177,15 @@ final class ImportActions
                 ->requiresConfirmation()
                 ->action(fn (EmployeeImport $record) => self::run(fn () => $svc($record)->discard($record), 'Import discarded')),
         ];
+    }
+
+    /** Owner, 2026-12-15: send a checked upload that no workflow is deciding to its approval workflow. */
+    public static function sendForApproval(): Action
+    {
+        return Action::make('sendForApproval')->label('Send for approval')->icon('heroicon-m-paper-airplane')->color('primary')
+            ->visible(fn (EmployeeImport $record) => ImportGovernance::maySendForApproval($record, auth()->user()))
+            ->requiresConfirmation()
+            ->action(fn (EmployeeImport $record) => self::run(fn () => ImportGovernance::sendForApproval($record, auth()->user()), 'Sent for approval'));
     }
 
     /** HROne setup parity P2: download the file as uploaded (audited; only for people who may open the upload). */

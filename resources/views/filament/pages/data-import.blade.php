@@ -266,7 +266,7 @@
                         @if ($import->review_count > 0)
                             <div class="pos-di-note" data-tone="warning"><x-filament::icon icon="heroicon-m-users" /><span>{{ $import->review_count }} row(s) may be people already on file. Open the upload to decide.</span></div>
                         @elseif ($review['waiting'])
-                            <div class="pos-di-note"><x-filament::icon icon="heroicon-m-clock" /><span>{{ $review['waiting'] }}.</span></div>
+                            <div class="pos-di-note"><x-filament::icon icon="heroicon-m-clock" /><span>{{ rtrim($review['waiting'], '.') }}.</span></div>
                         @elseif ($import->create_count + $import->update_count === 0)
                             <div class="pos-di-note" data-tone="warning"><x-filament::icon icon="heroicon-m-information-circle" /><span>Nothing to import: no row adds or changes anything.</span></div>
                         @endif
@@ -281,7 +281,11 @@
                             @if ($review['url'] && ($import->review_count > 0 || $review['waiting']))
                                 <x-filament::button tag="a" :href="$review['url']" color="gray" icon="heroicon-m-arrow-top-right-on-square">Open the upload</x-filament::button>
                             @endif
-                            @if ($review['can_submit'])
+                            @if ($review['can_send'])
+                                <div class="pos-di-actions-end">
+                                    <x-filament::button size="lg" icon="heroicon-m-paper-airplane" wire:click="sendForApproval" wire:target="sendForApproval">Send for approval</x-filament::button>
+                                </div>
+                            @elseif ($review['can_submit'])
                                 <div class="pos-di-actions-end">
                                     <x-filament::button size="lg" color="success" icon="heroicon-m-play" wire:click="submit" wire:confirm="Run this import now? {{ $import->create_count + $import->update_count }} row(s) will be written.">
                                         Import {{ $import->create_count + $import->update_count }} row(s)

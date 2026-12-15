@@ -12,6 +12,7 @@ use App\Domain\Employment\Imports\Workbooks\DependencyPlanner;
 use App\Domain\Employment\Imports\Workbooks\WorkbookCatalogue;
 use App\Domain\Employment\Imports\Workbooks\WorkbookImports;
 use App\Domain\Employment\Imports\Workbooks\WorkbookWriter;
+use App\Filament\Support\ImportActions;
 use App\Support\Storage\ScratchSpace;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
@@ -197,6 +198,7 @@ class MasterImport extends Page implements HasSchemas
             'approval' => ImportGovernance::approvalLabel($import),
             'waiting_for' => ImportGovernance::waitingFor($import, $user),
             'can_approve' => $this->canApprove(),
+            'can_send' => $this->canSend(),
             'can_start' => $import->status === 'approved' && in_array((int) $user?->getKey(), [(int) $import->uploaded_by, (int) $import->approved_by], true),
             'progress' => $this->progress($import, $sheets),
             'active' => WorkbookImports::checking($import) || $import->status === 'importing',
@@ -293,16 +295,32 @@ class MasterImport extends Page implements HasSchemas
     /** Whether this person may approve the checked workbook now. */
     public function canApprove(): bool
     {
+        return $this->ready() && ImportGovernance::mayApproveNow($this->current(), auth()->user());
+    }
+
+    /** Whether this person may send the checked workbook to its approval workflow now (none is deciding it). */
+    public function canSend(): bool
+    {
+        return $this->ready() && ImportGovernance::maySendForApproval($this->current(), auth()->user());
+    }
+
+    public function sendForApproval(): void
+    {
+        if ($this->canSend()) {
+            ImportActions::run(fn () => ImportGovernance::sendForApproval($this->current(), auth()->user()), 'Sent for approval');
+        }
+    }
+
+    /** Whether the workbook is checked and ready to approve: names decided, nothing blocked or to review, rows to go. */
+    private function ready(): bool
+    {
         if ($this->upload === null) {
             return false;
         }
         $import = $this->current();
-        if ($import->status !== 'validated' || WorkbookImports::checking($import) || WorkbookImports::names($import)['first'] || WorkbookImports::blockedSheets($import) !== []
-            || (int) $import->review_count > 0 || (int) $import->create_count + (int) $import->update_count + (int) ($import->options['waiting'] ?? 0) === 0) {
-            return false;
-        }
 
-        return ImportGovernance::mayApproveNow($import, auth()->user());
+        return ! ($import->status !== 'validated' || WorkbookImports::checking($import) || WorkbookImports::names($import)['first'] || WorkbookImports::blockedSheets($import) !== []
+            || (int) $import->review_count > 0 || (int) $import->create_count + (int) $import->update_count + (int) ($import->options['waiting'] ?? 0) === 0);
     }
 
     /** @return list<EmployeeImport> this person's earlier master uploads (of the chosen workbook, or all) */

@@ -336,7 +336,11 @@
                                 @if ($running && $import->status !== 'importing')
                                     <a class="pos-btn pos-btn-ghost" href="{{ \App\Filament\Pages\MasterImport::getUrl(['workbook' => $this->workbook]) }}" wire:navigate>Upload another workbook</a>
                                 @endif
-                                @if ($r['can_approve'])
+                                @if ($r['can_send'])
+                                    <div class="pos-di-actions-end">
+                                        <x-filament::button size="lg" icon="heroicon-m-paper-airplane" wire:click="sendForApproval" wire:target="sendForApproval">Send for approval</x-filament::button>
+                                    </div>
+                                @elseif ($r['can_approve'])
                                     @php($rowsToGo = (int) $import->create_count + (int) $import->update_count + $r['waiting'])
                                     <div class="pos-di-actions-end">
                                         <x-filament::button size="lg" color="success" icon="heroicon-m-play" wire:click="approve" wire:target="approve"

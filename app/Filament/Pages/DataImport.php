@@ -302,6 +302,12 @@ class DataImport extends Page implements HasSchemas
         }
     }
 
+    /** Step 4: send a checked upload that no workflow is deciding to its approval workflow. */
+    public function sendForApproval(): void
+    {
+        ImportActions::run(fn () => ImportGovernance::sendForApproval($this->import(), auth()->user()), 'Sent for approval');
+    }
+
     /** Step 4 → 3: drop this upload and upload a corrected file. */
     public function reupload(): void
     {
@@ -398,6 +404,7 @@ class DataImport extends Page implements HasSchemas
             'more_errors' => max(0, $import->error_count - $rows->count()),
             'waiting' => ImportGovernance::waitingFor($import, auth()->user()),
             'can_submit' => $this->canSubmit(),
+            'can_send' => $import->review_count === 0 && $import->create_count + $import->update_count > 0 && ImportGovernance::maySendForApproval($import, auth()->user()),
             'url' => RecentUploads::urlFor($import),
             'fields' => collect(ImportTypes::service($import->type)::fields($import))->mapWithKeys(fn ($def, $key) => [$key => $def[0].($def[1] ? ' *' : '')])->all(),
             // Names (not codes) in the file: those matched, and those to decide (ambiguous, near misses, conflicts).

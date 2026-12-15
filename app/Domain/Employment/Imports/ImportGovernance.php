@@ -9,6 +9,7 @@ use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\User;
 use App\Domain\Platform\Services\SettingsRepository;
 use App\Domain\Workflow\Enums\InstanceStatus;
+use App\Domain\Workflow\Models\Workflow;
 use App\Domain\Workflow\Models\WorkflowInstance;
 use App\Domain\Workflow\Services\WorkflowEngine;
 use Illuminate\Database\Eloquent\Builder;
@@ -174,7 +175,11 @@ final class ImportGovernance
             return "Waiting for its workflow (run #{$run->id}, {$run->status->getLabel()}).";
         }
 
-        return (int) $import->uploaded_by === (int) $user?->getKey() ? 'Waiting for another person to approve it (maker-checker).' : null;
+        if ((int) $import->uploaded_by !== (int) $user?->getKey()) {
+            return null;
+        }
+
+        return self::modeFor($import) === 'workflow' && self::workflowListening() ? 'Not sent for approval yet.' : 'Waiting for another person to approve it (maker-checker).';
     }
 
     public static function approvalLabel(EmployeeImport $import): string
@@ -194,6 +199,36 @@ final class ImportGovernance
         }
 
         return $run->status === InstanceStatus::Completed ? 'Completed: '.($run->outcome ?? 'done') : $run->status->getLabel();
+    }
+
+    /**
+     * Owner, 2026-12-15: an upload under workflow approval that no workflow is deciding (checked before the workflow was
+     * published or the setting switched on, or its run ended without deciding it: cancelled, failed, or approved by its
+     * own uploader) is sent to its workflow by hand, by its uploader or anyone who may work on that upload type.
+     */
+    public static function maySendForApproval(EmployeeImport $import, ?User $user): bool
+    {
+        return $user !== null && $import->status === 'validated' && ! $import->isSheet()
+            && self::modeFor($import) === 'workflow' && self::openWorkflow($import) === null && self::workflowListening()
+            && ((int) $import->uploaded_by === (int) $user->getKey() || ImportTypes::allowed($user, (string) $import->type));
+    }
+
+    /** Whether an active, published workflow starts on "Data upload validated" (without one, maker-checker applies). */
+    public static function workflowListening(): bool
+    {
+        return Workflow::query()->where('trigger_event', 'import.validated')->where('status', 'active')->whereHas('published')
+            ->where(fn (Builder $q) => $q->whereNull('subject_type')->orWhere('subject_type', EmployeeImport::class))->exists();
+    }
+
+    /** Start the workflows on "Data upload validated" for the upload now, as checking it does; the run started. */
+    public static function sendForApproval(EmployeeImport $import, User $user): WorkflowInstance
+    {
+        if (! self::maySendForApproval($import, $user)) {
+            throw new RuntimeException(self::openWorkflow($import) !== null ? 'This upload is already with its workflow.' : 'This upload cannot be sent for approval.');
+        }
+        ImportEvent::dispatch('import.validated', $import, self::eventContext($import) + ['sent_by' => (int) $user->getKey()], self::checkerIds($import), true);
+
+        return self::openWorkflow($import) ?? throw new RuntimeException('No published workflow starts on "Data upload validated" for this upload.');
     }
 
     /** `imports.approver_role`: the role slug a checker must hold (blank = anyone who may work on the upload type). */
@@ -236,8 +271,7 @@ final class ImportGovernance
         if (! in_array($import->status, ['validated', 'approved', 'imported'], true) && $from !== 'validated') {
             return;
         }
-        $context = ['type' => $import->type, 'type_label' => ImportTypes::label((string) $import->type), 'file' => $import->original_name, 'rows' => (int) self::attribute($import, 'row_count'),
-            'create' => (int) self::attribute($import, 'create_count'), 'update' => (int) self::attribute($import, 'update_count'), 'errors' => (int) self::attribute($import, 'error_count')];
+        $context = self::eventContext($import);
 
         if ($from === 'validated' && in_array($import->status, ['inspected', 'mapped', 'discarded'], true) && ($run = self::openWorkflow($import)) !== null) {
             app(WorkflowEngine::class)->cancel($run, $import->status === 'discarded' ? 'The upload was discarded.' : 'The upload changed after validation; it is approved again once validated.');
@@ -249,6 +283,13 @@ final class ImportGovernance
             'imported' => ImportEvent::dispatch('import.completed', $import, $context + ['failed' => (int) self::attribute($import, 'failure_count')]),
             default => null,
         };
+    }
+
+    /** @return array<string, mixed> what an upload event carries: type, file name and counts, never row data */
+    private static function eventContext(EmployeeImport $import): array
+    {
+        return ['type' => $import->type, 'type_label' => ImportTypes::label((string) $import->type), 'file' => $import->original_name, 'rows' => (int) self::attribute($import, 'row_count'),
+            'create' => (int) self::attribute($import, 'create_count'), 'update' => (int) self::attribute($import, 'update_count'), 'errors' => (int) self::attribute($import, 'error_count')];
     }
 
     /** An attribute a freshly created upload may not carry yet (strict mode refuses reading a missing one). */
