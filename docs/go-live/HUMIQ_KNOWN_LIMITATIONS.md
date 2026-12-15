@@ -1,0 +1,51 @@
+# HumIQ — known limitations
+
+Status: 2026-12-14. What the release does not do, or does with a stated limit, and what each means for a customer.
+Intake and RMS detail: [docs/hcm-programme/13-known-limitations.md](../hcm-programme/13-known-limitations.md).
+
+## 1. Product scope
+
+| # | Limitation | Effect | Plan / decision |
+|---|---|---|---|
+| K1 | Payroll periods are monthly only | Weekly or fortnightly paid staff (daily-rated contract labour) cannot be paid in HumIQ | D27: build with the first customer who needs it |
+| K2 | India statutory rule packs (PF, ESI, PT, LWF, TDS, gratuity, bonus) are in force but **not verified** by a second administrator | With `humiq.compliance.enforce_verified_rules` on (production default) payroll refuses unverified rules until a reviewer verifies them; HumIQ makes no legal compliance claim | Owner action with a compliance reviewer (roadmap M14) |
+| K3 | Plans and entitlements run in shadow mode (recorded, not enforced) | Organisations are not blocked at plan limits | SaaS.3 decision; owner decides when to enforce |
+| K4 | Subscription payments are in test mode | No real billing | Activating a live payment provider is a paid external step (owner) |
+| K5 | SMS, WhatsApp and push have no provider | Those channels are recorded "Not sent (no provider)"; in-app and e-mail work | Paid providers, owner decision |
+| K6 | No e-signature on letters | Letters are issued as signed PDFs / DOCX for download; signing happens outside | Needs a provider choice |
+| K7 | Hourly leave: unpaid hourly leave never cuts pay by the hour | Pay changes only where the shift's own short-hours rule turns the day into a half day; minutes are recorded (D39) | Hour-based pay cut would need an hourly pay rule the organisation sets |
+| K8 | Hourly leave types cannot be encashed and are left out of day totals | Encashment is per day; reports of "days taken" skip hourly leave (D36, D40) | — |
+| K9 | A salary payment line carries the whole net pay | Where reimbursements are paid separately, the bank row differs and is flagged; record it by hand (D47) | — |
+| K10 | Payment reconciliation does not talk to a bank | Bank files are downloaded and response files uploaded by hand; nothing is sent to a bank (D46) | Bank API integration is a paid external step |
+| K11 | No split shifts; attendance devices push only | Two-part shifts must be modelled as two shifts or overtime; pull-mode devices need middleware | Post-go-live |
+| K12 | Internal openings: no automatic matching of people to openings | Employees apply; HR shortlists | Post-go-live |
+| K13 | Content-Security-Policy limited to `frame-ancestors` | Script injection defence relies on output escaping and sanitising (tested), not on CSP | Nonce-based CSP post-go-live |
+| K14 | Audit events do not store the organisation of the moment | The change-history filter "Department now" follows people's current department; a transferred person's earlier changes show under the new one (D48) | Add the organisation to the audit payload |
+| K15 | The asset register screens and the assets API are not narrowed by organisation scope | Holders of asset rights see every asset of the organisation; who holds an asset (assignments) and the asset reports follow the reader's scope (D51, D52) | Narrow the register by company / location if an organisation runs separate asset teams per site |
+
+## 2. Intake and RMS
+
+| # | Limitation | Effect |
+|---|---|---|
+| K20 | RecruitmentEdge's side of contract 1.1 is in its own repository and is released separately | Connections that use the formal hand-over need the RMS release; until then keep the "on acceptance" trigger. See [HUMIQ_INTEGRATION_STATUS.md](HUMIQ_INTEGRATION_STATUS.md) |
+| K21 | End to end between two running systems was not exercised in this programme | Each side is tested against the same committed contract fixtures; a live rehearsal on staging is a release check |
+| K22 | Who in RMS approved a hand-over is not sent | HumIQ's audit shows the hand-over time and reference |
+| K23 | Existing webhook receivers are not subscribed to the new acknowledgement events (D4) | Tick `handover.on_hold`, `handover.rejected`, `document.correction_requested` when RMS handles them |
+
+## 3. Verification limits
+
+| # | Limitation | Effect |
+|---|---|---|
+| K30 | Feature tests run on SQLite in memory (a guard refuses any other database so a test can never wipe a real one) | MySQL behaviour is covered by the concurrency suite (`tests/MySql`, MySQL 8.4) and the migration replay on MySQL 8.4, not by the whole feature suite |
+| K31 | Production runs MariaDB; nothing in this programme ran on MariaDB | First run of the 19 migrations on MariaDB is the release itself: take the backup first ([runbook](HUMIQ_DEPLOYMENT_RUNBOOK.md)) |
+| K32 | SQLite cannot run a full `migrate:reset` (70 older migrations drop foreign keys by name, which SQLite does not support) | Full reset verified on MySQL only; SQLite replay covers fresh install, seeding, this programme's rollback and re-apply |
+| K33 | No load test and no third-party penetration test | Performance and security are verified by code review and automated tests only |
+| K34 | No production verification of any kind | Production checks are listed in the runbook (section 4) |
+
+## 4. Operational
+
+| # | Limitation | Effect |
+|---|---|---|
+| K40 | `humiq:backup` writes dumps on the app host | Copying them off the host, encrypted, is the operator's job (or use provider snapshots) |
+| K41 | Error alerts go in-app, by e-mail and to one optional webhook | No paging service; e-mail depends on working SMTP (local and production SMTP credentials were rejected in December 2026) |
+| K42 | Audit anchors protect only if the anchor disk is outside the database owner's reach | The default `local` disk is for development |

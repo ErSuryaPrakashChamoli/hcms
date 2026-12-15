@@ -34,6 +34,7 @@ so the contents show page numbers). See [handbook/README.md](handbook/README.md)
 | Product blueprint (130 sections; scope and phasing) | [humiq-blueprint.md](humiq-blueprint.md) |
 | Architecture notes, decision records (ADRs) and invariants | [architecture/](architecture/) |
 | HCM programme December 2026 (audit, capability matrix, roadmap, employee intake, RMS hand-over) | [hcm-programme/](hcm-programme/README.md) |
+| Go-live set (roadmap, capability matrix, architecture, decisions, tests, security, integration, deployment runbook, limitations, final acceptance report) | [go-live/](go-live/HUMIQ_FINAL_ACCEPTANCE_REPORT.md) |
 | Phase reports | `HumIQ-Phase-*.md` |
 | SaaS programme (commercial, release gate, owner actions) | [saas/](saas/) — the authoritative release decision is [saas/SaaS-Final-Release-Gate.md](saas/SaaS-Final-Release-Gate.md) |
 | UX programme and design system | [ux/](ux/) |

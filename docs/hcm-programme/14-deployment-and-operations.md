@@ -80,5 +80,6 @@ error tracker or paid service is used.
 
 ## Restrictions honoured
 
-No production access was used. No migration was run outside the in-memory test database. Nothing was committed, pushed,
-merged or deployed.
+No production access was used. Migrations ran only on test databases (SQLite in memory, a private MySQL 8.4 server).
+Nothing was pushed, merged or deployed by the programme (the owner committed and pushed `07665cef` to the feature
+branch). The release procedure for the whole programme is [docs/go-live/HUMIQ_DEPLOYMENT_RUNBOOK.md](../go-live/HUMIQ_DEPLOYMENT_RUNBOOK.md).

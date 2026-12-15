@@ -32,11 +32,30 @@ The owner may overturn any decision taken without them. Each entry in the decisi
 | Operations | One backup command (`humiq:backup`); nightly run opt-in | D25 |
 | API lifecycle | Additive-only v1; 12-month deprecation with standard headers; legacy pre-employee intake deprecated | D26 |
 | Payroll scope | Monthly pay periods only | D27 |
+| Audit resets | A sanctioned delete of a whole chain (demo reset) writes a reset line to the anchor store; APP_KEY rotation never orphans signed events | D28, `AuditChainKey::previousKeys` |
+| Roles | Asset Admin holds `onboarding.act` so IT access items can be completed | D29 |
+| Audit filters | Filters by department or company on the change history mean the people there **now** ("Department now") | D48 |
+| Notifications | A notification about a restricted document goes only to people who may open it | D49 |
+| Department head | Departments carry an optional head; workflows can route to the subject's department head (parent's head when none); built-in Finance and Department Head roles | D50 |
+| Report scope | Datasets whose records have no access scope of their own apply the reader's organisation scope in the dataset (assets: company / location, fail closed otherwise) | D51 |
+| Hourly leave | Held in hours inside the shift, quarter hours, excused like short leave in attendance; never a loss-of-pay day by itself; not encashable | D36–D40 |
+| Salary payments | One payment line per employee per closed run; bank responses previewed, never overwrite payroll figures; re-issue through the one bank-file path; separation of duties optional | D41–D47 |
 | Entitlements | Commercial plans observed, not enforced (shadow mode) until the owner switches enforcement on | ADR-0018, SaaS.3 |
-| Statutory rules | India rule packs ship as drafts pending a second administrator's verification; nothing is presented as verified law | `statutory-production-readiness.md` |
+| Statutory rules | India rule packs are in force but unverified until a second administrator verifies them; nothing is presented as verified law | `statutory-production-readiness.md` |
 
-Decisions added by the module builders (manager-initiated changes, internal postings, contracts, grievances, documents,
-exit and assets, operations, hourly leave, payment reconciliation) are in the decision log after D27.
+The module decisions of this programme are recorded next to their design:
+
+| Capability | Decisions recorded in |
+|---|---|
+| Manager-initiated promotion, transfer and manager change; promotion through `PromoteEmployeeAction` with approval; letters drafted (off) | `architecture/phase-3-employee-core.md` (row B) |
+| Notice buy-out and waiver, asset loss and damage charges, F&F statement letter, alumni feedback | `architecture/phase-13-exit-alumni.md` |
+| Restricted document types (level = type, not category), retention per type, legal holds; onboarding IT access items; fixed-term contract extensions and expiry alerts | `architecture/phase-6-lifecycle-onboarding.md` |
+| Grievance escalation ladder, confidential-case notification limits, case history, SLA analytics | `architecture/phase-12-employee-experience.md` |
+| Internal openings and applications (confidentiality, manager informed), skill matrix | `architecture/career-talent-succession.md` §9 |
+| Manager's monthly team attendance register | `architecture/attendance-architecture.md` §14 |
+| Error tracking, alerts, failed-job screen, heartbeats | `hcm-programme/14-deployment-and-operations.md` |
+| Hourly leave (D36–D40) | `architecture/leave-architecture.md`, decision log |
+| Per-employee payment reconciliation (D41–D47) | `architecture/payroll-architecture.md` §19, decision log |
 
 ## 2. Defaults chosen to keep behaviour unchanged
 
@@ -46,4 +65,6 @@ fixes a defect or a security gap:
 - Off or unchanged by default: joining requirements, automatic joining approval, document retention runs, scheduled
   backups, keyed chain for tenants provisioned with it off, letter auto-drafting.
 - On by default (defects or security): half-day holidays as half days (D20), pre-boarding sign-in limited (D21), keyed
-  audit chain (D22), leaver sign-in ends (D17), export checks (D16).
+  audit chain (D22), leaver sign-in ends (D17), export checks (D16), promotions and manager changes approved by someone
+  else when no workflow decides them (`employee.changes.without_workflow` = approval: the audit found promotions applied
+  at once without approval), salary payment lines made when a run closes (D41).

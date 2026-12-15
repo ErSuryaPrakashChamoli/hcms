@@ -1,4 +1,7 @@
-# 3. Capability matrix (2026-12-14)
+# 3. Capability matrix (2026-12-14, audit baseline)
+
+> Superseded for go-live by [docs/go-live/HUMIQ_CAPABILITY_MATRIX.md](../go-live/HUMIQ_CAPABILITY_MATRIX.md). This
+> table is the audit baseline from the start of the programme; many gaps below were built the same day.
 
 **Built** = implemented and covered by tests. **Partial** = present with the named gap. Gaps marked ▲ are in the
 roadmap's next milestones ([04-roadmap.md](04-roadmap.md)).

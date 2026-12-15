@@ -90,7 +90,21 @@ Status: [HUMIQ_INTEGRATION_STATUS.md](HUMIQ_INTEGRATION_STATUS.md).
 | Web (PHP-FPM behind Nginx/Apache) | 1+ | Stateless; sessions in the database or Redis |
 | Queue workers | 1+ | `php artisan queue:work`; imports, documents, webhooks, notifications, reports |
 | Scheduler | exactly 1 trigger per minute | Every entry `withoutOverlapping()->onOneServer()` (test-enforced) |
-| Database | 1 primary | MySQL 8 / MariaDB 10.6+; dumps via `humiq:backup` |
+| Database | 1 primary | MySQL 8.0+ / MariaDB 10.11+ (LTS); dumps via `humiq:backup` |
 | Object storage | optional | S3-compatible for multi-node (documents disk) |
 
 Deployment, configuration and recovery: [HUMIQ_DEPLOYMENT_RUNBOOK.md](HUMIQ_DEPLOYMENT_RUNBOOK.md).
+
+## 7. Building blocks added in the go-live programme
+
+| Block | Where | Detail |
+|---|---|---|
+| Joining gate for every channel | `JoiningReadiness`, `ConfirmJoiningAction`, `StartJoiningApproval` listener | `employee-intake.md`, D1–D11, D24 |
+| Manager change requests | `EmploymentChanges`, `EmploymentChangeAccess`, `EmploymentChangeWorkflowBridge`; promotions only through `PromoteEmployeeAction` | `phase-3-employee-core.md` |
+| Hourly leave | `Leaves::hourlyDay`, `AttendanceLeaveDayResolver::hourlyLeaveOn`, `LeaveOutput::unpaidDays` | `leave-architecture.md` §15, D36–D40 |
+| Salary payment reconciliation | `PayrollPayments`, `PayrollPaymentLine`, run page Payments tab | `payroll-architecture.md` §19, D41–D47 |
+| Exit money and assets | Notice decisions, asset liabilities, F&F statement, alumni feedback | `phase-13-exit-alumni.md` |
+| Document governance | Restricted document types, retention per type, legal holds | `phase-6-lifecycle-onboarding.md` |
+| Keyed audit chain and anchors | `AuditChainKey`, `AuditAnchors`, `AuditIntegrityVerifier` | D22, D28 |
+| Operations | `ErrorTracker`, failed-job screen, heartbeats, `DatabaseBackups` (`humiq:backup`), `ApiDeprecation` middleware | `14-deployment-and-operations.md`, D25, D26 |
+

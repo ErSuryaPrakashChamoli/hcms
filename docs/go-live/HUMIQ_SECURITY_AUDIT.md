@@ -1,0 +1,96 @@
+# HumIQ — security audit
+
+Status: 2026-12-14. Scope: the HumIQ application on branch `feature/dec_14_feature`, its dependencies, and the
+RecruitmentEdge (RMS) boundary. No production system was accessed; findings about production configuration are
+checks the release must run there (section 7).
+
+Severity: **Critical** (data of another organisation, money, or sign-in at risk without user error), **High**
+(the same with a precondition), **Medium** (defence in depth missing, or a false record), **Low** (hardening).
+
+## 1. Findings and their state
+
+| # | Finding | Severity | State | Evidence (fix · test) |
+|---|---|---|---|---|
+| S1 | An API key could be issued with scopes beyond the issuer's own rights | High | Fixed | `ApiKeys::beyond`, `humiq.api.scope_permissions` · `tests/Feature/Security/ProgrammeSecurityFixesTest.php` |
+| S2 | SMS / WhatsApp / push went to a log stub but were recorded as **sent** (a fake success) | Medium | Fixed: recorded `not_sent` with the reason; pickers say "not set up" | `Notifier::deliver`, `NoProvider` channels · same test file |
+| S3 | A leaver kept sign-in after the last working day until the exit closed | High | Fixed: sign-in ends at the daily run after the last working day; live sessions end at the next request | `Exits::endAccessAfterLastDay`, `EnsureSessionIsValid` · same test file (D17) |
+| S4 | Report export did not check the export right itself; scheduled reports did not re-check the owner; birthday CSV not audited | Medium | Fixed | `ReportExports::export` · same test file |
+| S5 | Any `integrations.read` key of an organisation could read another connection's events and references | High | Fixed: the key must be bound to that connection (403) | `IntegrationController` · `tests/Feature/Integration/*` |
+| S6 | The audit hash chain was unkeyed SHA-256 and not anchored outside the database: someone able to write the database could rewrite history | Medium | Fixed: HMAC-SHA256 with a chain key named on each row (rotatable), downgrade refused, daily heads anchored to a separate disk | `AuditChainKey`, `AuditAnchors`, `AuditIntegrityVerifier` · `tests/Feature/Audit/KeyedAuditChainTest.php` (D22) |
+| S7 | With the chain key derived from `APP_KEY`, rotating `APP_KEY` would have made every signed event unverifiable | Medium | Fixed: keys derived from `APP_KEY` and `APP_PREVIOUS_KEYS` are always accepted for verification | `AuditChainKey::previousKeys` · `KeyedAuditChainTest` ("keeps events signed with the key derived from APP_KEY …") |
+| S8 | The demo organisation's nightly reset deletes its chain on purpose; the next verification reported tampering (a false alarm that hides real ones) | Low | Fixed: a sanctioned reset writes a **reset** line to the anchor store (D28) | `AuditAnchors::reset` · `KeyedAuditChainTest`, `ScheduledCommandsSweepTest` |
+| S9 | Restricted documents (medical, background check, disciplinary) were visible to anyone with document rights | Medium | Fixed: document types can name allowed roles, enforced in queries and the policy (lists, 360, self-service, search, zips, API, download); denied attempts audited | `EmployeeDocumentPolicy`, document type access · `tests/Feature/Documents/RestrictedDocumentTypesTest.php`, `DocumentRetentionTest.php` |
+| S10 | Pre-boarding joiners needed a sign-in that shows nothing confidential | Medium (new surface) | Built with a restricted pre-boarding role and page allow-list (D21) | `tests/Feature/Intake/PreboardingAccessTest.php` |
+| S11 | 19 advisories (medium / low) in Composer packages; 1 high in npm (`ws` via an optional dev tool) | Medium | Fixed: updated, both audits clean (section 4) | `composer audit`, `npm audit` |
+| S12 | The Content-Security-Policy sends only `frame-ancestors 'self'` (no script policy) | Low | Accepted: Filament and Livewire need inline scripts; a nonce-based policy is a post-go-live item. Clickjacking is covered (`frame-ancestors`, `X-Frame-Options`) | `SecurityHeaders` |
+| S13 | A notification rule could name a restricted document (title, type) to someone it is closed to | Medium | Fixed: recipients filtered by the document's access (D49) | `DocumentAccess::notificationFilter` · `RestrictedDocumentTypesTest` ("tells only the people …") |
+| S14 | The asset report ignored the reader's organisation scope: a location-scoped reader with report rights could list the whole asset register | Medium | Fixed: the dataset applies company / location scope and fails closed on other dimensions (D51). All 84 other datasets checked: their records are scoped, or are reached through a scoped parent (`whereHas`), or carry no employee data (holidays, business partners) | `AssetsDataset::query` · `AssetReportsTest` |
+
+No Critical finding is open. No High finding is open.
+
+## 2. Controls verified by tests
+
+| Control | How | Tests |
+|---|---|---|
+| Tenant isolation | Fail-closed `TenantScope` (no tenant = no rows), creating without a tenant throws, moving between tenants throws; tenant bound before route-model binding; Livewire requests carry the tenant chain; jobs re-bind the tenant | `tests/Feature/Tenancy/*`, `tests/Feature/Architecture/ArchitectureTest.php` |
+| Bypass sites | `TenantContext::bypass` / `withoutTenancy` only in allow-listed platform services (architecture test) | `ArchitectureTest` |
+| Permissions at the backend | Every resource model has a policy; hidden navigation is never the boundary; state changes go through domain services | `ArchitectureTest`, module feature tests |
+| Organisational scope (ABAC) | `AccessScope` global scope on employees and employee-linked models; policies re-check | `tests/Feature/Security/*`, `tests/Feature/Identity/*` |
+| Sign-in | MFA (TOTP, recovery codes), per-person MFA off audited, temporary passwords, idle timeout (Livewire included), tenant suspension, platform operator separation | `MultiFactorAuthenticationTest`, `TemporaryPasswordsTest`, `IdleTimeoutTest`, `TenantSuspensionTest`, `PlatformOperatorAccessTest`, `SignInJourneyTest` |
+| Files | Private disk, temporary signed URLs re-authorised after the tenant is bound, download audited; upload path tampering refused; file type sniffing; formula injection in spreadsheets neutralised; stored markup sanitised | `FileSafetyTest`, `UploadPathTamperingTest`, `SpreadsheetFormulaTest`, `StoredMarkupTest`, `StorageProductionTest` |
+| Outbound HTTP | `SafeHttp`: public addresses only, pinned DNS, no redirects (SSRF) | `OutboundSsrfTest` |
+| Inbound integration | API key hashed, bound to one connection; HMAC signature over `timestamp.body` before parsing; 300 s window; idempotency (same key, different body = 409); event types and companies limited per connection | `tests/Feature/Intake/*`, `tests/Feature/Integration/*` |
+| Outbound webhooks | Signed, secret rotation with grace; `PayloadGuard` strips identity, bank and pay fields | `tests/Feature/Integration/*` |
+| Audit | Append-only (model and builder refuse update / delete); keyed chain; anchors; verifier scheduled | `tests/Feature/Audit/*` |
+| Sensitive data | Data classification: highly sensitive attributes masked in audit, encrypted or excluded (architecture test); statutory identifiers encrypted and hashed; unmasking audited | `ArchitectureTest`, statutory tests |
+| Production configuration | `php artisan humiq:config:validate --as-production` refuses debug on, missing keys, unsafe mail / storage / billing settings | `ProductionConfigurationTest` |
+| Error records | Error tracker redacts e-mails, secrets, identity numbers, query bindings; stores no body, header, cookie, IP or user id | `tests/Feature/Operations/*` |
+| API lifecycle | Deprecated routes announce `Deprecation` / `Sunset` / `Link`; retired routes answer 410 (D26) | `tests/Feature/Api/ApiDeprecationTest.php` |
+
+## 3. RMS boundary
+
+| Rule | State |
+|---|---|
+| No shared database credentials; RMS never reads or writes the HumIQ database; HumIQ never queries the RMS database | Held: no RMS connection, model, migration or package in HumIQ (architecture test); the only coupling is HTTPS with three per-connection secrets |
+| An RMS hand-over never creates an active employee | Held: it creates a pre-employee; joining needs `ConfirmJoiningAction` through the joining gate (`tests/Feature/Intake/*`) |
+| RMS's "verified" is data, not a decision | Held: shown as `source_status`; HumIQ's own status starts at pending; the uploader can never verify |
+
+## 4. Dependencies
+
+| Audit (2026-12-14) | Before | After |
+|---|---|---|
+| `composer audit --locked` | 19 advisories (medium / low) in guzzlehttp/guzzle, laravel/framework, laravel/mcp, laravel/pint, league/commonmark, nesbot/carbon | **none** |
+| `npm audit` (production and dev) | 1 high (`ws` 8.21.3, memory exhaustion through pong responses, via the optional `@laravel/multiplex` → `ink`) | **0 vulnerabilities** |
+
+Updated within the existing constraints (no major version change): laravel/framework 13.45.0 → 13.46.0, guzzlehttp/guzzle
+8.2.0 → 8.7.0 (psr7 3.6.1, promises 3.2.0), nesbot/carbon 3.14.0 → 3.15.2, league/commonmark 2.10.3 → 2.10.12,
+laravel/mcp 1.0.1 → 1.4.0, laravel/pint 1.32.1 → 1.32.3, Symfony components 8.1 → 8.2, and their dependencies;
+`ws` 8.21.3 → 8.23.2 with vite 8.3.1 → 8.4.3 in `package-lock.json`. The full suite and the production asset build ran on
+the updated packages ([HUMIQ_TEST_REPORT.md](HUMIQ_TEST_REPORT.md)).
+
+## 5. Secrets
+
+- Tracked files scanned for private keys, cloud keys and live payment keys: none found (two fictional
+  `rzp_live_FICTIONAL…` values in tests, used to prove the production check refuses them).
+- `.env` is not tracked; `.env.example` holds names and safe defaults only.
+- Secrets added in this programme are environment variables, never committed: `HUMIQ_AUDIT_CHAIN_KEY`,
+  `HUMIQ_AUDIT_CHAIN_PREVIOUS_KEYS`, `HUMIQ_ERROR_ALERT_WEBHOOK_URL`. Per-connection integration secrets are shown once
+  and stored hashed or encrypted.
+
+## 6. What was not tested
+
+- Penetration testing by a third party, and load testing: not done.
+- MySQL / MariaDB-specific behaviour of feature tests: the feature suite runs on SQLite by design (the test guard
+  refuses any other default connection); locking and concurrency are tested on MySQL 8.4 (`tests/MySql`), and the
+  migrations were replayed on MySQL 8.4. Production runs MariaDB: not verified here.
+- The production server's TLS, firewall, file permissions and backups: operator checks in
+  [HUMIQ_DEPLOYMENT_RUNBOOK.md](HUMIQ_DEPLOYMENT_RUNBOOK.md).
+
+## 7. Release checks (production, by the operator)
+
+1. `php artisan humiq:config:validate --as-production` passes (debug off, HTTPS URL, keys set, mail, storage).
+2. `HUMIQ_AUDIT_CHAIN_KEY` set to a random 64-character value kept in the secret store; `HUMIQ_AUDIT_ANCHOR_DISK`
+   points at storage the web server cannot overwrite (a separate bucket or host).
+3. `composer audit` and `npm audit --omit=dev` clean on the release build.
+4. `SESSION_SECURE_COOKIE=true` behind HTTPS; HSTS on (`humiq.security.hsts_max_age`).
+5. API keys issued before M3: review their scopes on Integrations → API keys.
