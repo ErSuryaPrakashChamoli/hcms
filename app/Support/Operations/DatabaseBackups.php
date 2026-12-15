@@ -105,9 +105,15 @@ final class DatabaseBackups
             ->values()->all();
     }
 
+    /** The dump folder (`humiq.backup.path`; storage/app/backups by default). Never the file-system root. */
     public function directory(): string
     {
-        return rtrim((string) (config('humiq.backup.path') ?: storage_path('app/backups')), '/');
+        $dir = rtrim(trim((string) config('humiq.backup.path')), '/');
+        if ($dir === '') {
+            throw new RuntimeException('No backup folder is set (HUMIQ_BACKUP_PATH).');
+        }
+
+        return $dir;
     }
 
     private function copySqlite(array $config, string $file): void

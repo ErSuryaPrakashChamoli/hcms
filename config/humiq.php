@@ -5151,7 +5151,8 @@ return [
     | folder outside the web root; copying them off the host, encrypted, stays the operators' job.
     */
     'backup' => [
-        'path' => env('HUMIQ_BACKUP_PATH'),
+        // storage/app/backups unless HUMIQ_BACKUP_PATH names another folder (tests point it at their own folder).
+        'path' => env('HUMIQ_BACKUP_PATH') ?: storage_path('app/backups'),
         'keep_days' => (int) env('HUMIQ_BACKUP_KEEP_DAYS', 35),
         'scheduled' => (bool) env('HUMIQ_BACKUP_SCHEDULED', false),
         'mysqldump' => env('HUMIQ_BACKUP_MYSQLDUMP', 'mysqldump'),

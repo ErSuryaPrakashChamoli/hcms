@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Compliance\Services\ComplianceRules;
+use App\Support\Operations\DatabaseBackups;
 use App\Support\Storage\ScratchSpace;
 use Illuminate\Support\Facades\Storage;
 
@@ -54,7 +55,9 @@ it('writes statutory pack evidence into the test folder, never into the preserve
 
 it('keeps the working folders of jobs and downloads in the test folder, and code builds them only through ScratchSpace', function () {
     expect(str_starts_with(ScratchSpace::path('workbook-tmp/x'), storage_path('app')))->toBeFalse()
-        ->and(str_starts_with(ScratchSpace::path('offboarding-work/x'), storage_path('framework/testing')))->toBeTrue();
+        ->and(str_starts_with(ScratchSpace::path('offboarding-work/x'), storage_path('framework/testing')))->toBeTrue()
+        // Database dumps (humiq:backup) as well: their default folder is set in config, never built in code.
+        ->and(str_starts_with(app(DatabaseBackups::class)->directory(), storage_path('framework/testing')))->toBeTrue();
 
     // A working folder built straight from storage_path('app/...') would bypass the redirect (and write into storage/app).
     $direct = [];
