@@ -230,7 +230,7 @@ use App\Domain\Letters\Listeners\LetterWorkflowBridge;
 use App\Domain\Letters\Models\LetterSchedule;
 use App\Domain\Letters\Models\LetterScheduleItem;
 use App\Domain\Letters\Policies\LetterSchedulePolicy;
-use App\Domain\Letters\Support\NoSignatureProvider;
+use App\Domain\Letters\Services\LetterSignatureDrivers;
 use App\Domain\Lifecycle\Events\EmployeeLifecycleChanged;
 use App\Domain\Lifecycle\Events\EmployeeReminderDue;
 use App\Domain\Lifecycle\Models\ConfirmationReview;
@@ -495,8 +495,9 @@ class ParityServiceProvider extends ServiceProvider
             AdvanceRecoveryPayrollOperation::class,
             AdvanceRecoveryRefundOperation::class,
         ], 'humiq.bulk_operations');
-        // HROne parity WO-13: the e-sign seam — no provider until SV-17, so e-signing is never offered.
-        $this->app->bind(LetterSignatureProvider::class, NoSignatureProvider::class);
+        // Documents and letters — e-signature: the driver new requests use (humiq.letters.esign.driver; default the built-in
+        // HumIQ e-sign, `none` switches it off). Requests keep their own driver (LetterSignatureDrivers::driver()).
+        $this->app->bind(LetterSignatureProvider::class, fn () => app(LetterSignatureDrivers::class)->default());
         // HROne parity RQ-1: the request registry (one adapter per module request; each reads and links, never writes).
         // Request-scoped: its answers ("what can this person raise now") are memoised for one request only.
         $this->app->scoped(RequestRegistry::class);

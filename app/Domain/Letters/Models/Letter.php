@@ -161,6 +161,18 @@ class Letter extends Model
         return $this->hasMany(LetterEmail::class);
     }
 
+    /** E-signature: the letter's signing requests (LetterSigning), the newest last. */
+    public function signingRequests(): HasMany
+    {
+        return $this->hasMany(LetterSigningRequest::class);
+    }
+
+    /** E-signature: the newest signing request, open or closed. */
+    public function latestSigningRequest(): HasOne
+    {
+        return $this->hasOne(LetterSigningRequest::class)->latestOfMany();
+    }
+
     /** WO-13: the template or body used salary variables (salary.* or the older employee.ctc_*): a salary letter. */
     public function usesSalary(): bool
     {

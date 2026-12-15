@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Billing\ProviderWebhookController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\Letters\SigningCallbackController;
 use App\Http\Middleware\ApiDeprecation;
 use App\Http\Middleware\ApiResponseContract;
 use App\Http\Middleware\AssignRequestId;
@@ -35,6 +36,10 @@ return Application::configure(basePath: dirname(__DIR__))
             // provider's signature over the raw body authenticates; rate-limited per IP.
             Route::post('/webhooks/billing/{provider}', ProviderWebhookController::class)->where('provider', '[a-z0-9_-]{1,32}')
                 ->middleware('throttle:billing-webhooks')->name('billing.webhooks');
+            // Documents and letters — e-signature: an external e-sign provider's callback, authenticated the same way (the
+            // provider's HMAC over the raw body, checked by its driver); rate-limited per IP.
+            Route::post('/webhooks/esign/{driver}', SigningCallbackController::class)->where('driver', '[a-z0-9_-]{1,24}')
+                ->middleware('throttle:60,1')->name('esign.callback');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

@@ -49,7 +49,7 @@ final class DataInventory
         'statutory' => ['label' => 'Statutory: registrations, employee statutory identifiers, EPF / ESI / PT / LWF returns, snapshots, reconciliations, parallel runs, compliance report packs and their files', 'owner' => 'tenant', 'sensitivity' => 'sensitive', 'significance' => 'statutory', 'export' => true, 'action' => self::DELETE, 'anonymisable' => false],
         'tax' => ['label' => 'Income tax (TDS): profiles, declarations, investments, ledgers, quarterly returns, certificates', 'owner' => 'tenant', 'sensitivity' => 'sensitive', 'significance' => 'statutory', 'export' => true, 'action' => self::DELETE, 'anonymisable' => false],
         'banking' => ['label' => 'Banking: employee bank accounts and payment modes, the company\'s paying bank accounts, bank file layouts, account number rules', 'owner' => 'tenant', 'sensitivity' => 'sensitive', 'significance' => 'financial', 'export' => true, 'action' => self::DELETE, 'anonymisable' => false],
-        'documents' => ['label' => 'Documents: employee documents and their files, letters, letter templates, signing authorities and their signatures, letter schedules, e-mailed letters, bulk letter downloads, employee document downloads, document types, bulk document shares and what each shared, bulk document uploads and what each file did', 'owner' => 'tenant', 'sensitivity' => 'sensitive', 'significance' => 'employment', 'export' => true, 'action' => self::DELETE, 'anonymisable' => false],
+        'documents' => ['label' => 'Documents: employee documents and their files, letters, letter templates, signing authorities and their signatures, letter schedules, e-mailed letters, bulk letter downloads, letter e-signing requests, their signers and evidence and the signed copies, employee document downloads, document types, bulk document shares and what each shared, bulk document uploads and what each file did', 'owner' => 'tenant', 'sensitivity' => 'sensitive', 'significance' => 'employment', 'export' => true, 'action' => self::DELETE, 'anonymisable' => false],
         'performance' => ['label' => 'Performance: cycles, appraisals, ratings, reviews, periodic reviews, recommendations, calibration (distribution targets, 9-box bands), feedback, 360 feedback rounds, nominations and answers (including external client reviewers: name and e-mail only), window extensions and withdrawals from a cycle, one-on-ones, improvement plans, initiatives', 'owner' => 'tenant', 'sensitivity' => 'personal', 'significance' => 'employment', 'export' => true, 'action' => self::DELETE, 'anonymisable' => false],
         'goals' => ['label' => 'Goals: goals, key results, KRAs, check-ins', 'owner' => 'tenant', 'sensitivity' => 'personal', 'significance' => 'none', 'export' => true, 'action' => self::DELETE, 'anonymisable' => false],
         'learning' => ['label' => 'Learning: courses, paths, programmes, enrolments, completions, certificates and their files, evidence, sessions, costs', 'owner' => 'tenant', 'sensitivity' => 'personal', 'significance' => 'employment', 'export' => true, 'action' => self::DELETE, 'anonymisable' => false],
@@ -165,6 +165,9 @@ final class DataInventory
         // HROne parity WO-13: letter schedules and what each did per employee, e-mailed letters (recipients, never the body),
         // bulk letter downloads (zips kept for a few hours).
         'documents' => ['document_types', 'employee_documents', 'letter_templates', 'letters', 'letter_signatories', 'letter_schedules', 'letter_schedule_items', 'letter_emails', 'letter_downloads',
+            // E-signature: letter signing requests (with the signed copy) and their signers (name, e-mail, the evidence of
+            // each signature: typed name, time, IP address, browser, consent).
+            'letter_signing_requests', 'letter_signers',
             // HROne parity WO-4: "Download all documents" zips of one employee (an upcoming joiner).
             'employee_document_downloads',
             // HROne parity WO-14: bulk document shares (the register; the uploaded zip / sheet / common file until the share has
@@ -314,6 +317,8 @@ final class DataInventory
         'letters' => [['path' => 'file_path', 'disk_column' => 'file_disk']],
         'letter_signatories' => [['path' => 'signature_path', 'disk_column' => 'signature_disk']],
         'letter_downloads' => [['path' => 'file_path', 'disk_column' => 'file_disk']],
+        // E-signature: the signed copy of a letter (documents disk, tenants/{id}/letters/signed); the employee's copy is an employee document.
+        'letter_signing_requests' => [['path' => 'signed_file_path', 'disk_column' => 'signed_file_disk']],
         // HROne parity WO-4: an employee's documents zip (documents disk, tenants/{id}/employees/downloads).
         'employee_document_downloads' => [['path' => 'file_path', 'disk_column' => 'file_disk']],
         // HROne parity WO-14: a document share's uploaded zip (or common file) and sheet, kept until the share has run

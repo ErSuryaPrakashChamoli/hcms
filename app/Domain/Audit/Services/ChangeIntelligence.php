@@ -11,6 +11,9 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Scopes\AccessScope;
 use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Identity\Support\PermissionName;
+use App\Domain\Organisation\Models\Company;
+use App\Domain\Organisation\Models\Department;
+use App\Domain\Organisation\Models\Location;
 use App\Domain\People\Models\Person;
 use App\Domain\People\Models\PersonAddress;
 use App\Domain\People\Models\PersonEmergencyContact;
@@ -51,7 +54,7 @@ final class ChangeIntelligence
 
     /**
      * @param  array{employee_id?: int|null, module?: string|null, actor_id?: int|null, action?: string|list<string>|null, from?: string|null, to?: string|null,
-     *               department_id?: int|null, company_id?: int|null, entity_type?: string|null, entity_id?: string|int|null, source?: string|null,
+     *               department_id?: int|null, company_id?: int|null, location_id?: int|null, entity_type?: string|null, entity_id?: string|int|null, source?: string|null,
      *               correlation_id?: string|null, operation_id?: string|null}  $filters
      */
     public function query(User $viewer, array $filters = []): Builder
@@ -65,9 +68,18 @@ final class ChangeIntelligence
         if (filled($filters['employee_id'] ?? null)) {
             $this->linkedTo($query, Employee::query()->withoutGlobalScope(AccessScope::class)->select('id')->whereKey((int) $filters['employee_id'])->toBase());
         }
-        $orgColumn = filled($filters['department_id'] ?? null) ? 'department_id' : (filled($filters['company_id'] ?? null) ? 'company_id' : null);
-        if ($orgColumn !== null) {
-            $this->linkedTo($query, EmployeePosition::query()->withoutGlobalScope(AccessScope::class)->select('employee_id')->effectiveOn()->where($orgColumn, (int) $filters[$orgColumn])->toBase());
+        // Closure (K14 / D48 revised): the organisation the event belonged to when it was written. Events written before
+        // that was kept (org_recorded null) fall back to the people in that unit now.
+        foreach (['company_id', 'department_id', 'location_id'] as $orgColumn) {
+            if (! filled($filters[$orgColumn] ?? null)) {
+                continue;
+            }
+            $id = (int) $filters[$orgColumn];
+            $query->where(fn (Builder $w) => $w->where('org_'.$orgColumn, $id)
+                ->orWhere(function (Builder $older) use ($orgColumn, $id) {
+                    $older->whereNull('org_recorded');
+                    $this->linkedTo($older, EmployeePosition::query()->withoutGlobalScope(AccessScope::class)->select('employee_id')->effectiveOn()->where($orgColumn, $id)->toBase());
+                }));
         }
         $query->when($filters['module'] ?? null, fn (Builder $q, $m) => $q->where('module', $m))
             ->when($filters['actor_id'] ?? null, fn (Builder $q, $a) => $q->where('actor_id', (int) $a))
@@ -118,7 +130,24 @@ final class ChangeIntelligence
             'correlation_id' => $event->request_id,
             'operation_id' => $event->operation_id,
             'effective_date' => $event->effective_date?->toDateString(),
+            'organisation' => $this->organisationOf($event),
         ];
+    }
+
+    /** Closure (K14): "Company · Department · Location" the event belonged to when written; null when not kept or none. */
+    private function organisationOf(AuditEvent $event): ?string
+    {
+        $raw = $event->getAttributes();
+        if (empty($raw['org_recorded'])) {
+            return null;
+        }
+        $names = array_filter([
+            isset($raw['org_company_id']) ? Company::query()->withoutGlobalScope(AccessScope::class)->whereKey($raw['org_company_id'])->value('name') : null,
+            isset($raw['org_department_id']) ? Department::query()->withoutGlobalScope(AccessScope::class)->whereKey($raw['org_department_id'])->value('name') : null,
+            isset($raw['org_location_id']) ? Location::query()->withoutGlobalScope(AccessScope::class)->whereKey($raw['org_location_id'])->value('name') : null,
+        ]);
+
+        return $names === [] ? null : implode(' · ', $names);
     }
 
     /** Is the entity type a classified record (financial / statutory / highly sensitive / confidential)? */

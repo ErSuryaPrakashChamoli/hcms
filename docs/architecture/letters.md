@@ -42,9 +42,37 @@ For: engineers changing how HumIQ builds letters. Extends the letter factory of 
 - **Signatures are private.** They are never served by URL: the admin shows the current image inline from the server, and letters embed it as a data URI (HTML) or as a media part (Word).
 - **Permissions.** No new keys. `letter.manage` manages templates and signatories; `letter.issue` generates, previews, approves, downloads drafts and issues.
 
+## E-signature (built 2026-12-15)
+
+An issued letter can be sent for e-signature from its page (**Send for e-signature**: signers in order, the employee too or not, expiry, Review).
+
+| Piece | Purpose |
+|---|---|
+| `Letters\Contracts\LetterSignatureProvider` | The driver: `available`, `start` (request + ordered signers + the issued file), `refresh`, `cancel`, `callback` (signature checked first), `signedFile`. |
+| `Letters\Services\LetterSignatureDrivers` | Picks the driver from `humiq.letters.esign.driver`: `humiq` (default, `HumiqSignatureDriver`), `rest` (`RestSignatureDriver`), `none` (`NoSignatureProvider`, off). A request keeps its own driver. |
+| `Letters\Services\LetterSigning` | The rules, the same for every driver: start, sign, decline, cancel, expire, revoke hook, callbacks, signed-copy download. |
+| `Letters\Services\SignedLetterPdf` | mPDF: the letter as issued, then the evidence certificate page. Pictures that are not data URIs and external styles are taken out first (no fetch, no server file read). |
+| `Letters\Support\LetterSigningTaskSource` | My work / Task inbox: letters waiting for this person's signature now. |
+| Filament | `LetterSigningActions` (send, Sign, cancel, check status, signed copy, status panel on the letter), `Pages\SignLetter` (`?signer=`, the signer's own step), My HR letters show the signing status and **Sign**. |
+| Schedule | `humiq:letters:esign-expire`, hourly at :10. |
+| Callback | `POST /webhooks/esign/{driver}` (outside the web and api groups, like billing webhooks; throttled). |
+
+Schema (`2027_03_10_100001_create_letter_signing_tables`): `letter_signing_requests` (driver, provider reference, status, `document_sha256` at start, expiry, the signed copy's disk/path/`signed_sha256`, `signed_document_id`, certificate JSON, `open_letter_id` unique = one open request per letter) and `letter_signers` (position, kind `user` | `employee`, user/employee, name, e-mail, status, typed name, IP, browser, consent version and text, the hash signed, decline reason). Both in `DataInventory` (documents); the signed copy under `tenants/{id}/letters/signed`.
+
+Rules:
+
+- **Who.** Sending, cancelling and checking need `letter.issue` (no new key). Signers are active users of the tenant, then the employee's own sign-in. Only the signer whose turn it is signs or declines, on their own step; anyone else, in this tenant or another, gets "not found". Signers outside the employee's access scope still reach the letter through their step (the scope is set aside after the identity check; tenancy always applies).
+- **What is signed.** `document_sha256` is the SHA-256 of `Letters::file` (the bytes the employee's document was stored from); start refuses if the stored document's hash differs. Every signature recomputes it and a changed letter is refused (audited `signature_refused`).
+- **A signature.** The signer's full name typed as recorded (case and spaces ignored) and the consent statement (`humiq.letters.esign.consent`, `consent_version`); the time, IP address and browser are kept.
+- **The signed copy.** After the last signature: a new PDF (HumIQ e-sign) or the provider's PDF (external), stored under `letters/signed` and as a new employee document of the letter's type (`source` = `esign`, never superseding the issued document). Its SHA-256 is kept and checked on every download. The issued letter, its file and its document are never changed.
+- **Closing.** Declined (with a reason), cancelled (reason; also when the letter is revoked or superseded), expired (hourly, or when someone tries to sign late). A revoked letter's signed copy is archived like its document.
+- **Audit.** On the letter, with `metadata.esign`: started (`SUBMITTED`), signed (`APPROVED`), declined (`REJECTED`), cancelled (`CANCELLED`), expired and completed (`STATUS_CHANGE`), signature_refused (`REJECTED`), viewed, signer_download, signed_copy (`DOWNLOAD`); the request and signer rows record their own field changes. No new `AuditAction` cases.
+- **HumIQ e-sign** is a simple electronic signature with consent and an evidence trail, not a certificate-based digital signature (no Aadhaar eSign or DSC).
+- **The `rest` driver** is a generic REST adapter speaking HumIQ's own contract (see its docblock), inactive until `HUMIQ_ESIGN_REST_BASE_URL` (https), `HUMIQ_ESIGN_REST_API_TOKEN` and `HUMIQ_ESIGN_REST_WEBHOOK_SECRET` are set; calls go through `SafeHttp`; callbacks need `X-ESign-Timestamp` and `X-ESign-Signature: sha256=HMAC(timestamp.body)` within 300 s. It is tested only with `Http::fake` and is not verified against any live provider: a vendor (Leegality, Digio, …) needs a gateway that speaks this contract or its own adapter, tested in the vendor's sandbox.
+
 ## Not built
 
-- PDF output. There is still no PDF library; a written letter is an HTML page (print to PDF from the browser) and a Word letter is a .docx.
+- PDF output of letters themselves. A written letter is an HTML page (print to PDF from the browser) and a Word letter is a .docx; only the signed copy of an e-signed letter is a PDF (a Word letter's signed copy prints its text, not its layout).
 - Per-template letterhead or logo for written templates (Word templates carry their own).
-- E-signature or a signing workflow. The signature image is printed and is not a digital signature.
+- Aadhaar eSign / DSC (certificate-based) signatures, and a vendor-specific e-sign adapter.
 - Repeating sections in Word, such as one row per family member.

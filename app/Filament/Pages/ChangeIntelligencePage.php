@@ -77,8 +77,8 @@ class ChangeIntelligencePage extends Page implements HasTable
                     Select::make('employee_id')->label('Employee')->searchable()->default(fn () => $this->employee)
                         ->getSearchResultsUsing(fn (string $search) => Employee::query()->where('employee_code', 'like', "%{$search}%")->limit(20)->pluck('employee_code', 'id')->all())
                         ->getOptionLabelUsing(fn ($value) => Employee::query()->whereKey($value)->value('employee_code')),
-                    // Decision D48: the people now in the department (audit events carry no organisation).
-                    Select::make('department_id')->label('Department now')->options(fn () => Department::query()->orderBy('name')->pluck('name', 'id')->all()),
+                    // Closure (D48 revised): the department the change belonged to when it was made.
+                    Select::make('department_id')->label('Department at the time')->options(fn () => Department::query()->orderBy('name')->pluck('name', 'id')->all()),
                     Select::make('module')->options(fn () => AuditEvent::query()->distinct()->orderBy('module')->pluck('module', 'module')->all()),
                     Select::make('action')->multiple()->options(collect(AuditAction::cases())->mapWithKeys(fn (AuditAction $a) => [$a->value => $a->label()])->all()),
                     DatePicker::make('from'), DatePicker::make('to'),
@@ -102,6 +102,7 @@ class ChangeIntelligencePage extends Page implements HasTable
                             TextEntry::make('why')->state($d['why'] ?? '—'), TextEntry::make('approval')->state($d['approval'] ?? '—'),
                             TextEntry::make('integration')->state($d['integration'] ?? '—'), TextEntry::make('correlation')->state($d['correlation_id'] ?? '—'),
                             TextEntry::make('operation')->state($d['operation_id'] ?? '—'),
+                            TextEntry::make('organisation')->label('Organisation at the time')->state($d['organisation'] ?? '—'),
                             KeyValueEntry::make('changes')->state(collect($d['changes'])->mapWithKeys(fn ($c) => [$c['field'] => ($c['before'] ?? '∅').' → '.($c['after'] ?? '∅')])->all()),
                         ];
                     }),

@@ -7,6 +7,7 @@ use App\Domain\Assets\Models\AssetCategory;
 use App\Domain\Assets\Models\AssetModel;
 use App\Domain\Assets\Models\AssetSubtype;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Location;
 use App\Filament\RelationManagers\AuditHistoryRelationManager;
@@ -104,8 +105,12 @@ class AssetResource extends Resource
                 TextInput::make('name')->required()->maxLength(255)->columnSpan(2),
                 TextInput::make('serial_number')->maxLength(128)->required(fn (Get $get) => (bool) AssetCategory::query()->whereKey($get('asset_category_id'))->value('requires_serial')),
                 Select::make('condition')->options(config('humiq.assets.conditions'))->default('new')->required(),
-                Select::make('company_id')->label('Owned by')->placeholder('—')->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all()),
-                Select::make('location_id')->label('Location')->placeholder('—')->options(fn () => Location::query()->orderBy('name')->pluck('name', 'id')->all()),
+                // Closure D52 (revised): a manager limited to some companies or locations names them, or the asset would be
+                // out of their own reach once saved.
+                Select::make('company_id')->label('Owned by')->placeholder('—')->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->required(fn () => isset(app(AccessScopes::class)->for(auth()->user())['company'])),
+                Select::make('location_id')->label('Location')->placeholder('—')->options(fn () => Location::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->required(fn () => isset(app(AccessScopes::class)->for(auth()->user())['location'])),
             ]),
             Section::make('Procurement')->columns(4)->schema([
                 DatePicker::make('purchase_date')->native(false),
@@ -130,7 +135,9 @@ class AssetResource extends Resource
                 TextEntry::make('subtype.name')->label('Sub type')->placeholder('—'),
                 TextEntry::make('model')->label('Model')->state(fn (Asset $record) => $record->model?->auditLabel())->placeholder('—'),
                 TextEntry::make('serial_number')->placeholder('—'),
-                TextEntry::make('custodian.person.full_name')->label('Custodian')->placeholder('In stock'),
+                TextEntry::make('custodian.person.full_name')->label('Custodian')
+                    // Closure D52 (revised): a custodian outside the reader's scope is not named.
+                    ->placeholder(fn (Asset $record) => $record->custodian_id === null ? 'In stock' : 'Outside your access'),
                 TextEntry::make('location.name')->label('Location')->placeholder('—'),
                 TextEntry::make('company.name')->label('Owned by')->placeholder('—'),
                 TextEntry::make('purchase_date')->date()->placeholder('—'),
@@ -152,7 +159,7 @@ class AssetResource extends Resource
                 TextColumn::make('category.name')->label('Category')->sortable(),
                 TextColumn::make('serial_number')->label('Serial')->searchable()->placeholder('—')->toggleable(),
                 TextColumn::make('status')->badge()->color(fn (string $state) => self::statusColor($state))->formatStateUsing(fn (string $state) => config("humiq.assets.statuses.{$state}", $state)),
-                TextColumn::make('custodian.person.full_name')->label('Custodian')->placeholder('—'),
+                TextColumn::make('custodian.person.full_name')->label('Custodian')->placeholder(fn (Asset $record) => $record->custodian_id === null ? '—' : 'Outside your access'),
                 TextColumn::make('location.name')->label('Location')->placeholder('—')->toggleable(),
                 TextColumn::make('condition')->badge()->color('gray')->toggleable(),
                 TextColumn::make('warranty_until')->date()->placeholder('—')->toggleable(),

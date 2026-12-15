@@ -51,6 +51,7 @@ class AuditEvent extends Model
             'occurred_at' => 'datetime',
             'created_at' => 'datetime',
             'effective_date' => 'date',
+            'org_recorded' => 'boolean',
         ];
     }
 
@@ -107,8 +108,21 @@ class AuditEvent extends Model
         if (! empty($attributes['operation_id'])) {
             $payload['operation_id'] = $attributes['operation_id'];
         }
+        // Closure (K14): the organisation at the time, on events written since; absent on older events, which still verify.
+        if (! empty($attributes['org_recorded'])) {
+            $payload['organisation'] = [
+                'company_id' => self::intOrNull($attributes['org_company_id'] ?? null),
+                'department_id' => self::intOrNull($attributes['org_department_id'] ?? null),
+                'location_id' => self::intOrNull($attributes['org_location_id'] ?? null),
+            ];
+        }
 
         return json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    }
+
+    private static function intOrNull(mixed $value): ?int
+    {
+        return $value === null || $value === '' ? null : (int) $value;
     }
 
     private static function sortKeysRecursively(mixed $value): mixed
@@ -167,6 +181,10 @@ class AuditEvent extends Model
             'effective_date' => $this->effective_date?->toDateString(),
             'metadata' => $this->metadata,
             'operation_id' => $this->operation_id,
+            'org_recorded' => $this->org_recorded,
+            'org_company_id' => $this->org_company_id,
+            'org_department_id' => $this->org_department_id,
+            'org_location_id' => $this->org_location_id,
         ];
 
         return self::computeHash($this->previous_hash, self::canonicalPayload($attributes, $changes), $this->hash_scheme);

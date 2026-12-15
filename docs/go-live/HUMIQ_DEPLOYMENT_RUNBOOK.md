@@ -1,7 +1,8 @@
 # HumIQ — deployment runbook (HCM programme release)
 
-Status: 2026-12-14. For the operator who releases branch `feature/dec_14_feature` to production. **Nothing here has
-been run on production.** Each step below needs the owner's authorisation; the commands are exact.
+Status: 2026-12-15 (acceptance closure). For the operator who releases branch `feature/dec_14_feature` to production.
+**Nothing here has been run on production.** The whole sequence was rehearsed on a private MariaDB 10.11.20 staging copy
+(section 7). Each step below needs the owner's authorisation; the commands are exact.
 
 The standing procedure is in `docs/operations/`: [deploy-commands.md](../operations/deploy-commands.md) (what
 `deploy.sh` does, first install), [production-configuration.md](../operations/production-configuration.md) (every
@@ -11,20 +12,26 @@ adds what this release changes.
 
 ## 1. Environment requirements
 
-| Component | Requirement |
-|---|---|
-| PHP | 8.3 or later (tested on 8.5), extensions as in `composer.json`; `pcntl` for queue workers |
-| Database | MySQL 8.0+ (InnoDB, REPEATABLE READ) or MariaDB 10.11+; a dedicated schema. Migrations replayed on MySQL 8.4 in this programme; production runs MariaDB (see section 6) |
-| Client tools on the app server | `mysqldump` (or `mariadb-dump`) and `gzip` for `humiq:backup` |
-| Node | 20+ for `npm run build` (assets are built on the server by `deploy.sh`) |
-| Cache / session / queue | Redis recommended (`production-configuration.md` §3) |
-| Processes | One or more `queue:work` workers (supervised), `schedule:run` every minute (cron) |
-| Storage | Private documents disk; **a separate disk for audit anchors** (`HUMIQ_AUDIT_ANCHOR_DISK`), not writable by whoever can change the database |
-| Outbound | HTTPS to RecruitmentEdge (document links, webhook receiver) when an organisation connects it |
+Every requirement has a check the operator runs on the server. `php artisan humiq:release:check --stage=before` runs
+the checks marked *release check* in one go (exit code 1 on any failure); `--stage=after` repeats them once
+`deploy.sh` is done.
+
+| Component | Requirement | Executable check |
+|---|---|---|
+| PHP | 8.3 or later (tested on 8.5), extensions `pdo_mysql`, `zlib`, `pcntl`, `mbstring`, `intl`, `openssl` | release check: "PHP 8.3 or later", "PHP extensions the release needs" |
+| Database | MySQL 8.0+ or MariaDB 10.11+ (InnoDB, REPEATABLE READ), a dedicated schema and user (not root, password of 12+ characters). Production runs MariaDB; the release was rehearsed on MariaDB 10.11.20 (section 7) | release check: server version, isolation level, engine; `humiq:config:validate --as-production`: `DB_USERNAME`, `DB_PASSWORD` |
+| Client tools on the app server | `mysqldump` or `mariadb-dump` (`HUMIQ_BACKUP_MYSQLDUMP`), gzip through PHP `zlib` | release check: "Dump tool runs", "Backup folder is writable" |
+| Node | 20+ for `npm run build` (`deploy.sh` builds the assets on the server) | release check: "Node 20 or later" |
+| Cache / session / queue | Shared stores (Redis recommended, database works), real queue, `retry_after` over 3,600 s | `humiq:config:validate --as-production`: `CACHE_STORE`, `SESSION_DRIVER`, `QUEUE_CONNECTION`, `QUEUE_RETRY_AFTER` |
+| Processes | One or more supervised `queue:work` workers; `schedule:run` every minute (cron) | release check `--stage=after`: worker and scheduler heartbeats; `humiq:readiness` |
+| Storage | Private documents disk; **a separate disk for audit anchors**: `HUMIQ_AUDIT_ANCHOR_DISK=audit_anchors` with `HUMIQ_AUDIT_ANCHOR_ROOT` on another volume or host, or its S3 settings (object lock) | release check: "Audit anchors on a disk of their own" (fails for the application's own disks and for a folder inside `storage/`) |
+| Secrets | `APP_KEY`; `HUMIQ_AUDIT_CHAIN_KEY` (64 random characters) | `humiq:config:validate`: `APP_KEY`; release check: "Audit chain key of its own" |
+| Mail | A working SMTP server and a monitored sender | `humiq:config:validate`: `MAIL_MAILER`, `MAIL_FROM_ADDRESS`; release check `--mail-to=<operations mailbox>` sends a test e-mail and reports the server's answer |
+| Outbound | HTTPS to RecruitmentEdge (document links, webhook receiver) when an organisation connects it | The connection's **Test** button (Integrations → the connection); release check: "Webhook deliveries given up in the last day" |
 
 ## 2. What this release contains
 
-### 2.1 Migrations (19, all additive)
+### 2.1 Migrations (21, all additive)
 
 Nullable columns, new tables and indexes only; no data is rewritten, nothing is dropped.
 
@@ -48,8 +55,10 @@ Nullable columns, new tables and indexes only; no data is rewritten, nothing is 
 | `2027_02_28_100003_create_alumni_feedback` | Alumni feedback |
 | `2027_03_02_100001_create_payroll_payment_lines_table` | Per-employee salary payment lines |
 | `2027_03_03_100001_add_head_to_departments` | Department head (an employee) |
+| `2027_03_05_100001_add_organisation_to_audit_events` | Audit event: the organisation at the time (company, department, location), two indexes. Existing events are not rewritten (D48 revised) |
+| `2027_03_10_100001_create_letter_signing_tables` | E-signature requests and signers for issued letters |
 
-Rollback of this release's schema: `php artisan migrate:rollback --step=19` (drops only these columns and tables;
+Rollback of this release's schema: `php artisan migrate:rollback --step=21` (drops only these columns and tables;
 the data recorded in them since the release is lost — export it first if the release ran for a while).
 
 ### 2.2 Permissions and roles
@@ -133,7 +142,7 @@ RecruitmentEdge is released separately from its own repository (see
 |---|---|
 | Deploy failed mid-way | `deploy.sh` leaves the site in maintenance mode: fix the cause and run it again |
 | Code defect, data fine | Check out the previous release tag / commit, `./deploy.sh --yes` on it. The new columns and tables are ignored by older code; leave them |
-| Schema must go | `php artisan down`, export the new tables if they hold data (`payroll_payment_lines`, `employment_change_requests`, `asset_liabilities`, `internal_applications`, `contract_extensions`, `alumni_feedback`), `php artisan migrate:rollback --step=19`, previous code, `up` |
+| Schema must go | `php artisan down`, export the new tables if they hold data (`payroll_payment_lines`, `employment_change_requests`, `asset_liabilities`, `internal_applications`, `contract_extensions`, `alumni_feedback`), `php artisan migrate:rollback --step=21`, previous code, `up` |
 | Data damaged | Restore the backup from step 3 (`backup-and-disaster-recovery.md` §5). Every change since the backup is lost |
 | Audit verification fails after release | Do not delete anything. Check `HUMIQ_AUDIT_CHAIN_KEY` / `APP_KEY` match the values events were signed with (`HUMIQ_AUDIT_CHAIN_PREVIOUS_KEYS` for rotated keys); a key change, not tampering, is the usual cause |
 

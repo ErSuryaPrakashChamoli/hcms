@@ -382,6 +382,8 @@ final class Letters
         $letter->forceFill(['status' => 'revoked', 'revoked_at' => now(), 'revoked_by' => $actor?->id ?? auth()->id(), 'revoke_reason' => mb_substr($reason, 0, 500)])->saveQuietly();
         $this->audit->record(AuditAction::LetterRevoked, 'letters', $letter, [['field' => 'status', 'before' => $was, 'after' => 'revoked']], $reason, actor: $actor,
             metadata: array_filter(['document_id' => $letter->document_id, 'replacement' => $replacement?->number]));
+        // E-signature: an open signing request is cancelled, and a signed copy is archived like the document.
+        app(LetterSigning::class)->letterWithdrawn($letter, $actor, $reason);
 
         return $letter;
     }

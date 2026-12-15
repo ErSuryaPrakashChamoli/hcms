@@ -167,7 +167,9 @@ it('keeps today\'s behaviour by default: switches off, no new letters drafted, t
         ->and(app(SettingsRepository::class)->get('letters.email.enabled'))->toBeFalse()
         ->and(app(SettingsRepository::class)->get('letters.tasks.issue_queue'))->toBeFalse()
         ->and(app(LetterEmails::class)->enabled())->toBeFalse()
-        ->and(app(LetterSignatureProvider::class)->available())->toBeFalse()
+        // Documents and letters — e-signature: the built-in HumIQ e-sign is the default driver now; it is offered only on an
+        // issued letter, to people who issue letters (tests/Feature/Letters/ESign).
+        ->and(app(LetterSignatureProvider::class)->available())->toBeTrue()
         ->and(app(LetterTaskSource::class)->tasksFor($this->hr, null))->toHaveCount(0);
 
     // The earlier views are unchanged; the new ones are added.

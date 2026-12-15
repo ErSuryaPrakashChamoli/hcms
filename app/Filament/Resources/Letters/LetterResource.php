@@ -20,6 +20,7 @@ use App\Filament\Resources\Letters\Pages\ViewLetter;
 use App\Filament\Resources\LetterTemplates\LetterTemplateResource;
 use App\Filament\Support\BulkRecordActions;
 use App\Filament\Support\EmployeeFilters;
+use App\Filament\Support\LetterSigningActions;
 use App\Filament\Support\ServiceDeskActions;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -169,6 +170,8 @@ class LetterResource extends Resource
                     return response()->streamDownload(fn () => print ($file['content']), $file['name'], ['Content-Type' => $file['mime']]);
                 }),
             ...self::lifecycleActions(),
+            // Documents and letters — e-signature: send, sign (the signer's own step), cancel, check, signed copy.
+            ...LetterSigningActions::forLetter(),
         ];
     }
 
@@ -257,6 +260,7 @@ class LetterResource extends Resource
                 ViewEntry::make('salary_checks')->hiddenLabel()->columnSpanFull()->view('filament.letters.salary-checks')
                     ->visible(fn (Letter $record) => self::readsLetters() && $record->usesSalary())
                     ->viewData(fn (Letter $record) => ['checks' => app(LetterSalaryChecks::class)->forLetter($record)]),
+                LetterSigningActions::statusEntry(),
                 ViewEntry::make('body')->hiddenLabel()->columnSpanFull()->view('filament.letters.letter-body')
                     ->viewData(fn (Letter $record) => ['page' => $record->isDocx() ? null : app(Letters::class)->html($record), 'text' => $record->isDocx() ? $record->body : null]),
             ]),

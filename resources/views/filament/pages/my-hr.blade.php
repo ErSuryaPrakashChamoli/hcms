@@ -99,8 +99,13 @@
                             @foreach ($f['letters'] as $letter)
                                 <div class="pos-stream-row" data-tone="{{ $letter->status === 'issued' ? 'success' : 'info' }}">
                                     <span class="pos-stream-mark" aria-hidden="true"></span>
-                                    <div class="pos-stream-body"><p class="pos-stream-title">{{ \Illuminate\Support\Str::headline((string) $letter->type) }}</p><p class="pos-stream-meta">{{ ucfirst(str_replace('_', ' ', (string) $letter->status)) }}{{ $letter->issued_at ? ' · issued '.$letter->issued_at->format('j M Y') : '' }}</p></div>
-                                    <span></span>
+                                    @php($signing = $this->letterSigning($letter))
+                                    <div class="pos-stream-body"><p class="pos-stream-title">{{ \Illuminate\Support\Str::headline((string) $letter->type) }}</p><p class="pos-stream-meta">{{ ucfirst(str_replace('_', ' ', (string) $letter->status)) }}{{ $letter->issued_at ? ' · issued '.$letter->issued_at->format('j M Y') : '' }}{{ $signing ? ' · '.$signing['label'] : '' }}</p></div>
+                                    @if ($signing && $signing['url'])
+                                        <a href="{{ $signing['url'] }}" class="pos-link">Sign</a>
+                                    @else
+                                        <span></span>
+                                    @endif
                                 </div>
                             @endforeach
                         </div>
@@ -195,7 +200,9 @@
             <h3 class="mt-4 text-sm font-semibold">Letters</h3>
             <ul class="text-sm">
                 @forelse ($this->getLetters() as $letter)
-                    <li class="py-1">{{ $letter->number }} · {{ config('humiq.letters.types.'.$letter->type, $letter->type) }} · {{ str_replace('_', ' ', $letter->status) }} @if ($letter->issued_at)(issued {{ $letter->issued_at->toDateString() }} — in your documents)@endif</li>
+                    @php($signing = $this->letterSigning($letter))
+                    <li class="py-1">{{ $letter->number }} · {{ config('humiq.letters.types.'.$letter->type, $letter->type) }} · {{ str_replace('_', ' ', $letter->status) }} @if ($letter->issued_at)(issued {{ $letter->issued_at->toDateString() }} — in your documents)@endif
+                        @if ($signing) · <span data-esign-letter="{{ $letter->id }}">{{ $signing['label'] }}</span>@if ($signing['url']) · <a href="{{ $signing['url'] }}" class="pos-link">Sign</a>@endif @endif</li>
                 @empty
                     <li class="py-1 text-gray-500">No letters. Request one from <strong>Services</strong>.</li>
                 @endforelse

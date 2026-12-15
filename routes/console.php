@@ -66,6 +66,8 @@ Schedule::command('humiq:communication:process')->everyFiveMinutes()->withoutOve
 Schedule::command('humiq:exit:tick')->dailyAt('04:00')->withoutOverlapping()->onOneServer();
 // HROne parity WO-13: letter schedules due today, transfer letters on the effective date, expired bulk letter downloads.
 Schedule::command('humiq:letters:tick')->dailyAt('06:50')->withoutOverlapping()->onOneServer();
+// Documents and letters — e-signature: signing requests past their expiry become expired.
+Schedule::command('humiq:letters:esign-expire')->hourlyAt(10)->withoutOverlapping()->onOneServer();
 Schedule::command('humiq:reports:run-due')->hourly()->withoutOverlapping()->onOneServer();
 // Phase 14: inbound integration events (the queue applies them at once; this run picks up retries and expired leases).
 Schedule::command('humiq:integrations:process')->everyMinute()->withoutOverlapping()->onOneServer();

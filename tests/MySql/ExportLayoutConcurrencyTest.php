@@ -38,11 +38,14 @@ beforeEach(function () {
     $this->layouts = app(ExportLayouts::class);
 });
 
-it('verifies every layout on MySQL although the json column re-sorts its keys', function () {
+it('verifies every layout on MySQL and MariaDB, whether or not the json column re-sorts its keys', function () {
     $pack = collect(require database_path('data/compliance/layouts/in.php'))->keyBy('code');
     $stored = DB::table('statutory_export_layouts')->where('code', 'EPF_ECR')->where('version', 1)->value('specification');
 
-    expect(array_keys(json_decode((string) $stored, true)))->not->toBe(array_keys($pack['EPF_ECR']['specification'])); // MySQL re-ordered them
+    // MySQL's JSON type re-orders keys; MariaDB keeps JSON as text in the order written (acceptance closure: production
+    // runs MariaDB). Either way the checksum below must hold.
+    $mariadb = stripos((string) DB::selectOne('select version() as v')->v, 'mariadb') !== false;
+    expect(array_keys(json_decode((string) $stored, true)) === array_keys($pack['EPF_ECR']['specification']))->toBe($mariadb);
     foreach (StatutoryExportLayout::query()->whereIn('code', $pack->keys())->where('version', 1)->get() as $layout) {
         expect($layout->checksum_algorithm)->toBe(StatutoryExportLayout::CANONICAL)
             ->and($layout->checksumIntact())->toBeTrue()

@@ -65,6 +65,24 @@ return [
             'report' => false,
         ],
 
+        // Closure (runbook review): the audit chain's daily anchors (HUMIQ_AUDIT_ANCHOR_DISK=audit_anchors), kept where
+        // whoever can change the database cannot rewrite them: a folder on another volume or host (local driver, root
+        // outside storage/), or an object-lock bucket (s3 driver; needs league/flysystem-aws-s3-v3).
+        'audit_anchors' => [
+            'driver' => env('HUMIQ_AUDIT_ANCHOR_DRIVER', 'local'),
+            'root' => env('HUMIQ_AUDIT_ANCHOR_ROOT', storage_path('app/audit-anchors')),
+            'key' => env('HUMIQ_AUDIT_ANCHOR_S3_KEY'),
+            'secret' => env('HUMIQ_AUDIT_ANCHOR_S3_SECRET'),
+            'region' => env('HUMIQ_AUDIT_ANCHOR_S3_REGION'),
+            'bucket' => env('HUMIQ_AUDIT_ANCHOR_S3_BUCKET'),
+            'endpoint' => env('HUMIQ_AUDIT_ANCHOR_S3_ENDPOINT'),
+            'use_path_style_endpoint' => (bool) env('HUMIQ_AUDIT_ANCHOR_S3_PATH_STYLE', false),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
     ],
 
     /*

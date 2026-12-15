@@ -2,13 +2,18 @@
 
 namespace App\Domain\Assets\Models;
 
+use App\Domain\Assets\Support\AssetReach;
 use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Configuration\Concerns\HasCustomFields;
 use App\Domain\Employment\Models\Employee;
+use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Scopes\AccessScope;
+use App\Domain\Identity\Services\AccessScopes;
 use App\Domain\Organisation\Models\Company;
 use App\Domain\Organisation\Models\Location;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,6 +33,8 @@ class Asset extends Model
 
     protected static function booted(): void
     {
+        // Closure D52 (revised): the register, its details, exports, reports and searches follow the reader's scope.
+        static::addGlobalScope(new AccessScope);
         static::saving(function (self $a): void {
             $a->asset_tag = strtoupper(trim((string) $a->asset_tag));
             self::checkTaxonomy($a);
@@ -59,11 +66,18 @@ class Asset extends Model
         if ($subtype->allow_duplicate_serial || $serial === '' || ! $asset->isDirty(['serial_number', 'asset_subtype_id', 'asset_model_id'])) {
             return;
         }
-        $clash = self::query()->where('asset_subtype_id', $subtype->id)->whereRaw('LOWER(TRIM(serial_number)) = ?', [mb_strtolower($serial)])
+        // Serial numbers are unique across the organisation, whoever checks.
+        $clash = self::query()->withoutGlobalScope(AccessScope::class)->where('asset_subtype_id', $subtype->id)->whereRaw('LOWER(TRIM(serial_number)) = ?', [mb_strtolower($serial)])
             ->when($asset->exists, fn ($q) => $q->whereKeyNot($asset->getKey()))->value('asset_tag');
         if ($clash !== null) {
             throw new RuntimeException("Serial number {$serial} is already used by asset {$clash}; the sub type {$subtype->name} does not allow duplicate serial numbers.");
         }
+    }
+
+    /** Closure D52 (revised): see AssetReach — custody of someone the reader reaches, or an owner company / location in scope. */
+    public function applyAccessScope(Builder $query, User $user, AccessScopes $scopes): void
+    {
+        AssetReach::apply($query, $user, $scopes, $scopes->moduleFor($this) ?? 'asset');
     }
 
     protected function casts(): array

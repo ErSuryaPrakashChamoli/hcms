@@ -185,6 +185,10 @@ final class AssetRequests
                     throw new RuntimeException('Choose the asset to hand over.');
                 }
                 $asset = Asset::query()->withoutGlobalScope(AccessScope::class)->whereKey($asset->getKey())->lockForUpdate()->firstOrFail();
+                // Closure D52 (revised): the asset handed over must be one the person fulfilling can reach.
+                if ($actor instanceof User && ! app(AccessScopes::class)->allows($actor, $asset)) {
+                    throw new RuntimeException('That asset is outside your access.');
+                }
                 if ((int) $asset->asset_category_id !== (int) $locked->asset_category_id
                     || ($locked->asset_subtype_id !== null && (int) $asset->asset_subtype_id !== (int) $locked->asset_subtype_id)
                     || ($locked->asset_model_id !== null && (int) $asset->asset_model_id !== (int) $locked->asset_model_id)) {

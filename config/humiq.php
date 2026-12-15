@@ -113,6 +113,7 @@ use App\Domain\Leave\Models\LeaveType;
 use App\Domain\Letters\Models\Letter;
 use App\Domain\Letters\Models\LetterSignatory;
 use App\Domain\Letters\Models\LetterTemplate;
+use App\Domain\Letters\Support\LetterSigningTaskSource;
 use App\Domain\Letters\Support\LetterTaskSource;
 use App\Domain\Lifecycle\Enums\LifecycleState;
 use App\Domain\Loans\Models\Loan;
@@ -4318,6 +4319,31 @@ return [
         'download_hours' => 24,
         'email_max_copies' => 10,
         'schedule_max_employees' => 2000,
+        /*
+        | E-signature of issued letters (LetterSigning, docs/architecture/letters.md). `driver` names where new requests go:
+        | humiq = HumIQ e-sign, the built-in simple electronic signature (typed name + consent, evidence certificate);
+        | rest = the generic external REST adapter (RestSignatureDriver), inactive until its three .env keys are set and NOT
+        | verified against any live provider; none = e-signing is not offered. The consent text is what each signer agrees
+        | to; change consent_version whenever the text changes (every signature keeps both).
+        */
+        'esign' => [
+            'driver' => env('HUMIQ_ESIGN_DRIVER') ?: 'humiq',
+            'default_expiry_days' => 14,
+            'max_expiry_days' => 90,
+            'max_signers' => 6,
+            'consent_version' => '2027-03-v1',
+            'consent' => 'I have read this letter. I agree to sign it electronically, and that my typed name is my signature.',
+            'callback_max_bytes' => 262144,
+            'drivers' => [
+                'rest' => [
+                    'base_url' => env('HUMIQ_ESIGN_REST_BASE_URL'),
+                    'api_token' => env('HUMIQ_ESIGN_REST_API_TOKEN'),
+                    'webhook_secret' => env('HUMIQ_ESIGN_REST_WEBHOOK_SECRET'),
+                    'timeout' => 20,
+                    'tolerance_seconds' => 300,
+                ],
+            ],
+        ],
     ],
     'alumni' => [
         'request_types' => ['experience_letter' => 'Experience letter', 'relieving_letter' => 'Relieving letter', 'employment_verification' => 'Employment verification', 'salary_certificate' => 'Salary certificate', 'payslip' => 'Payslip copy', 'form16' => 'Form 16', 'reference' => 'Reference request', 'other' => 'Other'],
@@ -4486,6 +4512,8 @@ return [
             Feedback360TaskSource::class,
             // HROne parity WO-13: approved letters to issue, for people who issue letters (only with letters.tasks.issue_queue on).
             LetterTaskSource::class,
+            // Documents and letters — e-signature: letters waiting for this person's signature (their turn in the order).
+            LetterSigningTaskSource::class,
             // HROne parity GO-9: performance task kinds — reviews to write in an open stage, goal sheets to create, goal
             // check-ins due (employee / company / team), published ratings to acknowledge, PIP evaluations due at the plan end.
             PerformanceReviewTaskSource::class,

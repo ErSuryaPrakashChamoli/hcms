@@ -6,6 +6,7 @@ use App\Domain\Audit\Enums\AuditAction;
 use App\Domain\Audit\Models\AuditEvent;
 use App\Domain\Audit\Models\AuditEventChange;
 use App\Domain\Audit\Support\AuditChainKey;
+use App\Domain\Audit\Support\AuditOrganisation;
 use App\Domain\Identity\Models\User;
 use App\Support\Database\RunMemo;
 use App\Support\Tenancy\TenantContext;
@@ -104,6 +105,12 @@ final class AuditRecorder
             'effective_date' => $effectiveDate ? Carbon::parse($effectiveDate)->toDateString() : null,
             'metadata' => $metadata === [] ? null : $metadata,
         ];
+        // Closure (K14): every tenant event keeps the organisation it belonged to when written (sealed into the hash).
+        if ($tenantId !== null) {
+            $organisation = AuditOrganisation::of($entity, (int) $tenantId);
+            $attributes += ['org_recorded' => true, 'org_company_id' => $organisation['company_id'], 'org_department_id' => $organisation['department_id'],
+                'org_location_id' => $organisation['location_id']];
+        }
 
         // Writes cross tenant boundaries by design (platform events have no tenant), so the
         // tenant scope is bypassed here and only here.

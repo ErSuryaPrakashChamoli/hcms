@@ -23,6 +23,7 @@ use App\Domain\Identity\Services\CurrentEmployee;
 use App\Domain\Knowledge\Models\Article;
 use App\Domain\Knowledge\Services\KnowledgeBase;
 use App\Domain\Letters\Models\Letter;
+use App\Domain\Letters\Services\LetterSigning;
 use App\Domain\ServiceDesk\Models\ServiceDefinitionVersion;
 use App\Domain\ServiceDesk\Models\Ticket;
 use App\Domain\ServiceDesk\Services\CaseAccess;
@@ -198,7 +199,24 @@ class MyHr extends Page
     {
         $me = self::me();
 
-        return $me ? Letter::query()->where('employee_id', $me->id)->orderByDesc('id')->limit(20)->get(['id', 'number', 'type', 'status', 'issued_at', 'created_at']) : collect();
+        return $me ? Letter::query()->where('employee_id', $me->id)->with('latestSigningRequest.signers')->orderByDesc('id')->limit(20)->get(['id', 'number', 'type', 'status', 'issued_at', 'created_at']) : collect();
+    }
+
+    /**
+     * Documents and letters — e-signature: the letter's signing status for me, with my own step when it is my turn to sign.
+     *
+     * @return array{label: string, url: ?string}|null
+     */
+    public function letterSigning(Letter $letter): ?array
+    {
+        $request = $letter->relationLoaded('latestSigningRequest') ? $letter->latestSigningRequest : null;
+        if ($request === null) {
+            return null;
+        }
+        $current = $request->currentSigner();
+        $mine = $current !== null && (int) $current->user_id === (int) auth()->id() && ! $request->isPastExpiry() && app(LetterSigning::class)->driverOf($request)->signsInHumiq();
+
+        return ['label' => $mine ? 'Waiting for your signature' : 'E-signature: '.mb_strtolower($request->statusLabel()), 'url' => $mine ? SignLetter::getUrl(['signer' => $current->id]) : null];
     }
 
     public function getPolicies(): Collection
