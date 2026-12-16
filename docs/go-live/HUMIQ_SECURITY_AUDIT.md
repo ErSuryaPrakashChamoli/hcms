@@ -1,6 +1,6 @@
 # HumIQ — security audit
 
-Status: 2026-12-14. Scope: the HumIQ application on branch `feature/dec_14_feature`, its dependencies, and the
+Status: 2026-12-16 (acceptance closure). Scope: the HumIQ application on branch `feature/dec_14_feature`, its dependencies, and the
 RecruitmentEdge (RMS) boundary. No production system was accessed; findings about production configuration are
 checks the release must run there (section 7).
 
@@ -25,6 +25,10 @@ Severity: **Critical** (data of another organisation, money, or sign-in at risk 
 | S12 | The Content-Security-Policy sends only `frame-ancestors 'self'` (no script policy) | Low | Accepted: Filament and Livewire need inline scripts; a nonce-based policy is a post-go-live item. Clickjacking is covered (`frame-ancestors`, `X-Frame-Options`) | `SecurityHeaders` |
 | S13 | A notification rule could name a restricted document (title, type) to someone it is closed to | Medium | Fixed: recipients filtered by the document's access (D49) | `DocumentAccess::notificationFilter` · `RestrictedDocumentTypesTest` ("tells only the people …") |
 | S14 | The asset report ignored the reader's organisation scope: a location-scoped reader with report rights could list the whole asset register | Medium | Fixed: the dataset applies company / location scope and fails closed on other dimensions (D51). All 84 other datasets checked: their records are scoped, or are reached through a scoped parent (`whereHas`), or carry no employee data (holidays, business partners) | `AssetsDataset::query` · `AssetReportsTest` |
+| S15 | The asset register (list, details, global search, edits, request fulfilment) was organisation-wide for anyone with asset rights, whatever their company, location or department limits | Medium | Fixed: one rule on the `Asset` model (`AssetReach`) applies the reader's scope everywhere. A limited reader reaches assets held by people in reach, and stock owned by their company or location; any other limit reaches stock only through the holder (fail closed). Organisation-wide stays with readers an administrator gives no limit. The API stays organisation-wide by design: only an administrator issues an `assets.read` key (D52 revised) | `AssetReach`, `AssetPolicy::inReach` · `tests/Feature/Assets/AssetAccessScopeTest.php` |
+| S16 | Audit events did not record the organisation at the time, so a transferred person's earlier changes appeared under their new department | Low (accuracy of the record) | Fixed: company, department and location at the time stored on each event and sealed in its keyed hash; events from before keep their exact hashes and verify unchanged (D48 revised) | `AuditOrganisation`, `AuditEvent::canonicalPayload` · `tests/Feature/Audit/AuditOrganisationSnapshotTest.php` |
+| S17 | On MariaDB (production's database) three races ended in a raw deadlock error where MySQL waited: two clicks on one signup link, the signup lease recovery, and a back-dated pay change racing payroll finalisation | Low (availability; no wrong data was written) | Fixed: those steps retry from a fresh locked read (D57, D59); the concurrency suite passes on MariaDB 10.11.20 | `SignupApplications::confirm`, `SignupMaintenance::recoverInterrupted`, `CompensationChanges::transition`, `PayrollRuns::finalize` · `tests/MySql/SignupConcurrencyTest.php`, `tests/MySql/CompensationConcurrencyTest.php` |
+| S18 | Letters e-signature adds a signing page, a public provider callback and signed files (new surface, D54) | Medium (new surface) | Built closed: the signing page opens only for the signed-in signer's own step (404 for anyone else and across tenants; the step id is locked); the letter's SHA-256 is recomputed before each signature and a changed letter is refused and audited; the callback answers only a valid HMAC-SHA256 over `timestamp.body` within 300 s, bodies over 256 KB are refused, nothing is echoed; external calls go through `SafeHttp`; signer IP, browser and e-mail are masked in audit; the signed copy is a private employee document with its own hash. The external call to a provider runs inside the database transaction (only with the opt-in REST adapter) | `LetterSigning`, `SignLetter`, `RestSignatureDriver` · `tests/Feature/Letters/ESign/LetterSigningTest.php`, `tests/Feature/Letters/ESign/ExternalSigningDriverTest.php`, `tests/Feature/Admin/EveryPageOpensTest.php` |
 
 No Critical finding is open. No High finding is open.
 
@@ -74,7 +78,8 @@ the updated packages ([HUMIQ_TEST_REPORT.md](HUMIQ_TEST_REPORT.md)).
   `rzp_live_FICTIONAL…` values in tests, used to prove the production check refuses them).
 - `.env` is not tracked; `.env.example` holds names and safe defaults only.
 - Secrets added in this programme are environment variables, never committed: `HUMIQ_AUDIT_CHAIN_KEY`,
-  `HUMIQ_AUDIT_CHAIN_PREVIOUS_KEYS`, `HUMIQ_ERROR_ALERT_WEBHOOK_URL`. Per-connection integration secrets are shown once
+  `HUMIQ_AUDIT_CHAIN_PREVIOUS_KEYS`, `HUMIQ_ERROR_ALERT_WEBHOOK_URL`, `HUMIQ_AUDIT_ANCHOR_S3_KEY` / `_SECRET`,
+  `HUMIQ_ESIGN_REST_API_TOKEN`, `HUMIQ_ESIGN_REST_WEBHOOK_SECRET`. Per-connection integration secrets are shown once
   and stored hashed or encrypted.
 
 ## 6. What was not tested

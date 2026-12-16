@@ -1,6 +1,6 @@
 # HumIQ — architecture
 
-Status: 2026-12-14, branch `feature/dec_14_feature`. For the owner, the engineering lead and operators. Detail lives in
+Status: 2026-12-16 (acceptance closure), branch `feature/dec_14_feature`. For the owner, the engineering lead and operators. Detail lives in
 `docs/architecture/` (one file per phase or subsystem); this page is the map.
 
 ## 1. Product shape
@@ -14,7 +14,7 @@ signed HTTPS contract.
 |---|---|
 | Runtime | PHP 8.5 (composer floor 8.3), Laravel 13 |
 | UI | Filament 5 + Livewire: tenant admin panel, employee "My space", platform panel, website studio; public website |
-| Database | MySQL 8 / MariaDB in production (MariaDB on the current server); SQLite in memory for the test suite |
+| Database | MySQL 8 / MariaDB 10.11+ in production (MariaDB on the current server; the release, backup and restore were rehearsed on MariaDB 10.11.20 and the concurrency suite passes there); SQLite in memory for the feature suite |
 | Queue and scheduler | Laravel queue workers (database or Redis) + `schedule:run` every minute (inventory: `docs/operations/queue-and-scheduler.md`) |
 | Files | Private documents disk (no public links; signed short-lived downloads, fingerprint checked); public disk for branding only |
 | Tests | Pest: about 600 test files, 4,000+ tests (`tests/Unit`, `tests/Feature`, `tests/MySql` for MySQL-only behaviour) |
@@ -107,4 +107,8 @@ Deployment, configuration and recovery: [HUMIQ_DEPLOYMENT_RUNBOOK.md](HUMIQ_DEPL
 | Document governance | Restricted document types, retention per type, legal holds | `phase-6-lifecycle-onboarding.md` |
 | Keyed audit chain and anchors | `AuditChainKey`, `AuditAnchors`, `AuditIntegrityVerifier` | D22, D28 |
 | Operations | `ErrorTracker`, failed-job screen, heartbeats, `DatabaseBackups` (`humiq:backup`), `ApiDeprecation` middleware | `14-deployment-and-operations.md`, D25, D26 |
-
+| Asset reach | `AssetReach` through the `Asset` model's `AccessScope`: one rule for register, details, search, edits, fulfilment and reports | D52 (revised) |
+| Organisation on audit events | `AuditOrganisation`; `org_*` columns sealed into the keyed hash for new events only; change history filters by "Department at the time" | D48 (revised), D53 |
+| Release checks | `humiq:release:check --stage=before/after` (`ReleaseChecks`); `audit_anchors` disk for anchors off the app's storage | D55, runbook §1 |
+| Letters e-signature | `LetterSigning`, `LetterSigningRequest` / `LetterSigner`, drivers `humiq` (built in) and `rest` (`RestSignatureDriver`), `SignLetter` page, `SignedLetterPdf`, `POST /webhooks/esign/{driver}`, `humiq:letters:esign-expire` | D54, `docs/architecture/letters.md` |
+| Deadlock retries for MariaDB | `DB::transaction(…, 3)` on signup link confirmation and lease recovery, compensation steps and payroll finalisation | D57, D59 |

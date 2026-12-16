@@ -1,6 +1,6 @@
 # HumIQ — capability matrix
 
-Status: 2026-12-15. Evidence = test files in `tests/`; the full-suite result for these files is in HUMIQ_TEST_REPORT.md.
+Status: 2026-12-16 (acceptance closure). Evidence = test files in `tests/`; the full-suite result for these files is in HUMIQ_TEST_REPORT.md.
 
 For the owner and the release reviewer. It replaces `docs/hcm-programme/03-capability-matrix.md` (written before the
 2026-12-14 build) as the capability record of the go-live set.
@@ -21,8 +21,9 @@ Rows marked *(requirement)* are the sentences under a scope list, not its bullet
 
 ## Summary
 
-288 rows: the 271 scope bullets and 17 *(requirement)* rows. Nothing in scope is absent. Counted after the go-live review
-fixes and tests (D48–D51).
+288 rows: the 271 scope bullets and 17 *(requirement)* rows. Nothing in scope is absent. Counted after the acceptance
+closure (2026-12-16): two of the eight rows that were not complete are now complete and verified (section "The eight
+rows"); the other six are complete in code and wait on a product decision, a paid provider or an owner action.
 
 | Module | Complete and verified | Implemented but not fully verified | Partially implemented | Not implemented | Blocked by an external dependency | Requires authorised production action | Rows |
 |---|---|---|---|---|---|---|---|
@@ -41,12 +42,12 @@ fixes and tests (D48–D51).
 | M. Employee Services and Grievances | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | N. Asset Management | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
 | O. Exit and Alumni Management | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
-| Product-wide: Configuration | 13 | 1 | 0 | 0 | 0 | 0 | 14 |
+| Product-wide: Configuration | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | Product-wide: Role-based access control | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| Product-wide: Auditability | 7 | 0 | 1 | 0 | 0 | 0 | 8 |
+| Product-wide: Auditability | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Product-wide: Notifications | 12 | 0 | 0 | 0 | 1 | 0 | 13 |
 | Product-wide: Reporting and analytics | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
-| **Total** | **280** | **1** | **3** | **0** | **1** | **3** | **288** |
+| **Total** | **282** | **0** | **2** | **0** | **1** | **3** | **288** |
 
 ## A. Platform Administration
 
@@ -219,7 +220,7 @@ fixes and tests (D48–D51).
 | Document expiry tracking | Complete and verified | `Documents::expiringWithin`, `DocumentRules` · `tests/Feature/Documents/DocumentsTest.php`, `tests/Feature/HroneParity/DocumentRulesTest.php`, `tests/Feature/HroneParity/PersonDataAdditionsTest.php` | — |
 | Document access restrictions | Complete and verified | `DocumentAccess`, `RestrictedDocumentScope`, `DocumentAccess::notificationFilter` · `tests/Feature/Documents/RestrictedDocumentTypesTest.php`, `tests/Feature/Documents/OwnDocumentAccessTest.php` | Lists, 360, search, zips, API, downloads and (since D49) notifications follow the type's roles |
 | Retention policies | Complete and verified | `DocumentRetention`, `ApplyDocumentRetention` · `tests/Feature/Documents/DocumentRetentionTest.php`, `tests/Feature/Offboarding/RetentionAndLegalHoldTest.php` | Daily run off by default; legal hold per document |
-| Employment letters | Complete and verified | `Letters`, `LetterContext` · `tests/Feature/Letters/LetterStudioTest.php`, `tests/Feature/Exit/ExitTest.php` | — |
+| Employment letters | Complete and verified | `Letters`, `LetterContext`, `LetterSigning` · `tests/Feature/Letters/LetterStudioTest.php`, `tests/Feature/Exit/ExitTest.php`, `tests/Feature/Letters/ESign/LetterSigningTest.php`, `tests/Feature/Letters/ESign/ExternalSigningDriverTest.php` | E-signature: organisation signers then the employee, in order; typed name and consent; tamper check before each signature; signed copy with an evidence certificate; decline, cancel, expiry (D54). External providers through the REST adapter, not yet run against a live provider (K6) |
 | Offer and appointment-related documents where applicable | Complete and verified | `Letters` (offer, appointment types) · `tests/Feature/Letters/LetterStudioTest.php`, `tests/Feature/Experience/Employee360FoldersTest.php` | Offers are made in RMS. The default Appointment template text has no test of its own |
 | Confirmation letters | Complete and verified | `ConfirmationReviews` (`letter_on_confirm`), `PolicyLetters` · `tests/Feature/Lifecycle/ConfirmationLetterTest.php` | Confirming drafts exactly one letter (not issued); waits for approval when the template asks; none without a named letter or policy |
 | Promotion letters | Complete and verified | `DraftChangeLetters`, `PolicyLetters` · `tests/Feature/Employment/EmploymentChangeRequestsTest.php` | Drafted, never issued; off by default |
@@ -228,7 +229,7 @@ fixes and tests (D48–D51).
 | Experience letters | Complete and verified | `Letters` · `tests/Feature/Exit/ExitTest.php` | Requester cannot approve |
 | Relieving letters | Complete and verified | `Letters`, `Alumni` · `tests/Feature/Exit/ExitTest.php` | — |
 | Other configurable HR letters | Complete and verified | `LetterTemplate`, `LetterSchedules` · `tests/Feature/Letters/LetterStudioTest.php`, `tests/Feature/HroneParity/LetterRegistersTest.php` | Template version is a counter; earlier text only in the audit trail |
-| Configurable templates and approval workflows *(requirement)* | Complete and verified | `LetterTemplate`, `LetterWorkflowBridge` · `tests/Feature/Exit/ExitTest.php`, `tests/Feature/HroneParity/WorkflowCoverageTest.php`, `tests/Feature/Letters/LetterStudioTest.php` | No e-signature (needs a provider; after go-live) |
+| Configurable templates and approval workflows *(requirement)* | Complete and verified | `LetterTemplate`, `LetterWorkflowBridge` · `tests/Feature/Exit/ExitTest.php`, `tests/Feature/HroneParity/WorkflowCoverageTest.php`, `tests/Feature/Letters/LetterStudioTest.php` | Issued letters are e-signed in HumIQ (D54) |
 
 ## I. Performance Management
 
@@ -321,14 +322,14 @@ fixes and tests (D48–D51).
 | Capability | Status | Evidence (code · tests) | Gap / note |
 |---|---|---|---|
 | Asset categories | Complete and verified | `AssetCategory`, sub types · `tests/Feature/Assets/AssetsTest.php`, `tests/Feature/HroneParity/AssetTaxonomyTest.php` | — |
-| Asset inventory | Complete and verified | `Assets` · `tests/Feature/Assets/AssetsTest.php`, `tests/Feature/HroneParity/AssetTaxonomyTest.php` | — |
+| Asset inventory | Complete and verified | `Assets`, `AssetReach` · `tests/Feature/Assets/AssetsTest.php`, `tests/Feature/HroneParity/AssetTaxonomyTest.php`, `tests/Feature/Assets/AssetAccessScopeTest.php` | The register follows the reader's company, location and department limits on every screen (D52 revised) |
 | Asset assignment | Complete and verified | `Assets`, `AssetRequests` · `tests/Feature/Assets/AssetsTest.php`, `tests/Feature/HroneParity/AssetRequestsTest.php` | The employee acknowledges |
 | Asset returns | Complete and verified | `Assets` · `tests/Feature/Assets/AssetsTest.php`, `tests/Feature/HroneParity/AssetExitReturnsTest.php` | — |
 | Asset condition | Complete and verified | `Asset` condition · `tests/Feature/Assets/AssetsTest.php` | — |
 | Asset history | Complete and verified | asset movements · `tests/Feature/Assets/AssetsTest.php` | — |
 | Employee asset liability | Complete and verified | `AssetLiabilities` · `tests/Feature/Assets/AssetLiabilityTest.php` | Loss and damage charges, waiver |
 | Recovery during separation | Complete and verified | `AssetLiabilities`, `FinalSettlements` · `tests/Feature/Assets/AssetLiabilityTest.php`, `tests/Feature/Exit/ExitTest.php` | An open charge holds the exit |
-| Asset reports | Complete and verified | `AssetsDataset` · `tests/Feature/Analytics/AssetReportsTest.php` | Counts by status and category, assigned assets; scoped readers see their company or location only (D51); refused without the right |
+| Asset reports | Complete and verified | `AssetsDataset` · `tests/Feature/Analytics/AssetReportsTest.php`, `tests/Feature/Assets/AssetAccessScopeTest.php` | Counts by status and category, assigned assets; the same reach as the register (D51, D52 revised); refused without the right |
 
 ## O. Exit and Alumni Management
 
@@ -370,7 +371,7 @@ fixes and tests (D48–D51).
 | Document requirements | Complete and verified | `DocumentRules`, employment requirements · `tests/Feature/HroneParity/DocumentRulesTest.php`, `tests/Feature/MasterRelationships/EmploymentRequirementsTest.php`, `tests/Feature/Intake/JoiningReadinessTest.php` | — |
 | Service categories | Complete and verified | `TicketCategory`, `ServiceCatalogue` · `tests/Feature/HroneParity/HelpdeskPolicyTest.php`, `tests/Feature/ServiceDesk/GrievanceEscalationTest.php` | — |
 | Notification preferences | Complete and verified | `NotificationSetup`, notification rules, `CommunicationPreferences` · `tests/Feature/Notifications/NotificationSetupPermissionsTest.php`, `tests/Feature/Notifications/NotificationEngineTest.php`, `tests/Feature/Engagement/CommunicationTest.php` | Admins choose event, audience, channel, template. Employees can opt out of optional announcements only |
-| Avoid unnecessary hardcoding *(requirement)* | Implemented but not fully verified | `config/humiq.php`, Setup centre · `tests/Feature/HroneParity/SetupCentreTest.php`, `tests/Feature/HroneParity/PayrollCompletionDefaultsTest.php` | A principle; spot-checked only |
+| Avoid unnecessary hardcoding *(requirement)* | Complete and verified | `config/humiq.php`, Setup centre, versioned compliance rules · `tests/Feature/HroneParity/SetupCentreTest.php`, `tests/Feature/HroneParity/PayrollCompletionDefaultsTest.php`, `tests/Feature/Architecture/NoHardcodedStatutoryFiguresTest.php` | Statutory rates, ceilings and slabs are refused in payroll, tax, compliance and compensation code (D56) |
 
 ### Role-based access control
 
@@ -398,7 +399,7 @@ fixes and tests (D48–D51).
 | Previous value | Complete and verified | `before` per field · `tests/Feature/Audit/AuditTrailTest.php` | — |
 | New value | Complete and verified | `after` per field · `tests/Feature/Audit/AuditTrailTest.php` | — |
 | When it happened | Complete and verified | `occurred_at` · `tests/Feature/Audit/AuditTrailTest.php`, `tests/Feature/Audit/KeyedAuditChainTest.php` | — |
-| Which tenant and organisation were involved | Partially implemented | `tenant_id` on every event · `tests/Feature/Audit/AuditTrailTest.php` | The organisation of the moment is not stored on the event; the change-history filter is "Department now" (people's current department, D48) |
+| Which tenant and organisation were involved | Complete and verified | `tenant_id`, `AuditOrganisation` (company, department, location at the time, sealed in the hash) · `tests/Feature/Audit/AuditTrailTest.php`, `tests/Feature/Audit/AuditOrganisationSnapshotTest.php` | Events from before the release carry no organisation; their filter falls back to the unit's people now (D48 revised) |
 | Relevant source or request reference | Complete and verified | `source`, `request_id`, `operation_id`, `approval_reference` · `tests/Feature/Audit/AuditTrailTest.php`, `tests/Feature/Audit/AuditHardeningTest.php` | — |
 | Sensitive data protected in audit records *(requirement)* | Complete and verified | masking · `tests/Feature/Audit/AuditTrailTest.php`, `tests/Feature/Employment/SensitiveDataTest.php`, `tests/Feature/Talent/TalentSecurityAndApiTest.php` | — |
 
@@ -438,50 +439,36 @@ fixes and tests (D48–D51).
 | Organisation analytics | Complete and verified | `WorkforceAnalytics`, `WorkforcePulse` · `tests/Feature/Workforce/WorkforceScaleTest.php`, `tests/Feature/HroneParity/CxoViewsTest.php`, `tests/Feature/Workforce/WorkforcePlanningTest.php` | Small groups suppressed |
 | Actual business data and permissions *(requirement)* | Complete and verified | `DatasetRegistry`, `ReportExports` · `tests/Feature/Analytics/ReportingTest.php`, `tests/Feature/Tenancy/CrossTenantAccessTest.php`, `tests/Feature/Enterprise/ReadApiReportAccessTest.php` | Export checked in the service (D16) |
 
-## Capabilities not Complete and verified
+## The eight rows (reconciliation, 2026-12-16)
 
-### Implemented but not fully verified (1)
+On 2026-12-15 the matrix counted 280 rows complete and verified; these eight were not. Row IDs are the module letter (or
+PW and the product-wide group) and the row's position in its table.
 
-- **Product-wide / Configuration: avoid unnecessary hardcoding**: a principle; spot-checked only.
+| ID | Row | Status on 2026-12-15 | Status now | What it is | Business impact | Acceptance criteria | Blocks full product acceptance? |
+|---|---|---|---|---|---|---|---|
+| A-04 | Subscription and plan readiness | Partially implemented | Partially implemented (by design) | Plans, entitlements and subscriptions are recorded; limits are observed in shadow mode, not enforced (`Decision::enforced()` is false, SaaS.3). Razorpay runs in test mode | An organisation is never blocked at a plan limit and cannot be charged online | The owner switches enforcement on per capability and connects a live payment account; then a plan limit refuses the action and a live payment renews a subscription | **No** for running HumIQ for customers under contracts billed by invoice. **Yes** only for self-service online billing |
+| G-07 | Payroll periods | Partially implemented | Partially implemented (D27) | Monthly pay cycles, starting on any day of the month | Weekly or fortnightly paid staff (daily-rated contract labour) cannot be paid in HumIQ | A weekly or fortnightly cycle produces runs, payslips and statutory returns for its periods | **No** for the target market (monthly salaried staff). **Yes** for a customer who pays weekly: build with that customer |
+| G-12 | Bonuses | Requires authorised production action | Requires authorised production action (M14) | Statutory bonus calculated from the BONUS rule; ex gratia works today | Statutory bonus waits until the rule is verified | A second platform administrator verifies the BONUS rule version with official evidence; a bonus run then calculates and finalises | **No** for the release. **Yes** for the first statutory bonus payout |
+| G-22 | Statutory deductions and compliance configuration | Requires authorised production action | Requires authorised production action (M14) | PF, ESI, PT, LWF, TDS and gratuity rule packs in force, unverified | With `payroll.enforce_verified_rules` on (default) a payroll run that uses an unverified rule cannot be finalised | The owner and a compliance reviewer verify each India rule version (Compliance rules → Verify); a run then finalises | **No** for the release. **Yes** before the first India payroll is finalised |
+| G-23 | India statutory rules configurable and validated *(requirement)* | Requires authorised production action | Requires authorised production action (M14) | The same verification, as the requirement sentence | As G-22 | As G-22 | As G-22 |
+| PW-CFG-14 | Avoid unnecessary hardcoding *(requirement)* | Implemented but not fully verified | **Complete and verified** | Statutory figures live in versioned compliance rules and configuration; an architecture test refuses them in calculation code (D56) | — | `NoHardcodedStatutoryFiguresTest` passes over 100+ payroll, tax, compliance and compensation files | No |
+| PW-AUD-06 | Which tenant and organisation were involved | Partially implemented | **Complete and verified** | Each audit event stores the company, department and location at the time, sealed in its hash (D48 revised) | — | `AuditOrganisationSnapshotTest`: the organisation is recorded, tamper-evident, filterable after a transfer; older events still verify | No |
+| PW-NTF-13 | Channels through configurable providers *(requirement)* | Blocked by an external dependency | Blocked by an external dependency (D15) | In-app and e-mail deliver; SMS, WhatsApp and push have no provider and are recorded "Not sent (no provider)" | People receive notices in the app and by e-mail only | The owner contracts a provider; its adapter delivers and records sent / failed per message | **No**: in-app and e-mail cover every notice |
 
-### Partially implemented (3)
+Summary: **none of the eight prevents the release.** Three (G-12, G-22, G-23) must be done by the owner before the first
+India statutory payroll is finalised, and HumIQ enforces that itself. A-04, G-07 and PW-NTF-13 limit specific customer
+types and need a product decision or a paid provider.
 
-- **A. Subscription and plan readiness**: plans are never enforced (`Decision::enforced()` returns false, SaaS.3, by
-  design); Razorpay in test mode only.
-- **G. Payroll periods**: monthly only (D27); no weekly or fortnightly pay.
-- **Product-wide / Auditability: tenant and organisation**: the organisation of the moment is not stored on the audit
-  event; the change-history filter is "Department now" (D48).
+Outside the counted rows: letters e-signature is built (see H); signing through an external provider needs a provider
+account. RecruitmentEdge's side of contract 1.1: see HUMIQ_INTEGRATION_STATUS.md. Production migrations and the release
+itself (M15) are the owner's.
 
-(Fixed or tested after the review, now Complete and verified: document access restrictions in notifications (D49);
-built-in Finance and Department Head roles and the department-head approver (D50); confirmation letters, review history
-across cycles, leave notification rules, and asset reports, whose test found that they ignored the reader's scope (D51).)
-
-### Not implemented (0)
-
-None in scope.
-
-### Blocked by an external dependency (1)
-
-- **Product-wide / Notifications: channels through configurable providers**: SMS, WhatsApp and push have no provider;
-  deliveries are recorded "not sent" (D15).
-- Outside the counted rows: no e-signature provider for letters; Razorpay live keys. RecruitmentEdge's side of
-  contract 1.1: see HUMIQ_INTEGRATION_STATUS.md.
-
-### Requires authorised production action (3)
-
-- **G. Bonuses**: statutory bonus is calculated only under a verified BONUS rule version (M14).
-- **G. Statutory deductions and compliance configuration**: second-administrator verification of the India rule packs
-  (M14). Until then a run that uses an unverified rule cannot be finalised while `payroll.enforce_verified_rules` is on
-  (the default).
-- **G. India statutory rules configurable and validated** *(requirement)*: the same verification step.
-- Outside the counted rows: production migrations and the release itself (M15).
-
-### Complete rows with a limit worth knowing
+## Complete rows with a limit worth knowing
 
 - Off by default until an organisation switches them on: profile self-edit, asset requests at joining, automatic start
   of the joining approval, daily document retention, promotion and revision letter drafts, alumni feedback, nightly
   backup.
 - Not built, recorded for after go-live: split shifts, pull-mode attendance devices, matching people to internal
-  openings, e-signature.
+  openings, Aadhaar eSign / digital-certificate signing through a contracted provider (K6).
 - Untested parts of complete rows: external learning certificates (`Certificates::recordExternal()`, `verify()`); a
   pre-joiner editing their own profile; the default Appointment letter text.

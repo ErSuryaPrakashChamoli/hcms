@@ -91,48 +91,68 @@ Everything else new is **off** until an organisation turns it on (joining requir
 retention runs, letters on promotion / revision, alumni feedback, payment separation of duties, notice decision
 approval, contract extension approval).
 
-### 2.4 New environment variables (all optional)
+### 2.4 New environment variables
 
 | Variable | Default | Set in production? |
 |---|---|---|
-| `HUMIQ_AUDIT_CHAIN_KEY` | empty (derived from `APP_KEY`) | **Yes**: a random 64-character secret in the secret store. Keep the derived key verifiable: nothing to do, keys derived from `APP_KEY` / `APP_PREVIOUS_KEYS` are always accepted |
+| `HUMIQ_AUDIT_CHAIN_KEY` | empty (derived from `APP_KEY`) | **Yes**: a random 64-character secret in the secret store (`openssl rand -base64 48`). Events signed with the derived key stay verifiable: keys derived from `APP_KEY` / `APP_PREVIOUS_KEYS` are always accepted |
 | `HUMIQ_AUDIT_CHAIN_PREVIOUS_KEYS` | empty | Only after rotating `HUMIQ_AUDIT_CHAIN_KEY` (comma-separated old keys) |
-| `HUMIQ_AUDIT_ANCHOR_DISK` / `HUMIQ_AUDIT_ANCHOR_PATH` / `HUMIQ_AUDIT_ANCHOR_URL` | `local` / `audit-anchors` | **Yes**: a disk the database user and the web server cannot rewrite (separate bucket with object lock, or another host) |
+| `HUMIQ_AUDIT_ANCHOR_DISK` | `local` | **Yes**: `audit_anchors` (a disk defined for this, below) |
+| `HUMIQ_AUDIT_ANCHOR_DRIVER` / `HUMIQ_AUDIT_ANCHOR_ROOT` | `local` / `storage/app/audit-anchors` | **Yes**: either `local` with a root on another volume or a mounted remote folder the web server user cannot rewrite, or `s3` with the keys below |
+| `HUMIQ_AUDIT_ANCHOR_S3_KEY`, `_SECRET`, `_REGION`, `_BUCKET`, `_ENDPOINT`, `_PATH_STYLE` | empty | With `HUMIQ_AUDIT_ANCHOR_DRIVER=s3`: a bucket of its own with object lock (compliance mode), keys that can write but not delete |
+| `HUMIQ_AUDIT_ANCHOR_PATH` | `audit-anchors` | Optional folder on that disk |
 | `HUMIQ_BACKUP_PATH`, `HUMIQ_BACKUP_KEEP_DAYS`, `HUMIQ_BACKUP_SCHEDULED` | `storage/app/backups`, 35, false | Turn the nightly dump on only if the host has no provider snapshots; copy dumps off the host |
 | `HUMIQ_ERROR_*` | see `docs/hcm-programme/14-deployment-and-operations.md` | Optional alert webhook |
 | `HUMIQ_API_DEPRECATION_POLICY_URL` | empty | Optional public link to the API policy |
 
+### 2.5 Letters e-signature
+
+| Variable | Default | Set in production? |
+|---|---|---|
+| `HUMIQ_ESIGN_DRIVER` | `humiq` (HumIQ e-sign: the signer types their full name and agrees to the consent text; an evidence certificate is added to the signed copy) | Leave as is. `none` hides e-signing; `rest` sends new requests to an external provider |
+| `HUMIQ_ESIGN_REST_BASE_URL`, `HUMIQ_ESIGN_REST_API_TOKEN`, `HUMIQ_ESIGN_REST_WEBHOOK_SECRET` | empty | Only with a contracted provider (HTTPS base URL), after testing the provider's sandbox: the generic adapter has not been run against a live provider. The provider calls back to `POST /webhooks/esign/rest`, signed with the webhook secret |
+
+The scheduler runs `humiq:letters:esign-expire` hourly; nothing else to set up.
+
 ## 3. Release steps
 
 Precondition: the owner approved the release, the branch is merged into `main` and pushed (this programme did not
-push or merge).
+push or merge). Rehearse steps 3 to 6 on a staging copy first (section 7): never let production be the first run of
+these migrations.
 
 1. **Announce** the behaviour changes in 2.3 to organisation administrators.
-2. **List leavers** who will lose sign-in (read-only):
-   `php artisan tinker --execute="use App\Domain\Exit\Models\ExitCase; echo ExitCase::query()->withoutGlobalScopes()->whereIn('status', ExitCase::OPEN)->whereNull('access_ended_at')->whereDate('last_working_day','<',today())->count();"`
-   (or the Exits screen filtered by last working day).
+2. **Pre-flight** on the server, with the new code checked out but not deployed:
+   `php artisan humiq:release:check --stage=before --mail-to=<operations mailbox>`.
+   Every line must read pass (or info). It counts the leavers who lose sign-in at the next 04:00 run ("Leavers who lose
+   sign-in at the next 04:00 run"); the people are on the Exits screen filtered by last working day.
 3. **Backup** (mandatory, before maintenance mode):
    `php artisan humiq:backup` then `php artisan humiq:backup --verify=<file printed>`; copy the dump off the host.
-   Provider snapshots are an alternative; record which was used.
-4. **Set the new secrets** in `.env`: `HUMIQ_AUDIT_CHAIN_KEY`, `HUMIQ_AUDIT_ANCHOR_DISK` (+ its disk in
-   `config/filesystems.php` / env).
+   Provider snapshots are an alternative: then run the pre-flight with `--snapshot=<snapshot id>`, and record which
+   was used. Re-run step 2: "Backup taken for this release (12 h, verified)" must now pass.
+4. **Set the new secrets** in `.env` (2.4): `HUMIQ_AUDIT_CHAIN_KEY`, `HUMIQ_AUDIT_ANCHOR_DISK=audit_anchors` and its
+   root or S3 keys. Re-run step 2: "Audit chain key of its own" and "Audit anchors on a disk of their own" must pass.
 5. **Deploy**: `./deploy.sh --yes` (maintenance mode, code, `composer install`, assets, `migrate --force --isolated`,
    `db:seed --force`, caches, `queue:restart`, `up`).
-6. **Verify** (section 4). If a check fails, see section 5.
+6. **Verify**: `php artisan humiq:release:check --stage=after`, then section 4. If a check fails, see section 5.
 
 RecruitmentEdge is released separately from its own repository (see
 [HUMIQ_INTEGRATION_STATUS.md](HUMIQ_INTEGRATION_STATUS.md)); HumIQ works without it.
 
 ## 4. Checks after release
 
+`humiq:release:check --stage=after` covers rows 1 to 6 in one run (exit code 1 on any failure); the rest are by hand.
+
 | Check | Command / place | Expected |
 |---|---|---|
+| Migrations | release check "Every migration ran" (or `php artisan migrate:status \| grep -c Pending`) | 0 pending |
+| Workers and scheduler | release check "Queue worker heartbeat", "Scheduler heartbeat" | Both within the last few minutes |
+| Audit chain | `php artisan humiq:audit:verify`, then `php artisan humiq:audit:anchor`; release check "Audit anchors written in the last day" | Every chain valid; a new anchor line on the anchor disk |
+| Mail | release check `--mail-to=<mailbox>`: "Test e-mail delivered to the mail server" | Pass; the message arrives in the mailbox |
+| Notifications | release check "Notification deliveries failed in the last day", "… queued for over an hour" | None failed in the last day, none waiting over an hour |
+| Webhooks | release check "Webhook deliveries given up in the last day" | None |
 | Configuration | `php artisan humiq:config:validate --as-production` | No error |
 | Readiness | `php artisan humiq:readiness`, `GET /health/ready` | Database, cache, queue worker, scheduler green |
-| Migrations | `php artisan migrate:status \| grep -c Pending` | 0 |
-| Audit chain | `php artisan humiq:audit:verify` then `php artisan humiq:audit:anchor` | Every chain valid; anchors written to the anchor disk |
-| Scheduler | Platform → Operations | `scheduler` and `queue_worker` heartbeats recent |
-| Errors | Platform → Errors | No new error after a click-through of Home, Employees, Payroll, Leave, Attendance |
+| Errors | Platform → Errors | No new error after a click-through of Home, Employees, Payroll, Leave, Attendance, Letters |
 | Dependencies | `composer audit --locked`, `npm audit --omit=dev` | No advisories |
 | Payroll | Open the latest closed run → Payments tab | One line per employee with net pay |
 
@@ -148,7 +168,31 @@ RecruitmentEdge is released separately from its own repository (see
 
 ## 6. Not done here, needs production access
 
-- Running the migrations on production MariaDB, and a restore rehearsal on the production host.
+- The release on production MariaDB, and a restore rehearsal on the production host. The owner pushed `aaf69e5b`
+  (which already holds all 21 migrations) to `origin/production` on 2026-12-15; whether it was deployed is not known
+  here. If it was, production has run these migrations: run `humiq:release:check --stage=after` there now.
 - The production checks in section 4.
 - Second-administrator verification of the India statutory packs (owner + compliance reviewer).
-- Connecting a live payment provider, SMS / WhatsApp / push providers (paid services, owner decision).
+- Connecting a live payment provider, SMS / WhatsApp / push providers, an external e-sign provider (paid services, owner
+  decision).
+
+## 7. Staging rehearsal (done, 2026-12-16)
+
+A private MariaDB 10.11.20 server (production's engine and line), on the build machine, with fictional data only.
+Scripts and logs are kept outside the repository (`~/.cache/humiq-hcm-2026-12-14/mariadb/staging.sh`,
+`ops/ops-rehearsal.sh`, `focused/mariadb-pass2.txt`, `focused/ops-ops1.txt`).
+
+| Step | Result |
+|---|---|
+| Production state: the production code (`origin/production` as of 503258ff) installs and seeds a fresh schema, plus the fictional demo organisation | 515 tables, 40,711 rows |
+| Release `9d84b08d`, as `deploy.sh` runs it: `humiq:backup`, `migrate --force --isolated` (21 pending), `db:seed`, `humiq:sync-permissions`, the data step, demo top-up | All exit 0; all 21 migrations ran; no table lost rows |
+| `humiq:audit:verify` after the release | 2,507 tenant events and 107 platform events verified |
+| `humiq:config:validate` | Only the staging copy's own settings flagged (http URL, root database user, array mailer, debug log level, no health token, open `.env`, demo seed password); MariaDB accepted |
+| Roll back the 21 migrations (`--step=21`) | Schema identical to production's |
+| Re-apply | Schema identical to a fresh install of the release (fresh install: 72 s) |
+| Restore the pre-release backup into an empty database | Checksum verified; restored in 25 s; row counts identical to the production state |
+| Migrate the restored copy | Schema identical to the upgraded one; audit chains verify |
+| Concurrency suite (`tests/MySql`) on the same server | See HUMIQ_TEST_REPORT.md §3 |
+| Operations rehearsal (release checks, keyed audit, anchors, SMTP, worker, mail failure, scheduler) | See below |
+
+<!-- ops rehearsal results -->

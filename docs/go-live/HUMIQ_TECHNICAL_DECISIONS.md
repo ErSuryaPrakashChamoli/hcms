@@ -1,6 +1,6 @@
 # HumIQ — technical decisions
 
-Status: 2026-12-14. For the owner and the engineering lead. Three registers hold the decisions; this page says where each
+Status: 2026-12-16 (acceptance closure). For the owner and the engineering lead. Three registers hold the decisions; this page says where each
 kind of decision lives and lists the ones that shape go-live.
 
 | Register | What it holds |
@@ -56,6 +56,7 @@ The module decisions of this programme are recorded next to their design:
 | Error tracking, alerts, failed-job screen, heartbeats | `hcm-programme/14-deployment-and-operations.md` |
 | Hourly leave (D36–D40) | `architecture/leave-architecture.md`, decision log |
 | Per-employee payment reconciliation (D41–D47) | `architecture/payroll-architecture.md` §19, decision log |
+| Acceptance closure: asset reach (D52 revised), audit organisation at the time (D48 revised, D53), letters e-signature (D54), release checks (D55), no statutory figures in code (D56), MariaDB deadlock retries and MariaDB accepted (D57–D59) | decision log, "Acceptance closure (2026-12-15)" |
 
 ## 2. Defaults chosen to keep behaviour unchanged
 
@@ -67,4 +68,7 @@ fixes a defect or a security gap:
 - On by default (defects or security): half-day holidays as half days (D20), pre-boarding sign-in limited (D21), keyed
   audit chain (D22), leaver sign-in ends (D17), export checks (D16), promotions and manager changes approved by someone
   else when no workflow decides them (`employee.changes.without_workflow` = approval: the audit found promotions applied
-  at once without approval), salary payment lines made when a run closes (D41).
+  at once without approval), salary payment lines made when a run closes (D41), asset register limited to the
+  reader's scope (D52 revised: readers with company, location or department limits now see fewer assets), audit events
+  carry their organisation (D48 revised), letters can be sent for e-signature (D54: available, used only when someone
+  sends a letter for signature).

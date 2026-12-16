@@ -1,6 +1,6 @@
 # HumIQ — known limitations
 
-Status: 2026-12-14. What the release does not do, or does with a stated limit, and what each means for a customer.
+Status: 2026-12-16 (acceptance closure). What the release does not do, or does with a stated limit, and what each means for a customer.
 Intake and RMS detail: [docs/hcm-programme/13-known-limitations.md](../hcm-programme/13-known-limitations.md).
 
 ## 1. Product scope
@@ -12,7 +12,7 @@ Intake and RMS detail: [docs/hcm-programme/13-known-limitations.md](../hcm-progr
 | K3 | Plans and entitlements run in shadow mode (recorded, not enforced) | Organisations are not blocked at plan limits | SaaS.3 decision; owner decides when to enforce |
 | K4 | Subscription payments are in test mode | No real billing | Activating a live payment provider is a paid external step (owner) |
 | K5 | SMS, WhatsApp and push have no provider | Those channels are recorded "Not sent (no provider)"; in-app and e-mail work | Paid providers, owner decision |
-| K6 | No e-signature on letters | Letters are issued as signed PDFs / DOCX for download; signing happens outside | Needs a provider choice |
+| K6 | Letters e-signature is HumIQ's own simple electronic signature (typed name, consent, evidence certificate); no Aadhaar eSign or digital-certificate signing, and the external-provider adapter has not run against a live provider | Good for employment letters accepted electronically; a document the law requires to carry an Aadhaar eSign or digital signature (IT Act, Second Schedule) still needs such a provider. The signed copy of a Word letter prints its text, not its Word layout. Signers need a HumIQ sign-in; notices are in-app | Contract a provider, test its sandbox through the REST adapter (D54) |
 | K7 | Hourly leave: unpaid hourly leave never cuts pay by the hour | Pay changes only where the shift's own short-hours rule turns the day into a half day; minutes are recorded (D39) | Hour-based pay cut would need an hourly pay rule the organisation sets |
 | K8 | Hourly leave types cannot be encashed and are left out of day totals | Encashment is per day; reports of "days taken" skip hourly leave (D36, D40) | — |
 | K9 | A salary payment line carries the whole net pay | Where reimbursements are paid separately, the bank row differs and is flagged; record it by hand (D47) | — |
@@ -20,15 +20,16 @@ Intake and RMS detail: [docs/hcm-programme/13-known-limitations.md](../hcm-progr
 | K11 | No split shifts; attendance devices push only | Two-part shifts must be modelled as two shifts or overtime; pull-mode devices need middleware | Post-go-live |
 | K12 | Internal openings: no automatic matching of people to openings | Employees apply; HR shortlists | Post-go-live |
 | K13 | Content-Security-Policy limited to `frame-ancestors` | Script injection defence relies on output escaping and sanitising (tested), not on CSP | Nonce-based CSP post-go-live |
-| K14 | Audit events do not store the organisation of the moment | The change-history filter "Department now" follows people's current department; a transferred person's earlier changes show under the new one (D48) | Add the organisation to the audit payload |
-| K15 | The asset register screens and the assets API are not narrowed by organisation scope | Holders of asset rights see every asset of the organisation; who holds an asset (assignments) and the asset reports follow the reader's scope (D51, D52) | Narrow the register by company / location if an organisation runs separate asset teams per site |
+| K14 | *Resolved 2026-12-15 (D48 revised).* Audit events now store the company, department and location of the moment, sealed in the hash | Events written before the release have no stored organisation: the change-history filter falls back to the people in that unit now for them | — |
+| K15 | *Resolved 2026-12-15 (D52 revised).* The asset register, details, search, edits, request fulfilment and reports follow the reader's company, location and department limits | The assets API (`/api/v1/assets`) stays organisation-wide: an API key acts for the organisation and only an administrator issues one with `assets.read` | — |
+| K16 | HumIQ confirms every joining date it applies with `employee.joining_date_changed`, also a date RMS itself sent | RMS treats an unchanged date as a no-op (rehearsed 2026-12-16), so there is no loop; other receivers hear every change | Contract behaviour, kept |
 
 ## 2. Intake and RMS
 
 | # | Limitation | Effect |
 |---|---|---|
 | K20 | RecruitmentEdge's side of contract 1.1 is in its own repository and is released separately | Connections that use the formal hand-over need the RMS release; until then keep the "on acceptance" trigger. See [HUMIQ_INTEGRATION_STATUS.md](HUMIQ_INTEGRATION_STATUS.md) |
-| K21 | End to end between two running systems was not exercised in this programme | Each side is tested against the same committed contract fixtures; a live rehearsal on staging is a release check |
+| K21 | The live hand-over was rehearsed between two running systems on one machine (2026-12-16, real HTTP, both directions, failures and retries), not on staging or production addresses | Repeat it on staging with HTTPS before an organisation switches to the formal hand-over ([HUMIQ_INTEGRATION_STATUS.md](HUMIQ_INTEGRATION_STATUS.md) §5) |
 | K22 | Who in RMS approved a hand-over is not sent | HumIQ's audit shows the hand-over time and reference |
 | K23 | Existing webhook receivers are not subscribed to the new acknowledgement events (D4) | Tick `handover.on_hold`, `handover.rejected`, `document.correction_requested` when RMS handles them |
 
